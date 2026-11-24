@@ -41,7 +41,7 @@ export function bodyTarget(view: GameplayView, place: Box = {}): UiNode | null {
   const at = view.state.target?.zone ?? -1;
   const aimed = zones[at];
   const base = view.state.targets?.base;
-  const label = text("doll-label", aimed?.label ?? "", ["chipval"]);
+  const label = text("doll-label", aimed?.label ?? "", ["chipval", "doll-label"]);
   if (!base)
     return Stack(
       "doll-block",

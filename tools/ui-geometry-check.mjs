@@ -38,3 +38,29 @@ for (const { file, contact, width, height } of cases) {
     assert.ok(!intersects(contactBox, entry), "contact does not intersect the chat entry");
   });
 }
+
+test("hud-target-doll.rects.json: target doll label stays within the 64px figure", () => {
+  const geometry = JSON.parse(
+    readFileSync(join(root, "hud", "hud-target-doll.rects.json"), "utf8"),
+  );
+  assert.equal(geometry.viewport.w, 1366);
+  assert.equal(geometry.viewport.h, 768);
+  const doll = geometry.boxes["lunatic/tfs/doll"];
+  const block = geometry.boxes["lunatic/tfs/doll-block"];
+  const label = geometry.boxes["lunatic/tfs/doll-label"];
+  for (const [name, box] of [["doll", doll], ["doll-block", block], ["doll-label", label]]) {
+    assert.ok(box, `${name} has a rectangle`);
+    assert.ok(box.x >= 0 && box.y >= 0, `${name} starts inside the viewport`);
+    assert.ok(
+      box.x + box.w <= geometry.viewport.w && box.y + box.h <= geometry.viewport.h,
+      `${name} ends inside the viewport`,
+    );
+  }
+  assert.equal(doll.w, 64, "doll figure is 64px wide");
+  assert.ok(label.w <= doll.w, `doll-label width ${label.w} exceeds ${doll.w}px doll figure`);
+  assert.ok(block.w <= doll.w, `doll-block width ${block.w} exceeds ${doll.w}px doll figure`);
+  assert.ok(
+    label.x >= doll.x && label.x + label.w <= doll.x + doll.w,
+    "doll-label stays horizontally within the doll figure",
+  );
+});
