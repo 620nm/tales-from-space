@@ -134,7 +134,7 @@ esac
 BAKED_ATLAS=$PACK_WEB/assets/atlas.ron
 # The roster document the `roster` lane writes -- stdout only, since
 # that lane's stderr carries an unbaked NOTE. Read by `placeable`
-# (crates/lunatic-web/tests/placeable.rs) and by the pack's own node
+# (crates/lunatic-client-app/tests/placeable.rs) and by the pack's own node
 # checks over the served roster, which fail hard when it is unreadable.
 ROSTER=$GATE/roster.json
 # Both are this gate's OUTPUTS, never its inputs, and each is exported
@@ -482,7 +482,7 @@ roster_check() {
 # variable, so this arms itself with the engine change and needs no
 # edit here.
 placeable_reads_a_web_root() {
-  grep -q LUNATIC_WEB_ROOT "$ENGINE/crates/lunatic-web/tests/placeable.rs" 2>/dev/null
+  grep -q LUNATIC_WEB_ROOT "$ENGINE/crates/lunatic-client-app/tests/placeable.rs" 2>/dev/null
 }
 
 # Is what this pack declares actually offered in the map editor? The
