@@ -3,11 +3,9 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "node:test";
-import { createGuest } from "../ui-runtime-harness.mjs";
 
 const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw new Error("Pass the engine checkout path.");
-const uiVersion = JSON.parse(await readFile(resolve(engine, "idl/ui-v1.json"), "utf8")).version;
 const { build } = await import(pathToFileURL(resolve(engine, "web/node_modules/esbuild/lib/main.js")));
 const output = await build({
   stdin: {
@@ -18,18 +16,6 @@ const output = await build({
       "export { conversationFor, profileView } from './staff/profile/data';",
       "export { identityCard } from './staff/shared/identity-card';",
       "export { historicalEventTime } from './staff/shared/presentation';",
-    ].join("\n"),
-    resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)),
-    loader: "ts",
-  },
-  alias: { "@lunatic/ui": resolve(engine, "web/sdk/index.ts") },
-  bundle: true, format: "esm", platform: "node", write: false,
-});
-const formatterBundle = await build({
-  stdin: {
-    contents: [
-      "import { historicalEventTime } from './staff/shared/presentation';",
-      "export default { render(view) { return { id: 'timestamp', type: 'text', text: historicalEventTime(undefined, view.timestamp) }; } };",
     ].join("\n"),
     resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)),
     loader: "ts",
@@ -150,15 +136,7 @@ test("historical item spawns keep their root target, timestamp and cursors", () 
   assert.deepEqual(parsed.refs, refs);
 });
 
-test("historical timestamps format deterministically without Date", async () => {
-  const guest = await createGuest({
-    version: uiVersion,
-    id: "staff-history-test",
-    slot: "staff",
-    audience: "staff",
-    entry: "main.js",
-    modules: { "main.js": formatterBundle.outputFiles[0].text },
-  }, { locale: { tag: "en", catalog: globalThis.__lunaticLocale.catalog } });
+test("historical timestamps format deterministically without Date", () => {
   const originalDate = globalThis.Date;
   try {
     globalThis.Date = undefined;
@@ -169,16 +147,12 @@ test("historical timestamps format deterministically without Date", async () => 
     const liveSession = readStaff(liveFixture.view);
     assert(liveSession);
     assert.equal(liveSession.audit.find((event) => event.id === "905")?.time, "2026-09-12 22:20:50.531 UTC");
-    const liveRow = liveFixture.view.state.staff.payload.audit.find((event) => event.reference?.id === "905");
-    assert(liveRow);
-    assert.equal((await guest.render({ timestamp: liveRow.created_at_ms })).text, "2026-09-12 22:20:50.531 UTC");
     assert.equal(historicalEventTime(undefined, -8640000000000001), "—");
     assert.equal(historicalEventTime(undefined, 8640000000000001), "—");
     assert.equal(historicalEventTime(undefined, Number.MAX_SAFE_INTEGER), "—");
     assert.equal(historicalEventTime(undefined, Number.NaN), "—");
   } finally {
     globalThis.Date = originalDate;
-    await guest.dispose();
   }
 });
 

@@ -10,6 +10,7 @@ import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { loadEnglishLocale as readEnglishLocale } from "./node/locale.mjs";
 
 export const packRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const engineRoot = resolve(
@@ -95,18 +96,9 @@ function guestError(line) {
 
 let englishLocale;
 
-/** Feed the engine's viewer catalog loader the same English sources as the client. */
-export async function loadEnglishLocale() {
-  const [{ loadCatalogChain }, engine, pack] = await Promise.all([
-    importEngineTypeScript("web/src/i18n.ts"),
-    readFile(join(engineRoot, "crates/lunatic-core/locale/en.json"), "base64"),
-    readFile(join(packRoot, "locale/en.json"), "base64"),
-  ]);
-  const catalog = await loadCatalogChain("en",
-    () => `data:application/json;base64,${engine}`,
-    () => `data:application/json;base64,${pack}`,
-  );
-  return { tag: "en", catalog };
+/** Feed guests and SDK callers the merged English engine + pack catalog. */
+export function loadEnglishLocale() {
+  return readEnglishLocale(engineRoot);
 }
 
 /** One guest package in the engine's guest host (`xtask spec-ui --raw`,

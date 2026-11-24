@@ -1,0 +1,99 @@
+{
+  "note": "A one-action script window opens compact (190 px) while a multi-row script window caps at 520 px.",
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "7": {
+        "id": 7,
+        "generation": 1,
+        "title": "Panel",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "labels": {
+              "leave": {
+                "plain": "Leave"
+              }
+            }
+          },
+          "actions": [
+            {
+              "id": "leave",
+              "input": 0
+            }
+          ]
+        }
+      },
+      "8": {
+        "id": 8,
+        "generation": 1,
+        "title": "Panel",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "Readings": {
+              "k0": 0,
+              "k1": 1,
+              "k2": 2,
+              "k3": 3,
+              "k4": 4,
+              "k5": 5,
+              "k6": 6,
+              "k7": 7,
+              "k8": 8,
+              "k9": 9,
+              "k10": 10,
+              "k11": 11,
+              "k12": 12,
+              "k13": 13,
+              "k14": 14,
+              "k15": 15,
+              "k16": 16,
+              "k17": 17,
+              "k18": 18,
+              "k19": 19
+            }
+          },
+          "actions": [
+            {
+              "id": "a0",
+              "input": 0
+            },
+            {
+              "id": "a1",
+              "input": 0
+            },
+            {
+              "id": "a2",
+              "input": 0
+            },
+            {
+              "id": "a3",
+              "input": 0
+            },
+            {
+              "id": "a4",
+              "input": 0
+            },
+            {
+              "id": "a5",
+              "input": 0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

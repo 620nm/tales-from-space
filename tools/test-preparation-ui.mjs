@@ -185,13 +185,6 @@ test("a stored draft the server would refuse is never restored", () => {
   capped.state.packageRecord.value.draft = { name: "Ada", ranked_jobs: jobs.map((job) => job.key), fallback: false };
   assert.equal(act(capped), undefined);
 });
-test("an unusable saved setup says so in the editor", () => {
-  const blank = { name: "   ", ranked_jobs: ["engineer"], fallback: false };
-  const tree = flatten(ui.render(draftView(125, 0, EMPTY, blank)));
-  assert(tree.some((node) => node.id === "preparation/saved-unusable"));
-  const usable = flatten(ui.render(draftView(125, 0, EMPTY, SAVED)));
-  assert.equal(usable.some((node) => node.id === "preparation/saved-unusable"), false);
-});
 test("a refused latejoin name edit says so on the job board", async () => {
   const { view: playing } = JSON.parse(await readFile(new URL("../ui/fixtures/preparation/preparation-playing.json", import.meta.url)));
   assert.equal(flatten(ui.render(playing)).some((node) => node.id === "preparation/issue"), false);

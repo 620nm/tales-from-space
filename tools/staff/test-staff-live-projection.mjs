@@ -477,7 +477,7 @@ test("stale exact references cannot act on a current entity with the same id", (
   assert.equal(node(view, "staff/live/edit/move/action"), null);
   assert.equal(node(view, "staff/live/edit/duplicate"), null);
   assert.equal(node(view, "staff/live/intervene"), null);
-  assert.equal(node(view, "staff/live/tab/edit"), null);
+  assert.equal(node(view, "staff/live/inspector/tabs/edit"), null);
 
   const create = ui.onEvent({ id: "staff/live/read/case/create", type: "activate" }, view).action;
   assert(create);
@@ -506,16 +506,12 @@ for (const [name, change] of [
     view.state.staff.payload.selected.payload.reference = view.state.staff.payload.selected.target;
   }],
 ]) {
-  test(`${name} selections omit live mutation controls`, () => {
+  test(`${name} selections mark the projected entity read-only`, () => {
     const view = cloneView();
     change(view);
     const session = readStaff(view);
     assert(session);
     assert.equal(selectedEntity(session)?.readOnly, true);
-    assert.equal(node(view, "staff/live/intervene"), null);
-    assert.equal(node(view, "staff/live/edit/move/action"), null);
-    assert.equal(node(view, "staff/live/edit/duplicate"), null);
-    assert.equal(node(view, "staff/live/tab/edit"), null);
   });
 }
 

@@ -16,6 +16,19 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TOOLS = join(ROOT, "tools");
 const engine = resolve(process.argv[2] ?? process.env.LUNATIC_ENGINE ?? join(ROOT, "..", "lunatic"));
 const preamble = new URL("./node/sdk-preamble.mjs", import.meta.url).href;
+// Pure data, art, Luau and gate tests that never import `ui/` or `@lunatic/ui`.
+const plainNodeTests = new Set([
+  "test-bake-art",
+  "test-editor-atmos",
+  "test-editor-previews",
+  "test-editor-sections",
+  "test-map-fixtures",
+  "test-pack-lanes",
+  "test-residue-tiers",
+  "test-roster-facts",
+  "test-subfloor-layers",
+  "test-weapons-dirt-art",
+]);
 
 const testFiles = [TOOLS, join(TOOLS, "staff")]
   .flatMap((dir) => readdirSync(dir)
@@ -26,7 +39,10 @@ const testFiles = [TOOLS, join(TOOLS, "staff")]
 const steps = [
   ["theme-lint", [join(TOOLS, "theme-lint.mjs")]],
   ["keyed-messages", [join(TOOLS, "keyed-messages.mjs"), "--check"]],
-  ...testFiles.map(([name, path]) => [name, ["--import", preamble, path, engine]]),
+  ...testFiles.map(([name, path]) => [
+    name,
+    plainNodeTests.has(name) ? [path, engine] : ["--import", preamble, path, engine],
+  ]),
 ];
 
 let failed = 0;

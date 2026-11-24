@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { loadEnglishLocale } from "../ui-runtime-harness.mjs";
+import { loadEnglishLocale } from "./locale.mjs";
 
 const outcomes = [];
 Object.defineProperty(globalThis, "__lunaticRecordLabelOutcomes", {
