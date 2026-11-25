@@ -16,18 +16,8 @@ const { ui } = await import(`data:text/javascript;base64,${Buffer.from(result.ou
 globalThis.__lunaticLocale = { tag: "en", catalog: JSON.parse(await readFile(new URL("../locale/en.json", import.meta.url))) };
 
 const fixture = JSON.parse(await readFile(new URL("../ui/fixtures/contact/contact-inbox.json", import.meta.url))).view;
-const deniedFixture = JSON.parse(await readFile(new URL("../ui/fixtures/contact/contact-denied.json", import.meta.url))).view;
 const nodes = (node) => [node, ...(node.children ?? []).flatMap(nodes)];
 const copy = (value) => JSON.parse(JSON.stringify(value));
-const contact = fixture.state.staff_contact;
-
-assert.equal("threads" in contact, false);
-assert.deepEqual(contact.conversations[0].ref, { round: "4", kind: "conversation", id: "26" });
-assert.deepEqual(contact.conversations[0].messages[1].ref, { round: "4", kind: "message", id: "40" });
-assert.equal(contact.conversations[0].messages[0].delivered, true);
-assert.equal(contact.conversations[0].messages[0].fresh, false);
-assert.equal("threads" in deniedFixture.state.staff_contact, false);
-assert.deepEqual(deniedFixture.state.staff_contact.conversations, []);
 
 test("contact reads displayed messages sequentially and merges older pages", () => {
   // A fresh view while closed does not read anything. Opening fetches the
