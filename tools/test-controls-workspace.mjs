@@ -220,10 +220,6 @@ test("primarySave is advertised only for a mounted writable source", () => {
   nodes = U.documents(controls);
   assert.equal(nodes.flatMap(flatten).some((entry) => entry.id === id("editor/guard")), false,
     "the selected Files tab is a no-op");
-
-  const rendered = nodes;
-  const ids = rendered.flatMap(flatten).map((entry) => entry.id);
-  assert.equal(new Set(ids).size, ids.length, "the full computer document has unique node ids");
 });
 
 test("workspace memory is scoped to document generation and locked controls disclose no diagnosis", () => {

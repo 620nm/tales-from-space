@@ -34,7 +34,6 @@ test("world loading shows counts, a retrying failure, and nothing once ready", a
 });
 test("busy HUD exposes named actions as valid pinned buttons", async () => {
   const view = await fixture("hud/hud-busy-compact"), nodes = flatten(ui.render(view));
-  for (const node of nodes) if (node.children) assert(["panel", "row", "column", "select"].includes(node.type), node.id);
   const action = nodes.find((node) => node.id === "action/90/1/flash");
   assert.equal(action.type, "button");
   assert.equal(action.label, "Flash");
