@@ -50,7 +50,19 @@
     ],
     "documents": {}
   },
+  "expect": {
+    "visible": ["contact/entry", "preparation-contact", "lobby-preparation"],
+    "actions": []
+  },
   "steps": [
-    { "type": "click", "id": "contact/entry", "expect": { "visible": ["contact/window"], "actionCount": 1 } }
+    {
+      "type": "click",
+      "id": "contact/entry",
+      "expect": {
+        "visible": ["contact/window"],
+        "actionCount": 1,
+        "actions": [{ "kind": "staff_contact", "request": { "action": { "Inbox": { "after": null } } } }]
+      }
+    }
   ]
 }

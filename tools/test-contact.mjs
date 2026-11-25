@@ -178,30 +178,3 @@ test("historical contacts retain cross-round messages and exact refs", () => {
   );
   assert.deepEqual(historyTexts(sameId).slice(-2), ["Journal low.", "Journal high."]);
 });
-
-test("denied contact uses the canonical denial projection", () => {
-  ui.render(deniedFixture);
-  const inbox = ui.onEvent({ id: "contact/entry", type: "activate" }, deniedFixture).action;
-  assert.equal(inbox.kind, "staff_contact");
-  const rendered = nodes(ui.render(deniedFixture));
-  assert(rendered.some((node) => node.id === "contact/window/unavailable"));
-});
-
-test("contact entry remains available during round preparation", () => {
-  const preparing = copy(fixture);
-  preparing.revision = 12;
-  preparing.body = false;
-  preparing.state.round = {
-    round: 12, phase: "preparing", remaining_seconds: 120, ready: 0,
-    connected: 2, paused: false, waiting: true, fault: null,
-  };
-  const rendered = nodes(ui.render(preparing));
-  assert(rendered.some((node) => node.id === "contact/entry"));
-  assert(rendered.some((node) => node.id === "preparation-contact"));
-  assert(rendered.some((node) => node.id === "lobby-preparation"));
-  preparing.state.staff_view = true;
-  const staffView = nodes(ui.render(preparing));
-  assert(!staffView.some((node) => node.id === "preparation-contact"));
-  assert(!staffView.some((node) => node.id === "lobby-preparation"));
-  assert(staffView.some((node) => node.id === "contact/entry"));
-});

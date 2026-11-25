@@ -99,6 +99,11 @@
     ],
     "documents": {}
   },
+  "expect": {
+    "visible": ["contact/entry"],
+    "omitted": ["preparation-contact", "lobby-preparation"],
+    "actions": []
+  },
   "steps": [
     {
       "type": "click",
@@ -107,7 +112,23 @@
         "visible": [
           "contact/window"
         ],
-        "actionCount": 1
+        "omitted": [
+          "preparation-contact",
+          "lobby-preparation"
+        ],
+        "actionCount": 1,
+        "actions": [
+          {
+            "kind": "staff_contact",
+            "request": {
+              "action": {
+                "Inbox": {
+                  "after": null
+                }
+              }
+            }
+          }
+        ]
       }
     }
   ]

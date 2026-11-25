@@ -21,7 +21,18 @@
     "log": [],
     "documents": {}
   },
+  "expect": {
+    "visible": ["contact/entry"],
+    "actions": []
+  },
   "steps": [
-    { "type": "click", "id": "contact/entry", "expect": { "visible": ["contact/window", "contact/window/unavailable"] } }
+    {
+      "type": "click",
+      "id": "contact/entry",
+      "expect": {
+        "visible": ["contact/window", "contact/window/unavailable"],
+        "actions": [{ "kind": "staff_contact", "request": { "action": { "Inbox": { "after": null } } } }]
+      }
+    }
   ]
 }
