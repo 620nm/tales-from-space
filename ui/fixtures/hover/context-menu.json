@@ -1,0 +1,64 @@
+{
+  "note": "Right-click context menu overlay lists tile targets at @context and emits context actions.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "anchors": {
+    "@context": {
+      "x": 420,
+      "y": 240
+    }
+  },
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": {
+        "you": 1,
+        "name": "Reader"
+      },
+      "context": [
+        {
+          "sprite": "laptop",
+          "name": "Laptop",
+          "target": 17
+        }
+      ]
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "visible": [
+      "context",
+      "context-close",
+      "context/0/use"
+    ],
+    "nodes": {
+      "context-heading": {
+        "text": "On this tile"
+      },
+      "context/0/use": {
+        "text": "Laptop"
+      }
+    }
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "context/0/use",
+      "expect": {
+        "actions": [
+          {
+            "kind": "context",
+            "target": 17
+          }
+        ]
+      }
+    }
+  ]
+}
