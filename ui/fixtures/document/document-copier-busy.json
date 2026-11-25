@@ -34,5 +34,17 @@
     },
     "log": []
   },
-  "viewport": { "width": 1024, "height": 768, "dpr": 1 }
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "steps": [
+    {
+      "type": "click",
+      "id": "chat",
+      "expect": {
+        "visible": [
+          "doc/3/1/busy",
+          "doc/3/1/progress"
+        ]
+      }
+    }
+  ]
 }

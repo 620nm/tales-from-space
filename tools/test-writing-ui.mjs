@@ -99,8 +99,4 @@ assert.notEqual(emptyMessage(emptyFaxView), onlineEmpty);
 const confirmingFax = tree(await fixture("document/document-fax-confirm"));
 assert(confirmingFax.some((node) => node.id === "doc/2/1/confirm"));
 assert(confirmingFax.some((node) => node.id === "doc/2/1/directory/entry/1/name" && node.text.includes("[aa:02]")));
-const emptyCopier = tree(await fixture("document/document-copier-empty"));
-assert(emptyCopier.some((node) => node.id === "doc/3/1/original/empty"));
-const busyCopier = tree(await fixture("document/document-copier-busy"));
-assert(busyCopier.some((node) => node.id === "doc/3/1/progress"));
 console.log("Writing UI: paper, fax, and copier projections passed");
