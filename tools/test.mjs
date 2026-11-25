@@ -6,7 +6,7 @@
 // beside this one; the engine's gate runs this as its `pack-node` lane.
 //
 //   node tools/test.mjs [/abs/path/to/lunatic]
-//   node --import ./tools/node/sdk-preamble.mjs tools/test-contact.mjs /abs/path/to/lunatic
+//   node --import ./tools/node/sdk-preamble.mjs tools/test-chat-ooc.mjs /abs/path/to/lunatic
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

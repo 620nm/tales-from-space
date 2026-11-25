@@ -1,0 +1,2735 @@
+{
+  "note": "Contact sequentially acknowledges displayed messages, merges older pages and bounds UTF-8 reply bytes.",
+  "viewport": {
+    "width": 1280,
+    "height": 960,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 4,
+    "body": true,
+    "state": {
+      "round": {
+        "round": 4,
+        "phase": "playing",
+        "remaining_seconds": null,
+        "ready": 1,
+        "connected": 1,
+        "paused": false,
+        "waiting": false,
+        "fault": null
+      },
+      "identity": {
+        "you": 18,
+        "name": "Mara Venn"
+      },
+      "staff_contact": {
+        "revision": "4",
+        "available": true,
+        "conversations": [
+          {
+            "ref": {
+              "round": "4",
+              "kind": "conversation",
+              "id": "26"
+            },
+            "messages": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "message",
+                  "id": "39"
+                },
+                "from": "staff",
+                "body": "Earlier location check.",
+                "second": 18,
+                "delivered": true,
+                "unread": false,
+                "fresh": false
+              },
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "message",
+                  "id": "40"
+                },
+                "from": "staff",
+                "body": "Please confirm your location.",
+                "second": 22,
+                "delivered": false,
+                "unread": true,
+                "fresh": true
+              },
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "message",
+                  "id": "41"
+                },
+                "from": "player",
+                "body": "I am in engineering.",
+                "second": 28,
+                "delivered": false,
+                "unread": false,
+                "fresh": false
+              }
+            ],
+            "cursor": "43",
+            "unread": 1
+          }
+        ],
+        "unread": 1,
+        "cursor": "43",
+        "denial": null
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "contact/entry",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff_contact",
+            "request": {
+              "action": {
+                "Inbox": {
+                  "after": null
+                }
+              }
+            }
+          }
+        ],
+        "nodes": {
+          "contact/history/0/text": {
+            "text": "Earlier location check."
+          },
+          "contact/history/1/text": {
+            "text": "Please confirm your location."
+          }
+        }
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "contact/history",
+      "deltaY": 400,
+      "expect": {
+        "nodes": {
+          "contact/history/2/text": {
+            "text": "I am in engineering."
+          }
+        }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 4,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "4",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 1
+              }
+            ],
+            "unread": 1,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff_contact",
+            "request": {
+              "action": {
+                "Delivered": {
+                  "message": {
+                    "round": "4",
+                    "kind": "message",
+                    "id": "40"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "contact/history",
+      "deltaY": -600
+    },
+    {
+      "type": "click",
+      "id": "contact/list/0",
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 5,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 6,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 8,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 9,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 10,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 11,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 12,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 13,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 14,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 15,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 16,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 17,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 18,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 19,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 20,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 21,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 22,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 23,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 24,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 2
+              }
+            ],
+            "unread": 2,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 25,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 1
+              }
+            ],
+            "unread": 1,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff_contact",
+            "request": {
+              "action": {
+                "Delivered": {
+                  "message": {
+                    "round": "4",
+                    "kind": "message",
+                    "id": "42"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 26,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 0
+              }
+            ],
+            "unread": 0,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 3,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "3",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "27"
+                    },
+                    "from": "staff",
+                    "body": "Initial check-in.",
+                    "second": 4,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "28"
+                    },
+                    "from": "player",
+                    "body": "Acknowledged.",
+                    "second": 8,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "30",
+                "unread": 0
+              }
+            ],
+            "unread": 0,
+            "cursor": "30",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "contact/history",
+      "deltaY": -1000,
+      "expect": {
+        "nodes": {
+          "contact/history/0/text": {
+            "text": "Initial check-in."
+          }
+        }
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "contact/history",
+      "deltaY": 260,
+      "expect": {
+        "nodes": {
+          "contact/history/3/text": {
+            "text": "Please confirm your location."
+          }
+        }
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "contact/history",
+      "deltaY": 1000,
+      "expect": {
+        "visible": [
+          "contact/history/load"
+        ]
+      }
+    },
+    {
+      "type": "click",
+      "id": "contact/history/load",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff_contact",
+            "request": {
+              "action": {
+                "Inbox": {
+                  "after": "30"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 26,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 4,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "5",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "26"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "39"
+                    },
+                    "from": "staff",
+                    "body": "Earlier location check.",
+                    "second": 18,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "40"
+                    },
+                    "from": "staff",
+                    "body": "Please confirm your location.",
+                    "second": 22,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "41"
+                    },
+                    "from": "player",
+                    "body": "I am in engineering.",
+                    "second": 28,
+                    "delivered": false,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "42"
+                    },
+                    "from": "staff",
+                    "body": "Please report to the access desk.",
+                    "second": 30,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": "43",
+                "unread": 0
+              }
+            ],
+            "unread": 0,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      }
+    },
+    {
+      "type": "fill",
+      "id": "contact/composer",
+      "value": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+    },
+    {
+      "type": "key",
+      "id": "contact/composer",
+      "key": "Enter",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff_contact",
+            "request": {
+              "action": {
+                "Reply": {
+                  "conversation": {
+                    "id": "26"
+                  },
+                  "body": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

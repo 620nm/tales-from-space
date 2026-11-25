@@ -1,0 +1,1299 @@
+{
+  "note": "Historical contacts retain cross-round messages, exact conversation refs and 64-bit message ID ordering.",
+  "viewport": {
+    "width": 1280,
+    "height": 960,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 16,
+    "body": true,
+    "state": {
+      "round": {
+        "round": 5,
+        "phase": "playing",
+        "remaining_seconds": null,
+        "ready": 1,
+        "connected": 1,
+        "paused": false,
+        "waiting": false,
+        "fault": null
+      },
+      "identity": {
+        "you": 18,
+        "name": "Mara Venn"
+      },
+      "staff_contact": {
+        "revision": "16",
+        "available": true,
+        "conversations": [
+          {
+            "ref": {
+              "round": "4",
+              "kind": "conversation",
+              "id": "6"
+            },
+            "messages": [
+              {
+                "ref": {
+                  "round": "5",
+                  "kind": "message",
+                  "id": "16"
+                },
+                "from": "staff",
+                "body": "Current contact.",
+                "second": 2,
+                "delivered": false,
+                "unread": true,
+                "fresh": true
+              },
+              {
+                "ref": {
+                  "round": "5",
+                  "kind": "message",
+                  "id": "17"
+                },
+                "from": "player",
+                "body": "Current reply.",
+                "second": 3,
+                "delivered": true,
+                "unread": false,
+                "fresh": false
+              }
+            ],
+            "cursor": null,
+            "unread": 1
+          }
+        ],
+        "unread": 1,
+        "cursor": "43",
+        "denial": null
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "contact/entry",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff_contact",
+            "request": {
+              "action": {
+                "Inbox": {
+                  "after": null
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 16,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "16",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 1
+              }
+            ],
+            "unread": 1,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff_contact",
+            "request": {
+              "action": {
+                "Delivered": {
+                  "conversation": {
+                    "round": "4",
+                    "kind": "conversation",
+                    "id": "6"
+                  },
+                  "message": {
+                    "round": "5",
+                    "kind": "message",
+                    "id": "16"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 17,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "17",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 1
+              }
+            ],
+            "unread": 1,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 18,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "18",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 1
+              }
+            ],
+            "unread": 1,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 19,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "19",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 1
+              }
+            ],
+            "unread": 1,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 20,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "20",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 1
+              }
+            ],
+            "unread": 1,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 21,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "21",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 1
+              }
+            ],
+            "unread": 1,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 22,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "22",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 1
+              }
+            ],
+            "unread": 1,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 23,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "23",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 1
+              }
+            ],
+            "unread": 1,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 24,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "24",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": false,
+                    "unread": true,
+                    "fresh": true
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 1
+              }
+            ],
+            "unread": 1,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 14,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "14",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "14"
+                    },
+                    "from": "staff",
+                    "body": "Older contact.",
+                    "second": 90,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "15"
+                    },
+                    "from": "player",
+                    "body": "Older reply.",
+                    "second": 91,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 0
+              }
+            ],
+            "unread": 0,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [],
+        "nodes": {
+          "contact/history/0/text": {
+            "text": "Older contact."
+          },
+          "contact/history/1/text": {
+            "text": "Older reply."
+          }
+        }
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "contact/history",
+      "deltaY": 500,
+      "expect": {
+        "nodes": {
+          "contact/history/2/text": {
+            "text": "Current contact."
+          },
+          "contact/history/3/text": {
+            "text": "Current reply."
+          }
+        }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 18,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "18",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "14"
+                    },
+                    "from": "staff",
+                    "body": "Older contact.",
+                    "second": 90,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "15"
+                    },
+                    "from": "player",
+                    "body": "Older reply.",
+                    "second": 91,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 0
+              }
+            ],
+            "unread": 0,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "fill",
+      "id": "contact/composer",
+      "value": "Follow-up"
+    },
+    {
+      "type": "key",
+      "id": "contact/composer",
+      "key": "Enter",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff_contact",
+            "request": {
+              "action": {
+                "Reply": {
+                  "conversation": {
+                    "round": "4",
+                    "kind": "conversation",
+                    "id": "6"
+                  },
+                  "body": "Follow-up"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 18,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "18",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "14"
+                    },
+                    "from": "staff",
+                    "body": "Older contact.",
+                    "second": 90,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "15"
+                    },
+                    "from": "player",
+                    "body": "Older reply.",
+                    "second": 91,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "staff",
+                    "body": "Round four message.",
+                    "second": 100,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 0
+              }
+            ],
+            "unread": 0,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "contact/history",
+      "deltaY": 800,
+      "expect": {
+        "nodes": {
+          "contact/history/3/text": {
+            "text": "Current reply."
+          },
+          "contact/history/4/text": {
+            "text": "Round four message."
+          }
+        }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 18,
+        "body": true,
+        "state": {
+          "round": {
+            "round": 5,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 1,
+            "connected": 1,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "identity": {
+            "you": 18,
+            "name": "Mara Venn"
+          },
+          "staff_contact": {
+            "revision": "18",
+            "available": true,
+            "conversations": [
+              {
+                "ref": {
+                  "round": "4",
+                  "kind": "conversation",
+                  "id": "6"
+                },
+                "messages": [
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "14"
+                    },
+                    "from": "staff",
+                    "body": "Older contact.",
+                    "second": 90,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "15"
+                    },
+                    "from": "player",
+                    "body": "Older reply.",
+                    "second": 91,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "16"
+                    },
+                    "from": "staff",
+                    "body": "Current contact.",
+                    "second": 2,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "player",
+                    "body": "Current reply.",
+                    "second": 3,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "4",
+                      "kind": "message",
+                      "id": "17"
+                    },
+                    "from": "staff",
+                    "body": "Round four message.",
+                    "second": 100,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "9007199254740993"
+                    },
+                    "from": "staff",
+                    "body": "Journal high.",
+                    "second": 1,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  },
+                  {
+                    "ref": {
+                      "round": "5",
+                      "kind": "message",
+                      "id": "9007199254740992"
+                    },
+                    "from": "staff",
+                    "body": "Journal low.",
+                    "second": 99,
+                    "delivered": true,
+                    "unread": false,
+                    "fresh": false
+                  }
+                ],
+                "cursor": null,
+                "unread": 0
+              }
+            ],
+            "unread": 0,
+            "cursor": "43",
+            "denial": null
+          }
+        },
+        "log": [],
+        "documents": {}
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "contact/history",
+      "deltaY": 800,
+      "expect": {
+        "nodes": {
+          "contact/history/5/text": {
+            "text": "Journal low."
+          },
+          "contact/history/6/text": {
+            "text": "Journal high."
+          }
+        }
+      }
+    }
+  ]
+}
