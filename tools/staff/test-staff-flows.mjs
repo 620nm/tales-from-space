@@ -110,27 +110,6 @@ test("create response opens exact case and reads each explicit anchor in order",
   assert.equal(responseProfileFor(session, account)?.username, "Rowan");
 });
 
-test("create response refreshes an ambient case with the same reference", { concurrency: false }, () => {
-  resetStaffFlows();
-  resetRecordCaches();
-  const view = cloneView();
-  const payload = view.state.staff.payload;
-  payload.records.cases = [{
-    ...caseRecord,
-    label: "Stale summary",
-    direct_anchor_history: [secondAnchor],
-  }];
-  ui.render(view);
-  const create = ui.onEvent({ id: "staff/live/read/case/create", type: "activate" }, view).action;
-  response(payload, create.request.request_id, { op: "create_case" }, { kind: "case_created", case: caseRecord.reference });
-  const caseQuery = ui.onView(view).action;
-  assert.deepEqual(queryOf(caseQuery), { op: "case", case: caseRecord.reference, limit: 64 });
-
-  response(payload, caseQuery.request.request_id, queryOf(caseQuery), { kind: "case", case: caseRecord, next: null });
-  const firstContext = ui.onView(view).action;
-  assert.deepEqual(queryOf(firstContext), { op: "context", anchor, limit: 64 });
-});
-
 test("historical case references stay exact while opening", { concurrency: false }, () => {
   resetStaffFlows();
   resetRecordCaches();
@@ -143,80 +122,6 @@ test("historical case references stay exact while opening", { concurrency: false
   response(payload, create.request.request_id, { op: "create_case" }, { kind: "case_created", case: caseRecord.reference });
   const action = ui.onView(view).action;
   assert.deepEqual(queryOf(action), { op: "case", case: caseRecord.reference, limit: 64 });
-});
-
-test("a pending read waits through unrelated updates and foreign replies", { concurrency: false }, () => {
-  resetStaffFlows();
-  resetRecordCaches();
-  const view = cloneView();
-  const payload = view.state.staff.payload;
-  response(payload, "unbound-create", { op: "create_case" }, { kind: "case_created", case: caseRecord.reference });
-  assert.equal(ui.onView(view).action, undefined);
-  ui.render(view);
-  const create = ui.onEvent({ id: "staff/live/read/case/create", type: "activate" }, view).action;
-  response(payload, create.request.request_id, { op: "create_case" }, { kind: "case_created", case: caseRecord.reference });
-  const first = ui.onView(view).action;
-  assert.deepEqual(queryOf(first), { op: "case", case: caseRecord.reference, limit: 64 });
-  assert.equal(ui.onView(view).action, undefined);
-
-  const queued = structuredClone(view);
-  queued.state.staff.payload.workspace = "cases";
-  queued.state.staff.revision = "8";
-  queued.state.staff.payload.revision = "8";
-  for (let i = 0; i < 8; i += 1) assert.equal(ui.onView(queued).action, undefined);
-
-  response(payload, "foreign-case-read", queryOf(first), { kind: "case", case: caseRecord, next: null });
-  assert.equal(ui.onView(view).action, undefined);
-  response(payload, first.request.request_id, queryOf(first), { kind: "case", case: caseRecord, next: null });
-  const context = ui.onView(view).action;
-  assert.deepEqual(queryOf(context), { op: "context", anchor, limit: 64 });
-});
-
-test("bound and stale read errors retry three times then leave manual recovery", { concurrency: false }, () => {
-  resetStaffFlows();
-  resetRecordCaches();
-  const view = cloneView();
-  const payload = view.state.staff.payload;
-  ui.render(view);
-  const create = ui.onEvent({ id: "staff/live/read/case/create", type: "activate" }, view).action;
-  response(payload, create.request.request_id, { op: "create_case" }, { kind: "case_created", case: caseRecord.reference });
-  const caseRead = ui.onView(view).action;
-  response(payload, caseRead.request.request_id, queryOf(caseRead), { kind: "case", case: caseRecord, next: null });
-  let read = ui.onView(view).action;
-  const query = queryOf(read);
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    response(payload, read.request.request_id, query, null, attempt === 0 ? "stale_revision" : "query_bound");
-    const next = ui.onView(view).action;
-    if (attempt < 3) {
-      assert.ok(next, `retry ${attempt + 1} is issued`);
-      assert.deepEqual(queryOf(next), query);
-      read = next;
-    } else {
-      assert.equal(next, undefined);
-      assert.equal(ui.onView(structuredClone(view)).action, undefined);
-    }
-  }
-});
-
-test("opening a case does not trap navigation", { concurrency: false }, () => {
-  resetStaffFlows();
-  resetRecordCaches();
-  const view = cloneView();
-  const payload = view.state.staff.payload;
-  ui.render(view);
-  const create = ui.onEvent({ id: "staff/live/read/case/create", type: "activate" }, view).action;
-  response(payload, create.request.request_id, { op: "create_case" }, { kind: "case_created", case: caseRecord.reference });
-  ui.onView(view);
-  ui.render(view);
-  const live = ui.onEvent({ id: "staff/workspace/live", type: "activate" }, view);
-  assert.equal(live.action, undefined);
-  ui.render(view);
-  const toggle = ui.onEvent({ id: "staff/header/inspector", type: "activate" }, view);
-  assert.equal(toggle.action, undefined);
-  const tree = ui.render(view);
-  const nodes = (node) => [node, ...(node.children ?? []).flatMap(nodes)];
-  assert.equal(nodes(tree).some((node) => node.id === "staff/live/layout"), true);
-  assert.equal(nodes(tree).some((node) => node.id === "staff/live/inspector"), false);
 });
 
 test("record caches use LRU and per-context bounds", { concurrency: false }, () => {

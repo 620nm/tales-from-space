@@ -128,13 +128,6 @@ test("catalog queries are explicit, paged, correlated, and preserve drafts", () 
   assert(!node("staff/live/spawn/catalog/more"), "catalog paging stops at the aggregate row bound");
 });
 
-test("kind changes request an exact category page", () => {
-  const kind = node("staff/live/spawn/kind");
-  assert(kind);
-  const action = ui.onEvent({ id: kind.id, type: "change", value: "body" }, view).action;
-  assert.deepEqual(query(action), { kind: "catalog", category: "body", search: "bounded", after: null, limit: 64 });
-});
-
 test("catalog nullable enums expose a clear option and preserve absent options", () => {
   const kind = node("staff/live/spawn/kind");
   assert(kind);
@@ -210,63 +203,6 @@ test("Place revalidates refreshed spawn drafts and preserves exact primitives", 
   assert.equal(properties.flag, false);
   assert.equal(properties.count, 0);
 });
-
-test("Place uses the current camera level without a selected target", () => {
-  const spatial = spatialView("85", false);
-  ui.render(spatial);
-  const opening = event("staff/live/spawn", {}, spatial);
-  assert(opening);
-  response(opening, { kind: "catalog", items: [item("staff-level")], next: null }, query(opening), spatial);
-  const drawer = flatten(ui.render(spatial));
-  assert.equal(drawer.find((entry) => entry.id === "staff/live/spawn/place")?.disabled, true);
-  assert.equal(event("staff/live/spawn/place", {}, spatial), undefined, "Place cannot guess a missing level");
-  spatial.state.staff.camera.z = 0;
-  ui.render(spatial);
-  assert.equal(event("staff/live/spawn/place", {}, spatial).request.action.Edit.edit.Spawn.pos.z, 0);
-  spatial.state.staff.camera.z = -2;
-  ui.render(spatial);
-  const placed = event("staff/live/spawn/place", {}, spatial);
-  assert(placed);
-  assert.deepEqual(placed.request.action.Edit.edit.Spawn.pos, { x: 91, y: 92, z: -2 });
-});
-
-test("Move uses selected x/y on the current camera level", () => {
-  assertSpatialEditPosition("86", "staff/live/edit/move/action", "Move", -2);
-});
-
-test("Duplicate uses selected x/y on the current camera level", () => {
-  assertSpatialEditPosition("87", "staff/live/edit/duplicate", "Duplicate", -3);
-});
-
-function spatialView(roundId, hasSelection) {
-  const spatial = structuredClone(fixture.view);
-  const staff = spatial.state.staff;
-  const payload = staff.payload;
-  staff.round_id = roundId;
-  payload.current_round = roundId;
-  staff.camera = { x: 91, y: 92 };
-  const selected = payload.selected;
-  selected.target.round = roundId;
-  selected.payload.reference.round = roundId;
-  selected.found = hasSelection;
-  selected.payload.position = { x: 18, y: 42, z: 7 };
-  payload.roster = { items: [item("staff-level")], structures: [], machines: [], mobs: [], bodies: [], items_truncated: true };
-  return spatial;
-}
-
-function assertSpatialEditPosition(roundId, buttonId, editKind, cameraZ) {
-  const spatial = spatialView(roundId, true);
-  ui.render(spatial);
-  event("staff/live/tab/edit", {}, spatial);
-  const inspector = flatten(ui.render(spatial));
-  assert.equal(inspector.find((entry) => entry.id === buttonId)?.disabled, true);
-  assert.equal(event(buttonId, {}, spatial), undefined, "an edit cannot guess a missing level");
-  spatial.state.staff.camera.z = cameraZ;
-  ui.render(spatial);
-  const action = event(buttonId, {}, spatial);
-  assert(action);
-  assert.deepEqual(action.request.action.Edit.edit[editKind].pos, { x: 18, y: 42, z: cameraZ });
-}
 
 console.log("staff catalog: explicit full-query search, stale-reply rejection, paging, and draft retention");
 

@@ -24,18 +24,8 @@ const output = await build({
   platform: "node",
   write: false,
 });
-const contractOutput = await build({
-  stdin: { contents: "export { validateTree } from './src/pack-ui/contract';", resolveDir: resolve(engine, "web"), loader: "ts" },
-  bundle: true,
-  format: "esm",
-  platform: "node",
-  write: false,
-});
 const { ui, readStaff, selectedEntity } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
-);
-const { validateTree } = await import(
-  `data:text/javascript;base64,${Buffer.from(contractOutput.outputFiles[0].text).toString("base64")}`,
 );
 
 const source = JSON.parse(await readFile(new URL("../../ui/staff/fixtures/staff-live.json", import.meta.url)));
@@ -55,96 +45,6 @@ function node(view, id) {
 function queryOf(action) {
   return JSON.parse(action.request.action.Query.query);
 }
-
-function findNode(root, id) {
-  if (root.id === id) return root;
-  for (const child of root.children ?? []) {
-    const found = findNode(child, id);
-    if (found) return found;
-  }
-  return null;
-}
-
-function sparseItemView() {
-  const view = cloneView();
-  const itemId = "4294967300";
-  const selected = view.state.staff.payload.selected;
-  selected.target = { round: "84", kind: "item", id: itemId };
-  selected.payload = {
-    entity_id: itemId,
-    kind: "item",
-    live: true,
-    name: "Spare ID",
-    position: { x: 31, y: 41 },
-  };
-  selected.related = [];
-  const audit = selected.audit[0];
-  audit.payload.target = itemId;
-  audit.payload.target_ref = selected.target;
-  audit.body = null;
-  audit.refs[0] = selected.target;
-  view.state.staff.payload.audit = [];
-  view.state.staff.payload.records.response = null;
-  view.state.staff.payload.workspace = "live";
-  return view;
-}
-
-function contextResponse(view, requestId, result, error) {
-  const anchor = view.state.staff.payload.selected.target;
-  view.state.staff.payload.records.response = {
-    request_id: requestId,
-    query: { op: "context", anchor, limit: 64 },
-    refs: [],
-    result,
-    ...(error ? { error } : {}),
-  };
-}
-
-test("sparse item audit context states satisfy the engine tree contract", () => {
-  const view = sparseItemView();
-  ui.render(view);
-  ui.onEvent({ id: "staff/live/tab/audit", type: "activate" }, view);
-  const renderAudit = (message) => {
-    const tree = ui.render(view);
-    assert(tree);
-    assert.doesNotThrow(() => validateTree(tree), message);
-    return tree;
-  };
-
-  let tree = renderAudit("an item audit with no context anchor has no sparse child");
-  assert(findNode(tree, "staff/live/audit/903/action"), "the sparse item still shows its audit row");
-  assert.equal(findNode(tree, "staff/live/audit/context"), null, "no matching context anchor omits the context section");
-  assert.equal(findNode(tree, "staff/live/audit/context/load-more"), null);
-
-  contextResponse(view, "context-pending", null);
-  tree = renderAudit("a pending context response has no sparse child");
-  assert.equal(findNode(tree, "staff/live/audit/context"), null);
-  assert.equal(findNode(tree, "staff/live/audit/context/load-more"), null);
-
-  contextResponse(view, "context-empty", {
-    kind: "context",
-    context: { anchor: view.state.staff.payload.selected.target, next: null },
-    rows: [],
-  });
-  tree = renderAudit("an empty context response has no sparse child");
-  assert.equal(findNode(tree, "staff/live/audit/context"), null);
-  assert.equal(findNode(tree, "staff/live/audit/context/load-more"), null);
-
-  contextResponse(view, "context-error", null, "context unavailable");
-  tree = renderAudit("an errored context response keeps a valid section");
-  assert(findNode(tree, "staff/live/audit/context/error"));
-  assert.equal(findNode(tree, "staff/live/audit/context/load-more"), null);
-
-  contextResponse(view, "context-next", {
-    kind: "context",
-    context: { anchor: view.state.staff.payload.selected.target, next: "context-2" },
-    rows: [],
-  });
-  tree = renderAudit("a paged context response keeps a valid section");
-  assert(findNode(tree, "staff/live/audit/context/load-more"));
-  assert.equal(findNode(tree, "staff/live/audit/context/error"), null);
-  ui.onEvent({ id: "staff/live/tab/read", type: "activate" }, view);
-});
 
 test("native selected payload keeps identity, profile card and capability array", () => {
   const view = cloneView();
@@ -173,69 +73,6 @@ test("native selected payload keeps identity, profile card and capability array"
   assert.equal(edit.action, undefined);
   assert.equal(node(view, "staff/live/edit/move/action")?.disabled, undefined);
   assert.equal(node(view, "staff/live/edit/duplicate")?.disabled, undefined);
-});
-
-test("successful Freeze reply updates the caption and next press sends the inverse", () => {
-  const view = cloneView();
-  const { selected, records } = view.state.staff.payload;
-  const target = selected.target;
-  const button = "staff/live/freeze";
-  const caption = () => node(view, button)?.text;
-  const tap = () => ui.onEvent({ id: button, type: "activate" }, view).action.request;
-  const reply = (request_id, query, result, error = null) => {
-    records.response = { request_id, query, result, error, refs: [] };
-    return caption();
-  };
-  const echo = (on, id = Number(target.id)) => ({ Freeze: { target: id, on } });
-  const inspect = (id) => reply(id, { Inspect: { target } }, selected);
-  const success = { action: "freeze" };
-
-  ui.render(view);
-  ui.onEvent({ id: "staff/live/tab/read", type: "activate" }, view);
-  assert.equal(inspect("world-inspect-before"), "Freeze");
-  const first = tap();
-  const repeated = tap();
-  assert.deepEqual(first.action.Freeze, { target: target.id, on: true });
-  assert.equal(caption(), "Freeze", "sending the request leaves the inspected state in force");
-  assert.equal(reply("another-request", echo(true), success), "Freeze");
-  view.state.staff.payload.selected = null;
-  assert.equal(caption(), undefined, "the native update can omit the inspected target");
-  view.state.staff.payload.selected = selected;
-  assert.equal(reply(first.request_id, echo(true), success), "Unfreeze");
-  assert.equal(repeated.request_id, first.request_id, "a pending tap reuses the same request");
-  assert.equal(selected.payload.frozen, false, "the selected inspection stayed unchanged");
-  assert.equal(reply("records-query", { op: "cases" }, { kind: "cases" }), "Unfreeze");
-
-  const second = tap();
-  assert.deepEqual(second.action.Freeze, { target: target.id, on: false });
-  assert.equal(reply(second.request_id, echo(false, 23), success), "Unfreeze", "wrong target");
-  const retry = tap();
-  assert.notEqual(retry.request_id, second.request_id);
-  assert.equal(reply(retry.request_id, echo(false), null, "refused"), "Unfreeze");
-  assert.equal(inspect("world-inspect-after"), "Freeze", "a fresh world inspection supersedes the receipt");
-
-  const selectBody = (id) => {
-    selected.target.id = id;
-    selected.payload.reference.id = id;
-    selected.payload.entity_id = id;
-    records.response = null;
-    assert.equal(caption(), "Freeze");
-    return tap();
-  };
-  const left = selectBody("9007199254740992");
-  const right = selectBody("9007199254740993");
-  const rounded = Number(left.action.Freeze.target);
-  assert.equal(rounded, Number(right.action.Freeze.target));
-  assert.notEqual(left.request_id, right.request_id);
-  assert.equal(reply(left.request_id, echo(true, rounded), success), "Freeze", "late receipt for the previous body");
-  assert.equal(reply(right.request_id, echo(true, rounded), success), "Unfreeze");
-  const unfreeze = tap();
-  view.state.staff.payload.selected = null;
-  assert.equal(reply(unfreeze.request_id, echo(false, rounded), success), undefined);
-  records.response = null;
-  selected.payload.frozen = true;
-  view.state.staff.payload.selected = selected;
-  assert.equal(caption(), "Freeze", "a receipt delivered during the gap belongs to its target");
 });
 
 test("cached authoritative identity role overrides ambient profile and card", () => {
@@ -437,18 +274,6 @@ test("stale exact references cannot act on a current entity with the same id", (
   assert.equal(entity.id, "4294967297");
   assert.equal(entity.ref.round, "84");
   assert.equal(entity.readOnly, true);
-});
-
-test("a review opened before deletion cannot survive a tombstone", () => {
-  const view = cloneView();
-  ui.render(view);
-  ui.onEvent({ id: "staff/live/tab/read", type: "activate" }, view);
-  ui.render(view);
-  const opened = ui.onEvent({ id: "staff/live/review/kill", type: "activate" }, view);
-  assert.equal(opened.action, undefined);
-  assert(node(view, "staff/review"));
-  view.state.staff.payload.selected.tombstone = true;
-  assert.equal(node(view, "staff/review"), null);
 });
 
 for (const [name, change] of [

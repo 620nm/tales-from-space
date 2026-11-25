@@ -1,0 +1,806 @@
+{
+  "version": 1,
+  "lines": {
+    "lunatic/tfs/staff/footer/audience": [
+      {
+        "start": 0,
+        "x": 5,
+        "y": 980,
+        "w": 158.171875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/footer/round": [
+      {
+        "start": 0,
+        "x": 333.171875,
+        "y": 980.5,
+        "w": 90,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/footer/target": [
+      {
+        "start": 0,
+        "x": 167.171875,
+        "y": 980.5,
+        "w": 162,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/header/brand": [
+      {
+        "start": 0,
+        "x": 16,
+        "y": 20.703125,
+        "w": 65.5,
+        "h": 19,
+        "slack": 23.765625,
+        "need": null
+      },
+      {
+        "start": 7,
+        "x": 16,
+        "y": 37.5,
+        "w": 89.265625,
+        "h": 19,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/header/exit": [
+      {
+        "start": 0,
+        "x": 1299.6875,
+        "y": 32.5,
+        "w": 75.3125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/header/inspector": [
+      {
+        "start": 0,
+        "x": 1181.84375,
+        "y": 32.5,
+        "w": 83.84375,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/header/operator/avatar/fallback": [
+      {
+        "start": 0,
+        "x": 1093.984375,
+        "y": 32,
+        "w": 7.078125,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/header/operator/role": [
+      {
+        "start": 0,
+        "x": 1120.53125,
+        "y": 41,
+        "w": 29.3125,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/header/operator/username": [
+      {
+        "start": 0,
+        "x": 1120.53125,
+        "y": 26,
+        "w": 17.4375,
+        "h": 14,
+        "slack": 11.875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/header/perspective/label": [
+      {
+        "start": 0,
+        "x": 121.265625,
+        "y": 25,
+        "w": 70,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/header/perspective/value": [
+      {
+        "start": 0,
+        "x": 121.265625,
+        "y": 39,
+        "w": 264.5,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/clock": [
+      {
+        "start": 0,
+        "x": 985,
+        "y": 176.5,
+        "w": 48,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/drive": [
+      {
+        "start": 0,
+        "x": 1195.890625,
+        "y": 457,
+        "w": 28.125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/freeze": [
+      {
+        "start": 0,
+        "x": 1073,
+        "y": 457,
+        "w": 35.203125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/inspector/id": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 218,
+        "w": 138,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/inspector/kicker": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 177,
+        "w": 105,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/inspector/name": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 191,
+        "w": 94.984375,
+        "h": 24,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/inspector/tabs/audit": [
+      {
+        "start": 0,
+        "x": 1154.75,
+        "y": 265,
+        "w": 28.625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/inspector/tabs/edit": [
+      {
+        "start": 0,
+        "x": 1113.4375,
+        "y": 265,
+        "w": 21.3125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/inspector/tabs/read": [
+      {
+        "start": 0,
+        "x": 1066,
+        "y": 265,
+        "w": 27.4375,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/intervene/explanation": [
+      {
+        "start": 0,
+        "x": 1064,
+        "y": 530,
+        "w": 190.53125,
+        "h": 13,
+        "slack": 109.46875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/intervene/title": [
+      {
+        "start": 0,
+        "x": 1064,
+        "y": 421,
+        "w": 90,
+        "h": 18,
+        "slack": 210,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/kicker": [
+      {
+        "start": 0,
+        "x": 17,
+        "y": 165,
+        "w": 189,
+        "h": 12,
+        "slack": 771,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/case/create": [
+      {
+        "start": 0,
+        "x": 1182.578125,
+        "y": 929.5,
+        "w": 62.8125,
+        "h": 14,
+        "slack": 233.1875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/case/title": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 895.5,
+        "w": 180,
+        "h": 18,
+        "slack": 134,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/profile/avatar/fallback": [
+      {
+        "start": 0,
+        "x": 1072.28125,
+        "y": 580.5,
+        "w": 17.453125,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/profile/context": [
+      {
+        "start": 0,
+        "x": 1064,
+        "y": 609,
+        "w": 152.078125,
+        "h": 12,
+        "slack": 147.921875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/profile/open-label": [
+      {
+        "start": 0,
+        "x": 1168.984375,
+        "y": 580.5,
+        "w": 73.4375,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/profile/role": [
+      {
+        "start": 0,
+        "x": 1104,
+        "y": 589.5,
+        "w": 28.203125,
+        "h": 12,
+        "slack": 28.78125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/profile/username": [
+      {
+        "start": 0,
+        "x": 1104,
+        "y": 574.5,
+        "w": 56.984375,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/properties/title": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 651.5,
+        "w": 100,
+        "h": 18,
+        "slack": 214,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/ref/0": [
+      {
+        "start": 0,
+        "x": 1066,
+        "y": 1009.5,
+        "w": 147.015625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/ref/1": [
+      {
+        "start": 0,
+        "x": 1066,
+        "y": 1046.5,
+        "w": 97.921875,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/ref/2": [
+      {
+        "start": 0,
+        "x": 1066,
+        "y": 1083.5,
+        "w": 56.609375,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/related/title": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 975.5,
+        "w": 150,
+        "h": 18,
+        "slack": 164,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/target/identity": [
+      {
+        "start": 0,
+        "x": 1070,
+        "y": 346,
+        "w": 96,
+        "h": 12,
+        "slack": 192,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/target/kind": [
+      {
+        "start": 0,
+        "x": 1070,
+        "y": 322.5,
+        "w": 28,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/target/name": [
+      {
+        "start": 0,
+        "x": 1103,
+        "y": 316,
+        "w": 94.984375,
+        "h": 24,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/target/state": [
+      {
+        "start": 0,
+        "x": 1070,
+        "y": 364,
+        "w": 114.171875,
+        "h": 15,
+        "slack": 173.828125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/0/label": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 678.5,
+        "w": 30.5625,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/0/value": [
+      {
+        "start": 0,
+        "x": 1363.203125,
+        "y": 678.5,
+        "w": 7.796875,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/1/label": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 700.5,
+        "w": 50.921875,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/1/value": [
+      {
+        "start": 0,
+        "x": 1363.203125,
+        "y": 700.5,
+        "w": 7.796875,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/2/label": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 722.5,
+        "w": 29.40625,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/2/value": [
+      {
+        "start": 0,
+        "x": 1293,
+        "y": 722.5,
+        "w": 78,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/3/label": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 744.5,
+        "w": 29.671875,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/3/value": [
+      {
+        "start": 0,
+        "x": 1363.203125,
+        "y": 744.5,
+        "w": 7.796875,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/4/label": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 766.5,
+        "w": 20.890625,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/4/value": [
+      {
+        "start": 0,
+        "x": 1339.796875,
+        "y": 766.5,
+        "w": 31.203125,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/5/label": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 788.5,
+        "w": 48.90625,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/5/value": [
+      {
+        "start": 0,
+        "x": 1339.796875,
+        "y": 788.5,
+        "w": 31.203125,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/6/label": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 810.5,
+        "w": 37.28125,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/6/value": [
+      {
+        "start": 0,
+        "x": 1339.796875,
+        "y": 810.5,
+        "w": 31.203125,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/7/label": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 832.5,
+        "w": 64.90625,
+        "h": 15,
+        "slack": -29.703125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/7/value": [
+      {
+        "start": 0,
+        "x": 1100.203125,
+        "y": 832.5,
+        "w": 499.203125,
+        "h": 15,
+        "slack": -228.40625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/8/label": [
+      {
+        "start": 0,
+        "x": 1057,
+        "y": 854.5,
+        "w": 48.40625,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/read/values/8/value": [
+      {
+        "start": 0,
+        "x": 1293,
+        "y": 854.5,
+        "w": 78,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/restore": [
+      {
+        "start": 0,
+        "x": 1131.203125,
+        "y": 457,
+        "w": 41.671875,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/review/delete": [
+      {
+        "start": 0,
+        "x": 1122.34375,
+        "y": 501,
+        "w": 43.984375,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/review/gib": [
+      {
+        "start": 0,
+        "x": 1189.328125,
+        "y": 501,
+        "w": 26.8125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/review/kill": [
+      {
+        "start": 0,
+        "x": 1073,
+        "y": 501,
+        "w": 26.34375,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/spawn": [
+      {
+        "start": 0,
+        "x": 14,
+        "y": 227,
+        "w": 89.015625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/target-bar/access": [
+      {
+        "start": 0,
+        "x": 6,
+        "y": 288,
+        "w": 198,
+        "h": 12,
+        "slack": 823,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/target-bar/label": [
+      {
+        "start": 0,
+        "x": 6,
+        "y": 269,
+        "w": 105,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/target-bar/name": [
+      {
+        "start": 0,
+        "x": 114,
+        "y": 269,
+        "w": 182.40625,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/title": [
+      {
+        "start": 0,
+        "x": 17,
+        "y": 179,
+        "w": 102.6875,
+        "h": 21,
+        "slack": 857.3125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/navigation/hold": [
+      {
+        "start": 0,
+        "x": 176.78125,
+        "y": 91,
+        "w": 23.5,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/navigation/round": [
+      {
+        "start": 0,
+        "x": 72.78125,
+        "y": 91.5,
+        "w": 90,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/navigation/status": [
+      {
+        "start": 0,
+        "x": 16,
+        "y": 90,
+        "w": 48.78125,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/workspace-nav/cases": [
+      {
+        "start": 0,
+        "x": 111.140625,
+        "y": 131,
+        "w": 31.0625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/workspace-nav/economy": [
+      {
+        "start": 0,
+        "x": 174.203125,
+        "y": 131,
+        "w": 49.15625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/workspace-nav/live": [
+      {
+        "start": 0,
+        "x": 16,
+        "y": 131,
+        "w": 63.140625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ]
+  }
+}

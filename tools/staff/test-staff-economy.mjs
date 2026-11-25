@@ -110,35 +110,6 @@ function lookup(view) {
   return ui.onEvent({ id: "staff/economy/lookup", type: "activate" }, view).action;
 }
 
-test("draft edits clear old pages and stale replies cannot repopulate them", { concurrency: false }, () => {
-  resetActionScope();
-  resetEconomyReads();
-  const view = cloneView();
-  openEconomy(view);
-  edit(view, "staff/economy/source-db", sourceDb);
-  edit(view, "staff/economy/subject-kind", "item_uuid");
-  edit(view, "staff/economy/subject", "item-a");
-  const first = lookup(view);
-  const firstQuery = queryOf(first);
-  response(view, first, firstQuery, economyResult([row(1)]));
-  ui.onView(view);
-  assert.match(nodeText(ui.render(view)), /\[1,1,1/);
-
-  edit(view, "staff/economy/subject", "item-b");
-  assert.doesNotMatch(nodeText(ui.render(view)), /\[1,1,1/);
-  const second = lookup(view);
-  const secondQuery = queryOf(second);
-  assert.equal(secondQuery.selector.value, "item-b");
-
-  response(view, first, firstQuery, economyResult([row(1)]));
-  ui.onView(view);
-  assert.doesNotMatch(nodeText(ui.render(view)), /\[1,1,1/);
-  response(view, second, secondQuery, economyResult([row(2)]));
-  ui.onView(view);
-  assert.match(nodeText(ui.render(view)), /\[2,2,2/);
-  assert.match(nodeText(ui.render(view)), /item-b/);
-});
-
 test("serialized receipt statuses and typed economy evidence refs render and drill exactly", { concurrency: false }, () => {
   resetActionScope();
   resetEconomyReads();
@@ -176,53 +147,6 @@ test("serialized receipt statuses and typed economy evidence refs render and dri
   const entitlementAction = ui.onEvent({ id: "staff/economy/row/1/ref/3", type: "activate" }, view).action;
   assert.deepEqual(queryOf(entitlementAction).selector, { kind: "entitlement", value: "04".repeat(32) });
   assert.equal(nodeById(rendered, "staff/economy/row/1/ref/6").type, "text", "generic staff events are not economy source events");
-});
-
-test("paging keeps decimal cursors exact and reports lag as highwater minus cursor", { concurrency: false }, () => {
-  resetActionScope();
-  resetEconomyReads();
-  const view = cloneView();
-  openEconomy(view);
-  edit(view, "staff/economy/source-db", sourceDb);
-  edit(view, "staff/economy/subject-kind", "item_uuid");
-  edit(view, "staff/economy/subject", "item-a");
-  const first = lookup(view);
-  response(view, first, queryOf(first), economyResult(
-    [row("900719925474099300")],
-    "900719925474099300",
-    {
-      source_db_id: sourceDb,
-      namespace: "staff",
-      source_highwater: "900719925474099312",
-      cursor: "900719925474099300",
-      sampled_at_ms: "900719925474099200",
-      oldest_pending_seq: "900719925474099301",
-      status: "incomplete",
-      error: null,
-    },
-  ));
-  ui.onView(view);
-  const rendered = ui.render(view);
-  assert.match(nodeText(rendered), /900719925474099200/);
-  assert.match(nodeText(rendered), /\b12\b/, "lag is the exact highwater-cursor difference");
-  const next = ui.onEvent({ id: "staff/economy/results/next", type: "activate" }, view).action;
-  assert.equal(queryOf(next).after, "900719925474099300");
-  assert.equal(queryOf(next).limit, 64);
-
-  response(view, next, queryOf(next), economyResult([], null, {
-    source_db_id: sourceDb,
-    namespace: "staff",
-    source_highwater: null,
-    cursor: "900719925474099300",
-    sampled_at_ms: null,
-    oldest_pending_seq: null,
-    status: "unknown",
-    error: "source unavailable",
-  }));
-  ui.onView(view);
-  const unknown = nodeText(ui.render(view));
-  assert.match(unknown, /source unavailable/);
-  assert.doesNotMatch(unknown, /Projection lag.*900719925474099300/);
 });
 
 test("receipt definition references open bounded mirror chunks and preserve unavailable state", { concurrency: false }, () => {
