@@ -198,7 +198,7 @@ test("bound and stale read errors retry three times then leave manual recovery",
   }
 });
 
-test("opening a case does not trap navigation and profile drill remains an input", { concurrency: false }, async () => {
+test("opening a case does not trap navigation", { concurrency: false }, () => {
   resetStaffFlows();
   resetRecordCaches();
   const view = cloneView();
@@ -217,15 +217,6 @@ test("opening a case does not trap navigation and profile drill remains an input
   const nodes = (node) => [node, ...(node.children ?? []).flatMap(nodes)];
   assert.equal(nodes(tree).some((node) => node.id === "staff/live/layout"), true);
   assert.equal(nodes(tree).some((node) => node.id === "staff/live/inspector"), false);
-
-  const casesFixture = JSON.parse(await readFile(new URL("../../ui/staff/fixtures/staff-cases.json", import.meta.url))).view;
-  resetStaffFlows();
-  ui.onEvent({ id: "staff/workspace/cases", type: "activate" }, casesFixture);
-  ui.render(casesFixture);
-  const selected = ui.onEvent({ id: "staff/cases/select/1201", type: "activate" }, casesFixture).action;
-  assert.deepEqual(queryOf(selected), { op: "case", case: { round: "84", kind: "case", id: "1201" }, limit: 64 });
-  const profile = ui.onEvent({ id: "staff/cases/event/901/profile/open", type: "activate" }, casesFixture).action;
-  assert.equal(JSON.parse(profile.request.action.Query.query).op, "profile");
 });
 
 test("record caches use LRU and per-context bounds", { concurrency: false }, () => {

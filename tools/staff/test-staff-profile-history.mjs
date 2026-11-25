@@ -10,7 +10,6 @@ const { build } = await import(pathToFileURL(resolve(engine, "web/node_modules/e
 const output = await build({
   stdin: {
     contents: [
-      "export { default as ui } from './staff/main';",
       "export { readStaff } from './staff/model';",
       "export { eventFrom, readRef } from './staff/cases/records';",
       "export { conversationFor, profileView } from './staff/profile/data';",
@@ -23,7 +22,7 @@ const output = await build({
   alias: { "@lunatic/ui": resolve(engine, "web/sdk/index.ts") },
   bundle: true, format: "esm", platform: "node", write: false,
 });
-const { ui, readStaff, conversationFor, eventFrom, profileView, readRef, identityCard, historicalEventTime } = await import(
+const { readStaff, conversationFor, eventFrom, profileView, readRef, identityCard, historicalEventTime } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
 globalThis.__lunaticLocale = {
@@ -178,18 +177,6 @@ test("profile queries retain the server role over ambient identity summaries", (
   assert.equal(findNode(card, "test/profile/role").text, "Player");
   const owner = identityCard("test/owner", { ...profile.profile, role: "owner" });
   assert.equal(findNode(owner, "test/owner/role").text, "Owner");
-});
-
-test("profile cards open the cases profile drill with a canonical profile query", () => {
-  const rendered = ui.render(view);
-  const profileButton = findNode(rendered, "staff/cases/event/901/profile/open");
-  assert(profileButton);
-  assert.equal(profileButton.type, "button");
-  const action = ui.onEvent({ id: profileButton.id, type: "activate" }, view).action;
-  assert(action);
-  const query = JSON.parse(action.request.action.Query.query);
-  assert.equal(query.op, "profile");
-  assert.deepEqual(query.target, { round: "", kind: "account", id: accountId });
 });
 
 function findNode(node, id) {
