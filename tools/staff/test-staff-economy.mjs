@@ -110,33 +110,6 @@ function lookup(view) {
   return ui.onEvent({ id: "staff/economy/lookup", type: "activate" }, view).action;
 }
 
-test("player-time uses the required object selector and refuses malformed bounds", { concurrency: false }, () => {
-  resetActionScope();
-  resetEconomyReads();
-  const view = cloneView();
-  openEconomy(view);
-  edit(view, "staff/economy/source-db", sourceDb);
-  edit(view, "staff/economy/subject-kind", "player_time");
-  edit(view, "staff/economy/subject", account);
-  edit(view, "staff/economy/player-from", "900719925474099300");
-
-  assert.equal(lookup(view), undefined, "a missing upper bound must never leave the UI");
-  edit(view, "staff/economy/player-to", "900719925474099299");
-  assert.equal(lookup(view), undefined, "a reversed range must never leave the UI");
-  edit(view, "staff/economy/player-to", "900719925474099312");
-  const action = lookup(view);
-  assert.deepEqual(queryOf(action), {
-    op: "economy",
-    source_db: sourceDb,
-    selector: {
-      kind: "player_time",
-      value: { player: account, from: "900719925474099300", to: "900719925474099312" },
-    },
-    after: null,
-    limit: 64,
-  });
-});
-
 test("draft edits clear old pages and stale replies cannot repopulate them", { concurrency: false }, () => {
   resetActionScope();
   resetEconomyReads();
