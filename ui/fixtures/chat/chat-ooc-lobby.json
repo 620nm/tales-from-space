@@ -15,23 +15,37 @@
     ],
     "documents": {}
   },
+  "expect": {
+    "visible": ["chat"],
+    "omitted": ["chat-channel"],
+    "actions": []
+  },
   "steps": [
     {
       "type": "click",
       "id": "chat-tabs/ooc",
-      "expect": { "visible": ["log/2/who", "log/2/text"], "absent": ["log/1/text", "log/3/text", "log/2/chan"] }
+      "expect": {
+        "visible": ["log/2/who", "log/2/text"],
+        "absent": ["log/1/text", "log/3/text", "log/2/chan"],
+        "omitted": ["log/0/text", "log/1/text", "log/3/text", "log/2/chan", "chat-channel"],
+        "actions": []
+      }
     },
     {
       "type": "fill",
       "id": "chat",
       "value": "Need a moderator.",
-      "expect": { "focused": "chat", "value": "Need a moderator.", "actionCount": 0 }
+      "expect": { "focused": "chat", "value": "Need a moderator.", "actionCount": 0, "actions": [] }
     },
     {
       "type": "key",
       "id": "chat",
       "key": "Enter",
-      "expect": { "value": "", "actionCount": 1 }
+      "expect": {
+        "value": "",
+        "actionCount": 1,
+        "actions": [{ "kind": "ooc", "text": "Need a moderator." }]
+      }
     }
   ]
 }

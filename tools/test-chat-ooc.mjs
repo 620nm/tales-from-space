@@ -50,29 +50,6 @@ test("OOC tab uses explicit kind even if a line has a channel", () => {
   assert.equal(node(rendered, "log/3/text"), undefined);
 });
 
-test("bodyless chat is an OOC composer and keeps the chat binding", () => {
-  const rendered = nodes({ ...logView, body: true, state: { identity: { you: null } } });
-  assert.equal(node(rendered, "chat").type, "input");
-  assert.equal(node(rendered, "chat-channel"), undefined);
-  assert.deepEqual(UI.event({ id: "chat", type: "input", value: "Hello outside." }).action,
-    { kind: "ooc", text: "Hello outside." });
-});
-
-test("gameplay chat selects local speech or OOC without changing the input id", () => {
-  const view = { body: true, state: { identity: { you: 1 } }, log: [], documents: {} };
-  let rendered = nodes(view);
-  assert.equal(node(rendered, "chat").id, "chat");
-  assert.equal(node(rendered, "chat-channel").value, "local");
-  assert.deepEqual(UI.event({ id: "chat", type: "input", value: "Local words." }).action,
-    { kind: "say", text: "Local words." });
-  UI.event({ id: "chat-channel", type: "change", value: "ooc" });
-  rendered = nodes(view);
-  assert.equal(node(rendered, "chat").id, "chat");
-  assert.equal(node(rendered, "chat-channel").value, "ooc");
-  assert.deepEqual(UI.event({ id: "chat", type: "input", value: "OOC words." }).action,
-    { kind: "ooc", text: "OOC words." });
-});
-
 test("lobby composition reuses chat identity with an OOC-only layout", () => {
   const view = { body: true, state: { identity: { you: null } }, log: [], documents: {} };
   const rendered = (() => { UI.begin(); return UI.chatPanel(view, { mode: "ooc", layout: "lobby" }).flatMap(flatten); })();

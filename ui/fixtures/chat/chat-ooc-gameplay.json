@@ -10,30 +10,54 @@
     "log": [],
     "documents": {}
   },
+  "expect": {
+    "visible": ["chat", "chat-channel"],
+    "actions": []
+  },
   "steps": [
     {
       "type": "select",
       "id": "chat-channel",
       "value": "ooc",
-      "expect": { "value": "ooc", "visible": ["chat"] }
+      "expect": { "value": "ooc", "visible": ["chat"], "actions": [] }
     },
     {
       "type": "fill",
       "id": "chat",
       "value": "The signal is clear.",
-      "expect": { "focused": "chat", "value": "The signal is clear.", "actionCount": 0 }
+      "expect": { "focused": "chat", "value": "The signal is clear.", "actionCount": 0, "actions": [] }
     },
     {
       "type": "key",
       "id": "chat",
       "key": "Enter",
-      "expect": { "value": "", "actionCount": 1 }
+      "expect": {
+        "value": "",
+        "actionCount": 1,
+        "actions": [{ "kind": "ooc", "text": "The signal is clear." }]
+      }
     },
     {
       "type": "select",
       "id": "chat-channel",
       "value": "local",
-      "expect": { "value": "local", "visible": ["chat"] }
+      "expect": { "value": "local", "visible": ["chat"], "actions": [] }
+    },
+    {
+      "type": "fill",
+      "id": "chat",
+      "value": "Local words.",
+      "expect": { "focused": "chat", "value": "Local words.", "actionCount": 1, "actions": [] }
+    },
+    {
+      "type": "key",
+      "id": "chat",
+      "key": "Enter",
+      "expect": {
+        "value": "",
+        "actionCount": 2,
+        "actions": [{ "kind": "say", "text": "Local words." }]
+      }
     }
   ]
 }
