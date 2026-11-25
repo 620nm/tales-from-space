@@ -50,6 +50,12 @@
     ],
     "documents": {}
   },
+  "expect": {
+    "omitted": ["preparation/name-empty"],
+    "nodes": {
+      "lobby/status-footer/timer": { "text": "Waiting for players" }
+    }
+  },
   "steps": [
     { "type": "fill", "id": "preparation/name", "value": "Mira Pike", "expect": { "value": "Mira Pike", "focused": "preparation/name", "actionCount": 0, "actions": [] } },
     {

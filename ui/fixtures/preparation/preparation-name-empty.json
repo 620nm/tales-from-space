@@ -1,0 +1,47 @@
+{
+  "note": "An empty character name explains why Ready remains unavailable.",
+  "viewport": { "width": 1280, "height": 800, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {
+      "round": {
+        "round": 130,
+        "phase": "preparing",
+        "remaining_seconds": 120,
+        "ready": 0,
+        "connected": 2,
+        "paused": false,
+        "waiting": true,
+        "fault": null
+      },
+      "preparation": {
+        "round": 130,
+        "revision": 0,
+        "draft": { "name": "", "ranked_jobs": ["assistant"], "fallback": false },
+        "ready": false,
+        "can_edit": true,
+        "can_ready": false,
+        "fallback_job": "assistant",
+        "issue": null
+      },
+      "packageRecord": { "value": null, "persistent": true, "fault": null },
+      "jobs": {
+        "jobs": [
+          { "key": "assistant", "name": "Assistant", "taken": 0, "slots": 3 },
+          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
+          { "key": "doctor", "name": "Doctor", "taken": 0, "slots": 2 }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "nodes": {
+      "preparation/name-empty": { "text": "Enter a name to ready up." }
+    }
+  }
+}

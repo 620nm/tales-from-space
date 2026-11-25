@@ -40,5 +40,11 @@
       { "kind": "ooc", "name": "A7K2", "text": "Draft submitted." }
     ],
     "documents": {}
+  },
+  "expect": {
+    "omitted": ["preparation/name-empty"],
+    "nodes": {
+      "lobby/status-footer/timer": { "text": "Starts in 97s" }
+    }
   }
 }

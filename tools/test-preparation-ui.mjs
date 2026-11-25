@@ -21,33 +21,6 @@ globalThis.__lunaticLocale = {
 const view = JSON.parse(await readFile(new URL("../ui/fixtures/preparation/preparation.json", import.meta.url)));
 const flatten = (node) => [node, ...(node.children ?? []).flatMap(flatten)];
 
-test("the footer waits for ready players instead of a frozen countdown", async () => {
-  const timerOf = async (name) => {
-    const { view } = JSON.parse(await readFile(new URL(`../ui/fixtures/preparation/${name}.json`, import.meta.url)));
-    return flatten(ui.render(view)).find((node) => node.id === "lobby/status-footer/timer").text;
-  };
-  assert.equal(await timerOf("preparation"), "Waiting for players",
-    "zero ready players hold the countdown at its full length; say so");
-  assert.equal(await timerOf("preparation-ready"), "Starts in 97s",
-    "a running countdown keeps its seconds");
-});
-test("a locked setup says unready only to a ready player", () => {
-  const noticeOf = (prep) => flatten(ui.render(draftView(131, 0,
-    { name: "Ada", ranked_jobs: ["assistant"], fallback: false }, null, prep)))
-    .find((node) => node.id === "preparation/issue")?.text;
-  assert.equal(noticeOf({ issue: "locked", ready: true }),
-    "Your setup is locked. Unready before making changes.");
-  assert.equal(noticeOf({ issue: "locked", ready: false }),
-    "Setup is closed for this round. Wait for the next round to change it.");
-});
-test("an empty name says why Ready stays disabled", () => {
-  const unnamed = draftView(130, 0, { name: "", ranked_jobs: ["assistant"], fallback: false }, null);
-  const hint = flatten(ui.render(unnamed)).find((node) => node.id === "preparation/name-empty");
-  assert.equal(hint?.text, "Enter a name to ready up.");
-  const named = draftView(130, 0, { name: "Ada", ranked_jobs: ["assistant"], fallback: false }, null);
-  assert.equal(flatten(ui.render(named)).some((node) => node.id === "preparation/name-empty"), false);
-});
-
 // The lobby keeps the accepted draft in the package record and offers it
 // back only over an untouched server draft, a bounded number of times.
 const EMPTY = { name: "", ranked_jobs: [], fallback: false };
@@ -144,11 +117,4 @@ test("a stored draft the server would refuse is never restored", () => {
   capped.state.jobs.jobs = jobs;
   capped.state.packageRecord.value.draft = { name: "Ada", ranked_jobs: jobs.map((job) => job.key), fallback: false };
   assert.equal(act(capped), undefined);
-});
-test("a refused latejoin name edit says so on the job board", async () => {
-  const { view: playing } = JSON.parse(await readFile(new URL("../ui/fixtures/preparation/preparation-playing.json", import.meta.url)));
-  assert.equal(flatten(ui.render(playing)).some((node) => node.id === "preparation/issue"), false);
-  playing.state.preparation.issue = "invalid_draft";
-  const notice = flatten(ui.render(playing)).find((node) => node.id === "preparation/issue");
-  assert.equal(notice.text, "Your setup is invalid. Choose a name and a role or fallback.");
 });

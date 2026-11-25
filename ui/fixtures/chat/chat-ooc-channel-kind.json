@@ -1,0 +1,36 @@
+{
+  "note": "Explicit OOC lines keep their speaker format and tab filter even when a channel is attached.",
+  "viewport": { "width": 1366, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "documents": {},
+    "log": [
+      { "kind": "speech", "name": "Nearby", "text": "Can you hear me?" },
+      { "kind": "speech", "channel": "common", "name": "Radio", "text": "Common channel." },
+      { "kind": "ooc", "channel": "ignored", "name": "A7K2", "text": "Outside the station." },
+      { "kind": "system", "text": "The airlock is sealed." }
+    ]
+  },
+  "expect": {
+    "omitted": ["log/2/chan"],
+    "nodes": {
+      "log/2/who": { "text": "Player A7K2:" },
+      "log/2/text": { "text": "Outside the station." }
+    }
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "chat-tabs/ooc",
+      "expect": {
+        "visible": ["log/2/text"],
+        "omitted": ["log/0/text", "log/1/text", "log/3/text"],
+        "actions": []
+      }
+    }
+  ]
+}

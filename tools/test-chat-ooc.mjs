@@ -23,32 +23,7 @@ Object.assign(catalog, {
 globalThis.__lunaticLocale = { tag: "en", catalog };
 
 const flatten = (node) => [node, ...(node.children ?? []).flatMap(flatten)];
-const nodes = (view) => { UI.begin(); return UI.chatPanel(view).flatMap(flatten); };
 const node = (list, id) => list.find((entry) => entry.id === id);
-const logView = {
-  body: false,
-  state: {},
-  log: [
-    { kind: "speech", name: "Nearby", text: "Can you hear me?" },
-    { kind: "speech", channel: "common", name: "Radio", text: "Common channel." },
-    { kind: "ooc", channel: "ignored", name: "A7K2", text: "Outside the station." },
-    { kind: "system", text: "The airlock is sealed." },
-  ],
-};
-
-test("OOC tab uses explicit kind even if a line has a channel", () => {
-  let rendered = nodes(logView);
-  assert.equal(node(rendered, "log/2/who").text, "Player A7K2:");
-  assert.equal(node(rendered, "log/2/chan"), undefined);
-  assert.equal(node(rendered, "log/2/text").text, "Outside the station.");
-
-  UI.event({ id: "chat-tab/ooc", type: "activate" });
-  rendered = nodes(logView);
-  assert(node(rendered, "log/2/text"));
-  assert.equal(node(rendered, "log/0/text"), undefined);
-  assert.equal(node(rendered, "log/1/text"), undefined);
-  assert.equal(node(rendered, "log/3/text"), undefined);
-});
 
 test("lobby composition reuses chat identity with an OOC-only layout", () => {
   const view = { body: true, state: { identity: { you: null } }, log: [], documents: {} };

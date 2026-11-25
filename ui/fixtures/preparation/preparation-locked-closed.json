@@ -1,0 +1,47 @@
+{
+  "note": "A locked setup tells an unready player that setup is closed for the round.",
+  "viewport": { "width": 1280, "height": 800, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {
+      "round": {
+        "round": 131,
+        "phase": "preparing",
+        "remaining_seconds": 120,
+        "ready": 0,
+        "connected": 2,
+        "paused": false,
+        "waiting": true,
+        "fault": null
+      },
+      "preparation": {
+        "round": 131,
+        "revision": 0,
+        "draft": { "name": "Ada", "ranked_jobs": ["assistant"], "fallback": false },
+        "ready": false,
+        "can_edit": true,
+        "can_ready": true,
+        "fallback_job": "assistant",
+        "issue": "locked"
+      },
+      "packageRecord": { "value": null, "persistent": true, "fault": null },
+      "jobs": {
+        "jobs": [
+          { "key": "assistant", "name": "Assistant", "taken": 0, "slots": 3 },
+          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
+          { "key": "doctor", "name": "Doctor", "taken": 0, "slots": 2 }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "nodes": {
+      "preparation/issue": { "text": "Setup is closed for this round. Wait for the next round to change it." }
+    }
+  }
+}
