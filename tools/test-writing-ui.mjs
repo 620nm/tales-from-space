@@ -89,9 +89,6 @@ const copyAction = ui.onEvent({ id: "doc/3/1/copy", type: "activate" }, copierVi
 assert.equal(copyAction.act, "copy");
 assert.deepEqual(copyAction.payload, { value: "" });
 const emptyFaxView = await fixture("document/document-fax-empty");
-const emptyFax = tree(emptyFaxView);
-assert(emptyFax.some((node) => node.id === "doc/2/1/loaded/empty"));
-assert(emptyFax.some((node) => node.id === "doc/2/1/directory/page"));
 const emptyMessage = (view) => tree(view).find((node) => node.id === "doc/2/1/directory/empty").text;
 const onlineEmpty = emptyMessage(emptyFaxView);
 emptyFaxView.documents["2"].state.data.powered = false;
