@@ -6,14 +6,14 @@ import { test } from "node:test";
 
 const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw new Error("Set LUNATIC_ENGINE or pass the absolute engine checkout path.");
-const { build } = await import(pathToFileURL(resolve(engine, "web/node_modules/esbuild/lib/main.js")));
+const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
   stdin: {
     contents: `export { controlWorkspace } from './documents-controls';
       export { begin, event } from './view'; export { renderLabel } from './labels';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)), loader: "ts",
   },
-  alias: { "@lunatic/ui": resolve(engine, "web/sdk/index.ts") },
+  alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") },
   bundle: true, format: "esm", platform: "node", write: false,
 });
 globalThis.__lunaticLocale = {

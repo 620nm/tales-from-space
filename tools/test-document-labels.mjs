@@ -6,14 +6,14 @@ import { assertLabelOutcomes } from "./node/sdk-preamble.mjs";
 
 const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw Error("Pass the engine checkout path.");
-const { build } = await import(pathToFileURL(resolve(engine, "web/node_modules/esbuild/lib/main.js")));
+const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
   stdin: {
     contents: "export { renderLabel } from './labels'; export { actionGroups } from './actions'; export { event } from './view';",
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
     loader: "ts",
   },
-  alias: { "@lunatic/ui": resolve(engine, "web/sdk/index.ts") },
+  alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") },
   bundle: true,
   format: "esm",
   platform: "node",

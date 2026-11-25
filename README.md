@@ -97,8 +97,8 @@ whole log at the end. A lane that
 cannot run says so by name, both in place and in the closing
 `SKIPPED, SO UNVERIFIED` line; a lane whose prerequisite failed reads
 `BLOCKED`, which is unverified rather than green. A run selecting
-`pack-node` refuses to start without the engine's `web/node_modules`
-(`npm --prefix <engine>/web ci`): that lane bundles with the engine's
+`pack-node` refuses to start without the engine's `pack-ui/node_modules`
+(`npm --prefix <engine>/pack-ui ci`): that lane bundles with the engine's
 esbuild, and runs its panels in the engine's guest host (`xtask spec-ui
 --raw`, from the `build` lane). No other lane needs node packages.
 
@@ -240,12 +240,12 @@ The two model files point at the engine serializers; they are compile-time
 projections, not runtime validators.
 
 `ui/` has no build step of its own. To typecheck it, point `tsc` from the
-engine's `web/node_modules` at a config whose `paths` map `@lunatic/ui` to
-`<engine>/web/sdk/index.ts` and `@lunatic/pack-ui/jsx-runtime` to
-`<engine>/web/sdk/jsx-runtime.ts`, with `strict`, `noUncheckedIndexedAccess`,
+engine's `pack-ui/node_modules` at a config whose `paths` map `@lunatic/ui` to
+`<engine>/pack-ui/sdk/index.ts` and `@lunatic/pack-ui/jsx-runtime` to
+`<engine>/pack-ui/sdk/jsx-runtime.ts`, with `strict`, `noUncheckedIndexedAccess`,
 `moduleResolution: "bundler"`, `jsx: "react-jsx"`, `jsxImportSource:
-"@lunatic/pack-ui"` and `lib: ["ES2022", "DOM"]` — the same settings
-`web/tsconfig.sdk.json` checks the engine's own fixture package with.
+"@lunatic/pack-ui"` and `lib: ["ES2022"]` — the same settings
+`pack-ui/tsconfig.json` checks the engine's own component kit with.
 
 Editor declarations in `content/editor.luau` configure the native document
 engine; [station previews](docs/EDITOR.md) owns the shipped appearance rules,

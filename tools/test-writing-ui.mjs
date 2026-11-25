@@ -5,10 +5,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const pack = fileURLToPath(new URL("..", import.meta.url));
 const engine = resolve(process.argv[2] || process.env.LUNATIC_ENGINE || resolve(pack, "../lunatic"));
-const { build } = await import(pathToFileURL(resolve(engine, "web/node_modules/esbuild/lib/main.js")));
+const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
   stdin: { contents: "export { default as ui } from './main';", resolveDir: resolve(pack, "ui"), loader: "tsx" },
-  alias: { "@lunatic/ui": resolve(engine, "web/sdk/index.ts") },
+  alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") },
   bundle: true, format: "esm", platform: "node", write: false,
 });
 globalThis.__lunaticLocale = { tag: "en", catalog: JSON.parse(await readFile(resolve(pack, "locale/en.json"), "utf8")) };

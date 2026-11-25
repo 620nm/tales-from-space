@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw new Error("Set LUNATIC_ENGINE or pass the absolute engine checkout path.");
-const { build } = await import(pathToFileURL(resolve(engine, "web/node_modules/esbuild/lib/main.js")));
+const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
   entryPoints: [fileURLToPath(new URL("../ui/files-buffer.ts", import.meta.url))],
   bundle: true, format: "esm", platform: "node", write: false,

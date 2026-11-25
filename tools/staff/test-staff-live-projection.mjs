@@ -7,7 +7,7 @@ import "../node/sdk-preamble.mjs";
 
 const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw new Error("Pass the engine checkout path.");
-const { build } = await import(pathToFileURL(resolve(engine, "web/node_modules/esbuild/lib/main.js")));
+const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const output = await build({
   stdin: {
     contents: [
@@ -18,7 +18,7 @@ const output = await build({
     resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)),
     loader: "ts",
   },
-  alias: { "@lunatic/ui": resolve(engine, "web/sdk/index.ts") },
+  alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") },
   bundle: true,
   format: "esm",
   platform: "node",

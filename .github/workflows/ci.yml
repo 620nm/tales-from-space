@@ -85,6 +85,7 @@ jobs:
       # otherwise skip by name: the engine's node tooling (refused), the
       # Luau CLI, cargo-nextest for the palette rule, and a compiled
       # client plus built web shell for the two live browser lanes.
+      - run: npm --prefix pack-ui ci
       - run: npm --prefix web ci
       - run: node tools/luau.mjs install
       - run: cargo install cargo-nextest --locked

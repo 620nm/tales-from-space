@@ -1,7 +1,7 @@
 # UI routing
 
 Read [the station interface contract](../docs/UI.md) before changing a surface.
-The engine's `docs/pack-ui/authoring.md` owns the restricted SDK, its
+The engine's `pack-ui/` (`docs/pack-ui/authoring.md`) owns the restricted SDK, its
 `docs/pack-ui/lab.md` owns fixture input, and its
 `docs/pack-ui/windowless-shots.md` owns the GPUI `ui_shot` pictures.
 A fixture below is drawn from the engine checkout with `LUNATIC_PACK` set
@@ -20,4 +20,4 @@ to this pack (`--audience staff` for `ui/staff/fixtures`):
 | Computer/files | `documents-desktop.ts`, `files*.ts`, `theme/workspace.ts` | `ui/fixtures/laptop/laptop-create-cancel.json` | previews, single modal, naming/draft preservation |
 | Hover/world overlays | `overlay/`, `world-overlays.ts` | `ui/fixtures/hover/hover-actions.json` | edge containment, native-size pixel type |
 | New/changed fixtures | `fixtures/` | the fixture itself | steps, geometry and tree |
-| Trusted shell/editor | engine `web/`, `crates/lunatic-web/` | engine `web/AGENTS.md` route | actual compiled client; engine-owned fixtures |
+| Trusted shell/editor | engine `crates/lunatic-gui/` (legacy `web/`, `crates/lunatic-web/`) | engine `tools/AGENTS.md` route | actual compiled client; engine-owned fixtures |

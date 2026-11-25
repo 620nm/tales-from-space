@@ -7,7 +7,7 @@ import "../node/sdk-preamble.mjs";
 
 const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw Error("Pass the engine checkout path.");
-const { build } = await import(pathToFileURL(resolve(engine, "web/node_modules/esbuild/lib/main.js")));
+const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const output = await build({
   stdin: { contents: [
     "export { default as ui } from './staff/main';",
@@ -18,7 +18,7 @@ const output = await build({
     "export { MAX_CONVERSATION_MESSAGES, MAX_PROFILE_ROWS, conversationFor, profileView, resetProfileCaches } from './staff/profile/data';",
   ].join("\n"), resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)), loader: "ts",
   },
-  alias: { "@lunatic/ui": resolve(engine, "web/sdk/index.ts") }, bundle: true, format: "esm", platform: "node", write: false,
+  alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") }, bundle: true, format: "esm", platform: "node", write: false,
 });
 const { ui, readStaff, resetStaffFlows, beginProfileRender, observeDisplayedConversation, observeDisplayedProfile, profileViewAction, resetProfileFlows, warningRequest, profileNoteRequest, conversationRequest, messageRequest, profileDrill, conversationFor, MAX_CONVERSATION_MESSAGES, MAX_PROFILE_ROWS, profileView, resetProfileCaches } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,

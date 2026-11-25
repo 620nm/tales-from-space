@@ -1,5 +1,5 @@
 // The engine seams every pack UI test shares: esbuild from the engine's
-// web install, guests in the engine's own guest host (`xtask spec-ui
+// pack-ui install, guests in the engine's own guest host (`xtask spec-ui
 // --raw`, one process per package), the layout lint built from the
 // engine's source, and the helpers that read one render. The engine
 // checkout is argv[2] or LUNATIC_ENGINE, resolved as tools/test.mjs does.
@@ -16,11 +16,11 @@ export const packRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const engineRoot = resolve(
   process.argv[2] ?? process.env.LUNATIC_ENGINE ?? join(packRoot, "..", "lunatic"),
 );
-export const sdkEntry = join(engineRoot, "web/sdk/index.ts");
+export const sdkEntry = join(engineRoot, "pack-ui/sdk/index.ts");
 export const uiVersion = JSON.parse(await readFile(join(engineRoot, "idl/ui-v1.json"), "utf8")).version;
 
 const { build } = await import(
-  pathToFileURL(join(engineRoot, "web/node_modules/esbuild/lib/main.js")).href
+  pathToFileURL(join(engineRoot, "pack-ui/node_modules/esbuild/lib/main.js")).href
 );
 export { build };
 
@@ -196,9 +196,9 @@ export async function createGuest(pkg, { locale } = {}) {
 }
 
 let lint;
-/** The engine's `web/src/pack-ui/lint.ts`, built once per process. */
+/** The engine's `pack-ui/contract/lint.ts`, built once per process. */
 export function lintModule() {
-  return (lint ??= importEngineTypeScript("web/src/pack-ui/lint.ts"));
+  return (lint ??= importEngineTypeScript("pack-ui/contract/lint.ts"));
 }
 
 /** A built bundle, or null when `xtask build-ui` has not written it. */

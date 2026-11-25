@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const pack = fileURLToPath(new URL("..", import.meta.url));
 const engine = path.resolve(process.argv[2] || process.env.LUNATIC_ENGINE || path.join(pack, "../lunatic"));
-const { build } = await import(pathToFileURL(path.join(engine, "web/node_modules/esbuild/lib/main.js")));
+const { build } = await import(pathToFileURL(path.join(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 globalThis.__lunaticLocale = {
   tag: "en", catalog: JSON.parse(await readFile(path.join(pack, "locale/en.json"), "utf8")),
 };
@@ -13,7 +13,7 @@ globalThis.__lunaticLocale = {
 async function load(entry) {
   const result = await build({
     entryPoints: [path.join(pack, entry)],
-    alias: { "@lunatic/ui": path.join(engine, "web/sdk/index.ts") },
+    alias: { "@lunatic/ui": path.join(engine, "pack-ui/sdk/index.ts") },
     bundle: true, platform: "node", format: "esm", write: false,
   });
   return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);

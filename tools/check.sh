@@ -113,9 +113,9 @@ done
 # skipped would prove nothing. The pack's own build (`xtask build-ui`),
 # the specs and the guests the node checks run (`xtask spec-ui`) need no
 # node packages.
-if want pack-node && [ ! -d "$ENGINE/web/node_modules" ]; then
-  echo "$ENGINE/web/node_modules is missing: the engine's node tooling is not installed" >&2
-  echo "  npm --prefix \"$ENGINE/web\" ci" >&2
+if want pack-node && [ ! -d "$ENGINE/pack-ui/node_modules" ]; then
+  echo "$ENGINE/pack-ui/node_modules is missing: the engine's node tooling is not installed" >&2
+  echo "  npm --prefix \"$ENGINE/pack-ui\" ci" >&2
   exit 1
 fi
 # This pack's served document root: the whole bake, inside this
@@ -207,7 +207,7 @@ pack_carry_inputs() {
   (cd "$ENGINE" && prov_snapshot && carry_checkout engine) &&
     carry_files 'engine web/pkg' "$ENGINE/web/pkg" &&
     carry_files 'engine web/dist' "$ENGINE/web/dist" &&
-    carry_files 'engine web/node_modules' "$ENGINE/web/node_modules/.package-lock.json"
+    carry_files 'engine pack-ui/node_modules' "$ENGINE/pack-ui/node_modules/.package-lock.json"
 }
 CARRY_EXTRA=pack_carry_inputs
 CARRY_TOOLCHAIN_DIR=$ENGINE
