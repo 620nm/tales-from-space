@@ -38,6 +38,13 @@
       }
     }
   },
+  "expect": {
+    "visible": ["doc/1/1/status"],
+    "nodes": {
+      "doc/1/1/recipe/0/arm": { "disabled": true },
+      "doc/1/1/recipe/0/unavailable": { "text": "More materials are needed." }
+    }
+  },
   "steps": [
     {
       "type": "click",

@@ -1,0 +1,39 @@
+{
+  "note": "Script input rows wear their declared view label on both caption and input rather than raw action ids.",
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "8": {
+        "id": 8,
+        "generation": 1,
+        "title": "Panel",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "labels": {
+              "set_freq": { "plain": "Set frequency" }
+            }
+          },
+          "actions": [{ "id": "set_freq", "input": 1 }]
+        }
+      }
+    }
+  },
+  "expect": {
+    "omitted": ["doc/8/1/data/0"],
+    "nodes": {
+      "doc/8/1/heading": { "text": "Panel" },
+      "doc/8/1/action/0/label": { "text": "Set frequency" },
+      "doc/8/1/action/0/value": { "label": "Set frequency", "value": "" },
+      "doc/8/1/action/0/send": { "text": "Set" },
+      "doc/8/1/status": { "text": "Ready" }
+    }
+  }
+}

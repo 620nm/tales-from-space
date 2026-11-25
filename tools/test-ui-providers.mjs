@@ -321,21 +321,6 @@ try {
   await vm.render(view);
   await vm.event({ id: "equipment/carrier/pick", type: "activate" }, view);
   assert.ok(find(await vm.render(view), "stored/equipment/carrier/0/take"));
-  for (let id = 3; id < 9; id++)
-    view.documents[id] = {
-      id,
-      generation: 1,
-      title: "Instrument",
-      state: {
-        status: 2,
-        readouts: Array.from({ length: 70 }, (_, index) => ({
-          label: `Value ${index}`,
-          value: "v".repeat(150),
-        })),
-      },
-    };
-  assert.ok(JSON.stringify(view).length > 65536);
-  assert.ok(await vm.render(view));
 } finally {
   await vm.dispose();
 }

@@ -34,7 +34,11 @@
   "expect": {
     "visible": ["doc/1/1/paper/draft", "doc/1/1/paper/commit"],
     "omitted": ["doc/1/1/paper/draft-area", "doc/1/1/paper/draft-label"],
-    "actions": []
+    "actions": [],
+    "nodes": {
+      "doc/1/1/paper/committed/part/0": { "text": "Meet at the airlock. ", "color": "#202c2d" },
+      "doc/1/1/paper/committed/part/1": { "text": "Bring the red key.", "color": "#bb2222" }
+    }
   },
   "steps": [
     {

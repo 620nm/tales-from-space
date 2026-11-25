@@ -45,6 +45,9 @@
     "visible": [
       "doc/2/1/loaded/empty",
       "doc/2/1/directory/page"
-    ]
+    ],
+    "nodes": {
+      "doc/2/1/directory/empty": { "text": "No other fax machines are available on this network." }
+    }
   }
 }

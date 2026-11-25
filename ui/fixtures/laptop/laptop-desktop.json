@@ -81,5 +81,14 @@
         }
       }
     }
+  },
+  "expect": {
+    "omitted": ["doc/1/1/lid", "doc/1/1/close", "doc/1/1/controls", "doc/1/1/eject_cartridge"],
+    "visible": ["doc/1/1/drive/media/eject", "doc/1/1/heading"],
+    "nodes": {
+      "doc/1/1": { "titleAsset": "laptop_on" },
+      "doc/1/1/power": { "text": "⏻", "label": "Power off" },
+      "doc/1/1/wallpaper": { "asset": "wallpaper_bliss" }
+    }
   }
 }

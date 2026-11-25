@@ -1,0 +1,38 @@
+{
+  "note": "A participant script window wears the title declared in its view data without repeating it as a data row.",
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "7": {
+        "id": 7,
+        "generation": 1,
+        "title": "",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "title": { "keyed": { "reference": { "pack": "lunatic/tfs:observe.title" }, "args": [] } },
+            "labels": {
+              "leave": { "keyed": { "reference": { "pack": "lunatic/tfs:observe.leave" }, "args": [] } }
+            }
+          },
+          "actions": [{ "id": "leave", "input": 0 }]
+        }
+      }
+    }
+  },
+  "expect": {
+    "omitted": ["doc/7/1/data/0"],
+    "nodes": {
+      "doc/7/1": { "title": "Observe" },
+      "doc/7/1/heading": { "text": "Observe" },
+      "doc/7/1/action/0": { "text": "Leave body to observe" }
+    }
+  }
+}

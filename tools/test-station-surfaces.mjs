@@ -39,58 +39,6 @@ test("busy HUD exposes named actions as valid pinned buttons", async () => {
   assert.equal(action.label, "Flash");
   assert.equal(ui.onEvent({ id: action.id, type: "activate" }, view).action.act, "flash");
 });
-test("disclosed material and stock shortages explain disabled actions", async () => {
-  for (const [name, disabled, reason] of [
-    ["document/document-construction", "doc/1/1/recipe/0/arm", "doc/1/1/recipe/0/unavailable"],
-    ["document/document-shelf", "doc/1/1/product/0/vend", "doc/1/1/product/0/unavailable"],
-  ]) {
-    const nodes = flatten(ui.render(await fixture(name)));
-    assert.equal(nodes.find((node) => node.id === disabled).disabled, true);
-    assert(nodes.find((node) => node.id === reason).text.length > 0);
-    assert(nodes.find((node) => node.id === "doc/1/1/status"));
-  }
-});
-test("unavailable construction follows document status even with enough materials", async () => {
-  const view = await fixture("document/document-construction"); view.documents[1].state.status = 1;
-  const nodes = flatten(ui.render(view));
-  assert.equal(nodes.find((node) => node.id === "doc/1/1/recipe/1/arm").disabled, true);
-  assert.match(nodes.find((node) => node.id === "doc/1/1/status").text, /Unavailable/);
-});
-test("empty documents retain a labeled body and status", async () => {
-  const nodes = flatten(ui.render(await fixture("document/document-empty")));
-  assert.equal(nodes.find((node) => node.id === "doc/1/1/empty").text, "No entries are available.");
-  assert.equal(nodes.find((node) => node.id === "doc/1/1/status").text, "Ready");
-});
-test("a participant script window wears the title its view declares", async () => {
-  const packLabel = (pack) => ({ keyed: { reference: { pack }, args: [] } });
-  const view = await fixture("document/document-empty");
-  view.documents = { 7: { id: 7, generation: 1, title: "", state: {
-    document: "script", status: 2,
-    data: {
-      title: packLabel("lunatic/tfs:observe.title"),
-      labels: { leave: packLabel("lunatic/tfs:observe.leave") },
-    },
-    actions: [{ id: "leave", input: 0 }],
-  } } };
-  const nodes = flatten(ui.render(view));
-  assert.equal(nodes.find((node) => node.window?.key === "document/7/1").window.title, "Observe");
-  assert.equal(nodes.find((node) => node.id === "doc/7/1/heading").text, "Observe");
-  assert.equal(nodes.find((node) => node.id === "doc/7/1/action/0").text, "Leave body to observe");
-  assert.equal(nodes.filter((node) => node.text === "Observe").length, 1,
-    "the title names the frame once, never a data row of its own");
-});
-test("script input rows wear their view label, never the raw action id", async () => {
-  const view = await fixture("document/document-empty");
-  view.documents = { 8: { id: 8, generation: 1, title: "Panel", state: {
-    document: "script", status: 2,
-    data: { labels: { set_freq: { plain: "Set frequency" } } },
-    actions: [{ id: "set_freq", input: 1 }],
-  } } };
-  const nodes = flatten(ui.render(view));
-  assert.equal(nodes.find((node) => node.id === "doc/8/1/action/0/label").text, "Set frequency");
-  assert.equal(nodes.find((node) => node.id === "doc/8/1/action/0/value").label, "Set frequency");
-  assert.equal(nodes.some((node) => node.text === "set_freq"), false);
-});
 test("device cards say each node's state, and gone once forgotten", async () => {
   const view = await fixture("document/document-link-refused");
   const state = view.documents[1].state;

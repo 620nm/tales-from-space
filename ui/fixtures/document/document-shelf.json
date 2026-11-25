@@ -44,6 +44,13 @@
       }
     }
   },
+  "expect": {
+    "visible": ["doc/1/1/status"],
+    "nodes": {
+      "doc/1/1/product/0/vend": { "disabled": true },
+      "doc/1/1/product/0/unavailable": { "text": "Out of stock" }
+    }
+  },
   "steps": [
     {
       "type": "click",

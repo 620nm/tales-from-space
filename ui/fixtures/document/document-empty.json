@@ -23,5 +23,11 @@
         }
       }
     }
+  },
+  "expect": {
+    "nodes": {
+      "doc/1/1/empty": { "text": "No entries are available." },
+      "doc/1/1/status": { "text": "Ready" }
+    }
   }
 }

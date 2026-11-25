@@ -36,6 +36,10 @@
   "viewport": { "width": 1024, "height": 768, "dpr": 1 },
   "expect": {
     "visible": ["doc/3/1/copy", "doc/3/1/eject"],
-    "actions": []
+    "actions": [],
+    "nodes": {
+      "doc/3/1/count": { "value": "1" },
+      "doc/3/1/mode": { "value": "bw" }
+    }
   }
 }

@@ -44,5 +44,11 @@
     },
     "log": []
   },
-  "viewport": { "width": 1366, "height": 768, "dpr": 1 }
+  "viewport": { "width": 1366, "height": 768, "dpr": 1 },
+  "expect": {
+    "visible": ["doc/2/1/confirm"],
+    "nodes": {
+      "doc/2/1/directory/entry/1/name": { "text": "Operations [aa:02]" }
+    }
+  }
 }
