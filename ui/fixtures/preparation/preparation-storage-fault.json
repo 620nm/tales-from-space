@@ -98,6 +98,13 @@
     ],
     "documents": {}
   },
+  "expect": {
+    "visible": [
+      "preparation/storage-unavailable",
+      "preparation/ready"
+    ],
+    "actions": []
+  },
   "steps": [
     {
       "type": "click",
@@ -106,7 +113,15 @@
         "visible": [
           "preparation/storage-unavailable"
         ],
-        "actionCount": 1
+        "actionCount": 1,
+        "actions": [
+          {
+            "kind": "ready",
+            "round": 108,
+            "revision": 3,
+            "ready": true
+          }
+        ]
       }
     }
   ]
