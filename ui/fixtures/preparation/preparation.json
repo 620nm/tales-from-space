@@ -51,8 +51,19 @@
     "documents": {}
   },
   "steps": [
-    { "type": "fill", "id": "preparation/name", "value": "Mira Pike", "expect": { "value": "Mira Pike", "focused": "preparation/name", "actionCount": 0 } },
-    { "type": "click", "id": "preparation/ranked/engineer/up", "expect": { "visible": ["preparation/ranked/engineer/up"], "actionCount": 2 } },
+    { "type": "fill", "id": "preparation/name", "value": "Mira Pike", "expect": { "value": "Mira Pike", "focused": "preparation/name", "actionCount": 0, "actions": [] } },
+    {
+      "type": "click",
+      "id": "preparation/ranked/engineer/up",
+      "expect": {
+        "visible": ["preparation/ranked/engineer/up"],
+        "actionCount": 2,
+        "actions": [
+          { "kind": "character_draft", "round": 12, "revision": 3, "draft": { "name": "Mira Pike", "ranked_jobs": ["assistant", "engineer"], "fallback": false } },
+          { "kind": "character_draft", "round": 12, "revision": 3, "draft": { "name": "Mira", "ranked_jobs": ["engineer", "assistant"], "fallback": false } }
+        ]
+      }
+    },
     { "type": "select", "id": "preparation/add", "value": "doctor", "expect": { "visible": ["preparation/add"], "value": "doctor", "actionCount": 3 } },
     { "type": "click", "id": "preparation/ready", "expect": { "visible": ["preparation/ready"], "actionCount": 4 } }
   ]

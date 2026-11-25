@@ -1,0 +1,74 @@
+{
+  "note": "Preparation name input waits during typing and commits character_draft on Enter.",
+  "viewport": { "width": 1280, "height": 800, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {
+      "round": {
+        "round": 12,
+        "phase": "preparing",
+        "remaining_seconds": 120,
+        "ready": 0,
+        "connected": 2,
+        "paused": false,
+        "waiting": true,
+        "fault": null
+      },
+      "preparation": {
+        "round": 12,
+        "revision": 3,
+        "draft": { "name": "Mira", "ranked_jobs": ["assistant", "engineer"], "fallback": false },
+        "ready": false,
+        "can_edit": true,
+        "can_ready": true,
+        "fallback_job": "assistant",
+        "issue": null
+      },
+      "packageRecord": { "value": { "version": 1, "draft": { "name": "Mira", "ranked_jobs": ["assistant", "engineer"], "fallback": false } }, "persistent": true, "fault": null },
+      "staff_contact": {
+        "revision": "1",
+        "available": true,
+        "conversations": [],
+        "unread": 0,
+        "cursor": null,
+        "denial": null
+      },
+      "jobs": {
+        "jobs": [
+          { "key": "assistant", "name": "Assistant", "taken": 0, "slots": 3 },
+          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
+          { "key": "doctor", "name": "Doctor", "taken": 0, "slots": 2 }
+        ]
+      }
+    },
+    "log": [
+      { "kind": "ooc", "name": "A7K2", "text": "Ready when you are." }
+    ],
+    "documents": {}
+  },
+  "steps": [
+    {
+      "type": "fill",
+      "id": "preparation/name",
+      "value": "Mira Pike",
+      "expect": { "value": "Mira Pike", "focused": "preparation/name", "actionCount": 0, "actions": [] }
+    },
+    {
+      "type": "key",
+      "id": "preparation/name",
+      "key": "Enter",
+      "expect": {
+        "actionCount": 1,
+        "actions": [{
+          "kind": "character_draft",
+          "round": 12,
+          "revision": 3,
+          "draft": { "name": "Mira Pike", "ranked_jobs": ["assistant", "engineer"], "fallback": false }
+        }]
+      }
+    }
+  ]
+}

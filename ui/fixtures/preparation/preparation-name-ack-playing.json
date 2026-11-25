@@ -1,0 +1,63 @@
+{
+  "note": "Late-join job board ignores unchanged name blur and Enter after acknowledgment.",
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 10,
+    "body": false,
+    "state": {
+      "round": {
+        "round": 12,
+        "phase": "playing",
+        "remaining_seconds": null,
+        "ready": 1,
+        "connected": 2,
+        "paused": false,
+        "waiting": false,
+        "fault": null
+      },
+      "preparation": {
+        "round": 12,
+        "revision": 10,
+        "draft": { "name": "Mira Pike", "ranked_jobs": [], "fallback": false },
+        "ready": false,
+        "can_edit": true,
+        "can_ready": false,
+        "fallback_job": "assistant",
+        "issue": null
+      },
+      "identity": { "you": null, "name": "Reader" },
+      "jobs": {
+        "jobs": [
+          { "key": "assistant", "name": "Assistant", "taken": 2, "slots": 3 },
+          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
+          { "key": "doctor", "name": "Doctor", "taken": 2, "slots": 2 }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": { "actions": [] },
+  "steps": [
+    {
+      "type": "fill",
+      "id": "preparation/name",
+      "value": "Mira Pike",
+      "expect": { "value": "Mira Pike", "actionCount": 0, "actions": [] }
+    },
+    {
+      "type": "key",
+      "id": "preparation/name",
+      "key": "Enter",
+      "expect": { "actionCount": 0, "actions": [] }
+    },
+    {
+      "type": "key",
+      "id": "preparation/name",
+      "key": "Tab",
+      "expect": { "actionCount": 0, "actions": [] }
+    }
+  ]
+}

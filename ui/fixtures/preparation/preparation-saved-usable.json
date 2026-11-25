@@ -95,6 +95,17 @@
     ],
     "documents": {}
   },
+  "expect": {
+    "omitted": ["preparation/saved-unusable"],
+    "actions": [
+      {
+        "kind": "character_draft",
+        "round": 125,
+        "revision": 0,
+        "draft": { "name": "Ada", "ranked_jobs": ["engineer"], "fallback": true }
+      }
+    ]
+  },
   "steps": [
     {
       "type": "click",
@@ -103,8 +114,12 @@
         "absent": [
           "preparation/saved-unusable"
         ],
+        "omitted": [
+          "preparation/saved-unusable"
+        ],
         "focused": "preparation/name",
-        "actionCount": 1
+        "actionCount": 1,
+        "actions": []
       }
     }
   ]

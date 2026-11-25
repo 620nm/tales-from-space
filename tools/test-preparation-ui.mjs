@@ -47,34 +47,6 @@ test("an empty name says why Ready stays disabled", () => {
   const named = draftView(130, 0, { name: "Ada", ranked_jobs: ["assistant"], fallback: false }, null);
   assert.equal(flatten(ui.render(named)).some((node) => node.id === "preparation/name-empty"), false);
 });
-test("preparation name commits only a complete field change or Enter submission", () => {
-  const tree = ui.render(view.view);
-  const name = flatten(tree).find((node) => node.id === "preparation/name");
-  assert(name, "preparation exposes its name input");
-
-  const expected = {
-    kind: "character_draft",
-    round: 12,
-    revision: 3,
-    draft: { name: "Mira Pike", ranked_jobs: ["assistant", "engineer"], fallback: false },
-  };
-  for (const type of ["change", "submit"]) {
-    ui.render(view.view);
-    assert.deepEqual(ui.onEvent({ id: name.id, type, value: "Mira Pike" }, view.view).action, expected);
-  }
-});
-
-test("a later blur does not resubmit an acknowledged name", async () => {
-  for (const fixture of ["preparation/preparation", "preparation/preparation-playing"]) {
-    const { view } = JSON.parse(await readFile(new URL(`../ui/fixtures/${fixture}.json`, import.meta.url)));
-    const accepted = structuredClone(view);
-    accepted.state.preparation.revision++;
-    accepted.state.preparation.draft.name = "Mira Pike";
-    ui.render(accepted);
-    assert.equal(ui.onEvent({ id: "preparation/name", type: "change", value: "Mira Pike" }, accepted)?.action,
-      undefined, `${fixture}: blur after acceptance must not start another save`);
-  }
-});
 
 // The lobby keeps the accepted draft in the package record and offers it
 // back only over an untouched server draft, a bounded number of times.
