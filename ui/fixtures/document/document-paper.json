@@ -31,8 +31,31 @@
     "log": []
   },
   "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "expect": {
+    "visible": ["doc/1/1/paper/draft", "doc/1/1/paper/commit"],
+    "omitted": ["doc/1/1/paper/draft-area", "doc/1/1/paper/draft-label"],
+    "actions": []
+  },
   "steps": [
-    { "type": "fill", "id": "doc/1/1/paper/draft", "value": " Remember the oxygen.", "expect": { "value": " Remember the oxygen.", "actionCount": 0 } },
-    { "type": "click", "id": "doc/1/1/paper/commit", "expect": { "actionCount": 1 } }
+    {
+      "type": "fill",
+      "id": "doc/1/1/paper/draft",
+      "value": " Remember the oxygen.",
+      "expect": { "value": " Remember the oxygen.", "actionCount": 0, "actions": [] }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/paper/commit",
+      "expect": {
+        "actionCount": 1,
+        "actions": [{
+          "kind": "document",
+          "document": 1,
+          "generation": 1,
+          "act": "write",
+          "payload": { "value": " Remember the oxygen." }
+        }]
+      }
+    }
   ]
 }

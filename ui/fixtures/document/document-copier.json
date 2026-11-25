@@ -33,5 +33,9 @@
     },
     "log": []
   },
-  "viewport": { "width": 1024, "height": 768, "dpr": 1 }
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "expect": {
+    "visible": ["doc/3/1/copy", "doc/3/1/eject"],
+    "actions": []
+  }
 }

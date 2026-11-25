@@ -1,0 +1,59 @@
+{
+  "note": "Photocopier copy-count selector and Copy button emit set_count and copy actions.",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {},
+    "documents": {
+      "3": {
+        "id": 3,
+        "generation": 1,
+        "title": "Photocopier",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "kind": "copier",
+            "name": "Photocopier",
+            "powered": true,
+            "original": [{ "text": "Inventory report\nInk: **low**" }],
+            "count": 1,
+            "mode": "bw",
+            "paper": 9,
+            "toner": 8,
+            "busy": false
+          },
+          "actions": [
+            { "id": "copy", "input": 1 }, { "id": "set_count", "input": 2 },
+            { "id": "set_color", "input": 8 }, { "id": "eject", "input": 1 }
+          ]
+        }
+      }
+    },
+    "log": []
+  },
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "expect": {
+    "visible": ["doc/3/1/copy", "doc/3/1/eject"],
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "select",
+      "id": "doc/3/1/count",
+      "value": "4",
+      "expect": {
+        "value": "4",
+        "actions": [{ "kind": "document", "document": 3, "generation": 1, "act": "set_count", "payload": { "value": "4" } }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/3/1/copy",
+      "expect": {
+        "actions": [{ "kind": "document", "document": 3, "generation": 1, "act": "copy", "payload": { "value": "" } }]
+      }
+    }
+  ]
+}
