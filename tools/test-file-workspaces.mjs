@@ -82,14 +82,6 @@ test("Create yields sole modal to guard; Cancel restores naming draft", () => {
   assert.equal(get(nodes, "drive/host/create/ext").value, "atmo");
   assert.equal(U.editorBuffer(id, doc, s).text, "Draft");
 });
-test("Create discard releases exactly once and closes its modal", () => {
-  const s = createGuard(); render(s);
-  const command = act("editor/guard/discard");
-  assert.equal(command.payload.field, "file_create");
-  assert.equal(command.payload.text, "Air notes");
-  assert.equal(act("editor/guard/discard"), undefined);
-  assert.equal(dialogs(render(s)).length, 0);
-});
 test("Create save waits behind sole guard and continues once after receipt", () => {
   const s = createGuard(); render(s);
   const save = act("editor/guard/save");

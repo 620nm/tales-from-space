@@ -160,7 +160,23 @@
           "doc/1/1/drive/host/create/stem",
           "doc/1/1/editor/guard/cancel"
         ],
-        "actionCount": 3
+        "omitted": [
+          "doc/1/1/drive/host/create/stem",
+          "doc/1/1/editor/guard",
+          "doc/1/1/editor/guard/cancel"
+        ],
+        "actionCount": 3,
+        "actions": [
+          {
+            "kind": "document",
+            "document": 1,
+            "generation": 1,
+            "payload": {
+              "field": "file_create",
+              "text": "Air notes"
+            }
+          }
+        ]
       }
     }
   ]
