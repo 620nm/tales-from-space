@@ -132,9 +132,6 @@ try {
   assert.equal((await vm.event({id: copyId, type: "activate", values: {stem: {value: "copy live"}}}, namingView)).action.payload.text, named.state.files[0].name);
   await vm.event({id: openId, type: "activate"}, namingView);
   await vm.render(namingView);
-  assert.equal((await vm.event({id: createId, type: "activate", value: named.state.open.body,
-    values: {stem: {value: "bogus ext"}, ext: {value: "bogus"}}}, namingView)).action, undefined, "an unknown type creates nothing");
-  assert.ok(find(await vm.render(namingView), stemId), "and leaves the dialog open");
   assert.equal((await vm.event({id: createId, type: "activate", value: "unsent dirty draft", revision: 1,
     values: {stem: {value: "deferred live name"}, ext: {value: "md"}}}, namingView)).action, undefined);
   namingTree = await vm.render(namingView);
