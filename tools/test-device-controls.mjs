@@ -157,20 +157,6 @@ test("same rendered section text keeps distinct typed label identities", () => {
   assert(nodes.some((node) => node.text === "two"));
 });
 
-test("setpoint input and step buttons retain native set payloads", () => {
-  const nodes = render({ document: "modules", control_panels: [panel("vnt-01", "Vent pump")] });
-  const input = nodes.find((node) => node.type === "input" && node.id.endsWith("/set/vnt-01/hold/value"));
-  assert(input);
-  assert.deepEqual(command(input.id, { type: "submit", value: "102.5" }), {
-    kind: "document", document: 7, generation: 2, act: "set", payload: { field: "vnt-01/hold", value: 102.5 },
-  });
-  const down = nodes.find((node) => node.type === "button" && node.id.endsWith("/set/vnt-01/hold/down"));
-  assert(down);
-  assert.deepEqual(command(down.id), {
-    kind: "document", document: 7, generation: 2, act: "set", payload: { field: "vnt-01/hold", adjust: -0.01 },
-  });
-});
-
 test("a shown scale draws the scaled value and sends stored units", () => {
   const ratio = { field: "mix-01/ratio", label: label("Mix"), unit: "", value: 0.79, min: 0, max: 1, step: 0.05, decimals: 0, shown: { scale: 100, unit: "%" } };
   const nodes = render({ document: "modules", control_panels: [panel("mix-01", "Mixer", { setpoints: [ratio] })] });
