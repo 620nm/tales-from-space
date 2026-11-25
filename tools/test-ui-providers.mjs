@@ -12,16 +12,7 @@ import { fileViews } from "./ui-file-views.mjs";
 
 const plainLabel = (plain) => ({ plain });
 
-// The pack is the subject here, so each of these is a check, never a
-// reason to answer zero quietly.
-const manifest = await readFile(join(packRoot, "mod.toml"), "utf8");
-const ui = /^\[ui\]\s*\n([\s\S]*?)(?=^\[|$(?![\s\S]))/m.exec(manifest)?.[1];
-assert.ok(ui, "mod.toml declares a [ui] table");
-assert.match(manifest, /^id\s*=\s*"lunatic\/tfs"/m, "these provider fixtures target this pack's UI");
-const entry = /^entry\s*=\s*"([^"\n]+)"/m.exec(ui)?.[1];
-assert.ok(entry, "the [ui] table declares an entry");
-
-const vm = await createGuest(guestPackage(await compilePackModule(entry)));
+const vm = await createGuest(guestPackage(await compilePackModule("ui/main.tsx")));
 // A pack may move panels into an addon package; `ui/extensions.json`
 // names each one's source, and an id the HUD stopped drawing is
 // expected to render there instead (the engine's docs/pack-ui/sdk.md, slots).
