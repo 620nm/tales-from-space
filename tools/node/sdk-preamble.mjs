@@ -5,7 +5,8 @@ const outcomes = [];
 Object.defineProperty(globalThis, "__lunaticRecordLabelOutcomes", {
   value: (...reasons) => { outcomes.push(...reasons); },
 });
-globalThis.__lunaticLocale = await loadEnglishLocale();
+const { locale: _, ...guestView } = await loadEnglishLocale();
+globalThis.__lunaticLocale = guestView;
 
 /** Check and consume the outcomes a direct SDK test expects. */
 export function assertLabelOutcomes(expected) {

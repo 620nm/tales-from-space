@@ -179,7 +179,7 @@ export async function createGuest(pkg, { locale } = {}) {
     }
   };
   try {
-    await ask({ kind: "start", package: pkg, ...(locale ? { locale } : {}) });
+    await ask({ kind: "start", package: pkg, ...(locale ? { locale: locale.locale ?? locale } : {}) });
   } catch (error) {
     await dispose();
     throw error;
