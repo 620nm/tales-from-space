@@ -1,0 +1,74 @@
+{
+  "note": "Alt-click opens both held and worn containers even while the active hand carries another item.",
+  "viewport": { "width": 1600, "height": 1000, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": { "you": 1, "name": "Production UI fixture" },
+      "inventory": {
+        "receipt": 47,
+        "active": 0,
+        "hands": [
+          { "name": "floppy_disk", "sprite": "floppy_disk" },
+          {
+            "name": "backpack",
+            "sprite": "backpack",
+            "contents": [{ "name": "laptop", "sprite": "laptop", "gestures": 12802 }]
+          }
+        ],
+        "held": [
+          null,
+          [{ "name": "floppy_disk", "sprite": "floppy_disk" }]
+        ],
+        "equipment": [
+          {
+            "slot": 0,
+            "item": {
+              "name": "backpack",
+              "sprite": "backpack",
+              "contents": [{ "name": "laptop", "sprite": "laptop", "gestures": 12802 }]
+            },
+            "contents": [
+              {
+                "name": "backpack",
+                "sprite": "backpack",
+                "contents": [{ "name": "laptop", "sprite": "laptop", "gestures": 12802 }]
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "item": { "name": "laptop", "sprite": "laptop", "gestures": 12802 },
+            "contents": null
+          }
+        ]
+      },
+      "equipment": {
+        "slots": [
+          { "id": "back", "label": "back", "quick_store": false },
+          { "id": "belt", "label": "belt", "quick_store": false },
+          { "id": "head", "label": "head", "quick_store": false }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "hand/1/pick",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Held": { "hand": 1 } }, "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "equipment/back/pick",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Equipment": { "slot": "back" } }, "receipt": 47 }] }
+    }
+  ]
+}

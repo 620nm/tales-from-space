@@ -54,37 +54,7 @@ for (const [id, target] of sites) {
     assert.deepEqual(UI.event({ id, type: "activate" }).action,
       { kind: "interact_item", target, receipt: 47 });
   });
-  test(`${id}: declared modifiers precede inspect, undeclared modifiers never navigate`, () => {
-    render();
-    for (const [type, flags, gesture] of [
-      ["context", {}, "secondary"], ["activate", { alt: true }, "alt_primary"],
-      ["activate", { shift: true, ctrl: true }, "shift_ctrl_primary"],
-      ["context", { shift: true, ctrl: true }, "shift_ctrl_secondary"],
-    ]) assert.deepEqual(UI.event({ id, type, ...flags }).action,
-      { kind: "use_item", target, gesture, receipt: 47 });
-    assert.deepEqual(UI.event({ id, type: "activate", shift: true }).action,
-      { kind: "examine", target });
-    for (const type of ["activate", "context", "middle"])
-      assert.equal(UI.event({ id, type, meta: true, shift: true }).action, undefined);
-    for (const flags of [{ ctrl: true }, { meta: true }, { alt: true, ctrl: true }, {}])
-      assert.equal(UI.event({ id, type: flags.ctrl || flags.meta ? "activate" : "middle", ...flags }).action, undefined);
-  });
 }
-test("active slot and empty active hand preserve navigation", () => {
-  render();
-  assert.deepEqual(UI.event({ id: "hand/0/pick", type: "activate" }).action, { kind: "hand", index: 0 });
-  assert.deepEqual(UI.event({ id: "equipment/head/pick", type: "activate" }).action, { kind: "equip" });
-  render(null);
-  assert.deepEqual(UI.event({ id: "hand/1/pick", type: "activate" }).action, { kind: "hand", index: 1 });
-  assert.deepEqual(UI.event({ id: "equipment/belt/pick", type: "activate" }).action, { kind: "unequip", slot: "belt" });
-  assert.deepEqual(UI.event({ id: sites[2][0], type: "activate" }).action,
-    { kind: "move_item", from: sites[2][1], to: { Held: { hand: 0 } }, receipt: 47 });
-  assert.deepEqual(UI.event({ id: "stored/equipment/back/0/take", type: "activate", alt: true }).action,
-    { kind: "open_storage", target: { NestedEquipment: { slot: "back", path: [0] } }, receipt: 47 });
-  assert.deepEqual(UI.event({ id: "stored/equipment/back/0/take", type: "activate" }).action,
-    { kind: "open_storage", target: { NestedEquipment: { slot: "back", path: [0] } }, receipt: 47 });
-});
-
 
 test("ground roots open from disclosure and transfer with the displayed receipt", () => {
   const view = render(null);
@@ -104,38 +74,6 @@ test("ground roots open from disclosure and transfer with the displayed receipt"
   assert.equal(UI.storageRegion(view), null);
   assert.equal(UI.event({ id: "stored/ground/91/0/take", type: "activate" }).action, undefined);
 });
-
-test("Alt-click opens held and worn storage while carrying an item", () => {
-  const view = render();
-  view.state.inventory.hands[1] = bag;
-  view.state.inventory.held[1] = [cartridge];
-  UI.begin(); UI.inventory(view); UI.wornGroup(view, true);
-  for (const [id, target] of [
-    ["hand/1/pick", { Held: { hand: 1 } }],
-    ["equipment/back/pick", { Equipment: { slot: "back" } }],
-  ]) assert.deepEqual(UI.event({ id, type: "activate", alt: true }).action,
-    { kind: "open_storage", target, receipt: 47 });
-});
-
-test("Alt-click worn roots uses the matching roster row's sibling contents", () => {
-  for (const contents of [[], [cartridge]]) {
-    const view = render();
-    const item = { name: "carrier", sprite: "carrier", contents: null };
-    view.state.equipment.slots = [
-      { id: "head", label: "head" }, { id: "belt", label: "belt" }, { id: "back", label: "back" },
-    ];
-    view.state.inventory.equipment = [
-      { slot: 2, item, contents }, { slot: 0, item, contents: null }, { slot: 1, item, contents },
-    ];
-    UI.begin(); UI.wornGroup(view, true); UI.wornGroup(view);
-    for (const slot of ["belt", "back"]) {
-      assert.deepEqual(UI.event({ id: `equipment/${slot}/pick`, type: "activate", alt: true }).action,
-        { kind: "open_storage", target: { Equipment: { slot } }, receipt: 47 });
-    }
-    assert.equal(UI.event({ id: "equipment/head/pick", type: "activate", alt: true }).action, undefined);
-  }
-});
-
 
 test("target bindings use slash-free ids", () => {
   const view = render();

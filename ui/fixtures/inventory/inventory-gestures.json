@@ -1,0 +1,196 @@
+{
+  "note": "Inventory slots prioritize declared pointer and modifier gestures before inspect, refuse undeclared modifiers, and carry the rendered receipt.",
+  "viewport": { "width": 1600, "height": 1000, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": { "you": 1, "name": "Production UI fixture" },
+      "inventory": {
+        "receipt": 47,
+        "active": 0,
+        "hands": [
+          { "name": "floppy_disk", "sprite": "floppy_disk" },
+          { "name": "laptop", "sprite": "laptop", "gestures": 12802 }
+        ],
+        "held": [null, null],
+        "equipment": [
+          {
+            "slot": 0,
+            "item": {
+              "name": "backpack",
+              "sprite": "backpack",
+              "contents": [{ "name": "laptop", "sprite": "laptop", "gestures": 12802 }]
+            },
+            "contents": [
+              {
+                "name": "backpack",
+                "sprite": "backpack",
+                "contents": [{ "name": "laptop", "sprite": "laptop", "gestures": 12802 }]
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "item": { "name": "laptop", "sprite": "laptop", "gestures": 12802 },
+            "contents": null
+          }
+        ]
+      },
+      "equipment": {
+        "slots": [
+          { "id": "back", "label": "back", "quick_store": false },
+          { "id": "belt", "label": "belt", "quick_store": false },
+          { "id": "head", "label": "head", "quick_store": false }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "equipment/back/pick",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Equipment": { "slot": "back" } }, "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0/take",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "NestedEquipment": { "slot": "back", "path": [0] } }, "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "hand/1/pick",
+      "expect": { "actions": [{ "kind": "interact_item", "target": { "Held": { "hand": 1 } }, "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "hand/1/pick",
+      "button": "secondary",
+      "expect": { "actions": [{ "kind": "use_item", "target": { "Held": { "hand": 1 } }, "gesture": "secondary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "hand/1/pick",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "use_item", "target": { "Held": { "hand": 1 } }, "gesture": "alt_primary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "hand/1/pick",
+      "modifiers": ["shift", "ctrl"],
+      "expect": { "actions": [{ "kind": "use_item", "target": { "Held": { "hand": 1 } }, "gesture": "shift_ctrl_primary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "hand/1/pick",
+      "button": "secondary",
+      "modifiers": ["shift", "ctrl"],
+      "expect": { "actions": [{ "kind": "use_item", "target": { "Held": { "hand": 1 } }, "gesture": "shift_ctrl_secondary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "hand/1/pick",
+      "modifiers": ["shift"],
+      "expect": { "actions": [{ "kind": "examine", "target": { "Held": { "hand": 1 } } }] }
+    },
+    { "type": "click", "id": "hand/1/pick", "button": "primary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
+    { "type": "click", "id": "hand/1/pick", "button": "secondary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
+    { "type": "click", "id": "hand/1/pick", "button": "middle", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
+    { "type": "click", "id": "hand/1/pick", "modifiers": ["ctrl"], "expect": { "actions": [] } },
+    { "type": "click", "id": "hand/1/pick", "modifiers": ["meta"], "expect": { "actions": [] } },
+    { "type": "click", "id": "hand/1/pick", "modifiers": ["alt", "ctrl"], "expect": { "actions": [] } },
+    { "type": "click", "id": "hand/1/pick", "button": "middle", "expect": { "actions": [] } },
+    {
+      "type": "click",
+      "id": "equipment/belt/pick",
+      "expect": { "actions": [{ "kind": "interact_item", "target": { "Equipment": { "slot": "belt" } }, "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "equipment/belt/pick",
+      "button": "secondary",
+      "expect": { "actions": [{ "kind": "use_item", "target": { "Equipment": { "slot": "belt" } }, "gesture": "secondary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "equipment/belt/pick",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "use_item", "target": { "Equipment": { "slot": "belt" } }, "gesture": "alt_primary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "equipment/belt/pick",
+      "modifiers": ["shift", "ctrl"],
+      "expect": { "actions": [{ "kind": "use_item", "target": { "Equipment": { "slot": "belt" } }, "gesture": "shift_ctrl_primary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "equipment/belt/pick",
+      "button": "secondary",
+      "modifiers": ["shift", "ctrl"],
+      "expect": { "actions": [{ "kind": "use_item", "target": { "Equipment": { "slot": "belt" } }, "gesture": "shift_ctrl_secondary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "equipment/belt/pick",
+      "modifiers": ["shift"],
+      "expect": { "actions": [{ "kind": "examine", "target": { "Equipment": { "slot": "belt" } } }] }
+    },
+    { "type": "click", "id": "equipment/belt/pick", "button": "primary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
+    { "type": "click", "id": "equipment/belt/pick", "button": "secondary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
+    { "type": "click", "id": "equipment/belt/pick", "button": "middle", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
+    { "type": "click", "id": "equipment/belt/pick", "modifiers": ["ctrl"], "expect": { "actions": [] } },
+    { "type": "click", "id": "equipment/belt/pick", "modifiers": ["meta"], "expect": { "actions": [] } },
+    { "type": "click", "id": "equipment/belt/pick", "modifiers": ["alt", "ctrl"], "expect": { "actions": [] } },
+    { "type": "click", "id": "equipment/belt/pick", "button": "middle", "expect": { "actions": [] } },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0-0/take",
+      "expect": { "actions": [{ "kind": "interact_item", "target": { "NestedEquipment": { "slot": "back", "path": [0, 0] } }, "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0-0/take",
+      "button": "secondary",
+      "expect": { "actions": [{ "kind": "use_item", "target": { "NestedEquipment": { "slot": "back", "path": [0, 0] } }, "gesture": "secondary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0-0/take",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "use_item", "target": { "NestedEquipment": { "slot": "back", "path": [0, 0] } }, "gesture": "alt_primary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0-0/take",
+      "modifiers": ["shift", "ctrl"],
+      "expect": { "actions": [{ "kind": "use_item", "target": { "NestedEquipment": { "slot": "back", "path": [0, 0] } }, "gesture": "shift_ctrl_primary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0-0/take",
+      "button": "secondary",
+      "modifiers": ["shift", "ctrl"],
+      "expect": { "actions": [{ "kind": "use_item", "target": { "NestedEquipment": { "slot": "back", "path": [0, 0] } }, "gesture": "shift_ctrl_secondary", "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0-0/take",
+      "modifiers": ["shift"],
+      "expect": { "actions": [{ "kind": "examine", "target": { "NestedEquipment": { "slot": "back", "path": [0, 0] } } }] }
+    },
+    { "type": "click", "id": "stored/equipment/back/0-0/take", "button": "primary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
+    { "type": "click", "id": "stored/equipment/back/0-0/take", "button": "secondary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
+    { "type": "click", "id": "stored/equipment/back/0-0/take", "button": "middle", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
+    { "type": "click", "id": "stored/equipment/back/0-0/take", "modifiers": ["ctrl"], "expect": { "actions": [] } },
+    { "type": "click", "id": "stored/equipment/back/0-0/take", "modifiers": ["meta"], "expect": { "actions": [] } },
+    { "type": "click", "id": "stored/equipment/back/0-0/take", "modifiers": ["alt", "ctrl"], "expect": { "actions": [] } },
+    { "type": "click", "id": "stored/equipment/back/0-0/take", "button": "middle", "expect": { "actions": [] } }
+  ]
+}

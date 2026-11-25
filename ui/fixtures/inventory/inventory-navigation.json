@@ -1,0 +1,164 @@
+{
+  "note": "Active slot and empty active hand preserve hand switching, equip, unequip, nested storage take, and container open navigation.",
+  "viewport": { "width": 1600, "height": 1000, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": { "you": 1, "name": "Production UI fixture" },
+      "inventory": {
+        "receipt": 47,
+        "active": 0,
+        "hands": [
+          { "name": "floppy_disk", "sprite": "floppy_disk" },
+          { "name": "laptop", "sprite": "laptop", "gestures": 12802 }
+        ],
+        "held": [null, null],
+        "equipment": [
+          {
+            "slot": 0,
+            "item": {
+              "name": "backpack",
+              "sprite": "backpack",
+              "contents": [{ "name": "laptop", "sprite": "laptop", "gestures": 12802 }]
+            },
+            "contents": [
+              {
+                "name": "backpack",
+                "sprite": "backpack",
+                "contents": [{ "name": "laptop", "sprite": "laptop", "gestures": 12802 }]
+              }
+            ]
+          },
+          {
+            "slot": 1,
+            "item": { "name": "laptop", "sprite": "laptop", "gestures": 12802 },
+            "contents": null
+          }
+        ]
+      },
+      "equipment": {
+        "slots": [
+          { "id": "back", "label": "back", "quick_store": false },
+          { "id": "belt", "label": "belt", "quick_store": false },
+          { "id": "head", "label": "head", "quick_store": false }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "equipment/back/pick",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Equipment": { "slot": "back" } }, "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0/take",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "NestedEquipment": { "slot": "back", "path": [0] } }, "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "hand/0/pick",
+      "expect": { "actions": [{ "kind": "hand", "index": 0 }] }
+    },
+    {
+      "type": "click",
+      "id": "equipment/head/pick",
+      "expect": { "actions": [{ "kind": "equip" }] }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 2,
+        "body": true,
+        "state": {
+          "identity": { "you": 1, "name": "Production UI fixture" },
+          "inventory": {
+            "receipt": 47,
+            "active": 0,
+            "hands": [
+              null,
+              { "name": "laptop", "sprite": "laptop", "gestures": 12802 }
+            ],
+            "held": [null, null],
+            "equipment": [
+              {
+                "slot": 0,
+                "item": {
+                  "name": "backpack",
+                  "sprite": "backpack",
+                  "contents": [{ "name": "laptop", "sprite": "laptop", "gestures": 12802 }]
+                },
+                "contents": [
+                  {
+                    "name": "backpack",
+                    "sprite": "backpack",
+                    "contents": [{ "name": "laptop", "sprite": "laptop", "gestures": 12802 }]
+                  }
+                ]
+              },
+              {
+                "slot": 1,
+                "item": { "name": "laptop", "sprite": "laptop", "gestures": 12802 },
+                "contents": null
+              }
+            ]
+          },
+          "equipment": {
+            "slots": [
+              { "id": "back", "label": "back", "quick_store": false },
+              { "id": "belt", "label": "belt", "quick_store": false },
+              { "id": "head", "label": "head", "quick_store": false }
+            ]
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": { "actions": [] }
+    },
+    {
+      "type": "click",
+      "id": "hand/1/pick",
+      "expect": { "actions": [{ "kind": "hand", "index": 1 }] }
+    },
+    {
+      "type": "click",
+      "id": "equipment/belt/pick",
+      "expect": { "actions": [{ "kind": "unequip", "slot": "belt" }] }
+    },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0-0/take",
+      "expect": {
+        "actions": [
+          {
+            "kind": "move_item",
+            "from": { "NestedEquipment": { "slot": "back", "path": [0, 0] } },
+            "to": { "Held": { "hand": 0 } },
+            "receipt": 47
+          }
+        ]
+      }
+    },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0/take",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "NestedEquipment": { "slot": "back", "path": [0] } }, "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0/take",
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "NestedEquipment": { "slot": "back", "path": [0] } }, "receipt": 47 }] }
+    }
+  ]
+}
