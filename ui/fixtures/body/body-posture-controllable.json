@@ -1,0 +1,39 @@
+{
+  "note": "Controllable body exposes Rest and Stand posture controls with set_resting payloads.",
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": { "you": 1, "name": "Crew member" },
+      "bodyStatus": {
+        "state": { "controllable": true, "animate": true, "label": "" },
+        "can_respawn": false
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "visible": ["rest", "stand"],
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "rest",
+      "expect": {
+        "actions": [{ "kind": "set_resting", "on": true }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "stand",
+      "expect": {
+        "actions": [{ "kind": "set_resting", "on": false }]
+      }
+    }
+  ]
+}

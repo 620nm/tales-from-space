@@ -1,0 +1,23 @@
+{
+  "note": "Uncontrollable embodied session omits Rest and Stand posture controls.",
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": { "you": 1, "name": "Crew member" },
+      "bodyStatus": {
+        "state": { "controllable": false, "animate": true, "label": "" },
+        "can_respawn": false
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "omitted": ["rest", "stand"],
+    "actions": []
+  }
+}

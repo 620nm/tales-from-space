@@ -26,5 +26,10 @@
     },
     "log": [],
     "documents": {}
+  },
+  "expect": {
+    "visible": ["body-state"],
+    "omitted": ["rest", "stand", "respawn"],
+    "actions": []
   }
 }

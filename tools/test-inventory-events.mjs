@@ -137,19 +137,6 @@ test("Alt-click worn roots uses the matching roster row's sibling contents", () 
 });
 
 
-test("Rest and Stand are rendered controls only for a controllable body", () => {
-  const view = render();
-  view.state.bodyStatus = { state: { controllable: true, animate: true, label: "" }, can_respawn: false };
-  UI.begin(); UI.actionGroups(view);
-  assert.deepEqual(UI.event({ id: "rest", type: "activate" }).action, { kind: "set_resting", on: true });
-  assert.deepEqual(UI.event({ id: "stand", type: "activate" }).action, { kind: "set_resting", on: false });
-  view.state.bodyStatus.state.controllable = false;
-  UI.begin(); UI.actionGroups(view);
-  assert.equal(UI.event({ id: "rest", type: "activate" }).action, undefined);
-  assert.equal(UI.event({ id: "stand", type: "activate" }).action, undefined);
-});
-
-
 test("target bindings use slash-free ids", () => {
   const view = render();
   assert.deepEqual(UI.shortcut("target.1", view), { kind: "target_slot", slot: 1 });
