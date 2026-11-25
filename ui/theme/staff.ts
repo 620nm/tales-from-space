@@ -97,7 +97,7 @@ export const staffRules: UiStyleRule[] = [
   rule("staff-audit-filter", { flexGrow: 0, minHeight: 28 }),
   rule("staff-audit-action", { color: bright, fontSize: 11 }),
   rule("staff-audit-row", { textAlign: "left", ...press }),
-  rule("staff-spawn-drawer", { gap: 10, padding: 12, backgroundColor: alpha(face, 0.7), border: edge(amber) }),
+  rule("staff-spawn-drawer", { gap: 10, padding: 12, backgroundColor: alpha(face, 0.7), border: edge(amber), pointerEvents: "auto" }),
   rule("staff-drawer-head", { justifyContent: "space-between" }),
   rule("staff-catalog-controls", { gap: 6, padding: 6, backgroundColor: alpha(surface, 0.6), border: edge(faceLine) }),
   rule("staff-catalog-search-row", { minWidth: 0, flexWrap: "wrap" }),
