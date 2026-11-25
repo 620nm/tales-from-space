@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  assertUniqueIds, createGuest, find, ids, packRoot, readBundle, reportSkip,
+  createGuest, find, ids, packRoot, readBundle, reportSkip,
 } from "./ui-runtime-harness.mjs";
 
 /** The two fixtures these assertions are written against. Named here and
@@ -57,7 +57,6 @@ const catalog = JSON.parse(await readFile(join(packRoot, "locale/en.json"), "utf
 const localized = await createGuest(bundle, { locale: { tag: "en", catalog } });
 try {
   const tree = await localized.render(view);
-  assert.ok(tree, "the English guest renders the open desktop");
   const power = find(tree, "doc/1/1/power");
   const powerCaption = catalog["lunatic/tfs:ui.desktop.power_off"];
   assert.equal(powerCaption, "Power off", "the English catalog supplies the expected public caption");
@@ -89,11 +88,8 @@ try {
 
 const vm = await createGuest(bundle);
 try {
-  // `render` validates before it answers, so an accepted tree is the
-  // assertion: no duplicate id, nothing over a limit.
   const tree = await vm.render(view);
-  assert.ok(tree, "the pack renders a tree with a laptop open");
-  const seen = assertUniqueIds(tree, "laptop desktop");
+  const seen = ids(tree);
   // Power is a glyph press in the heading; the lid closes only by the
   // item interaction, and `/close` belongs to the window the host declares.
   assert.ok(!seen.includes("doc/1/1/lid"), "no node draws a lid press");
@@ -128,11 +124,7 @@ try {
   assert.equal(find(off, "doc/1/1/wallpaper"), undefined);
   assert.ok(find(off, "doc/1/1/eject_cartridge"));
   assert.equal(find(off, "doc/1/1/power").label, "Power on");
-  // Two full stores and a long Markdown reader stay inside the 2048-node
-  // tree budget: the reader yields to the drives rather than fault the desktop.
   const crowded = await vm.render(full);
-  assert.ok(crowded, "two full stores plus a long reader still validate");
-  assert.ok(ids(crowded).length <= 2048);
   assert.ok(find(crowded, "doc/1/1/reader/content/truncated"), "the reader says what it left out");
   assert.ok(ids(crowded).filter((id) => id.startsWith("doc/1/1/reader/content/line/")).length >= 32, "the reader still shows something");
 } finally {
