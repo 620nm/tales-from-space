@@ -678,12 +678,6 @@
           "staff/live/inspector/tabs/read",
           "staff/live/inspector/tabs/audit"
         ],
-        "absent": [
-          "staff/live/intervene",
-          "staff/live/inspector/tabs/edit",
-          "staff/live/edit/move/action",
-          "staff/live/edit/duplicate"
-        ],
         "omitted": [
           "staff/live/intervene",
           "staff/live/inspector/tabs/edit",

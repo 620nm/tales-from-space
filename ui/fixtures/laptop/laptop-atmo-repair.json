@@ -24,7 +24,9 @@
             {
               "key": "host",
               "binding": "host-1",
-              "label": {"plain": "Local"},
+              "label": {
+                "plain": "Local"
+              },
               "used": 28,
               "capacity": 65536,
               "count": 1,
@@ -33,7 +35,9 @@
             {
               "key": "media",
               "binding": "media-1",
-              "label": {"plain": "Disk"},
+              "label": {
+                "plain": "Disk"
+              },
               "used": 0,
               "capacity": 65536,
               "count": 0,
@@ -116,10 +120,17 @@
     }
   },
   "expect": {
-    "omitted": ["doc/1/1/drive/host/stem", "doc/1/1/reader"],
+    "omitted": [
+      "doc/1/1/drive/host/stem",
+      "doc/1/1/reader"
+    ],
     "nodes": {
-      "doc/1/1/editor/body/0": { "label": "File contents" },
-      "doc/1/1/editor/name": { "label": "File name" }
+      "doc/1/1/editor/body/0": {
+        "label": "File contents"
+      },
+      "doc/1/1/editor/name": {
+        "label": "File name"
+      }
     }
   },
   "steps": [
@@ -130,7 +141,9 @@
       "expect": {
         "focused": "doc/1/1/editor/body/0",
         "value": "{\"version\": 1, \"temperature_k\": 293.15, \"pressure_kpa\": 101.325, \"gases\": []}",
-        "omitted": ["doc/1/1/reader"],
+        "omitted": [
+          "doc/1/1/reader"
+        ],
         "visible": [
           "doc/1/1/editor/mode/view"
         ]
@@ -140,8 +153,7 @@
       "type": "click",
       "id": "doc/1/1/editor/mode/view",
       "expect": {
-        "omitted": ["doc/1/1/editor/body/0"],
-        "absent": [
+        "omitted": [
           "doc/1/1/editor/body/0"
         ],
         "visible": [

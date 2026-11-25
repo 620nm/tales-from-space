@@ -1,23 +1,53 @@
 {
   "note": "An unadmitted session can send OOC and sort an explicitly typed OOC line apart from radio.",
-  "viewport": { "width": 1366, "height": 768, "dpr": 1 },
+  "viewport": {
+    "width": 1366,
+    "height": 768,
+    "dpr": 1
+  },
   "locale": "en",
   "view": {
     "version": 5,
     "revision": 1,
     "body": true,
-    "state": { "identity": { "you": null, "name": "Reader" } },
+    "state": {
+      "identity": {
+        "you": null,
+        "name": "Reader"
+      }
+    },
     "log": [
-      { "kind": "speech", "name": "Nearby", "text": "Can you hear me?" },
-      { "kind": "speech", "channel": "common", "name": "Radio", "text": "Common channel." },
-      { "kind": "ooc", "channel": "ignored", "name": "A7K2", "text": "Outside the station." },
-      { "kind": "system", "text": "The airlock is sealed." }
+      {
+        "kind": "speech",
+        "name": "Nearby",
+        "text": "Can you hear me?"
+      },
+      {
+        "kind": "speech",
+        "channel": "common",
+        "name": "Radio",
+        "text": "Common channel."
+      },
+      {
+        "kind": "ooc",
+        "channel": "ignored",
+        "name": "A7K2",
+        "text": "Outside the station."
+      },
+      {
+        "kind": "system",
+        "text": "The airlock is sealed."
+      }
     ],
     "documents": {}
   },
   "expect": {
-    "visible": ["chat"],
-    "omitted": ["chat-channel"],
+    "visible": [
+      "chat"
+    ],
+    "omitted": [
+      "chat-channel"
+    ],
     "actions": []
   },
   "steps": [
@@ -25,9 +55,17 @@
       "type": "click",
       "id": "chat-tabs/ooc",
       "expect": {
-        "visible": ["log/2/who", "log/2/text"],
-        "absent": ["log/1/text", "log/3/text", "log/2/chan"],
-        "omitted": ["log/0/text", "log/1/text", "log/3/text", "log/2/chan", "chat-channel"],
+        "visible": [
+          "log/2/who",
+          "log/2/text"
+        ],
+        "omitted": [
+          "log/0/text",
+          "log/1/text",
+          "log/3/text",
+          "log/2/chan",
+          "chat-channel"
+        ],
         "actions": []
       }
     },
@@ -35,7 +73,12 @@
       "type": "fill",
       "id": "chat",
       "value": "Need a moderator.",
-      "expect": { "focused": "chat", "value": "Need a moderator.", "actionCount": 0, "actions": [] }
+      "expect": {
+        "focused": "chat",
+        "value": "Need a moderator.",
+        "actionCount": 0,
+        "actions": []
+      }
     },
     {
       "type": "key",
@@ -44,7 +87,12 @@
       "expect": {
         "value": "",
         "actionCount": 1,
-        "actions": [{ "kind": "ooc", "text": "Need a moderator." }]
+        "actions": [
+          {
+            "kind": "ooc",
+            "text": "Need a moderator."
+          }
+        ]
       }
     }
   ]

@@ -24,7 +24,9 @@
             {
               "key": "host",
               "binding": "host-1",
-              "label": {"plain": "Local"},
+              "label": {
+                "plain": "Local"
+              },
               "used": 35,
               "capacity": 65536,
               "count": 1,
@@ -33,7 +35,9 @@
             {
               "key": "media",
               "binding": "media-1",
-              "label": {"plain": "Disk"},
+              "label": {
+                "plain": "Disk"
+              },
               "used": 0,
               "capacity": 65536,
               "count": 0,
@@ -156,10 +160,6 @@
       "type": "click",
       "id": "doc/1/1/editor/guard/discard",
       "expect": {
-        "absent": [
-          "doc/1/1/drive/host/create/stem",
-          "doc/1/1/editor/guard/cancel"
-        ],
         "omitted": [
           "doc/1/1/drive/host/create/stem",
           "doc/1/1/editor/guard",
