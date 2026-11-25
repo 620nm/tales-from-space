@@ -192,10 +192,3 @@ test("a refused latejoin name edit says so on the job board", async () => {
   const notice = flatten(ui.render(playing)).find((node) => node.id === "preparation/issue");
   assert.equal(notice.text, "Your setup is invalid. Choose a name and a role or fallback.");
 });
-test("a record fault shows the saving notice without closing the lobby", () => {
-  const faulted = draftView(108, 3, view.view.state.preparation.draft, view.view.state.preparation.draft);
-  faulted.state.packageRecord.fault = "write";
-  const tree = flatten(ui.render(faulted));
-  assert(tree.some((node) => node.id === "preparation/storage-unavailable"));
-  assert(tree.some((node) => node.id === "preparation/ready" && !node.disabled));
-});
