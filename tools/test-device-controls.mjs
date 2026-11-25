@@ -73,15 +73,6 @@ test("same-address controls stay under their source panel and keep scoped payloa
   assert.deepEqual(command(first.id), { kind: "document", document: 7, generation: 2, act: "toggle", payload: { field: "vnt-01/on" } });
 });
 
-test("empty reach is disclosed without invented targets or counts", () => {
-  const nodes = render({ document: "modules", control_panels: [] });
-  assert(nodes.some((node) => node.id === "doc/7/2/controls/empty"));
-  assert.equal(nodes.filter((node) => node.id.includes("/controls/") && node.id.endsWith("/name")).length, 0);
-  const empty = nodes.find((node) => node.id === "doc/7/2/controls/empty");
-  assert(empty?.text);
-  assert.notEqual(empty.text, "lunatic/tfs:ui.workspace.controls_empty");
-});
-
 test("inactive documents disclose sections but expose no active controls", () => {
   const nodes = render({ document: "modules", control_panels: [panel("vnt-01", "Vent pump")] }, false);
   const controls = nodes.filter((node) => node.id.includes("/controls/vnt-01/") && ["button", "input"].includes(node.type));
@@ -139,19 +130,6 @@ test("panel status follows native online state and explains disabled controls", 
     assert(nodes.some((node) => node.id === `doc/7/2/controls/${address}/status`));
   }
   assert(!nodes.some((node) => node.id === "doc/7/2/controls/unknown/status"));
-});
-
-test("same rendered section text keeps distinct typed label identities", () => {
-  const nodes = render({ document: "modules", control_panels: [panel("labels", "Label unit", {
-    readouts: [
-      { section: label("Equipment"), label: label("one"), value: "1" },
-      { section: packLabel("lunatic/tfs:ui.actions.equipment"), label: label("two"), value: "2" },
-    ],
-    toggles: [], labels: [], setpoints: [], matter: [],
-  })] });
-  assert.equal(nodes.filter((node) => node.text === "Equipment").length, 2);
-  assert(nodes.some((node) => node.text === "one"));
-  assert(nodes.some((node) => node.text === "two"));
 });
 
 test("a shown scale draws the scaled value and sends stored units", () => {

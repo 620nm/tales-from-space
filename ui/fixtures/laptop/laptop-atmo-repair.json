@@ -115,6 +115,13 @@
       }
     }
   },
+  "expect": {
+    "omitted": ["doc/1/1/drive/host/stem", "doc/1/1/reader"],
+    "nodes": {
+      "doc/1/1/editor/body/0": { "label": "File contents" },
+      "doc/1/1/editor/name": { "label": "File name" }
+    }
+  },
   "steps": [
     {
       "type": "fill",
@@ -123,6 +130,7 @@
       "expect": {
         "focused": "doc/1/1/editor/body/0",
         "value": "{\"version\": 1, \"temperature_k\": 293.15, \"pressure_kpa\": 101.325, \"gases\": []}",
+        "omitted": ["doc/1/1/reader"],
         "visible": [
           "doc/1/1/editor/mode/view"
         ]
@@ -132,6 +140,7 @@
       "type": "click",
       "id": "doc/1/1/editor/mode/view",
       "expect": {
+        "omitted": ["doc/1/1/editor/body/0"],
         "absent": [
           "doc/1/1/editor/body/0"
         ],

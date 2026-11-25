@@ -1,0 +1,62 @@
+{
+  "note": "A short disabled hover reason renders inline in the action label without a separate detail row.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "cursor": {
+    "x": 640,
+    "y": 260
+  },
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": {
+        "you": 1,
+        "name": "Reader"
+      },
+      "effectiveBindings": {},
+      "hover": {
+        "name": "laptop",
+        "sprite": "laptop",
+        "hints": [],
+        "actions": [
+          {
+            "id": "take",
+            "gesture": "primary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.take"
+                },
+                "args": []
+              }
+            },
+            "available": false,
+            "group": "action",
+            "style": "role",
+            "detail": {
+              "plain": "Permission needed"
+            }
+          }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "omitted": [
+      "hover/detail/take"
+    ],
+    "nodes": {
+      "hover/label/take": {
+        "text": "Take (Permission needed)"
+      }
+    }
+  }
+}

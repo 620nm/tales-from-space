@@ -1,0 +1,158 @@
+{
+  "note": "Arbitrary, overlong, and duplicate choice option values use indexed IDs while preserving exact payloads.",
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "5": {
+        "id": 5,
+        "generation": 1,
+        "title": "Terminal",
+        "state": {
+          "document": "modules",
+          "status": 2,
+          "toggles": [
+            {
+              "section": {
+                "plain": "Primary"
+              },
+              "field": "mode",
+              "option": "safe",
+              "label": {
+                "plain": "Safe"
+              },
+              "on": true
+            },
+            {
+              "section": {
+                "plain": "Secondary"
+              },
+              "field": "surgery",
+              "option": "remove_organ|chest/heart",
+              "label": {
+                "plain": "Remove"
+              },
+              "on": false
+            },
+            {
+              "section": {
+                "plain": "Secondary"
+              },
+              "field": "mode",
+              "option": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "label": {
+                "plain": "Long"
+              },
+              "on": false
+            },
+            {
+              "section": {
+                "plain": "Secondary"
+              },
+              "field": "mode",
+              "option": "same",
+              "label": {
+                "plain": "First"
+              },
+              "on": false
+            },
+            {
+              "section": {
+                "plain": "Secondary"
+              },
+              "field": "mode",
+              "option": "same",
+              "label": {
+                "plain": "Second"
+              },
+              "on": false
+            }
+          ]
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/5/1/part/1/toggle-index/1",
+      "expect": {
+        "actions": [
+          {
+            "kind": "document",
+            "document": 5,
+            "generation": 1,
+            "act": "toggle",
+            "payload": {
+              "field": "surgery",
+              "option": "remove_organ|chest/heart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/part/1/toggle-index/2",
+      "expect": {
+        "actions": [
+          {
+            "kind": "document",
+            "document": 5,
+            "generation": 1,
+            "act": "toggle",
+            "payload": {
+              "field": "mode",
+              "option": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/part/1/toggle-index/3",
+      "expect": {
+        "actions": [
+          {
+            "kind": "document",
+            "document": 5,
+            "generation": 1,
+            "act": "toggle",
+            "payload": {
+              "field": "mode",
+              "option": "same"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/part/1/toggle-index/4",
+      "expect": {
+        "actions": [
+          {
+            "kind": "document",
+            "document": 5,
+            "generation": 1,
+            "act": "toggle",
+            "payload": {
+              "field": "mode",
+              "option": "same"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

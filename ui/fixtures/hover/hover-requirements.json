@@ -1,0 +1,75 @@
+{
+  "note": "Hover tool requirements format singular and plural quantities with a single Requires prefix.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "cursor": {
+    "x": 640,
+    "y": 260
+  },
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": {
+        "you": 1,
+        "name": "Reader"
+      },
+      "effectiveBindings": {},
+      "hover": {
+        "name": "laptop",
+        "sprite": "laptop",
+        "hints": [],
+        "actions": [
+          {
+            "id": "weld_assembly",
+            "gesture": "primary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.weld_assembly"
+                },
+                "args": []
+              }
+            },
+            "available": true,
+            "group": "action",
+            "requirements": [
+              {
+                "label": {
+                  "plain": "lit welding tool"
+                },
+                "count": 1
+              },
+              {
+                "label": {
+                  "plain": "glass sheet"
+                },
+                "count": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "omitted": [
+      "hover/requirement/weld_assembly/2"
+    ],
+    "nodes": {
+      "hover/requirement/weld_assembly/0": {
+        "text": "Requires lit welding tool"
+      },
+      "hover/requirement/weld_assembly/1": {
+        "text": "Requires 2 × glass sheet"
+      }
+    }
+  }
+}

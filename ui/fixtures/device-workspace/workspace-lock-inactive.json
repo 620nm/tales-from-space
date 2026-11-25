@@ -1,0 +1,108 @@
+{
+  "note": "An inactive device workspace disables the heading lock switch.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "5": {
+        "id": 5,
+        "generation": 1,
+        "title": "Control terminal",
+        "owner_sprite": "terminal",
+        "state": {
+          "document": "modules",
+          "status": 0,
+          "stores": [
+            {
+              "key": "host",
+              "binding": "host-1",
+              "label": {
+                "plain": "Local"
+              },
+              "used": 10,
+              "capacity": 65536,
+              "count": 3,
+              "count_cap": 16
+            }
+          ],
+          "files": [
+            {
+              "store": "host",
+              "uid": 1,
+              "binding": "host-1",
+              "name": "one",
+              "ext": "md",
+              "size": 1
+            },
+            {
+              "store": "host",
+              "uid": 2,
+              "binding": "host-1",
+              "name": "two",
+              "ext": "disl",
+              "size": 2
+            },
+            {
+              "store": "host",
+              "uid": 3,
+              "binding": "host-1",
+              "name": "three",
+              "ext": "md",
+              "size": 3
+            }
+          ],
+          "open": {
+            "store": "host",
+            "uid": 2,
+            "binding": "host-1",
+            "revision": 3,
+            "name": "two",
+            "ext": "disl",
+            "body": "original"
+          },
+          "editor": {
+            "body": "original",
+            "read_only": false,
+            "byte_budget": 65536,
+            "markers": [],
+            "revision": 3,
+            "bound": true
+          },
+          "control_panels": [],
+          "toggles": [
+            {
+              "label": {
+                "plain": "Link lock"
+              },
+              "on": false,
+              "on_text": {
+                "plain": "Unlocked"
+              },
+              "off_text": {
+                "plain": "Locked"
+              },
+              "field": "link_lock",
+              "option": "target"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "nodes": {
+      "doc/5/1/toggle/link_lock/switch": {
+        "disabled": true
+      }
+    }
+  }
+}

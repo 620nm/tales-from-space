@@ -1,0 +1,134 @@
+{
+  "note": "Next and back suggestions render under their headings and cap total suggestions at four.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "cursor": {
+    "x": 640,
+    "y": 260
+  },
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": {
+        "you": 1,
+        "name": "Reader"
+      },
+      "effectiveBindings": {},
+      "hover": {
+        "name": "laptop",
+        "sprite": "laptop",
+        "hints": [],
+        "actions": [
+          {
+            "id": "next",
+            "gesture": "primary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.wire_frame"
+                },
+                "args": []
+              }
+            },
+            "available": false,
+            "group": "suggestion",
+            "presentation_group": "lunatic/tfs:ui.look.next"
+          },
+          {
+            "id": "back",
+            "gesture": "primary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.wire_frame"
+                },
+                "args": []
+              }
+            },
+            "available": false,
+            "group": "suggestion",
+            "presentation_group": "lunatic/tfs:ui.look.back",
+            "order": 1
+          },
+          {
+            "id": "a",
+            "gesture": "primary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.wire_frame"
+                },
+                "args": []
+              }
+            },
+            "available": false,
+            "group": "suggestion"
+          },
+          {
+            "id": "b",
+            "gesture": "primary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.wire_frame"
+                },
+                "args": []
+              }
+            },
+            "available": false,
+            "group": "suggestion"
+          },
+          {
+            "id": "c",
+            "gesture": "primary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.wire_frame"
+                },
+                "args": []
+              }
+            },
+            "available": false,
+            "group": "suggestion"
+          },
+          {
+            "id": "d",
+            "gesture": "primary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.wire_frame"
+                },
+                "args": []
+              }
+            },
+            "available": false,
+            "group": "suggestion"
+          }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "visible": [
+      "hover/group/next",
+      "hover/hint/next",
+      "hover/hint/a",
+      "hover/hint/b",
+      "hover/hint/c"
+    ],
+    "omitted": [
+      "hover/hint/d",
+      "hover/hint/back"
+    ]
+  }
+}

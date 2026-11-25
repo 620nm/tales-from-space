@@ -1,0 +1,79 @@
+{
+  "note": "Control panel sections with identical rendered text keep distinct typed label identities.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "7": {
+        "id": 7,
+        "generation": 2,
+        "title": "Air alarm",
+        "state": {
+          "document": "modules",
+          "status": 2,
+          "control_panels": [
+            {
+              "address": "labels",
+              "name": "Label unit",
+              "online": true,
+              "readouts": [
+                {
+                  "section": {
+                    "plain": "Equipment"
+                  },
+                  "label": {
+                    "plain": "one"
+                  },
+                  "value": "1"
+                },
+                {
+                  "section": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.actions.equipment"
+                      },
+                      "args": []
+                    }
+                  },
+                  "label": {
+                    "plain": "two"
+                  },
+                  "value": "2"
+                }
+              ],
+              "toggles": [],
+              "labels": [],
+              "setpoints": [],
+              "matter": []
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "nodes": {
+      "doc/7/2/controls/labels/details/part/0/title": {
+        "text": "Equipment"
+      },
+      "doc/7/2/controls/labels/details/part/0/readouts/0/label": {
+        "text": "one"
+      },
+      "doc/7/2/controls/labels/details/part/1/title": {
+        "text": "Equipment"
+      },
+      "doc/7/2/controls/labels/details/part/1/readouts/1/label": {
+        "text": "two"
+      }
+    }
+  }
+}

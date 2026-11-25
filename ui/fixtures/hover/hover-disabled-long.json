@@ -1,0 +1,61 @@
+{
+  "note": "A long disabled hover reason renders on its own detail row below the action label.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "cursor": {
+    "x": 640,
+    "y": 260
+  },
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": {
+        "you": 1,
+        "name": "Reader"
+      },
+      "effectiveBindings": {},
+      "hover": {
+        "name": "laptop",
+        "sprite": "laptop",
+        "hints": [],
+        "actions": [
+          {
+            "id": "take",
+            "gesture": "primary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.take"
+                },
+                "args": []
+              }
+            },
+            "available": false,
+            "group": "action",
+            "detail": {
+              "plain": "The whole assembly has to be bolted down first"
+            }
+          }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "nodes": {
+      "hover/label/take": {
+        "text": "Take"
+      },
+      "hover/detail/take": {
+        "text": "The whole assembly has to be bolted down first"
+      }
+    }
+  }
+}

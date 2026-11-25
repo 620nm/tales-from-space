@@ -109,5 +109,11 @@
         }
       }
     }
+  },
+  "expect": {
+    "omitted": ["doc/1/1/editor/save", "doc/1/1/editor/rename-button"],
+    "nodes": {
+      "doc/1/1/editor/mode/edit": { "text": "Source" }
+    }
   }
 }

@@ -1,0 +1,80 @@
+{
+  "note": "Laptop view_interface hover descriptors keep distinct self and secondary key nodes.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "cursor": {
+    "x": 640,
+    "y": 260
+  },
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": {
+        "you": 1,
+        "name": "Reader"
+      },
+      "effectiveBindings": {
+        "use_self": [
+          "P"
+        ]
+      },
+      "hover": {
+        "name": "laptop",
+        "sprite": "laptop",
+        "hints": [],
+        "actions": [
+          {
+            "id": "gesture/self",
+            "gesture": "self",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.view_interface"
+                },
+                "args": []
+              }
+            },
+            "available": true,
+            "group": "action"
+          },
+          {
+            "id": "gesture/secondary",
+            "gesture": "secondary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.view_interface"
+                },
+                "args": []
+              }
+            },
+            "available": true,
+            "group": "action"
+          }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "visible": [
+      "hover/key/gesture/self",
+      "hover/key/gesture/secondary"
+    ],
+    "nodes": {
+      "hover/label/gesture/self": {
+        "text": "View interface"
+      },
+      "hover/label/gesture/secondary": {
+        "text": "View interface"
+      }
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "note": "A bound self-use gesture renders every localized chord part in order.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "cursor": {
+    "x": 640,
+    "y": 260
+  },
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": {
+        "you": 1,
+        "name": "Reader"
+      },
+      "effectiveBindings": {
+        "use_self": [
+          "Управљање",
+          "Десни померај",
+          "Page Down"
+        ]
+      },
+      "hover": {
+        "name": "laptop",
+        "sprite": "laptop",
+        "hints": [],
+        "actions": [
+          {
+            "id": "open_lid",
+            "gesture": "self",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.open_lid"
+                },
+                "args": []
+              }
+            },
+            "available": true,
+            "group": "action"
+          }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "nodes": {
+      "hover/key/open_lid/binding/0": {
+        "text": "Управљање"
+      },
+      "hover/key/open_lid/binding/1": {
+        "text": "Десни померај"
+      },
+      "hover/key/open_lid/binding/2": {
+        "text": "Page Down"
+      }
+    }
+  }
+}

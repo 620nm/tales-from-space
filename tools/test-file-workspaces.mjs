@@ -97,23 +97,6 @@ test("Create save waits behind sole guard and continues once after receipt", () 
   assert.equal(U.pollContinuation(docs), undefined);
   assert.equal(dialogs(render(s)).length, 0);
 });
-test("repairing malformed atmosphere keeps source and focus until View is chosen", () => {
-  U.retainOpenFileBuffers([]);
-  const s = state("atmo", "{");
-  let nodes = render(s);
-  const input = nodes.find((n) => n.id.startsWith(`${id}/editor/body/`));
-  assert.equal(input.label, "File contents");
-  assert.equal(get(nodes, "editor/name").label, "File name");
-  assert(!get(nodes, "drive/host/stem"));
-  U.event({ id: input.id, value: atmo, revision: 3 });
-  nodes = render(s);
-  assert.equal(nodes.find((n) => n.id === input.id).value, atmo);
-  assert(!get(nodes, "reader"));
-  act("editor/view", { value: atmo });
-  nodes = render(s);
-  assert(get(nodes, "reader"));
-  assert(!nodes.some((n) => n.id === input.id));
-});
 test("an unanswered save can be canceled, preserving Create for retry or discard", () => {
   const s = createGuard(); render(s);
   const save = act("editor/guard/save"); render(s);
@@ -124,6 +107,7 @@ test("an unanswered save can be canceled, preserving Create for retry or discard
   nodes = render(s);
   assert(!get(nodes, "editor/guard/discard").disabled);
   assert.equal(act("editor/guard/discard").payload.field, "file_create");
+  assert.equal(act("editor/guard/discard"), undefined, "a repeated stale discard cannot repeat file_create");
   s.open = { ...s.open, revision: 4, body: "Draft" };
   s.save_ack = { request: save.payload.request, binding: "disk", uid: 1, revision: 4 };
   assert.equal(U.pollContinuation([{ ...doc, state: s }]), undefined);
@@ -180,22 +164,5 @@ test("choice captions stay stable while selected styling follows state", () => {
     assert.equal(nodes.find((n) => n.id === `${id}/toggle/mode/one`).label, "Normal");
     assert.equal(nodes.find((n) => n.id === `${id}/toggle/mode/one/box`).class.includes("choice-on"), on);
     assert.equal(act("toggle/mode/one").payload.option, "one");
-  }
-});
-
-test("arbitrary choice values keep valid distinct IDs and unchanged commands", () => {
-  const toggles = [
-    { field: "mode", option: "safe", label: { plain: "Safe" }, on: true },
-    { field: "surgery", option: "remove_organ|chest/heart", label: { plain: "Remove" }, on: false },
-    { field: "mode", option: "x".repeat(128), label: { plain: "Long" }, on: false },
-    { field: "mode", option: "same", label: { plain: "First" }, on: false },
-    { field: "mode", option: "same", label: { plain: "Second" }, on: false },
-  ];
-  U.begin();
-  U.toggleRows(id, doc, toggles.slice(1), true, toggles);
-  for (let index = 1; index < toggles.length; index++) {
-    const command = act(`toggle-index/${index}`);
-    assert.equal(command.payload.option, toggles[index].option);
-    assert.equal(command.payload.field, toggles[index].field);
   }
 });

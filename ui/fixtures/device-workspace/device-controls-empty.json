@@ -1,0 +1,38 @@
+{
+  "note": "An empty Controls workspace discloses the empty reach message without inventing device cards.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "7": {
+        "id": 7,
+        "generation": 2,
+        "title": "Air alarm",
+        "state": {
+          "document": "modules",
+          "status": 2,
+          "control_panels": []
+        }
+      }
+    }
+  },
+  "expect": {
+    "omitted": [
+      "doc/7/2/controls/grid"
+    ],
+    "nodes": {
+      "doc/7/2/controls/empty": {
+        "text": "No reachable device controls. Open Details to manage connections."
+      }
+    }
+  }
+}

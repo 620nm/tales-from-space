@@ -244,31 +244,6 @@ const linkLock = (on, option = "target") => ({
   label: label("Link lock"), on, on_text: label("Unlocked"), off_text: label("Locked"), field: "link_lock", option,
 });
 
-test("the heading owns the native lock action and reflects both lock states", () => {
-  for (const [on, expectedLabel, asset] of [[true, "Lock", "ui_lock_open"], [false, "Unlock", "ui_lock_closed"]]) {
-    reset();
-    const state = base({ control_panels: [], readouts: [{ label: label("Owner"), value: "Ready" }], toggles: [linkLock(on)] });
-    const nodes = render(state);
-    const button = node(nodes, "toggle/link_lock/switch");
-    assert.equal(button.text, expectedLabel);
-    assert.equal(button.disabled, undefined);
-    assert.equal(node(nodes, "toggle/link_lock/switch/icon").asset, asset);
-    assert.deepEqual(action("toggle/link_lock/switch"), {
-      kind: "document", document: doc.id, generation: doc.generation,
-      act: "toggle", payload: { field: "link_lock", option: "target" },
-    });
-  }
-});
-
-test("the lock action is disclosed only when native state says so and disables while inactive", () => {
-  reset();
-  let nodes = render(base({ control_panels: [], readouts: [{ label: label("Owner"), value: "Ready" }] }));
-  assert.equal(node(nodes, "toggle/link_lock/switch"), undefined);
-
-  nodes = render(base({ status: 0, control_panels: [], toggles: [linkLock(false)] }));
-  assert.equal(node(nodes, "toggle/link_lock/switch").disabled, true);
-});
-
 test("Details removes only the root link lock row and keeps other owner modules", () => {
   reset();
   const state = base({ control_panels: [], readouts: [{ label: label("Owner"), value: "Ready" }], toggles: [
