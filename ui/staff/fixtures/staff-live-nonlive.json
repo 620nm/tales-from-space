@@ -683,8 +683,23 @@
           "staff/live/inspector/tabs/edit",
           "staff/live/edit/move/action",
           "staff/live/edit/duplicate"
+        ],
+        "omitted": [
+          "staff/live/intervene",
+          "staff/live/inspector/tabs/edit",
+          "staff/live/edit/move/action",
+          "staff/live/edit/duplicate"
         ]
       }
     }
-  ]
+  ],
+  "expect": {
+    "omitted": [
+      "staff/live/intervene",
+      "staff/live/inspector/tabs/edit",
+      "staff/live/edit/move/action",
+      "staff/live/edit/duplicate"
+    ],
+    "actions": []
+  }
 }

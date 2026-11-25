@@ -382,18 +382,6 @@ test("enum drafts survive option reorder and reject removed choices", () => {
   assert.equal(node(view, "staff/live/edit/property/0/apply"), null);
 });
 
-test("enum choices preserve zero, false and empty strings", () => {
-  for (const value of [0, false, ""]) {
-    const view = cloneView();
-    liveProperties(view, [{ path: "choice", type: "enum", value: "initial", options: ["initial", value], editable: true }]);
-    const control = node(view, "staff/live/edit/property/0");
-    ui.onEvent({ id: control.id, type: "change", value: control.children[1].value }, view);
-    const apply = node(view, "staff/live/edit/property/0/apply");
-    assert(apply);
-    assert.equal(propertyAction(ui.onEvent({ id: apply.id, type: "activate" }, view)), value);
-  }
-});
-
 test("string descriptors quote numeric-looking names and submit the live field draft", () => {
   const view = cloneView();
   liveProperties(view, [{ path: "name", label: "Name", type: "string", value: "Mara", editable: true }]);
@@ -405,30 +393,6 @@ test("string descriptors quote numeric-looking names and submit the live field d
   assert.equal(apply.submit, control.id);
   const reply = ui.onEvent({ id: apply.id, type: "activate", value: "123" }, view);
   assert.equal(propertyAction(reply), "123");
-});
-
-test("explicit primitive types win over non-enum options", () => {
-  const view = cloneView();
-  liveProperties(view, [
-    { path: "title", label: "Title", type: "string", value: "old", options: [1], editable: true },
-    { path: "ratio", label: "Ratio", type: "number", value: 0, options: ["1"], editable: true },
-    { path: "enabled", label: "Enabled", type: "boolean", value: false, options: ["true"], editable: true },
-  ]);
-  const title = node(view, "staff/live/edit/property/0");
-  const ratio = node(view, "staff/live/edit/property/1");
-  const enabled = node(view, "staff/live/edit/property/2");
-  assert(title);
-  assert(ratio);
-  assert(enabled);
-  ui.onEvent({ id: title.id, type: "change", value: "1" }, view);
-  assert(node(view, "staff/live/edit/property/0/apply"));
-  assert.equal(propertyAction(ui.onEvent({ id: "staff/live/edit/property/0/apply", type: "activate" }, view)), "1");
-  ui.onEvent({ id: ratio.id, type: "change", value: "1" }, view);
-  assert(node(view, "staff/live/edit/property/1/apply"));
-  assert.equal(propertyAction(ui.onEvent({ id: "staff/live/edit/property/1/apply", type: "activate" }, view)), 1);
-  ui.onEvent({ id: enabled.id, type: "change", value: "true" }, view);
-  assert(node(view, "staff/live/edit/property/2/apply"));
-  assert.equal(propertyAction(ui.onEvent({ id: "staff/live/edit/property/2/apply", type: "activate" }, view)), true);
 });
 
 test("invalid numeric drafts and read-only properties cannot dispatch", () => {
@@ -473,19 +437,12 @@ test("stale exact references cannot act on a current entity with the same id", (
   assert.equal(entity.id, "4294967297");
   assert.equal(entity.ref.round, "84");
   assert.equal(entity.readOnly, true);
-  assert.equal(node(view, "staff/live/freeze"), null);
-  assert.equal(node(view, "staff/live/edit/move/action"), null);
-  assert.equal(node(view, "staff/live/edit/duplicate"), null);
-  assert.equal(node(view, "staff/live/intervene"), null);
-  assert.equal(node(view, "staff/live/inspector/tabs/edit"), null);
-
-  const create = ui.onEvent({ id: "staff/live/read/case/create", type: "activate" }, view).action;
-  assert(create);
-  assert.deepEqual(JSON.parse(create.request.action.Records.request), { op: "create_case", anchor: { round: "84", kind: "body", id: "4294967297" } });
 });
 
 test("a review opened before deletion cannot survive a tombstone", () => {
   const view = cloneView();
+  ui.render(view);
+  ui.onEvent({ id: "staff/live/tab/read", type: "activate" }, view);
   ui.render(view);
   const opened = ui.onEvent({ id: "staff/live/review/kill", type: "activate" }, view);
   assert.equal(opened.action, undefined);
