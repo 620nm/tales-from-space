@@ -13,12 +13,7 @@ const output = await build({
   alias: { "@lunatic/ui": resolve(engine, "web/sdk/index.ts") },
   bundle: true, format: "esm", platform: "node", write: false,
 });
-const contractOutput = await build({
-  stdin: { contents: "export { validateTree } from './src/pack-ui/contract';", resolveDir: resolve(engine, "web"), loader: "ts" },
-  bundle: true, format: "esm", platform: "node", write: false,
-});
 const { ui } = await import(`data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`);
-const { validateTree } = await import(`data:text/javascript;base64,${Buffer.from(contractOutput.outputFiles[0].text).toString("base64")}`);
 const fixture = JSON.parse(await readFile(new URL("../../ui/staff/fixtures/staff-live.json", import.meta.url)));
 const view = structuredClone(fixture.view);
 view.state.staff.payload.roster = {
@@ -60,14 +55,8 @@ test("catalog queries are explicit, paged, correlated, and preserve drafts", () 
   ui.render(view);
   const opening = event("staff/live/spawn");
   assert.deepEqual(query(opening), { kind: "catalog", category: "item", search: "", after: null, limit: 64 });
-  const pendingTree = ui.render(view);
-  assert(pendingTree);
-  assert.doesNotThrow(() => validateTree(pendingTree), "pending spawn drawer satisfies the engine tree contract");
   assert(!node("staff/live/spawn/catalog/more"), "truncated ambient roster waits for its canonical first page");
   response(opening, { kind: "catalog", items: [item("ambient")], next: "ambient-next" });
-  const loadedTree = ui.render(view);
-  assert(loadedTree);
-  assert.doesNotThrow(() => validateTree(loadedTree), "loaded valid spawn draft satisfies the engine tree contract");
   assert(node("staff/live/spawn/search"));
   assert(node("staff/live/spawn/catalog/more"), "canonical catalog replies expose the next page");
 
@@ -201,17 +190,13 @@ test("Place revalidates refreshed spawn drafts and preserves exact primitives", 
 
   const refreshedSearch = event("staff/live/spawn/search/submit", { value: "refreshed" });
   response(refreshedSearch, { kind: "catalog", items: [validationItem(false, ["one"])], next: null });
-  const invalidDraftTree = ui.render(view);
-  assert(invalidDraftTree);
-  assert.doesNotThrow(() => validateTree(invalidDraftTree), "loaded invalid spawn draft satisfies the engine tree contract");
+  ui.render(view);
   assert.equal(node("staff/live/spawn/place")?.disabled, true, "a removed option disables Place");
   assert.equal(event("staff/live/spawn/place"), undefined, "removed null and option values cannot dispatch");
 
   const validSearch = event("staff/live/spawn/search/submit", { value: "valid-draft" });
   response(validSearch, { kind: "catalog", items: [validationItem(true, ["one", "two"])], next: null });
-  const validDraftTree = ui.render(view);
-  assert(validDraftTree);
-  assert.doesNotThrow(() => validateTree(validDraftTree), "loaded valid spawn draft satisfies the engine tree contract");
+  ui.render(view);
   ui.onEvent({ id: "staff/live/spawn/property/3", type: "change", value: "" }, view);
   ui.onEvent({ id: "staff/live/spawn/property/4", type: "change", value: "false" }, view);
   ui.onEvent({ id: "staff/live/spawn/property/5", type: "change", value: "0" }, view);

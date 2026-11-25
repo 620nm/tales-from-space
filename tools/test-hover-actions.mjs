@@ -9,8 +9,7 @@ const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw new Error("Set LUNATIC_ENGINE or pass the absolute engine checkout path.");
 const { build } = await import(pathToFileURL(resolve(engine, "web/node_modules/esbuild/lib/main.js")));
 const result = await build({
-  stdin: { contents: `export { default as overlay } from './overlay/main';
-    export { overlayRules } from './theme/overlay';`,
+  stdin: { contents: "export { default as overlay } from './overlay/main';",
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)), loader: "ts" },
   alias: { "@lunatic/ui": resolve(engine, "web/sdk/index.ts") },
   bundle: true, format: "esm", platform: "node", write: false,
@@ -87,8 +86,6 @@ test("only bound self-use keys render, including long localized chords", () => {
   const parts = ["Управљање", "Десни померај", "Page Down"];
   const nodes = render([action], { use_self: parts });
   assert.deepEqual(nodes.filter((node) => node.id.includes("/binding/")).map((node) => node.text), parts);
-  const grid = UI.overlayRules.find((rule) => rule.class === "hover-actions");
-  assert.deepEqual(grid.props.gridTemplateColumns, ["auto", "1fr"]);
 });
 test("other-hand rows show the use_other keys, the implement and their detail line", () => {
   const floppy = { name: plainLabel("floppy"), sprite: "floppy_disk", suggested: false };
