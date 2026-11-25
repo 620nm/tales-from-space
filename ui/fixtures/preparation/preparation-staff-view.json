@@ -107,10 +107,6 @@
         "visible": [
           "contact/window"
         ],
-        "absent": [
-          "preparation-contact",
-          "lobby-preparation"
-        ],
         "actionCount": 1
       }
     }
