@@ -76,18 +76,6 @@ test("a later blur does not resubmit an acknowledged name", async () => {
   }
 });
 
-test("readiness capability controls Ready and Unready during a queued save", () => {
-  for (const ready of [false, true]) {
-    const state = structuredClone(view.view);
-    state.state.preparation.ready = ready;
-    state.state.preparation.can_ready = false;
-    state.state.preparationPending = true;
-    state.state.preparationCanQueue = true;
-    const button = flatten(ui.render(state)).find((node) => node.id === "preparation/ready");
-    assert.equal(button.disabled, true);
-  }
-});
-
 // The lobby keeps the accepted draft in the package record and offers it
 // back only over an untouched server draft, a bounded number of times.
 const EMPTY = { name: "", ranked_jobs: [], fallback: false };

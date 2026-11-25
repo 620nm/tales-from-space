@@ -1,0 +1,116 @@
+{
+  "note": "During a queued save with can_ready false, Unready stays disabled even though follow-on edits can queue.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {
+      "round": {
+        "round": 12,
+        "phase": "preparing",
+        "remaining_seconds": 120,
+        "ready": 0,
+        "connected": 2,
+        "paused": false,
+        "waiting": true,
+        "fault": null
+      },
+      "preparation": {
+        "round": 12,
+        "revision": 3,
+        "draft": {
+          "name": "Mira",
+          "ranked_jobs": [
+            "assistant",
+            "engineer"
+          ],
+          "fallback": false
+        },
+        "ready": true,
+        "can_edit": true,
+        "can_ready": false,
+        "fallback_job": "assistant",
+        "issue": null
+      },
+      "preparationPending": true,
+      "preparationCanQueue": true,
+      "packageRecord": {
+        "value": {
+          "version": 1,
+          "draft": {
+            "name": "Mira",
+            "ranked_jobs": [
+              "assistant",
+              "engineer"
+            ],
+            "fallback": false
+          }
+        },
+        "persistent": true,
+        "fault": null
+      },
+      "staff_contact": {
+        "revision": "1",
+        "available": true,
+        "conversations": [],
+        "unread": 0,
+        "cursor": null,
+        "denial": null
+      },
+      "jobs": {
+        "jobs": [
+          {
+            "key": "assistant",
+            "name": "Assistant",
+            "taken": 0,
+            "slots": 3
+          },
+          {
+            "key": "engineer",
+            "name": "Engineer",
+            "taken": 1,
+            "slots": 2
+          },
+          {
+            "key": "doctor",
+            "name": "Doctor",
+            "taken": 0,
+            "slots": 2
+          }
+        ]
+      }
+    },
+    "log": [
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Ready when you are."
+      },
+      {
+        "kind": "local",
+        "name": "Station",
+        "text": "This line stays out of the OOC column."
+      }
+    ],
+    "documents": {}
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "preparation/ready",
+      "expect": {
+        "visible": [
+          "preparation/ready"
+        ],
+        "actionCount": 0,
+        "actions": []
+      }
+    }
+  ]
+}
