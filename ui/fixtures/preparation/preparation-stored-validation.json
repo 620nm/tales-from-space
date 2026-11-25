@@ -1,0 +1,1333 @@
+{
+  "note": "Stored drafts validate names, deduplicate jobs, match Rust str::trim and enforce roster caps before restore.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {
+      "round": {
+        "round": 120,
+        "phase": "preparing",
+        "remaining_seconds": 120,
+        "ready": 0,
+        "connected": 2,
+        "paused": false,
+        "waiting": true,
+        "fault": null
+      },
+      "preparation": {
+        "round": 120,
+        "revision": 0,
+        "draft": {
+          "name": "",
+          "ranked_jobs": [],
+          "fallback": false
+        },
+        "ready": false,
+        "can_edit": true,
+        "can_ready": true,
+        "fallback_job": "assistant",
+        "issue": null
+      },
+      "packageRecord": {
+        "value": {
+          "version": 1,
+          "draft": {
+            "name": "Ada",
+            "ranked_jobs": [
+              "engineer",
+              "engineer"
+            ],
+            "fallback": false
+          }
+        },
+        "persistent": true,
+        "fault": null
+      },
+      "staff_contact": {
+        "revision": "1",
+        "available": true,
+        "conversations": [],
+        "unread": 0,
+        "cursor": null,
+        "denial": null
+      },
+      "jobs": {
+        "jobs": [
+          {
+            "key": "assistant",
+            "name": "Assistant",
+            "taken": 0,
+            "slots": 3
+          },
+          {
+            "key": "engineer",
+            "name": "Engineer",
+            "taken": 1,
+            "slots": 2
+          },
+          {
+            "key": "doctor",
+            "name": "Doctor",
+            "taken": 0,
+            "slots": 2
+          }
+        ]
+      }
+    },
+    "log": [
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Ready when you are."
+      },
+      {
+        "kind": "local",
+        "name": "Station",
+        "text": "This line stays out of the OOC column."
+      }
+    ],
+    "documents": {}
+  },
+  "expect": {
+    "actions": [
+      {
+        "kind": "character_draft",
+        "round": 120,
+        "revision": 0,
+        "draft": {
+          "name": "Ada",
+          "ranked_jobs": [
+            "engineer"
+          ],
+          "fallback": false
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 121,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 121,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "   ",
+                "ranked_jobs": [
+                  "engineer"
+                ],
+                "fallback": false
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 122,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 122,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "ranked_jobs": [],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 123,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 123,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada\u0007",
+                "ranked_jobs": [],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 126,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 126,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer"
+                ],
+                "fallback": false
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 126,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 127,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 127,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada﻿",
+                "ranked_jobs": [
+                  "engineer"
+                ],
+                "fallback": false
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 127,
+            "revision": 0,
+            "draft": {
+              "name": "Ada﻿",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 124,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 124,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "job0",
+                  "job1",
+                  "job2",
+                  "job3",
+                  "job4",
+                  "job5",
+                  "job6",
+                  "job7",
+                  "job8",
+                  "job9",
+                  "job10",
+                  "job11",
+                  "job12",
+                  "job13",
+                  "job14",
+                  "job15",
+                  "job16",
+                  "job17",
+                  "job18",
+                  "job19",
+                  "job20",
+                  "job21",
+                  "job22",
+                  "job23",
+                  "job24",
+                  "job25",
+                  "job26",
+                  "job27",
+                  "job28",
+                  "job29",
+                  "job30",
+                  "job31",
+                  "job32",
+                  "job33",
+                  "job34",
+                  "job35",
+                  "job36",
+                  "job37",
+                  "job38",
+                  "job39",
+                  "job40",
+                  "job41",
+                  "job42",
+                  "job43",
+                  "job44",
+                  "job45",
+                  "job46",
+                  "job47",
+                  "job48",
+                  "job49",
+                  "job50",
+                  "job51",
+                  "job52",
+                  "job53",
+                  "job54",
+                  "job55",
+                  "job56",
+                  "job57",
+                  "job58",
+                  "job59",
+                  "job60",
+                  "job61",
+                  "job62",
+                  "job63",
+                  "job64",
+                  "job65",
+                  "job66",
+                  "job67",
+                  "job68",
+                  "job69",
+                  "job70",
+                  "job71",
+                  "job72",
+                  "job73",
+                  "job74",
+                  "job75",
+                  "job76",
+                  "job77",
+                  "job78",
+                  "job79",
+                  "job80",
+                  "job81",
+                  "job82",
+                  "job83",
+                  "job84",
+                  "job85",
+                  "job86",
+                  "job87",
+                  "job88",
+                  "job89",
+                  "job90",
+                  "job91",
+                  "job92",
+                  "job93",
+                  "job94",
+                  "job95",
+                  "job96",
+                  "job97",
+                  "job98",
+                  "job99",
+                  "job100",
+                  "job101",
+                  "job102",
+                  "job103",
+                  "job104",
+                  "job105",
+                  "job106",
+                  "job107",
+                  "job108",
+                  "job109",
+                  "job110",
+                  "job111",
+                  "job112",
+                  "job113",
+                  "job114",
+                  "job115",
+                  "job116",
+                  "job117",
+                  "job118",
+                  "job119",
+                  "job120",
+                  "job121",
+                  "job122",
+                  "job123",
+                  "job124",
+                  "job125",
+                  "job126",
+                  "job127",
+                  "job128",
+                  "job129"
+                ],
+                "fallback": false
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "job0",
+                "name": "Job 0"
+              },
+              {
+                "key": "job1",
+                "name": "Job 1"
+              },
+              {
+                "key": "job2",
+                "name": "Job 2"
+              },
+              {
+                "key": "job3",
+                "name": "Job 3"
+              },
+              {
+                "key": "job4",
+                "name": "Job 4"
+              },
+              {
+                "key": "job5",
+                "name": "Job 5"
+              },
+              {
+                "key": "job6",
+                "name": "Job 6"
+              },
+              {
+                "key": "job7",
+                "name": "Job 7"
+              },
+              {
+                "key": "job8",
+                "name": "Job 8"
+              },
+              {
+                "key": "job9",
+                "name": "Job 9"
+              },
+              {
+                "key": "job10",
+                "name": "Job 10"
+              },
+              {
+                "key": "job11",
+                "name": "Job 11"
+              },
+              {
+                "key": "job12",
+                "name": "Job 12"
+              },
+              {
+                "key": "job13",
+                "name": "Job 13"
+              },
+              {
+                "key": "job14",
+                "name": "Job 14"
+              },
+              {
+                "key": "job15",
+                "name": "Job 15"
+              },
+              {
+                "key": "job16",
+                "name": "Job 16"
+              },
+              {
+                "key": "job17",
+                "name": "Job 17"
+              },
+              {
+                "key": "job18",
+                "name": "Job 18"
+              },
+              {
+                "key": "job19",
+                "name": "Job 19"
+              },
+              {
+                "key": "job20",
+                "name": "Job 20"
+              },
+              {
+                "key": "job21",
+                "name": "Job 21"
+              },
+              {
+                "key": "job22",
+                "name": "Job 22"
+              },
+              {
+                "key": "job23",
+                "name": "Job 23"
+              },
+              {
+                "key": "job24",
+                "name": "Job 24"
+              },
+              {
+                "key": "job25",
+                "name": "Job 25"
+              },
+              {
+                "key": "job26",
+                "name": "Job 26"
+              },
+              {
+                "key": "job27",
+                "name": "Job 27"
+              },
+              {
+                "key": "job28",
+                "name": "Job 28"
+              },
+              {
+                "key": "job29",
+                "name": "Job 29"
+              },
+              {
+                "key": "job30",
+                "name": "Job 30"
+              },
+              {
+                "key": "job31",
+                "name": "Job 31"
+              },
+              {
+                "key": "job32",
+                "name": "Job 32"
+              },
+              {
+                "key": "job33",
+                "name": "Job 33"
+              },
+              {
+                "key": "job34",
+                "name": "Job 34"
+              },
+              {
+                "key": "job35",
+                "name": "Job 35"
+              },
+              {
+                "key": "job36",
+                "name": "Job 36"
+              },
+              {
+                "key": "job37",
+                "name": "Job 37"
+              },
+              {
+                "key": "job38",
+                "name": "Job 38"
+              },
+              {
+                "key": "job39",
+                "name": "Job 39"
+              },
+              {
+                "key": "job40",
+                "name": "Job 40"
+              },
+              {
+                "key": "job41",
+                "name": "Job 41"
+              },
+              {
+                "key": "job42",
+                "name": "Job 42"
+              },
+              {
+                "key": "job43",
+                "name": "Job 43"
+              },
+              {
+                "key": "job44",
+                "name": "Job 44"
+              },
+              {
+                "key": "job45",
+                "name": "Job 45"
+              },
+              {
+                "key": "job46",
+                "name": "Job 46"
+              },
+              {
+                "key": "job47",
+                "name": "Job 47"
+              },
+              {
+                "key": "job48",
+                "name": "Job 48"
+              },
+              {
+                "key": "job49",
+                "name": "Job 49"
+              },
+              {
+                "key": "job50",
+                "name": "Job 50"
+              },
+              {
+                "key": "job51",
+                "name": "Job 51"
+              },
+              {
+                "key": "job52",
+                "name": "Job 52"
+              },
+              {
+                "key": "job53",
+                "name": "Job 53"
+              },
+              {
+                "key": "job54",
+                "name": "Job 54"
+              },
+              {
+                "key": "job55",
+                "name": "Job 55"
+              },
+              {
+                "key": "job56",
+                "name": "Job 56"
+              },
+              {
+                "key": "job57",
+                "name": "Job 57"
+              },
+              {
+                "key": "job58",
+                "name": "Job 58"
+              },
+              {
+                "key": "job59",
+                "name": "Job 59"
+              },
+              {
+                "key": "job60",
+                "name": "Job 60"
+              },
+              {
+                "key": "job61",
+                "name": "Job 61"
+              },
+              {
+                "key": "job62",
+                "name": "Job 62"
+              },
+              {
+                "key": "job63",
+                "name": "Job 63"
+              },
+              {
+                "key": "job64",
+                "name": "Job 64"
+              },
+              {
+                "key": "job65",
+                "name": "Job 65"
+              },
+              {
+                "key": "job66",
+                "name": "Job 66"
+              },
+              {
+                "key": "job67",
+                "name": "Job 67"
+              },
+              {
+                "key": "job68",
+                "name": "Job 68"
+              },
+              {
+                "key": "job69",
+                "name": "Job 69"
+              },
+              {
+                "key": "job70",
+                "name": "Job 70"
+              },
+              {
+                "key": "job71",
+                "name": "Job 71"
+              },
+              {
+                "key": "job72",
+                "name": "Job 72"
+              },
+              {
+                "key": "job73",
+                "name": "Job 73"
+              },
+              {
+                "key": "job74",
+                "name": "Job 74"
+              },
+              {
+                "key": "job75",
+                "name": "Job 75"
+              },
+              {
+                "key": "job76",
+                "name": "Job 76"
+              },
+              {
+                "key": "job77",
+                "name": "Job 77"
+              },
+              {
+                "key": "job78",
+                "name": "Job 78"
+              },
+              {
+                "key": "job79",
+                "name": "Job 79"
+              },
+              {
+                "key": "job80",
+                "name": "Job 80"
+              },
+              {
+                "key": "job81",
+                "name": "Job 81"
+              },
+              {
+                "key": "job82",
+                "name": "Job 82"
+              },
+              {
+                "key": "job83",
+                "name": "Job 83"
+              },
+              {
+                "key": "job84",
+                "name": "Job 84"
+              },
+              {
+                "key": "job85",
+                "name": "Job 85"
+              },
+              {
+                "key": "job86",
+                "name": "Job 86"
+              },
+              {
+                "key": "job87",
+                "name": "Job 87"
+              },
+              {
+                "key": "job88",
+                "name": "Job 88"
+              },
+              {
+                "key": "job89",
+                "name": "Job 89"
+              },
+              {
+                "key": "job90",
+                "name": "Job 90"
+              },
+              {
+                "key": "job91",
+                "name": "Job 91"
+              },
+              {
+                "key": "job92",
+                "name": "Job 92"
+              },
+              {
+                "key": "job93",
+                "name": "Job 93"
+              },
+              {
+                "key": "job94",
+                "name": "Job 94"
+              },
+              {
+                "key": "job95",
+                "name": "Job 95"
+              },
+              {
+                "key": "job96",
+                "name": "Job 96"
+              },
+              {
+                "key": "job97",
+                "name": "Job 97"
+              },
+              {
+                "key": "job98",
+                "name": "Job 98"
+              },
+              {
+                "key": "job99",
+                "name": "Job 99"
+              },
+              {
+                "key": "job100",
+                "name": "Job 100"
+              },
+              {
+                "key": "job101",
+                "name": "Job 101"
+              },
+              {
+                "key": "job102",
+                "name": "Job 102"
+              },
+              {
+                "key": "job103",
+                "name": "Job 103"
+              },
+              {
+                "key": "job104",
+                "name": "Job 104"
+              },
+              {
+                "key": "job105",
+                "name": "Job 105"
+              },
+              {
+                "key": "job106",
+                "name": "Job 106"
+              },
+              {
+                "key": "job107",
+                "name": "Job 107"
+              },
+              {
+                "key": "job108",
+                "name": "Job 108"
+              },
+              {
+                "key": "job109",
+                "name": "Job 109"
+              },
+              {
+                "key": "job110",
+                "name": "Job 110"
+              },
+              {
+                "key": "job111",
+                "name": "Job 111"
+              },
+              {
+                "key": "job112",
+                "name": "Job 112"
+              },
+              {
+                "key": "job113",
+                "name": "Job 113"
+              },
+              {
+                "key": "job114",
+                "name": "Job 114"
+              },
+              {
+                "key": "job115",
+                "name": "Job 115"
+              },
+              {
+                "key": "job116",
+                "name": "Job 116"
+              },
+              {
+                "key": "job117",
+                "name": "Job 117"
+              },
+              {
+                "key": "job118",
+                "name": "Job 118"
+              },
+              {
+                "key": "job119",
+                "name": "Job 119"
+              },
+              {
+                "key": "job120",
+                "name": "Job 120"
+              },
+              {
+                "key": "job121",
+                "name": "Job 121"
+              },
+              {
+                "key": "job122",
+                "name": "Job 122"
+              },
+              {
+                "key": "job123",
+                "name": "Job 123"
+              },
+              {
+                "key": "job124",
+                "name": "Job 124"
+              },
+              {
+                "key": "job125",
+                "name": "Job 125"
+              },
+              {
+                "key": "job126",
+                "name": "Job 126"
+              },
+              {
+                "key": "job127",
+                "name": "Job 127"
+              },
+              {
+                "key": "job128",
+                "name": "Job 128"
+              },
+              {
+                "key": "job129",
+                "name": "Job 129"
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": []
+      }
+    }
+  ]
+}

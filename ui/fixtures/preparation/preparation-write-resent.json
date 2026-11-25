@@ -1,0 +1,225 @@
+{
+  "note": "A dropped packageRecord write hides the storage notice on invalid fault and resends.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {
+      "round": {
+        "round": 111,
+        "phase": "preparing",
+        "remaining_seconds": 120,
+        "ready": 0,
+        "connected": 2,
+        "paused": false,
+        "waiting": true,
+        "fault": null
+      },
+      "preparation": {
+        "round": 111,
+        "revision": 4,
+        "draft": {
+          "name": "Di",
+          "ranked_jobs": [],
+          "fallback": true
+        },
+        "ready": false,
+        "can_edit": true,
+        "can_ready": true,
+        "fallback_job": "assistant",
+        "issue": null
+      },
+      "packageRecord": {
+        "value": {
+          "version": 1,
+          "draft": {
+            "name": "Ada",
+            "ranked_jobs": [
+              "engineer",
+              "gone"
+            ],
+            "fallback": true
+          }
+        },
+        "persistent": true,
+        "fault": null
+      },
+      "staff_contact": {
+        "revision": "1",
+        "available": true,
+        "conversations": [],
+        "unread": 0,
+        "cursor": null,
+        "denial": null
+      },
+      "jobs": {
+        "jobs": [
+          {
+            "key": "assistant",
+            "name": "Assistant",
+            "taken": 0,
+            "slots": 3
+          },
+          {
+            "key": "engineer",
+            "name": "Engineer",
+            "taken": 1,
+            "slots": 2
+          },
+          {
+            "key": "doctor",
+            "name": "Doctor",
+            "taken": 0,
+            "slots": 2
+          }
+        ]
+      }
+    },
+    "log": [
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Ready when you are."
+      },
+      {
+        "kind": "local",
+        "name": "Station",
+        "text": "This line stays out of the OOC column."
+      }
+    ],
+    "documents": {}
+  },
+  "expect": {
+    "actions": [
+      {
+        "kind": "package_record_write",
+        "value": {
+          "version": 1,
+          "draft": {
+            "name": "Di",
+            "ranked_jobs": [],
+            "fallback": true
+          }
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 111,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 111,
+            "revision": 4,
+            "draft": {
+              "name": "Di",
+              "ranked_jobs": [],
+              "fallback": true
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": "invalid"
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "omitted": [
+          "preparation/storage-unavailable"
+        ],
+        "actions": [
+          {
+            "kind": "package_record_write",
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Di",
+                "ranked_jobs": [],
+                "fallback": true
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

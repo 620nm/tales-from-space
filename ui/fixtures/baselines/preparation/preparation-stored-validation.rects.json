@@ -1,0 +1,1113 @@
+{
+  "version": 1,
+  "viewport": {
+    "w": 1280,
+    "h": 800
+  },
+  "boxes": {
+    "lunatic/tfs/chat": {
+      "x": 97,
+      "y": 684.609375,
+      "w": 412.140625,
+      "h": 28
+    },
+    "lunatic/tfs/chat-history": {
+      "x": 431.734375,
+      "y": 17.5,
+      "w": 77.40625,
+      "h": 28
+    },
+    "lunatic/tfs/chat-pane": {
+      "x": 51,
+      "y": 11,
+      "w": 467.140625,
+      "h": 706.609375
+    },
+    "lunatic/tfs/chat-pane/body": {
+      "x": 60,
+      "y": 50,
+      "w": 449.140625,
+      "h": 629.609375
+    },
+    "lunatic/tfs/chat-pane/footer": {
+      "x": 60,
+      "y": 679.609375,
+      "w": 449.140625,
+      "h": 33
+    },
+    "lunatic/tfs/chat-pane/toolbar": {
+      "x": 60,
+      "y": 17,
+      "w": 449.140625,
+      "h": 33
+    },
+    "lunatic/tfs/chat-tabs": {
+      "x": 60,
+      "y": 17,
+      "w": 37.796875,
+      "h": 29
+    },
+    "lunatic/tfs/chat-tabs/ooc": {
+      "x": 60,
+      "y": 17,
+      "w": 37.796875,
+      "h": 28
+    },
+    "lunatic/tfs/composer-label": {
+      "x": 60,
+      "y": 690.921875,
+      "w": 33,
+      "h": 15.390625
+    },
+    "lunatic/tfs/contact/entry": {
+      "x": 423.890625,
+      "y": 734.609375,
+      "w": 87.25,
+      "h": 28
+    },
+    "lunatic/tfs/contact/entry-card": {
+      "x": 51,
+      "y": 727.609375,
+      "w": 467.140625,
+      "h": 61.390625
+    },
+    "lunatic/tfs/contact/entry-head": {
+      "x": 58,
+      "y": 734.609375,
+      "w": 453.140625,
+      "h": 28
+    },
+    "lunatic/tfs/contact/entry/hint": {
+      "x": 58,
+      "y": 766.609375,
+      "w": 453.140625,
+      "h": 15.390625
+    },
+    "lunatic/tfs/contact/entry/title": {
+      "x": 58,
+      "y": 739.515625,
+      "w": 359.890625,
+      "h": 18.1875
+    },
+    "lunatic/tfs/gameplay": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800
+    },
+    "lunatic/tfs/lobby-ooc-column": {
+      "x": 51,
+      "y": 11,
+      "w": 467.140625,
+      "h": 778
+    },
+    "lunatic/tfs/lobby-preparation": {
+      "x": 40,
+      "y": 0,
+      "w": 1200,
+      "h": 800
+    },
+    "lunatic/tfs/lobby-setup": {
+      "x": 528.140625,
+      "y": 11,
+      "w": 700.859375,
+      "h": 778
+    },
+    "lunatic/tfs/lobby-setup/body": {
+      "x": 537.140625,
+      "y": 51,
+      "w": 682.859375,
+      "h": 682
+    },
+    "lunatic/tfs/lobby-setup/footer": {
+      "x": 537.140625,
+      "y": 739,
+      "w": 682.859375,
+      "h": 41
+    },
+    "lunatic/tfs/lobby-setup/toolbar": {
+      "x": 537.140625,
+      "y": 20,
+      "w": 682.859375,
+      "h": 25
+    },
+    "lunatic/tfs/lobby/readiness-footer": {
+      "x": 733.9375,
+      "y": 744,
+      "w": 234.796875,
+      "h": 36
+    },
+    "lunatic/tfs/lobby/readiness-footer/connected": {
+      "x": 788.140625,
+      "y": 755.3125,
+      "w": 72.59375,
+      "h": 15.390625
+    },
+    "lunatic/tfs/lobby/readiness-footer/ready": {
+      "x": 733.9375,
+      "y": 755.3125,
+      "w": 46.203125,
+      "h": 15.390625
+    },
+    "lunatic/tfs/lobby/setup/round": {
+      "x": 1160.59375,
+      "y": 22.8125,
+      "w": 59.40625,
+      "h": 15.390625
+    },
+    "lunatic/tfs/lobby/setup/title": {
+      "x": 537.140625,
+      "y": 20,
+      "w": 148.765625,
+      "h": 21
+    },
+    "lunatic/tfs/lobby/status-footer": {
+      "x": 537.140625,
+      "y": 749,
+      "w": 192.796875,
+      "h": 26
+    },
+    "lunatic/tfs/lobby/status-footer/phase": {
+      "x": 537.140625,
+      "y": 754.8125,
+      "w": 59.40625,
+      "h": 15.390625
+    },
+    "lunatic/tfs/lobby/status-footer/timer": {
+      "x": 604.53125,
+      "y": 754.8125,
+      "w": 125.40625,
+      "h": 15.390625
+    },
+    "lunatic/tfs/log/0": {
+      "x": 60,
+      "y": 50,
+      "w": 437.140625,
+      "h": 19.5
+    },
+    "lunatic/tfs/log/0/text": {
+      "x": 137.25,
+      "y": 50,
+      "w": 359.890625,
+      "h": 19.5
+    },
+    "lunatic/tfs/log/0/who": {
+      "x": 60,
+      "y": 50,
+      "w": 72.25,
+      "h": 19.5
+    },
+    "lunatic/tfs/preparation-contact": {
+      "x": 51,
+      "y": 727.609375,
+      "w": 467.140625,
+      "h": 61.390625
+    },
+    "lunatic/tfs/preparation/add": {
+      "x": 643.140625,
+      "y": 251.546875,
+      "w": 554.859375,
+      "h": 28
+    },
+    "lunatic/tfs/preparation/add-label": {
+      "x": 547.140625,
+      "y": 257.859375,
+      "w": 88,
+      "h": 15.390625
+    },
+    "lunatic/tfs/preparation/add-row": {
+      "x": 547.140625,
+      "y": 251.546875,
+      "w": 650.859375,
+      "h": 28
+    },
+    "lunatic/tfs/preparation/add/option/0": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/1": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/10": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/100": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/101": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/102": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/103": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/104": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/105": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/106": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/107": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/108": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/109": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/11": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/110": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/111": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/112": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/113": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/114": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/115": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/116": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/117": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/118": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/119": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/12": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/120": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/121": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/122": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/123": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/124": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/125": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/126": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/127": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/128": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/129": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/13": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/130": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/14": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/15": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/16": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/17": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/18": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/19": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/2": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/20": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/21": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/22": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/23": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/24": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/25": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/26": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/27": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/28": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/29": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/3": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/30": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/31": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/32": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/33": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/34": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/35": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/36": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/37": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/38": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/39": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/4": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/40": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/41": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/42": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/43": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/44": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/45": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/46": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/47": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/48": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/49": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/5": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/50": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/51": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/52": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/53": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/54": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/55": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/56": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/57": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/58": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/59": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/6": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/60": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/61": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/62": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/63": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/64": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/65": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/66": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/67": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/68": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/69": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/7": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/70": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/71": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/72": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/73": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/74": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/75": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/76": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/77": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/78": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/79": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/8": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/80": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/81": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/82": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/83": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/84": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/85": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/86": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/87": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/88": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/89": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/9": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/90": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/91": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/92": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/93": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/94": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/95": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/96": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/97": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/98": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/add/option/99": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/editor": {
+      "x": 537.140625,
+      "y": 51,
+      "w": 670.859375,
+      "h": 350.578125
+    },
+    "lunatic/tfs/preparation/editor/hint": {
+      "x": 547.140625,
+      "y": 94.1875,
+      "w": 650.859375,
+      "h": 15.390625
+    },
+    "lunatic/tfs/preparation/editor/title": {
+      "x": 547.140625,
+      "y": 61,
+      "w": 650.859375,
+      "h": 23.1875
+    },
+    "lunatic/tfs/preparation/fallback": {
+      "x": 547.140625,
+      "y": 322.734375,
+      "w": 650.859375,
+      "h": 28
+    },
+    "lunatic/tfs/preparation/fallback-row": {
+      "x": 547.140625,
+      "y": 322.734375,
+      "w": 650.859375,
+      "h": 28
+    },
+    "lunatic/tfs/preparation/fallback-title": {
+      "x": 547.140625,
+      "y": 289.546875,
+      "w": 650.859375,
+      "h": 23.1875
+    },
+    "lunatic/tfs/preparation/fallback/option/0": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/fallback/option/1": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/name": {
+      "x": 643.140625,
+      "y": 119.578125,
+      "w": 554.859375,
+      "h": 28
+    },
+    "lunatic/tfs/preparation/name-empty": {
+      "x": 547.140625,
+      "y": 157.578125,
+      "w": 650.859375,
+      "h": 15.390625
+    },
+    "lunatic/tfs/preparation/name-label": {
+      "x": 547.140625,
+      "y": 125.890625,
+      "w": 88,
+      "h": 15.390625
+    },
+    "lunatic/tfs/preparation/name-row": {
+      "x": 547.140625,
+      "y": 119.578125,
+      "w": 650.859375,
+      "h": 28
+    },
+    "lunatic/tfs/preparation/ranked": {
+      "x": 547.140625,
+      "y": 216.15625,
+      "w": 650.859375,
+      "h": 0
+    },
+    "lunatic/tfs/preparation/ranked-empty": {
+      "x": 547.140625,
+      "y": 226.15625,
+      "w": 650.859375,
+      "h": 15.390625
+    },
+    "lunatic/tfs/preparation/ranked-title": {
+      "x": 547.140625,
+      "y": 182.96875,
+      "w": 650.859375,
+      "h": 23.1875
+    },
+    "lunatic/tfs/preparation/ready": {
+      "x": 868.734375,
+      "y": 749,
+      "w": 100,
+      "h": 28
+    },
+    "lunatic/tfs/preparation/saved-unusable": {
+      "x": 547.140625,
+      "y": 360.734375,
+      "w": 650.859375,
+      "h": 30.84375
+    }
+  }
+}

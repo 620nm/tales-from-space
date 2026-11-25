@@ -1,0 +1,7016 @@
+{
+  "note": "Dropped preparation restores resend up to the 64-send per-round cap and then stop.",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {
+      "round": {
+        "round": 102,
+        "phase": "preparing",
+        "remaining_seconds": 120,
+        "ready": 0,
+        "connected": 2,
+        "paused": false,
+        "waiting": true,
+        "fault": null
+      },
+      "preparation": {
+        "round": 102,
+        "revision": 0,
+        "draft": {
+          "name": "",
+          "ranked_jobs": [],
+          "fallback": false
+        },
+        "ready": false,
+        "can_edit": true,
+        "can_ready": true,
+        "fallback_job": "assistant",
+        "issue": null
+      },
+      "packageRecord": {
+        "value": {
+          "version": 1,
+          "draft": {
+            "name": "Ada",
+            "ranked_jobs": [
+              "engineer",
+              "gone"
+            ],
+            "fallback": true
+          }
+        },
+        "persistent": true,
+        "fault": null
+      },
+      "staff_contact": {
+        "revision": "1",
+        "available": true,
+        "conversations": [],
+        "unread": 0,
+        "cursor": null,
+        "denial": null
+      },
+      "jobs": {
+        "jobs": [
+          {
+            "key": "assistant",
+            "name": "Assistant",
+            "taken": 0,
+            "slots": 3
+          },
+          {
+            "key": "engineer",
+            "name": "Engineer",
+            "taken": 1,
+            "slots": 2
+          },
+          {
+            "key": "doctor",
+            "name": "Doctor",
+            "taken": 0,
+            "slots": 2
+          }
+        ]
+      }
+    },
+    "log": [
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Ready when you are."
+      },
+      {
+        "kind": "local",
+        "name": "Station",
+        "text": "This line stays out of the OOC column."
+      }
+    ],
+    "documents": {}
+  },
+  "expect": {
+    "actions": [
+      {
+        "kind": "character_draft",
+        "round": 102,
+        "revision": 0,
+        "draft": {
+          "name": "Ada",
+          "ranked_jobs": [
+            "engineer"
+          ],
+          "fallback": true
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "Ada",
+              "ranked_jobs": [
+                "engineer"
+              ],
+              "fallback": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 1,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 102,
+            "phase": "preparing",
+            "remaining_seconds": 120,
+            "ready": 0,
+            "connected": 2,
+            "paused": false,
+            "waiting": true,
+            "fault": null
+          },
+          "preparation": {
+            "round": 102,
+            "revision": 0,
+            "draft": {
+              "name": "",
+              "ranked_jobs": [],
+              "fallback": false
+            },
+            "ready": false,
+            "can_edit": true,
+            "can_ready": true,
+            "fallback_job": "assistant",
+            "issue": null
+          },
+          "packageRecord": {
+            "value": {
+              "version": 1,
+              "draft": {
+                "name": "Ada",
+                "ranked_jobs": [
+                  "engineer",
+                  "gone"
+                ],
+                "fallback": true
+              }
+            },
+            "persistent": true,
+            "fault": null
+          },
+          "staff_contact": {
+            "revision": "1",
+            "available": true,
+            "conversations": [],
+            "unread": 0,
+            "cursor": null,
+            "denial": null
+          },
+          "jobs": {
+            "jobs": [
+              {
+                "key": "assistant",
+                "name": "Assistant",
+                "taken": 0,
+                "slots": 3
+              },
+              {
+                "key": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "slots": 2
+              },
+              {
+                "key": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "slots": 2
+              }
+            ]
+          }
+        },
+        "log": [
+          {
+            "kind": "ooc",
+            "name": "A7K2",
+            "text": "Ready when you are."
+          },
+          {
+            "kind": "local",
+            "name": "Station",
+            "text": "This line stays out of the OOC column."
+          }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "actionCount": 64,
+        "actions": []
+      }
+    }
+  ]
+}
