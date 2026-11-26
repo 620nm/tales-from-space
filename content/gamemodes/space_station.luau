@@ -90,6 +90,7 @@ if sim ~= nil then
         preparation.allocate
     )
     behavior:handle("round.spawn", { kind = "transform", route = "lifecycle" }, spawn_player)
+    behavior:handle("map.validate", { kind = "transform", route = "lifecycle" }, map_markers.validate_map)
 
     behavior:handle("clock.second", { kind = "react" }, function(ev)
         shift.on_second(shift_rules, ev)

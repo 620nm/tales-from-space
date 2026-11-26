@@ -11,7 +11,7 @@ This pack ships two marker prototypes:
 
 | Prototype | Use | Placement knobs |
 |---|---|---|
-| `player_spawn` | Candidate location for a crew body | `weight`, `jobs`, `roles` |
+| `player_spawn` | Candidate location for a crew body | `weight`, `jobs`, `roles`, `fallback` |
 | `threat_spawn` | Candidate location for a later encounter | `weight` |
 
 Both are in the editor's `Map Markers` section and use rough debugging icons
@@ -46,9 +46,18 @@ a bar seat can leave `jobs` empty and use `weight = 1`. The relative weights
 describe selection pressure among the candidates that pass the job and role
 filters; they do not promise a percentage while other candidates are present.
 
-If no candidate survives filtering, admission fails closed and no body is
-created. A map should provide at least one positive point for every job and
-role combination its mode admits.
+A marker with `fallback = true` answers any joiner when no filtered tier
+fits. If no candidate survives and no fallback is usable, admission fails
+closed and no body is created.
+
+## Map validation
+
+Both modes bind `map_markers.validate_map` to the engine's `map.validate`
+anchor (the engine's `docs/mapping/pack-validation.md`). A map must carry a
+`player_spawn` with `fallback = true` and a positive `weight`; otherwise the
+editor's Validate and Playtest, and a server boot on the map, refuse it with
+`lib.map_markers.no_fallback_spawn`. A fallback marker weighted `0` is named
+at its `weight` instead.
 
 ## Threat locations
 

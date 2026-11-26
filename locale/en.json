@@ -1910,5 +1910,7 @@
   "lunatic/tfs:title.connect": "Connect to a server",
   "lunatic/tfs:title.language": "Language",
   "lunatic/tfs:editor.playtest_unavailable": "Playtest requires the desktop app.",
-  "lunatic/tfs:lib.playtest_entry.no_spawn_point": "No spawn point on this map fits you, and none is marked as a general fallback."
+  "lunatic/tfs:lib.playtest_entry.no_spawn_point": "No spawn point on this map fits you, and none is marked as a general fallback.",
+  "lunatic/tfs:lib.map_markers.no_fallback_spawn": "This map has no player spawn marked as the general fallback; mark one so every joiner has somewhere to land.",
+  "lunatic/tfs:lib.map_markers.unweighted_fallback": "This fallback spawn has weight 0, so it is never chosen."
 }

@@ -102,7 +102,7 @@ paste, move and undo preserve their properties just like a regular entity.
 Their dummy marker icons are authored in `assets/originals/art/markers/`; the
 runtime structures are invisible and never appear in a player's world view.
 
-`player_spawn` exposes `weight`, `jobs` and `roles`. `threat_spawn` exposes
+`player_spawn` exposes `weight`, `jobs`, `roles` and `fallback`. `threat_spawn` exposes
 `weight`. The number rows run from `0` through `1,000,000`; the words rows are
 comma-separated filters and default to empty. These editor defaults match the
 placement declarations in `content/structures/spawns/player_spawn.luau` and

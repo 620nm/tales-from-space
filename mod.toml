@@ -30,6 +30,7 @@ native_edges = [
     "lifecycle.entity_spawn",
     "lifecycle.round_spawn",
     "lifecycle.round_playtest_assign",
+    "lifecycle.map_validate",
     "lifecycle.level_crossing",
     "lifecycle.body_spawn",
     "lifecycle.participant_join",
