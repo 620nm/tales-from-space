@@ -19,7 +19,7 @@
                 "#.......#",
                 "#########",
             ],
-            structures: [(2, 2, "player_spawn"), (1, 2, "crate"), (3, 2, "stairs", { "dir": "east" })],
+            structures: [(2, 2, "player_spawn", { "fallback": true }), (1, 2, "crate"), (3, 2, "stairs", { "dir": "east" })],
             items: [(1, 1, "wrench")],
         ),
         (

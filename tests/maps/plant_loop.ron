@@ -42,7 +42,7 @@
                 (6, 3, "air_50kpa"),
             ],
             structures: [
-                (15, 3, "player_spawn"),
+                (15, 3, "player_spawn", { "fallback": true }),
                 (17, 1, "generator"),
                 (16, 1, "apc"),
                 // Storage, each tank touching exactly one run: nitrogen into the

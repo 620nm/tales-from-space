@@ -30,7 +30,7 @@
                 (13, 7, "water_1l"),
             ],
             structures: [
-                (11, 3, "player_spawn"),
+                (11, 3, "player_spawn", { "fallback": true }),
                 (11, 7, "airlock", { "glass": true }),
                 (11, 9, "airlock"),
                 (9, 3, "generator"),

@@ -12,7 +12,7 @@
                 "#####",
             ],
             structures: [
-                (1, 1, "player_spawn"),
+                (1, 1, "player_spawn", { "fallback": true }),
             ],
         ),
     ],

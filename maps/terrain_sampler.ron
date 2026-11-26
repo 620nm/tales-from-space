@@ -239,7 +239,7 @@
                 (38, 28, "outcrop.cluster"),
                 (30, 31, "outcrop.cluster"),
                 (31, 33, "outcrop"),
-                (36, 35, "player_spawn"),
+                (36, 35, "player_spawn", { "fallback": true }),
                 (40, 35, "outcrop"),
                 (24, 42, "outcrop"),
                 (10, 43, "outcrop.cluster"),

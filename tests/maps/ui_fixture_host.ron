@@ -19,7 +19,7 @@
                 "#############",
             ],
             structures: [
-                (5, 3, "player_spawn"),
+                (5, 3, "player_spawn", { "fallback": true }),
                 (5, 3, "utility_outlet_port"),
                 (1, 6, "generator"),
                 (2, 6, "apc", { "l1_reserve": true }),
