@@ -171,5 +171,7 @@
   "lunatic/tfs:title.connect": "Se connecter à un serveur",
   "lunatic/tfs:title.language": "Langue",
   "lunatic/tfs:editor.playtest_unavailable": "Le test de jeu nécessite l'application de bureau.",
-  "lunatic/tfs:lib.playtest_entry.no_spawn_point": "Aucun point d'apparition de cette carte ne vous convient, et aucun n'est marqué comme repli général."
+  "lunatic/tfs:lib.playtest_entry.no_spawn_point": "Aucun point d'apparition de cette carte ne vous convient, et aucun n'est marqué comme repli général.",
+  "lunatic/tfs:lib.map_markers.no_fallback_spawn": "Cette carte n'a aucun point d'apparition marqué comme repli général ; marquez-en un pour que chaque arrivant ait un endroit où apparaître.",
+  "lunatic/tfs:lib.map_markers.unweighted_fallback": "Ce point d'apparition de repli a un poids de 0 : il n'est jamais choisi."
 }

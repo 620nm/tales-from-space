@@ -80,5 +80,7 @@
   "lunatic/tfs:title.connect": "Повежи се на сервер",
   "lunatic/tfs:title.language": "Језик",
   "lunatic/tfs:editor.playtest_unavailable": "Тестирање захтева десктоп апликацију.",
-  "lunatic/tfs:lib.playtest_entry.no_spawn_point": "Ниједна тачка појављивања на овој мапи вам не одговара, и ниједна није означена као општа резерва."
+  "lunatic/tfs:lib.playtest_entry.no_spawn_point": "Ниједна тачка појављивања на овој мапи вам не одговара, и ниједна није означена као општа резерва.",
+  "lunatic/tfs:lib.map_markers.no_fallback_spawn": "Ова мапа нема тачку појављивања означену као општа резерва; означите једну како би свако ко се придружи имао где да се појави.",
+  "lunatic/tfs:lib.map_markers.unweighted_fallback": "Ова резервна тачка појављивања има тежину 0, па се никада не бира."
 }
