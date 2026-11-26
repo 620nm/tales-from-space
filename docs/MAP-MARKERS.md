@@ -53,11 +53,17 @@ closed and no body is created.
 ## Map validation
 
 Both modes bind `map_markers.validate_map` to the engine's `map.validate`
-anchor (the engine's `docs/mapping/pack-validation.md`). A map must carry a
-`player_spawn` with `fallback = true` and a positive `weight`; otherwise the
-editor's Validate and Playtest, and a server boot on the map, refuse it with
-`lib.map_markers.no_fallback_spawn`. A fallback marker weighted `0` is named
-at its `weight` instead.
+anchor (the engine's `docs/mapping/pack-validation.md`); the rule itself is
+the pure `content/lib/map_rules.luau`. A map must carry a `player_spawn` with
+`fallback = true` and a usable `weight` (the runtime rule: absent is 1).
+Without one, the map is refused with `lib.map_markers.no_fallback_spawn`; when
+every fallback marker is weighted `0`, each is named at its `weight` instead.
+
+The check runs on a server: Validate in an editor connected to one, a
+playtest, and a server boot on the map (desktop Playtest shows the refusal in
+its playtest-refused notice). The desktop editor's own Validate checks the map
+natively only and does not run it, so a map it passes may still be refused at
+Playtest. Saving never runs it.
 
 ## Threat locations
 
