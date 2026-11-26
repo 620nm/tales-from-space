@@ -90,7 +90,7 @@ for (let y = 0; y < SIZE; y++) {
 }
 
 const structures = [
-  [36, 35, "player_spawn"],
+  [36, 35, "player_spawn", '{ "fallback": true }'],
   [31, 33, "outcrop"],
   [40, 35, "outcrop"],
   [24, 42, "outcrop"],
@@ -186,7 +186,7 @@ const out = [
   "            ],",
   ...block(
     "structures",
-    [...structures].sort(byReading).map(([x, y, id]) => `(${x}, ${y}, ${q(id)})`),
+    [...structures].sort(byReading).map(([x, y, id, props]) => `(${x}, ${y}, ${q(id)}${props ? `, ${props}` : ""})`),
   ),
   ...block(
     "solid",

@@ -11,7 +11,7 @@
             // No port under the canister, so it opens the shift loose and a
             // walker east of the spawn shoves it down the hall.
             structures: [
-                (1, 1, "player_spawn"),
+                (1, 1, "player_spawn", { "fallback": true }),
                 (2, 1, "canister"),
             ],
         ),

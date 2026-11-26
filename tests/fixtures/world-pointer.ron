@@ -13,7 +13,7 @@
                 "#######",
             ],
             structures: [
-                (3, 3, "player_spawn"),
+                (3, 3, "player_spawn", { "fallback": true }),
                 (3, 2, "airlock_button", { "mount": "north" }),
                 (4, 3, "airlock_button", { "mount": "east" }),
                 (3, 4, "airlock_button", { "mount": "south" }),
