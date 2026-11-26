@@ -1,5 +1,7 @@
 -- Shared map-marker selection. The engine supplies structure enumeration,
 -- tile addresses and mob spawning; this file owns the pack's policy.
+local map_rules = require("@lib/map_rules")
+
 local map_markers = {}
 
 local MAX_WEIGHT = 1000000
@@ -277,53 +279,14 @@ function map_markers.spawn_threat(definition: unknown): boolean
     return true
 end
 
-local NO_FALLBACK_SPAWN = "lunatic/tfs:lib.map_markers.no_fallback_spawn"
-local UNWEIGHTED_FALLBACK = "lunatic/tfs:lib.map_markers.unweighted_fallback"
-local REFUSED: MapValidationSeverity = "error"
-
--- A placed property's value by key, or nil when the placement omits it.
-local function placed_value(placed: MapValidationPlacement, key: string): unknown
-    for _, prop in placed.properties do
-        if prop.key == key then
-            return prop.value
-        end
-    end
-    return nil
-end
-
--- The mode's map rule: a map needs a player spawn marked as the general
--- fallback with a positive weight, so no joiner is left without a body.
--- A fallback marker weighted zero is named at its weight; with none
--- usable, the whole map is refused.
+-- The mode's map rule (`map_rules.fallback_spawn_rows`), its words keyed
+-- through `sim.msg`; nil rows leave the answer unchanged.
 function map_markers.validate_map(ev: MapValidatePayload): { diagnostics: { MapValidationDiagnostic }? }
-    local unweighted: { MapValidationDiagnostic } = {}
-    for _, placed in ev.placements do
-        if placed.reference.kind ~= "structure" or placed.id ~= "player_spawn" then
-            continue
-        end
-        if placed_value(placed, "fallback") ~= true then
-            continue
-        end
-        local value = placed_value(placed, "weight")
-        local marker_weight = if type(value) == "number" then value else 1
-        if marker_weight > 0 then
-            return {}
-        end
-        table.insert(unweighted, {
-            severity = REFUSED,
-            message = sim.msg(UNWEIGHTED_FALLBACK, {}),
-            placement = placed.reference,
-            property = "weight",
-        })
-    end
-    local rows = table.clone(ev.diagnostics)
-    if #unweighted == 0 then
-        table.insert(rows, { severity = REFUSED, message = sim.msg(NO_FALLBACK_SPAWN, {}) })
-    end
-    for _, row in unweighted do
-        table.insert(rows, row)
-    end
-    return { diagnostics = rows }
+    return {
+        diagnostics = map_rules.fallback_spawn_rows(ev, function(key: string): Message
+            return sim.msg(key, {})
+        end),
+    }
 end
 
 return map_markers
