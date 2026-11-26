@@ -4,7 +4,7 @@ local map_rules = require("@lib/map_rules")
 
 local map_markers = {}
 
-local MAX_WEIGHT = 1000000
+local MAX_WEIGHT = map_rules.MAX_WEIGHT
 local JOBS: { [string]: boolean } = {
     assistant = true,
     captain = true,

@@ -3,7 +3,8 @@
 -- content module.
 local map_rules = {}
 
-local MAX_WEIGHT = 1000000
+-- The largest marker weight the placement schema admits.
+map_rules.MAX_WEIGHT = 1000000
 local REFUSED: MapValidationSeverity = "error"
 map_rules.NO_FALLBACK_SPAWN = "lunatic/tfs:lib.map_markers.no_fallback_spawn"
 map_rules.UNWEIGHTED_FALLBACK = "lunatic/tfs:lib.map_markers.unweighted_fallback"
@@ -25,7 +26,7 @@ local function placed_weight(placed: MapValidationPlacement): number
     if value == nil then
         return 1
     end
-    if type(value) ~= "number" or value < 0 or value > MAX_WEIGHT then
+    if type(value) ~= "number" or value < 0 or value > map_rules.MAX_WEIGHT then
         return 0
     end
     return value
