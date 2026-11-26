@@ -54,7 +54,7 @@ closed and no body is created.
 
 Both modes bind `map_markers.validate_map` to the engine's `map.validate`
 anchor (the engine's `docs/mapping/pack-validation.md`); the rule itself is
-the pure `content/lib/map_rules.luau`. A map must carry a `player_spawn` with
+the pure `content/lib/rounds/map_rules.luau`. A map must carry a `player_spawn` with
 `fallback = true` and a usable `weight` (the runtime rule: absent is 1).
 Without one, the map is refused with `lib.map_markers.no_fallback_spawn`; when
 every fallback marker is weighted `0`, each is named at its `weight` instead.

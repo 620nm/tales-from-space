@@ -1,6 +1,6 @@
 -- The fallback-spawn map rule both modes answer `map.validate` with,
 -- driven as a pure module with synthetic payloads.
-local rules = t.content_module("map_rules") :: any
+local rules = t.content_module("rounds/map_rules") :: any
 
 local function keyed(key: string): any
     return key

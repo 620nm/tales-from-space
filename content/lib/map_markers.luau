@@ -1,6 +1,6 @@
 -- Shared map-marker selection. The engine supplies structure enumeration,
 -- tile addresses and mob spawning; this file owns the pack's policy.
-local map_rules = require("@lib/map_rules")
+local map_rules = require("@lib/rounds/map_rules")
 
 local map_markers = {}
 
