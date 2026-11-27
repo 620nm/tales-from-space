@@ -76,6 +76,18 @@
       }
     },
     {
+      "type": "click",
+      "id": "storage/ground/91/",
+      "part": "close",
+      "expect": {
+        "actions": [{
+          "kind": "close_storage",
+          "target": { "NestedGround": { "target": 91, "pos": { "x": 3, "y": 4 }, "path": [] } },
+          "receipt": 47
+        }]
+      }
+    },
+    {
       "type": "view",
       "view": {
         "version": 5,
@@ -110,6 +122,7 @@
       },
       "expect": {
         "omitted": ["storage/ground/91/", "stored/ground/91/0/take"],
+        "actionCount": 3,
         "actions": []
       }
     },

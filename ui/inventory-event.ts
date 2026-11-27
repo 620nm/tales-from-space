@@ -26,3 +26,11 @@ export function inventoryEvent(
     return { kind: "interact_item", target, receipt: current.receipt };
   return navigate();
 }
+
+// Bind an inventory gesture to the snapshot that produced its visible slot.
+export function inventoryEventHandler(
+  target: Json, item: ItemView | null | undefined, current: InventoryState,
+  navigate: () => Command | undefined, activeSlot = false,
+): (event: UiEvent) => Command | undefined {
+  return (event) => inventoryEvent(event, target, item, current, navigate, activeSlot);
+}

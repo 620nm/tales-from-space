@@ -133,72 +133,6 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/media/capacity": [
-      {
-        "start": 0,
-        "x": 969,
-        "y": 597.609375,
-        "w": 90.984375,
-        "h": 13,
-        "slack": 63.015625,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/1/1/drive/media/create": [
-      {
-        "start": 0,
-        "x": 1006.390625,
-        "y": 622.609375,
-        "w": 79.203125,
-        "h": 14,
-        "slack": 56.796875,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/1/1/drive/media/eject": [
-      {
-        "start": 0,
-        "x": 1001.21875,
-        "y": 654.609375,
-        "w": 89.5625,
-        "h": 14,
-        "slack": 46.4375,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/1/1/drive/media/empty": [
-      {
-        "start": 0,
-        "x": 969,
-        "y": 224,
-        "w": 104.015625,
-        "h": 13,
-        "slack": 37.984375,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/1/1/drive/media/letter": [
-      {
-        "start": 0,
-        "x": 969,
-        "y": 193,
-        "w": 18,
-        "h": 18,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/1/1/drive/media/name": [
-      {
-        "start": 0,
-        "x": 991,
-        "y": 195.8125,
-        "w": 21.15625,
-        "h": 13,
-        "slack": 0,
-        "need": null
-      }
-    ],
     "lunatic/tfs/doc/1/1/editor/none": [
       {
         "start": 0,
@@ -206,7 +140,7 @@
         "y": 193,
         "w": 59.59375,
         "h": 13,
-        "slack": 622.40625,
+        "slack": 812.40625,
         "need": null
       }
     ],

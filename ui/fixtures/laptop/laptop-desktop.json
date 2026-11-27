@@ -84,11 +84,48 @@
   },
   "expect": {
     "omitted": ["doc/1/1/lid", "doc/1/1/close", "doc/1/1/controls", "doc/1/1/eject_cartridge"],
-    "visible": ["doc/1/1/drive/media/eject", "doc/1/1/heading"],
+    "visible": [
+      "doc/1/1/drive/host", "doc/1/1/editor", "doc/1/1/drive/media",
+      "doc/1/1/drive/media/eject", "doc/1/1/heading"
+    ],
     "nodes": {
       "doc/1/1": { "titleAsset": "laptop_on" },
-      "doc/1/1/power": { "text": "⏻", "label": "Power off" },
+      "doc/1/1/power": { "text": "⏻", "label": "Power off", "role": "button" },
+      "doc/1/1/drive/host/create": { "role": "button" },
       "doc/1/1/wallpaper": { "asset": "wallpaper_bliss" }
     }
-  }
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/1/1/power",
+      "expect": { "actions": [{ "kind": "document", "document": 1, "generation": 1, "act": "power", "payload": {} }] }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5, "revision": 2,
+        "state": {},
+        "documents": {
+          "1": {
+            "id": 1, "generation": 1, "title": "laptop",
+            "state": {
+              "document": "modules",
+              "owner_sprite": "laptop_on",
+              "stores": [{ "key": "host", "binding": "host-1", "label": { "plain": "Local" }, "used": 0, "capacity": 65536, "count": 0, "count_cap": 16 }],
+              "script": {
+                "data": { "kind": "desktop", "powered": true, "card": true, "cartridge": true, "wallpaper": "wallpaper_moonlake" },
+                "actions": [{ "id": "power" }]
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "visible": ["doc/1/1/drive/host", "doc/1/1/editor"],
+        "omitted": ["doc/1/1/drive/media"],
+        "nodes": { "doc/1/1/wallpaper": { "asset": "wallpaper_moonlake" } }
+      }
+    }
+  ]
 }

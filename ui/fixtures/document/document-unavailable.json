@@ -25,7 +25,11 @@
             {
               "label": {"plain": "Power"},
               "value": "Offline"
-            }
+            },
+            { "label": { "plain": "Number" }, "value": 42 },
+            { "label": { "plain": "Label" }, "value": { "plain": "Explicit value" } },
+            { "label": { "plain": "Object" }, "value": { "private": "undisclosed object" } },
+            { "label": { "plain": "Array" }, "value": ["undisclosed array"] }
           ],
           "toggles": [
             {
@@ -38,6 +42,12 @@
           ]
         }
       }
+    }
+  },
+  "expect": {
+    "nodes": {
+      "doc/1/1/part/0/stats/1/value": { "text": "42" },
+      "doc/1/1/part/0/stats/2/value": { "text": "Explicit value" }
     }
   }
 }

@@ -617,6 +617,120 @@
       "w": 318,
       "h": 32
     },
+    "lunatic/tfs/storage/equipment/back/0": {
+      "x": 80,
+      "y": 80,
+      "w": 320,
+      "h": 148
+    },
+    "lunatic/tfs/storage/equipment/back/0#body": {
+      "x": 81,
+      "y": 120,
+      "w": 318,
+      "h": 107
+    },
+    "lunatic/tfs/storage/equipment/back/0#close": {
+      "x": 362,
+      "y": 86,
+      "w": 28,
+      "h": 28
+    },
+    "lunatic/tfs/storage/equipment/back/0#grip-e": {
+      "x": 391,
+      "y": 89,
+      "w": 8,
+      "h": 130
+    },
+    "lunatic/tfs/storage/equipment/back/0#grip-n": {
+      "x": 89,
+      "y": 81,
+      "w": 302,
+      "h": 8
+    },
+    "lunatic/tfs/storage/equipment/back/0#grip-ne": {
+      "x": 391,
+      "y": 81,
+      "w": 8,
+      "h": 8
+    },
+    "lunatic/tfs/storage/equipment/back/0#grip-nw": {
+      "x": 81,
+      "y": 81,
+      "w": 8,
+      "h": 8
+    },
+    "lunatic/tfs/storage/equipment/back/0#grip-s": {
+      "x": 89,
+      "y": 219,
+      "w": 302,
+      "h": 8
+    },
+    "lunatic/tfs/storage/equipment/back/0#grip-se": {
+      "x": 391,
+      "y": 219,
+      "w": 8,
+      "h": 8
+    },
+    "lunatic/tfs/storage/equipment/back/0#grip-sw": {
+      "x": 81,
+      "y": 219,
+      "w": 8,
+      "h": 8
+    },
+    "lunatic/tfs/storage/equipment/back/0#grip-w": {
+      "x": 81,
+      "y": 89,
+      "w": 8,
+      "h": 130
+    },
+    "lunatic/tfs/storage/equipment/back/0#label": {
+      "x": 90,
+      "y": 92.3125,
+      "w": 264,
+      "h": 15.390625
+    },
+    "lunatic/tfs/storage/equipment/back/0#title": {
+      "x": 81,
+      "y": 81,
+      "w": 318,
+      "h": 39
+    },
+    "lunatic/tfs/storage/equipment/back/0#window": {
+      "x": 80,
+      "y": 80,
+      "w": 320,
+      "h": 148
+    },
+    "lunatic/tfs/storage/equipment/back/0/body": {
+      "x": 81,
+      "y": 152,
+      "w": 318,
+      "h": 75
+    },
+    "lunatic/tfs/storage/equipment/back/0/items": {
+      "x": 81,
+      "y": 152,
+      "w": 306,
+      "h": 48
+    },
+    "lunatic/tfs/storage/equipment/back/0/store": {
+      "x": 88,
+      "y": 122,
+      "w": 82.796875,
+      "h": 28
+    },
+    "lunatic/tfs/storage/equipment/back/0/take": {
+      "x": 178.796875,
+      "y": 122,
+      "w": 118.796875,
+      "h": 28
+    },
+    "lunatic/tfs/storage/equipment/back/0/toolbar": {
+      "x": 81,
+      "y": 120,
+      "w": 318,
+      "h": 32
+    },
     "lunatic/tfs/storage/equipment/belt/": {
       "x": 560,
       "y": 638.609375,
@@ -736,6 +850,42 @@
       "y": 678.609375,
       "w": 318,
       "h": 32
+    },
+    "lunatic/tfs/stored/equipment/back/0-0/take": {
+      "x": 88,
+      "y": 152,
+      "w": 40,
+      "h": 40
+    },
+    "lunatic/tfs/stored/equipment/back/0-0/take/box": {
+      "x": 88,
+      "y": 152,
+      "w": 40,
+      "h": 40
+    },
+    "lunatic/tfs/stored/equipment/back/0-0/take/cell": {
+      "x": 88,
+      "y": 152,
+      "w": 40,
+      "h": 40
+    },
+    "lunatic/tfs/stored/equipment/back/0-0/take/frame": {
+      "x": 88,
+      "y": 152,
+      "w": 40,
+      "h": 40
+    },
+    "lunatic/tfs/stored/equipment/back/0-0/take/icon": {
+      "x": 92,
+      "y": 156,
+      "w": 32,
+      "h": 32
+    },
+    "lunatic/tfs/stored/equipment/back/0-0/take/label": {
+      "x": 88,
+      "y": 178.8125,
+      "w": 40,
+      "h": 13.1875
     },
     "lunatic/tfs/stored/equipment/back/0/take": {
       "x": 568,

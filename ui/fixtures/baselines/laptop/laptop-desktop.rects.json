@@ -239,88 +239,22 @@
       "w": 154,
       "h": 25
     },
-    "lunatic/tfs/doc/1/1/drive/media": {
-      "x": 960,
-      "y": 183,
-      "w": 184,
-      "h": 502
-    },
-    "lunatic/tfs/doc/1/1/drive/media/body": {
-      "x": 969,
-      "y": 223,
-      "w": 154,
-      "h": 362.609375
-    },
-    "lunatic/tfs/doc/1/1/drive/media/capacity": {
-      "x": 969,
-      "y": 596.609375,
-      "w": 154,
-      "h": 15.390625
-    },
-    "lunatic/tfs/doc/1/1/drive/media/create": {
-      "x": 969,
-      "y": 616,
-      "w": 154,
-      "h": 28
-    },
-    "lunatic/tfs/doc/1/1/drive/media/eject": {
-      "x": 969,
-      "y": 648,
-      "w": 154,
-      "h": 28
-    },
-    "lunatic/tfs/doc/1/1/drive/media/empty": {
-      "x": 969,
-      "y": 223,
-      "w": 142,
-      "h": 15.390625
-    },
-    "lunatic/tfs/doc/1/1/drive/media/foot": {
-      "x": 969,
-      "y": 596.609375,
-      "w": 154,
-      "h": 79.390625
-    },
-    "lunatic/tfs/doc/1/1/drive/media/footer": {
-      "x": 969,
-      "y": 591.609375,
-      "w": 154,
-      "h": 84.390625
-    },
-    "lunatic/tfs/doc/1/1/drive/media/letter": {
-      "x": 969,
-      "y": 192,
-      "w": 18,
-      "h": 21
-    },
-    "lunatic/tfs/doc/1/1/drive/media/name": {
-      "x": 991,
-      "y": 194.8125,
-      "w": 21.15625,
-      "h": 15.390625
-    },
-    "lunatic/tfs/doc/1/1/drive/media/toolbar": {
-      "x": 969,
-      "y": 192,
-      "w": 154,
-      "h": 25
-    },
     "lunatic/tfs/doc/1/1/editor": {
       "x": 230,
       "y": 183,
-      "w": 724,
+      "w": 914,
       "h": 502
     },
     "lunatic/tfs/doc/1/1/editor/body": {
       "x": 239,
       "y": 192,
-      "w": 694,
+      "w": 884,
       "h": 484
     },
     "lunatic/tfs/doc/1/1/editor/none": {
       "x": 239,
       "y": 192,
-      "w": 682,
+      "w": 872,
       "h": 15.390625
     },
     "lunatic/tfs/doc/1/1/eject_id": {
@@ -367,12 +301,6 @@
     },
     "lunatic/tfs/doc/1/1/panes#handle-0": {
       "x": 224,
-      "y": 183,
-      "w": 6,
-      "h": 502
-    },
-    "lunatic/tfs/doc/1/1/panes#handle-1": {
-      "x": 954,
       "y": 183,
       "w": 6,
       "h": 502
