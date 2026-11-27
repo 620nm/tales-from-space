@@ -20,4 +20,4 @@ to this pack (`--audience staff` for `ui/staff/fixtures`):
 | Computer/files | `documents-desktop.ts`, `files*.ts`, `theme/workspace.ts` | `ui/fixtures/laptop/laptop-create-cancel.json` | previews, single modal, naming/draft preservation |
 | Hover/world overlays | `overlay/`, `world-overlays.ts` | `ui/fixtures/hover/hover-actions.json` | edge containment, native-size pixel type |
 | New/changed fixtures | `fixtures/` | the fixture itself | steps, geometry and tree |
-| Trusted shell/editor | engine `crates/lunatic-gui/` (legacy `web/`, `crates/lunatic-web/`) | engine `tools/AGENTS.md` route | actual compiled client; engine-owned fixtures |
+| Trusted shell/editor | engine `crates/lunatic-gui/` | engine `tools/AGENTS.md` route | actual compiled client; engine-owned fixtures |

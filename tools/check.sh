@@ -201,12 +201,11 @@ release_lock() {
 # compiled interface. An engine without carry.sh keeps nothing.
 CARRY_PRODUCERS="build bake roster pack-ui-build"
 # What these lanes run against beyond this pack's own tree: the engine's
-# checkout, its compiled client, web shell and web packages, which this
-# gate never builds, and its toolchain. An unknown engine tree keeps nothing.
+# checkout and compiled GUI web bundle, plus its pack-ui install and toolchain.
+# An unknown engine tree keeps nothing.
 pack_carry_inputs() {
   (cd "$ENGINE" && prov_snapshot && carry_checkout engine) &&
-    carry_files 'engine web/pkg' "$ENGINE/web/pkg" &&
-    carry_files 'engine web/dist' "$ENGINE/web/dist" &&
+    carry_files 'engine target/gui-web' "$ENGINE/target/gui-web" &&
     carry_files 'engine pack-ui/node_modules' "$ENGINE/pack-ui/node_modules/.package-lock.json"
 }
 CARRY_EXTRA=pack_carry_inputs
@@ -492,7 +491,7 @@ placeable_reads_a_web_root() {
 # rules over this pack's roster still run.
 #
 # The test is named across the engine's WORKSPACE, never with
-# `-p lunatic-web`: that selection resolves the client's dependencies
+# `-p lunatic-gui`: that selection resolves the client's dependencies
 # differently and rewrites its unhashed cdylib rlib in the engine's
 # target/, so the engine's next build recompiles lunatic-server.
 placeable_check() {
@@ -563,14 +562,13 @@ browser_skip() {
     || { echo "no Chromium (set CHROME)"; return; }
 }
 
-# The live pair serves this pack's bake through the ENGINE's compiled
-# client and shell, so both must exist (tools/dev/artifacts.mjs,
-# checkArtifacts).
+# The live pair serves this pack's bake through the ENGINE's compiled GUI
+# web bundle, so its wasm module and entrypoint must exist.
 live_pair_skip() {
-  [ -f "$ENGINE/web/pkg/lunatic_web_bg.wasm" ] \
-    || { echo "no compiled client (sh $ENGINE/tools/build-web.sh)"; return; }
-  [ -f "$ENGINE/web/dist/main.js" ] \
-    || { echo "no built web shell (npm --prefix $ENGINE/web run build)"; return; }
+  [ -f "$ENGINE/target/gui-web/gui_bg.wasm" ] \
+    || { echo "no compiled GUI client (sh $ENGINE/tools/build-gui-web.sh)"; return; }
+  [ -f "$ENGINE/target/gui-web/index.html" ] \
+    || { echo "no GUI web entrypoint (sh $ENGINE/tools/build-gui-web.sh)"; return; }
   browser_skip
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Live browser check for Tales from Space lobby preparation and in-round chat
-// on the real /gui/ GPUI wasm client using real keyDown/keyUp-with-text:
+// on the real root GPUI wasm client using real keyDown/keyUp-with-text:
 // (0) zero ready holds the full countdown as waiting, (1) name + Add role at
 // once keeps both (draft rebase), (2) edit existing name + Ready at once keeps
 // the edit (Leave before Activate), (4) the ready countdown spends seconds,
@@ -148,7 +148,7 @@ async function openGui(chrome, gatewayOrigin) {
       };
     })()`,
   });
-  await cdp.call("Page.navigate", { url: `${gatewayOrigin}/gui/?session-trace` });
+  await cdp.call("Page.navigate", { url: `${gatewayOrigin}/?session-trace` });
   await delay(2000);
   await cdp.evaluate(`(() => {
     const c = document.querySelector("canvas");

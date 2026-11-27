@@ -1,6 +1,6 @@
 {
   "sprite": "programming_terminal",
-  "atlas": "/home/josh/Source/lunatic/web/assets/atlas.ron",
+  "atlas": "/home/josh/Source/lunatic/target/web/assets/atlas.ron",
   "page": 0,
   "cell": 1816,
   "x": 1118,

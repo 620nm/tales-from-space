@@ -5,8 +5,9 @@
 // The subject is the bake at $LUNATIC_PACK_WEB -- a served document root
 // holding assets/atlas.ron, assets/delivery.ron and assets/obj/. Unset,
 // or set at an unbaked root, is a named SKIP: absence is nothing to
-// check, disagreement is a bug. The engine checkout's own web/assets is
-// never a fallback; two bakes in one check is the bug this replaced.
+// check, disagreement is a bug. The engine checkout's own
+// target/web/assets is never a fallback; two bakes in one check is the bug
+// this replaced.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";

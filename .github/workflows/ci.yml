@@ -83,18 +83,17 @@ jobs:
           node-version: 22
       # Everything tools/check.sh refuses to start without, or would
       # otherwise skip by name: the engine's node tooling (refused), the
-      # Luau CLI, cargo-nextest for the palette rule, and a compiled
-      # client plus built web shell for the two live browser lanes.
+      # Luau CLI, cargo-nextest for the palette rule, and the
+      # compiled GUI web bundle for the live browser lanes.
       - run: npm --prefix pack-ui ci
-      - run: npm --prefix web ci
       - run: node tools/luau.mjs install
       - run: cargo install cargo-nextest --locked
       - run: rustup target add wasm32-unknown-unknown
       # MUST match the engine workspace's pinned `wasm-bindgen`; a looser
       # pin resolves an ancient js-sys and wgpu explodes.
-      - run: sudo apt-get update && sudo apt-get install -y binaryen
       - run: cargo install wasm-bindgen-cli --version 0.2.128 --locked
-      - run: sh tools/build-web.sh
+      - run: cargo run -q -p xtask -- bake-atlas --content demo/assets
+      - run: sh tools/build-gui-web.sh
       # A skip must never read as a pass, and this job supplies every
       # prerequisite a lane names -- so a lane that skipped here is a
       # broken workflow, not a tolerable gap, and fails the run.
