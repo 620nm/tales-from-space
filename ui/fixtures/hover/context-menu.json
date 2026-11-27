@@ -43,7 +43,8 @@
         "text": "On this tile"
       },
       "context/0/use": {
-        "text": "Laptop"
+        "text": "Laptop",
+        "role": "button"
       }
     }
   },
@@ -58,6 +59,24 @@
             "target": 17
           }
         ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 2,
+        "body": true,
+        "state": {
+          "identity": { "you": 1, "name": "Reader" },
+          "context": []
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "visible": ["context", "context-heading", "context-close"],
+        "omitted": ["context/0", "context/0/icon", "context/0/use"]
       }
     }
   ]

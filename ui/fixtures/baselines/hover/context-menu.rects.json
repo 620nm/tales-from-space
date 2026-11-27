@@ -9,7 +9,7 @@
       "x": 420,
       "y": 240,
       "w": 300,
-      "h": 88
+      "h": 56
     },
     "lunatic/tfs-overlay/context-close": {
       "x": 683,
@@ -23,29 +23,11 @@
       "w": 250,
       "h": 21
     },
-    "lunatic/tfs-overlay/context/0": {
-      "x": 429,
-      "y": 287,
-      "w": 270,
-      "h": 32
-    },
-    "lunatic/tfs-overlay/context/0/icon": {
-      "x": 429,
-      "y": 287,
-      "w": 32,
-      "h": 32
-    },
-    "lunatic/tfs-overlay/context/0/use": {
-      "x": 465,
-      "y": 289,
-      "w": 234,
-      "h": 28
-    },
     "lunatic/tfs-overlay/context/body": {
       "x": 429,
       "y": 287,
       "w": 282,
-      "h": 32
+      "h": 0
     },
     "lunatic/tfs-overlay/context/toolbar": {
       "x": 429,

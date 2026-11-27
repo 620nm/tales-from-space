@@ -107,13 +107,8 @@ for selector in $ONLY; do
   fi
 done
 
-# Unbuilt engine node tooling is refused rather than skipped lane by lane
-# wherever a selected lane runs the engine's node packages: the pack's
-# node checks bundle with its esbuild. A gate whose interface half all
-# skipped would prove nothing. The pack's own build (`xtask build-ui`),
-# the specs and the guests the node checks run (`xtask spec-ui`) need no
-# node packages.
-if want pack-node && [ ! -d "$ENGINE/pack-ui/node_modules" ]; then
+# Node tests and the lint of native shot artifacts use the engine's esbuild.
+if { want pack-node || want ui-shots; } && [ ! -d "$ENGINE/pack-ui/node_modules" ]; then
   echo "$ENGINE/pack-ui/node_modules is missing: the engine's node tooling is not installed" >&2
   echo "  npm --prefix \"$ENGINE/pack-ui\" ci" >&2
   exit 1
@@ -601,6 +596,8 @@ ui_shot_skip() {
 # half or orphaned baseline fails the lane. Exit 3 is the tool's no-adapter code
 # (the engine's docs/pack-ui/windowless-shots.md): the lane reads `skip`,
 # never `ok`.
+# After each audience draw, test-ui-fixtures lints the saved initial package
+# trees against their bundles; the required primary is nonempty, an addon may be null.
 ui_shots_check() {
   rm -rf "$GATE/ui-shots" "$GATE/ui-shots-staff"
   rm -f "$GATE/ui-shots-staff.out"
@@ -608,11 +605,15 @@ ui_shots_check() {
   rc=$?
   [ "$rc" -eq 3 ] && return 0
   [ "$rc" -eq 0 ] || return "$rc"
+  LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
+    --initial-trees "$GATE/ui-shots" --audience ordinary || return $?
   if [ -d "$PACK/ui/staff/fixtures" ]; then
     ui_shot_pass "$PACK/ui/staff/fixtures" "$GATE/ui-shots-staff" --audience staff
     rc=$?
     [ "$rc" -eq 3 ] && return 0
     [ "$rc" -eq 0 ] || return "$rc"
+    LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
+      --initial-trees "$GATE/ui-shots-staff" --audience staff || return $?
   fi
   node "$PACK/tools/ui-geometry-check.mjs" "$GATE/ui-shots"
 }
@@ -744,14 +745,9 @@ gated "$BAKE" pack-ui-build pack_ui_build_check \
 # both to every lane downstream.
 UI_BUILT=${UI_BUILT:-$BAKE}
 
-# Every node check this pack owns, against that engine's SDK: the theme
-# and message lints, the UI tests (their guests run in the `build`
-# lane's xtask, which this lane waits on through the bake), the
-# baked-art lints and the checks over the served roster document. The
-# last two read what the `bake` and `roster` lanes produced, through
-# LUNATIC_PACK_WEB and LUNATIC_ROSTER -- each exported only where this
-# run produced it, so a check this run cannot supply takes its own
-# fallback rather than reading an earlier run's leavings.
+# Pack Node checks use the engine SDK, the baked art, and the served roster.
+# The bake and roster lanes set LUNATIC_PACK_WEB and LUNATIC_ROSTER when
+# this run produces those inputs.
 gated "$UI_BUILT" pack-node node "$PACK/tools/test.mjs" "$ENGINE"
 
 if want ui-fixture-drift && [ -n "$UI_BUILT" ]; then

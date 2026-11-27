@@ -1,5 +1,5 @@
 {
-  "note": "Create with unsaved source: cancel",
+  "note": "Markdown preview with remote image text and create cancel",
   "viewport": {
     "width": 1024,
     "height": 768,
@@ -25,7 +25,7 @@
               "key": "host",
               "binding": "host-1",
               "label": {"plain": "Local"},
-              "used": 35,
+              "used": 91,
               "capacity": 65536,
               "count": 1,
               "count_cap": 16
@@ -47,7 +47,7 @@
               "uid": 1,
               "name": "notes",
               "ext": "md",
-              "size": 35,
+              "size": 91,
               "open": true,
               "fixed": false
             }
@@ -96,10 +96,10 @@
             "revision": 3,
             "name": "notes",
             "ext": "md",
-            "body": "# Station notes\nSaved instructions."
+            "body": "# Station notes\nSaved instructions.\n![Remote crew chart](https://example.invalid/chart.png)"
           },
           "editor": {
-            "body": "# Station notes\nSaved instructions.",
+            "body": "# Station notes\nSaved instructions.\n![Remote crew chart](https://example.invalid/chart.png)",
             "revision": 3,
             "read_only": false,
             "byte_budget": 65536,
@@ -108,6 +108,17 @@
           }
         }
       }
+    }
+  },
+  "expect": {
+    "omitted": [
+      "doc/1/1/editor/body/0",
+      "doc/1/1/drive/host/create/dialog",
+      "doc/1/1/drive/host/create/stem"
+    ],
+    "nodes": {
+      "doc/1/1/reader/content/line/0": { "text": "Station notes" },
+      "doc/1/1/reader/content/line/2": { "text": "![Remote crew chart](https://example.invalid/chart.png)" }
     }
   },
   "steps": [
@@ -120,6 +131,18 @@
       "id": "doc/1/1/editor/body/0",
       "value": "Unsaved station instructions."
     },
+    {"type": "click", "id": "doc/1/1", "part": "close",
+      "expect": {"visible": ["doc/1/1/editor/guard/cancel"]} },
+    {"type": "click", "id": "doc/1/1/editor/guard/cancel",
+      "expect": {"nodes": {"doc/1/1/editor/body/0": {"value": "Unsaved station instructions."}}} },
+    {"type": "click", "id": "doc/1/1/editor/mode/view",
+      "expect": {"nodes": {"doc/1/1/reader/content/line/0": {"text": "Unsaved station instructions."}}, "omitted": ["doc/1/1/editor/body/0"]} },
+    {"type": "click", "id": "doc/1/1/drive/host/file/0/open",
+      "expect": {"visible": ["doc/1/1/editor/guard/save"], "actions": []} },
+    {"type": "click", "id": "doc/1/1/editor/guard/cancel",
+      "expect": {"omitted": ["doc/1/1/editor/guard/save"]} },
+    {"type": "click", "id": "doc/1/1/editor/mode/edit",
+      "expect": {"nodes": {"doc/1/1/editor/body/0": {"value": "Unsaved station instructions."}}} },
     {
       "type": "click",
       "id": "doc/1/1/drive/host/create",
@@ -135,7 +158,13 @@
     {
       "type": "select",
       "id": "doc/1/1/drive/host/create/ext",
-      "value": "atmo"
+      "value": "atmo",
+      "expect": {
+        "value": "atmo",
+        "nodes": {
+          "doc/1/1/drive/host/create/ext": { "role": "combobox" }
+        }
+      }
     },
     {
       "type": "click",
@@ -149,6 +178,7 @@
         "absent": [
           "doc/1/1/drive/host/create/stem"
         ],
+        "omitted": ["doc/1/1/drive/host/create/dialog"],
         "focused": "doc/1/1/editor/guard/cancel"
       }
     },
@@ -171,7 +201,7 @@
       "key": "End",
       "expect": {
         "value": "Air notes",
-        "actionCount": 2
+        "actionCount": 4
       }
     }
   ]

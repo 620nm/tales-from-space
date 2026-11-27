@@ -27,6 +27,7 @@ const plainNodeTests = new Set([
   "test-residue-tiers",
   "test-roster-facts",
   "test-subfloor-layers",
+  "test-ui-fixtures",
   "test-weapons-dirt-art",
 ]);
 

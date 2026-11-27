@@ -44,5 +44,10 @@
         "owner_sprite": "laptop_off"
       }
     }
+  },
+  "expect": {
+    "nodes": {
+      "doc/1/1/power": { "text": "⏻", "label": "Power on", "role": "button" }
+    }
   }
 }

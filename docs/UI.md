@@ -128,9 +128,8 @@ surface: `hud-*`, inventory/body classes and matter `m*` in `theme/hud.ts`;
 and `desktop-*` in `theme/workspace.ts` and `theme/device-workspace.ts`; `hover-*`, `mouse-*` and `overlay`
 in `theme/overlay.ts`. Common fields and text roles live in `theme/kit.ts`.
 
-Interactive IDs survive restyling. The engine's provider/file desktop tests
-and pack fixtures are the record for pinned IDs: preserve `doc/<id>/<gen>/…`,
-`hand/…`, `equipment/…`, `chat`, `lobby` and their registered command meaning.
+Interactive IDs survive restyling. Pack fixtures exercise the registered
+commands for `doc/<id>/<gen>/…`, `hand/…`, `equipment/…`, `chat` and `lobby`.
 Native providers validate actions. UI guests own only local presentation.
 
 ## Acceptance loop
@@ -165,5 +164,6 @@ pixel comparison. The engine's `docs/pack-ui/lab.md` owns fixture syntax and
 its `docs/pack-ui/windowless-shots.md` the `ui_shot` contract.
 
 From this checkout, `node tools/test.mjs <engine>` checks theme rules,
-localization and behavior, and renders every shipped fixture's tree through
-the engine's runtime. The pack gate runs these checks against its named engine.
+localization, fixture metadata and pack logic. After each audience's native
+shots, `ui-shots` checks the initial primary and awake addon trees against
+their own packages' styles and fonts.

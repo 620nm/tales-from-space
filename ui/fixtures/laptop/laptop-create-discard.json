@@ -57,12 +57,7 @@
             }
           ],
           "create": {
-            "host": [
-              "md",
-              "disl",
-              "atmo",
-              "pem"
-            ],
+            "host": ["atmo"],
             "media": [
               "md",
               "disl",
@@ -134,12 +129,13 @@
     {
       "type": "fill",
       "id": "doc/1/1/drive/host/create/stem",
-      "value": "Air notes"
+      "value": "Earlier name"
     },
     {
       "type": "select",
       "id": "doc/1/1/drive/host/create/ext",
-      "value": "atmo"
+      "value": "atmo",
+      "expect": { "value": "atmo", "omitted": ["doc/1/1/drive/host/create/ext/option/1"] }
     },
     {
       "type": "click",
@@ -153,9 +149,14 @@
         "absent": [
           "doc/1/1/drive/host/create/stem"
         ],
+        "omitted": ["doc/1/1/drive/host/create/dialog"],
         "focused": "doc/1/1/editor/guard/cancel"
       }
     },
+    {"type": "click", "id": "doc/1/1/editor/guard/cancel",
+      "expect": {"nodes": {"doc/1/1/drive/host/create/stem": {"value": "Earlier name"}}} },
+    {"type": "fill", "id": "doc/1/1/drive/host/create/stem", "value": "Air notes"},
+    {"type": "click", "id": "doc/1/1/drive/host/create/confirm"},
     {
       "type": "click",
       "id": "doc/1/1/editor/guard/discard",
@@ -171,12 +172,28 @@
             "kind": "document",
             "document": 1,
             "generation": 1,
+            "act": "text",
             "payload": {
               "field": "file_create",
+              "option": "host:atmo:host-1",
               "text": "Air notes"
             }
           }
         ]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/drive/host/file/0/copy",
+      "expect": {
+        "actionCount": 4,
+        "actions": [{
+            "kind": "document", "document": 1, "generation": 1, "act": "text",
+            "payload": {
+              "field": "file_copy", "option": "host:1:host-1:media-1",
+              "text": "notes"
+            }
+        }]
       }
     }
   ]

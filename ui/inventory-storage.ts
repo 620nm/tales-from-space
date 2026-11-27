@@ -5,7 +5,7 @@ import type { Json, UiNode } from "@lunatic/ui";
 import { hudSlot } from "./slots";
 import type { GameplayView, InventoryState, ItemView } from "./model";
 import { bind, column, press, row, screen, some, text, type Command, type Box } from "./view";
-import { inventoryEvent } from "./inventory-event";
+import { inventoryEventHandler } from "./inventory-event";
 import * as S from "./strings";
 
 interface Container { slot?: string; hand?: number; target?: number; pos?: { x: number; y: number }; path: number[] }
@@ -76,7 +76,7 @@ function storedSlot(index: number, item: ItemView, container: Container, current
     item: which.target !== undefined ? `nested-ground/${which.target}/${which.path.join("/")}` : which.slot === undefined
       ? `nested-held/${which.hand ?? 0}/${which.path.join("/")}`
       : `nested-equipment/${which.slot}/${which.path.join("/")}`,
-    event: bind(id, (e) => inventoryEvent(e, site(which), item, current, () => {
+    event: bind(id, inventoryEventHandler(site(which), item, current, () => {
       if (item.contents) return openStorageSite(site(which), current.receipt);
       return { kind: "move_item", from: site(which), to: { Held: { hand: current.active } }, receipt: current.receipt };
     })),

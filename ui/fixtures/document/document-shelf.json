@@ -59,7 +59,11 @@
         "actionCount": 1,
         "visible": [
           "doc/1/1/product/0/unavailable"
-        ]
+        ],
+        "actions": [{
+            "kind": "document", "document": 1, "generation": 1, "act": "vend",
+            "payload": { "product": "lamp" }
+        }]
       }
     }
   ]

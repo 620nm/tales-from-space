@@ -5,7 +5,7 @@ import { Pane, Stack } from "@lunatic/ui";
 import { hudSlot } from "./slots";
 import type { GameplayView, InventoryState } from "./model";
 import { openStorageSite } from "./inventory-storage";
-import { inventoryEvent } from "./inventory-event";
+import { inventoryEventHandler } from "./inventory-event";
 import { bind, column, panel, press, row, some, text, type Command } from "./view";
 import * as S from "./strings";
 
@@ -62,7 +62,7 @@ function handSquares(current: InventoryState): UiNode[] {
       empty: !item,
       ...(item?.fill ? { fill: item.fill } : {}),
       item: `held/${index}`,
-      event: bind(id, (e) => inventoryEvent(e, { Held: { hand: index } }, item,
+      event: bind(id, inventoryEventHandler({ Held: { hand: index } }, item,
         current, () => ({ kind: "hand", index }), current.active === index)),
     }, "hand", "hand-slot");
   });
@@ -109,7 +109,7 @@ export function wornGroup(view: GameplayView, carry = false): UiNode | null {
       empty: !worn?.item,
       ...(worn?.item?.fill ? { fill: worn.item.fill } : {}),
       item: `equipment/${slot.id}`,
-      event: bind(id, (e) => inventoryEvent(e, { Equipment: { slot: slot.id } },
+      event: bind(id, inventoryEventHandler({ Equipment: { slot: slot.id } },
         worn?.item ? { ...worn.item, contents: worn.contents } : worn?.item, current, (): Command | undefined => {
         if (worn?.contents) {
           return openStorageSite({ Equipment: { slot: slot.id } }, current.receipt);

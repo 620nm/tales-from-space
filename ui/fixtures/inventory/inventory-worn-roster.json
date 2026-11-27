@@ -1,5 +1,5 @@
 {
-  "note": "Alt-click on worn slots reads the matching roster row's sibling contents rather than item.contents or array position.",
+  "note": "Alt-click on worn slots reads the matching roster row's sibling contents and opens nested storage clear of its parent slot.",
   "viewport": { "width": 1600, "height": 1000, "dpr": 1 },
   "locale": "en",
   "view": {
@@ -72,7 +72,10 @@
               {
                 "slot": 2,
                 "item": { "name": "carrier", "sprite": "backpack", "contents": null },
-                "contents": [{ "name": "floppy_disk", "sprite": "floppy_disk" }]
+                "contents": [{
+                  "name": "carrier", "sprite": "backpack",
+                  "contents": [{ "name": "floppy_disk", "sprite": "floppy_disk" }]
+                }]
               },
               { "slot": 0, "item": { "name": "carrier", "sprite": "backpack", "contents": null }, "contents": null },
               {
@@ -112,6 +115,18 @@
       "id": "equipment/head/pick",
       "modifiers": ["alt"],
       "expect": { "actions": [] }
+    },
+    {
+      "type": "click",
+      "id": "equipment/back/pick",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Equipment": { "slot": "back" } }, "receipt": 47 }] }
+    },
+    {
+      "type": "click",
+      "id": "stored/equipment/back/0/take",
+      "modifiers": ["alt"],
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "NestedEquipment": { "slot": "back", "path": [0] } }, "receipt": 47 }] }
     }
   ]
 }
