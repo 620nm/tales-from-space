@@ -1,5 +1,5 @@
 {
-  "note": "Create with unsaved source: save",
+  "note": "Empty Markdown reader then create with unsaved source: save",
   "viewport": {
     "width": 1600,
     "height": 1000,
@@ -25,7 +25,7 @@
               "key": "host",
               "binding": "host-1",
               "label": {"plain": "Local"},
-              "used": 35,
+              "used": 0,
               "capacity": 65536,
               "count": 1,
               "count_cap": 16
@@ -47,7 +47,7 @@
               "uid": 1,
               "name": "notes",
               "ext": "md",
-              "size": 35,
+              "size": 0,
               "open": true,
               "fixed": false
             }
@@ -96,10 +96,10 @@
             "revision": 3,
             "name": "notes",
             "ext": "md",
-            "body": "# Station notes\nSaved instructions."
+            "body": ""
           },
           "editor": {
-            "body": "# Station notes\nSaved instructions.",
+            "body": "",
             "revision": 3,
             "read_only": false,
             "byte_budget": 65536,
@@ -108,6 +108,12 @@
           }
         }
       }
+    }
+  },
+  "expect": {
+    "omitted": ["doc/1/1/editor/body/0"],
+    "nodes": {
+      "doc/1/1/reader/content/line/0": { "text": " " }
     }
   },
   "steps": [

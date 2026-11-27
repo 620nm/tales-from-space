@@ -191,6 +191,70 @@
     { "type": "click", "id": "stored/equipment/back/0-0/take", "modifiers": ["ctrl"], "expect": { "actions": [] } },
     { "type": "click", "id": "stored/equipment/back/0-0/take", "modifiers": ["meta"], "expect": { "actions": [] } },
     { "type": "click", "id": "stored/equipment/back/0-0/take", "modifiers": ["alt", "ctrl"], "expect": { "actions": [] } },
-    { "type": "click", "id": "stored/equipment/back/0-0/take", "button": "middle", "expect": { "actions": [] } }
+    { "type": "click", "id": "stored/equipment/back/0-0/take", "button": "middle", "expect": { "actions": [] } },
+    {
+      "type": "view",
+      "view": {
+        "version": 5, "revision": 2, "body": true,
+        "state": {
+          "identity": { "you": 1, "name": "Production UI fixture" },
+          "inventory": {
+            "receipt": 17, "active": 0,
+            "hands": [{ "name": "Tool", "sprite": "laptop" }, null],
+            "held": [[{ "name": "Stored", "sprite": "floppy_disk" }], null],
+            "equipment": [{
+              "slot": 0, "item": { "name": "Carrier", "sprite": "backpack" },
+              "contents": [{ "name": "Stored", "sprite": "floppy_disk" }]
+            }]
+          },
+          "equipment": { "slots": [{ "id": "carrier", "label": "Carrier", "quick_store": true }] }
+        },
+        "log": [], "documents": {}
+      },
+      "expect": { "omitted": ["storage/equipment/back/"] }
+    },
+    {
+      "type": "click", "id": "hand/0/open",
+      "expect": {
+        "actions": [{ "kind": "open_storage", "target": { "Held": { "hand": 0 } }, "receipt": 17 }],
+        "visible": ["storage/hand/0/", "stored/hand/0/0/take"]
+      }
+    },
+    {
+      "type": "click", "id": "equipment/carrier/pick",
+      "expect": {
+        "actions": [{ "kind": "interact_item", "target": { "Equipment": { "slot": "carrier" } }, "receipt": 17 }],
+        "visible": ["storage/hand/0/"],
+        "omitted": ["storage/equipment/carrier/", "stored/equipment/carrier/0/take"]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5, "revision": 3, "body": true,
+        "state": {
+          "identity": { "you": 1, "name": "Production UI fixture" },
+          "inventory": {
+            "receipt": 18, "active": 1,
+            "hands": [{ "name": "Tool", "sprite": "laptop" }, null],
+            "held": [[{ "name": "Stored", "sprite": "floppy_disk" }], null],
+            "equipment": [{
+              "slot": 0, "item": { "name": "Carrier", "sprite": "backpack" },
+              "contents": [{ "name": "Stored", "sprite": "floppy_disk" }]
+            }]
+          },
+          "equipment": { "slots": [{ "id": "carrier", "label": "Carrier", "quick_store": true }] }
+        },
+        "log": [], "documents": {}
+      },
+      "expect": { "visible": ["storage/hand/0/", "stored/hand/0/0/take"] }
+    },
+    {
+      "type": "click", "id": "equipment/carrier/pick",
+      "expect": {
+        "actions": [{ "kind": "open_storage", "target": { "Equipment": { "slot": "carrier" } }, "receipt": 18 }],
+        "visible": ["storage/hand/0/", "storage/equipment/carrier/", "stored/equipment/carrier/0/take"]
+      }
+    }
   ]
 }

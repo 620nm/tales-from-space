@@ -23,17 +23,6 @@
         "need": null
       }
     ],
-    "lunatic/tfs-overlay/context/0/use": [
-      {
-        "start": 0,
-        "x": 474,
-        "y": 295.609375,
-        "w": 37.984375,
-        "h": 14,
-        "slack": 178.015625,
-        "need": null
-      }
-    ],
     "lunatic/tfs/chat-channel-label": [
       {
         "start": 0,

@@ -111,9 +111,45 @@
     }
   },
   "expect": {
-    "omitted": ["doc/1/1/editor/save", "doc/1/1/editor/rename-button"],
+    "omitted": [
+      "doc/1/1/editor/save",
+      "doc/1/1/editor/rename-button",
+      "doc/1/1/drive/host/file/0/delete"
+    ],
+    "visible": ["doc/1/1/reader/content/access"],
     "nodes": {
-      "doc/1/1/editor/mode/edit": { "text": "Source" }
+      "doc/1/1/editor/mode/edit": { "text": "Source" },
+      "doc/1/1/editor/read-only/key": { "text": "Read-only" },
+      "doc/1/1/reader/content/line/1": { "text": "-----BEGIN PUBLIC KEY-----" }
     }
-  }
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/1/1/editor/mode/edit",
+      "expect": {
+        "omitted": [
+          "doc/1/1/reader", "doc/1/1/editor/save",
+          "doc/1/1/editor/revert",
+          "doc/1/1/editor/rename-button"
+        ],
+        "nodes": {
+          "doc/1/1/editor/body/0": {
+            "label": "File contents",
+            "value": "-----BEGIN PUBLIC KEY-----\nSTATION ACCESS MATERIAL\n-----END PUBLIC KEY-----",
+            "disabled": true
+          }
+        },
+        "actions": [
+          {
+            "kind": "document",
+            "document": 1,
+            "generation": 1,
+            "act": "toggle",
+            "payload": { "field": "file_reader_release", "option": "host:1:host-1" }
+          }
+        ]
+      }
+    }
+  ]
 }

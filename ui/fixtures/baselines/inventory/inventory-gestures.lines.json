@@ -93,7 +93,7 @@
       {
         "start": 0,
         "x": 1485.5,
-        "y": 973.0625,
+        "y": 941.0625,
         "w": 26.40625,
         "h": 13,
         "slack": 0,
@@ -104,7 +104,7 @@
       {
         "start": 0,
         "x": 1495.40625,
-        "y": 957.765625,
+        "y": 925.765625,
         "w": 6.59375,
         "h": 13,
         "slack": 0,
@@ -115,32 +115,32 @@
       {
         "start": 0,
         "x": 1433.765625,
-        "y": 823.609375,
+        "y": 822.609375,
         "w": 31.03125,
         "h": 14,
         "slack": 0,
         "need": null
       }
     ],
-    "lunatic/tfs/equipment/back/pick/label": [
+    "lunatic/tfs/equipment/carrier/pick/label": [
       {
         "start": 0,
-        "x": 1382.796875,
-        "y": 930.8125,
-        "w": 26.40625,
+        "x": 1237,
+        "y": 1018.8125,
+        "w": 46.203125,
         "h": 13,
-        "slack": 11.59375,
+        "slack": -8.203125,
         "need": null
       }
     ],
-    "lunatic/tfs/equipment/belt/pick/label": [
+    "lunatic/tfs/hand/0/open": [
       {
         "start": 0,
-        "x": 1382.796875,
-        "y": 974.8125,
-        "w": 26.40625,
-        "h": 13,
-        "slack": 11.59375,
+        "x": 1437,
+        "y": 966.609375,
+        "w": 29.0625,
+        "h": 14,
+        "slack": 0,
         "need": null
       }
     ],
@@ -148,7 +148,7 @@
       {
         "start": 0,
         "x": 1438.1875,
-        "y": 895,
+        "y": 863,
         "w": 39.59375,
         "h": 13,
         "slack": 8.40625,
@@ -159,7 +159,7 @@
       {
         "start": 0,
         "x": 1502.1875,
-        "y": 895,
+        "y": 863,
         "w": 39.59375,
         "h": 13,
         "slack": 8.40625,
@@ -181,7 +181,7 @@
       {
         "start": 0,
         "x": 1550,
-        "y": 795.609375,
+        "y": 794.609375,
         "w": 38,
         "h": 13,
         "slack": 0,
@@ -203,76 +203,65 @@
       {
         "start": 0,
         "x": 1483.671875,
-        "y": 823.609375,
+        "y": 822.609375,
         "w": 28.234375,
         "h": 14,
         "slack": 1.765625,
         "need": null
       }
     ],
-    "lunatic/tfs/storage/equipment/back//off": [
+    "lunatic/tfs/storage/equipment/carrier//off": [
       {
         "start": 0,
         "x": 667.796875,
-        "y": 687.21875,
+        "y": 686.21875,
         "w": 57.59375,
         "h": 14,
         "slack": 0,
         "need": null
       }
     ],
-    "lunatic/tfs/storage/equipment/back//store": [
+    "lunatic/tfs/storage/equipment/carrier//store": [
       {
         "start": 0,
         "x": 577,
-        "y": 687.21875,
+        "y": 686.21875,
         "w": 64.796875,
         "h": 14,
         "slack": 0,
         "need": null
       }
     ],
-    "lunatic/tfs/storage/equipment/back/0/store": [
+    "lunatic/tfs/storage/hand/0//store": [
       {
         "start": 0,
-        "x": 73,
-        "y": 104.609375,
+        "x": 577,
+        "y": 686.21875,
         "w": 64.796875,
         "h": 14,
         "slack": 0,
         "need": null
       }
     ],
-    "lunatic/tfs/storage/equipment/back/0/take": [
+    "lunatic/tfs/stored/equipment/carrier/0/take/label": [
       {
         "start": 0,
-        "x": 163.796875,
-        "y": 104.609375,
-        "w": 100.796875,
-        "h": 14,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/stored/equipment/back/0-0/take/label": [
-      {
-        "start": 0,
-        "x": 65,
-        "y": 154.8125,
+        "x": 569,
+        "y": 736.421875,
         "w": 39.59375,
         "h": 13,
         "slack": -1.59375,
         "need": null
       }
     ],
-    "lunatic/tfs/stored/equipment/back/0/take/label": [
+    "lunatic/tfs/stored/hand/0/0/take/label": [
       {
         "start": 0,
         "x": 569,
-        "y": 737.421875,
-        "w": 52.796875,
+        "y": 736.421875,
+        "w": 39.59375,
         "h": 13,
-        "slack": -14.796875,
+        "slack": -1.59375,
         "need": null
       }
     ],
@@ -280,7 +269,7 @@
       {
         "start": 0,
         "x": 1437.359375,
-        "y": 972.90625,
+        "y": 940.90625,
         "w": 26.40625,
         "h": 13,
         "slack": 0,
@@ -291,7 +280,7 @@
       {
         "start": 0,
         "x": 1533.640625,
-        "y": 973.0625,
+        "y": 941.0625,
         "w": 33,
         "h": 13,
         "slack": 0,
@@ -302,7 +291,7 @@
       {
         "start": 0,
         "x": 1546.828125,
-        "y": 957.765625,
+        "y": 925.765625,
         "w": 6.59375,
         "h": 13,
         "slack": 0,
@@ -313,7 +302,7 @@
       {
         "start": 0,
         "x": 1297.609375,
-        "y": 823.609375,
+        "y": 822.609375,
         "w": 70.15625,
         "h": 14,
         "slack": 0,
@@ -324,7 +313,7 @@
       {
         "start": 0,
         "x": 1390.6875,
-        "y": 823.609375,
+        "y": 822.609375,
         "w": 20.140625,
         "h": 14,
         "slack": 9.859375,

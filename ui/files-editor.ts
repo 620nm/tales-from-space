@@ -7,7 +7,9 @@ import { bind, column, entry, press, screen, some, text } from "./view";
 import * as S from "./strings";
 import { fileReader } from "./files-reader";
 import { editorBuffer, fileOption, editBuffer, saveBuffer, guard, discardGuard, cancelGuard, type FileBuffer } from "./files-buffer";
-const SOURCE_EXTS = new Set(["disl"]);
+export function fileSourceLanguage(extension: string): "luau" | undefined {
+  return extension === "disl" ? "luau" : undefined;
+}
 const FRAME = ["workspace-frame", "workspace-editor"];
 function editorOf(raw: ModuleState["editor"]): EditorState | undefined {
   if (!raw || typeof raw !== "object") return undefined;
@@ -137,7 +139,7 @@ function sourceArea(
     revision: current.revision,
     ...(editor ? {
       disabled: !active || editor.read_only,
-      ...(SOURCE_EXTS.has(ext) ? { language: "luau" as const } : {}),
+      language: fileSourceLanguage(ext),
     } : {}),
   }), label: S.tfs("ui.files.contents") };
 }

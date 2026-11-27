@@ -1,0 +1,116 @@
+{
+  "note": "A pin follows a repeated inspection through expiry, history, and dismissal.",
+  "viewport": { "width": 1280, "height": 800, "dpr": 1 },
+  "timeMs": 100,
+  "locale": "en",
+  "view": {
+    "version": 5, "revision": 1, "body": true,
+    "state": {
+      "identity": { "you": 17, "name": "Reader" },
+      "inspections": [
+        {
+          "sequence": 1, "sprite": "laptop", "title": "Fixture",
+          "lines": [{ "spans": [{ "text": "Observed" }] }]
+        }
+      ]
+    },
+    "log": [], "documents": {}
+  },
+  "expect": {
+    "visible": ["inspect/1"],
+    "nodes": {
+      "inspect/1/title": { "text": "Fixture" },
+      "inspect/1/pin": { "text": "Pin", "role": "button" }
+    }
+  },
+  "steps": [
+    {
+      "type": "click", "id": "inspect/1/pin",
+      "expect": {
+        "visible": ["inspect/1"],
+        "nodes": { "inspect/1/pin": { "text": "Unpin", "role": "button" } }
+      }
+    },
+    {
+      "type": "view", "timeMs": 200,
+      "view": {
+        "version": 5, "revision": 2, "body": true,
+        "state": {
+          "identity": { "you": 17, "name": "Reader" },
+          "inspections": [
+            {
+              "sequence": 1, "sprite": "laptop", "title": "Fixture",
+              "lines": [{ "spans": [{ "text": "Observed" }] }]
+            },
+            {
+              "sequence": 2, "sprite": "laptop", "title": "Fixture",
+              "lines": [{ "spans": [{ "text": "Observed again" }] }]
+            }
+          ]
+        },
+        "log": [], "documents": {}
+      },
+      "expect": {
+        "visible": ["inspect/2"],
+        "omitted": ["inspect/1"],
+        "nodes": {
+          "inspect/2/title": { "text": "Fixture" },
+          "inspect/2/pin": { "text": "Unpin", "role": "button" }
+        }
+      }
+    },
+    {
+      "type": "view", "timeMs": 9000,
+      "view": {
+        "version": 5, "revision": 3, "body": true,
+        "state": {
+          "identity": { "you": 17, "name": "Reader" },
+          "inspections": [
+            {
+              "sequence": 1, "sprite": "laptop", "title": "Fixture",
+              "lines": [{ "spans": [{ "text": "Observed" }] }]
+            },
+            {
+              "sequence": 2, "sprite": "laptop", "title": "Fixture",
+              "lines": [{ "spans": [{ "text": "Observed again" }] }]
+            }
+          ]
+        },
+        "log": [], "documents": {}
+      },
+      "expect": {
+        "visible": ["inspect/2"],
+        "omitted": ["inspect/1"],
+        "nodes": {
+          "inspect/2/title": { "text": "Fixture" },
+          "inspect/2/pin": { "text": "Unpin", "role": "button" }
+        }
+      }
+    },
+    {
+      "type": "click", "id": "inspection-history",
+      "expect": {
+        "visible": ["history/1", "history/2", "inspect/2"],
+        "nodes": {
+          "history/1/title": { "text": "Fixture" },
+          "history/2/title": { "text": "Fixture" },
+          "inspect/2/pin": { "text": "Unpin", "role": "button" }
+        }
+      }
+    },
+    {
+      "type": "click", "id": "inspection-history-close",
+      "expect": {
+        "visible": ["inspect/2"],
+        "omitted": ["history/1", "history/2", "inspection-history-window"]
+      }
+    },
+    {
+      "type": "click", "id": "inspect/2/close",
+      "expect": {
+        "visible": ["inspection-history"],
+        "omitted": ["inspect/1", "inspect/2", "history/1", "history/2", "inspection-history-window"]
+      }
+    }
+  ]
+}

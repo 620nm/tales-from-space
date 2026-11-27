@@ -242,13 +242,13 @@
     "lunatic/tfs/doc/1/1/drive/host/file/0/open": {
       "x": 60,
       "y": 225,
-      "w": 62,
+      "w": 75.203125,
       "h": 28
     },
     "lunatic/tfs/doc/1/1/drive/host/file/0/size": {
-      "x": 126,
+      "x": 139.203125,
       "y": 231.3125,
-      "w": 33,
+      "w": 19.796875,
       "h": 15.390625
     },
     "lunatic/tfs/doc/1/1/drive/host/foot": {
@@ -355,9 +355,21 @@
     },
     "lunatic/tfs/doc/1/1/editor/body": {
       "x": 207,
-      "y": 288,
+      "y": 255,
       "w": 598,
-      "h": 295
+      "h": 328
+    },
+    "lunatic/tfs/doc/1/1/editor/body/0": {
+      "x": 207,
+      "y": 255,
+      "w": 586,
+      "h": 328
+    },
+    "lunatic/tfs/doc/1/1/editor/budget": {
+      "x": 312.671875,
+      "y": 600.3125,
+      "w": 79.203125,
+      "h": 15.390625
     },
     "lunatic/tfs/doc/1/1/editor/buttons": {
       "x": 693,
@@ -365,29 +377,17 @@
       "w": 112,
       "h": 28
     },
+    "lunatic/tfs/doc/1/1/editor/clear": {
+      "x": 207,
+      "y": 600.3125,
+      "w": 97.671875,
+      "h": 15.390625
+    },
     "lunatic/tfs/doc/1/1/editor/footer": {
       "x": 207,
       "y": 589,
       "w": 598,
       "h": 33
-    },
-    "lunatic/tfs/doc/1/1/editor/mode": {
-      "x": 207,
-      "y": 249,
-      "w": 598,
-      "h": 29
-    },
-    "lunatic/tfs/doc/1/1/editor/mode/edit": {
-      "x": 255.796875,
-      "y": 249,
-      "w": 46.796875,
-      "h": 28
-    },
-    "lunatic/tfs/doc/1/1/editor/mode/view": {
-      "x": 207,
-      "y": 249,
-      "w": 46.796875,
-      "h": 28
     },
     "lunatic/tfs/doc/1/1/editor/name": {
       "x": 207,
@@ -419,6 +419,12 @@
       "w": 46.796875,
       "h": 28
     },
+    "lunatic/tfs/doc/1/1/editor/status": {
+      "x": 207,
+      "y": 600.3125,
+      "w": 482,
+      "h": 15.390625
+    },
     "lunatic/tfs/doc/1/1/editor/title": {
       "x": 207,
       "y": 192,
@@ -429,7 +435,7 @@
       "x": 207,
       "y": 192,
       "w": 598,
-      "h": 90
+      "h": 57
     },
     "lunatic/tfs/doc/1/1/eject_id": {
       "x": 863.40625,
@@ -490,36 +496,6 @@
       "y": 94,
       "w": 28,
       "h": 28
-    },
-    "lunatic/tfs/doc/1/1/reader": {
-      "x": 207,
-      "y": 288,
-      "w": 586,
-      "h": 72.75
-    },
-    "lunatic/tfs/doc/1/1/reader/content/gas/0": {
-      "x": 207,
-      "y": 342.5625,
-      "w": 586,
-      "h": 18.1875
-    },
-    "lunatic/tfs/doc/1/1/reader/content/pressure": {
-      "x": 207,
-      "y": 324.375,
-      "w": 586,
-      "h": 18.1875
-    },
-    "lunatic/tfs/doc/1/1/reader/content/temperature": {
-      "x": 207,
-      "y": 306.1875,
-      "w": 586,
-      "h": 18.1875
-    },
-    "lunatic/tfs/doc/1/1/reader/content/title": {
-      "x": 207,
-      "y": 288,
-      "w": 586,
-      "h": 18.1875
     },
     "lunatic/tfs/doc/1/1/wallpaper": {
       "x": 0,

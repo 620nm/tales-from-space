@@ -83,9 +83,9 @@
         "start": 0,
         "x": 17,
         "y": 575.609375,
-        "w": 100.09375,
+        "w": 89.609375,
         "h": 13,
-        "slack": 53.90625,
+        "slack": 64.390625,
         "need": null
       }
     ],
@@ -129,16 +129,16 @@
         "y": 231.609375,
         "w": 72,
         "h": 14,
-        "slack": -28,
+        "slack": -14.796875,
         "need": null
       }
     ],
     "lunatic/tfs/doc/1/1/drive/host/file/0/size": [
       {
         "start": 0,
-        "x": 126,
+        "x": 139.203125,
         "y": 232.3125,
-        "w": 33,
+        "w": 19.796875,
         "h": 13,
         "slack": 0,
         "need": null
@@ -232,24 +232,24 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/editor/mode/edit": [
+    "lunatic/tfs/doc/1/1/editor/budget": [
       {
         "start": 0,
-        "x": 264.796875,
-        "y": 255.609375,
-        "w": 28.796875,
-        "h": 14,
+        "x": 312.671875,
+        "y": 601.3125,
+        "w": 79.203125,
+        "h": 13,
         "slack": 0,
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/editor/mode/view": [
+    "lunatic/tfs/doc/1/1/editor/clear": [
       {
         "start": 0,
-        "x": 216,
-        "y": 255.609375,
-        "w": 28.796875,
-        "h": 14,
+        "x": 207,
+        "y": 601.3125,
+        "w": 97.671875,
+        "h": 13,
         "slack": 0,
         "need": null
       }
@@ -339,50 +339,6 @@
         "w": 7.203125,
         "h": 14,
         "slack": 2.796875,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/1/1/reader/content/gas/0": [
-      {
-        "start": 0,
-        "x": 207,
-        "y": 343.5625,
-        "w": 101.40625,
-        "h": 15,
-        "slack": 484.59375,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/1/1/reader/content/pressure": [
-      {
-        "start": 0,
-        "x": 207,
-        "y": 325.375,
-        "w": 163.796875,
-        "h": 15,
-        "slack": 422.203125,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/1/1/reader/content/temperature": [
-      {
-        "start": 0,
-        "x": 207,
-        "y": 307.1875,
-        "w": 163.796875,
-        "h": 15,
-        "slack": 422.203125,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/1/1/reader/content/title": [
-      {
-        "start": 0,
-        "x": 207,
-        "y": 289,
-        "w": 171.59375,
-        "h": 15,
-        "slack": 414.40625,
         "need": null
       }
     ],

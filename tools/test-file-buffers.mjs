@@ -5,12 +5,16 @@ import { test } from "node:test";
 
 const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw new Error("Set LUNATIC_ENGINE or pass the absolute engine checkout path.");
-const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
-const result = await build({
-  entryPoints: [fileURLToPath(new URL("../ui/files-buffer.ts", import.meta.url))],
-  bundle: true, format: "esm", platform: "node", write: false,
+const { loadBundle } = await import(pathToFileURL(resolve(engine, "pack-ui/tests/bundle.mjs")));
+const packModule = (name) => fileURLToPath(new URL(`../ui/${name}.ts`, import.meta.url));
+const alias = { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") };
+const B = await loadBundle(packModule("files-buffer"), { alias });
+const { fileSourceLanguage } = await loadBundle(packModule("files-editor"), { alias });
+
+test("only DISL selects Luau source highlighting", () => {
+  assert.equal(fileSourceLanguage("disl"), "luau");
+  assert.equal(fileSourceLanguage("md"), undefined);
 });
-const B = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 const id = "doc/1/2";
 const doc = { id: 1, generation: 2, title: "Computer" };
 const command = { kind: "eject" };
@@ -27,21 +31,22 @@ function dirty(store = "media") {
   B.editBuffer(b, "draft");
   return b;
 }
-function pending() {
+function pending(guard = () => B.guard(id, command)({})) {
   const b = dirty();
-  B.guard(id, command)({});
+  guard();
   const action = B.saveBuffer(b, { value: "draft", revision: 3 }, true);
   assert.equal(action.payload.request, b.pending.request);
   return b;
 }
 function localPending(continued = () => {}) {
-  const b = dirty();
-  B.localGuard(id, continued)({});
-  const action = B.saveBuffer(b, { value: "draft", revision: 3 }, true);
-  assert.equal(action.payload.request, b.pending.request);
-  return b;
+  return pending(() => B.localGuard(id, continued)({}));
 }
 
+test("a stale submission preserves its displayed source revision", () => {
+  const { payload } = B.saveBuffer(dirty(), { value: "unsent draft", revision: 2 });
+  assert.equal(payload.revision, 2);
+  assert.equal(payload.text, "unsent draft");
+});
 test("B ejection does not guard dirty A work", () => {
   const b = dirty("host");
   assert.equal(B.guard(id, command, "media")({}), command);
