@@ -601,6 +601,8 @@ ui_shot_skip() {
 # half or orphaned baseline fails the lane. Exit 3 is the tool's no-adapter code
 # (the engine's docs/pack-ui/windowless-shots.md): the lane reads `skip`,
 # never `ok`.
+# After each audience draw, test-ui-fixtures lints the saved initial package
+# trees against their bundles; the required primary is nonempty, an addon may be null.
 ui_shots_check() {
   rm -rf "$GATE/ui-shots" "$GATE/ui-shots-staff"
   rm -f "$GATE/ui-shots-staff.out"
@@ -608,11 +610,15 @@ ui_shots_check() {
   rc=$?
   [ "$rc" -eq 3 ] && return 0
   [ "$rc" -eq 0 ] || return "$rc"
+  LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
+    --initial-trees "$GATE/ui-shots" --audience ordinary || return $?
   if [ -d "$PACK/ui/staff/fixtures" ]; then
     ui_shot_pass "$PACK/ui/staff/fixtures" "$GATE/ui-shots-staff" --audience staff
     rc=$?
     [ "$rc" -eq 3 ] && return 0
     [ "$rc" -eq 0 ] || return "$rc"
+    LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
+      --initial-trees "$GATE/ui-shots-staff" --audience staff || return $?
   fi
   node "$PACK/tools/ui-geometry-check.mjs" "$GATE/ui-shots"
 }
