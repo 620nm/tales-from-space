@@ -4,55 +4,55 @@
     "trusted/editor/inspector/tab/areas": [
       {
         "start": 0,
-        "x": 161,
+        "x": 148.59375,
         "y": 11.5,
-        "w": 171.59375,
+        "w": 33,
         "h": 13,
-        "slack": -117.59375,
+        "slack": 0,
         "need": null
       }
     ],
     "trusted/editor/inspector/tab/blends": [
       {
         "start": 0,
-        "x": 309,
-        "y": 11.5,
+        "x": 11,
+        "y": 41.5,
         "w": 79.203125,
         "h": 13,
-        "slack": -25.203125,
+        "slack": 0,
         "need": null
       }
     ],
     "trusted/editor/inspector/tab/layers": [
       {
         "start": 0,
-        "x": 87,
+        "x": 93,
         "y": 11.5,
-        "w": 178.203125,
+        "w": 39.59375,
         "h": 13,
-        "slack": -124.203125,
+        "slack": 0,
         "need": null
       }
     ],
     "trusted/editor/inspector/tab/networks": [
       {
         "start": 0,
-        "x": 235,
+        "x": 197.59375,
         "y": 11.5,
-        "w": 217.796875,
+        "w": 52.796875,
         "h": 13,
-        "slack": -163.796875,
+        "slack": 0,
         "need": null
       }
     ],
     "trusted/editor/inspector/tab/properties": [
       {
         "start": 0,
-        "x": 13,
+        "x": 11,
         "y": 11.5,
-        "w": 277.203125,
+        "w": 66,
         "h": 13,
-        "slack": -223.203125,
+        "slack": 0,
         "need": null
       }
     ],
@@ -60,54 +60,10 @@
       {
         "start": 0,
         "x": 13,
-        "y": 59.5,
+        "y": 77.5,
         "w": 52.796875,
         "h": 13,
         "slack": 169.203125,
-        "need": null
-      }
-    ],
-    "trusted/editor/property-action/0de460c14944477b7f67a6dde0c70b03c507f0e314bb93e0876876823b24b6ae/write-down-91.1925": [
-      {
-        "start": 0,
-        "x": 141.796875,
-        "y": 359.5,
-        "w": 6.59375,
-        "h": 13,
-        "slack": 47.40625,
-        "need": null
-      }
-    ],
-    "trusted/editor/property-action/0de460c14944477b7f67a6dde0c70b03c507f0e314bb93e0876876823b24b6ae/write-max-4500": [
-      {
-        "start": 0,
-        "x": 13,
-        "y": 389.5,
-        "w": 46.203125,
-        "h": 13,
-        "slack": 7.796875,
-        "need": null
-      }
-    ],
-    "trusted/editor/property-action/0de460c14944477b7f67a6dde0c70b03c507f0e314bb93e0876876823b24b6ae/write-min-0": [
-      {
-        "start": 0,
-        "x": 67.796875,
-        "y": 359.5,
-        "w": 46.203125,
-        "h": 13,
-        "slack": 7.796875,
-        "need": null
-      }
-    ],
-    "trusted/editor/property-action/0de460c14944477b7f67a6dde0c70b03c507f0e314bb93e0876876823b24b6ae/write-up-111.4575": [
-      {
-        "start": 0,
-        "x": 215.796875,
-        "y": 359.5,
-        "w": 6.59375,
-        "h": 13,
-        "slack": 47.40625,
         "need": null
       }
     ],
@@ -115,10 +71,10 @@
       {
         "start": 0,
         "x": 61.203125,
-        "y": 419.5,
-        "w": 13.203125,
+        "y": 377.5,
+        "w": 19.796875,
         "h": 13,
-        "slack": 40.796875,
+        "slack": 34.203125,
         "need": null
       }
     ],
@@ -126,7 +82,7 @@
       {
         "start": 0,
         "x": 4,
-        "y": 149.5,
+        "y": 167.5,
         "w": 92.40625,
         "h": 13,
         "slack": 0,
@@ -137,19 +93,8 @@
       {
         "start": 0,
         "x": 4,
-        "y": 299.5,
+        "y": 317.5,
         "w": 59.40625,
-        "h": 13,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "trusted/editor/property-label/0de460c14944477b7f67a6dde0c70b03c507f0e314bb93e0876876823b24b6ae": [
-      {
-        "start": 0,
-        "x": 4,
-        "y": 359.5,
-        "w": 52.796875,
         "h": 13,
         "slack": 0,
         "need": null
@@ -159,7 +104,7 @@
       {
         "start": 0,
         "x": 4,
-        "y": 329.5,
+        "y": 347.5,
         "w": 99,
         "h": 13,
         "slack": 0,
@@ -170,7 +115,7 @@
       {
         "start": 0,
         "x": 4,
-        "y": 119.5,
+        "y": 137.5,
         "w": 85.796875,
         "h": 13,
         "slack": 0,
@@ -181,7 +126,7 @@
       {
         "start": 0,
         "x": 4,
-        "y": 239.5,
+        "y": 257.5,
         "w": 66,
         "h": 13,
         "slack": 0,
@@ -192,7 +137,7 @@
       {
         "start": 0,
         "x": 4,
-        "y": 209.5,
+        "y": 227.5,
         "w": 52.796875,
         "h": 13,
         "slack": 0,
@@ -203,7 +148,7 @@
       {
         "start": 0,
         "x": 4,
-        "y": 89.5,
+        "y": 107.5,
         "w": 59.40625,
         "h": 13,
         "slack": 0,
@@ -214,7 +159,7 @@
       {
         "start": 0,
         "x": 4,
-        "y": 179.5,
+        "y": 197.5,
         "w": 52.796875,
         "h": 13,
         "slack": 0,
@@ -225,7 +170,7 @@
       {
         "start": 0,
         "x": 4,
-        "y": 269.5,
+        "y": 287.5,
         "w": 66,
         "h": 13,
         "slack": 0,
@@ -236,19 +181,8 @@
       {
         "start": 0,
         "x": 4,
-        "y": 419.5,
+        "y": 377.5,
         "w": 46.203125,
-        "h": 13,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "trusted/editor/property-unit/0de460c14944477b7f67a6dde0c70b03c507f0e314bb93e0876876823b24b6ae": [
-      {
-        "start": 0,
-        "x": 280,
-        "y": 389.5,
-        "w": 19.796875,
         "h": 13,
         "slack": 0,
         "need": null

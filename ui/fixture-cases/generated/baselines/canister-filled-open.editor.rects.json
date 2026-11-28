@@ -25,205 +25,217 @@
     },
     "trusted/editor/inspector/body": {
       "x": 4,
-      "y": 52,
+      "y": 70,
       "w": 312,
-      "h": 944
+      "h": 926
     },
     "trusted/editor/inspector/tab/areas": {
-      "x": 152,
+      "x": 141.59375,
       "y": 4,
-      "w": 72,
+      "w": 47,
       "h": 28
     },
     "trusted/editor/inspector/tab/blends": {
-      "x": 300,
-      "y": 4,
-      "w": 72,
+      "x": 4,
+      "y": 34,
+      "w": 93.203125,
       "h": 28
     },
     "trusted/editor/inspector/tab/layers": {
-      "x": 78,
+      "x": 86,
       "y": 4,
-      "w": 72,
+      "w": 53.59375,
       "h": 28
     },
     "trusted/editor/inspector/tab/networks": {
-      "x": 226,
+      "x": 190.59375,
       "y": 4,
-      "w": 72,
+      "w": 66.796875,
       "h": 28
     },
     "trusted/editor/inspector/tab/properties": {
       "x": 4,
       "y": 4,
-      "w": 72,
+      "w": 80,
       "h": 28
     },
     "trusted/editor/inspector/tabs": {
       "x": 4,
       "y": 4,
       "w": 312,
-      "h": 44
+      "h": 62
     },
     "trusted/editor/properties-pin": {
       "x": 4,
-      "y": 52,
+      "y": 70,
       "w": 240,
       "h": 28
     },
     "trusted/editor/property-action/196b16468df674cd3c5c3ede4f340d4f217d63bf5a468b62b6078a7bc3f07f83/write-clear-": {
       "x": 113,
-      "y": 262,
+      "y": 265,
       "w": 84,
       "h": 28
     },
     "trusted/editor/property-action/3f70d9d76bb2305cd86972a1f328acf9ea21c7a18e4d7be6385c07370391360c/write-down-192.5175": {
-      "x": 139.40625,
-      "y": 202,
-      "w": 72,
+      "x": 62.203125,
+      "y": 235,
+      "w": 28,
       "h": 28
     },
     "trusted/editor/property-action/3f70d9d76bb2305cd86972a1f328acf9ea21c7a18e4d7be6385c07370391360c/write-max-2533.125": {
-      "x": 4,
-      "y": 232,
-      "w": 72,
+      "x": 218,
+      "y": 235,
+      "w": 56.203125,
       "h": 28
     },
     "trusted/editor/property-action/3f70d9d76bb2305cd86972a1f328acf9ea21c7a18e4d7be6385c07370391360c/write-min-10.1325": {
-      "x": 65.40625,
-      "y": 202,
-      "w": 72,
+      "x": 4,
+      "y": 235,
+      "w": 56.203125,
       "h": 28
     },
     "trusted/editor/property-action/3f70d9d76bb2305cd86972a1f328acf9ea21c7a18e4d7be6385c07370391360c/write-up-212.7825": {
-      "x": 213.40625,
-      "y": 202,
-      "w": 72,
+      "x": 188,
+      "y": 235,
+      "w": 28,
       "h": 28
     },
     "trusted/editor/property-action/5fe40676a2fb707dd467f413ab47385b14fd73a15225e43d346b01055e40c78f/write-toggle-true": {
       "x": 91.796875,
-      "y": 322,
+      "y": 325,
       "w": 72,
       "h": 28
     },
     "trusted/editor/property-action/d6a2d4c22406065a038cab20f2d60a45ae1f2c6bbc58feadb41c54029a101d1a/write-toggle-false": {
       "x": 72,
-      "y": 172,
+      "y": 190,
       "w": 72,
       "h": 28
     },
     "trusted/editor/property-blend/ce7362a58cc0e0a2c0f13a58b68c1a78e3515f20b3baa2e905cfa4973add8a65": {
       "x": 194.40625,
-      "y": 292,
+      "y": 295,
       "w": 84,
+      "h": 28
+    },
+    "trusted/editor/property-controls/3f70d9d76bb2305cd86972a1f328acf9ea21c7a18e4d7be6385c07370391360c": {
+      "x": 4,
+      "y": 235,
+      "w": 270.203125,
       "h": 28
     },
     "trusted/editor/property-label/126898b04d0ca3c88c4d885c029f0f7b181edad86b32567985f39e460cf24f80": {
       "x": 4,
-      "y": 149.5,
+      "y": 167.5,
       "w": 92.40625,
       "h": 13
     },
     "trusted/editor/property-label/196b16468df674cd3c5c3ede4f340d4f217d63bf5a468b62b6078a7bc3f07f83": {
       "x": 4,
-      "y": 269.5,
+      "y": 272.5,
       "w": 33,
       "h": 13
     },
     "trusted/editor/property-label/1a88285e16a09491fcaaa59e6e5cd3d4e8dddd88879deab1cb534937a8fdd2c3": {
       "x": 4,
-      "y": 119.5,
+      "y": 137.5,
       "w": 85.796875,
       "h": 13
     },
     "trusted/editor/property-label/2a18d7376d249720ba7568360fb292f542bf9ac14681d7e6c057b84963191e79": {
       "x": 4,
-      "y": 89.5,
+      "y": 107.5,
       "w": 59.40625,
       "h": 13
     },
     "trusted/editor/property-label/3f70d9d76bb2305cd86972a1f328acf9ea21c7a18e4d7be6385c07370391360c": {
       "x": 4,
-      "y": 209.5,
+      "y": 220,
       "w": 59.40625,
       "h": 13
     },
     "trusted/editor/property-label/5fe40676a2fb707dd467f413ab47385b14fd73a15225e43d346b01055e40c78f": {
       "x": 4,
-      "y": 329.5,
+      "y": 332.5,
       "w": 85.796875,
       "h": 13
     },
     "trusted/editor/property-label/ce7362a58cc0e0a2c0f13a58b68c1a78e3515f20b3baa2e905cfa4973add8a65": {
       "x": 4,
-      "y": 299.5,
+      "y": 302.5,
       "w": 52.796875,
       "h": 13
     },
     "trusted/editor/property-label/d6a2d4c22406065a038cab20f2d60a45ae1f2c6bbc58feadb41c54029a101d1a": {
       "x": 4,
-      "y": 179.5,
+      "y": 197.5,
       "w": 66,
       "h": 13
     },
+    "trusted/editor/property-number/3f70d9d76bb2305cd86972a1f328acf9ea21c7a18e4d7be6385c07370391360c": {
+      "x": 92.203125,
+      "y": 235,
+      "w": 93.796875,
+      "h": 28
+    },
     "trusted/editor/property-row/126898b04d0ca3c88c4d885c029f0f7b181edad86b32567985f39e460cf24f80": {
       "x": 4,
-      "y": 142,
+      "y": 160,
       "w": 300,
       "h": 28
     },
     "trusted/editor/property-row/196b16468df674cd3c5c3ede4f340d4f217d63bf5a468b62b6078a7bc3f07f83": {
       "x": 4,
-      "y": 262,
+      "y": 265,
       "w": 300,
       "h": 28
     },
     "trusted/editor/property-row/1a88285e16a09491fcaaa59e6e5cd3d4e8dddd88879deab1cb534937a8fdd2c3": {
       "x": 4,
-      "y": 112,
+      "y": 130,
       "w": 300,
       "h": 28
     },
     "trusted/editor/property-row/2a18d7376d249720ba7568360fb292f542bf9ac14681d7e6c057b84963191e79": {
       "x": 4,
-      "y": 82,
+      "y": 100,
       "w": 300,
       "h": 28
     },
     "trusted/editor/property-row/3f70d9d76bb2305cd86972a1f328acf9ea21c7a18e4d7be6385c07370391360c": {
       "x": 4,
-      "y": 202,
+      "y": 220,
       "w": 300,
-      "h": 58
+      "h": 43
     },
     "trusted/editor/property-row/5fe40676a2fb707dd467f413ab47385b14fd73a15225e43d346b01055e40c78f": {
       "x": 4,
-      "y": 322,
+      "y": 325,
       "w": 300,
       "h": 28
     },
     "trusted/editor/property-row/ce7362a58cc0e0a2c0f13a58b68c1a78e3515f20b3baa2e905cfa4973add8a65": {
       "x": 4,
-      "y": 292,
+      "y": 295,
       "w": 300,
       "h": 28
     },
     "trusted/editor/property-row/d6a2d4c22406065a038cab20f2d60a45ae1f2c6bbc58feadb41c54029a101d1a": {
       "x": 4,
-      "y": 172,
+      "y": 190,
       "w": 300,
       "h": 28
     },
     "trusted/editor/property-unit/3f70d9d76bb2305cd86972a1f328acf9ea21c7a18e4d7be6385c07370391360c": {
-      "x": 280,
-      "y": 239.5,
+      "x": 166.203125,
+      "y": 242.5,
       "w": 19.796875,
       "h": 13
     },
     "trusted/editor/property/126898b04d0ca3c88c4d885c029f0f7b181edad86b32567985f39e460cf24f80": {
       "x": 98.40625,
-      "y": 142,
+      "y": 160,
       "w": 113.796875,
       "h": 28
     },
@@ -253,31 +265,31 @@
     },
     "trusted/editor/property/196b16468df674cd3c5c3ede4f340d4f217d63bf5a468b62b6078a7bc3f07f83": {
       "x": 39,
-      "y": 262,
+      "y": 265,
       "w": 72,
       "h": 28
     },
     "trusted/editor/property/1a88285e16a09491fcaaa59e6e5cd3d4e8dddd88879deab1cb534937a8fdd2c3": {
       "x": 91.796875,
-      "y": 112,
+      "y": 130,
       "w": 200,
       "h": 28
     },
     "trusted/editor/property/2a18d7376d249720ba7568360fb292f542bf9ac14681d7e6c057b84963191e79": {
       "x": 65.40625,
-      "y": 82,
+      "y": 100,
       "w": 200,
       "h": 28
     },
     "trusted/editor/property/3f70d9d76bb2305cd86972a1f328acf9ea21c7a18e4d7be6385c07370391360c": {
-      "x": 78,
-      "y": 232,
-      "w": 200,
+      "x": 92.203125,
+      "y": 235,
+      "w": 72,
       "h": 28
     },
     "trusted/editor/property/ce7362a58cc0e0a2c0f13a58b68c1a78e3515f20b3baa2e905cfa4973add8a65": {
       "x": 58.796875,
-      "y": 292,
+      "y": 295,
       "w": 133.59375,
       "h": 28
     },
