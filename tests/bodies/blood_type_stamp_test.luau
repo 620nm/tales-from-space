@@ -82,7 +82,7 @@ assert(row_type(medic_stamps[1]) == A_PLUS, "the pre-life medic stamp is A+")
 
 local donor = t.join("assistant")
 local receiver = t.join("engineer")
-local joins = t.ledger_rows("joined_job")
+local joins = t.ledger_rows("lunatic/tfs:joined_job")
 local stamps = identity_sets()
 assert(#joins == 3, ("three join completions are recorded, got %d"):format(#joins))
 assert(#stamps == 3, ("three spawn stamps land before life, got %d"):format(#stamps))
@@ -90,11 +90,11 @@ assert(#stamps == 3, ("three spawn stamps land before life, got %d"):format(#sta
 local dealt: { [string]: number } = {}
 for index, row in ipairs(stamps) do
     local join = joins[index]
-    local join_actor = join.actor
+    local join_body = (join.fields :: { [string]: unknown }).body
     assert(row.tick == join.tick, "each stamp shares its join completion tick")
-    assert(join_actor.kind == "player", "each join completion belongs to its player")
+    assert(type(join_body) == "number", "each join completion names its body")
     assert(row.actor.kind == "script", "each rider is written by the body script")
-    assert(row.actor.triggered_by == join_actor.id, "each stamp is caused by that join")
+    assert(row.actor.triggered_by == join_body, "each stamp is caused by that join")
     dealt[row.owner] = assert(row_type(row), "each rider row records its type")
 end
 assert(dealt[body_name(2, 1)] == A_PLUS, "the final medic Mind name draws A+")

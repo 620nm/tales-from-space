@@ -12,10 +12,9 @@ local function tile_xy(row: ui_controls.Record): (number, number)
 end
 
 local function joined_player_id(index: number): number
-    local row = assert(ledger_rows("joined_job")[index])
-    local actor = ui_controls.record(row.actor)
-    assert(ui_controls.text(actor.kind) == "player", "the join row identifies its player")
-    return ui_controls.number(actor.id)
+    local row = assert(ledger_rows("lunatic/tfs:joined_job")[index])
+    local fields = ui_controls.record(row.fields)
+    return ui_controls.number(fields.body)
 end
 
 local item_spawn_baseline = 0

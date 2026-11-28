@@ -1,3 +1,4 @@
+local admission_record = require("@lib/crew/admission_record")
 local brace = require("@lib/brace")
 local level_crossing = require("@lib/level_crossing")
 local map_boot = require("@lib/map_boot")
@@ -67,6 +68,7 @@ local content = {
 -- shared library (`gamemodes/space_station.luau` says the same).
 if sim ~= nil then
     shift.validate(content.id, shift_rules)
+    admission_record.install_all()
 
     local behavior = sim.define("behavior", "lunatic/tfs:free_build_shift", {
         prototype = content.id,

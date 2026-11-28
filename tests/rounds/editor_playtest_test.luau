@@ -79,8 +79,11 @@ t.prepare(crew, { name = "Solo Tester", ranked_jobs = { "assistant" }, fallback 
 t.ready(crew)
 t.preparation_steps(120 * t.tick_hz())
 assert(t.round_status().phase == "playing", "the solo cohort starts the round")
-local joined = t.ledger_rows("joined_job")
-assert(#joined == 1 and joined[1].job == "assistant", "the solo tester is admitted as assistant")
+local joined = t.ledger_rows("lunatic/tfs:joined_job")
+assert(
+    #joined == 1 and (joined[1].fields :: { [string]: unknown }).job == "assistant",
+    "the solo tester is admitted as assistant"
+)
 t.run_seconds(10)
 local crew_body = assert(t.body(crew), "the admitted tester has a body")
 assert(crew_body.animate, "and is standing in the starter room")

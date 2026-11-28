@@ -29,10 +29,10 @@ local function support_rows(reason: string): { SpecLedgerRow }
 end
 
 local function joined_player_id(index: number): number
-    local row = assert(t.ledger_rows("joined_job")[index])
-    local actor = row.actor
-    assert(actor.kind == "player", "the join row identifies a player")
-    return actor.id
+    local row = assert(t.ledger_rows("lunatic/tfs:joined_job")[index])
+    local body = (row.fields :: { [string]: unknown }).body
+    assert(type(body) == "number", "the join row identifies a body")
+    return body
 end
 
 local function assert_forced_exits(expected: number, actor_id: number, label: string): ()

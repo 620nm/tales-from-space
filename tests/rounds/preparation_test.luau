@@ -35,8 +35,8 @@ end
 
 local function job_rows()
     local out: { [string]: number } = {}
-    for _, row in ipairs(t.ledger_rows("joined_job")) do
-        local job = row.job
+    for _, row in ipairs(t.ledger_rows("lunatic/tfs:joined_job")) do
+        local job = (row.fields :: { [string]: unknown }).job
         assert(type(job) == "string", "joined job has an identifier")
         out[job] = (out[job] or 0) + 1
     end

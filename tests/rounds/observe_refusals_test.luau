@@ -50,7 +50,13 @@ local function plan(player: number): string?
 end
 
 local function seats(): number
-    return #t.ledger_rows("MindSeated")
+    local count = 0
+    for _, row in ipairs(t.ledger_rows("MindSeated")) do
+        if row.actor.kind == "script" then
+            count += 1
+        end
+    end
+    return count
 end
 
 -- A grant gone while the panel is open: the press of the way out spawns

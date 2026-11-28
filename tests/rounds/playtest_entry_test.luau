@@ -29,7 +29,7 @@ local builder_body = assert(t.body(builder), "the assignment seats the mapper at
 assert(builder_body.animate, "and the body stands")
 local bx, by = t.pos(builder)
 assert(bx == 1 and by == 1, "at the map's spawn point")
-assert(#t.ledger_rows("joined_job") == 0, "jobless: the kit is gear, not a job")
+assert(#t.ledger_rows("lunatic/tfs:joined_job") == 0, "jobless: the kit is gear, not a job")
 local builder_named = t.ledger_rows("mind_named")
 assert(#builder_named == 1, "one mind is named by the assignment")
 local builder_name = builder_named[1].name
@@ -49,8 +49,11 @@ local crew_body = assert(t.body(crew), "the playtest assignment seats the joiner
 assert(crew_body.animate, "and the body stands")
 local x, y = t.pos(crew)
 assert(x == 1 and y == 1, "at the map's spawn point")
-local joined = t.ledger_rows("joined_job")
-assert(#joined == 1 and joined[1].job == "assistant", "admitted as assistant")
+local joined = t.ledger_rows("lunatic/tfs:joined_job")
+assert(
+    #joined == 1 and (joined[1].fields :: { [string]: unknown }).job == "assistant",
+    "admitted as assistant"
+)
 local named = t.ledger_rows("mind_named")
 assert(#named == 1, "one mind is named by the assignment")
 local assigned_name = named[1].name
@@ -83,7 +86,7 @@ local seated = pcall(function()
     return t.body(unseated)
 end)
 assert(not seated, "no marker, no body: the joiner stays bodiless")
-assert(#t.ledger_rows("joined_job") == 0, "and no job admission is rowed")
+assert(#t.ledger_rows("lunatic/tfs:joined_job") == 0, "and no job admission is rowed")
 local heard = table.concat(t.messages(unseated), " | ")
 assert(
     heard:find("fits you", 1, true) ~= nil,
@@ -149,4 +152,4 @@ t.run_ticks(10)
 assert(t.body(fallback_builder) ~= nil, "the playtest fallback seats the builder anyway")
 x, y = t.pos(fallback_builder)
 assert(x == 2 and y == 1, "on the only marker the map has")
-assert(#t.ledger_rows("joined_job") == 0, "jobless: the kit is gear, not a job")
+assert(#t.ledger_rows("lunatic/tfs:joined_job") == 0, "jobless: the kit is gear, not a job")

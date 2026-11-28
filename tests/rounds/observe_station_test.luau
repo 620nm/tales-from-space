@@ -7,6 +7,16 @@ local ui_controls = require("@helpers/ui_controls")
 local COUNTDOWN = 120
 local PROFILE = string.format("%064x", 4102)
 
+local function script_seats(): number
+    local count = 0
+    for _, row in ipairs(t.ledger_rows("MindSeated")) do
+        if row.actor.kind == "script" then
+            count += 1
+        end
+    end
+    return count
+end
+
 t.world(
     [==[(
     name: "observer bay",
@@ -56,7 +66,7 @@ ui_controls.press(staff, "/action/0")
 t.run_ticks(4)
 local body = assert(t.body(staff))
 assert(body.plan == "human" and body.animate, "back in the living body they left")
-assert(#t.ledger_rows("MindSeated") == 2, "out and back are two seats")
+assert(script_seats() == 2, "out and back are two seats")
 assert(#t.ledger_rows("MobDespawned") == 1, "and the observer is removed")
 
 -- Revoked while observing, the left body destroyed: the sweep stops the
@@ -114,6 +124,6 @@ assert(t.ui(staff, "observe") ~= nil, "still offered the way out")
 ui_controls.press(staff, "/action/0")
 t.run_ticks(4)
 assert(t.body(staff) == nil, "which a bodiless viewpoint cannot take")
-assert(#t.ledger_rows("MindSeated") == 4, "nobody was seated")
+assert(script_seats() == 4, "nobody was seated")
 assert(#t.ledger_rows("ScriptEffectRefused") == 0, "no effect was refused")
 assert(#t.script_errors() == 0, "no handler raised")

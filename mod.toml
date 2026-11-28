@@ -34,6 +34,7 @@ native_edges = [
     "lifecycle.level_crossing",
     "lifecycle.body_spawn",
     "lifecycle.participant_join",
+    "lifecycle.player_join",
     "ui.action",
     "attack.swing",
     "entity.pull",

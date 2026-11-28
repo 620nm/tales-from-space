@@ -33,6 +33,11 @@ return {
         ["lunatic/tfs:map_boot_failed"] = {
             fields = { stage = "text", source = "text?", reason = "text?" },
         },
+        -- A crewman admitted to a job: body, mind, and job id
+        -- (lib/crew/admission_record.luau).
+        ["lunatic/tfs:joined_job"] = {
+            fields = { body = "body", mind = "mind?", job = "text" },
+        },
     },
     streams = {
         audit = { scope = "round", select = { groups = { "all" } } },

@@ -2,6 +2,7 @@
 -- seats them. The engine owns admission and body construction; this
 -- file owns the pack's answer — the name, and the job where the mode
 -- wants one. Both modes bind it; an ordinary round never fires it.
+local admission_record = require("@lib/crew/admission_record")
 local crew_names = require("@lib/crew/names")
 local map_markers = require("@lib/map_markers")
 
@@ -61,6 +62,13 @@ function playtest_entry.install(behavior: Definition, job: string?): ()
         end
     )
     behavior:handle("participant.join.done", { kind = "react" }, on_join)
+    if job ~= nil then
+        -- Playtest connect seats the body before `seat_connect_session`, so
+        -- `sim/connect.rs` publishes `player.join.done` on the mode prototype.
+        behavior:handle("player.join.done", { kind = "react" }, function(ev: PlayerJoinDonePayload)
+            admission_record.record(ev, job)
+        end)
+    end
 end
 
 return playtest_entry

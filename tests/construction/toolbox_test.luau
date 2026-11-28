@@ -31,16 +31,16 @@ local attacker = t.join("engineer")
 local victim = t.join("assistant")
 t.tick()
 
--- The ledger's join rows are how a spec learns a body's wire id: the
--- actor of `joined_job` IS the joining player, in join order.
-local joins = t.ledger_rows("joined_job")
+-- The pack's join rows are how a spec learns a body's wire id: `fields.body`
+-- of `lunatic/tfs:joined_job` IS the admitted body, in join order.
+local joins = t.ledger_rows("lunatic/tfs:joined_job")
 assert(#joins == 2, "two crewmen signed on")
-local attacker_actor, victim_actor = joins[1].actor, joins[2].actor
+local attacker_id = (joins[1].fields :: { [string]: unknown }).body
+local victim_id = (joins[2].fields :: { [string]: unknown }).body
 assert(
-    attacker_actor.kind == "player" and victim_actor.kind == "player",
-    "the join rows name their players"
+    type(attacker_id) == "number" and type(victim_id) == "number",
+    "the join rows name their bodies"
 )
-local attacker_id, victim_id = attacker_actor.id, victim_actor.id
 assert(attacker_id ~= victim_id)
 
 t.click(attacker, 1, 1, assert(t.target_at(attacker, 1, 1, "toolbox"))) -- the toolbox underfoot
