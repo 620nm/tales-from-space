@@ -1,9 +1,7 @@
--- A dead player who comes back is pictured as the ghost this pack ships.
---
--- The engine draws the observer a dead mind reconnects as only when the
--- pack names its picture: `mod.toml [view] observer = { sprite = "ghost" }`
--- (the engine's `docs/sim/view-radius.md` section 3). Without the line
--- the observer has no picture and no session is ever sent it.
+-- Staff choose the pack observer body, which streams its declared sprite to
+-- its owner (`content/bodies/observer.luau`).
+local ui_controls = require("@helpers/ui_controls")
+
 local MAP = [==[(
     name: "observer bay",
     legend: {
@@ -27,24 +25,30 @@ local COUNTDOWN = 120
 
 t.world(MAP, 7, "space_station")
 local profile = string.format("%064x", 77)
-local first = t.connect(profile)
-assert(t.prepare(first, { name = "Ada Lovelace", ranked_jobs = { "engineer" }, fallback = false }))
-assert(t.ready(first))
+local staff = t.connect(profile)
+assert(t.staff_grant(staff, "control"), "control is a staff permission")
+t.disconnect(staff)
+staff = t.connect(profile)
+assert(t.prepare(staff, { name = "Ada Lovelace", ranked_jobs = { "engineer" }, fallback = false }))
+assert(t.ready(staff))
 t.preparation_steps(COUNTDOWN * t.tick_hz())
 assert(t.round_status().phase == "playing", "the cohort is admitted")
-assert(assert(t.body(first)).animate, "the crewman starts alive")
+assert(assert(t.body(staff)).plan == "human", "staff start in their own body")
+assert(t.ui(staff, "observe") ~= nil, "staff have the observer action")
 
--- Dead in the pack's terms, then gone: the mind that returns finds its body
--- dead and comes back as an observer.
-t.set_health(first, { oxy = 500 })
+ui_controls.press(staff, "/action/0")
 t.run_ticks(4)
-assert(not assert(t.body(first)).animate, "the crewman is dead")
-t.disconnect(first)
-t.run_ticks(4)
-local returned = t.connect(profile)
-t.run_ticks(6)
+local observer = assert(t.body(staff))
+assert(observer.plan == "observer" and observer.animate, "staff explicitly enter the pack observer body")
 
-local seen = t.seen(returned)
-assert(seen.kind ~= "unseen", "the observer is streamed to its own session")
-assert(#seen.layers == 1, "and wears one picture: " .. #seen.layers)
-assert(seen.layers[1].sprite == "ghost", "the picture is the pack's ghost: " .. seen.layers[1].sprite)
+local seen = t.seen(staff)
+assert(seen.kind ~= "unseen", "the observer is streamed to its owner")
+local has_pack_sprite = false
+for _, layer in ipairs(seen.layers) do
+    if layer.sprite == "ghost" then
+        has_pack_sprite = true
+        break
+    end
+end
+assert(has_pack_sprite, "the owner's observer view contains the pack body's ghost sprite")
+assert(#t.script_errors() == 0, "the observer handlers run clean")
