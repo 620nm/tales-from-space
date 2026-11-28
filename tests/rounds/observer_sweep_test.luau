@@ -50,10 +50,10 @@ local staff = t.connect(STAFF_PROFILE)
 assert(t.staff_grant(staff, "control"), "control is a staff permission")
 t.disconnect(staff)
 staff = t.connect(STAFF_PROFILE)
-assert(t.prepare(staff, { name = "Sweep Test", ranked_jobs = { "engineer" }, fallback = false }))
+assert(t.prepare(staff, { name = "Sweep Test", choices = { ranked = { "engineer" }, fallback = false } }))
 
 local attacker = t.connect(ATTACKER_PROFILE)
-assert(t.prepare(attacker, { name = "Sweep Attacker", ranked_jobs = { "assistant" }, fallback = false }))
+assert(t.prepare(attacker, { name = "Sweep Attacker", choices = { ranked = { "assistant" }, fallback = false } }))
 assert(t.ready(staff))
 assert(t.ready(attacker))
 t.preparation_steps(COUNTDOWN * t.tick_hz())
@@ -124,7 +124,8 @@ assert(assert(t.body(staff)).animate, "the occupied observer remains active")
 
 -- Respawn follows the dead prior while the observer is still active and
 -- granted; the next two sweep points remove only that empty observer.
-t.respawn(staff, "engineer")
+t.respawn(staff)
+t.ui_press(staff, "job/engineer")
 t.run_ticks(4)
 local fresh = assert(t.body(staff))
 assert(fresh.plan == "human" and fresh.animate, "staff respawn into a living body")

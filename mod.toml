@@ -150,3 +150,5 @@ channel = "Common"
 [spec.join]
 default = "assistant"
 draft_list = "ranked"
+channel = "crew"
+action = "join"

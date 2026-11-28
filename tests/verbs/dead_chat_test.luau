@@ -11,10 +11,10 @@ local ARENA = [==[ (
         (
             rows: [ "########", "#......#", "########" ],
             structures: [
-                (1, 1, "player_spawn", { "jobs": "assistant" }),
-                (2, 1, "player_spawn", { "jobs": "assistant" }),
-                (3, 1, "player_spawn", { "jobs": "assistant" }),
-                (4, 1, "player_spawn", { "jobs": "assistant" }),
+                (1, 1, "player_spawn", { "jobs": "assistant", "fallback": true }),
+                (2, 1, "player_spawn", { "jobs": "assistant", "fallback": true }),
+                (3, 1, "player_spawn", { "jobs": "assistant", "fallback": true }),
+                (4, 1, "player_spawn", { "jobs": "assistant", "fallback": true }),
             ],
         ),
     ],
