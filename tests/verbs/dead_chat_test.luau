@@ -27,6 +27,8 @@ local PROFILES = {
     string.format("%064x", 104),
 }
 
+local LOBBY_FILLER_MINDS = 64
+
 local function received(player: number, text: string): number
     local count = 0
     for _, message in ipairs(t.messages(player)) do
@@ -55,6 +57,14 @@ t.world(ARENA, 0, "space_station")
 
 local players: { number } = {}
 for index, profile in ipairs(PROFILES) do
+    if index == 2 then
+        -- Give the dead listener a Mind after the first 64 connected participants.
+        for filler_index = 1, LOBBY_FILLER_MINDS do
+            t.connect(string.format("%064x", 1000 + filler_index))
+        end
+        assert(t.round_status().connected > 64, "more than 64 participants precede the dead listener")
+    end
+
     players[index] = t.connect(profile)
     if index == 3 then
         assert(t.staff_grant(players[index], "control"))
@@ -99,7 +109,10 @@ clear_messages(players)
 local dead_line = "the dead answer"
 t.say(dead_speaker, dead_line)
 t.run_ticks(2)
-assert(received(dead_listener, dead_line) == 1, "a dead listener gets one dead-channel document")
+assert(
+    received(dead_listener, dead_line) == 1,
+    "a dead listener after 64 lobby Minds gets one dead-channel document"
+)
 assert(received(dead_speaker, dead_line) == 1, "the dead speaker hears the dead channel")
 assert(received(living_listener, dead_line) == 0, "a living participant never hears dead chat")
 local routes = t.ledger_rows("LineRouted")

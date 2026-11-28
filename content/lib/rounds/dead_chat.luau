@@ -9,7 +9,7 @@ dead_chat.line_routing = {
     channels = { CHANNEL },
     burst = 5,
     refill_seconds = 1,
-    max_told = 64,
+    max_told = 256,
 }
 
 -- An unseated entity without a Body is ordinary bodiless, not dead chat.
