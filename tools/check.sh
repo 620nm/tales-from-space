@@ -599,12 +599,16 @@ ui_shot_skip() {
 # After each audience draw, test-ui-fixtures lints the saved initial package
 # trees against their bundles; the required primary is nonempty, an addon may be null.
 ui_shots_check() {
-  rm -rf "$GATE/ui-shots" "$GATE/ui-shots-staff"
+  rm -rf "$GATE/ui-shots" "$GATE/ui-shots-staff" "$GATE/ui-shots-editor-canister" "$GATE/ui-shots-editor-thermo"
   rm -f "$GATE/ui-shots-staff.out"
   ui_shot_pass "$PACK/ui/fixtures" "$GATE/ui-shots"
   rc=$?
   [ "$rc" -eq 3 ] && return 0
   [ "$rc" -eq 0 ] || return "$rc"
+  ui_shot_pass "$PACK/ui/fixture-cases/generated/canister-filled-open.json" \
+    "$GATE/ui-shots-editor-canister" || return $?
+  ui_shot_pass "$PACK/ui/fixture-cases/generated/thermomachine/fullupgrade.json" \
+    "$GATE/ui-shots-editor-thermo" || return $?
   LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
     --initial-trees "$GATE/ui-shots" --audience ordinary || return $?
   if [ -d "$PACK/ui/staff/fixtures" ]; then
