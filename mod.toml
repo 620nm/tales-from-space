@@ -34,6 +34,7 @@ native_edges = [
     "lifecycle.level_crossing",
     "lifecycle.body_spawn",
     "lifecycle.participant_join",
+    "lifecycle.participant_line",
     "ui.action",
     "attack.swing",
     "entity.pull",
@@ -116,6 +117,8 @@ radio_transmit = true
 # Staff leave their body for an observer and come back as themselves
 # (content/lib/observe.luau; the engine's docs/control/seat.md).
 mind_seat = true
+# Dead speech uses the pack-declared Dead channel in both modes.
+line_routing = true
 
 # This pack spells no sentence: every player-visible line it sends names
 # a catalog key, prototype `failure` lines included, and the engine

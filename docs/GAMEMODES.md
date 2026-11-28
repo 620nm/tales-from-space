@@ -17,6 +17,7 @@ spells only `neutral`, and everything below is a name this pack invented.
 | Disconnecting | Body remains and can be reclaimed | Body and carried inventory despawn |
 | Incapacitation | Respawn offered on a dead body (`inanimate`) | Respawn offered in critical state or death (`uncontrollable`) |
 | Respawning | Returns to the lobby on a fresh Mind | Seats a new body at once |
+| Dead speech | The `Dead` channel reaches dead listeners | The same `Dead` channel reaches dead listeners |
 | Vending | Roundstart quantities deplete | Every shelf remains stocked forever |
 | Sky | Rolled (below) | Rolled (below) |
 | Playtesting | — | Default mode for a posted map |
@@ -51,6 +52,15 @@ and admission rules are in its
 `free_build` omits `preparation`, so it retains its immediate connection spawn.
 Preparation does not consume the shift hour: `clock.second` policy starts at
 `playing`.
+
+## Dead chat
+
+Both modes share `content/lib/dead_chat.luau` and its `rules.line_routing`
+table. The declared `Dead` channel has burst 5, a one-second refill and a
+64-listener cap. An inert body, an observer body and a seated reconnect
+viewpoint can speak on that channel; a participant with no attached entity
+does not count as dead. Living speech keeps its local rules, and dead listeners
+still overhear it.
 
 The reference checkout's `code/controllers/subsystem/ticker.dm:44` declares
 120 seconds; its ready tally and countdown are at `ticker.dm:134`, and jobless
