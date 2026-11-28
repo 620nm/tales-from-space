@@ -72,7 +72,6 @@ assert(#t.ledger_rows("MobDespawned") == 1, "and the observer is removed")
 -- Revoked while observing, the left body destroyed: the sweep stops the
 -- observer, a dead player's state. The lobby respawn leaves it unridden,
 -- and the next sweep removes it.
-local ox, oy = t.pos(staff)
 local left_id = t.body_id(staff)
 ui_controls.press(staff, "/action/0")
 t.run_ticks(4)
@@ -81,25 +80,20 @@ assert(t.destroy(left_id) == nil, "the left body is removed")
 assert(t.staff_grant(staff, "observe"), "observe replaces control")
 t.run_seconds(3)
 assert(t.ui(staff, "observe") == nil, "the panel is gone")
-local stopped = assert(t.body(staff))
-assert(stopped.plan == "observer" and not stopped.animate, "the observer stopped")
+local retired_observer = assert(t.body(staff))
+assert(retired_observer.plan == "observer" and not retired_observer.animate, "the observer stopped")
+local retired_observer_id = t.body_id(staff)
 t.respawn(staff, "engineer")
 t.run_seconds(3)
-local fresh = assert(t.body(staff))
-assert(fresh.plan == "human" and fresh.animate, "the lobby gave a fresh life")
-for _, standing in t.bodies_at(ox, oy) do
-    assert(standing.plan ~= "observer", "and the sweep removed the observer")
-end
+local fresh_after_retire = assert(t.body(staff))
+assert(fresh_after_retire.plan == "human" and fresh_after_retire.animate, "the lobby gave a fresh life")
 assert(t.staff_grant(staff, "control"), "control again")
 
--- Stopped again, then gone and back without a respawn: the reconnect
--- leaves the stopped observer for the engine's bodiless viewpoint, and
--- the sweep removes it. Pressing the way out from that viewpoint, which
--- has no body, leaves nothing behind.
+-- A stopped observer stays seated through disconnect and reconnect. The
+-- sweep keeps it while the Mind still rides it; a real respawn releases it.
 t.disconnect(staff)
 staff = t.connect(PROFILE)
 t.run_ticks(4)
-local x, y = t.pos(staff)
 local home = t.body_id(staff)
 ui_controls.press(staff, "/action/0")
 t.run_ticks(4)
@@ -107,23 +101,35 @@ assert(assert(t.body(staff)).plan == "observer", "out a third time")
 assert(t.destroy(home) == nil, "the left body is removed")
 assert(t.staff_grant(staff, "observe"), "observe replaces control")
 t.run_seconds(3)
-assert(not assert(t.body(staff)).animate, "the observer stopped")
+local revoked_observer = assert(t.body(staff))
+assert(revoked_observer.plan == "observer" and not revoked_observer.animate, "the observer stopped")
+local stopped_id = t.body_id(staff)
 t.disconnect(staff)
-t.run_ticks(4)
-staff = t.connect(PROFILE)
 t.run_seconds(3)
-assert(t.body(staff) == nil, "the reconnect rides a viewpoint with no body")
-for _, standing in t.bodies_at(x, y) do
-    assert(standing.plan ~= "observer", "and the sweep removed the stopped observer")
-end
-assert(t.staff_grant(staff, "control"), "control again")
-t.disconnect(staff)
 staff = t.connect(PROFILE)
 t.run_ticks(4)
-assert(t.ui(staff, "observe") ~= nil, "still offered the way out")
-ui_controls.press(staff, "/action/0")
+assert(t.body_id(staff) == stopped_id, "the reconnect stays seated in the stopped observer")
+assert(
+    assert(t.body(staff)).plan == "observer" and not assert(t.body(staff)).animate,
+    "a stopped observer is still the body's seat"
+)
+assert(t.ui(staff, "observe") == nil, "revocation leaves no observer panel")
+t.run_seconds(3)
+local still_seated = assert(t.body(staff))
+assert(
+    t.body_id(staff) == stopped_id and still_seated.plan == "observer" and not still_seated.animate,
+    "a sweep keeps the occupied observer present and stopped"
+)
+
+-- Only releasing the seated Mind makes that observer eligible for cleanup.
+t.respawn(staff, "engineer")
 t.run_ticks(4)
-assert(t.body(staff) == nil, "which a bodiless viewpoint cannot take")
-assert(script_seats() == 4, "nobody was seated")
+local fresh_after_reconnect = assert(t.body(staff))
+assert(fresh_after_reconnect.plan == "human" and fresh_after_reconnect.animate, "the staff respawn creates a living body")
+assert(t.body_id(staff) ~= stopped_id, "respawn releases the observer body")
+t.run_seconds(4)
+assert(script_seats() == 4, "reconnect and respawn need no extra observer seat")
 assert(#t.ledger_rows("ScriptEffectRefused") == 0, "no effect was refused")
 assert(#t.script_errors() == 0, "no handler raised")
+assert(t.destroy(retired_observer_id) == "gone", "the first empty observer was swept before the probe")
+assert(t.destroy(stopped_id) == "gone", "the reconnected empty observer was swept before the probe")

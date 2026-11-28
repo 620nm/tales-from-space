@@ -20,9 +20,8 @@ observe.LEFT = "lunatic/tfs:observe_left"
 -- Mod scope: bodies left behind whose observer has not answered yet, in
 -- request order; spawns answer in the order they were asked.
 observe.WAITING = "lunatic/tfs:observe_waiting"
--- Mod scope: observers stopped for a revoked rider with no body to go
--- back to, removed by the sweep once nobody rides them.
-observe.SPENT = "lunatic/tfs:observe_spent"
+-- Mod scope: observers this library spawned; the sweep removes them empty.
+observe.TRACKED = "lunatic/tfs:observe_spent"
 
 -- Which press the document offers: out, back, or none while on the way.
 type Offer = "leave" | "return" | "none"
@@ -71,8 +70,8 @@ local function waiting(): { any }
     return (sim.var("mod", observe.WAITING) :: { any }?) or {}
 end
 
-local function spent(): { any }
-    return (sim.var("mod", observe.SPENT) :: { any }?) or {}
+local function tracked(): { any }
+    return (sim.var("mod", observe.TRACKED) :: { any }?) or {}
 end
 
 -- What the document offers once a trip is over: the way out to those who
@@ -85,8 +84,7 @@ local function settle(player: Player, status: string?): ()
     end
 end
 
--- A body one may step out of: a live, animate body that is no observer.
--- A bodiless viewpoint (the reconnect observer) and a corpse are not.
+-- A live, animate body that is not an observer.
 local function steppable(body: Handle): boolean
     local read = sim.body.read(body)
     return read ~= nil and read.animate and read.plan ~= observe.PLAN
@@ -144,6 +142,9 @@ function observe.on_spawned(ev: EntitySpawnDonePayload): ()
     local current = mind ~= nil and mind.vars[observe.LEFT] == asked
     local observer = ev.entity
     if current and mind ~= nil and observer ~= nil and ev.outcome == "completed" and sim.control.seat(mind, observer) then
+        local list = tracked()
+        table.insert(list, observer:ref())
+        sim.script_var.set({ scope = "mod", key = observe.TRACKED, value = list })
         offer(mind.player, "return", nil, false)
         return
     end
@@ -198,13 +199,10 @@ local function retire(player: Player, mind: Mind, observer: Handle): ()
     mind.vars[observe.LEFT] = nil
     sim.set_body_facts(observer, { animate = false, controllable = false, label = "Dead" })
     ui.close_participant({ participant = player, channel = CHANNEL })
-    local list = spent()
-    table.insert(list, observer:ref())
-    sim.script_var.set({ scope = "mod", key = observe.SPENT, value = list })
 end
 
--- Remove stopped observers their rider has left (a respawn, a reconnect).
-local function clear_spent(list: { any }): ()
+-- Remove observers this library spawned once nobody rides them.
+local function clear_unridden(list: { any }): ()
     if #list == 0 then
         return
     end
@@ -217,21 +215,23 @@ local function clear_spent(list: { any }): ()
             table.insert(kept, ref)
         end
     end
-    sim.script_var.set({ scope = "mod", key = observe.SPENT, value = kept })
+    if #kept ~= #list then
+        sim.script_var.set({ scope = "mod", key = observe.TRACKED, value = kept })
+    end
 end
 
--- Seconds between sweeps for observers whose grant is gone.
+-- Seconds between observer cleanup passes.
 local SWEEP_SECONDS = 2
 
--- A mode's `clock.second`: every sweep, an observer whose account lost the
--- grant is sent home, pressed or not, or stopped when home is gone.
+-- A mode's `clock.second`: unauthorized riders go home or stop; empty
+-- observers this library spawned are removed.
 function observe.on_second(ev: ClockSecondPayload): ()
     if math.floor(ev.elapsed_seconds) % SWEEP_SECONDS ~= 0 then
         return
     end
     -- Past `round.end` the round's vars are closed and its seconds still
     -- tick: the first read says so, and there is nothing left to sweep.
-    local open, list = pcall(spent)
+    local open, list = pcall(tracked)
     if not open then
         return
     end
@@ -249,7 +249,7 @@ function observe.on_second(ev: ClockSecondPayload): ()
             end
         end
     end
-    clear_spent(list)
+    clear_unridden(list)
 end
 
 function observe.install(behavior: Definition): ()

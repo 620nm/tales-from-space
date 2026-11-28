@@ -137,16 +137,30 @@ ui_controls.press(living_speaker, "/action/0")
 t.run_ticks(4)
 assert(assert(t.body(living_speaker)).plan == "observer", "the observer is a full Body")
 clear_messages(players)
-local observer_line = "the observer speaks dead"
+local dead_line_for_observer = "dead line excludes living-prior observer"
+t.say(dead_speaker, dead_line_for_observer)
+t.run_ticks(2)
+local observer_dead_copies = received(living_speaker, dead_line_for_observer)
+assert(received(dead_listener, dead_line_for_observer) == 1, "dead chat still reaches a dead listener")
+clear_messages(players)
+local observer_line = "living-prior observer speaks"
 t.say(living_speaker, observer_line)
 t.run_ticks(2)
-assert(received(dead_listener, observer_line) == 1, "an observer reaches dead listeners")
-assert(received(living_speaker, observer_line) == 1, "the observer hears the Dead channel")
-assert(received(living_listener, observer_line) == 0, "the living do not hear observer dead chat")
-routes = t.ledger_rows("LineRouted")
-local observer_route = routes[#routes]
-assert(observer_route and observer_route.channel == "Dead", "the observer uses the declared channel")
-assert(observer_route.told == 3 and not observer_route.spoke, "corpses and the observer are told")
+local observer_routes = t.ledger_rows("LineRouted")
+local observer_dead_routes = 0
+for _, route in ipairs(observer_routes) do
+    if route.typed == observer_line and route.channel == "Dead" then
+        observer_dead_routes += 1
+    end
+end
+assert(
+    observer_dead_copies == 0 and observer_dead_routes == 0,
+    string.format(
+        "living-prior observer received %d dead copies and wrote %d Dead routes for its own line",
+        observer_dead_copies,
+        observer_dead_routes
+    )
+)
 ui_controls.press(living_speaker, "/action/0")
 t.run_ticks(4)
 assert(assert(t.body(living_speaker)).plan == "human", "staff return to their living body")
@@ -175,8 +189,8 @@ clear_messages({ reconnected, dead_listener, living_speaker })
 local reconnected_line = "back on the dead channel"
 t.say(reconnected, reconnected_line)
 t.run_ticks(2)
-assert(received(dead_listener, reconnected_line) == 1, "the reconnect viewpoint still reaches dead chat")
-assert(received(living_speaker, reconnected_line) == 0, "the reconnect viewpoint does not tell the living")
+assert(received(dead_listener, reconnected_line) == 1, "the reattached corpse reaches dead chat")
+assert(received(living_speaker, reconnected_line) == 0, "the reattached corpse does not tell the living")
 routes = t.ledger_rows("LineRouted")
 local reconnected_route = routes[#routes]
 assert(reconnected_route and reconnected_route.channel == "Dead", "the reconnect uses the declared channel")

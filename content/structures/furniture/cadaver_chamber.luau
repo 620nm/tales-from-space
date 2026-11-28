@@ -32,7 +32,7 @@
 -- - The `morgue4` lamp (:404-406) for an occupant who has not stopped: a lit state
 --   would take their push, air and speech (`chamber_watch`), so the alarm says so.
 -- - A lit chamber's occupants in staff's projected contents, and the view of a
---   dead occupant who has not ghosted: the engine serves both through the exact
+--   dead occupant who remains seated: the engine serves both through the exact
 --   `closed` state alone, so the lamps cost them.
 -- - The lock and sixty-second breakout (:112-128, only the crematorium locks),
 --   the alt-click that silences the beeper (:378-381), and the crematorium.

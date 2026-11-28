@@ -8,10 +8,9 @@
 -- has no unplaced delivery, and every var and notification that names
 -- one is checked against this file at load.
 
--- Everyone aboard, for the whole shift. `sim.query.minds()` is every
--- continuity identity this round minted, so a player who ghosted, or
--- who is watching without a body, is in it: a fact about the station is
--- a fact for whoever is still watching the station.
+-- Everyone aboard, for the whole shift. `sim.query.minds()` includes every
+-- continuity identity this round minted, even when its player has no body:
+-- facts about the station reach everyone still watching it.
 sim.define("audience", "lunatic/tfs:round", {
     resolve = function()
         return sim.query.minds()

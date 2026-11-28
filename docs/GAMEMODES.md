@@ -14,7 +14,7 @@ spells only `neutral`, and everything below is a name this pack invented.
 | Preparation | 120-second setup; Assistant fallback when opted in | Immediate start |
 | Joining | Lobby and job selection | Body spawns on connection |
 | Spawn gear | The chosen job's outfit | Station Engineer's outfit, without the job |
-| Disconnecting | Body remains and can be reclaimed | Body and carried inventory despawn |
+| Disconnecting | Body persists for reconnect | Body and carried inventory despawn, and reconnect spawns a new body |
 | Incapacitation | Respawn offered on a dead body (`inanimate`) | Respawn offered in critical state or death (`uncontrollable`) |
 | Respawning | Returns to the lobby on a fresh Mind | Seats a new body at once |
 | Dead speech | The `Dead` channel reaches dead listeners | The same `Dead` channel reaches dead listeners |
@@ -57,10 +57,17 @@ Preparation does not consume the shift hour: `clock.second` policy starts at
 
 Both modes share `content/lib/rounds/dead_chat.luau` and its `rules.line_routing`
 table. The declared `Dead` channel has burst 5, a one-second refill and a
-64-listener cap. An inert body, an observer body and a seated reconnect
-viewpoint can speak on that channel; a participant with no attached entity
-does not count as dead. Living speech keeps its local rules, and dead listeners
-still overhear it.
+256-listener cap. Dead chat checks the seated Mind's prior body when present,
+otherwise its current body; only a readable body with `animate = false`
+qualifies. A missing or unreadable body fails closed. A living prior stays out
+of Dead chat while its Mind rides an observer, and a dead prior remains
+eligible. In Space Station, a staff member with Control stays seated on an
+active observer across disconnect and sees its return controls after reconnect.
+A stopped observer stays seated with its panel closed. In Space Station,
+respawn gives the player a fresh Mind, leaving the old observer empty for the
+two-second sweep to remove without despawning the prior body. A participant
+with no attached entity does not count as dead. Living speech keeps its local
+rules, and dead listeners still overhear it.
 
 The reference checkout's `code/controllers/subsystem/ticker.dm:44` declares
 120 seconds; its ready tally and countdown are at `ticker.dm:134`, and jobless
