@@ -4,9 +4,8 @@
 -- Control. Both modes bind it with `observe.install`; the observer plan
 -- (`bodies/observer.luau`) answers its own spawn with `observe.on_spawned`.
 --
--- Policy: a disconnect changes nothing. A body left behind that is gone,
--- dead or ridden takes nobody back; the observer stays, and the panel says
--- so. Revocation (docs/STAFF.md) sends home, or stops the observer.
+-- Policy: return follows the engine's current character body, even after a
+-- transplant. Revocation (docs/STAFF.md) returns or stops the observer.
 local ui_label = require("@lib/ui_label")
 
 local observe = {}
@@ -15,7 +14,7 @@ observe.PLAN = "observer"
 local CHANNEL = "observe"
 local REALM = "engine.staff"
 local RULE = "engine.staff.control"
--- On the Mind: the body it left behind, from the request until it returns.
+-- On the Mind until its requested observer is spawned and seated.
 observe.LEFT = "lunatic/tfs:observe_left"
 -- Mod scope: bodies left behind whose observer has not answered yet, in
 -- request order; spawns answer in the order they were asked.
@@ -61,11 +60,6 @@ local function observing(body: Handle?): boolean
     return read ~= nil and read.plan == observe.PLAN and read.animate
 end
 
-local function left_of(mind: Mind): Handle?
-    local ref = mind.vars[observe.LEFT]
-    return if ref ~= nil then sim.resolve(ref) else nil
-end
-
 local function waiting(): { any }
     return (sim.var("mod", observe.WAITING) :: { any }?) or {}
 end
@@ -93,12 +87,16 @@ end
 local function leave(player: Player): ()
     local body = player.body
     local mind = if body ~= nil then body.mind else nil
-    if body == nil or mind == nil or not steppable(body) or mind.vars[observe.LEFT] ~= nil then
+    if body == nil or mind == nil or not steppable(body) then
         return
     end
-    mind.vars[observe.LEFT] = body:ref()
+    local ref = body:ref()
+    if mind.vars[observe.LEFT] == ref then
+        return
+    end
+    mind.vars[observe.LEFT] = ref
     local queue = waiting()
-    table.insert(queue, body:ref())
+    table.insert(queue, ref)
     sim.script_var.set({ scope = "mod", key = observe.WAITING, value = queue })
     sim.body.spawn({ plan = observe.PLAN, at = body.tile })
     offer(player, "none", nil, false)
@@ -110,13 +108,12 @@ local function come_back(player: Player): ()
     if observer == nil or mind == nil or not observing(observer) then
         return
     end
-    local left = left_of(mind)
-    if left == nil or not sim.control.seat(mind, left) then
+    local prior = mind.prior
+    if prior == nil or not sim.control.seat(mind, prior) then
         offer(player, "return", "stranded", false)
         return
     end
-    -- LEFT holds until the observer is confirmed empty; until then the
-    -- document still offers the way back.
+    -- Keep the way back offered until the observer is confirmed empty.
     sim.spawn_task(observer, function()
         sim.sleep(sim.ticks(1 / sim.tick_hz()))
         if observer.mind ~= nil then
@@ -124,7 +121,6 @@ local function come_back(player: Player): ()
             offer(mind.player, "return", "stranded", false)
             return
         end
-        mind.vars[observe.LEFT] = nil
         sim.entity.despawn({ entity = observer })
         settle(mind.player, nil)
     end)
@@ -142,6 +138,8 @@ function observe.on_spawned(ev: EntitySpawnDonePayload): ()
     local current = mind ~= nil and mind.vars[observe.LEFT] == asked
     local observer = ev.entity
     if current and mind ~= nil and observer ~= nil and ev.outcome == "completed" and sim.control.seat(mind, observer) then
+        -- Mind.prior now owns the return target; discard the spawn latch.
+        mind.vars[observe.LEFT] = nil
         local list = tracked()
         table.insert(list, observer:ref())
         sim.script_var.set({ scope = "mod", key = observe.TRACKED, value = list })
@@ -175,7 +173,8 @@ local function on_join(ev: ParticipantJoinDonePayload): ()
         return
     end
     local mind = if body ~= nil then body.mind else nil
-    local choice: Offer = if mind ~= nil and mind.vars[observe.LEFT] ~= nil then "none" else "leave"
+    local pending = body ~= nil and mind ~= nil and mind.vars[observe.LEFT] == body:ref()
+    local choice: Offer = if pending then "none" else "leave"
     offer(player, choice, nil, true)
 end
 
@@ -195,8 +194,7 @@ end
 -- A revoked observer with no living body to go back to is stopped: the
 -- observer becomes a dead body, so its rider is any dead player of the
 -- mode (its lens, its respawn offer), with no panel left to act on.
-local function retire(player: Player, mind: Mind, observer: Handle): ()
-    mind.vars[observe.LEFT] = nil
+local function retire(player: Player, observer: Handle): ()
     sim.set_body_facts(observer, { animate = false, controllable = false, label = "Dead" })
     ui.close_participant({ participant = player, channel = CHANNEL })
 end
@@ -241,11 +239,11 @@ function observe.on_second(ev: ClockSecondPayload): ()
             return mind.player
         end)
         if live and player ~= nil and observing(player.body) and not may(player) then
-            local left = left_of(mind)
-            if left ~= nil and steppable(left) then
+            local prior = mind.prior
+            if prior ~= nil and steppable(prior) then
                 come_back(player)
             else
-                retire(player, mind, assert(player.body))
+                retire(player, assert(player.body))
             end
         end
     end
