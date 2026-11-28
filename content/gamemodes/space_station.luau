@@ -1,5 +1,6 @@
 local admission_record = require("@lib/crew/admission_record")
 local brace = require("@lib/brace")
+local dead_chat = require("@lib/rounds/dead_chat")
 local level_crossing = require("@lib/level_crossing")
 local map_boot = require("@lib/map_boot")
 local map_markers = require("@lib/map_markers")
@@ -35,6 +36,7 @@ local content = {
         bodies = "persistent",
         respawn = "inanimate",
         body = "human",
+        line_routing = dead_chat.line_routing,
         infinite_vending = false,
         preparation = {
             countdown_seconds = 120,
@@ -60,11 +62,9 @@ local content = {
     },
 }
 
--- The mode loader reads this file in a bare VM with no `sim` and no
--- shared library, so both the check and the handlers live behind the
--- guard. Under the script host the check runs at definition time, which
--- makes a bad number a `--load-only` failure rather than a shift that
--- quietly never ends.
+-- The mode loader reads the rules and their shared pure data without `sim`;
+-- behavior registration stays behind the guard. Under the script host the
+-- check runs at definition time, so a bad number fails `--load-only`.
 if sim ~= nil then
     shift.validate(content.id, shift_rules)
     admission_record.install_all()
@@ -78,6 +78,7 @@ if sim ~= nil then
     brace.install(behavior)
     -- Staff with Control step out into an observer and back.
     observe.install(behavior)
+    dead_chat.install(behavior)
     -- A playtester drops in as an assistant under a generated name:
     -- a playtest has no draft or ranked jobs to honor.
     playtest_entry.install(behavior, "assistant")

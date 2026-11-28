@@ -1,5 +1,6 @@
 local admission_record = require("@lib/crew/admission_record")
 local brace = require("@lib/brace")
+local dead_chat = require("@lib/rounds/dead_chat")
 local level_crossing = require("@lib/level_crossing")
 local map_boot = require("@lib/map_boot")
 local map_markers = require("@lib/map_markers")
@@ -37,6 +38,7 @@ local content = {
         -- (docs/BIOLOGY.md §1). A job may name its own instead;
         -- without either there would be nothing to spawn.
         body = "human",
+        line_routing = dead_chat.line_routing,
         infinite_vending = true,
         shift = shift_rules,
         -- Nobody picks a job here, so the sandbox body is issued the
@@ -64,8 +66,8 @@ local content = {
     },
 }
 
--- The mode loader reads this file in a bare VM with no `sim` and no
--- shared library (`gamemodes/space_station.luau` says the same).
+-- The mode loader reads the rules and their shared pure data without `sim`;
+-- behavior registration stays behind the guard.
 if sim ~= nil then
     shift.validate(content.id, shift_rules)
     admission_record.install_all()
@@ -79,6 +81,7 @@ if sim ~= nil then
     brace.install(behavior)
     -- Staff with Control step out into an observer and back.
     observe.install(behavior)
+    dead_chat.install(behavior)
     -- A playtester drops in jobless: the mode's outfit above issues
     -- the engineer kit, which is the gear, not the job.
     playtest_entry.install(behavior, nil)
