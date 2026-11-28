@@ -1,5 +1,5 @@
 local brace = require("@lib/brace")
-local dead_chat = require("@lib/dead_chat")
+local dead_chat = require("@lib/rounds/dead_chat")
 local level_crossing = require("@lib/level_crossing")
 local map_boot = require("@lib/map_boot")
 local map_markers = require("@lib/map_markers")

@@ -55,7 +55,7 @@ Preparation does not consume the shift hour: `clock.second` policy starts at
 
 ## Dead chat
 
-Both modes share `content/lib/dead_chat.luau` and its `rules.line_routing`
+Both modes share `content/lib/rounds/dead_chat.luau` and its `rules.line_routing`
 table. The declared `Dead` channel has burst 5, a one-second refill and a
 64-listener cap. An inert body, an observer body and a seated reconnect
 viewpoint can speak on that channel; a participant with no attached entity
