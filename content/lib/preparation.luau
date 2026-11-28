@@ -2,7 +2,12 @@
 -- The native edge supplies no identity or capacity decisions to content;
 -- it supplies only the positional candidates and role availability. The
 -- allocator returns one row per candidate (`docs/GAMEMODES.md`).
+local roles = require("@lib/crew/roles")
+
 local preparation = {}
+
+local MAX_RANKED_CHOICES = 64
+local MAX_CHOICE_ID_BYTES = 64
 
 local function has_capacity(
     known: { [string]: boolean },
@@ -30,8 +35,33 @@ local function shuffled_order(count: number): { number }
     return order
 end
 
-local function ranked_jobs(candidate: AllocationCandidate): { string }
-    return candidate.ranked_jobs
+local function ranked_choices(candidate: AllocationCandidate): { string }
+    local choices: unknown = candidate.choices
+    if type(choices) ~= "table" then
+        return {}
+    end
+    local raw = (choices :: { [string]: unknown }).ranked
+    if type(raw) ~= "table" then
+        return {}
+    end
+    local out: { string } = {}
+    local seen: { [string]: boolean } = {}
+    for index = 1, MAX_RANKED_CHOICES do
+        local entry = (raw :: { [number]: unknown })[index]
+        if entry == nil then
+            break
+        end
+        if type(entry) == "string" and #entry > 0 and #entry <= MAX_CHOICE_ID_BYTES and not seen[entry] then
+            seen[entry] = true
+            table.insert(out, entry)
+        end
+    end
+    return out
+end
+
+local function fallback_consent(candidate: AllocationCandidate): boolean
+    local choices: unknown = candidate.choices
+    return type(choices) == "table" and (choices :: { [string]: unknown }).fallback == true
 end
 
 -- Allocate only declared preferences. The fallback is a separate pass and
@@ -41,13 +71,16 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
     local candidates = ev.candidates
     local jobs = ev.jobs
     local assignments: { AllocationAssignment } = {}
+    local ranked_by_candidate: { { string } } = {}
     local known: { [string]: boolean } = {}
     local remaining: { [string]: number } = {}
     local max_rank = 0
 
     for index = 1, #candidates do
         assignments[index] = {}
-        max_rank = math.max(max_rank, #ranked_jobs(candidates[index]))
+        local ranked = ranked_choices(candidates[index])
+        ranked_by_candidate[index] = ranked
+        max_rank = math.max(max_rank, #ranked)
     end
     for _, role in ipairs(jobs) do
         known[role.key] = true
@@ -61,7 +94,7 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
     for rank = 1, max_rank do
         for _, index in ipairs(order) do
             if assignments[index].job == nil then
-                local key = ranked_jobs(candidates[index])[rank]
+                local key = ranked_by_candidate[index][rank]
                 if key ~= nil and has_capacity(known, remaining, key) then
                     assignments[index] = { job = key }
                     use_capacity(remaining, key)
@@ -70,12 +103,12 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
         end
     end
 
-    local fallback = ev.fallback_job
-    if fallback ~= nil and has_capacity(known, remaining, fallback) then
+    local fallback = roles.fallback
+    if has_capacity(known, remaining, fallback) then
         for _, index in ipairs(order) do
             if
                 assignments[index].job == nil
-                and candidates[index].fallback
+                and fallback_consent(candidates[index])
                 and has_capacity(known, remaining, fallback)
             then
                 assignments[index] = { job = fallback }

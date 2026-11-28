@@ -26,25 +26,28 @@
         "revision": 2,
         "draft": {
           "name": "",
-          "ranked_jobs": [],
-          "fallback": false
+          "choices": {
+            "fallback": false,
+            "ranked": []
+          }
         },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
       "packageRecord": {
         "value": {
-          "version": 1,
+          "version": 2,
           "draft": {
             "name": "Ada",
-            "ranked_jobs": [
-              "engineer",
-              "gone"
-            ],
-            "fallback": true
+            "choices": {
+              "fallback": true,
+              "ranked": [
+                "engineer",
+                "gone"
+              ]
+            }
           }
         },
         "persistent": true,
@@ -100,11 +103,13 @@
       {
         "kind": "package_record_write",
         "value": {
-          "version": 1,
+          "version": 2,
           "draft": {
             "name": "",
-            "ranked_jobs": [],
-            "fallback": false
+            "choices": {
+              "fallback": false,
+              "ranked": []
+            }
           }
         }
       }
@@ -133,27 +138,30 @@
             "revision": 3,
             "draft": {
               "name": "Bo",
-              "ranked_jobs": [
-                "assistant"
-              ],
-              "fallback": false
+              "choices": {
+                "fallback": false,
+                "ranked": [
+                  "assistant"
+                ]
+              }
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -209,13 +217,15 @@
           {
             "kind": "package_record_write",
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Bo",
-                "ranked_jobs": [
-                  "assistant"
-                ],
-                "fallback": false
+                "choices": {
+                  "fallback": false,
+                  "ranked": [
+                    "assistant"
+                  ]
+                }
               }
             }
           }
@@ -244,26 +254,29 @@
             "revision": 3,
             "draft": {
               "name": "Bo",
-              "ranked_jobs": [
-                "assistant"
-              ],
-              "fallback": false
+              "choices": {
+                "fallback": false,
+                "ranked": [
+                  "assistant"
+                ]
+              }
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Bo",
-                "ranked_jobs": [
-                  "assistant"
-                ],
-                "fallback": false
+                "choices": {
+                  "fallback": false,
+                  "ranked": [
+                    "assistant"
+                  ]
+                }
               }
             },
             "persistent": true,

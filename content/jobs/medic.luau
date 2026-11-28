@@ -1,9 +1,9 @@
-local crew_outfits = require("@lib/crew/outfits")
+local roles = require("@lib/crew/roles")
+local role = roles.get("medic")
 
 return {
-    id = "medic",
+    id = role.id,
     name = "Medical Doctor",
-    slots = 1,
-    -- The kit is lib/crew/outfits.luau's, shared with the cadaver stock.
-    outfit = crew_outfits.medic,
+    slots = role.cap,
+    outfit = role.kit,
 }

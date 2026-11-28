@@ -1,9 +1,10 @@
 -- Keep the power on, patch the hull (the essence's own example).
-local crew_outfits = require("@lib/crew/outfits")
+local roles = require("@lib/crew/roles")
+local role = roles.get("engineer")
 
 return {
-    id = "engineer",
+    id = role.id,
     name = "Station Engineer",
-    -- The kit is lib/crew/outfits.luau's, shared with the cadaver stock.
-    outfit = crew_outfits.engineer,
+    slots = role.cap,
+    outfit = role.kit,
 }

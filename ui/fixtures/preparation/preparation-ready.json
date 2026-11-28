@@ -1,6 +1,10 @@
 {
   "note": "A ready draft locks character editing while Unready and the authoritative countdown remain available.",
-  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
   "locale": "en",
   "view": {
     "version": 5,
@@ -20,31 +24,62 @@
       "preparation": {
         "round": 12,
         "revision": 4,
-        "draft": { "name": "Mira Pike", "ranked_jobs": ["engineer", "assistant"], "fallback": true },
+        "draft": {
+          "name": "Mira Pike",
+          "choices": {
+            "fallback": true,
+            "ranked": [
+              "engineer",
+              "assistant"
+            ]
+          }
+        },
         "ready": true,
         "can_edit": false,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
       "preparationPending": false,
       "jobs": {
         "jobs": [
-          { "key": "assistant", "name": "Assistant", "taken": 2, "slots": 3 },
-          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
-          { "key": "doctor", "name": "Doctor", "taken": 0, "slots": 2 }
+          {
+            "key": "assistant",
+            "name": "Assistant",
+            "taken": 2,
+            "slots": 3
+          },
+          {
+            "key": "engineer",
+            "name": "Engineer",
+            "taken": 1,
+            "slots": 2
+          },
+          {
+            "key": "doctor",
+            "name": "Doctor",
+            "taken": 0,
+            "slots": 2
+          }
         ]
       }
     },
     "log": [
-      { "kind": "ooc", "name": "A7K2", "text": "Draft submitted." }
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Draft submitted."
+      }
     ],
     "documents": {}
   },
   "expect": {
-    "omitted": ["preparation/name-empty"],
+    "omitted": [
+      "preparation/name-empty"
+    ],
     "nodes": {
-      "lobby/status-footer/timer": { "text": "Starts in 97s" }
+      "lobby/status-footer/timer": {
+        "text": "Starts in 97s"
+      }
     }
   }
 }

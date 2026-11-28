@@ -1,6 +1,10 @@
 {
   "note": "Preparation name input waits during typing and commits character_draft on Enter.",
-  "viewport": { "width": 1280, "height": 800, "dpr": 1 },
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
   "locale": "en",
   "view": {
     "version": 5,
@@ -20,14 +24,38 @@
       "preparation": {
         "round": 12,
         "revision": 3,
-        "draft": { "name": "Mira", "ranked_jobs": ["assistant", "engineer"], "fallback": false },
+        "draft": {
+          "name": "Mira",
+          "choices": {
+            "fallback": false,
+            "ranked": [
+              "assistant",
+              "engineer"
+            ]
+          }
+        },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
-      "packageRecord": { "value": { "version": 1, "draft": { "name": "Mira", "ranked_jobs": ["assistant", "engineer"], "fallback": false } }, "persistent": true, "fault": null },
+      "packageRecord": {
+        "value": {
+          "version": 2,
+          "draft": {
+            "name": "Mira",
+            "choices": {
+              "fallback": false,
+              "ranked": [
+                "assistant",
+                "engineer"
+              ]
+            }
+          }
+        },
+        "persistent": true,
+        "fault": null
+      },
       "staff_contact": {
         "revision": "1",
         "available": true,
@@ -38,14 +66,33 @@
       },
       "jobs": {
         "jobs": [
-          { "key": "assistant", "name": "Assistant", "taken": 0, "slots": 3 },
-          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
-          { "key": "doctor", "name": "Doctor", "taken": 0, "slots": 2 }
+          {
+            "key": "assistant",
+            "name": "Assistant",
+            "taken": 0,
+            "slots": 3
+          },
+          {
+            "key": "engineer",
+            "name": "Engineer",
+            "taken": 1,
+            "slots": 2
+          },
+          {
+            "key": "doctor",
+            "name": "Doctor",
+            "taken": 0,
+            "slots": 2
+          }
         ]
       }
     },
     "log": [
-      { "kind": "ooc", "name": "A7K2", "text": "Ready when you are." }
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Ready when you are."
+      }
     ],
     "documents": {}
   },
@@ -54,7 +101,12 @@
       "type": "fill",
       "id": "preparation/name",
       "value": "Mira Pike",
-      "expect": { "value": "Mira Pike", "focused": "preparation/name", "actionCount": 0, "actions": [] }
+      "expect": {
+        "value": "Mira Pike",
+        "focused": "preparation/name",
+        "actionCount": 0,
+        "actions": []
+      }
     },
     {
       "type": "key",
@@ -62,12 +114,23 @@
       "key": "Enter",
       "expect": {
         "actionCount": 1,
-        "actions": [{
-          "kind": "character_draft",
-          "round": 12,
-          "revision": 3,
-          "draft": { "name": "Mira Pike", "ranked_jobs": ["assistant", "engineer"], "fallback": false }
-        }]
+        "actions": [
+          {
+            "kind": "character_draft",
+            "round": 12,
+            "revision": 3,
+            "draft": {
+              "name": "Mira Pike",
+              "choices": {
+                "fallback": false,
+                "ranked": [
+                  "assistant",
+                  "engineer"
+                ]
+              }
+            }
+          }
+        ]
       }
     }
   ]

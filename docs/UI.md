@@ -83,8 +83,9 @@ authority and durable records. The themes live in `ui/theme/staff.ts` and
 
 The gameplay package reads the engine projections `state.round` and
 `state.preparation`. During `preparing`, it presents the character name, ranked
-jobs, explicit fallback choice, ready control, countdown, cohort counts and
-server issue. It keeps gameplay controls closed until admission. A body is not
+roles (`draft.choices.ranked`), explicit fallback choice
+(`draft.choices.fallback`), ready control, countdown, cohort counts and server
+issue. It keeps gameplay controls closed until admission. A body is not
 required to edit the draft, ready or use OOC. The trusted operator controls are
 owned by the engine shell and described in the engine's `docs/ui/rounds.md`.
 
@@ -100,11 +101,11 @@ Each draft or ready action echoes the currently disclosed round and revision;
 the engine validates both again. OOC is available in every phase and appears
 in the log with `kind = "ooc"`, an opaque display name and the sanitized player
 text. Existing `join` remains the latejoin board action after `playing`.
-The package keeps the accepted draft (name, ranked roles, fallback) in its
-own device record and offers it back only while the server draft is
-untouched (revision 0), once per round with bounded retries; the server
-draft always wins. A record fault shows a notice and blocks nothing. The
-engine's `docs/pack-ui/package-record.md` owns that storage boundary.
+The package keeps the accepted draft (`version: 2`, migrating v1 `{ ranked_jobs,
+fallback }` records on restore) in its own device record and offers it back only
+while the server draft is untouched (revision 0), once per round with bounded
+retries; the server draft always wins. A record fault shows a notice and blocks
+nothing. The engine's `docs/pack-ui/package-record.md` owns that storage boundary.
 
 The character name field keeps its local text while the server publishes
 ordinary round updates. It emits one complete `character_draft` on the native

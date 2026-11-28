@@ -1,6 +1,10 @@
 {
   "note": "A validated setup mutation is waiting for its authoritative preparation snapshot, so duplicate edits stay disabled.",
-  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
   "locale": "en",
   "view": {
     "version": 5,
@@ -20,24 +24,50 @@
       "preparation": {
         "round": 12,
         "revision": 6,
-        "draft": { "name": "Mira Pike", "ranked_jobs": ["engineer"], "fallback": false },
+        "draft": {
+          "name": "Mira Pike",
+          "choices": {
+            "fallback": false,
+            "ranked": [
+              "engineer"
+            ]
+          }
+        },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
       "preparationPending": true,
       "jobs": {
         "jobs": [
-          { "key": "assistant", "name": "Assistant", "taken": 1, "slots": 3 },
-          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
-          { "key": "doctor", "name": "Doctor", "taken": 0, "slots": 2 }
+          {
+            "key": "assistant",
+            "name": "Assistant",
+            "taken": 1,
+            "slots": 3
+          },
+          {
+            "key": "engineer",
+            "name": "Engineer",
+            "taken": 1,
+            "slots": 2
+          },
+          {
+            "key": "doctor",
+            "name": "Doctor",
+            "taken": 0,
+            "slots": 2
+          }
         ]
       }
     },
     "log": [
-      { "kind": "ooc", "name": "A7K2", "text": "Saving the updated choices." }
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Saving the updated choices."
+      }
     ],
     "documents": {}
   }

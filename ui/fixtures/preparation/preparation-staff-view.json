@@ -26,28 +26,31 @@
         "revision": 3,
         "draft": {
           "name": "Mira",
-          "ranked_jobs": [
-            "assistant",
-            "engineer"
-          ],
-          "fallback": false
+          "choices": {
+            "fallback": false,
+            "ranked": [
+              "assistant",
+              "engineer"
+            ]
+          }
         },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
       "packageRecord": {
         "value": {
-          "version": 1,
+          "version": 2,
           "draft": {
             "name": "Mira",
-            "ranked_jobs": [
-              "assistant",
-              "engineer"
-            ],
-            "fallback": false
+            "choices": {
+              "fallback": false,
+              "ranked": [
+                "assistant",
+                "engineer"
+              ]
+            }
           }
         },
         "persistent": true,
@@ -100,8 +103,13 @@
     "documents": {}
   },
   "expect": {
-    "visible": ["contact/entry"],
-    "omitted": ["preparation-contact", "lobby-preparation"],
+    "visible": [
+      "contact/entry"
+    ],
+    "omitted": [
+      "preparation-contact",
+      "lobby-preparation"
+    ],
     "actions": []
   },
   "steps": [

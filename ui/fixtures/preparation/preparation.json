@@ -1,6 +1,10 @@
 {
   "note": "Round preparation keeps OOC on the left and the editable character setup on the right.",
-  "viewport": { "width": 1280, "height": 800, "dpr": 1 },
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
   "locale": "en",
   "view": {
     "version": 5,
@@ -20,14 +24,38 @@
       "preparation": {
         "round": 12,
         "revision": 3,
-        "draft": { "name": "Mira", "ranked_jobs": ["assistant", "engineer"], "fallback": false },
+        "draft": {
+          "name": "Mira",
+          "choices": {
+            "fallback": false,
+            "ranked": [
+              "assistant",
+              "engineer"
+            ]
+          }
+        },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
-      "packageRecord": { "value": { "version": 1, "draft": {"name": "Mira", "ranked_jobs": ["assistant", "engineer"], "fallback": false} }, "persistent": true, "fault": null },
+      "packageRecord": {
+        "value": {
+          "version": 2,
+          "draft": {
+            "name": "Mira",
+            "choices": {
+              "fallback": false,
+              "ranked": [
+                "assistant",
+                "engineer"
+              ]
+            }
+          }
+        },
+        "persistent": true,
+        "fault": null
+      },
       "staff_contact": {
         "revision": "1",
         "available": true,
@@ -38,39 +66,126 @@
       },
       "jobs": {
         "jobs": [
-          { "key": "assistant", "name": "Assistant", "taken": 0, "slots": 3 },
-          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
-          { "key": "doctor", "name": "Doctor", "taken": 0, "slots": 2 }
+          {
+            "key": "assistant",
+            "name": "Assistant",
+            "taken": 0,
+            "slots": 3
+          },
+          {
+            "key": "engineer",
+            "name": "Engineer",
+            "taken": 1,
+            "slots": 2
+          },
+          {
+            "key": "doctor",
+            "name": "Doctor",
+            "taken": 0,
+            "slots": 2
+          }
         ]
       }
     },
     "log": [
-      { "kind": "ooc", "name": "A7K2", "text": "Ready when you are." },
-      { "kind": "local", "name": "Station", "text": "This line stays out of the OOC column." }
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Ready when you are."
+      },
+      {
+        "kind": "local",
+        "name": "Station",
+        "text": "This line stays out of the OOC column."
+      }
     ],
     "documents": {}
   },
   "expect": {
-    "omitted": ["preparation/name-empty"],
+    "omitted": [
+      "preparation/name-empty"
+    ],
     "nodes": {
-      "lobby/status-footer/timer": { "text": "Waiting for players" }
+      "lobby/status-footer/timer": {
+        "text": "Waiting for players"
+      }
     }
   },
   "steps": [
-    { "type": "fill", "id": "preparation/name", "value": "Mira Pike", "expect": { "value": "Mira Pike", "focused": "preparation/name", "actionCount": 0, "actions": [] } },
+    {
+      "type": "fill",
+      "id": "preparation/name",
+      "value": "Mira Pike",
+      "expect": {
+        "value": "Mira Pike",
+        "focused": "preparation/name",
+        "actionCount": 0,
+        "actions": []
+      }
+    },
     {
       "type": "click",
       "id": "preparation/ranked/engineer/up",
       "expect": {
-        "visible": ["preparation/ranked/engineer/up"],
+        "visible": [
+          "preparation/ranked/engineer/up"
+        ],
         "actionCount": 2,
         "actions": [
-          { "kind": "character_draft", "round": 12, "revision": 3, "draft": { "name": "Mira Pike", "ranked_jobs": ["assistant", "engineer"], "fallback": false } },
-          { "kind": "character_draft", "round": 12, "revision": 3, "draft": { "name": "Mira", "ranked_jobs": ["engineer", "assistant"], "fallback": false } }
+          {
+            "kind": "character_draft",
+            "round": 12,
+            "revision": 3,
+            "draft": {
+              "name": "Mira Pike",
+              "choices": {
+                "fallback": false,
+                "ranked": [
+                  "assistant",
+                  "engineer"
+                ]
+              }
+            }
+          },
+          {
+            "kind": "character_draft",
+            "round": 12,
+            "revision": 3,
+            "draft": {
+              "name": "Mira",
+              "choices": {
+                "fallback": false,
+                "ranked": [
+                  "engineer",
+                  "assistant"
+                ]
+              }
+            }
+          }
         ]
       }
     },
-    { "type": "select", "id": "preparation/add", "value": "doctor", "expect": { "visible": ["preparation/add"], "value": "doctor", "actionCount": 3 } },
-    { "type": "click", "id": "preparation/ready", "expect": { "visible": ["preparation/ready"], "actionCount": 4 } }
+    {
+      "type": "select",
+      "id": "preparation/add",
+      "value": "doctor",
+      "expect": {
+        "visible": [
+          "preparation/add"
+        ],
+        "value": "doctor",
+        "actionCount": 3
+      }
+    },
+    {
+      "type": "click",
+      "id": "preparation/ready",
+      "expect": {
+        "visible": [
+          "preparation/ready"
+        ],
+        "actionCount": 4
+      }
+    }
   ]
 }

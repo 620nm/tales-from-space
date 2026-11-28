@@ -74,8 +74,7 @@ for index, profile in ipairs(PROFILES) do
     assert(
         t.prepare(players[index], {
             name = "Dead Chat Tester " .. index,
-            ranked_jobs = { "assistant" },
-            fallback = false,
+            choices = { ranked = { "assistant" }, fallback = false },
         })
     )
 end

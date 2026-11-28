@@ -1,7 +1,7 @@
 // Character setup and out-of-character communication during round
 // preparation. The server draft wins; this package's device record only
 // fills an untouched draft (revision 0) after a server or game restart.
-import type { UiNode } from "@lunatic/ui";
+import type { Json, UiNode } from "@lunatic/ui";
 import { packageRecord, packageRecordWrite } from "@lunatic/ui";
 import type {
   CharacterDraft,
@@ -17,7 +17,15 @@ import * as S from "./strings";
 
 type LobbyView = GameplayView;
 
-const EMPTY_DRAFT: CharacterDraft = { name: "", ranked_jobs: [], fallback: false };
+const FALLBACK_ROLE = "assistant";
+const MAX_RANKED_CHOICES = 64;
+const EMPTY_DRAFT: CharacterDraft = { name: "", choices: {} };
+
+interface RoleChoices {
+  name: string;
+  ranked: string[];
+  fallback: boolean;
+}
 
 const ISSUE_LABELS: Record<PreparationIssue, string> = {
   invalid_draft: S.tfs("ui.lobby.issue.invalid_draft"),
@@ -52,13 +60,31 @@ function followOnLocked(view: LobbyView): boolean {
   return (preparationPending(view) && !view.state.preparationCanQueue) || starting(view);
 }
 
+function isPlainObject(value: unknown): value is Record<string, Json> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function rankedOf(draft: CharacterDraft): string[] {
+  const raw = draft.choices?.ranked;
+  return Array.isArray(raw)
+    ? raw.filter((job): job is string => typeof job === "string")
+    : [];
+}
+
+function fallbackOf(draft: CharacterDraft): boolean {
+  return draft.choices?.fallback === true;
+}
+
+function withChoices(name: string, ranked: string[], fallback: boolean): CharacterDraft {
+  return { name, choices: { fallback, ranked } };
+}
+
 function draftOf(view: LobbyView): CharacterDraft {
   const draft = preparationOf(view)?.draft;
   if (!draft) return EMPTY_DRAFT;
   return {
     name: draft.name ?? "",
-    ranked_jobs: Array.isArray(draft.ranked_jobs) ? draft.ranked_jobs : [],
-    fallback: draft.fallback === true,
+    choices: isPlainObject(draft.choices) ? draft.choices : {},
   };
 }
 
@@ -110,8 +136,9 @@ function issueNotice(view: LobbyView): UiNode | null {
 
 function rankRows(view: LobbyView, editable: boolean): UiNode[] {
   const draft = draftOf(view);
+  const rankedList = rankedOf(draft);
   const names = new Map(jobRows(view).map((job) => [job.key, job.name]));
-  return draft.ranked_jobs.map((job, index) => {
+  return rankedList.map((job, index) => {
     const id = `preparation/ranked/${job}`;
     const label = names.get(job) ?? job;
     return row(id, [
@@ -119,19 +146,21 @@ function rankRows(view: LobbyView, editable: boolean): UiNode[] {
       text(`${id}/name`, label, ["lobby-rank-name"]),
       row(`${id}/controls`, [
         press(`${id}/up`, S.tfs("ui.tray.mark_throw"), changeDraft(view, (current) => {
-          const jobs = [...current.ranked_jobs];
+          const jobs = [...rankedOf(current)];
           if (index > 0) [jobs[index - 1], jobs[index]] = [jobs[index], jobs[index - 1]];
-          return { ...current, ranked_jobs: jobs };
+          return withChoices(current.name, jobs, fallbackOf(current));
         }) ?? (() => undefined), { label: S.tfs("ui.lobby.rank_up"), disabled: !editable || followOnLocked(view) || index === 0, cls: ["lobby-rank-button"] }),
         press(`${id}/down`, S.tfs("ui.tray.mark_drop"), changeDraft(view, (current) => {
-          const jobs = [...current.ranked_jobs];
+          const jobs = [...rankedOf(current)];
           if (index + 1 < jobs.length) [jobs[index], jobs[index + 1]] = [jobs[index + 1], jobs[index]];
-          return { ...current, ranked_jobs: jobs };
-        }) ?? (() => undefined), { label: S.tfs("ui.lobby.rank_down"), disabled: !editable || followOnLocked(view) || index + 1 >= draft.ranked_jobs.length, cls: ["lobby-rank-button"] }),
-        press(`${id}/remove`, S.CLOSE_MARK, changeDraft(view, (current) => ({
-          ...current,
-          ranked_jobs: current.ranked_jobs.filter((_, choice) => choice !== index),
-        })) ?? (() => undefined), { label: S.tfs("ui.lobby.rank_remove"), disabled: !editable || followOnLocked(view), cls: ["lobby-rank-button"] }),
+          return withChoices(current.name, jobs, fallbackOf(current));
+        }) ?? (() => undefined), { label: S.tfs("ui.lobby.rank_down"), disabled: !editable || followOnLocked(view) || index + 1 >= rankedList.length, cls: ["lobby-rank-button"] }),
+        press(`${id}/remove`, S.CLOSE_MARK, changeDraft(view, (current) =>
+          withChoices(
+            current.name,
+            rankedOf(current).filter((_, choice) => choice !== index),
+            fallbackOf(current),
+          )) ?? (() => undefined), { label: S.tfs("ui.lobby.rank_remove"), disabled: !editable || followOnLocked(view), cls: ["lobby-rank-button"] }),
       ], { cls: ["lobby-rank-controls"] }),
     ], { cls: ["lobby-rank-row"] });
   });
@@ -140,21 +169,21 @@ function rankRows(view: LobbyView, editable: boolean): UiNode[] {
 function characterEditor(view: LobbyView): UiNode {
   const prep = preparationOf(view);
   const draft = draftOf(view);
+  const rankedList = rankedOf(draft);
+  const fallbackChosen = fallbackOf(draft);
   const editable = !!prep?.can_edit && !prep.ready && !starting(view);
   const jobs = jobRows(view);
-  const ranked = new Set(draft.ranked_jobs);
+  const ranked = new Set(rankedList);
   const addChoices = [
     { value: "", text: S.tfs("ui.lobby.rank_add") },
     ...jobs.filter((job) => !ranked.has(job.key)).map((job) => ({ value: job.key, text: job.name })),
   ];
-  const fallback = prep?.fallback_job;
-  const fallbackName = fallback
-    ? jobs.find((job) => job.key === fallback)?.name ?? fallback
-    : undefined;
-  const fallbackValue = draft.fallback && fallback ? fallback : "__lobby__";
+  const fallback = FALLBACK_ROLE;
+  const fallbackName = jobs.find((job) => job.key === fallback)?.name ?? fallback;
+  const fallbackValue = fallbackChosen ? fallback : "__lobby__";
   const fallbackChoices = [
     { value: "__lobby__", text: S.tfs("ui.lobby.fallback_lobby") },
-    ...(fallback ? [{ value: fallback, text: S.tfs("ui.lobby.fallback_job", { job: fallbackName }) }] : []),
+    { value: fallback, text: S.tfs("ui.lobby.fallback_job", { job: fallbackName }) },
   ];
   return column("preparation/editor", some(
     text("preparation/editor/title", S.tfs("ui.lobby.preparation.character"), ["lobby-section-title"]),
@@ -163,7 +192,7 @@ function characterEditor(view: LobbyView): UiNode {
       text("preparation/name-label", S.tfs("ui.lobby.preparation.name"), ["lobby-field-label"]),
       entry("preparation/name", draft.name, (value) => value === draft.name
         ? undefined
-        : changeDraft(view, (current) => ({ ...current, name: value })), {
+        : changeDraft(view, (current) => withChoices(value, rankedOf(current), fallbackOf(current))), {
         label: S.tfs("ui.lobby.preparation.name"),
         disabled: !editable || preparationPending(view),
         cls: ["lobby-name-entry"],
@@ -174,25 +203,22 @@ function characterEditor(view: LobbyView): UiNode {
       : null,
     text("preparation/ranked-title", S.tfs("ui.lobby.preparation.ranked"), ["lobby-section-title"]),
     column("preparation/ranked", rankRows(view, editable), { cls: ["lobby-ranked"] }),
-    draft.ranked_jobs.length
+    rankedList.length
       ? null
       : text("preparation/ranked-empty", S.tfs("ui.lobby.preparation.ranked_empty"), ["hint"]),
     row("preparation/add-row", [
       text("preparation/add-label", S.tfs("ui.lobby.rank_add"), ["lobby-field-label"]),
       select("preparation/add", "", addChoices, (value) => {
         if (!value || ranked.has(value)) return undefined;
-        return changeDraft(view, (current) => ({
-          ...current,
-          ranked_jobs: [...current.ranked_jobs, value],
-        }));
+        return changeDraft(view, (current) =>
+          withChoices(current.name, [...rankedOf(current), value], fallbackOf(current)));
       }, { disabled: !editable || followOnLocked(view), cls: ["lobby-add-select"] }),
     ], { cls: ["lobby-field"] }),
     text("preparation/fallback-title", S.tfs("ui.lobby.preparation.fallback"), ["lobby-section-title"]),
     row("preparation/fallback-row", [
-      select("preparation/fallback", fallbackValue, fallbackChoices, (value) => changeDraft(view, (current) => ({
-        ...current,
-        fallback: value !== "__lobby__" && !!fallback,
-      })), { disabled: !editable || followOnLocked(view), cls: ["lobby-fallback-select"] }),
+      select("preparation/fallback", fallbackValue, fallbackChoices, (value) =>
+        changeDraft(view, (current) => withChoices(current.name, rankedOf(current), value !== "__lobby__")),
+      { disabled: !editable || followOnLocked(view), cls: ["lobby-fallback-select"] }),
     ], { cls: ["lobby-field"] }),
     issueNotice(view),
     preparationPending(view)
@@ -227,20 +253,30 @@ function storageFailed(view: LobbyView): boolean {
   return fault === "write" || fault === "read" || fault === "scope";
 }
 
-function normalDraft(value: unknown): CharacterDraft | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const draft = value as Partial<Record<keyof CharacterDraft, unknown>>;
-  return {
-    name: typeof draft.name === "string" ? draft.name : "",
-    ranked_jobs: Array.isArray(draft.ranked_jobs)
-      ? draft.ranked_jobs.filter((job): job is string => typeof job === "string")
-      : [],
-    fallback: draft.fallback === true,
-  };
+function normalDraft(recordValue: unknown): RoleChoices | null {
+  if (!recordValue || typeof recordValue !== "object" || Array.isArray(recordValue)) return null;
+  const raw = (recordValue as { draft?: unknown }).draft;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const draft = raw as Record<string, unknown>;
+  const name = typeof draft.name === "string" ? draft.name : "";
+  if (draft.choices && typeof draft.choices === "object" && !Array.isArray(draft.choices)) {
+    const choices = draft.choices as Record<string, unknown>;
+    const ranked = Array.isArray(choices.ranked)
+      ? choices.ranked.filter((job): job is string => typeof job === "string")
+      : [];
+    return { name, ranked, fallback: choices.fallback === true };
+  }
+  const ranked = Array.isArray(draft.ranked_jobs)
+    ? draft.ranked_jobs.filter((job): job is string => typeof job === "string")
+    : [];
+  return { name, ranked, fallback: draft.fallback === true };
 }
 
+const emptyChoices = (draft: RoleChoices): boolean =>
+  !draft.name && !draft.ranked.length && !draft.fallback;
+
 const emptyDraft = (draft: CharacterDraft): boolean =>
-  !draft.name && !draft.ranked_jobs.length && !draft.fallback;
+  !draft.name && !rankedOf(draft).length && !fallbackOf(draft);
 
 /** The server's trim (Rust `str::trim`), not JavaScript's: the two
  *  differ at U+FEFF, which JS strips and the server keeps, and at
@@ -291,41 +327,53 @@ function draftNameFits(name: string): boolean {
  *  but a name or ranking that no longer fits is the player's to redo. */
 function restorableDraft(view: LobbyView): CharacterDraft | null {
   const prep = preparationOf(view);
-  const stored = normalDraft(packageRecord(view)?.value?.draft);
+  const stored = normalDraft(packageRecord(view)?.value);
   const roster = view.state.jobs?.jobs;
   if (!prep || !stored || !roster) return null;
   const name = serverTrim(stored.name);
   if (!draftNameFits(name)) return null;
   const known = new Set(roster.map((job) => job.key));
-  const ranked = [...new Set(stored.ranked_jobs.filter((job) => known.has(job)))];
-  if (ranked.length > 128) return null;
-  return { name, ranked_jobs: ranked, fallback: stored.fallback && !!prep.fallback_job };
+  const ranked = [...new Set(stored.ranked.filter((job) => known.has(job)))];
+  if (ranked.length > MAX_RANKED_CHOICES) return null;
+  return withChoices(name, ranked, stored.fallback && known.has(FALLBACK_ROLE));
 }
 
 /** A saved setup sits in the device record but no send of it would be
  *  accepted; say so instead of letting a refusal blame the player. */
 function savedUnusable(view: LobbyView): boolean {
   const prep = preparationOf(view);
-  const stored = normalDraft(packageRecord(view)?.value?.draft);
-  if (!prep || prep.revision > 0 || !stored || emptyDraft(stored)) return false;
+  const stored = normalDraft(packageRecord(view)?.value);
+  if (!prep || prep.revision > 0 || !stored || emptyChoices(stored)) return false;
   if (!emptyDraft(draftOf(view)) || !prep.can_edit || prep.ready || prep.issue) return false;
   if (!view.state.jobs?.jobs) return false;
   return restorableDraft(view) === null;
 }
 
-/** Keeps the accepted server draft (name, ranked jobs, fallback only) in
+/** Keeps the accepted server draft (name, ranked roles, fallback only) in
  *  this package's device record, and offers it back while the server
  *  holds an untouched one; none after the server states an issue. */
 export function draftOnView(view: GameplayView): Command | undefined {
   const prep = preparationOf(view);
   const record = packageRecord(view);
   if (!prep || !record) return undefined;
-  const stored = normalDraft(record.value?.draft);
+  const stored = normalDraft(record.value);
   const current = draftOf(view);
   if (prep.revision > 0) {
-    const value = { version: 1, draft: { name: current.name, ranked_jobs: [...current.ranked_jobs], fallback: current.fallback } };
+    const currentRanked = [...rankedOf(current)];
+    const currentFallback = fallbackOf(current);
+    const value = {
+      version: 2,
+      draft: withChoices(current.name, currentRanked, currentFallback),
+    };
     const encoded = JSON.stringify(value);
-    if (stored && JSON.stringify(stored) === JSON.stringify(current)) return undefined;
+    if (
+      (record.value as { version?: unknown } | null)?.version === 2
+      && stored
+      && stored.name === current.name
+      && stored.fallback === currentFallback
+      && stored.ranked.length === currentRanked.length
+      && stored.ranked.every((job, index) => job === currentRanked[index])
+    ) return undefined;
     if (encoded !== lastWritten) { lastWritten = encoded; writeSends = 0; }
     if (writeSends >= SEND_CAP) return undefined;
     writeSends++;
@@ -337,7 +385,7 @@ export function draftOnView(view: GameplayView): Command | undefined {
   if (restoreAwaiting && preparationPending(view)) restoreSeen++;
   restoreAwaiting = false;
   const roster = view.state.jobs?.jobs;
-  if (!stored || emptyDraft(stored) || !emptyDraft(current) || !prep.can_edit || prep.ready
+  if (!stored || emptyChoices(stored) || !emptyDraft(current) || !prep.can_edit || prep.ready
     || prep.issue || preparationPending(view) || !roster
     || restoreSeen >= SEEN_TRIES || restoreSends >= SEND_CAP) return undefined;
   const candidate = restorableDraft(view);

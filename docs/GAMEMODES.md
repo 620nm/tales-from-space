@@ -30,51 +30,35 @@ which is why it runs the same hour and the same map refresh.
 
 ## Preparation
 
-`space_station` declares:
+`space_station` declares `preparation = { countdown_seconds = 120 }`.
 
-```luau
-preparation = {
-    countdown_seconds = 120,
-    fallback_job = "assistant",
-}
-```
+The countdown begins when the first ready setup is present. A player submits a
+name and `choices` (`{ ranked, fallback }`), opting into the Assistant fallback
+(`content/lib/crew/roles.luau`) when the ranked list cannot be assigned. The
+engine validates only the draft's name and bounded JSON `choices` shape;
+`content/lib/preparation.luau` shuffles the cohort once, runs preference passes
+in rank order, and assigns the fallback afterward. An unassignable cohort waits
+for changed choices (`no_assignments`) instead of starting empty. See the
+engine's `docs/rounds/preparation.md` and `docs/rounds/allocation.md`.
 
-The countdown begins when the first ready setup is present. A player chooses a
-name and an ordered list of jobs, then explicitly opts into the Assistant
-fallback when the ranked list cannot be assigned. The allocator shuffles the
-cohort once, makes preference passes in rank order, and considers that fallback
-afterward. An unassignable cohort waits for changed choices; it does not start
-empty. The mode binds `round.allocate` as the `lifecycle` route to the
-engine's `lifecycle.round_allocate` edge. The engine's phase, draft validation
-and admission rules are in its
-`docs/rounds/preparation.md` and `docs/rounds/allocation.md`.
-
-`free_build` omits `preparation`, so it retains its immediate connection spawn.
-Preparation does not consume the shift hour: `clock.second` policy starts at
-`playing`.
+`free_build` omits `preparation`, retaining immediate connection spawn.
+Preparation does not spend the shift hour (`clock.second` starts at `playing`).
+Reference: `code/controllers/subsystem/ticker.dm:44,134` and `job.dm:557`.
 
 ## Dead chat
 
-Both modes share `content/lib/rounds/dead_chat.luau` and its `rules.line_routing`
-table. The declared `Dead` channel has burst 5, a one-second refill and a
-256-listener cap. Dead chat checks the seated Mind's prior body when present,
-otherwise its current body; only a readable body with `animate = false`
-qualifies. A missing or unreadable body fails closed. A living prior stays out
-of Dead chat while its Mind rides an observer, and a dead prior remains
-eligible. In Space Station, a staff member with Control stays seated on an
-active observer across disconnect and sees its return controls after reconnect.
-A stopped observer stays seated with its panel closed. In Space Station,
-respawn gives the player a fresh Mind, leaving the old observer empty for the
-two-second sweep to remove without despawning the prior body. A participant
-with no attached entity does not count as dead. Living speech keeps native
-routing; a corpse's plane hearing comes from its `departed` lens below, not the
-pack's `Dead` channel. `tests/rounds/departed_hearing_test.luau` pins both
-native routes independently of dead chat.
-
-The reference checkout's `code/controllers/subsystem/ticker.dm:44` declares
-120 seconds; its ready tally and countdown are at `ticker.dm:134`, and jobless
-overflow consent is at `code/controllers/subsystem/job.dm:557`. TfS adds
-first-ready countdown activation, an empty-ready hold, and browser-local drafts.
+Both modes share `content/lib/rounds/dead_chat.luau` and `rules.line_routing`.
+The `Dead` channel has burst 5, a 1 s refill and a 256-listener cap. Dead chat
+checks the seated Mind's prior body when present, otherwise its current body;
+only a readable body with `animate = false` qualifies (a missing or unreadable
+body fails closed; a living prior stays out of Dead chat while observing, and a
+dead prior remains eligible). In Space Station, staff with Control stay seated
+on an active observer across disconnect with return controls on reconnect, while
+a stopped observer stays seated with its panel closed; respawn mints a fresh
+Mind so the 2 s sweep removes the empty observer without despawning the prior
+body. Bodiless participants are not dead; living speech keeps native routing,
+and a corpse's plane hearing comes from its `departed` lens below
+(`tests/rounds/departed_hearing_test.luau`).
 
 ```sh
 cargo run -p lunatic-server -- "$LUNATIC_MAP"                       # Space Station
@@ -222,19 +206,11 @@ keep this role board policy. Packs without body input or jobs start immediately.
 
 ## Both files are evaluated twice
 
-The native mode loader reads a `gamemodes/` file in a bare VM with no `sim` and
-no shared library, purely to extract `rules`. The script host then loads the
-same file as content, where `sim` and the `lib/` globals exist. That is the
-whole reason for the `if sim ~= nil` guard around `shift.validate` and the
-`sim.define("behavior", ...)` binding — it is not defense, just the difference
-between the two passes.
-
-Each mode binds its behavior with `prototype = content.id`, so the mode hears
-`clock.second` and `round.end` on its own id with no `global_handlers` grant.
+The mode loader reads `gamemodes/` in a bare VM without `sim` to extract `rules`;
+the script host then loads the file as content (`if sim ~= nil`) and binds its
+behavior with `prototype = content.id`.
 
 ## Spawn markers
 
-Both modes route body admission through `round.spawn` and the pack's weighted
-`player_spawn` markers. Space Station uses role `crew`; Free Build uses role
-`builder`. Job and role filters, disabled points, and threat sites are owned
-by [`MAP-MARKERS.md`](MAP-MARKERS.md); a mode only supplies its default role.
+Both modes route body admission through `round.spawn` and `player_spawn` markers
+(`crew` in Space Station, `builder` in Free Build; see [`MAP-MARKERS.md`](MAP-MARKERS.md)).

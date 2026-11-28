@@ -74,8 +74,7 @@ export interface LogLine {
 }
 export interface CharacterDraft {
   name: string;
-  ranked_jobs: string[];
-  fallback: boolean;
+  choices: Record<string, Json>;
 }
 export type PreparationIssue = "invalid_draft" | "stale" | "locked" | "allocation_failed" | "no_assignments";
 export interface RoundStatus {
@@ -95,7 +94,6 @@ export interface PreparationState {
   ready: boolean;
   can_edit: boolean;
   can_ready: boolean;
-  fallback_job: string | null;
   issue: PreparationIssue | null;
 }
 export interface GameplayView {

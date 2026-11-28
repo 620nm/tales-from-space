@@ -40,7 +40,6 @@ local content = {
         infinite_vending = false,
         preparation = {
             countdown_seconds = 120,
-            fallback_job = "assistant",
         },
         -- Plain pack data. The native mode loader reads the mode rules,
         -- including preparation; `shift` remains pack policy read by this

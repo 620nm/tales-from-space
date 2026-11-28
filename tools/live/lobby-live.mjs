@@ -237,7 +237,7 @@ async function runLobbyFlows(chrome, runDir) {
     await pressEnter(cdp);
     const prep1 = await waitForPrep(
       cdp,
-      (p) => (p.draft?.name === "Alex" && p.draft?.ranked_jobs?.includes("assistant")) || Boolean(p.issue),
+      (p) => (p.draft?.name === "Alex" && p.draft?.choices?.ranked?.includes("assistant")) || Boolean(p.issue),
       "accepted draft (Alex + assistant) after Add role",
     );
     assert.equal(
@@ -246,8 +246,8 @@ async function runLobbyFlows(chrome, runDir) {
       `Flow 1: expected accepted draft name "Alex" after Add role, got ${JSON.stringify(prep1.draft)} (issue=${prep1.issue ?? "none"})`,
     );
     assert.ok(
-      prep1.draft?.ranked_jobs?.includes("assistant"),
-      `Flow 1: expected ranked_jobs to include "assistant", got ${JSON.stringify(prep1.draft)}`,
+      prep1.draft?.choices?.ranked?.includes("assistant"),
+      `Flow 1: expected choices.ranked to include "assistant", got ${JSON.stringify(prep1.draft)}`,
     );
     await waitForBoxKey(cdp, /\/preparation\/ranked\/assistant$/, "ranked assistant row");
     const refusals = tab.warnings.filter((w) => /package action refused/.test(w));

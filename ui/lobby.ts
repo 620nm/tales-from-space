@@ -37,7 +37,7 @@ export function crewPanels(view: GameplayView): UiNode[] {
                 kind: "character_draft",
                 round: latejoinPrep.round,
                 revision: latejoinPrep.revision,
-                draft: { ...latejoinPrep.draft, name: value },
+                draft: { name: value, choices: latejoinPrep.draft.choices ?? {} },
               }), {
                 label: S.tfs("ui.lobby.preparation.name"),
                 disabled: latejoinPending,

@@ -26,24 +26,24 @@
         "revision": 0,
         "draft": {
           "name": "",
-          "ranked_jobs": [],
-          "fallback": false
+          "choices": {}
         },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
       "packageRecord": {
         "value": {
-          "version": 1,
+          "version": 2,
           "draft": {
             "name": "   ",
-            "ranked_jobs": [
-              "engineer"
-            ],
-            "fallback": false
+            "choices": {
+              "fallback": false,
+              "ranked": [
+                "engineer"
+              ]
+            }
           }
         },
         "persistent": true,

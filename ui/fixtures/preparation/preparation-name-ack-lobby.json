@@ -1,6 +1,10 @@
 {
   "note": "Lobby preparation ignores unchanged name blur and Enter after acknowledgment.",
-  "viewport": { "width": 1280, "height": 800, "dpr": 1 },
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
   "locale": "en",
   "view": {
     "version": 5,
@@ -20,14 +24,38 @@
       "preparation": {
         "round": 12,
         "revision": 4,
-        "draft": { "name": "Mira Pike", "ranked_jobs": ["assistant", "engineer"], "fallback": false },
+        "draft": {
+          "name": "Mira Pike",
+          "choices": {
+            "fallback": false,
+            "ranked": [
+              "assistant",
+              "engineer"
+            ]
+          }
+        },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
-      "packageRecord": { "value": { "version": 1, "draft": { "name": "Mira Pike", "ranked_jobs": ["assistant", "engineer"], "fallback": false } }, "persistent": true, "fault": null },
+      "packageRecord": {
+        "value": {
+          "version": 2,
+          "draft": {
+            "name": "Mira Pike",
+            "choices": {
+              "fallback": false,
+              "ranked": [
+                "assistant",
+                "engineer"
+              ]
+            }
+          }
+        },
+        "persistent": true,
+        "fault": null
+      },
       "staff_contact": {
         "revision": "1",
         "available": true,
@@ -38,34 +66,61 @@
       },
       "jobs": {
         "jobs": [
-          { "key": "assistant", "name": "Assistant", "taken": 0, "slots": 3 },
-          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
-          { "key": "doctor", "name": "Doctor", "taken": 0, "slots": 2 }
+          {
+            "key": "assistant",
+            "name": "Assistant",
+            "taken": 0,
+            "slots": 3
+          },
+          {
+            "key": "engineer",
+            "name": "Engineer",
+            "taken": 1,
+            "slots": 2
+          },
+          {
+            "key": "doctor",
+            "name": "Doctor",
+            "taken": 0,
+            "slots": 2
+          }
         ]
       }
     },
     "log": [],
     "documents": {}
   },
-  "expect": { "actions": [] },
+  "expect": {
+    "actions": []
+  },
   "steps": [
     {
       "type": "fill",
       "id": "preparation/name",
       "value": "Mira Pike",
-      "expect": { "value": "Mira Pike", "actionCount": 0, "actions": [] }
+      "expect": {
+        "value": "Mira Pike",
+        "actionCount": 0,
+        "actions": []
+      }
     },
     {
       "type": "key",
       "id": "preparation/name",
       "key": "Enter",
-      "expect": { "actionCount": 0, "actions": [] }
+      "expect": {
+        "actionCount": 0,
+        "actions": []
+      }
     },
     {
       "type": "key",
       "id": "preparation/name",
       "key": "Tab",
-      "expect": { "actionCount": 0, "actions": [] }
+      "expect": {
+        "actionCount": 0,
+        "actions": []
+      }
     }
   ]
 }

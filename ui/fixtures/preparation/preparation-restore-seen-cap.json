@@ -26,25 +26,25 @@
         "revision": 0,
         "draft": {
           "name": "",
-          "ranked_jobs": [],
-          "fallback": false
+          "choices": {}
         },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
       "packageRecord": {
         "value": {
-          "version": 1,
+          "version": 2,
           "draft": {
             "name": "Ada",
-            "ranked_jobs": [
-              "engineer",
-              "gone"
-            ],
-            "fallback": true
+            "choices": {
+              "fallback": true,
+              "ranked": [
+                "engineer",
+                "gone"
+              ]
+            }
           }
         },
         "persistent": true,
@@ -103,10 +103,12 @@
         "revision": 0,
         "draft": {
           "name": "Ada",
-          "ranked_jobs": [
-            "engineer"
-          ],
-          "fallback": true
+          "choices": {
+            "fallback": true,
+            "ranked": [
+              "engineer"
+            ]
+          }
         }
       }
     ]
@@ -134,25 +136,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -230,25 +232,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -307,10 +309,12 @@
             "revision": 0,
             "draft": {
               "name": "Ada",
-              "ranked_jobs": [
-                "engineer"
-              ],
-              "fallback": true
+              "choices": {
+                "fallback": true,
+                "ranked": [
+                  "engineer"
+                ]
+              }
             }
           }
         ]
@@ -338,25 +342,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -434,25 +438,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -511,10 +515,12 @@
             "revision": 0,
             "draft": {
               "name": "Ada",
-              "ranked_jobs": [
-                "engineer"
-              ],
-              "fallback": true
+              "choices": {
+                "fallback": true,
+                "ranked": [
+                  "engineer"
+                ]
+              }
             }
           }
         ]
@@ -542,25 +548,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -638,25 +644,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -734,25 +740,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -830,25 +836,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -907,10 +913,12 @@
             "revision": 0,
             "draft": {
               "name": "Ada",
-              "ranked_jobs": [
-                "engineer"
-              ],
-              "fallback": true
+              "choices": {
+                "fallback": true,
+                "ranked": [
+                  "engineer"
+                ]
+              }
             }
           }
         ]

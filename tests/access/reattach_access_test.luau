@@ -27,15 +27,13 @@ t.world(
 local first = t.connect(ENGINEER_PROFILE)
 assert(t.prepare(first, {
     name = "Reattach Tester",
-    ranked_jobs = { "engineer" },
-    fallback = false,
+    choices = { ranked = { "engineer" }, fallback = false },
 }))
 assert(t.ready(first))
 local stripper = t.connect(STRIPPER_PROFILE)
 assert(t.prepare(stripper, {
     name = "Reattach Stripper",
-    ranked_jobs = { "assistant" },
-    fallback = false,
+    choices = { ranked = { "assistant" }, fallback = false },
 }))
 assert(t.ready(stripper))
 t.preparation_steps(COUNTDOWN * t.tick_hz())

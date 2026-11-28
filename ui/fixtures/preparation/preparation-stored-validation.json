@@ -26,25 +26,25 @@
         "revision": 0,
         "draft": {
           "name": "",
-          "ranked_jobs": [],
-          "fallback": false
+          "choices": {}
         },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
       "packageRecord": {
         "value": {
-          "version": 1,
+          "version": 2,
           "draft": {
             "name": "Ada",
-            "ranked_jobs": [
-              "engineer",
-              "engineer"
-            ],
-            "fallback": false
+            "choices": {
+              "fallback": false,
+              "ranked": [
+                "engineer",
+                "engineer"
+              ]
+            }
           }
         },
         "persistent": true,
@@ -103,10 +103,12 @@
         "revision": 0,
         "draft": {
           "name": "Ada",
-          "ranked_jobs": [
-            "engineer"
-          ],
-          "fallback": false
+          "choices": {
+            "fallback": false,
+            "ranked": [
+              "engineer"
+            ]
+          }
         }
       }
     ]
@@ -134,24 +136,24 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "   ",
-                "ranked_jobs": [
-                  "engineer"
-                ],
-                "fallback": false
+                "choices": {
+                  "fallback": false,
+                  "ranked": [
+                    "engineer"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -228,22 +230,22 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-                "ranked_jobs": [],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": []
+                }
               }
             },
             "persistent": true,
@@ -320,22 +322,22 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada\u0007",
-                "ranked_jobs": [],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": []
+                }
               }
             },
             "persistent": true,
@@ -412,24 +414,24 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer"
-                ],
-                "fallback": false
+                "choices": {
+                  "fallback": false,
+                  "ranked": [
+                    "engineer"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -488,10 +490,12 @@
             "revision": 0,
             "draft": {
               "name": "Ada",
-              "ranked_jobs": [
-                "engineer"
-              ],
-              "fallback": false
+              "choices": {
+                "fallback": false,
+                "ranked": [
+                  "engineer"
+                ]
+              }
             }
           }
         ]
@@ -519,24 +523,24 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada﻿",
-                "ranked_jobs": [
-                  "engineer"
-                ],
-                "fallback": false
+                "choices": {
+                  "fallback": false,
+                  "ranked": [
+                    "engineer"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -595,10 +599,12 @@
             "revision": 0,
             "draft": {
               "name": "Ada﻿",
-              "ranked_jobs": [
-                "engineer"
-              ],
-              "fallback": false
+              "choices": {
+                "fallback": false,
+                "ranked": [
+                  "engineer"
+                ]
+              }
             }
           }
         ]
@@ -626,153 +632,153 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "job0",
-                  "job1",
-                  "job2",
-                  "job3",
-                  "job4",
-                  "job5",
-                  "job6",
-                  "job7",
-                  "job8",
-                  "job9",
-                  "job10",
-                  "job11",
-                  "job12",
-                  "job13",
-                  "job14",
-                  "job15",
-                  "job16",
-                  "job17",
-                  "job18",
-                  "job19",
-                  "job20",
-                  "job21",
-                  "job22",
-                  "job23",
-                  "job24",
-                  "job25",
-                  "job26",
-                  "job27",
-                  "job28",
-                  "job29",
-                  "job30",
-                  "job31",
-                  "job32",
-                  "job33",
-                  "job34",
-                  "job35",
-                  "job36",
-                  "job37",
-                  "job38",
-                  "job39",
-                  "job40",
-                  "job41",
-                  "job42",
-                  "job43",
-                  "job44",
-                  "job45",
-                  "job46",
-                  "job47",
-                  "job48",
-                  "job49",
-                  "job50",
-                  "job51",
-                  "job52",
-                  "job53",
-                  "job54",
-                  "job55",
-                  "job56",
-                  "job57",
-                  "job58",
-                  "job59",
-                  "job60",
-                  "job61",
-                  "job62",
-                  "job63",
-                  "job64",
-                  "job65",
-                  "job66",
-                  "job67",
-                  "job68",
-                  "job69",
-                  "job70",
-                  "job71",
-                  "job72",
-                  "job73",
-                  "job74",
-                  "job75",
-                  "job76",
-                  "job77",
-                  "job78",
-                  "job79",
-                  "job80",
-                  "job81",
-                  "job82",
-                  "job83",
-                  "job84",
-                  "job85",
-                  "job86",
-                  "job87",
-                  "job88",
-                  "job89",
-                  "job90",
-                  "job91",
-                  "job92",
-                  "job93",
-                  "job94",
-                  "job95",
-                  "job96",
-                  "job97",
-                  "job98",
-                  "job99",
-                  "job100",
-                  "job101",
-                  "job102",
-                  "job103",
-                  "job104",
-                  "job105",
-                  "job106",
-                  "job107",
-                  "job108",
-                  "job109",
-                  "job110",
-                  "job111",
-                  "job112",
-                  "job113",
-                  "job114",
-                  "job115",
-                  "job116",
-                  "job117",
-                  "job118",
-                  "job119",
-                  "job120",
-                  "job121",
-                  "job122",
-                  "job123",
-                  "job124",
-                  "job125",
-                  "job126",
-                  "job127",
-                  "job128",
-                  "job129"
-                ],
-                "fallback": false
+                "choices": {
+                  "fallback": false,
+                  "ranked": [
+                    "job0",
+                    "job1",
+                    "job2",
+                    "job3",
+                    "job4",
+                    "job5",
+                    "job6",
+                    "job7",
+                    "job8",
+                    "job9",
+                    "job10",
+                    "job11",
+                    "job12",
+                    "job13",
+                    "job14",
+                    "job15",
+                    "job16",
+                    "job17",
+                    "job18",
+                    "job19",
+                    "job20",
+                    "job21",
+                    "job22",
+                    "job23",
+                    "job24",
+                    "job25",
+                    "job26",
+                    "job27",
+                    "job28",
+                    "job29",
+                    "job30",
+                    "job31",
+                    "job32",
+                    "job33",
+                    "job34",
+                    "job35",
+                    "job36",
+                    "job37",
+                    "job38",
+                    "job39",
+                    "job40",
+                    "job41",
+                    "job42",
+                    "job43",
+                    "job44",
+                    "job45",
+                    "job46",
+                    "job47",
+                    "job48",
+                    "job49",
+                    "job50",
+                    "job51",
+                    "job52",
+                    "job53",
+                    "job54",
+                    "job55",
+                    "job56",
+                    "job57",
+                    "job58",
+                    "job59",
+                    "job60",
+                    "job61",
+                    "job62",
+                    "job63",
+                    "job64",
+                    "job65",
+                    "job66",
+                    "job67",
+                    "job68",
+                    "job69",
+                    "job70",
+                    "job71",
+                    "job72",
+                    "job73",
+                    "job74",
+                    "job75",
+                    "job76",
+                    "job77",
+                    "job78",
+                    "job79",
+                    "job80",
+                    "job81",
+                    "job82",
+                    "job83",
+                    "job84",
+                    "job85",
+                    "job86",
+                    "job87",
+                    "job88",
+                    "job89",
+                    "job90",
+                    "job91",
+                    "job92",
+                    "job93",
+                    "job94",
+                    "job95",
+                    "job96",
+                    "job97",
+                    "job98",
+                    "job99",
+                    "job100",
+                    "job101",
+                    "job102",
+                    "job103",
+                    "job104",
+                    "job105",
+                    "job106",
+                    "job107",
+                    "job108",
+                    "job109",
+                    "job110",
+                    "job111",
+                    "job112",
+                    "job113",
+                    "job114",
+                    "job115",
+                    "job116",
+                    "job117",
+                    "job118",
+                    "job119",
+                    "job120",
+                    "job121",
+                    "job122",
+                    "job123",
+                    "job124",
+                    "job125",
+                    "job126",
+                    "job127",
+                    "job128",
+                    "job129"
+                  ]
+                }
               }
             },
             "persistent": true,

@@ -1,6 +1,10 @@
 {
   "note": "A locked setup tells a ready player to unready before making changes.",
-  "viewport": { "width": 1280, "height": 800, "dpr": 1 },
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
   "locale": "en",
   "view": {
     "version": 5,
@@ -20,19 +24,45 @@
       "preparation": {
         "round": 131,
         "revision": 0,
-        "draft": { "name": "Ada", "ranked_jobs": ["assistant"], "fallback": false },
+        "draft": {
+          "name": "Ada",
+          "choices": {
+            "fallback": false,
+            "ranked": [
+              "assistant"
+            ]
+          }
+        },
         "ready": true,
         "can_edit": false,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": "locked"
       },
-      "packageRecord": { "value": null, "persistent": true, "fault": null },
+      "packageRecord": {
+        "value": null,
+        "persistent": true,
+        "fault": null
+      },
       "jobs": {
         "jobs": [
-          { "key": "assistant", "name": "Assistant", "taken": 0, "slots": 3 },
-          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
-          { "key": "doctor", "name": "Doctor", "taken": 0, "slots": 2 }
+          {
+            "key": "assistant",
+            "name": "Assistant",
+            "taken": 0,
+            "slots": 3
+          },
+          {
+            "key": "engineer",
+            "name": "Engineer",
+            "taken": 1,
+            "slots": 2
+          },
+          {
+            "key": "doctor",
+            "name": "Doctor",
+            "taken": 0,
+            "slots": 2
+          }
         ]
       }
     },
@@ -41,7 +71,9 @@
   },
   "expect": {
     "nodes": {
-      "preparation/issue": { "text": "Your setup is locked. Unready before making changes." }
+      "preparation/issue": {
+        "text": "Your setup is locked. Unready before making changes."
+      }
     }
   }
 }

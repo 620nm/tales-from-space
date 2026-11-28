@@ -1,6 +1,10 @@
 {
   "note": "A refused late-join setup displays the invalid draft notice on the job board.",
-  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
   "locale": "en",
   "view": {
     "version": 5,
@@ -20,30 +24,59 @@
       "preparation": {
         "round": 12,
         "revision": 9,
-        "draft": { "name": "", "ranked_jobs": [], "fallback": false },
+        "draft": {
+          "name": "",
+          "choices": {
+            "fallback": false,
+            "ranked": []
+          }
+        },
         "ready": false,
         "can_edit": true,
         "can_ready": false,
-        "fallback_job": "assistant",
         "issue": "invalid_draft"
       },
-      "identity": { "you": null, "name": "Reader" },
+      "identity": {
+        "you": null,
+        "name": "Reader"
+      },
       "jobs": {
         "jobs": [
-          { "key": "assistant", "name": "Assistant", "taken": 2, "slots": 3 },
-          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
-          { "key": "doctor", "name": "Doctor", "taken": 2, "slots": 2 }
+          {
+            "key": "assistant",
+            "name": "Assistant",
+            "taken": 2,
+            "slots": 3
+          },
+          {
+            "key": "engineer",
+            "name": "Engineer",
+            "taken": 1,
+            "slots": 2
+          },
+          {
+            "key": "doctor",
+            "name": "Doctor",
+            "taken": 2,
+            "slots": 2
+          }
         ]
       }
     },
     "log": [
-      { "kind": "ooc", "name": "A7K2", "text": "Welcome aboard." }
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Welcome aboard."
+      }
     ],
     "documents": {}
   },
   "expect": {
     "nodes": {
-      "preparation/issue": { "text": "Your setup is invalid. Choose a name and a role or fallback." }
+      "preparation/issue": {
+        "text": "Your setup is invalid. Choose a name and a role or fallback."
+      }
     }
   }
 }

@@ -145,3 +145,7 @@ require_keys = true
 [notifications]
 sender = "Charter Command"
 channel = "Common"
+
+[spec.join]
+default = "assistant"
+draft_list = "ranked"
