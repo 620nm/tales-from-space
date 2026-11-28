@@ -39,32 +39,215 @@
       "identity": {
         "you": null,
         "name": "Reader"
-      },
-      "jobs": {
-        "jobs": [
-          {
-            "key": "assistant",
-            "name": "Assistant",
-            "taken": 2,
-            "slots": 3
-          },
-          {
-            "key": "engineer",
-            "name": "Engineer",
-            "taken": 1,
-            "slots": 2
-          },
-          {
-            "key": "doctor",
-            "name": "Doctor",
-            "taken": 2,
-            "slots": 2
-          }
-        ]
       }
     },
     "log": [],
-    "documents": {}
+    "documents": {
+      "9": {
+        "id": 9,
+        "generation": 1,
+        "title": "",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "kind": "crew",
+            "title": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.title"
+                },
+                "args": []
+              }
+            },
+            "hint": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.hint"
+                },
+                "args": []
+              }
+            },
+            "fallback": "assistant",
+            "playing": true,
+            "generated_name": false,
+            "reply": 0,
+            "roles": [
+              {
+                "id": "assistant",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.assistant"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 3,
+                "cap": null
+              },
+              {
+                "id": "captain",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.captain"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 1,
+                "cap": 1
+              },
+              {
+                "id": "engineer",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.engineer"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 1,
+                "cap": null
+              },
+              {
+                "id": "medic",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.medic"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 1,
+                "cap": 1
+              },
+              {
+                "id": "security",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.security"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 0,
+                "cap": 1
+              }
+            ]
+          },
+          "actions": [
+            {
+              "id": "join",
+              "input": 64
+            }
+          ],
+          "script": {
+            "channel": "crew",
+            "data": {
+              "kind": "crew",
+              "title": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.title"
+                  },
+                  "args": []
+                }
+              },
+              "hint": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.hint"
+                  },
+                  "args": []
+                }
+              },
+              "fallback": "assistant",
+              "playing": true,
+              "generated_name": false,
+              "reply": 0,
+              "roles": [
+                {
+                  "id": "assistant",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.assistant"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 3,
+                  "cap": null
+                },
+                {
+                  "id": "captain",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.captain"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 1,
+                  "cap": 1
+                },
+                {
+                  "id": "engineer",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.engineer"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 1,
+                  "cap": null
+                },
+                {
+                  "id": "medic",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.medic"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 1,
+                  "cap": 1
+                },
+                {
+                  "id": "security",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.security"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 0,
+                  "cap": 1
+                }
+              ]
+            },
+            "actions": [
+              {
+                "id": "join",
+                "input": 64
+              }
+            ]
+          }
+        }
+      }
+    }
   },
   "expect": {
     "actions": []

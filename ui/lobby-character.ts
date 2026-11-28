@@ -13,6 +13,7 @@ import type {
 import { column, entry, panel, press, row, screen, select, some, text, type Command } from "./view";
 import { chatPanel } from "./chat";
 import { contactPanel } from "./contact/actions";
+import { crewScreenOf } from "./lobby";
 import * as S from "./strings";
 
 type LobbyView = GameplayView;
@@ -111,8 +112,14 @@ function changeDraft(
 }
 
 function jobRows(view: LobbyView): { key: string; name: string }[] {
+  const crew = crewScreenOf(view);
+  if (crew) return crew.roles.map((role) => ({ key: role.id, name: role.name }));
   const jobs = view.state.jobs?.jobs ?? [];
   return jobs.map((job) => ({ key: job.key, name: job.name }));
+}
+
+function hasRoleRoster(view: LobbyView): boolean {
+  return crewScreenOf(view) !== null || view.state.jobs?.jobs !== undefined;
 }
 
 /** The disclosed preparation issue's words, for whichever lobby
@@ -178,7 +185,7 @@ function characterEditor(view: LobbyView): UiNode {
     { value: "", text: S.tfs("ui.lobby.rank_add") },
     ...jobs.filter((job) => !ranked.has(job.key)).map((job) => ({ value: job.key, text: job.name })),
   ];
-  const fallback = FALLBACK_ROLE;
+  const fallback = crewScreenOf(view)?.fallback ?? FALLBACK_ROLE;
   const fallbackName = jobs.find((job) => job.key === fallback)?.name ?? fallback;
   const fallbackValue = fallbackChosen ? fallback : "__lobby__";
   const fallbackChoices = [
@@ -345,7 +352,7 @@ function savedUnusable(view: LobbyView): boolean {
   const stored = normalDraft(packageRecord(view)?.value);
   if (!prep || prep.revision > 0 || !stored || emptyChoices(stored)) return false;
   if (!emptyDraft(draftOf(view)) || !prep.can_edit || prep.ready || prep.issue) return false;
-  if (!view.state.jobs?.jobs) return false;
+  if (!hasRoleRoster(view)) return false;
   return restorableDraft(view) === null;
 }
 
@@ -384,9 +391,8 @@ export function draftOnView(view: GameplayView): Command | undefined {
   }
   if (restoreAwaiting && preparationPending(view)) restoreSeen++;
   restoreAwaiting = false;
-  const roster = view.state.jobs?.jobs;
   if (!stored || emptyChoices(stored) || !emptyDraft(current) || !prep.can_edit || prep.ready
-    || prep.issue || preparationPending(view) || !roster
+    || prep.issue || preparationPending(view) || !hasRoleRoster(view)
     || restoreSeen >= SEEN_TRIES || restoreSends >= SEND_CAP) return undefined;
   const candidate = restorableDraft(view);
   if (!candidate) return undefined;

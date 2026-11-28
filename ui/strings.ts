@@ -108,6 +108,10 @@ export const jobCount = (taken: number, slots: number | null): string =>
   slots === null
     ? tfs("ui.lobby.jobs_unlimited", { taken })
     : tfs("ui.lobby.jobs", { taken, slots });
+export const crewCount = (taken: number, cap: number | null): string =>
+  cap === null
+    ? tfs("ui.crew.count_unlimited", { taken })
+    : tfs("ui.crew.count", { taken, cap });
 export const recipeCost = (have: number, cost: number, secs: number): string =>
   tfs("ui.shelf.recipe", { have, cost, secs });
 export const range = (min: string, max: string, unit: string): string =>

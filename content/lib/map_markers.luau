@@ -191,16 +191,22 @@ local function draw(candidates: { { marker: Handle, weight: number } }, stream: 
     return last.marker.tile
 end
 
--- Scored choice: a marker naming a non-default role outranks every
--- job tier (an antagonist is a role), then exact job, job category,
--- general; the fallback-attributed marker answers only when no
--- tier fits. A marker whose filters do not parse never answers.
-function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): { at: TileAddress? }
+local function tile_clear(tile: TileAddress): boolean
+    local solid = sim.solid_at(tile)
+    return solid ~= nil and not solid.blocking and #solid.dense == 0
+end
+
+local function pick_player_spawn(
+    mind: Mind?,
+    job: string?,
+    default_role: string,
+    skip_blocked: boolean
+): TileAddress?
     local role: unknown = default_role
-    if ev.mind ~= nil then
-        role = ev.mind.vars["spawn_role"] or default_role
+    if mind ~= nil then
+        role = mind.vars["spawn_role"] or default_role
     end
-    local category = if type(ev.job) == "string" then JOB_CATEGORY[ev.job] else nil
+    local category = if type(job) == "string" then JOB_CATEGORY[job] else nil
     local join = sim.join_instance()
     local best: { { marker: Handle, weight: number } } = {}
     local best_score = -1
@@ -208,6 +214,9 @@ function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): 
     for _, marker in ipairs(sim.query.all("player_spawn")) do
         local marker_weight = weight(marker)
         if marker_weight <= 0 or not on_join(marker, join) then
+            continue
+        end
+        if skip_blocked and not tile_clear(marker.tile) then
             continue
         end
         if map_markers.is_fallback(marker) then
@@ -224,7 +233,7 @@ function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): 
         local job_tier: number? = nil
         if #marker_jobs == 0 then
             job_tier = 1
-        elseif matches(marker_jobs, ev.job) then
+        elseif matches(marker_jobs, job) then
             job_tier = 3
         elseif category ~= nil and matches(marker_jobs, category) then
             job_tier = 2
@@ -246,6 +255,15 @@ function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): 
     if chosen == nil then
         chosen = draw(fallbacks, "map_markers.player_spawn")
     end
+    return chosen
+end
+
+-- Scored choice: a marker naming a non-default role outranks every
+-- job tier (an antagonist is a role), then exact job, job category,
+-- general; the fallback-attributed marker answers only when no
+-- tier fits. A marker whose filters do not parse never answers.
+function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): { at: TileAddress? }
+    local chosen = pick_player_spawn(ev.mind, ev.job, default_role, false)
     if chosen == nil then
         if ev.mind ~= nil then
             refused[ev.mind.player.key] = true
@@ -254,6 +272,10 @@ function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): 
     end
     ev.at = chosen
     return { at = chosen }
+end
+
+function map_markers.unblocked_player_spawn(mind: Mind, job: string, default_role: string): TileAddress?
+    return pick_player_spawn(mind, job, default_role, true)
 end
 
 function map_markers.threat_location(): TileAddress?

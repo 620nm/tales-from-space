@@ -12,7 +12,7 @@ spells only `neutral`, and everything below is a name this pack invented.
 |---|---|---|
 | `id` | `space_station` | `free_build` |
 | Preparation | 120-second setup; Assistant fallback when opted in | Immediate start |
-| Joining | Lobby and job selection | Body spawns on connection |
+| Joining | Crew screen (`lib/crew/join_board.luau`) | Body spawns on connection |
 | Spawn gear | The chosen job's outfit | Station Engineer's outfit, without the job |
 | Disconnecting | Body persists for reconnect | Body and carried inventory despawn, and reconnect spawns a new body |
 | Incapacitation | Respawn offered on a dead body (`inanimate`) | Respawn offered in critical state or death (`uncontrollable`) |
@@ -147,9 +147,11 @@ placeholders (`docs/WORDS.md`): `lunatic/tfs:shift_warning`,
 `lunatic/tfs:shift_final_minute` and `lunatic/tfs:shift_over`. "In one minute"
 is its own key rather than a plural with a one in it.
 
-`mod.toml` selects `lifecycle.clock` and `lifecycle.round_end` in
-`native_edges`, and not `lifecycle.round_start`: nothing here handles the start
-edge.
+`mod.toml` selects `lifecycle.clock`, `lifecycle.round_start` and
+`lifecycle.round_end` in `native_edges`: `space_station` marks the playing
+phase and refreshes its `crew` participant screen on `round.start`
+(`content/lib/crew/join_board.luau`), while `free_build` is connection-scoped
+and installs no join board.
 
 ## Skies
 

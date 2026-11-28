@@ -1,0 +1,281 @@
+-- Pack crew join screen: participant document `crew` opened in every phase,
+-- with R8 refusal order, 0.5 s per-Player cooldown, and C6 count-diff updates.
+local map_markers = require("@lib/map_markers")
+local roles = require("@lib/crew/roles")
+local ui_label = require("@lib/ui_label")
+
+local join_board = {}
+
+join_board.CHANNEL = "crew"
+join_board.ACTION = "join"
+join_board.ROLE_VAR = "lunatic/tfs:role"
+join_board.COOLDOWN_VAR = "lunatic/tfs:join_cooldown"
+
+local COOLDOWN_SECONDS = 0.5
+local JOIN_INPUT_MAX = 64
+
+local active = false
+local round_playing = false
+local participants: { [string]: boolean } = {}
+local notes: { [string]: string? } = {}
+local replies: { [string]: number } = {}
+local cooldown_drops: { [string]: number } = {}
+local last_action_tick: { [string]: number } = {}
+local last_counts: { [string]: number }? = nil
+
+local function is_playing(): boolean
+    return round_playing
+end
+
+local function current_counts(): { [string]: number }
+    local counts: { [string]: number } = {}
+    for _, spec in ipairs(roles.list) do
+        counts[spec.id] = 0
+    end
+    for _, mind in ipairs(sim.query.minds({ var = join_board.ROLE_VAR, current = true })) do
+        local id = mind.vars[join_board.ROLE_VAR]
+        if type(id) == "string" and counts[id] ~= nil then
+            counts[id] += 1
+        end
+    end
+    return counts
+end
+
+local function counts_equal(left: { [string]: number }?, right: { [string]: number }): boolean
+    if left == nil then
+        return false
+    end
+    for _, spec in ipairs(roles.list) do
+        if left[spec.id] ~= right[spec.id] then
+            return false
+        end
+    end
+    return true
+end
+
+local function build_view(player: Player, counts: { [string]: number }): { [string]: any }
+    local role_rows = {}
+    for index, spec in ipairs(roles.list) do
+        role_rows[index] = {
+            id = spec.id,
+            label = ui_label.pack(spec.label),
+            taken = counts[spec.id] or 0,
+            cap = spec.cap,
+        }
+    end
+    local view: { [string]: any } = {
+        kind = "crew",
+        title = ui_label.pack("lunatic/tfs:ui.crew.title"),
+        hint = ui_label.pack("lunatic/tfs:ui.crew.hint"),
+        fallback = roles.fallback,
+        playing = is_playing(),
+        generated_name = player.draft == nil,
+        reply = replies[player.key] or 0,
+        roles = role_rows,
+    }
+    local note = notes[player.key]
+    if note ~= nil then
+        view.note = ui_label.pack("lunatic/tfs:ui.crew." .. note)
+    end
+    return view
+end
+
+local function send_screen(player: Player, counts: { [string]: number }, opening: boolean): ()
+    -- Declared in every state so a press is never undeclared (R9).
+    local args = {
+        participant = player,
+        channel = join_board.CHANNEL,
+        view = build_view(player, counts) :: any,
+        actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
+    }
+    if opening then
+        ui.open_participant(args)
+    else
+        ui.update_participant(args)
+    end
+end
+
+local function push_all(counts: { [string]: number }): ()
+    last_counts = counts
+    for _, mind in ipairs(sim.query.minds({ current = true })) do
+        local player = mind.player
+        if participants[player.key] then
+            send_screen(player, counts, false)
+        end
+    end
+end
+
+function join_board.refresh_if_changed(): ()
+    if not active then
+        return
+    end
+    local ok, counts = pcall(current_counts)
+    if ok and not counts_equal(last_counts, counts) then
+        push_all(counts)
+    end
+end
+
+local function reply_player(player: Player, status: string, counts: { [string]: number }?): ()
+    local key = player.key
+    replies[key] = (replies[key] or 0) + 1
+    notes[key] = status
+    local snapshot = counts or last_counts or current_counts()
+    send_screen(player, snapshot, false)
+end
+
+local function on_participant_join(ev: ParticipantJoinDonePayload): ()
+    local player = ev.participant
+    participants[player.key] = true
+    local counts = last_counts or current_counts()
+    last_counts = counts
+    send_screen(player, counts, true)
+end
+
+local function on_round_start(): ()
+    round_playing = true
+    table.clear(last_action_tick)
+    push_all(current_counts())
+end
+
+function join_board.on_round_end(): ()
+    round_playing = false
+end
+
+local function on_action(ev: UiActionPayload): ()
+    if ev.channel ~= join_board.CHANNEL or ev.action ~= join_board.ACTION then
+        return
+    end
+    local player = ev.participant
+    participants[player.key] = true
+
+    -- R8: per-Player 0.5 s cooldown ahead of every reply path; silent drop, surfaced at most once/s.
+    local now_tick = sim.tick()
+    local cooldown_ticks = math.max(1, math.ceil(COOLDOWN_SECONDS * sim.tick_hz()))
+    local until_tick = last_action_tick[player.key]
+    if until_tick ~= nil and now_tick < until_tick then
+        cooldown_drops[player.key] = (cooldown_drops[player.key] or 0) + 1
+        return
+    end
+    last_action_tick[player.key] = now_tick + cooldown_ticks
+    if is_playing() then
+        player.vars[join_board.COOLDOWN_VAR] = sim.seconds(now_tick) + COOLDOWN_SECONDS
+    end
+
+    -- R8 step 1: already riding a body.
+    if player.body ~= nil then
+        reply_player(player, "already_playing", nil)
+        return
+    end
+    -- R8 step 2: round not yet playing.
+    if not is_playing() then
+        reply_player(player, "not_yet", nil)
+        return
+    end
+
+    -- R8 step 4: role lookup.
+    local role_id = if type(ev.value) == "string" then ev.value else ""
+    local spec = roles.by_id[role_id]
+    if spec == nil then
+        reply_player(player, "unknown", nil)
+        return
+    end
+    -- R8 step 5: existing claim on the current Mind.
+    local mind = player.mind
+    if mind == nil then
+        return
+    end
+    if mind.vars[join_board.ROLE_VAR] ~= nil then
+        reply_player(player, "joining", nil)
+        return
+    end
+    -- R8 step 6: native var-filtered role cap check.
+    local counts = current_counts()
+    if spec.cap ~= nil and (counts[role_id] or 0) >= spec.cap then
+        reply_player(player, "full", counts)
+        return
+    end
+    -- C7: choose an unblocked spawn marker before claiming.
+    local tile = map_markers.unblocked_player_spawn(mind, role_id, "crew")
+    if tile == nil then
+        reply_player(player, "no_spawn_point", counts)
+        return
+    end
+    local draft = player.draft
+    local chosen_name = if draft ~= nil and #draft.name > 0 then draft.name else nil
+    mind.vars[join_board.ROLE_VAR] = role_id
+    sim.body.spawn({
+        plan = "human",
+        at = tile,
+        seat = mind,
+        name = chosen_name,
+    })
+end
+
+local function on_body_spawned(ev: EntitySpawnDonePayload): ()
+    local seat = ev.seat
+    if seat == nil then
+        return
+    end
+    local role_id = seat.vars[join_board.ROLE_VAR]
+    local player = seat.player
+    local body = ev.entity
+    if ev.outcome ~= "completed" or body == nil then
+        seat.vars[join_board.ROLE_VAR] = nil
+        pcall(reply_player, player, "no_spawn_point", nil)
+        return
+    end
+    local spec = if type(role_id) == "string" then roles.by_id[role_id] else nil
+    if spec ~= nil then
+        for _, row in ipairs(spec.kit) do
+            sim.body.dress({
+                body = body,
+                slot = row.slot,
+                item = row.item,
+                contents = row.contents,
+            })
+        end
+        sim.ledger.record({
+            kind = "lunatic/tfs:joined_job",
+            fields = { body = body, mind = seat, job = spec.id },
+        })
+    end
+    notes[player.key] = nil
+    send_screen(player, current_counts(), false)
+end
+
+function join_board.install_body(behavior: Definition): ()
+    behavior:handle("entity.spawn.done", { kind = "react" }, on_body_spawned)
+end
+
+function join_board.on_second(_ev: ClockSecondPayload): ()
+    if not is_playing() then
+        return
+    end
+    local counts: { [string]: number }? = nil
+    if next(cooldown_drops) ~= nil then
+        for _, mind in ipairs(sim.query.minds({ current = true })) do
+            local player = mind.player
+            local key = player.key
+            local dropped = cooldown_drops[key]
+            if dropped ~= nil and dropped > 0 then
+                cooldown_drops[key] = nil
+                if participants[key] then
+                    notes[key] = "cooldown"
+                    counts = counts or current_counts()
+                    pcall(send_screen, player, assert(counts), false)
+                end
+            end
+        end
+        table.clear(cooldown_drops)
+    end
+    join_board.refresh_if_changed()
+end
+
+function join_board.install(behavior: Definition): ()
+    active = true
+    behavior:handle("participant.join.done", { kind = "react" }, on_participant_join)
+    behavior:handle("round.start", { kind = "react" }, on_round_start)
+    behavior:handle("ui.action", { kind = "react" }, on_action)
+end
+
+return join_board

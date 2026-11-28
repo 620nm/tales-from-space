@@ -8,7 +8,7 @@ import {
   STAFF_MARK, STATUS_DELAYED, STATUS_FROZEN, STATUS_HELD, STATUS_LOADING_WAIT,
   statusLoading, statusLoadingFailed,
 } from "./strings";
-import { crewPanels } from "./lobby";
+import { crewPanels, joinOnView } from "./lobby";
 import { draftOnView } from "./lobby-character";
 import { chatPanel } from "./chat";
 import { inspectionPanels } from "./inspect";
@@ -76,7 +76,7 @@ const ui: GuestUi = {
   onView(raw) {
     const view = raw as unknown as GameplayView;
     return { action: contactOnView(view) ?? pollContinuation(Object.values(view.documents ?? {}))
-      ?? draftOnView(view) };
+      ?? joinOnView(view) ?? draftOnView(view) };
   },
   render(raw) {
     const view = raw as unknown as GameplayView;

@@ -1,6 +1,7 @@
 local admission_record = require("@lib/crew/admission_record")
 local brace = require("@lib/brace")
 local dead_chat = require("@lib/rounds/dead_chat")
+local join_board = require("@lib/crew/join_board")
 local level_crossing = require("@lib/level_crossing")
 local map_boot = require("@lib/map_boot")
 local map_markers = require("@lib/map_markers")
@@ -78,6 +79,7 @@ if sim ~= nil then
     -- Staff with Control step out into an observer and back.
     observe.install(behavior)
     dead_chat.install(behavior)
+    join_board.install(behavior)
     -- A playtester drops in as an assistant under a generated name:
     -- a playtest has no draft or ranked jobs to honor.
     playtest_entry.install(behavior, "assistant")
@@ -97,10 +99,12 @@ if sim ~= nil then
     behavior:handle("clock.second", { kind = "react" }, function(ev)
         shift.on_second(shift_rules, ev)
         observe.on_second(ev)
+        join_board.on_second(ev)
     end)
 
     behavior:handle("round.end", { kind = "react" }, function()
         shift.on_end(shift_rules)
+        join_board.on_round_end()
     end)
 end
 

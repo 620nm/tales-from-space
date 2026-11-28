@@ -32,11 +32,9 @@ local function on_join(ev: ParticipantJoinDonePayload): ()
     if not was_attempted or player.body ~= nil or not map_markers.take_spawn_refusal(player.key) then
         return
     end
-    for _, mind in ipairs(sim.query.minds()) do
-        if mind.player == player then
-            sim.message.notify({ audience = mind, message = sim.msg(NO_SPAWN_POINT, {}) })
-            return
-        end
+    local mind = player.mind
+    if mind ~= nil then
+        sim.message.notify({ audience = mind, message = sim.msg(NO_SPAWN_POINT, {}) })
     end
 end
 
@@ -66,7 +64,10 @@ function playtest_entry.install(behavior: Definition, job: string?): ()
         -- Playtest connect seats the body before `seat_connect_session`, so
         -- `sim/connect.rs` publishes `player.join.done` on the mode prototype.
         behavior:handle("player.join.done", { kind = "react" }, function(ev: PlayerJoinDonePayload)
-            admission_record.record(ev, job)
+            local mind = if ev.body ~= nil then ev.body.mind else nil
+            if mind ~= nil and attempted[mind.player.key] == true then
+                admission_record.record(ev, job)
+            end
         end)
     end
 end

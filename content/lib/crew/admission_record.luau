@@ -1,6 +1,8 @@
 -- Job-admission audit rows: one `lunatic/tfs:joined_job` ledger row per
 -- body admitted under a job (`player.join.done`, the engine's `sim/jobs.rs`
 -- and `sim/connect.rs`).
+local join_board = require("@lib/crew/join_board")
+
 local admission_record = {}
 
 local JOBS = { "assistant", "captain", "engineer", "medic", "security" }
@@ -11,10 +13,15 @@ function admission_record.record(ev: PlayerJoinDonePayload, job_id: string): ()
     if ev.outcome ~= "completed" or ev.body == nil or not active_jobs[job_id] then
         return
     end
+    local mind = ev.body.mind
+    if mind ~= nil then
+        mind.vars[join_board.ROLE_VAR] = job_id
+    end
     sim.ledger.record({
         kind = "lunatic/tfs:joined_job",
-        fields = { body = ev.body, mind = ev.body.mind, job = job_id },
+        fields = { body = ev.body, mind = mind, job = job_id },
     })
+    join_board.refresh_if_changed()
 end
 
 function admission_record.install(job_id: string): ()

@@ -1,0 +1,309 @@
+{
+  "version": 1,
+  "viewport": {
+    "w": 1024,
+    "h": 768
+  },
+  "boxes": {
+    "lunatic/tfs/chat": {
+      "x": 57,
+      "y": 724,
+      "w": 274.6875,
+      "h": 28
+    },
+    "lunatic/tfs/chat-history": {
+      "x": 254.28125,
+      "y": 544,
+      "w": 77.40625,
+      "h": 28
+    },
+    "lunatic/tfs/chat-pane": {
+      "x": 12,
+      "y": 506,
+      "w": 327.6875,
+      "h": 250
+    },
+    "lunatic/tfs/chat-pane/body": {
+      "x": 20,
+      "y": 576,
+      "w": 311.6875,
+      "h": 143
+    },
+    "lunatic/tfs/chat-pane/footer": {
+      "x": 20,
+      "y": 719,
+      "w": 311.6875,
+      "h": 33
+    },
+    "lunatic/tfs/chat-pane/toolbar": {
+      "x": 20,
+      "y": 511,
+      "w": 311.6875,
+      "h": 65
+    },
+    "lunatic/tfs/chat-tabs": {
+      "x": 20,
+      "y": 511,
+      "w": 243.203125,
+      "h": 29
+    },
+    "lunatic/tfs/chat-tabs/all": {
+      "x": 20,
+      "y": 511,
+      "w": 37.796875,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/local": {
+      "x": 59.796875,
+      "y": 511,
+      "w": 51,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/ooc": {
+      "x": 165.796875,
+      "y": 511,
+      "w": 37.796875,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/radio": {
+      "x": 112.796875,
+      "y": 511,
+      "w": 51,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/system": {
+      "x": 205.59375,
+      "y": 511,
+      "w": 57.59375,
+      "h": 28
+    },
+    "lunatic/tfs/composer-label": {
+      "x": 20,
+      "y": 730.3125,
+      "w": 33,
+      "h": 15.390625
+    },
+    "lunatic/tfs/crew/note": {
+      "x": 331,
+      "y": 290.8125,
+      "w": 350,
+      "h": 30.84375
+    },
+    "lunatic/tfs/gameplay": {
+      "x": 0,
+      "y": 0,
+      "w": 1024,
+      "h": 768
+    },
+    "lunatic/tfs/hud-comms": {
+      "x": 12,
+      "y": 18,
+      "w": 327.6875,
+      "h": 738
+    },
+    "lunatic/tfs/hud-controls": {
+      "x": 1012,
+      "y": 756,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/hud-origin": {
+      "x": 358.40625,
+      "y": 756,
+      "w": 653.59375,
+      "h": 0
+    },
+    "lunatic/tfs/job/assistant": {
+      "x": 332,
+      "y": 322.65625,
+      "w": 348,
+      "h": 28.1875
+    },
+    "lunatic/tfs/job/assistant/box": {
+      "x": 331,
+      "y": 321.65625,
+      "w": 350,
+      "h": 30.1875
+    },
+    "lunatic/tfs/job/assistant/count": {
+      "x": 626.953125,
+      "y": 329.046875,
+      "w": 44.046875,
+      "h": 15.390625
+    },
+    "lunatic/tfs/job/assistant/name": {
+      "x": 341,
+      "y": 327.65625,
+      "w": 269.953125,
+      "h": 18.1875
+    },
+    "lunatic/tfs/job/captain": {
+      "x": 332,
+      "y": 356.84375,
+      "w": 348,
+      "h": 28.1875
+    },
+    "lunatic/tfs/job/captain/box": {
+      "x": 331,
+      "y": 355.84375,
+      "w": 350,
+      "h": 30.1875
+    },
+    "lunatic/tfs/job/captain/count": {
+      "x": 649.921875,
+      "y": 363.234375,
+      "w": 21.078125,
+      "h": 15.390625
+    },
+    "lunatic/tfs/job/captain/name": {
+      "x": 341,
+      "y": 361.84375,
+      "w": 292.921875,
+      "h": 18.1875
+    },
+    "lunatic/tfs/job/engineer": {
+      "x": 332,
+      "y": 391.03125,
+      "w": 348,
+      "h": 28.1875
+    },
+    "lunatic/tfs/job/engineer/box": {
+      "x": 331,
+      "y": 390.03125,
+      "w": 350,
+      "h": 30.1875
+    },
+    "lunatic/tfs/job/engineer/count": {
+      "x": 627.6875,
+      "y": 397.421875,
+      "w": 43.3125,
+      "h": 15.390625
+    },
+    "lunatic/tfs/job/engineer/name": {
+      "x": 341,
+      "y": 396.03125,
+      "w": 270.6875,
+      "h": 18.1875
+    },
+    "lunatic/tfs/job/medic": {
+      "x": 332,
+      "y": 425.21875,
+      "w": 348,
+      "h": 28.1875
+    },
+    "lunatic/tfs/job/medic/box": {
+      "x": 331,
+      "y": 424.21875,
+      "w": 350,
+      "h": 30.1875
+    },
+    "lunatic/tfs/job/medic/count": {
+      "x": 649.921875,
+      "y": 431.609375,
+      "w": 21.078125,
+      "h": 15.390625
+    },
+    "lunatic/tfs/job/medic/name": {
+      "x": 341,
+      "y": 430.21875,
+      "w": 292.921875,
+      "h": 18.1875
+    },
+    "lunatic/tfs/job/security": {
+      "x": 332,
+      "y": 459.40625,
+      "w": 348,
+      "h": 28.1875
+    },
+    "lunatic/tfs/job/security/box": {
+      "x": 331,
+      "y": 458.40625,
+      "w": 350,
+      "h": 30.1875
+    },
+    "lunatic/tfs/job/security/count": {
+      "x": 648.546875,
+      "y": 465.796875,
+      "w": 22.453125,
+      "h": 15.390625
+    },
+    "lunatic/tfs/job/security/name": {
+      "x": 341,
+      "y": 464.40625,
+      "w": 291.546875,
+      "h": 18.1875
+    },
+    "lunatic/tfs/lobby": {
+      "x": 322,
+      "y": 233.421875,
+      "w": 380,
+      "h": 301.171875
+    },
+    "lunatic/tfs/lobby-head": {
+      "x": 331,
+      "y": 242.421875,
+      "w": 362,
+      "h": 38.390625
+    },
+    "lunatic/tfs/lobby-hint": {
+      "x": 331,
+      "y": 265.421875,
+      "w": 362,
+      "h": 15.390625
+    },
+    "lunatic/tfs/lobby-jobs": {
+      "x": 331,
+      "y": 321.65625,
+      "w": 350,
+      "h": 166.9375
+    },
+    "lunatic/tfs/lobby-title": {
+      "x": 331,
+      "y": 242.421875,
+      "w": 362,
+      "h": 21
+    },
+    "lunatic/tfs/lobby/body": {
+      "x": 331,
+      "y": 290.8125,
+      "w": 362,
+      "h": 197.78125
+    },
+    "lunatic/tfs/lobby/footer": {
+      "x": 331,
+      "y": 494.59375,
+      "w": 362,
+      "h": 31
+    },
+    "lunatic/tfs/lobby/round-status": {
+      "x": 331,
+      "y": 499.59375,
+      "w": 46.203125,
+      "h": 26
+    },
+    "lunatic/tfs/lobby/round-status/phase": {
+      "x": 331,
+      "y": 505.390625,
+      "w": 46.203125,
+      "h": 15.390625
+    },
+    "lunatic/tfs/lobby/toolbar": {
+      "x": 331,
+      "y": 242.421875,
+      "w": 362,
+      "h": 42.390625
+    },
+    "lunatic/tfs/log-empty": {
+      "x": 20,
+      "y": 576,
+      "w": 299.6875,
+      "h": 15.390625
+    },
+    "lunatic/tfs/target-block": {
+      "x": 1012,
+      "y": 756,
+      "w": 0,
+      "h": 0
+    }
+  }
+}

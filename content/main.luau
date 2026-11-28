@@ -64,6 +64,8 @@ sim.define("script_var", "lunatic/tfs:marker_jobs", { replicate = "server" })
 sim.define("script_var", "lunatic/tfs:marker_roles", { replicate = "server" })
 sim.define("script_var", "lunatic/tfs:marker_fallback", { replicate = "server" })
 sim.define("script_var", "lunatic/tfs:spawn_role", { replicate = "server" })
+sim.define("script_var", "lunatic/tfs:role", { replicate = "server" })
+sim.define("script_var", "lunatic/tfs:join_cooldown", { replicate = "server" })
 
 local function tally(key)
     return function(_ev)

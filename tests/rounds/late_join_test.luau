@@ -1,0 +1,313 @@
+-- Late-join crew screen (`content/lib/crew/join_board.luau`):
+-- opens in every phase with `join` declared (R9), enforces role caps and
+-- serialized claims, clears refused claims via `entity.spawn.done.seat` (R4),
+-- keeps slots across death and frees them on return to lobby so the surviving
+-- `crew` screen seats a fresh body (R9), dresses kits and rows `joined_job`
+-- once, honors draft names vs generated names (§2.1), absorbs a 5 s flood on a
+-- full role without starving `clock.second` or burning tick fuel (R8), closes
+-- joins on `round.end`, and keeps crew ScriptVars server-only (C11).
+local MAP = [==[(
+    name: "crew screen bay",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "#.....#",
+                "#.....#",
+                "#######",
+            ],
+            structures: [(1, 1, "player_spawn"), (2, 1, "player_spawn")],
+        ),
+    ],
+)]==]
+
+type Dict = { [string]: unknown }
+
+local function as_dict(value: unknown): Dict?
+    return if type(value) == "table" then value :: Dict else nil
+end
+
+local function crew_state(player: number): Dict?
+    return as_dict(t.ui(player, "crew"))
+end
+
+local function crew_data(player: number): Dict?
+    local state = crew_state(player)
+    return if state ~= nil then as_dict(state.data) else nil
+end
+
+local function join_declared(player: number): boolean
+    local state = crew_state(player)
+    local actions = if state ~= nil then state.actions else nil
+    if type(actions) ~= "table" then
+        return false
+    end
+    for _, item in ipairs(actions :: { unknown }) do
+        local row = as_dict(item)
+        if row ~= nil and row.id == "join" then
+            return true
+        end
+    end
+    return false
+end
+
+local function note_key(player: number): string?
+    local view = crew_data(player)
+    local note = if view ~= nil then as_dict(view.note) else nil
+    local keyed = if note ~= nil then as_dict(note.keyed) else nil
+    local ref = if keyed ~= nil then as_dict(keyed.reference) else nil
+    local pack = if ref ~= nil then ref.pack else nil
+    return if type(pack) == "string" then pack else nil
+end
+
+local function role_taken(player: number, id: string): number?
+    local view = crew_data(player)
+    local raw_roles = if view ~= nil then view.roles else nil
+    if type(raw_roles) ~= "table" then
+        return nil
+    end
+    for _, item in ipairs(raw_roles :: { unknown }) do
+        local row = as_dict(item)
+        if row ~= nil and row.id == id and type(row.taken) == "number" then
+            return row.taken
+        end
+    end
+    return nil
+end
+
+local function step(player: number, dir: "north" | "south" | "east" | "west"): ()
+    t.move(player, dir)
+    t.run_ticks(8)
+end
+
+local function body_name(player: number): string
+    local id = t.body_id(player)
+    local x, y = t.pos(player)
+    for _, entry in ipairs(t.bodies_at(x, y)) do
+        if entry.id == id then
+            return entry.name
+        end
+    end
+    error("seated body missing at player position")
+end
+
+t.world(MAP, 11, "space_station")
+local captain = t.connect()
+local joiner = t.connect()
+
+-- Opened on connect while preparing, with `join` already declared (R9).
+local prep_doc = assert(t.ui_document(joiner, "crew"), "crew document opens during preparing")
+assert(prep_doc.generation >= 1, "crew document carries a live generation while preparing")
+assert(join_declared(joiner), "join action is declared while preparing")
+local prep_view = assert(crew_data(joiner), "crew view disclosed while preparing")
+assert(
+    prep_view.playing == false and prep_view.generated_name == true,
+    "preparing view marks non-playing and generated-name note"
+)
+
+-- While preparing, the UI renders preparation panels rather than late-join buttons.
+assert(not pcall(function()
+    t.ui_press(joiner, "job/assistant")
+end), "preparing UI hides late-join buttons")
+
+assert(t.prepare(captain, {
+    name = "Alice Captain",
+    choices = { ranked = { "captain" }, fallback = false },
+}))
+assert(t.ready(captain))
+t.preparation_steps(120 * t.tick_hz())
+assert(t.round_status().phase == "playing", "cohort starts the round")
+assert(#t.ledger_rows("lunatic/tfs:joined_job") == 1, "cohort records joined_job once")
+
+-- Step captain off the spawn markers so (1, 1) and (2, 1) are clear for late joiners.
+step(captain, "south")
+step(captain, "east")
+step(captain, "east")
+
+-- R9: the seated player's `crew` participant document survives cohort admission with `join` declared.
+local seated_doc = assert(t.ui_document(captain, "crew"), "crew document survives cohort seat")
+assert(seated_doc.document >= 0 and seated_doc.generation >= 1, "seated crew document stays open")
+assert(join_declared(captain), "join action stays declared when seated")
+
+-- While seated, the UI hides the late-join buttons even though `crew` stays open.
+local bodies_before_seated_press = #t.ledger_rows("BodySpawned")
+assert(not pcall(function()
+    t.ui_press(captain, "job/assistant")
+end), "seated UI hides late-join buttons")
+assert(#t.ledger_rows("BodySpawned") == bodies_before_seated_press, "seated press spawns no body")
+
+-- Cohort admission updated the `crew` count for captain (1 / 1).
+assert(role_taken(joiner, "captain") == 1, "cohort admission increments captain taken count")
+assert(role_taken(joiner, "assistant") == 0, "unclaimed roles remain at zero")
+
+-- Capped role (`captain`, cap = 1): second joiner pressing `job/captain` sees `full`.
+t.ui_press(joiner, "job/captain")
+t.run_ticks(1)
+assert(not pcall(t.body, joiner), "capped joiner stays bodiless")
+assert(note_key(joiner) == "lunatic/tfs:ui.crew.full", "capped role reports full")
+
+-- Serialized claim + cap in one tick: two bodiless players pressing `job/medic` (cap = 1)
+-- in the same tick seat exactly one medic; the second sees `full`.
+local medic_a = t.connect()
+local medic_b = t.connect()
+t.run_ticks(1)
+local joined_before_medic = #t.ledger_rows("lunatic/tfs:joined_job")
+t.ui_press(medic_a, "job/medic")
+t.ui_press(medic_b, "job/medic")
+t.run_seconds(1)
+local medic_body = assert(t.body(medic_a), "first medic claimant is seated")
+assert(medic_body.animate and #body_name(medic_a) > 0, "first-time joiner without draft gets a generated crew name")
+assert(t.worn(medic_a).id == "id_medical", "joined medic wears the medic kit")
+assert(
+    #t.ledger_rows("lunatic/tfs:joined_job") == joined_before_medic + 1,
+    "seat admission records joined_job once without double-recording on mode join.done"
+)
+assert(not pcall(t.body, medic_b), "second medic claimant in the same tick stays bodiless")
+assert(note_key(medic_b) == "lunatic/tfs:ui.crew.full", "concurrent second claimant sees full")
+assert(role_taken(joiner, "medic") == 1, "medic taken count is 1")
+step(medic_a, "south")
+step(medic_a, "east")
+
+-- Draft name (§2.1): a late joiner with an accepted draft boards under that exact name,
+-- and keeps it across death and return-to-lobby without retyping.
+local named = t.connect()
+t.run_ticks(1)
+assert(t.prepare(named, {
+    name = "Grace Engineer",
+    choices = { ranked = { "engineer" }, fallback = true },
+}))
+t.run_ticks(1)
+t.ui_press(named, "job/engineer")
+t.run_seconds(1)
+assert(assert(t.body(named), "drafted engineer is seated").animate)
+assert(body_name(named) == "Grace Engineer", "late joiner uses accepted draft name")
+assert(t.worn(named).id == "id_engineering", "late-joined engineer wears engineering kit")
+assert(role_taken(joiner, "engineer") == 1, "engineer count increments to 1")
+step(named, "south")
+
+-- Slot semantics + R9: death keeps the slot consumed; `t.respawn` frees it while
+-- keeping the `crew` participant document open so pressing `join` again seats a new body
+-- without reconnecting (and preserves the account's draft name).
+local first_medic_id = t.body_id(medic_a)
+t.set_health(medic_a, { oxy = 500 })
+assert(assert(t.body(medic_a)).animate == false, "medic died")
+assert(role_taken(joiner, "medic") == 1, "death keeps the role slot consumed")
+
+local doc_before_respawn = assert(t.ui_document(medic_a, "crew"))
+t.respawn(medic_a)
+t.run_seconds(1)
+assert(not pcall(t.body, medic_a), "respawn in persistent mode returns session to lobby")
+assert(role_taken(joiner, "medic") == 0, "return to lobby frees the role slot")
+local doc_after_respawn = assert(t.ui_document(medic_a, "crew"), "crew document survives return to lobby (R9)")
+assert(
+    doc_after_respawn.document == doc_before_respawn.document and join_declared(medic_a),
+    "surviving crew document keeps its id and declared join action"
+)
+t.ui_press(medic_a, "job/medic")
+t.run_seconds(1)
+assert(assert(t.body(medic_a)).animate, "pressing join on surviving crew screen seats a fresh body")
+assert(t.body_id(medic_a) ~= first_medic_id, "fresh life gets a fresh body")
+assert(role_taken(joiner, "medic") == 1, "re-joined medic re-claims the slot")
+step(medic_a, "south")
+
+-- Returning player with a draft keeps their name without retyping (§2.1).
+t.set_health(named, { oxy = 500 })
+t.respawn(named)
+t.run_seconds(1)
+t.ui_press(named, "job/engineer")
+t.run_ticks(1)
+assert(assert(t.body(named)).animate)
+assert(body_name(named) == "Grace Engineer", "returning player keeps draft name without retyping")
+step(named, "south")
+
+-- R4 + R4 two-claimant correlation on one marker:
+-- Block (2, 1) so only (1, 1) is open; c1 claims and seats on (1, 1), then (1, 1) opens
+-- to space ("bare", which passes `tile_clear` as non-blocking/non-dense and fails
+-- `sim.body.spawn` at apply with `unstandable`). c2 claims on the same (1, 1) marker,
+-- is refused at apply, and clears ONLY its own claim via `ev.seat` (leaving c1's intact),
+-- then seats cleanly once (1, 1) is floored again.
+assert(t.set_composition(2, 1, "wall"), "block second spawn marker so both target (1, 1)")
+local c1 = t.connect()
+local c2 = t.connect()
+t.run_ticks(1)
+t.ui_press(c1, "job/assistant")
+t.run_ticks(1)
+assert(assert(t.body(c1)).animate, "first assistant claimant seats on (1, 1)")
+step(c1, "south")
+
+assert(t.set_composition(1, 1, "bare"), "open (1, 1) to bare space so apply refuses unstandable")
+t.ui_press(c2, "job/assistant")
+t.run_seconds(1)
+assert(not pcall(t.body, c2), "second assistant claimant on (1, 1) is refused at apply")
+assert(note_key(c2) == "lunatic/tfs:ui.crew.no_spawn_point", "refused apply surfaces no_spawn_point")
+assert(role_taken(joiner, "assistant") == 1, "only the refused claimant's role claim was cleared (R4)")
+
+-- Restore floor on (1, 1): c2's cleared claim allows its next press to seat cleanly (R4).
+assert(t.set_composition(1, 1, "floor"), "restore floor on (1, 1)")
+t.ui_press(c2, "job/assistant")
+t.run_seconds(1)
+assert(assert(t.body(c2)).animate, "cleared claim lets the refused claimant seat on retry")
+assert(role_taken(joiner, "assistant") == 2, "both assistants now hold claims")
+step(c2, "south")
+
+-- C7: block both spawn markers and verify `unblocked_player_spawn` refuses with `no_spawn_point`.
+t.run_seconds(1)
+assert(t.set_composition(1, 1, "wall") and t.set_composition(2, 1, "wall"), "block both spawn markers")
+t.ui_press(joiner, "job/assistant")
+t.run_ticks(1)
+assert(note_key(joiner) == "lunatic/tfs:ui.crew.no_spawn_point", "blocked markers report no_spawn_point")
+
+-- R8: bodiless flooding a full role across 5 s triggers silent cooldown drops
+-- surfaced once/s on `clock.second`, with zero `LimitReached` or script errors.
+t.run_seconds(1)
+local limits_before = #t.ledger_rows("LimitReached")
+for _ = 1, 5 do
+    for _ = 1, 10 do
+        t.ui_press(joiner, "job/captain")
+    end
+    t.run_seconds(1)
+end
+assert(#t.ledger_rows("LimitReached") == limits_before, "5 s flood triggers no LimitReached / tick_fuel row")
+assert(#t.script_errors() == 0, "5 s flood triggers no script fault or VM kill")
+assert(note_key(joiner) == "lunatic/tfs:ui.crew.cooldown", "clock.second still runs and flushes the cooldown note")
+
+-- C11: server-only ScriptVars never leak into client-disclosed UI trees.
+local function contains_secret(value: unknown): boolean
+    if type(value) == "string" then
+        return string.find(value, "join_cooldown", 1, true) ~= nil
+            or string.find(value, "round_playing", 1, true) ~= nil
+            or value == "lunatic/tfs:role"
+    elseif type(value) == "table" then
+        for k, v in pairs(value :: { [unknown]: unknown }) do
+            if contains_secret(k) or contains_secret(v) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+for _, session in ipairs({ captain, joiner, medic_a, c1, c2 }) do
+    assert(not contains_secret(t.ui_tree(session)), "UI tree never discloses server-only crew vars")
+    assert(not contains_secret(t.ui(session, "crew")), "crew document never discloses server-only crew vars")
+end
+
+-- `round.end` sets `round_over`, retiring participant documents and stopping `join_board.on_second`
+-- cleanly without `ScriptError` or `ScriptVarRefused` rows during grace.
+assert(t.set_composition(1, 1, "floor"), "reopen marker before shift end")
+for _ = 1, 12 do
+    t.run_seconds(300)
+    local _ = t.round_status()
+end
+assert(t.round_status().phase == "ending", "shift reaches ending phase")
+assert(t.ui_document(joiner, "crew") == nil, "round_over retires participant documents during grace")
+assert(not pcall(function()
+    t.ui_press(joiner, "job/assistant")
+end), "grace UI exposes no late-join button")
+assert(#t.script_errors() == 0, "zero script errors across shift and grace")
+assert(#t.ledger_rows("ScriptVarRefused") == 0, "zero ScriptVar writes past round_over")

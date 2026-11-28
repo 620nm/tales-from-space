@@ -100,7 +100,11 @@ The package emits typed semantic actions:
 Each draft or ready action echoes the currently disclosed round and revision;
 the engine validates both again. OOC is available in every phase and appears
 in the log with `kind = "ooc"`, an opaque display name and the sanitized player
-text. Existing `join` remains the latejoin board action after `playing`.
+text. Role labels and fallback id come from the pack's `crew` participant
+document (`content/lib/crew/join_board.luau`), which also drives late join once
+`playing` begins (`{ kind: "document", act: "join", payload: { value: role } }`,
+re-pressing once if a live count refresh advances the document generation); a
+bodiless playing session with no `crew` document sees a keyed waiting card.
 The package keeps the accepted draft (`version: 2`, migrating v1 `{ ranked_jobs,
 fallback }` records on restore) in its own device record and offers it back only
 while the server draft is untouched (revision 0), once per round with bounded
