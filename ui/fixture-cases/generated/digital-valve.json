@@ -69,26 +69,7 @@
               }
             }
           ],
-          "setpoints": [
-            {
-              "decimals": 2,
-              "field": "target_kpa",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.target_pressure"
-                  }
-                }
-              },
-              "max": 4500.0,
-              "min": 0.0,
-              "section": null,
-              "step": 10.1325,
-              "unit": "kPa",
-              "value": 101.325
-            }
-          ],
+          "setpoints": [],
           "status": 2,
           "toggles": [
             {
