@@ -9,7 +9,7 @@ local join_board = {}
 join_board.CHANNEL = "crew"
 join_board.ACTION = "join"
 join_board.ROLE_VAR = "lunatic/tfs:role"
-join_board.COOLDOWN_VAR = "lunatic/tfs:join_cooldown"
+join_board.PENDING_VAR = "lunatic/tfs:join_pending"
 
 local COOLDOWN_SECONDS = 0.5
 local JOIN_INPUT_MAX = 64
@@ -22,9 +22,22 @@ local replies: { [string]: number } = {}
 local cooldown_drops: { [string]: number } = {}
 local last_action_tick: { [string]: number } = {}
 local last_counts: { [string]: number }? = nil
+local cohort_claims: { [string]: string } = {}
 
 local function is_playing(): boolean
     return round_playing
+end
+
+local function mind_has_body(mind: Mind): boolean
+    return mind.player.body ~= nil or mind.prior ~= nil
+end
+
+function join_board.reset_cohort_claims(): ()
+    table.clear(cohort_claims)
+end
+
+function join_board.stage_cohort_claim(player_key: string, role_id: string): ()
+    cohort_claims[player_key] = role_id
 end
 
 local function current_counts(): { [string]: number }
@@ -32,10 +45,20 @@ local function current_counts(): { [string]: number }
     for _, spec in ipairs(roles.list) do
         counts[spec.id] = 0
     end
-    for _, mind in ipairs(sim.query.minds({ var = join_board.ROLE_VAR, current = true })) do
-        local id = mind.vars[join_board.ROLE_VAR]
+    local counted: { [string]: boolean } = {}
+    for _, mind in ipairs(sim.query.minds({ var = join_board.PENDING_VAR, current = true })) do
+        local id = mind.vars[join_board.PENDING_VAR]
         if type(id) == "string" and counts[id] ~= nil then
             counts[id] += 1
+            counted[mind.player.key] = true
+        end
+    end
+    for _, mind in ipairs(sim.query.minds({ var = join_board.ROLE_VAR, current = true })) do
+        if not counted[mind.player.key] and mind_has_body(mind) then
+            local id = mind.vars[join_board.ROLE_VAR]
+            if type(id) == "string" and counts[id] ~= nil then
+                counts[id] += 1
+            end
         end
     end
     return counts
@@ -134,11 +157,25 @@ end
 local function on_round_start(): ()
     round_playing = true
     table.clear(last_action_tick)
-    push_all(current_counts())
+    local counts = current_counts()
+    if next(cohort_claims) ~= nil then
+        for _, mind in ipairs(sim.query.minds({ current = true })) do
+            local role_id = cohort_claims[mind.player.key]
+            if role_id ~= nil and mind_has_body(mind) then
+                mind.vars[join_board.ROLE_VAR] = role_id
+                if counts[role_id] ~= nil then
+                    counts[role_id] += 1
+                end
+            end
+        end
+        table.clear(cohort_claims)
+    end
+    push_all(counts)
 end
 
 function join_board.on_round_end(): ()
     round_playing = false
+    table.clear(cohort_claims)
 end
 
 local function on_action(ev: UiActionPayload): ()
@@ -157,9 +194,6 @@ local function on_action(ev: UiActionPayload): ()
         return
     end
     last_action_tick[player.key] = now_tick + cooldown_ticks
-    if is_playing() then
-        player.vars[join_board.COOLDOWN_VAR] = sim.seconds(now_tick) + COOLDOWN_SECONDS
-    end
 
     -- R8 step 1: already riding a body.
     if player.body ~= nil then
@@ -179,12 +213,12 @@ local function on_action(ev: UiActionPayload): ()
         reply_player(player, "unknown", nil)
         return
     end
-    -- R8 step 5: existing claim on the current Mind.
+    -- R8 step 5: in-flight join on the current Mind (separate from role claim, M1).
     local mind = player.mind
     if mind == nil then
         return
     end
-    if mind.vars[join_board.ROLE_VAR] ~= nil then
+    if mind.vars[join_board.PENDING_VAR] ~= nil then
         reply_player(player, "joining", nil)
         return
     end
@@ -202,7 +236,8 @@ local function on_action(ev: UiActionPayload): ()
     end
     local draft = player.draft
     local chosen_name = if draft ~= nil and #draft.name > 0 then draft.name else nil
-    mind.vars[join_board.ROLE_VAR] = role_id
+    mind.vars[join_board.ROLE_VAR] = nil
+    mind.vars[join_board.PENDING_VAR] = role_id
     sim.body.spawn({
         plan = "human",
         at = tile,
@@ -216,14 +251,18 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
     if seat == nil then
         return
     end
-    local role_id = seat.vars[join_board.ROLE_VAR]
+    local role_id = seat.vars[join_board.PENDING_VAR]
+    if role_id == nil then
+        return
+    end
+    seat.vars[join_board.PENDING_VAR] = nil
     local player = seat.player
     local body = ev.entity
     if ev.outcome ~= "completed" or body == nil then
-        seat.vars[join_board.ROLE_VAR] = nil
         pcall(reply_player, player, "no_spawn_point", nil)
         return
     end
+    seat.vars[join_board.ROLE_VAR] = role_id
     local spec = if type(role_id) == "string" then roles.by_id[role_id] else nil
     if spec ~= nil then
         for _, row in ipairs(spec.kit) do
@@ -250,6 +289,11 @@ end
 function join_board.on_second(_ev: ClockSecondPayload): ()
     if not is_playing() then
         return
+    end
+    for _, mind in ipairs(sim.query.minds({ var = join_board.ROLE_VAR, current = true })) do
+        if mind.vars[join_board.PENDING_VAR] == nil and not mind_has_body(mind) then
+            mind.vars[join_board.ROLE_VAR] = nil
+        end
     end
     local counts: { [string]: number }? = nil
     if next(cooldown_drops) ~= nil then

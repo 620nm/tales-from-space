@@ -85,7 +85,11 @@ if sim ~= nil then
     playtest_entry.install(behavior, "assistant")
 
     local function spawn_player(ev)
-        return map_markers.player_spawn(ev, "crew")
+        local answer = map_markers.player_spawn(ev, "crew")
+        if answer.at ~= nil and ev.mind ~= nil and ev.job ~= nil then
+            join_board.stage_cohort_claim(ev.mind.player.key, ev.job)
+        end
+        return answer
     end
 
     behavior:handle(

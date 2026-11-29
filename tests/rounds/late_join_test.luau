@@ -141,7 +141,20 @@ assert(not pcall(function()
 end), "seated UI hides late-join buttons")
 assert(#t.ledger_rows("BodySpawned") == bodies_before_seated_press, "seated press spawns no body")
 
--- Cohort admission updated the `crew` count for captain (1 / 1).
+-- Cohort admission committed `lunatic/tfs:role` in `round.start` BEFORE `MindSeated`
+-- or `player.join.done` (`lunatic/tfs:joined_job`) ran, closing the M2 gap.
+local role_var_row = nil
+for _, row in ipairs(t.ledger_rows("VarSet")) do
+    if row.key == "lunatic/tfs:role" then
+        role_var_row = row
+        break
+    end
+end
+local joined_job_row = assert(t.ledger_rows("lunatic/tfs:joined_job")[1], "joined_job row present")
+assert(
+    role_var_row ~= nil and joined_job_row.cause ~= nil and role_var_row.seq < joined_job_row.cause,
+    "cohort role claim commits in round.start before player.join.done runs (M2)"
+)
 assert(role_taken(joiner, "captain") == 1, "cohort admission increments captain taken count")
 assert(role_taken(joiner, "assistant") == 0, "unclaimed roles remain at zero")
 
@@ -211,8 +224,24 @@ assert(
 t.ui_press(medic_a, "job/medic")
 t.run_seconds(1)
 assert(assert(t.body(medic_a)).animate, "pressing join on surviving crew screen seats a fresh body")
-assert(t.body_id(medic_a) ~= first_medic_id, "fresh life gets a fresh body")
+local second_medic_id = t.body_id(medic_a)
+assert(second_medic_id ~= first_medic_id, "fresh life gets a fresh body")
 assert(role_taken(joiner, "medic") == 1, "re-joined medic re-claims the slot")
+step(medic_a, "south")
+
+-- M1: destroying a seated body WITHOUT return to lobby frees the role claim and
+-- lets THAT same player rejoin from their surviving crew screen on the same Mind.
+assert(t.staff_gib(medic_a), "gib destroys seated medic body without return to lobby")
+t.run_seconds(1)
+assert(not pcall(t.body, medic_a), "gibbed player has no body")
+assert(role_taken(medic_a, "medic") == 0, "destroying body frees medic slot for that player")
+assert(role_taken(joiner, "medic") == 0, "destroying body frees medic slot on other boards")
+t.ui_press(medic_a, "job/medic")
+t.run_seconds(1)
+assert(assert(t.body(medic_a), "gibbed player rejoins medic without lockout").animate)
+assert(t.body_id(medic_a) ~= second_medic_id, "rejoin after gib seats a new body")
+assert(note_key(medic_a) == nil, "rejoin after gib clears any refusal note")
+assert(role_taken(medic_a, "medic") == 1 and role_taken(joiner, "medic") == 1, "rejoin re-claims medic slot (1/1)")
 step(medic_a, "south")
 
 -- Returning player with a draft keeps their name without retyping (§2.1).
@@ -279,7 +308,8 @@ assert(note_key(joiner) == "lunatic/tfs:ui.crew.cooldown", "clock.second still r
 -- C11: server-only ScriptVars never leak into client-disclosed UI trees.
 local function contains_secret(value: unknown): boolean
     if type(value) == "string" then
-        return string.find(value, "join_cooldown", 1, true) ~= nil
+        return string.find(value, "join_pending", 1, true) ~= nil
+            or string.find(value, "join_cooldown", 1, true) ~= nil
             or string.find(value, "round_playing", 1, true) ~= nil
             or value == "lunatic/tfs:role"
     elseif type(value) == "table" then

@@ -2,6 +2,7 @@
 -- The native edge supplies no identity or capacity decisions to content;
 -- it supplies only the positional candidates and role availability. The
 -- allocator returns one row per candidate (`docs/GAMEMODES.md`).
+local join_board = require("@lib/crew/join_board")
 local roles = require("@lib/crew/roles")
 
 local preparation = {}
@@ -68,6 +69,7 @@ end
 -- requires the player's explicit consent, like tg's overflow job
 -- (`code/controllers/subsystem/job.dm:557`).
 function preparation.allocate(ev: RoundAllocatePayload): { assignments: { AllocationAssignment } }
+    join_board.reset_cohort_claims()
     local candidates = ev.candidates
     local jobs = ev.jobs
     local assignments: { AllocationAssignment } = {}

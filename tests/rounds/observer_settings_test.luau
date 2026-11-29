@@ -38,9 +38,9 @@ staff = t.connect(STAFF_PROFILE)
 local nearby = t.connect(NEAR_PROFILE)
 local behind_wall = t.connect(FAR_PROFILE)
 
-assert(t.prepare(staff, { name = "Lens Staff", ranked_jobs = { "engineer" }, fallback = false }))
-assert(t.prepare(nearby, { name = "Nearby Crew", ranked_jobs = { "assistant" }, fallback = false }))
-assert(t.prepare(behind_wall, { name = "Far Crew", ranked_jobs = { "medic" }, fallback = false }))
+assert(t.prepare(staff, { name = "Lens Staff", choices = { ranked = { "engineer" }, fallback = false } }))
+assert(t.prepare(nearby, { name = "Nearby Crew", choices = { ranked = { "assistant" }, fallback = false } }))
+assert(t.prepare(behind_wall, { name = "Far Crew", choices = { ranked = { "medic" }, fallback = false } }))
 for _, player in ipairs({ staff, nearby, behind_wall }) do
     assert(t.ready(player))
 end

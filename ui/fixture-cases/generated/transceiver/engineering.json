@@ -410,7 +410,7 @@
         "text": "The transceiver is on the air, carrying Wrench."
       }
     ],
-    "revision": 264,
+    "revision": 263,
     "state": {
       "bodyStatus": {
         "can_respawn": false,

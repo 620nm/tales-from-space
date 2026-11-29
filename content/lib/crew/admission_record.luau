@@ -14,7 +14,7 @@ function admission_record.record(ev: PlayerJoinDonePayload, job_id: string): ()
         return
     end
     local mind = ev.body.mind
-    if mind ~= nil then
+    if mind ~= nil and mind.vars[join_board.ROLE_VAR] ~= job_id then
         mind.vars[join_board.ROLE_VAR] = job_id
     end
     sim.ledger.record({
