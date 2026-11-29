@@ -63,6 +63,18 @@
       "control": "move.east"
     },
     {
+      "id": "camera-left",
+      "label": "lunatic/tfs:ui.binding.camera_left",
+      "key": "BracketLeft",
+      "control": "world.camera_left"
+    },
+    {
+      "id": "camera-right",
+      "label": "lunatic/tfs:ui.binding.camera_right",
+      "key": "BracketRight",
+      "control": "world.camera_right"
+    },
+    {
       "id": "focus.chat",
       "label": "lunatic/tfs:ui.binding.focus_chat",
       "key": "Enter"

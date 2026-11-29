@@ -675,6 +675,8 @@
   "lunatic/tfs:ui.binding.south_arrow": "South (arrow)",
   "lunatic/tfs:ui.binding.west_arrow": "West (arrow)",
   "lunatic/tfs:ui.binding.east_arrow": "East (arrow)",
+  "lunatic/tfs:ui.binding.camera_left": "Rotate camera left",
+  "lunatic/tfs:ui.binding.camera_right": "Rotate camera right",
   "lunatic/tfs:ui.binding.focus_chat": "Talk",
   "lunatic/tfs:ui.binding.drop": "Drop",
   "lunatic/tfs:ui.binding.swap": "Swap hands",
