@@ -15,4 +15,5 @@ permissions = [
     "radio_transmit",
     "mind_seat",
     "line_routing",
+    "wide_view",
 ]

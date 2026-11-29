@@ -547,7 +547,9 @@ spec_fixture_check() {
   rc=$?
   [ -f "$report" ] && cp "$report" "$order"
   [ "$rc" -eq 0 ] || return "$rc"
-  node "$PACK/tools/map-fixture-coverage.mjs" "$report"
+  node "$PACK/tools/map-fixture-coverage.mjs" "$report" || return $?
+  . "$PACK/tests/fixtures/observer-lens/specs.sh" || return $?
+  observer_lens_fixture_check
 }
 
 # ---------------------------------------------------- browser lanes

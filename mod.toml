@@ -89,8 +89,22 @@ content = "content"
 # engine's `docs/sim/view-radius.md` owns what derives from it.
 [view]
 radius = 7
-ghost = { half_width = 7, half_height = 7 }
 staff = { half_width = 15, half_height = 8 }
+
+[view.lens.drift]
+box = { half_width = 7, half_height = 7 }
+sees_concealed = true
+discloses_light = false
+keeps_memory = false
+hears = "plane"
+
+[view.lens.departed]
+keeps_memory = true
+hears = "plane"
+
+[view.lens.retired]
+keeps_memory = false
+hears = "plane"
 
 [ui]
 entry = "ui/main.tsx"
@@ -119,6 +133,8 @@ radio_transmit = true
 mind_seat = true
 # Dead speech uses the pack-declared Dead channel in both modes.
 line_routing = true
+# The observer's and the dead's lenses.
+wide_view = true
 
 # This pack spells no sentence: every player-visible line it sends names
 # a catalog key, prototype `failure` lines included, and the engine

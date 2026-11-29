@@ -195,7 +195,12 @@ end
 -- observer becomes a dead body, so its rider is any dead player of the
 -- mode (its lens, its respawn offer), with no panel left to act on.
 local function retire(player: Player, observer: Handle): ()
-    sim.set_body_facts(observer, { animate = false, controllable = false, label = "Dead" })
+    sim.set_body_facts(observer, {
+        lens = "retired",
+        animate = false,
+        controllable = false,
+        label = "Dead",
+    })
     ui.close_participant({ participant = player, channel = CHANNEL })
 end
 

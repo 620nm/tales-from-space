@@ -66,8 +66,10 @@ active observer across disconnect and sees its return controls after reconnect.
 A stopped observer stays seated with its panel closed. In Space Station,
 respawn gives the player a fresh Mind, leaving the old observer empty for the
 two-second sweep to remove without despawning the prior body. A participant
-with no attached entity does not count as dead. Living speech keeps its local
-rules, and dead listeners still overhear it.
+with no attached entity does not count as dead. Living speech keeps native
+routing; a corpse's plane hearing comes from its `departed` lens below, not the
+pack's `Dead` channel. `tests/rounds/departed_hearing_test.luau` pins both
+native routes independently of dead chat.
 
 The reference checkout's `code/controllers/subsystem/ticker.dm:44` declares
 120 seconds; its ready tally and countdown are at `ticker.dm:134`, and jobless
@@ -78,6 +80,24 @@ first-ready countdown activation, an empty-ready hold, and browser-local drafts.
 cargo run -p lunatic-server -- "$LUNATIC_MAP"                       # Space Station
 cargo run -p lunatic-server -- "$LUNATIC_MAP" --mode free_build
 ```
+
+## View lenses
+
+`mod.toml` declares three body lenses and requests the pack's `wide_view`
+permission; `modlist.toml` approves that request. The engine's
+`docs/sim/view-lens.md` owns lens resolution and disclosure rules.
+
+| Lens | Body and view |
+|---|---|
+| `drift` | The active observer uses a 7-by-7 unoccluded box, sees concealed bodies, discloses no light, keeps no Mind memory and hears plane speech. |
+| `departed` | A stopped human body uses ordinary sight, keeps Mind memory and hears plane speech. Revival clears the lens. |
+| `retired` | A stopped observer uses ordinary sight, keeps no Mind memory and hears plane speech. |
+
+The observer body is concealed, so ordinary player lenses receive no row for
+it. Medical status displays are available to revealed bodies and viewers whose
+lens sees concealed bodies (`content/part_tree.luau`). Staff event visibility
+options are in [Staff tools](STAFF.md). Plane hearing is native speech policy;
+the pack's `Dead` channel handles typed lines from dead speakers.
 
 ## Round start
 

@@ -70,17 +70,15 @@ return {
         { id = "tank", label = "Tank", port = "supply_pressure" },
     },
 
-    -- The medical HUD (the engine's docs/looks/status-displays.md): tg's
-    -- HEALTH_HUD and STATUS_HUD images (code/__DEFINES/atom_hud.dm:7-9),
-    -- full cells over the mob (code/modules/mob/mob.dm:183-197). Shown to
-    -- whoever wears a medical HUD (TRAIT_MEDICAL_HUD ->
-    -- DATA_HUD_MEDICAL_ADVANCED, code/datums/hud.dm:30) and to ghosts
-    -- (GHOST_DATA_HUDS, code/__DEFINES/ghost.dm:63).
+    -- The medical HUD is tg's HEALTH_HUD / STATUS_HUD cell
+    -- (`code/__DEFINES/atom_hud.dm:7-9`, `code/modules/mob/mob.dm:183-197`),
+    -- shown to wearers (`code/datums/hud.dm:30`) and lenses that see concealed
+    -- bodies (`code/__DEFINES/ghost.dm:63`).
     status_displays = {
         {
             id = "medhud",
             property = "health",
-            audience = { "revealed", "ghosts" },
+            audience = { "revealed", "sees_concealed" },
             anchor = "cell",
             -- RoundHealth's bands, health/maxHealth*100 as a fraction
             -- (code/game/data_huds.dm:107-153); DM's switch takes the

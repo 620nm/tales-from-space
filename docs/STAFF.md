@@ -45,11 +45,28 @@ readable and staff operations affect real entities. See [UI workflow](UI.md).
 
 Staff whose account holds `engine.staff.control` get an observe panel
 in both modes (`content/lib/observe.luau`). Leaving spawns an `observer`
-body (`content/bodies/observer.luau`: the ghost picture, unseen by the
-crew, through every wall) on their tile and moves their own Mind into it;
-returning moves it back and removes the observer. Name, job, memory and
-vars stay with the Mind throughout (the engine's `docs/control/seat.md`).
-The body left behind stands where it was.
+body (`content/bodies/observer.luau`) on their tile and moves their own
+Mind into it; returning moves it back and removes the observer. Name, job,
+memory and vars stay with the Mind throughout (the engine's
+`docs/control/seat.md`). The body left behind stands where it was.
+
+The observer's `drift` lens sees concealed bodies through walls, while its
+`concealed` fact keeps ordinary player lenses from receiving the observer's
+row. A revoked observer with no living body to return to stops on the
+`retired` lens; the observer remains concealed. Human corpses use the
+`departed` lens, which hears plane speech while preserving Mind memory. The
+mod requests `wide_view` for these lenses, and the default modlist approves
+it; staff still need `engine.staff.control` to use the observe panel.
+
+For an event, the pack can show a concealed observer to chosen players by
+using `sim.set_body_facts` to give only their bodies a granted lens that sees
+concealed bodies; restoring each plan lens withdraws those views. Clearing the
+observer's `concealed` fact with `sim.set_body_facts` shows it to every player
+in range; restoring that fact withdraws those views. The gate exercises both
+reversible routes in copied spec packs through [the selected-viewer spec](../tests/fixtures/observer-lens/selected_viewer.luau)
+and [the concealment spec](../tests/fixtures/observer-lens/clear_concealed.luau).
+This stage does not support showing selected concealed bodies to only selected
+viewers; per-group visibility requires concealment classes.
 
 - A disconnect changes nothing: a staff member who reconnects while
   observing is still the observer and is offered the way back.
@@ -67,4 +84,5 @@ The body left behind stands where it was.
 - A grant made mid-round shows the panel at the next connect.
 - Specs: `tests/rounds/observe_free_build_test.luau`,
   `tests/rounds/observe_station_test.luau`,
-  `tests/rounds/observe_refusals_test.luau`.
+  `tests/rounds/observe_refusals_test.luau`,
+  `tests/rounds/observer_settings_test.luau`.

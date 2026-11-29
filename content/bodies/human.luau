@@ -848,6 +848,7 @@ if sim ~= nil then
                 sim.fail_component(body, { tag = "heart" })
             end
             sim.set_body_facts(body, {
+                lens = if stop then "departed" else false,
                 animate = not stop,
                 controllable = not stop,
                 label = stop and "Dead" or (hold and "Critical" or ""),

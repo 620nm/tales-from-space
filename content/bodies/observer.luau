@@ -1,12 +1,13 @@
--- The observer staff step out into (content/lib/observe.luau): no parts,
--- no hands, unseen by the crew, and through every wall (`observer = true`,
--- the engine's docs/content-schema/bodies.md). It is never offered on the
--- crew board and never dies: its one capacity is a constant.
+-- Staff leave their body for this observer (content/lib/observe.luau). Its
+-- granted `drift` lens sees concealed bodies through walls, while `concealed`
+-- hides it from ordinary lenses. It has no parts or hands and never dies.
 local content = {
     id = "observer",
     name = "observer",
     sprite = "ghost",
     visual_layer = "standing_mob",
+    lens = "drift",
+    concealed = true,
     observer = true,
     max_health = 100,
     hands = 0,
