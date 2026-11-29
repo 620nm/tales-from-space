@@ -21,11 +21,13 @@ observer_lens_fixture_check() {
     cp -a "$PACK/tests/maps" "$overlay/tests/maps"
     cp "$fixture/selected_viewer.luau" "$overlay/tests/rounds/observer_lens_selected_viewer_test.luau"
     cp "$fixture/clear_concealed.luau" "$overlay/tests/rounds/observer_lens_clear_concealed_test.luau"
+    cp "$fixture/prior_join_refusal.luau" "$overlay/tests/rounds/observer_lens_prior_join_test.luau"
     cp "$fixture/observe-anchors.luau" "$overlay/content/lib/observer_lens_fixture/observe_anchors.luau"
     cp "$fixture/selected_viewer_handler.luau" "$overlay/content/lib/observer_lens_fixture/selected_viewer_handler.luau"
     cp "$fixture/clear_concealed_handler.luau" "$overlay/content/lib/observer_lens_fixture/clear_concealed_handler.luau"
+    cp "$fixture/prior_join_handler.luau" "$overlay/content/lib/observer_lens_fixture/prior_join_handler.luau"
 
-    for spec in observer_lens_selected_viewer_test.luau observer_lens_clear_concealed_test.luau; do
+    for spec in observer_lens_selected_viewer_test.luau observer_lens_clear_concealed_test.luau observer_lens_prior_join_test.luau; do
       [ -f "$overlay/tests/rounds/$spec" ] || {
         echo "observer lens fixture: missing $spec" >&2
         exit 1
@@ -43,7 +45,8 @@ require("@lib/observer_lens_fixture/observe_anchors").attach(
     observe,
     sim,
     require("@lib/observer_lens_fixture/selected_viewer_handler"),
-    require("@lib/observer_lens_fixture/clear_concealed_handler")
+    require("@lib/observer_lens_fixture/clear_concealed_handler"),
+    require("@lib/observer_lens_fixture/prior_join_handler")
 )
 return observe
 EOF

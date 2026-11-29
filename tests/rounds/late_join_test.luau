@@ -254,6 +254,21 @@ assert(assert(t.body(named)).animate)
 assert(body_name(named) == "Grace Engineer", "returning player keeps draft name without retyping")
 step(named, "south")
 
+-- L-A: `join_board.join_refusal` refuses a bodiless Mind whose earlier body still exists
+-- (`mind.prior ~= nil`) with `already_playing` before any claim or spawn, and permits the
+-- press once `mind.prior` is nil (full end-to-end Sim seat + staff_gib proof is in
+-- `tests/fixtures/observer-lens/prior_join_refusal.luau`).
+local join_board_mod = t.content_module("crew/join_board") :: any
+assert(
+    join_board_mod.join_refusal({ body = nil, mind = { prior = {}, vars = {} } }, true, "assistant")
+        == "already_playing",
+    "L-A: living prior body on a bodiless Mind refuses join with already_playing"
+)
+assert(
+    join_board_mod.join_refusal({ body = nil, mind = { prior = nil, vars = {} } }, true, "assistant") == nil,
+    "L-A: bodiless Mind with no prior body passes join_refusal"
+)
+
 -- R4 + R4 two-claimant correlation on one marker:
 -- Block (2, 1) so only (1, 1) is open; c1 claims and seats on (1, 1), then (1, 1) opens
 -- to space ("bare", which passes `tile_clear` as non-blocking/non-dense and fails

@@ -178,6 +178,31 @@ function join_board.on_round_end(): ()
     table.clear(cohort_claims)
 end
 
+-- Pure R8 steps 1-5 refusal check ahead of world and Mind roster queries.
+function join_board.join_refusal(player: Player, playing: boolean, value: unknown): string?
+    if player.body ~= nil then
+        return "already_playing"
+    end
+    if not playing then
+        return "not_yet"
+    end
+    local role_id = if type(value) == "string" then value else ""
+    if roles.by_id[role_id] == nil then
+        return "unknown"
+    end
+    local mind = player.mind
+    if mind == nil then
+        return "disconnected"
+    end
+    if mind.prior ~= nil then
+        return "already_playing"
+    end
+    if mind.vars[join_board.PENDING_VAR] ~= nil then
+        return "joining"
+    end
+    return nil
+end
+
 local function on_action(ev: UiActionPayload): ()
     if ev.channel ~= join_board.CHANNEL or ev.action ~= join_board.ACTION then
         return
@@ -195,31 +220,17 @@ local function on_action(ev: UiActionPayload): ()
     end
     last_action_tick[player.key] = now_tick + cooldown_ticks
 
-    -- R8 step 1: already riding a body.
-    if player.body ~= nil then
-        reply_player(player, "already_playing", nil)
+    local refusal = join_board.join_refusal(player, is_playing(), ev.value)
+    if refusal ~= nil then
+        if refusal ~= "disconnected" then
+            reply_player(player, refusal, nil)
+        end
         return
     end
-    -- R8 step 2: round not yet playing.
-    if not is_playing() then
-        reply_player(player, "not_yet", nil)
-        return
-    end
-
-    -- R8 step 4: role lookup.
     local role_id = if type(ev.value) == "string" then ev.value else ""
     local spec = roles.by_id[role_id]
-    if spec == nil then
-        reply_player(player, "unknown", nil)
-        return
-    end
-    -- R8 step 5: in-flight join on the current Mind (separate from role claim, M1).
     local mind = player.mind
-    if mind == nil then
-        return
-    end
-    if mind.vars[join_board.PENDING_VAR] ~= nil then
-        reply_player(player, "joining", nil)
+    if spec == nil or mind == nil then
         return
     end
     -- R8 step 6: native var-filtered role cap check.
