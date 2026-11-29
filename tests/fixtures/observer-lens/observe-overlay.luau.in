@@ -1,0 +1,12 @@
+-- Test-only entrypoint for the copied pack's observer lens proofs.
+local observe = require("@lib/observe_production")
+
+require("@lib/observer_lens_fixture/observe_anchors").attach(
+    observe,
+    sim,
+    require("@lib/observer_lens_fixture/selected_viewer_handler"),
+    require("@lib/observer_lens_fixture/clear_concealed_handler"),
+    require("@lib/observer_lens_fixture/prior_join_handler")
+)
+
+return observe
