@@ -1,6 +1,6 @@
 -- Role-admission audit rows: one `lunatic/tfs:joined_job` ledger row per
 -- body natively admitted under a role tag (`player.join.done`, the engine's
--- `sim/admission.rs` and `sim/connect.rs`).
+-- `sim/body_admission.rs` and `sim/connect.rs`).
 local join_board = require("@lib/crew/join_board")
 local roles = require("@lib/crew/roles")
 
