@@ -9,8 +9,8 @@
 -- one is checked against this file at load.
 
 -- Everyone aboard, for the whole shift. `sim.query.minds()` includes every
--- continuity identity this round minted, even when its player has no body:
--- facts about the station reach everyone still watching it.
+-- continuity identity this round minted, even when its player has no body.
+-- Delivery follows the Mind, so a concealed observer still receives station facts.
 sim.define("audience", "lunatic/tfs:round", {
     resolve = function()
         return sim.query.minds()
