@@ -41,6 +41,7 @@
               "input": 8
             }
           ],
+          "channel": "copier",
           "data": {
             "busy": false,
             "count": 1,
@@ -65,48 +66,6 @@
           "document": "script",
           "include_native": false,
           "owner_sprite": "photocopier",
-          "script": {
-            "actions": [
-              {
-                "id": "copy",
-                "input": 16
-              },
-              {
-                "id": "eject",
-                "input": 8
-              },
-              {
-                "id": "set_color",
-                "input": 8
-              },
-              {
-                "id": "set_count",
-                "input": 8
-              }
-            ],
-            "channel": "copier",
-            "data": {
-              "busy": false,
-              "count": 1,
-              "failed": false,
-              "kind": "copier",
-              "mode": "bw",
-              "name": "photocopier",
-              "original": [
-                {
-                  "style": {
-                    "color": "#FFFFFF",
-                    "font_family": "",
-                    "weight": 400
-                  },
-                  "text": "<h2>Blood Type Compatibility</h2>\n<table style=\"text-align:center;\" border=\"1\" width=\"100%\">\n\t\t<tbody>\n\t\t\t<tr>\n\t\t\t\t<td width=\"25px\" height=\"25px\"></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td colspan=\"10\" style=\"background-color: red; color: white;\">Donor</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">L</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">U</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td rowspan=\"10\" style=\"margin: 0; padding-left:6px; writing-mode: sideways-rl; background-color: blue; color: white;\">Receiver</td>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">L</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">U</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t</tr>\n\t\t</tbody>\n\t</table>\n\t<br/>\n\tBlood types not written above can only receive from the same blood type.\n\tCertain species do not have blood.\n"
-                }
-              ],
-              "paper": 30,
-              "powered": true,
-              "toner": 30
-            }
-          },
           "status": 2
         },
         "title": "photocopier"

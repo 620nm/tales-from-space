@@ -154,9 +154,7 @@ local printed = assert(t.target_at(crew, 1, 2, "paper"), "printed paper is reada
 t.click(crew, 1, 2, printed)
 t.run_ticks(2)
 local printed_window = ui_controls.record(assert(t.ui(crew, "writing"), "printed paper opens"))
-local printed_data = ui_controls.record(
-    printed_window.script and ui_controls.record(printed_window.script).data or printed_window.data
-)
+local printed_data = ui_controls.record(printed_window.data)
 local expected = string.rep("a", 4093) .. "€" .. "tail"
 local received = {}
 for _, fragment in ipairs(ui_controls.rows(printed_data.committed or {})) do
@@ -180,6 +178,5 @@ local fax = assert(t.target_at(crew, 1, 2, "fax"))
 t.click(crew, 1, 2, fax)
 t.run_ticks(2)
 local panel = ui_controls.record(t.ui(crew, "fax"))
-local data =
-    ui_controls.record(panel.script and ui_controls.record(panel.script).data or panel.data)
+local data = ui_controls.record(panel.data)
 assert(data.paper == 29 and data.toner == 29, "printing debits one paper and one toner")

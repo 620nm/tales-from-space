@@ -54,6 +54,7 @@
               "input": 64
             }
           ],
+          "channel": "fax",
           "data": {
             "address": "7a-73-da-c6-6b-68",
             "advertised": true,
@@ -72,58 +73,6 @@
           "document": "script",
           "include_native": false,
           "owner_sprite": "fax",
-          "script": {
-            "actions": [
-              {
-                "id": "advertise",
-                "input": 8
-              },
-              {
-                "id": "cancel",
-                "input": 8
-              },
-              {
-                "id": "confirm",
-                "input": 64
-              },
-              {
-                "id": "eject",
-                "input": 8
-              },
-              {
-                "id": "name",
-                "input": 64
-              },
-              {
-                "id": "page",
-                "input": 8
-              },
-              {
-                "id": "send",
-                "input": 64
-              },
-              {
-                "id": "target",
-                "input": 64
-              }
-            ],
-            "channel": "fax",
-            "data": {
-              "address": "7a-73-da-c6-6b-68",
-              "advertised": true,
-              "busy": false,
-              "confirming": false,
-              "directory": {},
-              "directory_more": false,
-              "directory_page": 0,
-              "kind": "fax",
-              "loadedpaper": {},
-              "name": "fax machine",
-              "paper": 30,
-              "powered": true,
-              "toner": 30
-            }
-          },
           "status": 2
         },
         "title": "fax machine"

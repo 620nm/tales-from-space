@@ -141,8 +141,7 @@ end
 
 local function assert_blood_type_paper(player: number): ()
     local window = ui_controls.record(t.ui(player, "writing"))
-    local script = ui_controls.record(window.script)
-    local data = ui_controls.record(script.data)
+    local data = ui_controls.record(window.data)
     local committed = ui_controls.rows(data.committed or {})
     assert(#committed == 1, "pickup opens the seeded UID 0 paper body")
     local body = ui_controls.text(committed[1].text)

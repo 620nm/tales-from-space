@@ -26,7 +26,7 @@ local NOTE = "folded and unfolded, still written"
 -- tests/games/writing_test.luau).
 local function committed_text(p: number): string
     local window = ui_controls.record(t.ui(p, "writing"))
-    local data = ui_controls.record(ui_controls.record(window.script).data)
+    local data = ui_controls.record(window.data)
     local text = {}
     for _, fragment in ipairs(ui_controls.rows(data.committed or {})) do
         table.insert(text, fragment.text)

@@ -26,6 +26,7 @@
               "input": 0
             }
           ],
+          "channel": "actions",
           "data": {
             "groups": [
               {
@@ -61,47 +62,6 @@
           "document": "script",
           "include_native": false,
           "owner_sprite": "emergency_tank",
-          "script": {
-            "actions": [
-              {
-                "id": "activate",
-                "input": 0
-              }
-            ],
-            "channel": "actions",
-            "data": {
-              "groups": [
-                {
-                  "actions": [
-                    {
-                      "id": "activate",
-                      "label": {
-                        "keyed": {
-                          "args": {},
-                          "reference": {
-                            "pack": "lunatic/tfs:ui.actions.internals"
-                          }
-                        }
-                      },
-                      "pinned": true,
-                      "sprite": "emergency_tank",
-                      "state": "off"
-                    }
-                  ],
-                  "id": "equipment",
-                  "label": {
-                    "keyed": {
-                      "args": {},
-                      "reference": {
-                        "pack": "lunatic/tfs:ui.actions.equipment"
-                      }
-                    }
-                  }
-                }
-              ],
-              "presentation": "actions"
-            }
-          },
           "status": 2
         },
         "title": "emergency tank"

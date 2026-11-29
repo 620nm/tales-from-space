@@ -194,7 +194,5 @@ t.run_ticks(2)
 t.click(crew, 2, 2, assert(t.target_at(crew, 2, 2, "fax")))
 t.run_ticks(2)
 local beta_panel = ui_controls.record(t.ui(crew, "fax"))
-local beta_view = ui_controls.record(
-    beta_panel.script and ui_controls.record(beta_panel.script).data or beta_panel.data
-)
+local beta_view = ui_controls.record(beta_panel.data)
 assert(beta_view.paper == 29 and beta_view.toner == 29, "the recipient charged its own stock")

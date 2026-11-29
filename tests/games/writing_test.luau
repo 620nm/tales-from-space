@@ -50,8 +50,7 @@ end
 local function paper_data()
     local window = ui_controls.record(t.ui(p, "writing"))
     assert(window.document == "script", "paper uses a script document")
-    local script = ui_controls.record(window.script)
-    local data = ui_controls.record(script.data)
+    local data = ui_controls.record(window.data)
     local committed = {}
     for _, fragment in ipairs(ui_controls.rows(data.committed or {})) do
         assert(type(fragment.text) == "string", "a committed fragment has text")
@@ -60,7 +59,7 @@ local function paper_data()
             { text = fragment.text, style = ui_controls.record(fragment.style) }
         )
     end
-    return { kind = data.kind, draft = data.draft, committed = committed, writer_style = ui_controls.record(data.writer_style or {}) }, script
+    return { kind = data.kind, draft = data.draft, committed = committed, writer_style = ui_controls.record(data.writer_style or {}) }, window
 end
 
 local function paper_prefix()
@@ -71,9 +70,9 @@ end
 -- A held sheet is readable without a writer. Its UI is bounded and an empty
 -- writer cannot mutate the append-only file.
 pick("paper", 2, 1)
-local data, script = paper_data()
+local data, window = paper_data()
 assert(data.kind == "paper" and data.draft == "", "paper opens with an empty draft")
-local write_action = ui_controls.rows(script.actions)[1]
+local write_action = ui_controls.rows(window.actions)[1]
 assert(
     write_action.id == "write" and write_action.input == 4096,
     "paper declares one bounded write action"

@@ -11,7 +11,7 @@ end
 
 local function data(player: number, channel: string): ui_controls.Record
     local panel = ui_controls.record(assert(t.ui(player, channel), "a document panel is open"))
-    return ui_controls.record(panel.script and ui_controls.record(panel.script).data or panel.data)
+    return ui_controls.record(panel.data)
 end
 
 local function assert_no_script_errors(label: string): ()
@@ -238,9 +238,7 @@ t.click(receiver, 12, 2, output)
 t.run_ticks(2)
 local output_window =
     ui_controls.record(assert(t.ui(receiver, "writing"), "recipient paper opens for reading"))
-local output_data = ui_controls.record(
-    output_window.script and ui_controls.record(output_window.script).data or output_window.data
-)
+local output_data = ui_controls.record(output_window.data)
 assert(#ui_controls.rows(output_data.committed) == 1, "recipient output has one committed fragment")
 assert(
     ui_controls.rows(output_data.committed)[1].text == "hello from the shared fax tree",

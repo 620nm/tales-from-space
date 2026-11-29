@@ -38,6 +38,7 @@
               "input": 8
             }
           ],
+          "channel": "copier",
           "data": {
             "busy": false,
             "count": 1,
@@ -53,39 +54,6 @@
           "document": "script",
           "include_native": false,
           "owner_sprite": "photocopier",
-          "script": {
-            "actions": [
-              {
-                "id": "copy",
-                "input": 16
-              },
-              {
-                "id": "eject",
-                "input": 8
-              },
-              {
-                "id": "set_color",
-                "input": 8
-              },
-              {
-                "id": "set_count",
-                "input": 8
-              }
-            ],
-            "channel": "copier",
-            "data": {
-              "busy": false,
-              "count": 1,
-              "failed": false,
-              "kind": "copier",
-              "mode": "bw",
-              "name": "photocopier",
-              "original": {},
-              "paper": 30,
-              "powered": true,
-              "toner": 30
-            }
-          },
           "status": 2
         },
         "title": "photocopier"

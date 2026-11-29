@@ -93,8 +93,7 @@ local SECTIONS = { { 2, 1 }, { 3, 1 }, { 4, 1 } }
 -- The console window's readout, as the player sees it.
 local function reading(): ui_controls.Record
     local panel = ui_controls.record(assert(t.ui(p, CHANNEL), "the console's window is open"))
-    local script = panel.script
-    return ui_controls.record(if script then ui_controls.record(script).data else panel.data)
+    return ui_controls.record(panel.data)
 end
 
 local function number(field: string): number

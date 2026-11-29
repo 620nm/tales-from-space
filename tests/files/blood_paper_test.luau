@@ -4,8 +4,7 @@ local p: number
 
 local function panel_data(channel: string): ui_controls.Record
     local panel = ui_controls.record(assert(t.ui(p, channel), channel .. " is open"))
-    local script_panel = if panel.script then ui_controls.record(panel.script) else panel
-    return ui_controls.record(script_panel.data)
+    return ui_controls.record(panel.data)
 end
 
 local function committed(): { ui_controls.Record }

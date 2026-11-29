@@ -57,6 +57,7 @@
               "input": 64
             }
           ],
+          "channel": "fax",
           "data": {
             "address": "7a-73-da-c6-6b-68",
             "advertised": true,
@@ -84,67 +85,6 @@
           "document": "script",
           "include_native": false,
           "owner_sprite": "fax",
-          "script": {
-            "actions": [
-              {
-                "id": "advertise",
-                "input": 8
-              },
-              {
-                "id": "cancel",
-                "input": 8
-              },
-              {
-                "id": "confirm",
-                "input": 64
-              },
-              {
-                "id": "eject",
-                "input": 8
-              },
-              {
-                "id": "name",
-                "input": 64
-              },
-              {
-                "id": "page",
-                "input": 8
-              },
-              {
-                "id": "send",
-                "input": 64
-              },
-              {
-                "id": "target",
-                "input": 64
-              }
-            ],
-            "channel": "fax",
-            "data": {
-              "address": "7a-73-da-c6-6b-68",
-              "advertised": true,
-              "busy": false,
-              "confirming": false,
-              "directory": {},
-              "directory_more": false,
-              "directory_page": 0,
-              "kind": "fax",
-              "loadedpaper": [
-                {
-                  "style": {
-                    "color": "#FFFFFF",
-                    "font_family": "",
-                    "weight": 400
-                  },
-                  "text": "<h2>Blood Type Compatibility</h2>\n<table style=\"text-align:center;\" border=\"1\" width=\"100%\">\n\t\t<tbody>\n\t\t\t<tr>\n\t\t\t\t<td width=\"25px\" height=\"25px\"></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td colspan=\"10\" style=\"background-color: red; color: white;\">Donor</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">L</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">U</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td rowspan=\"10\" style=\"margin: 0; padding-left:6px; writing-mode: sideways-rl; background-color: blue; color: white;\">Receiver</td>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">L</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">U</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t</tr>\n\t\t</tbody>\n\t</table>\n\t<br/>\n\tBlood types not written above can only receive from the same blood type.\n\tCertain species do not have blood.\n"
-                }
-              ],
-              "name": "fax machine",
-              "paper": 30,
-              "powered": true,
-              "toner": 30
-            }
-          },
           "status": 2
         },
         "title": "fax machine"

@@ -92,8 +92,7 @@ t.tick()
 -- What `player`'s console window shows.
 local function reading(player: number): ui_controls.Record
     local panel = ui_controls.record(assert(t.ui(player, CHANNEL), "the console's window is open"))
-    local script = panel.script
-    return ui_controls.record(if script then ui_controls.record(script).data else panel.data)
+    return ui_controls.record(panel.data)
 end
 
 local function integrity(player: number): number

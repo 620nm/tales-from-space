@@ -60,8 +60,7 @@ t.tick()
 
 local function script_data(): ui_controls.Record
     local panel = ui_controls.record(assert(t.ui(p, CHANNEL), "the console's window is open"))
-    local script = panel.script
-    return ui_controls.record(if script then ui_controls.record(script).data else panel.data)
+    return ui_controls.record(panel.data)
 end
 
 local function control(suffix: string): string

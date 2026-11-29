@@ -32,7 +32,7 @@ local function commit(text: string): { ui_controls.Record }?
     if window == nil then
         return nil
     end
-    local data = ui_controls.record(ui_controls.record(ui_controls.record(window).script).data)
+    local data = ui_controls.record(ui_controls.record(window).data)
     return ui_controls.rows(assert(data.committed))
 end
 
@@ -103,7 +103,7 @@ t.click(p, 3, 1, sheet)
 t.tick()
 assert(t.hands(p).held == "paper", "the sheet can be reopened after depletion")
 local after = ui_controls.record(
-    ui_controls.record(ui_controls.record(assert(t.ui(p, "writing"))).script).data
+    ui_controls.record(assert(t.ui(p, "writing"))).data
 )
 assert(
     #ui_controls.rows(assert(after.committed)) == 30,

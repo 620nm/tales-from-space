@@ -88,7 +88,7 @@ end
 
 function fax_bench.data(player: number, channel: string): ui_controls.Record
     local panel = ui_controls.record(assert(t.ui(player, channel), "a document panel is open"))
-    return ui_controls.record(panel.script and ui_controls.record(panel.script).data or panel.data)
+    return ui_controls.record(panel.data)
 end
 
 function fax_bench.assert_no_script_errors(label: string): ()

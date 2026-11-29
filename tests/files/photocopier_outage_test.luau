@@ -2,8 +2,7 @@ local clock = require("@helpers/clock")
 local ui_controls = require("@helpers/ui_controls")
 
 local function script_data(panel: ui_controls.Record): ui_controls.Record
-    local script = panel.script
-    return ui_controls.record(if script then ui_controls.record(script).data else panel.data)
+    return ui_controls.record(panel.data)
 end
 
 local function control(player: number, channel: string, suffix: string)

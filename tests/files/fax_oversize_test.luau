@@ -172,7 +172,6 @@ t.run_ticks(2)
 t.click(crew, 1, 2, assert(t.target_at(crew, 1, 2, "fax")))
 t.run_ticks(2)
 local panel = ui_controls.record(t.ui(crew, "fax"))
-local data =
-    ui_controls.record(panel.script and ui_controls.record(panel.script).data or panel.data)
+local data = ui_controls.record(panel.data)
 assert(data.paper == 29 and data.toner == 29, "only the accepted print was charged")
 assert(data.busy ~= true, "the fax is idle")

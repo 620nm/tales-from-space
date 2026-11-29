@@ -40,7 +40,7 @@ local function commit(text: string)
     t.ui_press(p, id .. "/commit")
     t.tick()
     local window = ui_controls.record(assert(t.ui(p, "writing")))
-    local data = ui_controls.record(ui_controls.record(window.script).data)
+    local data = ui_controls.record(window.data)
     return ui_controls.rows(assert(data.committed))
 end
 
