@@ -98,16 +98,11 @@ local pulls_before = #t.ledger_rows("PullStarted")
 t.pull(staff, 2, 3, assert(t.target_at(staff, 2, 3, "crate")))
 t.tick()
 assert(#t.ledger_rows("PullStarted") == pulls_before, "the observer cannot pull a valid target")
--- Seating retires the crew body's machine window. Try to open it from
--- the observer and use a control from the newly opened window.
+-- Seating closes the crew body's machine window. The observer cannot reopen it.
 t.click(staff, 1, 3, assert(t.target_at(staff, 1, 3, "pump")))
 t.tick()
-local machine_press = pcall(function()
-    ui_controls.toggle(staff, "on")
-end)
-t.run_ticks(2)
-assert(not machine_press, "the observer cannot press a machine screen")
-assert(pump_state() == "running", "the refused observer press leaves the machine unchanged")
+assert(t.ui(staff) == nil, "the observer cannot open the machine screen")
+assert(pump_state() == "running", "the observer's click leaves the machine unchanged")
 
 for _ = 1, 4 do
     t.move(staff, "east")
