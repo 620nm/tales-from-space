@@ -6,7 +6,7 @@ import type { GameplayView } from "./model";
 import type { DocumentIdentity, PanelDocument, ScriptState } from "./document-model";
 import { scriptAction } from "./document-action";
 import { renderLabel } from "./labels";
-import { bind, entry, press, row, screen, some, text, type Command } from "./view";
+import { bind, entry, panel, press, row, screen, some, text, type Command } from "./view";
 import { preparationIssueLabel, preparationPanels } from "./lobby-character";
 import * as S from "./strings";
 
@@ -120,6 +120,14 @@ export function joinOnView(view: GameplayView): Command | undefined {
   return scriptAction(crew.doc, "join", pendingJoin.role);
 }
 
+function lobbyStage(card: UiNode): UiNode {
+  return row("lobby-stage", [
+    panel("lobby-lead", [], { cls: ["lobby-stage-lead"] }),
+    { ...card, class: [...(card.class ?? []), "lobby-stage-card"] },
+    panel("lobby-trail", [], { cls: ["lobby-stage-trail"] }),
+  ], { cls: ["lobby-stage"] });
+}
+
 export function crewPanels(view: GameplayView): UiNode[] {
   const state = view.state ?? {};
   if (state.staff_view) return [];
@@ -136,7 +144,7 @@ export function crewPanels(view: GameplayView): UiNode[] {
   if (crew) {
     const playing = (!state.round || state.round.phase === "playing") && crew.playing;
     const showGeneratedNote = crew.generatedName && (!latejoinPrep || !latejoinPrep.draft.name.trim());
-    out.push(
+    out.push(lobbyStage(
       screen("lobby", {
         toolbar: [Stack("lobby-head", [
           text("lobby-title", crew.title || S.tfs("ui.crew.title"), ["titlebar-title"]),
@@ -192,17 +200,17 @@ export function crewPanels(view: GameplayView): UiNode[] {
         ...(state.round ? { footer: [
           row("lobby/round-status", [
             text("lobby/round-status/phase", state.round.phase === "ending"
-              ? S.tfs("ui.lobby.phase.ending")
-              : S.tfs("ui.lobby.phase.playing"), ["lobby-phase"]),
+              ? S.tfs("ui.lobby.phase.ending"
+              ) : S.tfs("ui.lobby.phase.playing"), ["lobby-phase"]),
             ...(state.round.paused
               ? [text("lobby/round-status/paused", S.tfs("ui.lobby.paused"), ["lobby-paused"])]
               : []),
           ], { cls: ["lobby-status-footer"] }),
         ] } : {}),
       }, { cls: ["pane", "lobby-board"], fit: true, style: { width: 380, maxHeight: "76%" } }),
-    );
+    ));
   } else if (!hasOwnedBody && (state.round?.phase === "playing" || state.round?.phase === "ending")) {
-    out.push(
+    out.push(lobbyStage(
       Pane(
         "lobby-waiting",
         [
@@ -211,7 +219,7 @@ export function crewPanels(view: GameplayView): UiNode[] {
         ],
         { cls: ["centered"], style: { width: 320 } },
       ),
-    );
+    ));
   }
   const body = state.bodyStatus;
   if (body && (!body.state?.controllable || !body.state?.animate))

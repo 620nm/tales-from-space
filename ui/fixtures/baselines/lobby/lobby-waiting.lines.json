@@ -81,7 +81,7 @@
     "lunatic/tfs/lobby-waiting/label": [
       {
         "start": 0,
-        "x": 435.265625,
+        "x": 441.671875,
         "y": 388,
         "w": 153.46875,
         "h": 13,
@@ -92,7 +92,7 @@
     "lunatic/tfs/lobby-waiting/title": [
       {
         "start": 0,
-        "x": 462.59375,
+        "x": 469,
         "y": 366.609375,
         "w": 98.796875,
         "h": 13,
