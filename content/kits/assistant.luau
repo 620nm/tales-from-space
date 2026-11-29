@@ -4,7 +4,5 @@ local role = roles.get("assistant")
 
 return {
     id = role.id,
-    name = "Assistant",
-    slots = role.cap,
     outfit = role.kit,
 }

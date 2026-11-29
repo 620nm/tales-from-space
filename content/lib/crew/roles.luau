@@ -1,4 +1,4 @@
--- Crew role roster: one source for job prototypes, preparation fallback,
+-- Crew role roster: one source for kit prototypes, preparation fallback,
 -- and the late-join crew screen (`docs/LIB-CONTRACT.md`).
 local crew_outfits = require("@lib/crew/outfits")
 

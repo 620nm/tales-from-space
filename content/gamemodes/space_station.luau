@@ -67,12 +67,12 @@ local content = {
 -- check runs at definition time, so a bad number fails `--load-only`.
 if sim ~= nil then
     shift.validate(content.id, shift_rules)
-    admission_record.install_all()
 
     local behavior = sim.define("behavior", "lunatic/tfs:space_station_shift", {
         prototype = content.id,
     })
 
+    admission_record.install(behavior)
     map_boot.install(behavior)
     level_crossing.install(behavior)
     brace.install(behavior)
@@ -86,8 +86,8 @@ if sim ~= nil then
 
     local function spawn_player(ev)
         local answer = map_markers.player_spawn(ev, "crew")
-        if answer.at ~= nil and ev.mind ~= nil and ev.job ~= nil then
-            join_board.stage_cohort_claim(ev.mind.player.key, ev.job)
+        if answer.at ~= nil and ev.mind ~= nil and ev.tag ~= nil then
+            join_board.stage_cohort_claim(ev.mind.player.key, ev.tag)
         end
         return answer
     end

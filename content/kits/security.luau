@@ -5,7 +5,5 @@ local role = roles.get("security")
 
 return {
     id = role.id,
-    name = "Security Officer",
-    slots = role.cap,
     outfit = role.kit,
 }

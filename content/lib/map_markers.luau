@@ -263,7 +263,7 @@ end
 -- general; the fallback-attributed marker answers only when no
 -- tier fits. A marker whose filters do not parse never answers.
 function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): { at: TileAddress? }
-    local chosen = pick_player_spawn(ev.mind, ev.job, default_role, false)
+    local chosen = pick_player_spawn(ev.mind, ev.tag, default_role, false)
     if chosen == nil then
         if ev.mind ~= nil then
             refused[ev.mind.player.key] = true

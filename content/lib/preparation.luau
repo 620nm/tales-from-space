@@ -1,7 +1,7 @@
 -- Round preparation policy: one seeded order, then fair preference passes.
--- The native edge supplies no identity or capacity decisions to content;
--- it supplies only the positional candidates and role availability. The
--- allocator returns one row per candidate (`docs/GAMEMODES.md`).
+-- The native edge supplies only the positional candidates; `roles.list` owns
+-- role availability and caps, and the allocator returns one row per candidate
+-- (`docs/GAMEMODES.md`).
 local join_board = require("@lib/crew/join_board")
 local roles = require("@lib/crew/roles")
 
@@ -71,7 +71,6 @@ end
 function preparation.allocate(ev: RoundAllocatePayload): { assignments: { AllocationAssignment } }
     join_board.reset_cohort_claims()
     local candidates = ev.candidates
-    local jobs = ev.jobs
     local assignments: { AllocationAssignment } = {}
     local ranked_by_candidate: { { string } } = {}
     local known: { [string]: boolean } = {}
@@ -84,10 +83,11 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
         ranked_by_candidate[index] = ranked
         max_rank = math.max(max_rank, #ranked)
     end
-    for _, role in ipairs(jobs) do
-        known[role.key] = true
-        -- nil means an unlimited role in the native roster.
-        remaining[role.key] = role.available
+    for _, spec in ipairs(roles.list) do
+        known[spec.id] = true
+        if spec.cap ~= nil then
+            remaining[spec.id] = spec.cap
+        end
     end
 
     -- Shuffle once. Every rank pass keeps this same order, so a candidate's
@@ -95,10 +95,10 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
     local order = shuffled_order(#candidates)
     for rank = 1, max_rank do
         for _, index in ipairs(order) do
-            if assignments[index].job == nil then
+            if assignments[index].kit == nil then
                 local key = ranked_by_candidate[index][rank]
                 if key ~= nil and has_capacity(known, remaining, key) then
-                    assignments[index] = { job = key }
+                    assignments[index] = { kit = key, tag = key }
                     use_capacity(remaining, key)
                 end
             end
@@ -109,11 +109,11 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
     if has_capacity(known, remaining, fallback) then
         for _, index in ipairs(order) do
             if
-                assignments[index].job == nil
+                assignments[index].kit == nil
                 and fallback_consent(candidates[index])
                 and has_capacity(known, remaining, fallback)
             then
-                assignments[index] = { job = fallback }
+                assignments[index] = { kit = fallback, tag = fallback }
                 use_capacity(remaining, fallback)
             end
         end
