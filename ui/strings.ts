@@ -104,10 +104,6 @@ export const storeUse = (
   count: number,
   cap: number,
 ): string => tfs("ui.files.store_use", { used, capacity, count, cap });
-export const jobCount = (taken: number, slots: number | null): string =>
-  slots === null
-    ? tfs("ui.lobby.jobs_unlimited", { taken })
-    : tfs("ui.lobby.jobs", { taken, slots });
 export const crewCount = (taken: number, cap: number | null): string =>
   cap === null
     ? tfs("ui.crew.count_unlimited", { taken })

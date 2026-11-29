@@ -39,22 +39,6 @@
       "identity": {
         "you": null,
         "name": "Reader"
-      },
-      "jobs": {
-        "jobs": [
-          {
-            "key": "assistant",
-            "name": "Assistant",
-            "taken": 2,
-            "slots": 3
-          },
-          {
-            "key": "engineer",
-            "name": "Engineer",
-            "taken": 1,
-            "slots": 2
-          }
-        ]
       }
     },
     "log": [

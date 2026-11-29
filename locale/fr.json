@@ -10,8 +10,6 @@
   "lunatic/tfs:ui.lobby.hint": "Choisissez un poste pour embarquer.",
   "lunatic/tfs:ui.lobby.respawn": "Réapparaître",
   "lunatic/tfs:ui.lobby.condition": "État",
-  "lunatic/tfs:ui.lobby.jobs": "{taken} / {slots}",
-  "lunatic/tfs:ui.lobby.jobs_unlimited": "{taken} à bord",
   "lunatic/tfs:ui.comms.title": "Comms",
   "lunatic/tfs:ui.comms.empty": "Rien entendu pour l'instant.",
   "lunatic/tfs:ui.affordance.take": "Prendre",

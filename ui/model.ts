@@ -111,14 +111,6 @@ export interface GameplayView {
     staff?: StaffState | null;
     /** Ordinary-only private staff contact; never contains case or account data. */
     staff_contact?: StaffContactState | null;
-    jobs?: {
-      jobs: {
-        key: string;
-        name: string;
-        taken: number;
-        slots: number | null;
-      }[];
-    };
     bodyStatus?: {
       state: { controllable: boolean; animate: boolean; label: string };
       can_respawn: boolean;

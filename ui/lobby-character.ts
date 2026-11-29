@@ -113,13 +113,11 @@ function changeDraft(
 
 function jobRows(view: LobbyView): { key: string; name: string }[] {
   const crew = crewScreenOf(view);
-  if (crew) return crew.roles.map((role) => ({ key: role.id, name: role.name }));
-  const jobs = view.state.jobs?.jobs ?? [];
-  return jobs.map((job) => ({ key: job.key, name: job.name }));
+  return crew ? crew.roles.map((role) => ({ key: role.id, name: role.name })) : [];
 }
 
 function hasRoleRoster(view: LobbyView): boolean {
-  return crewScreenOf(view) !== null || view.state.jobs?.jobs !== undefined;
+  return crewScreenOf(view) !== null;
 }
 
 /** The disclosed preparation issue's words, for whichever lobby
@@ -335,11 +333,11 @@ function draftNameFits(name: string): boolean {
 function restorableDraft(view: LobbyView): CharacterDraft | null {
   const prep = preparationOf(view);
   const stored = normalDraft(packageRecord(view)?.value);
-  const roster = view.state.jobs?.jobs;
-  if (!prep || !stored || !roster) return null;
+  const crew = crewScreenOf(view);
+  if (!prep || !stored || !crew) return null;
   const name = serverTrim(stored.name);
   if (!draftNameFits(name)) return null;
-  const known = new Set(roster.map((job) => job.key));
+  const known = new Set(crew.roles.map((role) => role.id));
   const ranked = [...new Set(stored.ranked.filter((job) => known.has(job)))];
   if (ranked.length > MAX_RANKED_CHOICES) return null;
   return withChoices(name, ranked, stored.fallback && known.has(FALLBACK_ROLE));

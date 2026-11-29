@@ -38,29 +38,7 @@
         "can_ready": true,
         "issue": null
       },
-      "preparationPending": true,
-      "jobs": {
-        "jobs": [
-          {
-            "key": "assistant",
-            "name": "Assistant",
-            "taken": 1,
-            "slots": 3
-          },
-          {
-            "key": "engineer",
-            "name": "Engineer",
-            "taken": 1,
-            "slots": 2
-          },
-          {
-            "key": "doctor",
-            "name": "Doctor",
-            "taken": 0,
-            "slots": 2
-          }
-        ]
-      }
+      "preparationPending": true
     },
     "log": [
       {

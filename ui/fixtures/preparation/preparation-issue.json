@@ -49,22 +49,6 @@
         },
         "persistent": false,
         "fault": "write"
-      },
-      "jobs": {
-        "jobs": [
-          {
-            "key": "assistant",
-            "name": "Assistant",
-            "taken": 3,
-            "slots": 3
-          },
-          {
-            "key": "engineer",
-            "name": "Engineer",
-            "taken": 2,
-            "slots": 2
-          }
-        ]
       }
     },
     "log": [

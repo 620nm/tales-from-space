@@ -42,28 +42,6 @@
         "value": null,
         "persistent": true,
         "fault": null
-      },
-      "jobs": {
-        "jobs": [
-          {
-            "key": "assistant",
-            "name": "Assistant",
-            "taken": 0,
-            "slots": 3
-          },
-          {
-            "key": "engineer",
-            "name": "Engineer",
-            "taken": 1,
-            "slots": 2
-          },
-          {
-            "key": "doctor",
-            "name": "Doctor",
-            "taken": 0,
-            "slots": 2
-          }
-        ]
       }
     },
     "log": [],

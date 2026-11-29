@@ -583,8 +583,6 @@
   "lunatic/tfs:ui.lobby.hint": "Choose a role to board the station.",
   "lunatic/tfs:ui.lobby.respawn": "Respawn",
   "lunatic/tfs:ui.lobby.condition": "Condition",
-  "lunatic/tfs:ui.lobby.jobs": "{taken} / {slots}",
-  "lunatic/tfs:ui.lobby.jobs_unlimited": "{taken} aboard",
   "lunatic/tfs:ui.comms.title": "Comms",
   "lunatic/tfs:ui.comms.empty": "Nothing heard yet.",
   "lunatic/tfs:ui.comms.channel": "[{name}]",
