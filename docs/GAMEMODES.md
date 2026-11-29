@@ -13,7 +13,7 @@ spells only `neutral`, and everything below is a name this pack invented.
 | `id` | `space_station` | `free_build` |
 | Preparation | 120-second setup; Assistant fallback when opted in | Immediate start |
 | Joining | Crew screen (`lib/crew/join_board.luau`) | Body spawns on connection |
-| Spawn gear | The chosen job's outfit | Station Engineer's outfit, without the job |
+| Spawn gear | Chosen role's kit (`content/kits/*.luau`) | `engineer` kit (`content/kits/engineer.luau`), without a role claim |
 | Disconnecting | Body persists for reconnect | Body and carried inventory despawn, and reconnect spawns a new body |
 | Incapacitation | Respawn offered on a dead body (`inanimate`) | Respawn offered in critical state or death (`uncontrollable`) |
 | Respawning | Returns to the lobby on a fresh Mind | Seats a new body at once |
@@ -36,9 +36,12 @@ The countdown begins when the first ready setup is present. A player submits a
 name and `choices` (`{ ranked, fallback }`), opting into the Assistant fallback
 (`content/lib/crew/roles.luau`) when the ranked list cannot be assigned. The
 engine validates only the draft's name and bounded JSON `choices` shape;
-`content/lib/preparation.luau` shuffles the cohort once, runs preference passes
-in rank order, and assigns the fallback afterward. An unassignable cohort waits
-for changed choices (`no_assignments`) instead of starting empty. See the
+`content/lib/preparation.luau` reads role capacities from `roles.list`, shuffles
+the cohort once, runs preference passes in rank order, assigns opted-in fallback
+afterward, and returns `{ kit, tag }` rows on `round.allocate`. An unassignable
+cohort waits for changed choices (`no_assignments`) instead of starting empty.
+`round.spawn` stages each admitted player's `ev.tag` on `join_board` and
+`round.start` commits `lunatic/tfs:role` before `player.join.done` runs. See the
 engine's `docs/rounds/preparation.md` and `docs/rounds/allocation.md`.
 
 `free_build` omits `preparation`, retaining immediate connection spawn.
@@ -96,62 +99,37 @@ which `modlist.toml` approves (the engine's `docs/rounds/lifecycle.md`).
 
 ## Free Build's gear
 
-Nobody picks a job in `free_build`, so `rules.outfit = "engineer"` issues the
-Station Engineer's standard kit — jumpsuit, ID, stocked toolbelt, metal and
-tiles — to every body that spawns. It is the gear, not the job: no slot is
-taken and the crew manifest is unchanged. Both modes name `rules.body =
-"human"`; without a plan on the mode or the job there is nothing to seat.
+Nobody claims a crew role in `free_build`, so `rules.outfit = "engineer"` names
+`content/kits/engineer.luau` and issues the Station Engineer kit — jumpsuit, ID,
+stocked toolbelt, metal and tiles — to every body that spawns, with no role
+claim on the Mind. Both modes declare `rules.body = "human"`; without a plan on
+the mode or kit there is nothing to seat.
 
 ## The shift
 
-Both modes declare the same `rules.shift` table and bind the same two handlers.
-`rules.shift` is pack data the engine never reads — `content/lib/shift.luau` is
-its sole interpreter, and the mode files are its only callers.
+Both modes declare `rules.shift`, interpreted solely by `content/lib/shift.luau`:
 
 ```luau
-shift_minutes = 60,
-grace_seconds = 30,
-warnings = { 600, 300, 60 },   -- seconds of shift REMAINING
-announcer = "Charter Command",
-channel = "Common",
+shift_minutes = 60, grace_seconds = 30, warnings = { 600, 300, 60 },
+announcer = "Charter Command", channel = "Common",
 ```
 
-The hour is this pack's opinion under every mode, so it lives in one library.
-Free Build ends on the same hour deliberately: a sandbox whose map never
-refreshes is a sandbox nobody can reset, and an exception would be a second
-answer to when a round ends.
+Free Build ends on the same hour so sandboxes reset cleanly. Each `warnings`
+entry is seconds of shift REMAINING (`600` announces ten minutes out).
+`shift.on_second` counts `clock.second`, announces at each mark, and calls
+`sim.round.finish({ grace_seconds })` once when `shift_minutes` elapses;
+`shift.on_end` announces the closing line on `round.end`.
 
-**Each `warnings` entry is seconds of shift REMAINING**, so `600` announces ten
-minutes out. `shift.on_second` counts `clock.second`, announces at each mark,
-and calls `sim.round.finish({ grace_seconds })` on exactly the second
-`shift_minutes` is up — exactly one second, because the clock keeps publishing
-through the finalization grace and every later second would otherwise ask
-again. `shift.on_end` says the closing line on `round.end`.
-
-`shift.validate` runs at definition time under the script host, so a bad number
-is a `--load-only` failure rather than a shift that quietly never ends. It
-refuses a non-whole `shift_minutes` outside 1..1440, a `grace_seconds` outside
-0..120, a sparse or repeating `warnings` list, a mark that is not a whole minute
-of remaining time inside the shift, and an empty `announcer` or `channel`.
-
-### Who hears it
-
-`announcer` and `channel` must be the pair `mod.toml`'s `[notifications]` block
-declares — `Charter Command` on `Common`. Delivery is `sim.message.notify` to
-the `lunatic/tfs:round` audience (`content/audiences.luau`), which resolves to
-`sim.query.minds()`: every continuity identity the round minted, so a player who
-ghosted or is watching without a body still hears the shift end.
-
-The three lines are catalog keys, whole sentences with their facts as
-placeholders (`docs/WORDS.md`): `lunatic/tfs:shift_warning`,
-`lunatic/tfs:shift_final_minute` and `lunatic/tfs:shift_over`. "In one minute"
-is its own key rather than a plural with a one in it.
-
-`mod.toml` selects `lifecycle.clock`, `lifecycle.round_start` and
-`lifecycle.round_end` in `native_edges`: `space_station` marks the playing
-phase and refreshes its `crew` participant screen on `round.start`
-(`content/lib/crew/join_board.luau`), while `free_build` is connection-scoped
-and installs no join board.
+`shift.validate` runs at definition time (`--load-only` fails closed on bad
+numbers): whole `shift_minutes` in 1..1440, `grace_seconds` in 0..120, dense
+non-repeating whole-minute `warnings` inside the shift, and non-empty
+`announcer`/`channel` matching `mod.toml` `[notifications]` (`Charter Command`
+on `Common`). Delivery uses `sim.message.notify` to `lunatic/tfs:round`
+(`content/audiences.luau`, `sim.query.minds()`), using catalog keys
+`lunatic/tfs:shift_warning`, `lunatic/tfs:shift_final_minute` and
+`lunatic/tfs:shift_over` (`docs/WORDS.md`). `space_station` refreshes its `crew`
+participant screen on `round.start` (`content/lib/crew/join_board.luau`), while
+`free_build` installs no join board.
 
 ## Skies
 
@@ -201,10 +179,11 @@ posted map uses the mode the server runs. At most one mode may claim the
 flag. The server's `--playtest` flag exposes this route; launcher startup
 still uses its ordinary mode.
 
-Posted rounds bypass preparation and offer every role in the crew job board,
-ignoring slot limits. The first successful choice creates the body and starts
-the round; unknown or unspawnable roles leave it waiting. Later connections
-keep this role board policy. Packs without body input or jobs start immediately.
+Posted rounds bypass preparation and begin `playing` at once. Both modes answer
+`round.playtest_assign` via `content/lib/rounds/playtest_entry.luau`: `free_build`
+assigns a generated crew name and relies on `rules.outfit = "engineer"`, while
+`space_station` assigns `{ name, kit = "assistant", tag = "assistant" }` so
+mode-routed `player.join.done` records `lunatic/tfs:joined_job` (`admission_record.luau`).
 
 ## Both files are evaluated twice
 
@@ -214,5 +193,5 @@ behavior with `prototype = content.id`.
 
 ## Spawn markers
 
-Both modes route body admission through `round.spawn` and `player_spawn` markers
-(`crew` in Space Station, `builder` in Free Build; see [`MAP-MARKERS.md`](MAP-MARKERS.md)).
+Both modes route body admission through `round.spawn` (`ev.tag`) and `player_spawn`
+markers (`crew` in Space Station, `builder` in Free Build; see [`MAP-MARKERS.md`](MAP-MARKERS.md)).

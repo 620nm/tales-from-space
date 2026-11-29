@@ -745,7 +745,7 @@ if sim ~= nil then
     host_illness.attach()
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    -- A spawn answers the spawned plan: the morgue's dead and late-joining crew are dressed here.
+    -- A spawn answers the spawned plan: cadaver_stock dresses chamber corpses and join_board settles crew claims.
     cadaver_stock.install(script_definition)
     join_board.install_body(script_definition)
     -- A step pays the water it wades out of and a stagger's slowdown.

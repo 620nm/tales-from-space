@@ -166,20 +166,36 @@ assert(note_key(joiner) == "lunatic/tfs:ui.crew.full", "capped role reports full
 
 -- Serialized claim + cap in one tick: two bodiless players pressing `job/medic` (cap = 1)
 -- in the same tick seat exactly one medic; the second sees `full`.
+-- Caution C2: `sim.body.spawn{ kit }` mints and equips the kit BEFORE `entity.spawn.done`
+-- (`joined_job`) runs, with zero post-spawn `sim.body.dress` tick.
 local medic_a = t.connect()
 local medic_b = t.connect()
 t.run_ticks(1)
 local joined_before_medic = #t.ledger_rows("lunatic/tfs:joined_job")
+local items_before_medic = #t.ledger_rows("ItemSpawned")
+local dressed_before_medic = #t.ledger_rows("Dressed")
 t.ui_press(medic_a, "job/medic")
 t.ui_press(medic_b, "job/medic")
-t.run_seconds(1)
-local medic_body = assert(t.body(medic_a), "first medic claimant is seated")
+t.run_ticks(1)
+local medic_body = assert(t.body(medic_a), "first medic claimant is seated on the first tick")
 assert(medic_body.animate and #body_name(medic_a) > 0, "first-time joiner without draft gets a generated crew name")
-assert(t.worn(medic_a).id == "id_medical", "joined medic wears the medic kit")
+assert(t.worn(medic_a).id == "id_medical", "joined medic arrives already wearing the medic kit (C2)")
+assert(#t.ledger_rows("Dressed") == dressed_before_medic, "late join needs no post-spawn sim.body.dress")
+local medic_joined_rows = t.ledger_rows("lunatic/tfs:joined_job")
 assert(
-    #t.ledger_rows("lunatic/tfs:joined_job") == joined_before_medic + 1,
+    #medic_joined_rows == joined_before_medic + 1,
     "seat admission records joined_job once without double-recording on mode join.done"
 )
+local medic_joined = assert(medic_joined_rows[#medic_joined_rows])
+local medic_items = t.ledger_rows("ItemSpawned")
+assert(#medic_items > items_before_medic, "medic kit items minted during body.spawn")
+for idx = items_before_medic + 1, #medic_items do
+    assert(
+        medic_items[idx].seq < medic_joined.seq,
+        "kit items mint before entity.spawn.done records joined_job (C2)"
+    )
+end
+t.run_seconds(1)
 assert(not pcall(t.body, medic_b), "second medic claimant in the same tick stays bodiless")
 assert(note_key(medic_b) == "lunatic/tfs:ui.crew.full", "concurrent second claimant sees full")
 assert(role_taken(joiner, "medic") == 1, "medic taken count is 1")

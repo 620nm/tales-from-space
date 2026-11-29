@@ -251,6 +251,7 @@ local function on_action(ev: UiActionPayload): ()
     mind.vars[join_board.PENDING_VAR] = role_id
     sim.body.spawn({
         plan = "human",
+        kit = role_id,
         at = tile,
         seat = mind,
         name = chosen_name,
@@ -276,14 +277,6 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
     seat.vars[join_board.ROLE_VAR] = role_id
     local spec = if type(role_id) == "string" then roles.by_id[role_id] else nil
     if spec ~= nil then
-        for _, row in ipairs(spec.kit) do
-            sim.body.dress({
-                body = body,
-                slot = row.slot,
-                item = row.item,
-                contents = row.contents,
-            })
-        end
         sim.ledger.record({
             kind = "lunatic/tfs:joined_job",
             fields = { body = body, mind = seat, job = spec.id },
