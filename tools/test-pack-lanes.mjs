@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 // PACK_LANES is hand-kept and the selector validates only against
 // itself, so a lane named there with no reporting call would select
 // green, and a reporting call with no PACK_LANES entry could never
 // be selected. Keep the two lists one list.
-const gate = await readFile(
-  process.env.PACK_CHECK_SH ?? new URL("./check.sh", import.meta.url),
-  "utf8",
-);
+const checkShPath = process.env.PACK_CHECK_SH ?? fileURLToPath(new URL("./check.sh", import.meta.url));
+const packRoot = fileURLToPath(new URL("..", import.meta.url));
+const gate = await readFile(checkShPath, "utf8");
 
 const listed = gate.match(/^PACK_LANES="([^"]*)"$/m)?.[1].split(/\s+/).filter(Boolean);
 assert(listed, "tools/check.sh declares PACK_LANES");
@@ -32,4 +34,38 @@ test("PACK_LANES names every lane the gate reports, and no other", () => {
     [...listed].sort(),
     "the lanes lane_pack reports and the lanes PACK_LANES selects are one set",
   );
+});
+
+test("placeable lane delegates selection to LUNATIC_ENGINE tools/gate/placeable.sh", async (t) => {
+  assert.match(gate, /^\.\s+"\$ENGINE\/tools\/gate\/placeable\.sh"$/m);
+  const body = gate.match(/^placeable_check\(\)\s*\{\n([\s\S]*?)^\}/m)?.[1] ?? "";
+  assert.equal((body.match(/\bplaceable_nextest\b/g) ?? []).length, 2);
+  assert.doesNotMatch(body, /cargo nextest|--test placeable/);
+
+  const targetDir = join(packRoot, "target");
+  await mkdir(targetDir, { recursive: true });
+  const scratch = await mkdtemp(join(targetDir, "pack-lanes-placeable-"));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  await mkdir(join(scratch, "tools/gate"), { recursive: true });
+  await mkdir(join(scratch, "tools/ui-lab"), { recursive: true });
+  for (const rel of [
+    "Cargo.toml",
+    "tools/check.sh",
+    "tools/luau.mjs",
+    "tools/lint-units.sh",
+    "tools/lint-tree.sh",
+    "tools/lint-terms.sh",
+    "tools/world-pointer-live.mjs",
+    "tools/ui-lab/push-motion-live.mjs",
+    "tools/gate/run-log.sh",
+  ]) {
+    await writeFile(join(scratch, rel), "");
+  }
+  const run = spawnSync("sh", [checkShPath, "placeable"], {
+    cwd: packRoot,
+    encoding: "utf8",
+    env: { ...process.env, LUNATIC_ENGINE: scratch },
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /tools\/gate\/placeable\.sh is missing/);
 });

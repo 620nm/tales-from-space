@@ -68,7 +68,8 @@ if [ -z "$ENGINE" ] || [ ! -f "$ENGINE/Cargo.toml" ] || [ ! -f "$ENGINE/tools/ch
   exit 1
 fi
 for tool in tools/luau.mjs tools/lint-units.sh tools/lint-tree.sh tools/lint-terms.sh \
-  tools/world-pointer-live.mjs tools/ui-lab/push-motion-live.mjs tools/gate/run-log.sh; do
+  tools/world-pointer-live.mjs tools/ui-lab/push-motion-live.mjs \
+  tools/gate/run-log.sh tools/gate/placeable.sh; do
   [ -f "$ENGINE/$tool" ] && continue
   echo "$ENGINE/$tool is missing: that engine checkout cannot run this gate" >&2
   exit 1
@@ -190,6 +191,7 @@ release_lock() {
   fi
 }
 . "$ENGINE/tools/gate/run-log.sh"
+. "$ENGINE/tools/gate/placeable.sh"
 # Lanes green before on these exact inputs are kept, not rerun ($ENGINE's
 # tools/gate/carry.sh, docs/gates.md "Kept gates"). The lanes whose output
 # others read always run: the build, the bake, the roster document and the
@@ -485,21 +487,16 @@ placeable_reads_a_web_root() {
 # pack's bake, the RUNNER declares that skip by name and the shape
 # rules over this pack's roster still run.
 #
-# The test is named across the engine's WORKSPACE, never with
-# `-p lunatic-gui`: that selection resolves the client's dependencies
-# differently and rewrites its unhashed cdylib rlib in the engine's
-# target/, so the engine's next build recompiles lunatic-server.
+# Workspace selection lives in `$ENGINE/tools/gate/placeable.sh`
+# (`placeable_nextest`), which excludes `lunatic-gui`
+# (the engine's docs/gates/gui-lane.md).
 placeable_check() {
   if placeable_reads_a_web_root; then
-    (cd "$ENGINE" && env LUNATIC_ROSTER="$ROSTER" LUNATIC_WEB_ROOT="$PACK_WEB" \
-      cargo nextest run --cargo-quiet --manifest-path "$ENGINE/Cargo.toml" \
-      --workspace --test placeable)
+    placeable_nextest LUNATIC_ROSTER="$ROSTER" LUNATIC_WEB_ROOT="$PACK_WEB"
   else
     echo "placeable art rule (the test reads the engine checkout's own bake, not --web)" \
       >> "$SKIPPED"
-    (cd "$ENGINE" && env LUNATIC_ROSTER="$ROSTER" LUNATIC_PLACEABLE_NO_ATLAS=1 \
-      cargo nextest run --cargo-quiet --manifest-path "$ENGINE/Cargo.toml" \
-      --workspace --test placeable)
+    placeable_nextest LUNATIC_ROSTER="$ROSTER" LUNATIC_PLACEABLE_NO_ATLAS=1
   fi
 }
 
