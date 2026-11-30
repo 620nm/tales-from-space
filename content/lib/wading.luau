@@ -106,13 +106,13 @@ end
 
 -- `move.cross` contribute on a body plan: a step costs the band of the
 -- tile it leaves, as tg's turf slowdown is the turf the mob stands on.
--- Fractional ticks: settlement rounds the step's whole cost once.
+-- `move_cost` is seconds; settlement converts the whole step cost once.
 function wading.on_cross(ev: MoveCrossPayload): { [string]: any }
     local band = band_at(ev.from)
     if band == nil then
         return NO_COST
     end
-    return { move_cost = { add = band.step_add_s * sim.tick_hz() } }
+    return { move_cost = { add = band.step_add_s } }
 end
 
 type Swimmer = { body: Handle, generation: number, due_tick: number }

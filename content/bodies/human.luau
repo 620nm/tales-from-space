@@ -755,7 +755,7 @@ if sim ~= nil then
         end
         local wade = answer.move_cost
         local wade_add = if wade ~= nil then wade.add else 0
-        return { move_cost = { add = wade_add + stagger_s * sim.tick_hz() } }
+        return { move_cost = { add = wade_add + stagger_s } }
     end)
     -- A ground step is climbed onto, never walked up (lib/climbing.luau).
     script_definition:handle("move.cross", { kind = "veto" }, climbing.on_cross_veto)
