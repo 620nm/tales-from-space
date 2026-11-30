@@ -152,7 +152,7 @@ end
 
 -- Plating, the deck's own word for a tile a vessel works on.
 local function plated(at: TileAddress): boolean
-    return sim.has_component(at.x, at.y, "station_base")
+    return sim.has_component(at, "station_base")
 end
 
 -- Natural ground: a tile with a ground material and no plating over it,
@@ -382,7 +382,7 @@ local function read_deck(at: TileAddress, pinned_solids: { [string]: boolean }?)
         found.liquid = found.liquid + (entry.liquid or 0)
         local ml = entry.liquid_ml or 0
         found.liquid_l = found.liquid_l + ml / 1000
-        if ml > most_ml then
+        if ml > most_ml or (ml == most_ml and ml > 0 and (found.deepest == nil or entry.name < found.deepest)) then
             most_ml = ml
             found.deepest = entry.name
         end
@@ -422,7 +422,7 @@ local function soak(
 )
     -- A stroke sweeps settled dust whether or not it lifts anything:
     -- dust rests on the deck, not in the head.
-    sim.volley_residue_clear(at.x, at.y)
+    sim.volley_residue_clear(at)
     if (vessel.headspace_l(self) or 0) <= HEADSPACE_L then
         sim.message.send({ recipient = user, message = said(lines.full) })
         return
@@ -718,9 +718,8 @@ function vessel.attach(spec: Spec): Definition
             if spec.spill == nil and spec.soak == nil then
                 return { replaced = false }
             end
-            local walled = sim.has_component(at.x, at.y, "wall")
-                or sim.has_component(at.x, at.y, "reinforced_wall")
-                or sim.has_component(at.x, at.y, "reinforcement")
+            local walled = sim.has_component(at, "wall")
+                or sim.has_component(at, "reinforced_wall")
             if spec.soak ~= nil then
                 if walled then
                     return { replaced = false }
@@ -730,9 +729,9 @@ function vessel.attach(spec: Spec): Definition
             if walled then
                 return { replaced = false }
             end
-            -- Standing water is dipped into, not tipped onto.
+            -- Standing water under gravity is dipped into, not tipped onto.
             local deck = read_deck(at, nil)
-            if deck.liquid_l >= SCOOP_DEPTH_L then
+            if deck.liquid_l >= SCOOP_DEPTH_L and sim.matter.liquid_settling(at) == "settled" then
                 scoop(spec, self, user, at, deck)
                 return true
             end

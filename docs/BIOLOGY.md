@@ -29,8 +29,8 @@ across MASKINTERNALS and STOPSPRESSUREDAMAGE (__DEFINES/obj_flags.dm:80,84).
 
 `playable = true`, `max_health = 100` (mobs.dm:236), `hands = 2`
 (living_defines.dm:120), `default_zone = "chest"`, a `knockdown` posture hold
-(floors, at most 60 s a call),
-`pool_coeff` 1 on all four (basic.dm:51), `doll_sprite = "target_doll"`.
+(floors, at most 60 s a call), `pool_coeff` 1 on all four (basic.dm:51),
+`doll_sprite = "target_doll"`, `height_m = 2.0`, `state_heights = { standing = 2.0, lying = 0.5 }`.
 
 **Thresholds.** `crit` at `health <= 0`, `dead` at `health <= -1`
 (combat.dm:88-90), `undone` at `viability <= 0`. The engine latches the

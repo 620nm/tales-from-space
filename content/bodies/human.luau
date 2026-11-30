@@ -803,6 +803,7 @@ if sim ~= nil then
             blood_harmony.on_life(ev)
             host_illness.on_life(ev)
             airborne.on_life(ev)
+            wading.on_life(ev)
         end
     )
     script_definition:handle(
