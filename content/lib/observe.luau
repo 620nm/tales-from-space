@@ -6,6 +6,11 @@
 --
 -- Policy: return follows the engine's current character body, even after a
 -- transplant. Revocation (docs/STAFF.md) returns or stops the observer.
+--
+-- A player without Control whose body is dead is offered the same move on
+-- the `ghost` panel; the corpse stays their prior, so a revived body takes
+-- them back. Each trip spends one of the round's body spawns, so trips are
+-- capped per player and per round (`GHOST_LIMITS`).
 local ui_label = require("@lib/ui_label")
 
 local observe = {}
@@ -21,6 +26,13 @@ observe.LEFT = "lunatic/tfs:observe_left"
 observe.WAITING = "lunatic/tfs:observe_waiting"
 -- Mod scope: observers this library spawned; the sweep removes them empty.
 observe.TRACKED = "lunatic/tfs:observe_spent"
+-- Mod scope: ghost trips, `{ round = n, players = { [key] = { spent, state } } }`;
+-- a player's state is "offered" while a dead body may leave, "out" on a trip.
+observe.GHOST_TRIPS = "lunatic/tfs:ghost_trips"
+-- How many ghost trips one player, and the whole round, may take: the rest
+-- of the round's body spawns stay for crew joins.
+observe.GHOST_LIMITS = { per_player = 2, per_round = 24 }
+local GHOST = "ghost"
 
 -- Which press the document offers: out, back, or none while on the way.
 type Offer = "leave" | "return" | "none"
@@ -29,28 +41,71 @@ local function may(player: Player): boolean
     return sim.access.account(player, REALM):has(RULE)
 end
 
-local function offer(player: Player, choice: Offer, status: string?, opening: boolean): ()
+-- One panel's document: `channel` names both the panel and its label keys.
+local function offer_on(channel: string, player: Player, choice: Offer, status: string?, opening: boolean): ()
     local actions: { [string]: number } = {}
     if choice ~= "none" then
         actions[choice] = 0
     end
+    local keys = "lunatic/tfs:" .. channel .. "."
     local view: { [string]: any } = {
-        title = ui_label.pack("lunatic/tfs:observe.title"),
+        title = ui_label.pack(keys .. "title"),
         labels = {
-            leave = ui_label.pack("lunatic/tfs:observe.leave"),
-            ["return"] = ui_label.pack("lunatic/tfs:observe.return"),
+            leave = ui_label.pack(keys .. "leave"),
+            ["return"] = ui_label.pack(keys .. "return"),
         },
     }
     if status ~= nil then
-        view.note = ui_label.pack("lunatic/tfs:observe." .. status)
+        view.note = ui_label.pack(keys .. status)
     end
     -- The view is free JSON, which the command types as an opaque object.
     local json: any = view
     if opening then
-        ui.open_participant({ participant = player, channel = CHANNEL, view = json, actions = actions })
+        ui.open_participant({ participant = player, channel = channel, view = json, actions = actions })
     else
-        ui.update_participant({ participant = player, channel = CHANNEL, view = json, actions = actions })
+        ui.update_participant({ participant = player, channel = channel, view = json, actions = actions })
     end
+end
+
+local function offer(player: Player, choice: Offer, status: string?, opening: boolean): ()
+    offer_on(CHANNEL, player, choice, status, opening)
+end
+
+type GhostRow = { spent: number, state: string? }
+type GhostTrips = { round: number, players: { [string]: GhostRow } }
+
+local function ghost_trips(): GhostTrips
+    return (sim.var("mod", observe.GHOST_TRIPS) :: any) or { round = 0, players = {} }
+end
+
+local function ghost_state(player: Player): string?
+    local row = ghost_trips().players[player.key]
+    return if row ~= nil then row.state else nil
+end
+
+-- Set `player`'s ghost state; `spend` counts one trip against both caps.
+local function set_ghost(player: Player, state: string?, spend: boolean): ()
+    local trips = ghost_trips()
+    local row: GhostRow = trips.players[player.key] or { spent = 0, state = nil }
+    row.state = state
+    if spend then
+        row.spent += 1
+        trips.round += 1
+    end
+    trips.players[player.key] = row
+    sim.script_var.set({ scope = "mod", key = observe.GHOST_TRIPS, value = trips })
+end
+
+-- Whether `player` may still take a ghost trip under both caps.
+local function ghost_left(player: Player): boolean
+    local trips = ghost_trips()
+    local row = trips.players[player.key]
+    return trips.round < observe.GHOST_LIMITS.per_round
+        and (if row ~= nil then row.spent else 0) < observe.GHOST_LIMITS.per_player
+end
+
+local function ghosting(mind: Mind?): boolean
+    return mind ~= nil and ghost_state(mind.player) == "out"
 end
 
 -- Whether `body` is a running observer this library spawned: its plan
@@ -102,15 +157,42 @@ local function leave(player: Player): ()
     offer(player, "none", nil, false)
 end
 
+-- A player without Control leaves their dead body: one capped trip.
+local function ghost_leave(player: Player): ()
+    local body = player.body
+    local mind = player.mind
+    if body == nil or mind == nil or may(player) or ghost_state(player) ~= "offered" then
+        return
+    end
+    local read = sim.body.read(body)
+    if read == nil or read.animate or read.plan == observe.PLAN then
+        return
+    end
+    if not ghost_left(player) then
+        set_ghost(player, nil, false)
+        ui.close_participant({ participant = player, channel = GHOST })
+        return
+    end
+    set_ghost(player, "out", true)
+    local ref = body:ref()
+    mind.vars[observe.LEFT] = ref
+    local queue = waiting()
+    table.insert(queue, ref)
+    sim.script_var.set({ scope = "mod", key = observe.WAITING, value = queue })
+    sim.body.spawn({ plan = observe.PLAN, at = body.tile })
+    offer_on(GHOST, player, "none", nil, false)
+end
+
 local function come_back(player: Player): ()
     local observer = player.body
     local mind = player.mind
     if observer == nil or mind == nil or not observing(observer) then
         return
     end
+    local channel = if ghosting(mind) then GHOST else CHANNEL
     local prior = mind.prior
     if prior == nil or not sim.control.seat(mind, prior) then
-        offer(player, "return", "stranded", false)
+        offer_on(channel, player, "return", "stranded", false)
         return
     end
     -- Keep the way back offered until the observer is confirmed empty.
@@ -118,11 +200,16 @@ local function come_back(player: Player): ()
         sim.sleep(sim.ticks(1 / sim.tick_hz()))
         if observer.mind ~= nil then
             -- Refused when the batch applied: still observing.
-            offer(mind.player, "return", "stranded", false)
+            offer_on(channel, mind.player, "return", "stranded", false)
             return
         end
         sim.entity.despawn({ entity = observer })
-        settle(mind.player, nil)
+        if channel == GHOST then
+            set_ghost(mind.player, nil, false)
+            ui.close_participant({ participant = mind.player, channel = GHOST })
+        else
+            settle(mind.player, nil)
+        end
     end)
 end
 
@@ -143,7 +230,7 @@ function observe.on_spawned(ev: EntitySpawnDonePayload): ()
         local list = tracked()
         table.insert(list, observer:ref())
         sim.script_var.set({ scope = "mod", key = observe.TRACKED, value = list })
-        offer(mind.player, "return", nil, false)
+        offer_on(if ghosting(mind) then GHOST else CHANNEL, mind.player, "return", nil, false)
         return
     end
     if observer ~= nil then
@@ -151,7 +238,12 @@ function observe.on_spawned(ev: EntitySpawnDonePayload): ()
     end
     if current and mind ~= nil then
         mind.vars[observe.LEFT] = nil
-        settle(mind.player, "refused")
+        if ghosting(mind) then
+            set_ghost(mind.player, "offered", false)
+            offer_on(GHOST, mind.player, "leave", "refused", false)
+        else
+            settle(mind.player, "refused")
+        end
     end
 end
 
@@ -162,6 +254,14 @@ end
 local function on_join(ev: ParticipantJoinDonePayload): ()
     local player = ev.participant
     local body = player.body
+    local ghost = ghost_state(player)
+    if ghost == "out" and observing(body) then
+        offer_on(GHOST, player, "return", nil, true)
+        return
+    elseif ghost == "offered" then
+        offer_on(GHOST, player, "leave", nil, true)
+        return
+    end
     if observing(body) then
         offer(player, "return", nil, true)
         if not may(player) then
@@ -180,6 +280,14 @@ end
 
 -- Any press without the grant is a press of the way back.
 local function on_action(ev: UiActionPayload): ()
+    if ev.channel == GHOST then
+        if ev.action == "return" then
+            come_back(ev.participant)
+        elseif ev.action == "leave" then
+            ghost_leave(ev.participant)
+        end
+        return
+    end
     if ev.channel ~= CHANNEL then
         return
     end
@@ -223,6 +331,26 @@ local function clear_unridden(list: { any }): ()
     end
 end
 
+-- Offer the ghost panel to a player without Control whose body lies dead,
+-- while trips remain; withdraw it once the trip or the dead body is over.
+local function offer_ghost(player: Player, mind: Mind): ()
+    local state = ghost_state(player)
+    if may(player) or mind.vars[observe.LEFT] ~= nil then
+        return
+    end
+    local read = if player.body ~= nil then sim.body.read(player.body) else nil
+    local observer = read ~= nil and read.plan == observe.PLAN
+    local dead = read ~= nil and not read.animate and not observer
+    local over = (state == "out" and not observer) or (state == "offered" and not dead)
+    if over then
+        set_ghost(player, nil, false)
+        ui.close_participant({ participant = player, channel = GHOST })
+    elseif state == nil and dead and ghost_left(player) then
+        set_ghost(player, "offered", false)
+        offer_on(GHOST, player, "leave", nil, true)
+    end
+end
+
 -- Seconds between observer cleanup passes.
 local SWEEP_SECONDS = 2
 
@@ -240,7 +368,8 @@ function observe.on_second(ev: ClockSecondPayload): ()
     end
     for _, mind in sim.query.minds({ current = true }) do
         local player = mind.player
-        if observing(player.body) and not may(player) then
+        offer_ghost(player, mind)
+        if observing(player.body) and not may(player) and not ghosting(mind) then
             local prior = mind.prior
             if prior ~= nil and steppable(prior) then
                 come_back(player)
