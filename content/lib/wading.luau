@@ -272,7 +272,7 @@ local function start_swim(body: Handle): ()
     held.generation += 1
     local generation = held.generation
     local interval = sim.ticks(wading.SWIM.interval_s)
-    held.due_tick = now + interval
+    held.due_tick = now + interval + 1
     sim.spawn_task(body, function()
         while held.generation == generation do
             sim.sleep(wading.SWIM.interval_s)
