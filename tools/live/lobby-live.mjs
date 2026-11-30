@@ -152,7 +152,7 @@ async function openGui(chrome, gatewayOrigin) {
   await delay(2000);
   await cdp.evaluate(`(() => {
     const c = document.querySelector("canvas");
-    const ta = [...(c?.parentElement?.children ?? [])].find((e) => e.tagName === "TEXTAREA");
+    const ta = c?.parentElement?.querySelector("textarea") ?? null;
     (ta ?? c)?.focus();
   })()`);
   await pressEnter(cdp);
