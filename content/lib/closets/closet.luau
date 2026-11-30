@@ -5,6 +5,7 @@ local closing = require("@lib/closets/closing")
 local data = require("@lib/closets/data")
 local deconstruction = require("@lib/closets/deconstruction")
 local latch_orders = require("@lib/closets/latch_orders")
+local open_refusal = require("@lib/closets/open_refusal")
 local welding = require("@lib/closets/welding")
 
 local closet = {}
@@ -251,9 +252,6 @@ function closet.attach(proto_id: string, opts: Options)
 		if ev.gesture == "primary" and implement == nil and climbing.supports(target) then
 			knock_off_riders(actor, target)
 		end
-		if target.state == data.open_state and implement == nil then
-			closing.tell_refusal(actor, target, true)
-		end
 		if target.state == data.closed_state and welded then
 			actor_context.send_message(actor, "lunatic/tfs:lib.closets.welded", target_name)
 			return true
@@ -262,12 +260,28 @@ function closet.attach(proto_id: string, opts: Options)
 			actor_context.send_message(actor, "lunatic/tfs:lib.closets.locked", target_name)
 			return true
 		end
+		-- The engine opens nothing on a click: open, close and setting a held
+		-- thing inside (tg's open closet takes it onto its turf) are ours.
+		if target.state == data.open_state then
+			if implement ~= nil then
+				sim.item.place({ item = implement, onto = target })
+			else
+				closing.tell_refusal(actor, target, true)
+				sim.container.close({ container = target })
+			end
+			return true
+		end
+		if target.state == data.closed_state and implement == nil then
+			sim.container.open({ container = target })
+			return true
+		end
 		return { replaced = false }
 	end)
 	behavior:handle("climb.done", { kind = "react" }, climbing.on_done)
 	behavior:handle("latch.set.done", { kind = "react" }, latch_orders.on_done)
 	behavior:handle("access.permission", { kind = "transform" }, latch_orders.on_permission)
 	behavior:handle("container.resist", { kind = "replace", route = "interact" }, breakout.on_resist)
+	behavior:handle("container.open.done", { kind = "react" }, open_refusal.tell)
 	behavior:handle("container.closing", { kind = "veto", route = "interact" }, closing.veto)
 	behavior:handle("container.closing", { kind = "replace", route = "interact" }, closing.gather)
 	behavior:handle("container.close.done", { kind = "react" }, closing.on_closed)

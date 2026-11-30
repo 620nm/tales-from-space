@@ -9,6 +9,7 @@ local breakout = require("@lib/closets/breakout")
 local chamber_watch = require("@lib/closets/chamber_watch")
 local closing = require("@lib/closets/closing")
 local data = require("@lib/closets/data")
+local open_refusal = require("@lib/closets/open_refusal")
 local tray = require("@lib/closets/tray")
 
 local content = { id = "cadaver_chamber" }
@@ -17,10 +18,14 @@ if sim ~= nil then
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     -- The engine's `acts` gate rejects world clicks before this fixture handler.
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)
+        local chamber: Handle = ev.subject
+        if chamber.state == data.open_state and ev.implement ~= nil then
+            sim.item.place({ item = ev.implement, onto = chamber })
+            return true
+        end
         if ev.gesture ~= "primary" or ev.implement ~= nil then
             return { replaced = false }
         end
-        local chamber: Handle = ev.subject
         if chamber.state == data.chamber_items_state or chamber.state == data.chamber_bodies_state then
             local shown = chamber.state
             sim.appearance.set_state({ entity = chamber, state = data.closed_state })
@@ -32,11 +37,20 @@ if sim ~= nil then
         end
         if chamber.state == data.open_state then
             closing.tell_refusal(ev.actor, chamber, false)
+            sim.container.close({ container = chamber })
+            return true
+        end
+        if chamber.state == data.closed_state then
+            sim.container.open({ container = chamber })
+            return true
         end
         return { replaced = false }
     end)
     behavior:handle("container.resist", { kind = "replace", route = "interact" }, breakout.on_resist)
-    behavior:handle("container.open.done", { kind = "react" }, tray.slide_out)
+    behavior:handle("container.open.done", { kind = "react" }, function(ev: ContainerOpenDonePayload)
+        tray.slide_out(ev)
+        open_refusal.tell(ev)
+    end)
     behavior:handle("container.closing", { kind = "veto", route = "interact" }, closing.veto)
     behavior:handle("container.closing", { kind = "replace", route = "interact" }, closing.gather)
     behavior:handle("container.close.done", { kind = "react" }, function(ev: ContainerCloseDonePayload)
