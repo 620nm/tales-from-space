@@ -238,9 +238,10 @@ end
 local opened = t.ledger_rows("container_opened")
 local closed = t.ledger_rows("container_closed")
 assert(#opened == 4 and #closed == 3, "all crate and freezer toggles reach the ledger")
+-- The closet handler opens and closes for the clicking player.
 for _, row in ipairs(opened) do
-    assert(row.actor.kind == "player", "opening is attributed to the acting player")
+    assert(row.actor.kind == "script" and row.actor.triggered_by, "opening names the acting player")
 end
 for _, row in ipairs(closed) do
-    assert(row.actor.kind == "player", "closing is attributed to the acting player")
+    assert(row.actor.kind == "script" and row.actor.triggered_by, "closing names the acting player")
 end

@@ -1758,6 +1758,8 @@
   "lunatic/tfs:lib.closets.start_cut": "You begin cutting the {subject} apart.",
   "lunatic/tfs:lib.closets.cut_apart": "You cut the {subject} apart.",
   "lunatic/tfs:lib.closets.salvage_unavailable": "The {subject} could not be taken apart safely.",
+  "lunatic/tfs:lib.closets.open_held": "It won't budge.",
+  "lunatic/tfs:lib.closets.open_blocked": "Something is in the way.",
   "lunatic/tfs:action.climb": "Climb onto",
   "lunatic/tfs:lib.body_drag.hide_start": "You start climbing into the container.",
   "lunatic/tfs:lib.body_drag.stuff_start": "You start stuffing them into the container.",
