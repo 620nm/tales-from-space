@@ -93,6 +93,8 @@ assert(seen.dry >= 3 and seen.wade == 4 and seen.swim >= 4, "every band was walk
 assert(step_ticks(0) < step_ticks(WADE_S) and step_ticks(WADE_S) < step_ticks(SWIM_S), "deeper is slower")
 
 -- Standing in deep water the head stays out: no oxygen loss.
+-- Human standing height (2.0 m) crosses the wire via HeightFacet.
+assert(t.seen(p).height_m == 2.0, "standing human height is 2.0 m, got " .. tostring(t.seen(p).height_m))
 t.run_seconds(12)
 assert(oxy(p) == 0, "a crewman standing in deep water does not drown, oxy " .. oxy(p))
 
@@ -101,6 +103,9 @@ local function lie(down: boolean): ()
     t.run_ticks(2)
     local posture = assert(t.body(p)).posture
     assert((posture == "lying") == down, "resting sets his posture, " .. tostring(posture))
+    local want_height = if down then 0.5 else 2.0
+    local got_height = t.seen(p).height_m
+    assert(got_height == want_height, `posture {posture} height is {want_height} m, got {tostring(got_height)}`)
 end
 
 -- Hold one direction until he stands on column `goal`; every step lands.

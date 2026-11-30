@@ -24,6 +24,10 @@ local content = {
     -- client-side, so there is no second whole-body picture to swap to.
     sprite = "human",
     playable = true,
+    -- Adult human vertical standing/lying heights for liquid submersion
+    -- (NOT PORTED, TfS choice).
+    height_m = 2.0,
+    state_heights = { standing = 2.0, lying = 0.5 },
     -- Human-sized bodies use tg's MOB_SIZE_HUMAN (`code/__DEFINES/mobs.dm:62-66`).
     containment_size = 2,
     -- TfS's adult body mass for impulse exchange. The engine never infers
