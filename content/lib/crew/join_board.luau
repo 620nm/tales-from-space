@@ -13,6 +13,17 @@ join_board.PENDING_VAR = "lunatic/tfs:join_pending"
 
 local COOLDOWN_SECONDS = 0.5
 local JOIN_INPUT_MAX = 64
+-- `sim.body.spawn` refusals about the arrival tile; any other refusal
+-- (round cap, unseatable Mind, kit) reports the generic `spawn_refused`.
+local PLACE_REFUSALS: { [string]: boolean } = {
+    unstandable = true,
+    not_a_container = true,
+    container_open = true,
+    no_size = true,
+    too_large = true,
+    full = true,
+    reserved = true,
+}
 
 local active = false
 local round_playing = false
@@ -271,7 +282,11 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
     local player = seat.player
     local body = ev.entity
     if ev.outcome ~= "completed" or body == nil then
-        pcall(reply_player, player, "no_spawn_point", nil)
+        local reason = ev.reason
+        local status = if reason ~= nil and PLACE_REFUSALS[reason]
+            then "no_spawn_point"
+            else "spawn_refused"
+        pcall(reply_player, player, status, nil)
         return
     end
     seat.vars[join_board.ROLE_VAR] = role_id

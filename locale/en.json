@@ -1923,6 +1923,7 @@
   "lunatic/tfs:ui.crew.not_yet": "The shift has not started yet.",
   "lunatic/tfs:ui.crew.joining": "You are already stepping aboard.",
   "lunatic/tfs:ui.crew.no_spawn_point": "No clear arrival point is open.",
+  "lunatic/tfs:ui.crew.spawn_refused": "You cannot be brought aboard right now.",
   "lunatic/tfs:ui.crew.cooldown": "Wait a moment before trying again.",
   "lunatic/tfs:ui.crew.role.assistant": "Assistant",
   "lunatic/tfs:ui.crew.role.captain": "Captain",

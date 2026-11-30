@@ -185,6 +185,7 @@
   "lunatic/tfs:ui.crew.not_yet": "Le quart n'a pas encore commencé.",
   "lunatic/tfs:ui.crew.joining": "Votre embarquement est déjà en cours.",
   "lunatic/tfs:ui.crew.no_spawn_point": "Aucun point d'arrivée dégagé n'est disponible.",
+  "lunatic/tfs:ui.crew.spawn_refused": "Vous ne pouvez pas monter à bord pour le moment.",
   "lunatic/tfs:ui.crew.cooldown": "Patientez un instant avant de réessayer.",
   "lunatic/tfs:ui.crew.role.assistant": "Assistant",
   "lunatic/tfs:ui.crew.role.captain": "Capitaine",
