@@ -2,20 +2,11 @@
 -- Space Station (content/lib/observe.luau). A disconnect while observing
 -- changes nothing: the reconnect finds the observer and is offered the
 -- way back, which still leads to the waiting body.
+local seat_rows = require("@helpers/seat_rows")
 local ui_controls = require("@helpers/ui_controls")
 
 local COUNTDOWN = 120
 local PROFILE = string.format("%064x", 4102)
-
-local function script_seats(): number
-    local count = 0
-    for _, row in ipairs(t.ledger_rows("MindSeated")) do
-        if row.actor.kind == "script" and row.left ~= nil then
-            count += 1
-        end
-    end
-    return count
-end
 
 t.world(
     [==[(
@@ -66,7 +57,7 @@ ui_controls.press(staff, "/action/0")
 t.run_ticks(4)
 local body = assert(t.body(staff))
 assert(body.plan == "human" and body.animate, "back in the living body they left")
-assert(script_seats() == 2, "out and back are two seats")
+assert(seat_rows.script_seats(true) == 2, "out and back are two seats")
 assert(#t.ledger_rows("MobDespawned") == 1, "and the observer is removed")
 
 -- Revoked while observing, the left body destroyed: the sweep stops the
@@ -130,7 +121,7 @@ local fresh_after_reconnect = assert(t.body(staff))
 assert(fresh_after_reconnect.plan == "human" and fresh_after_reconnect.animate, "the staff respawn creates a living body")
 assert(t.body_id(staff) ~= stopped_id, "respawn releases the observer body")
 t.run_seconds(4)
-assert(script_seats() == 4, "reconnect and respawn need no extra observer seat")
+assert(seat_rows.script_seats(true) == 4, "reconnect and respawn need no extra observer seat")
 assert(#t.ledger_rows("ScriptEffectRefused") == 0, "no effect was refused")
 assert(#t.script_errors() == 0, "no handler raised")
 assert(t.destroy(retired_observer_id) == "gone", "the first empty observer was swept before the probe")
