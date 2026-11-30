@@ -222,8 +222,7 @@ supplies the component kit and default theme these screens are built from
 | `view.ts` | node helpers and the id-to-command table every press is registered in |
 | `document-action.ts` | the one builder every panel's act goes out through |
 | `lobby.ts`, `chat.ts`, `inspect.ts` | the crew board and condition card, comms, examine and the tile menu |
-| `inventory.ts`, `inventory-storage.ts`, `doll.ts` | the tray, an opened container, and the body-target figure |
-| `inventory-event.ts` | shared inventory gesture precedence and snapshot-bound item interaction claims |
+| `inventory.ts`, `inventory-storage.ts`, `doll.ts` | the tray, an opened container with the shared inventory gesture precedence and snapshot-bound item claims, and the body-target figure |
 | `documents.ts` | one pane per document; the discriminator picks the body, `presentation` the shape |
 | `documents-desktop.ts` | the shared 16:9 computer screen, laptop wallpaper and physical controls |
 | `documents-modules.ts` | readouts, switches, label rows and setpoints, grouped by section |
