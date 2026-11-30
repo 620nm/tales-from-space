@@ -206,9 +206,8 @@ local function stroke(
 end
 
 local function run(connection: FlowConnection, context: FlowContext): ()
-    local stroke_ticks = sim.ticks(STROKE_SECONDS)
     while true do
-        sim.sleep(stroke_ticks)
+        sim.sleep(STROKE_SECONDS)
         local body = live_body(connection)
         if body == nil then
             return

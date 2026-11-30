@@ -48,7 +48,7 @@ local function begin_entry(ev: InteractionDragPayload): boolean
     -- (`code/game/objects/structures/crates_lockers/closets.dm:987-1020`).
     local spawned = pcall(function()
         sim.spawn_task(actor, function()
-            local outcome = sim.do_after(actor, sim.ticks(4.0), {
+            local outcome = sim.do_after(actor, 4.0, {
                 subject = body,
                 stationary = true,
                 target_stationary = true,

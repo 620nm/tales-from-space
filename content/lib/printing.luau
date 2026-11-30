@@ -158,7 +158,7 @@ end
 
 -- Sleeps until `due`, never less than one tick.
 local function sleep_until(due: number)
-    sim.sleep(math.max(1, due - sim.tick()))
+    sim.sleep(sim.seconds(math.max(1, due - sim.tick())))
 end
 
 -- Marks `machine` busy until `deadline` (a tick), holds `slot`, and spawns the

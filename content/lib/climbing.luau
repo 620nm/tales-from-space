@@ -121,11 +121,10 @@ local function start(
     options: DoAfterOptions
 ): boolean
     local actor = attempt.actor
-    local duration_ticks = sim.ticks(duration_seconds)
     local task: Task? = nil
     local spawned = pcall(function()
         task = sim.spawn_task(actor, function()
-            local outcome = sim.do_after(actor, duration_ticks, options)
+            local outcome = sim.do_after(actor, duration_seconds, options)
             if outcome ~= "ok" then
                 remove_attempt(attempt)
                 return

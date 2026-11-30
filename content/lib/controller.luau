@@ -400,7 +400,7 @@ local function schedule(host: Handle, timer: (Timer | false)?): ()
     local due = sim.tick() + deadline_ticks(timer.seconds)
     host.vars["controller_timer"] = { id = timer.id, due = due }
     local task = sim.spawn_task(host, function()
-        sim.sleep(math.max(1, due - sim.tick()))
+        sim.sleep(sim.seconds(math.max(1, due - sim.tick())))
         timers[key] = nil
         local current = host.vars["controller_timer"] :: { id: string, due: number }?
         if current and current.id == timer.id and current.due == due then
@@ -503,7 +503,7 @@ function controller.run(host: Handle, event: Event, voice: Voice?): boolean
                 local tries = 0
                 sim.spawn_task(host, function()
                     while host.alive and tries < 5 do
-                        sim.sleep(sim.ticks(0.3))
+                        sim.sleep(0.3)
                         tries += 1
                         if
                             device_queue.send(

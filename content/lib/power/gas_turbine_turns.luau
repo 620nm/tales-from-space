@@ -105,7 +105,7 @@ local function sleep_to(epoch: number, phase: number): ()
     local period = sim.ticks(record_lib.PASS_SECONDS)
     local now = sim.tick()
     local pass = math.max(math.floor((now - epoch - phase) / period) + 1, 1)
-    sim.sleep(epoch + pass * period + phase - now)
+    sim.sleep(sim.seconds(epoch + pass * period + phase - now))
 end
 
 -- Damage off the intake temperature, the alarm and the failure

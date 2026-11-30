@@ -204,7 +204,7 @@ if sim ~= nil then
                 sim.entity.spawn({ definition = "pill", at = self.tile })
                 -- tg's `printing_speed = 0.75 SECONDS`
                 -- (chem_master.dm:32).
-                if sim.do_after(user, sim.ticks(0.75), {}) == "interrupted" then
+                if sim.do_after(user, 0.75, {}) == "interrupted" then
                     sim.message.send({
                         recipient = user,
                         message = sim.msg(

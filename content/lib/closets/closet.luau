@@ -113,7 +113,7 @@ function closet.attach(proto_id: string, opts: Options)
 			if fixture_map_request == nil then
 				return
 			end
-			local outcome = sim.do_after(actor, sim.ticks(0.1), {})
+			local outcome = sim.do_after(actor, 0.1, {})
 			if outcome ~= "ok" or actor.alive ~= true or target.alive ~= true then
 				return
 			end
@@ -127,7 +127,7 @@ function closet.attach(proto_id: string, opts: Options)
 			return
 		end
 		sim.entity.transfer({ entity = target, to = destination })
-		local outcome = sim.do_after(actor, sim.ticks(0.1), {})
+		local outcome = sim.do_after(actor, 0.1, {})
 		if outcome ~= "ok" or actor.alive ~= true or target.alive ~= true then
 			return
 		end
@@ -167,7 +167,7 @@ function closet.attach(proto_id: string, opts: Options)
 			and (target.state == data.open_state or target.state == data.closed_state)
 		then
 			sim.spawn_task(actor, function()
-				local outcome = sim.do_after(actor, sim.ticks(0.1), {})
+				local outcome = sim.do_after(actor, 0.1, {})
 				if outcome ~= "ok"
 					or actor.alive ~= true
 					or target.alive ~= true

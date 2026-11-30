@@ -332,7 +332,7 @@ if sim ~= nil then
         end
         sim.spawn_task(user, function()
             -- tg's `CHEM_INTERACT_DELAY(3 SECONDS)` (syringes.dm:78).
-            if sim.do_after(user, sim.ticks(3.0), {}) == "interrupted" then
+            if sim.do_after(user, 3.0, {}) == "interrupted" then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.the_needle_comes_away", {}),

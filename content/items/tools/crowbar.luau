@@ -65,7 +65,7 @@ if sim ~= nil then
             message = sim.msg("lunatic/tfs:items.crowbar.you_jam_the_crowbar_into", {}),
         })
         sim.spawn_task(user, function()
-            if sim.do_after(user, sim.ticks(2.5), {}) == "ok" then
+            if sim.do_after(user, 2.5, {}) == "ok" then
                 local d = sim.door.at(x, y)
                 if d ~= nil and not d.open and not d.powered and not d.latches.bolted then
                     local refused = sim.door.open({

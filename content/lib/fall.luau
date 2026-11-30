@@ -131,7 +131,7 @@ local function roll(body: Handle, flight: Handle): ()
             if step * ROLL_STEP_SECONDS > ROLL_TIMEOUT_SECONDS then
                 return
             end
-            sim.sleep(sim.ticks(ROLL_STEP_SECONDS))
+            sim.sleep(ROLL_STEP_SECONDS)
             if not body.alive then
                 return
             end
