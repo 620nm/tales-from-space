@@ -1,7 +1,9 @@
--- Gameplay-feel constants, tunable to taste (docs/POWER.md). Missing
--- fields fall back to the engine's hard-coded defaults, which the
--- engine's own tests pin. This pack's specs boot with THESE values, so
--- a change here can move what they measure.
+-- Gameplay-feel constants, tunable to taste (engine
+-- docs/content-schema/tuning.md). A missing legacy knob falls back to the
+-- engine's default; a missing off-by-default knob switches its mechanism
+-- off, and `breathing` is required because this pack breathes. This
+-- pack's specs boot with THESE values, so a change here can move what
+-- they measure.
 return {
     -- How far an appliance's power cord reaches, in path cells (never
     -- through walls; closed doors count as walls). Engine default: 6.
