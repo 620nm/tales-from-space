@@ -11,15 +11,23 @@ dead_chat.line_routing = {
     max_told = 256,
 }
 
+-- A rider is dead when its character body is: `Mind.animate` reads the
+-- reserved body (false once that body is gone), else the ridden one. A
+-- steered entity that is no body (a staff-driven viewpoint) is never dead.
 local function is_dead(body: Handle?): boolean
     if body == nil then
         return false
     end
     local ok, dead = pcall(function()
+        local read = sim.body.read(body)
+        if read == nil then
+            return false
+        end
         local mind = body.mind
-        local prior = if mind ~= nil then mind.prior else nil
-        local read = sim.body.read(prior or body)
-        return read ~= nil and not read.animate
+        if mind ~= nil then
+            return not mind.animate
+        end
+        return not read.animate
     end)
     return ok and dead
 end

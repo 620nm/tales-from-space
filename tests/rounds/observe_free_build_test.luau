@@ -2,6 +2,7 @@
 -- Free Build (content/lib/observe.luau). The crew is never sent the
 -- observer; the body left behind waits where it stood. Space Station's
 -- half, with a reconnect while observing, is observe_station_test.luau.
+local seat_rows = require("@helpers/seat_rows")
 local ui_controls = require("@helpers/ui_controls")
 
 t.world(
@@ -29,15 +30,6 @@ t.world(
 
 local PROFILE = string.format("%064x", 4101)
 
-local function script_seats(): number
-    local count = 0
-    for _, row in ipairs(t.ledger_rows("MindSeated")) do
-        if row.actor.kind == "script" then
-            count += 1
-        end
-    end
-    return count
-end
 local crew = t.join()
 local staff = t.connect(PROFILE)
 t.tick()
@@ -57,7 +49,7 @@ t.run_ticks(4)
 assert(assert(t.body(staff)).plan == "observer", "staff now ride the observer")
 assert(t.seen(staff).kind ~= "unseen", "and see their own observer")
 assert(t.seen(crew, staff).kind == "unseen", "the crew is never sent it")
-assert(script_seats() == 1, "one seat, in the ledger")
+assert(seat_rows.script_seats() == 1, "one seat, in the ledger")
 
 ui_controls.press(staff, "/action/0")
 t.run_ticks(4)
@@ -65,7 +57,7 @@ assert(assert(t.body(staff)).plan == "human", "back in the body they left")
 local back_x, back_y = t.pos(staff)
 assert(back_x == x and back_y == y, "which waited where it stood")
 assert(t.seen(crew, staff).kind == "player", "and the crew sees them again")
-assert(script_seats() == 2, "the return is a second seat")
+assert(seat_rows.script_seats() == 2, "the return is a second seat")
 assert(#t.ledger_rows("MobDespawned") == 1, "and the observer is removed")
 
 -- A Connection-mode drop replaces the observer with a fresh body. The
@@ -89,7 +81,7 @@ ui_controls.press(staff, "/action/0")
 t.run_ticks(4)
 assert(assert(t.body(staff)).plan == "human", "the fresh body returns")
 assert(t.body_id(staff) == fresh_body, "the return uses the fresh character body")
-assert(script_seats() == 5, "the reconnect's departure and return each seat once")
+assert(seat_rows.script_seats() == 5, "the reconnect's departure and return each seat once")
 
 assert(#t.ledger_rows("ScriptEffectRefused") == 0, "no effect was refused")
 assert(#t.script_errors() == 0, "no handler raised")

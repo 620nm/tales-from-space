@@ -24,6 +24,7 @@ if sim ~= nil then
     sim.define("script_var", observe.LEFT, { replicate = "server", private = true })
     sim.define("script_var", observe.WAITING, { replicate = "server", private = true })
     sim.define("script_var", observe.TRACKED, { replicate = "server", private = true })
+    sim.define("script_var", observe.GHOST_TRIPS, { replicate = "server", private = true })
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     -- A spawn answers the spawned plan, so the observer seats its asker here.
     behavior:handle("entity.spawn.done", { kind = "react" }, observe.on_spawned)
