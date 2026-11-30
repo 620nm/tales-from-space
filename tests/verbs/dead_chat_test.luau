@@ -199,6 +199,22 @@ assert(
 )
 assert(reconnected_route.told == 2 and not reconnected_route.spoke, "only dead listeners receive the reconnect line")
 
+-- An observer whose living prior is then destroyed is dead: the gone prior
+-- reads as no life to go back to, so its line takes the dead channel.
+local kept_prior = t.body_id(living_speaker)
+ui_controls.press(living_speaker, "/action/0")
+t.run_ticks(4)
+assert(assert(t.body(living_speaker)).plan == "observer", "staff observe again")
+assert(t.destroy(kept_prior) == nil, "the prior body is removed")
+t.run_ticks(2)
+clear_messages({ reconnected, dead_listener, living_speaker })
+local gone_prior_line = "nothing to go back to"
+t.say(living_speaker, gone_prior_line)
+t.run_ticks(2)
+assert(received(dead_listener, gone_prior_line) == 1, "a gone-prior observer speaks on the dead channel")
+routes = t.ledger_rows("LineRouted")
+assert(routes[#routes].channel == "Dead", "the gone prior routes Dead")
+
 t.world(ARENA, 0, "free_build")
 local builder = t.join()
 local witness = t.join()
