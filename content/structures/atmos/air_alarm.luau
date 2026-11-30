@@ -93,7 +93,8 @@ return {
     -- `parts` is the socket the card sits in.
     ui = { modules = { "link", "reach", "parts", "files", "editor" } },
     files = { capacity = 65536, files = 16 },
-    drive = { reads = { "disl" }, accepts = { "floppy" } },
+    seats = { drive = { accepts = { tags = { "floppy" } } } },
+    drive = { seat = "drive", reads = { "disl" } },
     program_slots = { "controller" },
     -- WHAT IT LOOKS LIKE IS WHAT IT IS DOING. tg draws this box shut
     -- (`alarmp`) with a teal lamp laid over it, and draws NO lamp at

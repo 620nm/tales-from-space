@@ -51,6 +51,12 @@ local content = {
     -- bottle and a fresh shell both are.
     tank = {
         volume_l = 3,
+        -- The valve: TANK_DEFAULT_RELEASE_PRESSURE 16 and the range
+        -- TANK_MIN/MAX_RELEASE_PRESSURE, 0 to ONE_ATMOSPHERE*3
+        -- (code/__DEFINES/atmospherics/atmos_piping.dm:48-52).
+        release_kpa = 16,
+        release_min_kpa = 0,
+        release_max_kpa = 3 * 101.325,
     },
     -- WHAT IT DOES WHEN SOMEBODY OVERFILLS IT. tg's handheld tank
     -- ladder, verbatim: nothing at all below 30 atm, brute damage
@@ -85,6 +91,9 @@ local content = {
         rupture_kpa = 35 * 101.325,
         fragment_kpa = 40 * 101.325,
         on_break = "leak",
+        -- A leaking tank sheds a quarter of what it holds every pass
+        -- (`air_contents.remove_ratio(0.25)`, tanks.dm:344).
+        leak_fraction = 0.25,
         -- tg plays this the moment it springs (`playsound(src,
         -- 'sound/effects/spray.ogg', 10, TRUE, -3)`, tanks.dm:386) and
         -- says exactly this (`"[src] springs a leak!"`, tanks.dm:385).

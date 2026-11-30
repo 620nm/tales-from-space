@@ -24,7 +24,7 @@
 --
 -- WHAT IT DOES TO YOU, and where 16 000 comes from.
 --
--- The floor under every calibration on this shelf is BREATH_OXY_HEAL:
+-- The floor under every calibration on this shelf is `tuning.breathing.breath_heal`:
 -- a body that breathes well takes 5 oxy off its own total every
 -- breath, and oxy never goes below zero, so anything under 5 oxy per
 -- breath is not gentle -- it is INVISIBLE.

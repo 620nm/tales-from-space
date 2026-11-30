@@ -1,7 +1,9 @@
--- Gameplay-feel constants, tunable to taste (docs/POWER.md). Missing
--- fields fall back to the engine's hard-coded defaults, which the
--- engine's own tests pin. This pack's specs boot with THESE values, so
--- a change here can move what they measure.
+-- Gameplay-feel constants, tunable to taste (engine
+-- docs/content-schema/tuning.md). A missing legacy knob falls back to the
+-- engine's default; a missing off-by-default knob switches its mechanism
+-- off, and `breathing` is required because this pack breathes. This
+-- pack's specs boot with THESE values, so a change here can move what
+-- they measure.
 return {
     -- How far an appliance's power cord reaches, in path cells (never
     -- through walls; closed doors count as walls). Engine default: 6.
@@ -71,7 +73,8 @@ return {
     -- engine spells no gas here, which is why raising the floor is a
     -- decision about the station rather than about oxygen.
     --
-    -- Engine defaults: exactly these. Both are moved together or not at
+    -- Engine defaults: exactly these, but `breathable_below_kpa`, whose
+    -- default 0 reports nothing thin. Both are moved together or not at
     -- all -- a band whose floor is not under its ceiling is ignored
     -- outright and the engine's pair stands.
     hazard = {
@@ -88,4 +91,72 @@ return {
         },
     },
 
+    -- The pressure (kPa) past which a SEALED vessel with no failure rule
+    -- of its own -- a stoppered beaker, a capped bottle -- says on
+    -- examine that it strains against its lid. A sentence, not a
+    -- promise: nothing breaks at it. Omitted, no such vessel ever says so.
+    vessel_strain_kpa = 150,
+
+    -- Operation-time arithmetic (engine docs/surgery/state-machine.md).
+    -- `bare_surface` is the location modifier on a tile no table, bed or
+    -- stasis unit improves: tg's `var/mod = 2.0`
+    -- (code/modules/surgery/operations/_operation.dm:797). Past
+    -- `failure_threshold` a slower operation stops getting slower and
+    -- starts failing instead, at `failure_per_second` percent a second:
+    -- tg's SURGERY_MODIFIER_FAILURE_THRESHOLD 2.5 and
+    -- FAILURE_CHANCE_PER_SECOND 10 (code/__DEFINES/surgery.dm:173,175).
+    surgery = {
+        bare_surface = 2.0,
+        failure_per_second = 10,
+        failure_threshold = 2.5,
+    },
+
+    -- An implement at or above this many kelvin counts as hot for an
+    -- operation that wants heat: tg's FIRE_MINIMUM_TEMPERATURE_TO_EXIST,
+    -- 100 C (code/__DEFINES/atmospherics/atmos_core.dm:130).
+    implement_hot_at_k = 373.15,
+
+    -- Seconds a mob waits between throws: tg's CLICK_CD_THROW, eight
+    -- deciseconds (code/__DEFINES/combat.dm:103).
+    throw_cooldown_secs = 0.8,
+
+    -- How far a viewpoint with no arm -- the round camera -- keeps an
+    -- object window: interactive within 1 tile, updating but inert
+    -- within 2, open within 5, closed past that. tg's tgui distance
+    -- bands (`shared_living_ui_distance`, code/modules/tgui/states.dm:110-121).
+    bodiless_window = {
+        interactive_within = 1,
+        updating_within = 2,
+        open_within = 5,
+    },
+    -- What one breath draws and what it does to a body (engine
+    -- docs/matter-world/breathing.md). This pack's bodies breathe, so the
+    -- block is required. tg's lung numbers, verbatim: BREATH_VOLUME 1.99 L
+    -- (code/__DEFINES/atmospherics/atmos_mob_interaction.dm:10),
+    -- safe_oxygen_min 16 kPa, safe_co2_max 10 and safe_plasma_max 0.05
+    -- (code/modules/surgery/organs/internal/lungs/_lungs.dm:47,50,53),
+    -- SUFFOCATION_OXYLOSS 3 (code/__DEFINES/mobs.dm:247), the CO2 marks
+    -- at 12 and 30 seconds costing 3 and 8 more (_lungs.dm:330-338),
+    -- HAZARD_LOW_PRESSURE 20 kPa (atmos_mob_interaction.dm:45), the
+    -- plasma ratio's x10 (_lungs.dm:380) and MIN/MAX_TOXIC_GAS_DAMAGE 1
+    -- and 10 (atmos_mob_interaction.dm:31-32). Two are calibrated rather
+    -- than ported: a good breath heals 5 oxy, and hard vacuum costs 20 a
+    -- breath on unprotected skin (crit in about 40 s).
+    breathing = {
+        breath_volume_l = 1.99,
+        breathable_min_kpa = 16,
+        suffocation_damage = 3,
+        breath_heal = 5,
+        low_pressure_below_kpa = 20,
+        low_pressure_damage = 20,
+        waste_max_kpa = 10,
+        waste_overload_secs = 12,
+        waste_lethal_secs = 30,
+        waste_overload_damage = 3,
+        waste_lethal_damage = 8,
+        toxic_max_kpa = 0.05,
+        toxic_damage_scale = 10,
+        toxic_damage_min = 1,
+        toxic_damage_max = 10,
+    },
 }

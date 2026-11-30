@@ -204,7 +204,7 @@
               "cartridge": true,
               "kind": "desktop",
               "powered": true,
-              "wallpaper": "wallpaper_bliss"
+              "wallpaper": "wallpaper_moonlake"
             }
           },
           "setpoints": [],
@@ -299,7 +299,7 @@
       },
       "identity": {
         "name": "player-1",
-        "you": 4294967143
+        "you": 4294967142
       },
       "inventory": {
         "active": 0,

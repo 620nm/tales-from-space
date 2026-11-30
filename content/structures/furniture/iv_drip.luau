@@ -33,7 +33,9 @@ return {
         half_extent = 0.35,
         public_contacts = true,
     },
+    seats = { dock = { shows = true } },
     chem = {
+        seat = "dock",
         device = "slot",
     },
     ui = {
