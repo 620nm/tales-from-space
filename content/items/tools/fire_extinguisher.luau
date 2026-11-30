@@ -53,6 +53,9 @@ local content = {
         rupture_kpa = 100 * 101.325,
         fragment_kpa = 115 * 101.325,
         on_break = "leak",
+        -- tg's leaking tank: a quarter of what it holds per pass
+        -- (`air_contents.remove_ratio(0.25)`, tanks.dm:344).
+        leak_fraction = 0.25,
         sound = "spray",
         message = "lunatic/tfs:items.fire_extinguisher.pressure_leak",
     },

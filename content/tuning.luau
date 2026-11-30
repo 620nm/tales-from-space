@@ -88,4 +88,10 @@ return {
         },
     },
 
+    -- The pressure (kPa) past which a SEALED vessel with no failure rule
+    -- of its own -- a stoppered beaker, a capped bottle -- says on
+    -- examine that it strains against its lid. A sentence, not a
+    -- promise: nothing breaks at it. Omitted, no such vessel ever says so.
+    vessel_strain_kpa = 150,
+
 }
