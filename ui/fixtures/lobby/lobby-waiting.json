@@ -1,0 +1,42 @@
+{
+  "note": "A bodiless session in a playing round with no crew document sees the waiting card.",
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {
+      "round": {
+        "round": 4,
+        "phase": "playing",
+        "remaining_seconds": null,
+        "ready": 0,
+        "connected": 1,
+        "paused": false,
+        "waiting": false,
+        "fault": null
+      },
+      "identity": {
+        "you": null,
+        "name": "Reader"
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "nodes": {
+      "lobby-waiting/title": {
+        "text": "Crew manifest"
+      },
+      "lobby-waiting/label": {
+        "text": "Waiting for the crew manifest…"
+      }
+    }
+  }
+}

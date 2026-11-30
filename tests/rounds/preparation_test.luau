@@ -60,8 +60,7 @@ assert(idle_status.remaining_seconds == COUNTDOWN, "no ready player does not spe
 -- trimmed before admission and remains on the Mind that receives the body.
 local first = assert(t.prepare(idle, {
     name = "  Ada Lovelace  ",
-    ranked_jobs = { "engineer" },
-    fallback = false,
+    choices = { ranked = { "engineer" }, fallback = false },
 }))
 assert(first.draft.name == "Ada Lovelace", "the accepted draft trims its name")
 assert(first.revision == 1, "accepting a draft advances its revision")
@@ -84,28 +83,33 @@ local named = t.ledger_rows("mind_named")
 assert(#named == 1 and named[1].name == "Ada Lovelace", "the draft name commits at admission")
 assert(job_rows().engineer == 1, "the selected role is admitted")
 
--- An empty preference list cannot ready without explicit fallback consent.
--- With consent, the mode's assistant fallback supplies the role.
+-- An opaque draft with empty choices can ready, and declines at allocation
+-- without fallback consent (`no_assignments`). With consent, the pack's
+-- assistant fallback supplies the role.
 t.world(MAP, 7, "space_station")
 local fallback = t.connect()
 local empty = assert(t.prepare(fallback, {
     name = "Fallback Pilot",
-    ranked_jobs = {},
-    fallback = false,
+    choices = {},
 }))
 empty = assert(t.ready(fallback))
-assert(not empty.ready and empty.issue == "invalid_draft", "empty choices need fallback consent")
+assert(empty.ready, "an opaque empty-choices draft can ready")
+t.preparation_steps(COUNTDOWN * ticks_per_second())
+local declined = status()
+assert(
+    declined.phase == "preparing" and declined.fault == "no_assignments",
+    "a cohort with no assignable choices waits for changed choices"
+)
 empty = assert(t.prepare(fallback, {
     name = "Fallback Pilot",
-    ranked_jobs = {},
-    fallback = true,
+    choices = { ranked = {}, fallback = true },
 }))
-assert(empty.issue == nil and empty.draft.fallback, "fallback consent is part of the draft")
+assert(empty.issue == nil and empty.draft.choices.fallback == true, "fallback consent is part of choices")
 empty = assert(t.ready(fallback))
 assert(empty.ready, "a consented fallback draft can ready")
 t.preparation_steps(COUNTDOWN * ticks_per_second())
 assert(status().phase == "playing", "a consented fallback cohort starts")
-assert(job_rows().assistant == 1, "consent selects the mode fallback job")
+assert(job_rows().assistant == 1, "consent selects the pack fallback role")
 
 -- Rank passes keep one shuffled candidate order. Two candidates compete for
 -- one captain and one engineer; both preferences are honored before the
@@ -114,9 +118,9 @@ t.world(MAP, 19, "space_station")
 local a = t.connect()
 local b = t.connect()
 local c = t.connect()
-t.prepare(a, { name = "A", ranked_jobs = { "captain", "engineer" }, fallback = false })
-t.prepare(b, { name = "B", ranked_jobs = { "captain", "engineer" }, fallback = false })
-t.prepare(c, { name = "C", ranked_jobs = {}, fallback = true })
+t.prepare(a, { name = "A", choices = { ranked = { "captain", "engineer" }, fallback = false } })
+t.prepare(b, { name = "B", choices = { ranked = { "captain", "engineer" }, fallback = false } })
+t.prepare(c, { name = "C", choices = { ranked = {}, fallback = true } })
 t.ready(a)
 t.ready(b)
 t.ready(c)
@@ -128,3 +132,51 @@ local jobs = job_rows()
 assert(jobs.captain == 1, "the single captain slot is allocated once")
 assert(jobs.engineer == 1, "the second rank receives the remaining engineer slot")
 assert(jobs.assistant == 1, "the opted-in candidate receives assistant fallback")
+
+-- Hostile choices (wrong types, empty, maximal R10 shape) never raise and
+-- never keep valid peers in the same cohort from seating (R10).
+t.world(MAP, 23, "space_station")
+local wrong_type = t.connect()
+local empty_peer = t.connect()
+local maximal = t.connect()
+local valid_peer = t.connect()
+local maximal_ranked: { string } = {}
+for idx = 1, 63 do
+    maximal_ranked[idx] = string.format("unknown_%02d", idx)
+end
+maximal_ranked[64] = "medic"
+t.prepare(wrong_type, {
+    name = "Wrong Types",
+    choices = { ranked = 7, fallback = "yes", extra = { nested = true } },
+})
+t.prepare(empty_peer, {
+    name = "Empty Choices",
+    choices = {},
+})
+t.prepare(maximal, {
+    name = "Maximal Valid",
+    choices = {
+        ranked = maximal_ranked,
+        fallback = false,
+        pad = string.rep("x", 256),
+        deep = { a = { b = { c = { d = { e = { f = 1 } } } } } },
+    },
+})
+t.prepare(valid_peer, {
+    name = "Valid Engineer",
+    choices = { ranked = { "engineer" }, fallback = false },
+})
+t.ready(wrong_type)
+t.ready(empty_peer)
+t.ready(maximal)
+t.ready(valid_peer)
+t.preparation_steps(COUNTDOWN * ticks_per_second())
+assert(status().phase == "playing", "hostile shapes do not block valid peers")
+local hostile_jobs = job_rows()
+assert(hostile_jobs.medic == 1 and hostile_jobs.engineer == 1, "valid and maximal-valid peers seat")
+assert(
+    not pcall(t.body, wrong_type) and not pcall(t.body, empty_peer),
+    "unassignable hostile peers stay bodiless"
+)
+assert(pcall(t.body, maximal) and pcall(t.body, valid_peer), "assignable peers receive bodies")
+assert(#t.script_errors() == 0, "the allocator never raises on hostile choices")

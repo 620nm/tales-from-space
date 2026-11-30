@@ -1,6 +1,10 @@
 {
   "note": "A refused late-join setup displays the invalid draft notice on the job board.",
-  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
   "locale": "en",
   "view": {
     "version": 5,
@@ -20,30 +24,242 @@
       "preparation": {
         "round": 12,
         "revision": 9,
-        "draft": { "name": "", "ranked_jobs": [], "fallback": false },
+        "draft": {
+          "name": "",
+          "choices": {
+            "fallback": false,
+            "ranked": []
+          }
+        },
         "ready": false,
         "can_edit": true,
         "can_ready": false,
-        "fallback_job": "assistant",
         "issue": "invalid_draft"
       },
-      "identity": { "you": null, "name": "Reader" },
-      "jobs": {
-        "jobs": [
-          { "key": "assistant", "name": "Assistant", "taken": 2, "slots": 3 },
-          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
-          { "key": "doctor", "name": "Doctor", "taken": 2, "slots": 2 }
-        ]
+      "identity": {
+        "you": null,
+        "name": "Reader"
       }
     },
     "log": [
-      { "kind": "ooc", "name": "A7K2", "text": "Welcome aboard." }
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Welcome aboard."
+      }
     ],
-    "documents": {}
+    "documents": {
+      "9": {
+        "id": 9,
+        "generation": 1,
+        "title": "",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "kind": "crew",
+            "title": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.title"
+                },
+                "args": []
+              }
+            },
+            "hint": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.hint"
+                },
+                "args": []
+              }
+            },
+            "fallback": "assistant",
+            "playing": true,
+            "generated_name": true,
+            "reply": 0,
+            "roles": [
+              {
+                "id": "assistant",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.assistant"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 3,
+                "cap": null
+              },
+              {
+                "id": "captain",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.captain"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 1,
+                "cap": 1
+              },
+              {
+                "id": "engineer",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.engineer"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 1,
+                "cap": null
+              },
+              {
+                "id": "medic",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.medic"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 1,
+                "cap": 1
+              },
+              {
+                "id": "security",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.security"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 0,
+                "cap": 1
+              }
+            ]
+          },
+          "actions": [
+            {
+              "id": "join",
+              "input": 64
+            }
+          ],
+          "script": {
+            "channel": "crew",
+            "data": {
+              "kind": "crew",
+              "title": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.title"
+                  },
+                  "args": []
+                }
+              },
+              "hint": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.hint"
+                  },
+                  "args": []
+                }
+              },
+              "fallback": "assistant",
+              "playing": true,
+              "generated_name": true,
+              "reply": 0,
+              "roles": [
+                {
+                  "id": "assistant",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.assistant"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 3,
+                  "cap": null
+                },
+                {
+                  "id": "captain",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.captain"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 1,
+                  "cap": 1
+                },
+                {
+                  "id": "engineer",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.engineer"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 1,
+                  "cap": null
+                },
+                {
+                  "id": "medic",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.medic"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 1,
+                  "cap": 1
+                },
+                {
+                  "id": "security",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.security"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 0,
+                  "cap": 1
+                }
+              ]
+            },
+            "actions": [
+              {
+                "id": "join",
+                "input": 64
+              }
+            ]
+          }
+        }
+      }
+    }
   },
   "expect": {
     "nodes": {
-      "preparation/issue": { "text": "Your setup is invalid. Choose a name and a role or fallback." }
+      "preparation/issue": {
+        "text": "Your setup is invalid. Choose a name and a role or fallback."
+      }
     }
   }
 }

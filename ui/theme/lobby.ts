@@ -82,4 +82,14 @@ export const lobbyRules: UiStyleRule[] = [
   rule("lobby-ready-count", { color: teal }),
   rule("lobby-connected-count", { color: dim }),
   rule("lobby-ready-button", { marginLeft: "auto", minWidth: 100 }),
+  rule("lobby-stage", {
+    width: "100%", height: "100%", alignItems: "center", pointerEvents: "none",
+  }),
+  rule("lobby-stage-lead", {
+    width: 0, minWidth: "35%", flexGrow: 1, pointerEvents: "none",
+  }),
+  rule("lobby-stage-trail", {
+    width: 0, flexGrow: 1, pointerEvents: "none",
+  }),
+  rule("lobby-stage-card", { flexShrink: 0 }),
 ];

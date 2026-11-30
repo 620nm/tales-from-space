@@ -75,7 +75,7 @@ assert(walk_east(builder, 8) == 8, "and the builder walks out through it")
 -- ready player, the countdown, then admission at the spawn point.
 t.world(MAP, 7, "space_station")
 local crew = t.connect()
-t.prepare(crew, { name = "Solo Tester", ranked_jobs = { "assistant" }, fallback = false })
+t.prepare(crew, { name = "Solo Tester", choices = { ranked = { "assistant" }, fallback = false } })
 t.ready(crew)
 t.preparation_steps(120 * t.tick_hz())
 assert(t.round_status().phase == "playing", "the solo cohort starts the round")

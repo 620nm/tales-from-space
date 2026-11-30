@@ -24,6 +24,7 @@ import { bind, column, entry, icon, press, row, screen, some, text } from "./vie
 import * as S from "./strings";
 import { readoutText, renderLabel } from "./labels";
 import { actionSurface } from "./actions";
+import { isCrewDocument } from "./lobby";
 import { paperBody } from "./documents-paper";
 import { faxBody } from "./documents-fax";
 import { copierBody } from "./documents-copier";
@@ -54,7 +55,7 @@ function turbineScript(data: Json | undefined): TurbineState | undefined {
 }
 
 export function documents(view: GameplayView): UiNode[] {
-  const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc));
+  const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !isCrewDocument(doc));
   retainOpenFileBuffers(open);
   retainWorkspaces(open);
   retainRefusals(open);

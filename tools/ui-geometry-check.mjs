@@ -109,3 +109,31 @@ for (const [name, path, root, nested, parent] of [
     assertInventoryStorageGeometry(readJson(path), { root, nested, parent, controls: inventoryControls });
   });
 }
+
+const lobbyCases = [
+  { path: "preparation/preparation-playing.rects.json", panelId: "lobby", width: 1024, height: 768 },
+  { path: "preparation/preparation-playing-invalid.rects.json", panelId: "lobby", width: 1024, height: 768 },
+  { path: "preparation/preparation-name-ack-playing.rects.json", panelId: "lobby", width: 1024, height: 768 },
+  { path: "preparation/preparation-ending.rects.json", panelId: "lobby", width: 1024, height: 768 },
+  { path: "lobby/lobby-refused.rects.json", panelId: "lobby", width: 1024, height: 768 },
+  { path: "lobby/lobby-empty.rects.json", panelId: "lobby", width: 1024, height: 768 },
+  { path: "lobby/lobby-waiting.rects.json", panelId: "lobby-waiting", width: 1024, height: 768 },
+  { path: "lobby/lobby.rects.json", panelId: "lobby", width: 1600, height: 1000 },
+];
+
+for (const { path, panelId, width, height } of lobbyCases) {
+  test(`${path}: ${panelId} stays clear of chat and HUD comms at ${width}x${height}`, () => {
+    const geometry = readJson(path);
+    assert.equal(geometry.viewport.w, width);
+    assert.equal(geometry.viewport.h, height);
+    const card = requiredBox(geometry.boxes, `lunatic/tfs/${panelId}`);
+    const chat = requiredBox(geometry.boxes, "lunatic/tfs/chat-pane");
+    const comms = requiredBox(geometry.boxes, "lunatic/tfs/hud-comms");
+    for (const [name, box] of [[panelId, card], ["chat-pane", chat], ["hud-comms", comms]]) {
+      assert.ok(box.x >= 0 && box.y >= 0, `${name} starts inside the viewport`);
+      assert.ok(box.x + box.w <= width && box.y + box.h <= height, `${name} ends inside the viewport`);
+    }
+    assert.ok(!intersects(card, chat), `${panelId} does not overlap chat-pane`);
+    assert.ok(!intersects(card, comms), `${panelId} does not overlap hud-comms`);
+  });
+}

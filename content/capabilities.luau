@@ -94,6 +94,15 @@ return {
                 reveal_only_opacity = 128,
                 prediction = { shovable = true },
             },
+            drifting = {
+                opacity = 255,
+                reveal_only_opacity = 128,
+                prediction = {
+                    counts_as_body = false,
+                    ignores_collision = true,
+                    ignores_support = true,
+                },
+            },
             installed = {
                 hover = "lift",
                 weightless_bob = { rise_px = 2, rise_seconds = 1 },

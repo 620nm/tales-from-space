@@ -1,4 +1,4 @@
--- Every crew job's kit, in one place: the job files issue it (`jobs/*.luau`
+-- Every crew role's kit, in one place: the kit files issue it (`kits/*.luau`
 -- `outfit`) and the cadaver stock dresses the station's dead in it
 -- (`lib/cadaver_stock.luau`).
 --
