@@ -5,7 +5,7 @@
 -- sky (docs/MATTER-WORLD.md §3 step 5d). It owns none of the numbers. Which
 -- skies a round may be parked under, how likely each one is and what it
 -- is called are all in the game mode file, and a shift rolls one of
--- them off the seeded world RNG at boot (docs/GAMEMODES.md).
+-- them off the seeded world RNG at boot (docs/gamemodes/skies.md).
 --
 -- So this file asserts that rolls come off the shipped roster and the same
 -- seed lands in the same place; `space_environment_seeds_*_test.luau` sweep

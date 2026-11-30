@@ -83,8 +83,7 @@ the bottom third 81.2, and the left and right thirds 91.2 and 90.4.
 
 ## Animation timing and LED restraint
 
-Animation frame durations use BYOND deciseconds (`1 ds = 100 ms`). Never
-author sub-tick durations below `100 ms`.
+Frame durations use BYOND deciseconds (`1 ds = 100 ms`), never below `100 ms`.
 
 - **Static housing invariant**: During active work loops (`sheater-heat`,
   `bluespace_scrubber_1`, `portgen3_1`), **zero housing pixels move**.
@@ -118,11 +117,9 @@ author sub-tick durations below `100 ms`.
 ## Palette (`tales-from-space.gpl`)
 
 All station materials, department colors and antagonist reservations
-live in one unified GIMP/Aseprite palette,
-[tales-from-space.gpl](art-reference/palettes/tales-from-space.gpl)
-(`20` sets, `155` unique colors; visualized in `07-palette.png`). Swatch
-names use single hyphenated tokens (`structure-1-outline`) because
-Aseprite's `.gpl` reader truncates swatch names at the first space.
+live in one unified GIMP/Aseprite palette, `tales-from-space.gpl` (`20`
+sets, `155` unique colors; visualized in `07-palette.png`); its loading and
+single-token swatch names are in [art-reference](art-reference/README.md).
 
 | Sets in `tales-from-space.gpl` | Holds | Use for |
 | --- | --- | --- |
@@ -198,7 +195,6 @@ The reservation covers character designs (mobs, uniforms, suits, armor):
 | Roboticist in black with dark red (`rnd.dmi` `robotics`) | no crew design pairs black with red |
 | Clown in pure `#ff0000` | coral |
 
-Baked tg sprites keep tg's pixels until redrawn or recolored (`Tinted`
-recipe or new source under `assets/originals/art/` registered in an
-`assets/sprites/*.ron` roster). Bake from the engine checkout
-(`README.md` §Running).
+Baked tg sprites keep tg's pixels until redrawn or recolored (`Tinted` recipe or
+new source under `assets/originals/art/` registered in an `assets/sprites/*.ron`
+roster). Bake from the engine checkout (`README.md` §Running).

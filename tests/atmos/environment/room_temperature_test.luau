@@ -39,7 +39,7 @@ local atmos_cell = require("@helpers/atmos_cell")
 -- at space, so every tile of every room radiates whether or not anybody
 -- opened a door (docs/MATTER-WORLD.md §3 step 5d). Where the station is
 -- parked -- how cold the sink is and whether a star is shining on it --
--- is rolled once per shift off the game mode (docs/GAMEMODES.md), which
+-- is rolled once per shift off the game mode (docs/gamemodes/skies.md), which
 -- is why the blocks below that want a room to sit still say so with
 -- `t.set_environment`: a sink at the station's own temperature radiates
 -- back exactly what the hull emits, so the sky goes quiet by PHYSICS
