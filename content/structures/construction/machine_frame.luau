@@ -19,6 +19,8 @@ return {
         start = "You start assembling a machine frame.",
         done = "The frame is boxed up.",
     },
+    seats = { board = {} },
+    board = { seat = "board" },
     transitions = assembly.board_frame({
         metal = 5,
         cut_start = "You start cutting the frame apart.",

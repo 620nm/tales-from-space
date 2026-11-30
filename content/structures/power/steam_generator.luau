@@ -44,7 +44,9 @@ return {
             .. "water and gives the line back steam, and it is smug "
             .. "about it.",
     },
+    seats = { dock = { shows = true } },
     chem = {
+        seat = "dock",
         device = "line_dock",
         -- Bay's `T0C+40` (`:190`), read onto the dial: see the header.
         target_k = 313.15,
