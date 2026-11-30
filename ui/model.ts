@@ -71,6 +71,8 @@ export interface LogLine {
   /** Shift seconds when the line was heard. */
   second?: number;
   text: string;
+  /** The line was whispered; the text carries no marker. */
+  whisper?: boolean;
 }
 export interface CharacterDraft {
   name: string;
@@ -155,6 +157,7 @@ export interface GameplayView {
       /** Who was heard: what the lettering's color is hashed from. */
       name?: string | null;
       text: string;
+      whisper?: boolean;
     }[];
   };
 }
