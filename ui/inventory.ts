@@ -4,8 +4,7 @@ import type { UiNode } from "@lunatic/ui";
 import { Pane, Stack } from "@lunatic/ui";
 import { hudSlot } from "./slots";
 import type { GameplayView, InventoryState } from "./model";
-import { openStorageSite } from "./inventory-storage";
-import { inventoryEventHandler } from "./inventory-event";
+import { inventoryEventHandler, openStorageSite } from "./inventory-storage";
 import { bind, column, panel, press, row, some, text, type Command } from "./view";
 import * as S from "./strings";
 

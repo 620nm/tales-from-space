@@ -1,8 +1,7 @@
 -- Playtest entry: who a participant drops in as when a playtest round
 -- seats them. The engine owns admission and body construction; this
--- file owns the pack's answer — the name, and the job where the mode
+-- file owns the pack's answer — the name, and the role where the mode
 -- wants one. Both modes bind it; an ordinary round never fires it.
-local admission_record = require("@lib/crew/admission_record")
 local crew_names = require("@lib/crew/names")
 local map_markers = require("@lib/map_markers")
 
@@ -32,19 +31,17 @@ local function on_join(ev: ParticipantJoinDonePayload): ()
     if not was_attempted or player.body ~= nil or not map_markers.take_spawn_refusal(player.key) then
         return
     end
-    for _, mind in ipairs(sim.query.minds()) do
-        if mind.player == player then
-            sim.message.notify({ audience = mind, message = sim.msg(NO_SPAWN_POINT, {}) })
-            return
-        end
+    local mind = player.mind
+    if mind ~= nil then
+        sim.message.notify({ audience = mind, message = sim.msg(NO_SPAWN_POINT, {}) })
     end
 end
 
--- Binds the assign handler on `behavior`. `job` is the role a
--- playtester takes in this mode, or nil to drop in jobless under the
+-- Binds the assign handler on `behavior`. `role_id` is the role a
+-- playtester takes in this mode, or nil to drop in untagged under the
 -- mode's own outfit. The name is always a generated crew name: a
 -- playtest has no draft to honor.
-function playtest_entry.install(behavior: Definition, job: string?): ()
+function playtest_entry.install(behavior: Definition, role_id: string?): ()
     behavior:handle(
         "round.playtest_assign",
         { kind = "transform", route = "lifecycle" },
@@ -55,20 +52,14 @@ function playtest_entry.install(behavior: Definition, job: string?): ()
                     {
                         participant = ev.participant,
                         name = generated_name(),
-                        job = job,
+                        kit = role_id,
+                        tag = role_id,
                     },
                 },
             }
         end
     )
     behavior:handle("participant.join.done", { kind = "react" }, on_join)
-    if job ~= nil then
-        -- Playtest connect seats the body before `seat_connect_session`, so
-        -- `sim/connect.rs` publishes `player.join.done` on the mode prototype.
-        behavior:handle("player.join.done", { kind = "react" }, function(ev: PlayerJoinDonePayload)
-            admission_record.record(ev, job)
-        end)
-    end
 end
 
 return playtest_entry

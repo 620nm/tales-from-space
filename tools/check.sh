@@ -85,7 +85,7 @@ GATE=${GATE:-$PACK/target/gate}
 LOCK=$GATE.lock
 VERBOSE=${VERBOSE:-0}
 ONLY=$*
-PACK_LANES="luau middle-pin lint-units tree-shape terms build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live"
+PACK_LANES="luau middle-pin lint-units tree-shape terms doc-budget build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live"
 
 # want NAME -- whether this run selected the lane NAME.
 want() {
@@ -436,6 +436,29 @@ lane_lints() {
   run terms sh "$ENGINE/tools/lint-terms.sh"
 }
 
+# Every AGENTS.md and docs/**/*.md is read whole, so each stays at most 200
+# lines (AGENTS.md §Code Organization). The engine's tools/lint-agents.sh
+# checks only the engine tree it lives in, so this pack counts its own.
+doc_budget_check() {
+  rc=0
+  docs=$(cd "$PACK" && git ls-files --cached --others --exclude-standard -- \
+    'AGENTS.md' '*/AGENTS.md' 'docs/*.md') || return 1
+  docs=$(printf '%s\n' "$docs" | grep -v '^docs/reports/')
+  if [ -z "$docs" ]; then
+    echo "doc-budget: no docs listed" >&2
+    return 1
+  fi
+  for f in $docs; do
+    [ -f "$PACK/$f" ] || continue
+    lines=$(awk 'END { print NR }' "$PACK/$f")
+    if [ "$lines" -gt 200 ]; then
+      echo "$f: $lines lines > 200 budget (move detail to a referenced topic doc)" >&2
+      rc=1
+    fi
+  done
+  return $rc
+}
+
 # This pack's art, baked into this repository's own served root. Needs
 # LUNATIC_TG for the tg-sourced sheets `assets/tg-revision` pins. One
 # bake covers every domain this pack publishes, fonts included
@@ -668,6 +691,7 @@ gate_start=$(now_ms)
 lane_luau
 run middle-pin middle_pin
 lane_lints
+run doc-budget doc_budget_check
 
 run build build_check || BUILD="build failed"
 

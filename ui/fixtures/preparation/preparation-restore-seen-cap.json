@@ -26,25 +26,25 @@
         "revision": 0,
         "draft": {
           "name": "",
-          "ranked_jobs": [],
-          "fallback": false
+          "choices": {}
         },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
       "packageRecord": {
         "value": {
-          "version": 1,
+          "version": 2,
           "draft": {
             "name": "Ada",
-            "ranked_jobs": [
-              "engineer",
-              "gone"
-            ],
-            "fallback": true
+            "choices": {
+              "fallback": true,
+              "ranked": [
+                "engineer",
+                "gone"
+              ]
+            }
           }
         },
         "persistent": true,
@@ -57,28 +57,6 @@
         "unread": 0,
         "cursor": null,
         "denial": null
-      },
-      "jobs": {
-        "jobs": [
-          {
-            "key": "assistant",
-            "name": "Assistant",
-            "taken": 0,
-            "slots": 3
-          },
-          {
-            "key": "engineer",
-            "name": "Engineer",
-            "taken": 1,
-            "slots": 2
-          },
-          {
-            "key": "doctor",
-            "name": "Doctor",
-            "taken": 0,
-            "slots": 2
-          }
-        ]
       }
     },
     "log": [
@@ -93,7 +71,132 @@
         "text": "This line stays out of the OOC column."
       }
     ],
-    "documents": {}
+    "documents": {
+      "9": {
+        "id": 9,
+        "generation": 1,
+        "title": "",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "kind": "crew",
+            "title": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.title"
+                },
+                "args": []
+              }
+            },
+            "hint": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.hint"
+                },
+                "args": []
+              }
+            },
+            "fallback": "assistant",
+            "playing": false,
+            "generated_name": false,
+            "reply": 0,
+            "roles": [
+              {
+                "id": "assistant",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.assistant"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 0,
+                "cap": 3
+              },
+              {
+                "id": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "cap": 2
+              },
+              {
+                "id": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "cap": 2
+              }
+            ]
+          },
+          "actions": [
+            {
+              "id": "join",
+              "input": 64
+            }
+          ],
+          "script": {
+            "channel": "crew",
+            "data": {
+              "kind": "crew",
+              "title": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.title"
+                  },
+                  "args": []
+                }
+              },
+              "hint": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.hint"
+                  },
+                  "args": []
+                }
+              },
+              "fallback": "assistant",
+              "playing": false,
+              "generated_name": false,
+              "reply": 0,
+              "roles": [
+                {
+                  "id": "assistant",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.assistant"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 0,
+                  "cap": 3
+                },
+                {
+                  "id": "engineer",
+                  "name": "Engineer",
+                  "taken": 1,
+                  "cap": 2
+                },
+                {
+                  "id": "doctor",
+                  "name": "Doctor",
+                  "taken": 0,
+                  "cap": 2
+                }
+              ]
+            },
+            "actions": [
+              {
+                "id": "join",
+                "input": 64
+              }
+            ]
+          }
+        }
+      }
+    }
   },
   "expect": {
     "actions": [
@@ -103,10 +206,12 @@
         "revision": 0,
         "draft": {
           "name": "Ada",
-          "ranked_jobs": [
-            "engineer"
-          ],
-          "fallback": true
+          "choices": {
+            "fallback": true,
+            "ranked": [
+              "engineer"
+            ]
+          }
         }
       }
     ]
@@ -134,25 +239,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -165,28 +270,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           },
           "preparationPending": true
         },
@@ -202,7 +285,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": []
@@ -230,25 +438,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -261,28 +469,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           }
         },
         "log": [
@@ -297,7 +483,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": [
@@ -307,10 +618,12 @@
             "revision": 0,
             "draft": {
               "name": "Ada",
-              "ranked_jobs": [
-                "engineer"
-              ],
-              "fallback": true
+              "choices": {
+                "fallback": true,
+                "ranked": [
+                  "engineer"
+                ]
+              }
             }
           }
         ]
@@ -338,25 +651,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -369,28 +682,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           },
           "preparationPending": true
         },
@@ -406,7 +697,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": []
@@ -434,25 +850,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -465,28 +881,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           }
         },
         "log": [
@@ -501,7 +895,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": [
@@ -511,10 +1030,12 @@
             "revision": 0,
             "draft": {
               "name": "Ada",
-              "ranked_jobs": [
-                "engineer"
-              ],
-              "fallback": true
+              "choices": {
+                "fallback": true,
+                "ranked": [
+                  "engineer"
+                ]
+              }
             }
           }
         ]
@@ -542,25 +1063,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -573,28 +1094,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           },
           "preparationPending": true
         },
@@ -610,7 +1109,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": []
@@ -638,25 +1262,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -669,28 +1293,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           }
         },
         "log": [
@@ -705,7 +1307,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actionCount": 3,
@@ -734,25 +1461,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -765,28 +1492,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           }
         },
         "log": [
@@ -801,7 +1506,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actionCount": 3,
@@ -830,25 +1660,25 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer",
-                  "gone"
-                ],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": [
+                    "engineer",
+                    "gone"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -861,28 +1691,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           }
         },
         "log": [
@@ -897,7 +1705,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": [
@@ -907,10 +1840,12 @@
             "revision": 0,
             "draft": {
               "name": "Ada",
-              "ranked_jobs": [
-                "engineer"
-              ],
-              "fallback": true
+              "choices": {
+                "fallback": true,
+                "ranked": [
+                  "engineer"
+                ]
+              }
             }
           }
         ]

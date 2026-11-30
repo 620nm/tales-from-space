@@ -86,7 +86,7 @@ end
 
 local function leave(player: Player): ()
     local body = player.body
-    local mind = if body ~= nil then body.mind else nil
+    local mind = player.mind
     if body == nil or mind == nil or not steppable(body) then
         return
     end
@@ -104,7 +104,7 @@ end
 
 local function come_back(player: Player): ()
     local observer = player.body
-    local mind = if observer ~= nil then observer.mind else nil
+    local mind = player.mind
     if observer == nil or mind == nil or not observing(observer) then
         return
     end
@@ -115,7 +115,7 @@ local function come_back(player: Player): ()
     end
     -- Keep the way back offered until the observer is confirmed empty.
     sim.spawn_task(observer, function()
-        sim.sleep(sim.ticks(1 / sim.tick_hz()))
+        sim.sleep(1 / sim.tick_hz())
         if observer.mind ~= nil then
             -- Refused when the batch applied: still observing.
             offer(mind.player, "return", "stranded", false)
@@ -172,7 +172,7 @@ local function on_join(ev: ParticipantJoinDonePayload): ()
     if not may(player) then
         return
     end
-    local mind = if body ~= nil then body.mind else nil
+    local mind = player.mind
     local pending = body ~= nil and mind ~= nil and mind.vars[observe.LEFT] == body:ref()
     local choice: Offer = if pending then "none" else "leave"
     offer(player, choice, nil, true)
@@ -238,12 +238,9 @@ function observe.on_second(ev: ClockSecondPayload): ()
     if not open then
         return
     end
-    for _, mind in sim.query.minds() do
-        -- An earlier life of a player is listed too, and raises on `.player`.
-        local live, player = pcall(function(): Player?
-            return mind.player
-        end)
-        if live and player ~= nil and observing(player.body) and not may(player) then
+    for _, mind in sim.query.minds({ current = true }) do
+        local player = mind.player
+        if observing(player.body) and not may(player) then
             local prior = mind.prior
             if prior ~= nil and steppable(prior) then
                 come_back(player)

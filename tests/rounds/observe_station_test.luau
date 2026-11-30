@@ -10,7 +10,7 @@ local PROFILE = string.format("%064x", 4102)
 local function script_seats(): number
     local count = 0
     for _, row in ipairs(t.ledger_rows("MindSeated")) do
-        if row.actor.kind == "script" then
+        if row.actor.kind == "script" and row.left ~= nil then
             count += 1
         end
     end
@@ -44,7 +44,7 @@ local staff = t.connect(PROFILE)
 assert(t.staff_grant(staff, "control"), "control is a staff permission")
 t.disconnect(staff)
 staff = t.connect(PROFILE)
-assert(t.prepare(staff, { name = "Grace Hopper", ranked_jobs = { "engineer" }, fallback = false }))
+assert(t.prepare(staff, { name = "Grace Hopper", choices = { ranked = { "engineer" }, fallback = false } }))
 assert(t.ready(staff))
 t.preparation_steps(COUNTDOWN * t.tick_hz())
 assert(t.round_status().phase == "playing", "the cohort is admitted")
@@ -83,7 +83,8 @@ assert(t.ui(staff, "observe") == nil, "the panel is gone")
 local retired_observer = assert(t.body(staff))
 assert(retired_observer.plan == "observer" and not retired_observer.animate, "the observer stopped")
 local retired_observer_id = t.body_id(staff)
-t.respawn(staff, "engineer")
+t.respawn(staff)
+t.ui_press(staff, "job/engineer")
 t.run_seconds(3)
 local fresh_after_retire = assert(t.body(staff))
 assert(fresh_after_retire.plan == "human" and fresh_after_retire.animate, "the lobby gave a fresh life")
@@ -122,7 +123,8 @@ assert(
 )
 
 -- Only releasing the seated Mind makes that observer eligible for cleanup.
-t.respawn(staff, "engineer")
+t.respawn(staff)
+t.ui_press(staff, "job/engineer")
 t.run_ticks(4)
 local fresh_after_reconnect = assert(t.body(staff))
 assert(fresh_after_reconnect.plan == "human" and fresh_after_reconnect.animate, "the staff respawn creates a living body")

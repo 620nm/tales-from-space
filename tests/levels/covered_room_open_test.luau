@@ -79,7 +79,7 @@ t.world(
     ],
 )]==],
     0,
-    "free_build"
+    "space_station"
 )
 assert(t.environment().kind == "space", "the map rolls a space environment: " .. t.environment().id)
 assert(

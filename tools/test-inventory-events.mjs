@@ -7,7 +7,7 @@ const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw new Error("Set LUNATIC_ENGINE or pass the absolute engine checkout path.");
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
-  stdin: { contents: `export { inventoryEventHandler } from './inventory-event';
+  stdin: { contents: `export { inventoryEventHandler } from './inventory-storage';
     export { shortcut } from './inventory';
     export { begin, bind, event } from './view';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)), loader: "ts" },

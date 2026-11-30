@@ -58,6 +58,11 @@ row. A revoked observer with no living body to return to stops on the
 mod requests `wide_view` for these lenses, and the default modlist approves
 it; staff still need `engine.staff.control` to use the observe panel.
 
+The plan sets `collides = false` with the `drifting` entity class, so observers
+move through walls. It sets `acts = false`: door, pickup, pull and machine
+screen actions are refused, while the participant observe panel remains usable
+for the return trip.
+
 For an event, the pack can show a concealed observer to chosen players by
 using `sim.set_body_facts` to give only their bodies a granted lens that sees
 concealed bodies; restoring each plan lens withdraws those views. Clearing the

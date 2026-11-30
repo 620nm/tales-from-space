@@ -1,6 +1,10 @@
 {
   "note": "An allocator refusal stays visible beside the draft while the player can correct it.",
-  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
   "locale": "en",
   "view": {
     "version": 5,
@@ -20,22 +24,153 @@
       "preparation": {
         "round": 13,
         "revision": 8,
-        "draft": { "name": "", "ranked_jobs": [], "fallback": false },
+        "draft": {
+          "name": "",
+          "choices": {
+            "fallback": false,
+            "ranked": []
+          }
+        },
         "ready": false,
         "can_edit": true,
         "can_ready": false,
-        "fallback_job": "assistant",
         "issue": "allocation_failed"
       },
-      "packageRecord": { "value": { "version": 1, "draft": { "name": "", "ranked_jobs": [], "fallback": false } }, "persistent": false, "fault": "write" },
-      "jobs": {
-        "jobs": [
-          { "key": "assistant", "name": "Assistant", "taken": 3, "slots": 3 },
-          { "key": "engineer", "name": "Engineer", "taken": 2, "slots": 2 }
-        ]
+      "packageRecord": {
+        "value": {
+          "version": 2,
+          "draft": {
+            "name": "",
+            "choices": {
+              "fallback": false,
+              "ranked": []
+            }
+          }
+        },
+        "persistent": false,
+        "fault": "write"
       }
     },
-    "log": [{ "kind": "ooc", "name": "A7K2", "text": "Allocator needs attention." }],
-    "documents": {}
+    "log": [
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Allocator needs attention."
+      }
+    ],
+    "documents": {
+      "9": {
+        "id": 9,
+        "generation": 1,
+        "title": "",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "kind": "crew",
+            "title": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.title"
+                },
+                "args": []
+              }
+            },
+            "hint": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.hint"
+                },
+                "args": []
+              }
+            },
+            "fallback": "assistant",
+            "playing": false,
+            "generated_name": false,
+            "reply": 0,
+            "roles": [
+              {
+                "id": "assistant",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.assistant"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 3,
+                "cap": 3
+              },
+              {
+                "id": "engineer",
+                "name": "Engineer",
+                "taken": 2,
+                "cap": 2
+              }
+            ]
+          },
+          "actions": [
+            {
+              "id": "join",
+              "input": 64
+            }
+          ],
+          "script": {
+            "channel": "crew",
+            "data": {
+              "kind": "crew",
+              "title": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.title"
+                  },
+                  "args": []
+                }
+              },
+              "hint": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.hint"
+                  },
+                  "args": []
+                }
+              },
+              "fallback": "assistant",
+              "playing": false,
+              "generated_name": false,
+              "reply": 0,
+              "roles": [
+                {
+                  "id": "assistant",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.assistant"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 3,
+                  "cap": 3
+                },
+                {
+                  "id": "engineer",
+                  "name": "Engineer",
+                  "taken": 2,
+                  "cap": 2
+                }
+              ]
+            },
+            "actions": [
+              {
+                "id": "join",
+                "input": 64
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 }

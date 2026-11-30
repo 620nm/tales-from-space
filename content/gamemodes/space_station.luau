@@ -1,6 +1,7 @@
 local admission_record = require("@lib/crew/admission_record")
 local brace = require("@lib/brace")
 local dead_chat = require("@lib/rounds/dead_chat")
+local join_board = require("@lib/crew/join_board")
 local level_crossing = require("@lib/level_crossing")
 local map_boot = require("@lib/map_boot")
 local map_markers = require("@lib/map_markers")
@@ -40,7 +41,6 @@ local content = {
         infinite_vending = false,
         preparation = {
             countdown_seconds = 120,
-            fallback_job = "assistant",
         },
         -- Plain pack data. The native mode loader reads the mode rules,
         -- including preparation; `shift` remains pack policy read by this
@@ -67,24 +67,29 @@ local content = {
 -- check runs at definition time, so a bad number fails `--load-only`.
 if sim ~= nil then
     shift.validate(content.id, shift_rules)
-    admission_record.install_all()
 
     local behavior = sim.define("behavior", "lunatic/tfs:space_station_shift", {
         prototype = content.id,
     })
 
+    admission_record.install(behavior)
     map_boot.install(behavior)
     level_crossing.install(behavior)
     brace.install(behavior)
     -- Staff with Control step out into an observer and back.
     observe.install(behavior)
     dead_chat.install(behavior)
+    join_board.install(behavior)
     -- A playtester drops in as an assistant under a generated name:
     -- a playtest has no draft or ranked jobs to honor.
     playtest_entry.install(behavior, "assistant")
 
     local function spawn_player(ev)
-        return map_markers.player_spawn(ev, "crew")
+        local answer = map_markers.player_spawn(ev, "crew")
+        if answer.at ~= nil and ev.mind ~= nil and ev.tag ~= nil then
+            join_board.stage_cohort_claim(ev.mind.player.key, ev.tag)
+        end
+        return answer
     end
 
     behavior:handle(
@@ -98,10 +103,12 @@ if sim ~= nil then
     behavior:handle("clock.second", { kind = "react" }, function(ev)
         shift.on_second(shift_rules, ev)
         observe.on_second(ev)
+        join_board.on_second(ev)
     end)
 
     behavior:handle("round.end", { kind = "react" }, function()
         shift.on_end(shift_rules)
+        join_board.on_round_end()
     end)
 end
 

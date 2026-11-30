@@ -1,11 +1,12 @@
 // Disclosed container paths open as trays clear of the controls they
-// drag to. Paths are bounded by the native inventory projection and
+// drag to, and every inventory square resolves the same gesture before
+// navigation. Paths are bounded by the native inventory projection and
 // every move is revalidated there.
-import type { Json, UiNode } from "@lunatic/ui";
+import type { Json, UiEvent, UiNode } from "@lunatic/ui";
 import { hudSlot } from "./slots";
 import type { GameplayView, InventoryState, ItemView } from "./model";
-import { bind, column, press, row, screen, some, text, type Command, type Box } from "./view";
-import { inventoryEventHandler } from "./inventory-event";
+import { fromEvent } from "./gesture";
+import { bind, column, inspect, press, row, screen, some, text, type Command, type Box } from "./view";
 import * as S from "./strings";
 
 interface Container { slot?: string; hand?: number; target?: number; pos?: { x: number; y: number }; path: number[] }
@@ -37,6 +38,36 @@ export function openStorageSite(target: Json, receipt: number | null): Command {
   return { kind: "open_storage", target, receipt };
 }
 export const closeStorage = (): void => { opened = []; };
+
+export function inventoryEvent(
+  event: UiEvent, target: Json, item: ItemView | null | undefined,
+  current: InventoryState, navigate: () => Command | undefined,
+  activeSlot = false,
+): Command | undefined {
+  if (event.meta) return undefined;
+  const shape = fromEvent(event);
+  const value = target as Record<string, { hand?: number }>;
+  const held = value.Held?.hand;
+  const container = item?.contents != null || (held !== undefined && current.held?.[held] != null);
+  if (shape?.id === "alt_primary" && container) return openStorageSite(target, current.receipt);
+  if (shape && (((item?.gestures ?? 0) >>> shape.rank) & 1) === 1)
+    return { kind: "use_item", target, gesture: shape.id, receipt: current.receipt };
+  if (event.type === "context" || (event.type === "activate" && event.shift))
+    return inspect("NestedGround" in value ? { NestedGround: { ...(target as Record<string, Record<string, Json>>).NestedGround, receipt: current.receipt } } : target);
+  if (event.type !== "activate" || event.shift || event.ctrl || event.alt)
+    return undefined;
+  if (item && current.hands?.[current.active] && !activeSlot)
+    return { kind: "interact_item", target, receipt: current.receipt };
+  return navigate();
+}
+
+// Bind an inventory gesture to the snapshot that produced its visible slot.
+export function inventoryEventHandler(
+  target: Json, item: ItemView | null | undefined, current: InventoryState,
+  navigate: () => Command | undefined, activeSlot = false,
+): (event: UiEvent) => Command | undefined {
+  return (event) => inventoryEvent(event, target, item, current, navigate, activeSlot);
+}
 
 function close(which: Container): void {
   opened = opened.filter((held) => root(held) !== root(which)

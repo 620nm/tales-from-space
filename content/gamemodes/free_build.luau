@@ -1,4 +1,3 @@
-local admission_record = require("@lib/crew/admission_record")
 local brace = require("@lib/brace")
 local dead_chat = require("@lib/rounds/dead_chat")
 local level_crossing = require("@lib/level_crossing")
@@ -70,7 +69,6 @@ local content = {
 -- behavior registration stays behind the guard.
 if sim ~= nil then
     shift.validate(content.id, shift_rules)
-    admission_record.install_all()
 
     local behavior = sim.define("behavior", "lunatic/tfs:free_build_shift", {
         prototype = content.id,

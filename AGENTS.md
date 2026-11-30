@@ -4,10 +4,9 @@ The engine API you may call is `../lunatic/idl/generated/lunatic-v1.d.luau` (con
 
 Tales from Space is one game on the lunatic GAME ENGINE, and this repository
 is where its logic lives: as much as possible goes here as data and Luau.
-Read `README.md` before editing: it owns the repository layout, authoring
-references, run commands, and spec-runner surface. Keep this file focused on
-agent decisions rather than duplicating those details.
-Read `docs/LUAU-DIALECT.md` before writing Luau.
+Read `README.md` (layout, authoring references, run commands, spec runner)
+before editing, and `docs/LUAU-DIALECT.md` before writing Luau; this file
+holds agent decisions only.
 
 Pre-alpha: break APIs freely; migrate callers and remove the old surface in
 the same change, with no compatibility aliases, shims or backports.
@@ -65,15 +64,13 @@ the same change, with no compatibility aliases, shims or backports.
 
 ## Engine boundary and validation
 
-Mechanics (layout, running, spec commands) live in `README.md`. The
-engine is the sibling checkout `../lunatic`. A bare `docs/…` names a file
-HERE; an engine contract is always written "the engine's `docs/…`". The
-engine's `docs/SCRIPTING.md` is the v1 design, the engine's
-`docs/LUAU-API.md` the surface these files CALL, the engine's
-`docs/CONTENT-SCHEMA.md` the fields they DECLARE. Five names sit on both
-sides (`ATMOS`, `BIOLOGY`, `CHEMISTRY`, `GAMEMODES`, `POWER`): the engine owns the
-mechanism, this pack the numbers it chose. Run the engine with
-`LUNATIC_PACK` pointing here.
+Mechanics (layout, running, spec commands) live in `README.md`. The engine
+is the sibling checkout `../lunatic`. A bare `docs/…` names a file HERE; an
+engine contract is always written "the engine's `docs/…`". The engine's
+`docs/SCRIPTING.md` is the v1 design, its `docs/LUAU-API.md` the surface
+these files CALL, its `docs/CONTENT-SCHEMA.md` the fields they DECLARE. Five
+names sit on both sides (`ATMOS`, `BIOLOGY`, `CHEMISTRY`, `GAMEMODES`,
+`POWER`): the engine owns the mechanism, this pack the numbers it chose.
 
 Run engine commands from the engine checkout and set `LUNATIC_PACK` to this
 pack's absolute path. A worktree is not necessarily a sibling of the engine;
@@ -103,8 +100,9 @@ repository's gitignored `target/`, never the engine's served root.
   target 3–5 levels of handwritten source, at most 7.
 - Apply those counts to `content/`, `ui/`, `tests/` and `tools/`. Generated
   trees (`ui/fixtures/out/`, fixture `baselines/`, `ui/*.json` build products) are excluded.
-- Target files below 300 lines; split before exceeding 1000. Keep this guide
-  and `docs/**/*.md` at most 200 lines. Partition by feature and responsibility;
+- Target files below 300 lines; split before exceeding 1000. Keep every
+  `AGENTS.md` and `docs/**/*.md` at most 200 lines (lane `doc-budget`), moving
+  detail to a referenced topic doc. Partition by feature and responsibility;
   shared typed modules belong in `content/lib/`, declarations in roster files.
 - Name a roster file for its declared id (`items/<id>.luau`;
   `access/<realm>.luau`, one realm per file); the only allowance is a numeric

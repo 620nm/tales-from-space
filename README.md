@@ -12,7 +12,7 @@ This standalone repository is loaded by the lunatic engine through
 
 | Directory        | Contents |
 | ---------------- | -------- |
-| `content/`       | The mod itself: the two optional fixed-name entrypoints (`audiences.luau` for delivery rosters, then `main.luau` for other top-level declarations), `capabilities.luau`, `part_tree.luau`, `lib/` (shared tables the rosters read), pack rosters (`items/`, `jobs/`, `bodies/`, `gamemodes/`, `fixtures/`, `substances/`, `reactions/`, `air/`) whose `.luau` files return prototype data and register behavior through explicit `Definition:handle` calls, plus `tuning.luau` feel knobs. |
+| `content/`       | The mod itself: the two optional fixed-name entrypoints (`audiences.luau` for delivery rosters, then `main.luau` for other top-level declarations), `capabilities.luau`, `part_tree.luau`, `lib/` (shared tables the rosters read), pack rosters (`items/`, `kits/`, `bodies/`, `gamemodes/`, `fixtures/`, `substances/`, `reactions/`, `air/`) whose `.luau` files return prototype data and register behavior through explicit `Definition:handle` calls, plus `tuning.luau` feel knobs. |
 | `ui/`           | Restricted TypeScript/TSX gameplay presentation and semantic bindings, delivered separately from client wasm. |
 | `editor/`       | Versioned pack/mode editor palettes, schemas, declarative previews and composed native tools. |
 | `maps/`          | Shipped RON maps: `closet_cut_test.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
@@ -118,6 +118,7 @@ to `target/gate/log/`, which the next run replaces.
 | `luau` | Every trusted source passes strict checking. |
 | `middle-pin` | Only the fire extinguisher, spray bottle and C-20r SMG declare the dedicated ranged-tool `middle` gesture. |
 | `lint-units`, `tree-shape`, `terms` | One spelling per unit here; every directory within the ceilings of this file's tree-debt table; the canonical vocabulary in the `pack:` rows of the engine's `docs/architecture/vocabulary.md`. |
+| `doc-budget` | Every `AGENTS.md` and `docs/**/*.md` is at most 200 lines. |
 | `build` | The engine binaries the later lanes run. |
 | `bake` | `assets/*.ron`, `assets/fonts/` and the pinned tg revision bake, into `target/web` — never the engine checkout's own served root. |
 | `content` | Every content file loads: the lint a spec run skips. |
@@ -222,8 +223,7 @@ supplies the component kit and default theme these screens are built from
 | `view.ts` | node helpers and the id-to-command table every press is registered in |
 | `document-action.ts` | the one builder every panel's act goes out through |
 | `lobby.ts`, `chat.ts`, `inspect.ts` | the crew board and condition card, comms, examine and the tile menu |
-| `inventory.ts`, `inventory-storage.ts`, `doll.ts` | the tray, an opened container, and the body-target figure |
-| `inventory-event.ts` | shared inventory gesture precedence and snapshot-bound item interaction claims |
+| `inventory.ts`, `inventory-storage.ts`, `doll.ts` | the tray, an opened container with the shared inventory gesture precedence and snapshot-bound item claims, and the body-target figure |
 | `documents.ts` | one pane per document; the discriminator picks the body, `presentation` the shape |
 | `documents-desktop.ts` | the shared 16:9 computer screen, laptop wallpaper and physical controls |
 | `documents-modules.ts` | readouts, switches, label rows and setpoints, grouped by section |

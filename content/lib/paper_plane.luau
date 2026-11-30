@@ -205,7 +205,7 @@ local function ignite(item: Handle, at: TileAddress): ()
     say(at, "lunatic/tfs:lib.paper_plane.ignites")
     ignition.expose(at, ignition.FLAME_K)
     sim.spawn_task(item, function()
-        sim.sleep(sim.ticks(BURN_SECONDS))
+        sim.sleep(BURN_SECONDS)
         local rest = if item.alive then item.tile else nil
         -- Picked up or stowed meanwhile: there is no tile to burn out over.
         if rest == nil then

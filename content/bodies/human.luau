@@ -745,11 +745,13 @@ if sim ~= nil then
     local wading = require("@lib/wading")
     local fall = require("@lib/fall")
     local cadaver_stock = require("@lib/cadaver_stock")
+    local join_board = require("@lib/crew/join_board")
     host_illness.attach()
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    -- A spawn answers the spawned plan: the morgue's dead are dressed here.
+    -- A spawn answers the spawned plan: cadaver_stock dresses chamber corpses and join_board settles crew claims.
     cadaver_stock.install(script_definition)
+    join_board.install_body(script_definition)
     -- A step pays the water it wades out of and a stagger's slowdown.
     script_definition:handle("move.cross", { kind = "contribute" }, function(ev: MoveCrossPayload)
         local answer = wading.on_cross(ev)

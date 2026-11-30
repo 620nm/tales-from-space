@@ -6,7 +6,7 @@ local turns = require("@lib/power/gas_turbine_turns")
 -- turbine_computer.dm:85-119; `toggle_power`, turbine.dm:593-617) and the
 -- handler that sets a turning section to its turns of the run
 -- (lib/power/gas_turbine_turns.luau). The record is
--- lib/power/gas_turbine_record.luau (docs/POWER.md, The gas turbine).
+-- lib/power/gas_turbine_record.luau (docs/power/gas-turbine.md).
 local gas_turbine_run = {}
 
 export type Readout = {

@@ -169,7 +169,7 @@ function welding.begin(
 	local task: Task? = nil
 	local spawned = pcall(function()
 		task = sim.spawn_task(actor, function()
-			local outcome = sim.do_after(actor, sim.ticks(4.0), {})
+			local outcome = sim.do_after(actor, 4.0, {})
 			remove_operation(operation)
 			if operation.canceled or outcome ~= "ok" then
 				return

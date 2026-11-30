@@ -109,50 +109,50 @@
     },
     "lunatic/tfs/job/assistant": {
       "x": 620,
-      "y": 475.921875,
+      "y": 441.734375,
       "w": 348,
       "h": 28.1875
     },
     "lunatic/tfs/job/assistant/box": {
       "x": 619,
-      "y": 474.921875,
+      "y": 440.734375,
       "w": 350,
       "h": 30.1875
     },
     "lunatic/tfs/job/assistant/count": {
       "x": 914.953125,
-      "y": 482.3125,
+      "y": 448.125,
       "w": 44.046875,
       "h": 15.390625
     },
     "lunatic/tfs/job/assistant/name": {
       "x": 629,
-      "y": 480.921875,
+      "y": 446.734375,
       "w": 269.953125,
       "h": 18.1875
     },
-    "lunatic/tfs/job/doctor": {
+    "lunatic/tfs/job/captain": {
       "x": 620,
-      "y": 544.296875,
+      "y": 475.921875,
       "w": 348,
       "h": 28.1875
     },
-    "lunatic/tfs/job/doctor/box": {
+    "lunatic/tfs/job/captain/box": {
       "x": 619,
-      "y": 543.296875,
+      "y": 474.921875,
       "w": 350,
       "h": 30.1875
     },
-    "lunatic/tfs/job/doctor/count": {
-      "x": 936.5625,
-      "y": 550.6875,
-      "w": 22.4375,
+    "lunatic/tfs/job/captain/count": {
+      "x": 937.921875,
+      "y": 482.3125,
+      "w": 21.078125,
       "h": 15.390625
     },
-    "lunatic/tfs/job/doctor/name": {
+    "lunatic/tfs/job/captain/name": {
       "x": 629,
-      "y": 549.296875,
-      "w": 291.5625,
+      "y": 480.921875,
+      "w": 292.921875,
       "h": 18.1875
     },
     "lunatic/tfs/job/engineer": {
@@ -168,56 +168,122 @@
       "h": 30.1875
     },
     "lunatic/tfs/job/engineer/count": {
-      "x": 937.203125,
+      "x": 915.6875,
       "y": 516.5,
-      "w": 21.796875,
+      "w": 43.3125,
       "h": 15.390625
     },
     "lunatic/tfs/job/engineer/name": {
       "x": 629,
       "y": 515.109375,
-      "w": 292.203125,
+      "w": 270.6875,
+      "h": 18.1875
+    },
+    "lunatic/tfs/job/medic": {
+      "x": 620,
+      "y": 544.296875,
+      "w": 348,
+      "h": 28.1875
+    },
+    "lunatic/tfs/job/medic/box": {
+      "x": 619,
+      "y": 543.296875,
+      "w": 350,
+      "h": 30.1875
+    },
+    "lunatic/tfs/job/medic/count": {
+      "x": 937.921875,
+      "y": 550.6875,
+      "w": 21.078125,
+      "h": 15.390625
+    },
+    "lunatic/tfs/job/medic/name": {
+      "x": 629,
+      "y": 549.296875,
+      "w": 292.921875,
+      "h": 18.1875
+    },
+    "lunatic/tfs/job/security": {
+      "x": 620,
+      "y": 578.484375,
+      "w": 348,
+      "h": 28.1875
+    },
+    "lunatic/tfs/job/security/box": {
+      "x": 619,
+      "y": 577.484375,
+      "w": 350,
+      "h": 30.1875
+    },
+    "lunatic/tfs/job/security/count": {
+      "x": 936.546875,
+      "y": 584.875,
+      "w": 22.453125,
+      "h": 15.390625
+    },
+    "lunatic/tfs/job/security/name": {
+      "x": 629,
+      "y": 583.484375,
+      "w": 291.546875,
       "h": 18.1875
     },
     "lunatic/tfs/lobby": {
       "x": 610,
-      "y": 417.53125,
+      "y": 383.34375,
       "w": 380,
-      "h": 164.953125
+      "h": 233.328125
     },
     "lunatic/tfs/lobby-head": {
       "x": 619,
-      "y": 426.53125,
+      "y": 392.34375,
       "w": 362,
       "h": 38.390625
     },
     "lunatic/tfs/lobby-hint": {
       "x": 619,
-      "y": 449.53125,
+      "y": 415.34375,
       "w": 362,
       "h": 15.390625
     },
     "lunatic/tfs/lobby-jobs": {
       "x": 619,
-      "y": 474.921875,
+      "y": 440.734375,
       "w": 350,
-      "h": 98.5625
+      "h": 166.9375
+    },
+    "lunatic/tfs/lobby-lead": {
+      "x": 0,
+      "y": 500,
+      "w": 610,
+      "h": 0
+    },
+    "lunatic/tfs/lobby-stage": {
+      "x": 0,
+      "y": 0,
+      "w": 1600,
+      "h": 1000
     },
     "lunatic/tfs/lobby-title": {
       "x": 619,
-      "y": 426.53125,
+      "y": 392.34375,
       "w": 362,
       "h": 21
     },
+    "lunatic/tfs/lobby-trail": {
+      "x": 990,
+      "y": 500,
+      "w": 610,
+      "h": 0
+    },
     "lunatic/tfs/lobby/body": {
       "x": 619,
-      "y": 474.921875,
+      "y": 440.734375,
       "w": 362,
-      "h": 98.5625
+      "h": 166.9375
     },
     "lunatic/tfs/lobby/toolbar": {
       "x": 619,
-      "y": 426.53125,
+      "y": 392.34375,
       "w": 362,
       "h": 42.390625
     },

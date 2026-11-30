@@ -78,12 +78,23 @@
         "need": null
       }
     ],
+    "lunatic/tfs/crew/generated-name": [
+      {
+        "start": 0,
+        "x": 367.40625,
+        "y": 305.8125,
+        "w": 308.53125,
+        "h": 13,
+        "slack": 41.46875,
+        "need": null
+      }
+    ],
     "lunatic/tfs/job/assistant/count": [
       {
         "start": 0,
-        "x": 648.515625,
-        "y": 385.9375,
-        "w": 22.484375,
+        "x": 663.359375,
+        "y": 359.4375,
+        "w": 44.046875,
         "h": 13,
         "slack": 0,
         "need": null
@@ -92,42 +103,42 @@
     "lunatic/tfs/job/assistant/name": [
       {
         "start": 0,
-        "x": 341,
-        "y": 384.53125,
+        "x": 377.40625,
+        "y": 358.046875,
         "w": 53.40625,
         "h": 15,
-        "slack": 238.109375,
+        "slack": 216.546875,
         "need": null
       }
     ],
-    "lunatic/tfs/job/doctor/count": [
+    "lunatic/tfs/job/captain/count": [
       {
         "start": 0,
-        "x": 648.5625,
-        "y": 454.3125,
-        "w": 22.4375,
+        "x": 686.328125,
+        "y": 393.625,
+        "w": 21.078125,
         "h": 13,
         "slack": 0,
         "need": null
       }
     ],
-    "lunatic/tfs/job/doctor/name": [
+    "lunatic/tfs/job/captain/name": [
       {
         "start": 0,
-        "x": 341,
-        "y": 452.90625,
-        "w": 39.34375,
+        "x": 377.40625,
+        "y": 392.234375,
+        "w": 45.125,
         "h": 15,
-        "slack": 252.203125,
+        "slack": 247.796875,
         "need": null
       }
     ],
     "lunatic/tfs/job/engineer/count": [
       {
         "start": 0,
-        "x": 649.234375,
-        "y": 420.125,
-        "w": 21.765625,
+        "x": 664.078125,
+        "y": 427.8125,
+        "w": 43.3125,
         "h": 13,
         "slack": 0,
         "need": null
@@ -136,19 +147,63 @@
     "lunatic/tfs/job/engineer/name": [
       {
         "start": 0,
-        "x": 341,
-        "y": 418.71875,
-        "w": 51.9375,
+        "x": 377.40625,
+        "y": 426.421875,
+        "w": 97.796875,
         "h": 15,
-        "slack": 240.3125,
+        "slack": 172.890625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/job/medic/count": [
+      {
+        "start": 0,
+        "x": 686.328125,
+        "y": 462,
+        "w": 21.078125,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/job/medic/name": [
+      {
+        "start": 0,
+        "x": 377.40625,
+        "y": 460.609375,
+        "w": 88.765625,
+        "h": 15,
+        "slack": 204.15625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/job/security/count": [
+      {
+        "start": 0,
+        "x": 684.953125,
+        "y": 496.1875,
+        "w": 22.453125,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/job/security/name": [
+      {
+        "start": 0,
+        "x": 377.40625,
+        "y": 494.796875,
+        "w": 90.3125,
+        "h": 15,
+        "slack": 201.234375,
         "need": null
       }
     ],
     "lunatic/tfs/lobby-hint": [
       {
         "start": 0,
-        "x": 331,
-        "y": 278.90625,
+        "x": 367.40625,
+        "y": 237.03125,
         "w": 171.859375,
         "h": 13,
         "slack": 190.140625,
@@ -158,8 +213,8 @@
     "lunatic/tfs/lobby-title": [
       {
         "start": 0,
-        "x": 331,
-        "y": 255.90625,
+        "x": 367.40625,
+        "y": 214.03125,
         "w": 97.90625,
         "h": 18,
         "slack": 264.09375,
@@ -169,8 +224,8 @@
     "lunatic/tfs/lobby/round-status/phase": [
       {
         "start": 0,
-        "x": 331,
-        "y": 493.90625,
+        "x": 367.40625,
+        "y": 535.78125,
         "w": 46.203125,
         "h": 13,
         "slack": 0,
@@ -202,8 +257,8 @@
     "lunatic/tfs/preparation/issue": [
       {
         "start": 0,
-        "x": 340,
-        "y": 354.6875,
+        "x": 376.40625,
+        "y": 328.203125,
         "w": 295.09375,
         "h": 13,
         "slack": 36.90625,
@@ -213,8 +268,8 @@
     "lunatic/tfs/preparation/latejoin-hint": [
       {
         "start": 0,
-        "x": 331,
-        "y": 304.296875,
+        "x": 367.40625,
+        "y": 262.421875,
         "w": 257.859375,
         "h": 13,
         "slack": 92.140625,
@@ -224,8 +279,8 @@
     "lunatic/tfs/preparation/name-label": [
       {
         "start": 0,
-        "x": 331,
-        "y": 326,
+        "x": 367.40625,
+        "y": 284.109375,
         "w": 26.40625,
         "h": 13,
         "slack": 61.59375,

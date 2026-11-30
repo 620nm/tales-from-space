@@ -1,0 +1,41 @@
+-- Test-only entrypoint for the copied pack's observer lens proofs.
+local observe = require("@lib/observe_production")
+local ui_label = require("@lib/ui_label")
+
+require("@lib/observer_lens_fixture/observe_anchors").attach(
+    observe,
+    sim,
+    require("@lib/observer_lens_fixture/selected_viewer_handler"),
+    require("@lib/observer_lens_fixture/clear_concealed_handler"),
+    require("@lib/observer_lens_fixture/prior_join_handler")
+)
+
+local CHANNEL = "observer_gate"
+local install = observe.install
+
+function observe.install(behavior: Definition): ()
+    install(behavior)
+    behavior:handle("participant.join.done", { kind = "react" }, function(ev: ParticipantJoinDonePayload)
+        if #sim.query.all("pump") ~= 1 then
+            return
+        end
+        ui.open_participant({
+            participant = ev.participant,
+            channel = CHANNEL,
+            view = { title = ui_label.pack("lunatic/tfs:observe.title") },
+            actions = { allow = 0, deny = 0 },
+        })
+    end)
+    behavior:handle("ui.action", { kind = "react" }, function(ev: UiActionPayload)
+        if ev.channel ~= CHANNEL or (ev.action ~= "allow" and ev.action ~= "deny") then
+            return
+        end
+        local body = ev.participant.body
+        local read = if body ~= nil then sim.body.read(body) else nil
+        if body ~= nil and read ~= nil and read.plan == observe.PLAN then
+            sim.set_body_facts(body, { acts = ev.action == "allow" })
+        end
+    end)
+end
+
+return observe

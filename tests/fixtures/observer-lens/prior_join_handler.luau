@@ -1,0 +1,48 @@
+-- In the copied spec pack, seat a player standing on (4, 1) into a second
+-- human body at (3, 1) so `t.staff_gib` can destroy the second body while
+-- `mind.prior` still points at the living body on (4, 1) (L-A).
+local handler = {}
+local spawned = false
+local seated = false
+
+function handler.on_second(sim: any): ()
+    if seated then
+        return
+    end
+    for _, mind in sim.query.minds({ current = true }) do
+        local live, player = pcall(function(): any
+            return mind.player
+        end)
+        if not live or player == nil then
+            continue
+        end
+        local body = player.body
+        local read = if body ~= nil then sim.body.read(body) else nil
+        local tile = if body ~= nil then body.tile else nil
+        if body == nil or read == nil or tile == nil then
+            continue
+        end
+        if read.plan == "human" and read.animate and tile.x == 4 and tile.y == 1 then
+            local marker = sim.query.all("player_spawn")[1]
+            if marker == nil then
+                return
+            end
+            if not spawned then
+                spawned = true
+                sim.body.spawn({ plan = "human", at = marker.tile })
+                return
+            end
+            for _, candidate in ipairs(sim.query.range(marker.tile, 0, {})) do
+                local cand_read = sim.body.read(candidate)
+                if cand_read ~= nil and cand_read.plan == "human" and candidate.mind == nil then
+                    if sim.control.seat(mind, candidate) then
+                        seated = true
+                    end
+                    return
+                end
+            end
+        end
+    end
+end
+
+return handler

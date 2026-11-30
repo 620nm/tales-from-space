@@ -25,6 +25,111 @@
         "state": {
           "actions": [
             {
+              "id": "join",
+              "input": 64
+            }
+          ],
+          "channel": "crew",
+          "data": {
+            "fallback": "assistant",
+            "generated_name": false,
+            "hint": {
+              "keyed": {
+                "args": {},
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.hint"
+                }
+              }
+            },
+            "kind": "crew",
+            "playing": true,
+            "reply": 0,
+            "roles": [
+              {
+                "id": "assistant",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.assistant"
+                    }
+                  }
+                },
+                "taken": 1
+              },
+              {
+                "cap": 1,
+                "id": "captain",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.captain"
+                    }
+                  }
+                },
+                "taken": 0
+              },
+              {
+                "id": "engineer",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.engineer"
+                    }
+                  }
+                },
+                "taken": 0
+              },
+              {
+                "cap": 1,
+                "id": "medic",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.medic"
+                    }
+                  }
+                },
+                "taken": 0
+              },
+              {
+                "cap": 1,
+                "id": "security",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.security"
+                    }
+                  }
+                },
+                "taken": 0
+              }
+            ],
+            "title": {
+              "keyed": {
+                "args": {},
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.title"
+                }
+              }
+            }
+          },
+          "document": "script",
+          "include_native": false,
+          "status": 2
+        },
+        "title": ""
+      },
+      "1": {
+        "generation": 4,
+        "id": 1,
+        "state": {
+          "actions": [
+            {
               "id": "advertise",
               "input": 8
             },
@@ -91,7 +196,7 @@
       }
     },
     "log": [],
-    "revision": 260,
+    "revision": 262,
     "state": {
       "bodyStatus": {
         "can_respawn": false,
@@ -269,13 +374,13 @@
         "can_edit": false,
         "can_ready": false,
         "draft": {
-          "fallback": false,
-          "name": "player-1",
-          "ranked_jobs": [
-            "assistant"
-          ]
+          "choices": {
+            "ranked": [
+              "assistant"
+            ]
+          },
+          "name": "player-1"
         },
-        "fallback_job": "assistant",
         "issue": null,
         "ready": false,
         "revision": 1,
