@@ -266,7 +266,7 @@ function scriptRows(
           press(
             `${key}/send`,
             S.SET,
-            (e) => documentAction(doc, action.id, { value: e.value ?? "" }),
+            (e) => documentAction(doc, action.id, { value: e.value ?? "" }, "value"),
             { submit: box, variant: "primary", disabled: !active },
           ),
         ],

@@ -131,7 +131,7 @@ function sourceArea(
 ): UiNode {
   return { ...entry(bodyId, current.text, (value, e) => {
     editBuffer(current, value, e.revision);
-    return documentAction(doc, "text", { field: "file_change", option, text: value, revision: current.revision });
+    return documentAction(doc, "text", { field: "file_change", option, text: value, revision: current.revision }, "text");
   }, {
     multiline: true,
     cls: ["workspace-editor-area"],
