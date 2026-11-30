@@ -30,10 +30,10 @@ local radio = {}
 -- department words belong to the jobs beside them.
 radio.channels = {
     common = "Common",
-    engineering = "Wrench", -- jobs/engineer.luau
-    medical = "Lifeline", -- jobs/medic.luau
-    security = "Watchline", -- jobs/security.luau
-    command = "Charter", -- jobs/captain.luau
+    engineering = "Wrench", -- kits/engineer.luau
+    medical = "Lifeline", -- kits/medic.luau
+    security = "Watchline", -- kits/security.luau
+    command = "Charter", -- kits/captain.luau
 }
 
 -- Which channel a fitted key lends a tower: the encryption key variant

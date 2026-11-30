@@ -1,6 +1,10 @@
 {
   "note": "The open staff contact window leaves the OOC composer visible during preparation.",
-  "viewport": { "width": 1280, "height": 800, "dpr": 1 },
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
   "locale": "en",
   "view": {
     "version": 5,
@@ -20,14 +24,38 @@
       "preparation": {
         "round": 13,
         "revision": 3,
-        "draft": { "name": "Mira", "ranked_jobs": ["assistant", "engineer"], "fallback": false },
+        "draft": {
+          "name": "Mira",
+          "choices": {
+            "fallback": false,
+            "ranked": [
+              "assistant",
+              "engineer"
+            ]
+          }
+        },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
-      "packageRecord": { "value": { "version": 1, "draft": {"name": "Mira", "ranked_jobs": ["assistant", "engineer"], "fallback": false} }, "persistent": true, "fault": null },
+      "packageRecord": {
+        "value": {
+          "version": 2,
+          "draft": {
+            "name": "Mira",
+            "choices": {
+              "fallback": false,
+              "ranked": [
+                "assistant",
+                "engineer"
+              ]
+            }
+          }
+        },
+        "persistent": true,
+        "fault": null
+      },
       "staff_contact": {
         "revision": "1",
         "available": true,
@@ -35,23 +63,153 @@
         "unread": 0,
         "cursor": null,
         "denial": null
-      },
-      "jobs": {
-        "jobs": [
-          { "key": "assistant", "name": "Assistant", "taken": 0, "slots": 3 },
-          { "key": "engineer", "name": "Engineer", "taken": 1, "slots": 2 },
-          { "key": "doctor", "name": "Doctor", "taken": 0, "slots": 2 }
-        ]
       }
     },
     "log": [
-      { "kind": "ooc", "name": "A7K2", "text": "Ready when you are." },
-      { "kind": "local", "name": "Station", "text": "This line stays out of the OOC column." }
+      {
+        "kind": "ooc",
+        "name": "A7K2",
+        "text": "Ready when you are."
+      },
+      {
+        "kind": "local",
+        "name": "Station",
+        "text": "This line stays out of the OOC column."
+      }
     ],
-    "documents": {}
+    "documents": {
+      "9": {
+        "id": 9,
+        "generation": 1,
+        "title": "",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "kind": "crew",
+            "title": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.title"
+                },
+                "args": []
+              }
+            },
+            "hint": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.hint"
+                },
+                "args": []
+              }
+            },
+            "fallback": "assistant",
+            "playing": false,
+            "generated_name": false,
+            "reply": 0,
+            "roles": [
+              {
+                "id": "assistant",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.assistant"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 0,
+                "cap": 3
+              },
+              {
+                "id": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "cap": 2
+              },
+              {
+                "id": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "cap": 2
+              }
+            ]
+          },
+          "actions": [
+            {
+              "id": "join",
+              "input": 64
+            }
+          ],
+          "script": {
+            "channel": "crew",
+            "data": {
+              "kind": "crew",
+              "title": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.title"
+                  },
+                  "args": []
+                }
+              },
+              "hint": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.hint"
+                  },
+                  "args": []
+                }
+              },
+              "fallback": "assistant",
+              "playing": false,
+              "generated_name": false,
+              "reply": 0,
+              "roles": [
+                {
+                  "id": "assistant",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.assistant"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 0,
+                  "cap": 3
+                },
+                {
+                  "id": "engineer",
+                  "name": "Engineer",
+                  "taken": 1,
+                  "cap": 2
+                },
+                {
+                  "id": "doctor",
+                  "name": "Doctor",
+                  "taken": 0,
+                  "cap": 2
+                }
+              ]
+            },
+            "actions": [
+              {
+                "id": "join",
+                "input": 64
+              }
+            ]
+          }
+        }
+      }
+    }
   },
   "expect": {
-    "visible": ["contact/entry", "preparation-contact", "lobby-preparation"],
+    "visible": [
+      "contact/entry",
+      "preparation-contact",
+      "lobby-preparation"
+    ],
     "actions": []
   },
   "steps": [
@@ -59,9 +217,22 @@
       "type": "click",
       "id": "contact/entry",
       "expect": {
-        "visible": ["contact/window"],
+        "visible": [
+          "contact/window"
+        ],
         "actionCount": 1,
-        "actions": [{ "kind": "staff_contact", "request": { "action": { "Inbox": { "after": null } } } }]
+        "actions": [
+          {
+            "kind": "staff_contact",
+            "request": {
+              "action": {
+                "Inbox": {
+                  "after": null
+                }
+              }
+            }
+          }
+        ]
       }
     }
   ]

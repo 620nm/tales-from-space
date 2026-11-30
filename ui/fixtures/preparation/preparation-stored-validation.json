@@ -26,25 +26,25 @@
         "revision": 0,
         "draft": {
           "name": "",
-          "ranked_jobs": [],
-          "fallback": false
+          "choices": {}
         },
         "ready": false,
         "can_edit": true,
         "can_ready": true,
-        "fallback_job": "assistant",
         "issue": null
       },
       "packageRecord": {
         "value": {
-          "version": 1,
+          "version": 2,
           "draft": {
             "name": "Ada",
-            "ranked_jobs": [
-              "engineer",
-              "engineer"
-            ],
-            "fallback": false
+            "choices": {
+              "fallback": false,
+              "ranked": [
+                "engineer",
+                "engineer"
+              ]
+            }
           }
         },
         "persistent": true,
@@ -57,28 +57,6 @@
         "unread": 0,
         "cursor": null,
         "denial": null
-      },
-      "jobs": {
-        "jobs": [
-          {
-            "key": "assistant",
-            "name": "Assistant",
-            "taken": 0,
-            "slots": 3
-          },
-          {
-            "key": "engineer",
-            "name": "Engineer",
-            "taken": 1,
-            "slots": 2
-          },
-          {
-            "key": "doctor",
-            "name": "Doctor",
-            "taken": 0,
-            "slots": 2
-          }
-        ]
       }
     },
     "log": [
@@ -93,7 +71,132 @@
         "text": "This line stays out of the OOC column."
       }
     ],
-    "documents": {}
+    "documents": {
+      "9": {
+        "id": 9,
+        "generation": 1,
+        "title": "",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "kind": "crew",
+            "title": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.title"
+                },
+                "args": []
+              }
+            },
+            "hint": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.crew.hint"
+                },
+                "args": []
+              }
+            },
+            "fallback": "assistant",
+            "playing": false,
+            "generated_name": false,
+            "reply": 0,
+            "roles": [
+              {
+                "id": "assistant",
+                "label": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.assistant"
+                    },
+                    "args": []
+                  }
+                },
+                "taken": 0,
+                "cap": 3
+              },
+              {
+                "id": "engineer",
+                "name": "Engineer",
+                "taken": 1,
+                "cap": 2
+              },
+              {
+                "id": "doctor",
+                "name": "Doctor",
+                "taken": 0,
+                "cap": 2
+              }
+            ]
+          },
+          "actions": [
+            {
+              "id": "join",
+              "input": 64
+            }
+          ],
+          "script": {
+            "channel": "crew",
+            "data": {
+              "kind": "crew",
+              "title": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.title"
+                  },
+                  "args": []
+                }
+              },
+              "hint": {
+                "keyed": {
+                  "reference": {
+                    "pack": "lunatic/tfs:ui.crew.hint"
+                  },
+                  "args": []
+                }
+              },
+              "fallback": "assistant",
+              "playing": false,
+              "generated_name": false,
+              "reply": 0,
+              "roles": [
+                {
+                  "id": "assistant",
+                  "label": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.role.assistant"
+                      },
+                      "args": []
+                    }
+                  },
+                  "taken": 0,
+                  "cap": 3
+                },
+                {
+                  "id": "engineer",
+                  "name": "Engineer",
+                  "taken": 1,
+                  "cap": 2
+                },
+                {
+                  "id": "doctor",
+                  "name": "Doctor",
+                  "taken": 0,
+                  "cap": 2
+                }
+              ]
+            },
+            "actions": [
+              {
+                "id": "join",
+                "input": 64
+              }
+            ]
+          }
+        }
+      }
+    }
   },
   "expect": {
     "actions": [
@@ -103,10 +206,12 @@
         "revision": 0,
         "draft": {
           "name": "Ada",
-          "ranked_jobs": [
-            "engineer"
-          ],
-          "fallback": false
+          "choices": {
+            "fallback": false,
+            "ranked": [
+              "engineer"
+            ]
+          }
         }
       }
     ]
@@ -134,24 +239,24 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "   ",
-                "ranked_jobs": [
-                  "engineer"
-                ],
-                "fallback": false
+                "choices": {
+                  "fallback": false,
+                  "ranked": [
+                    "engineer"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -164,28 +269,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           }
         },
         "log": [
@@ -200,7 +283,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": []
@@ -228,22 +436,22 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-                "ranked_jobs": [],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": []
+                }
               }
             },
             "persistent": true,
@@ -256,28 +464,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           }
         },
         "log": [
@@ -292,7 +478,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": []
@@ -320,22 +631,22 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada\u0007",
-                "ranked_jobs": [],
-                "fallback": true
+                "choices": {
+                  "fallback": true,
+                  "ranked": []
+                }
               }
             },
             "persistent": true,
@@ -348,28 +659,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           }
         },
         "log": [
@@ -384,7 +673,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": []
@@ -412,24 +826,24 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "engineer"
-                ],
-                "fallback": false
+                "choices": {
+                  "fallback": false,
+                  "ranked": [
+                    "engineer"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -442,28 +856,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           }
         },
         "log": [
@@ -478,7 +870,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": [
@@ -488,10 +1005,12 @@
             "revision": 0,
             "draft": {
               "name": "Ada",
-              "ranked_jobs": [
-                "engineer"
-              ],
-              "fallback": false
+              "choices": {
+                "fallback": false,
+                "ranked": [
+                  "engineer"
+                ]
+              }
             }
           }
         ]
@@ -519,24 +1038,24 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada﻿",
-                "ranked_jobs": [
-                  "engineer"
-                ],
-                "fallback": false
+                "choices": {
+                  "fallback": false,
+                  "ranked": [
+                    "engineer"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -549,28 +1068,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "assistant",
-                "name": "Assistant",
-                "taken": 0,
-                "slots": 3
-              },
-              {
-                "key": "engineer",
-                "name": "Engineer",
-                "taken": 1,
-                "slots": 2
-              },
-              {
-                "key": "doctor",
-                "name": "Doctor",
-                "taken": 0,
-                "slots": 2
-              }
-            ]
           }
         },
         "log": [
@@ -585,7 +1082,132 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "assistant",
+                    "label": {
+                      "keyed": {
+                        "reference": {
+                          "pack": "lunatic/tfs:ui.crew.role.assistant"
+                        },
+                        "args": []
+                      }
+                    },
+                    "taken": 0,
+                    "cap": 3
+                  },
+                  {
+                    "id": "engineer",
+                    "name": "Engineer",
+                    "taken": 1,
+                    "cap": 2
+                  },
+                  {
+                    "id": "doctor",
+                    "name": "Doctor",
+                    "taken": 0,
+                    "cap": 2
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "assistant",
+                      "label": {
+                        "keyed": {
+                          "reference": {
+                            "pack": "lunatic/tfs:ui.crew.role.assistant"
+                          },
+                          "args": []
+                        }
+                      },
+                      "taken": 0,
+                      "cap": 3
+                    },
+                    {
+                      "id": "engineer",
+                      "name": "Engineer",
+                      "taken": 1,
+                      "cap": 2
+                    },
+                    {
+                      "id": "doctor",
+                      "name": "Doctor",
+                      "taken": 0,
+                      "cap": 2
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": [
@@ -595,10 +1217,12 @@
             "revision": 0,
             "draft": {
               "name": "Ada﻿",
-              "ranked_jobs": [
-                "engineer"
-              ],
-              "fallback": false
+              "choices": {
+                "fallback": false,
+                "ranked": [
+                  "engineer"
+                ]
+              }
             }
           }
         ]
@@ -626,153 +1250,153 @@
             "revision": 0,
             "draft": {
               "name": "",
-              "ranked_jobs": [],
-              "fallback": false
+              "choices": {}
             },
             "ready": false,
             "can_edit": true,
             "can_ready": true,
-            "fallback_job": "assistant",
             "issue": null
           },
           "packageRecord": {
             "value": {
-              "version": 1,
+              "version": 2,
               "draft": {
                 "name": "Ada",
-                "ranked_jobs": [
-                  "job0",
-                  "job1",
-                  "job2",
-                  "job3",
-                  "job4",
-                  "job5",
-                  "job6",
-                  "job7",
-                  "job8",
-                  "job9",
-                  "job10",
-                  "job11",
-                  "job12",
-                  "job13",
-                  "job14",
-                  "job15",
-                  "job16",
-                  "job17",
-                  "job18",
-                  "job19",
-                  "job20",
-                  "job21",
-                  "job22",
-                  "job23",
-                  "job24",
-                  "job25",
-                  "job26",
-                  "job27",
-                  "job28",
-                  "job29",
-                  "job30",
-                  "job31",
-                  "job32",
-                  "job33",
-                  "job34",
-                  "job35",
-                  "job36",
-                  "job37",
-                  "job38",
-                  "job39",
-                  "job40",
-                  "job41",
-                  "job42",
-                  "job43",
-                  "job44",
-                  "job45",
-                  "job46",
-                  "job47",
-                  "job48",
-                  "job49",
-                  "job50",
-                  "job51",
-                  "job52",
-                  "job53",
-                  "job54",
-                  "job55",
-                  "job56",
-                  "job57",
-                  "job58",
-                  "job59",
-                  "job60",
-                  "job61",
-                  "job62",
-                  "job63",
-                  "job64",
-                  "job65",
-                  "job66",
-                  "job67",
-                  "job68",
-                  "job69",
-                  "job70",
-                  "job71",
-                  "job72",
-                  "job73",
-                  "job74",
-                  "job75",
-                  "job76",
-                  "job77",
-                  "job78",
-                  "job79",
-                  "job80",
-                  "job81",
-                  "job82",
-                  "job83",
-                  "job84",
-                  "job85",
-                  "job86",
-                  "job87",
-                  "job88",
-                  "job89",
-                  "job90",
-                  "job91",
-                  "job92",
-                  "job93",
-                  "job94",
-                  "job95",
-                  "job96",
-                  "job97",
-                  "job98",
-                  "job99",
-                  "job100",
-                  "job101",
-                  "job102",
-                  "job103",
-                  "job104",
-                  "job105",
-                  "job106",
-                  "job107",
-                  "job108",
-                  "job109",
-                  "job110",
-                  "job111",
-                  "job112",
-                  "job113",
-                  "job114",
-                  "job115",
-                  "job116",
-                  "job117",
-                  "job118",
-                  "job119",
-                  "job120",
-                  "job121",
-                  "job122",
-                  "job123",
-                  "job124",
-                  "job125",
-                  "job126",
-                  "job127",
-                  "job128",
-                  "job129"
-                ],
-                "fallback": false
+                "choices": {
+                  "fallback": false,
+                  "ranked": [
+                    "job0",
+                    "job1",
+                    "job2",
+                    "job3",
+                    "job4",
+                    "job5",
+                    "job6",
+                    "job7",
+                    "job8",
+                    "job9",
+                    "job10",
+                    "job11",
+                    "job12",
+                    "job13",
+                    "job14",
+                    "job15",
+                    "job16",
+                    "job17",
+                    "job18",
+                    "job19",
+                    "job20",
+                    "job21",
+                    "job22",
+                    "job23",
+                    "job24",
+                    "job25",
+                    "job26",
+                    "job27",
+                    "job28",
+                    "job29",
+                    "job30",
+                    "job31",
+                    "job32",
+                    "job33",
+                    "job34",
+                    "job35",
+                    "job36",
+                    "job37",
+                    "job38",
+                    "job39",
+                    "job40",
+                    "job41",
+                    "job42",
+                    "job43",
+                    "job44",
+                    "job45",
+                    "job46",
+                    "job47",
+                    "job48",
+                    "job49",
+                    "job50",
+                    "job51",
+                    "job52",
+                    "job53",
+                    "job54",
+                    "job55",
+                    "job56",
+                    "job57",
+                    "job58",
+                    "job59",
+                    "job60",
+                    "job61",
+                    "job62",
+                    "job63",
+                    "job64",
+                    "job65",
+                    "job66",
+                    "job67",
+                    "job68",
+                    "job69",
+                    "job70",
+                    "job71",
+                    "job72",
+                    "job73",
+                    "job74",
+                    "job75",
+                    "job76",
+                    "job77",
+                    "job78",
+                    "job79",
+                    "job80",
+                    "job81",
+                    "job82",
+                    "job83",
+                    "job84",
+                    "job85",
+                    "job86",
+                    "job87",
+                    "job88",
+                    "job89",
+                    "job90",
+                    "job91",
+                    "job92",
+                    "job93",
+                    "job94",
+                    "job95",
+                    "job96",
+                    "job97",
+                    "job98",
+                    "job99",
+                    "job100",
+                    "job101",
+                    "job102",
+                    "job103",
+                    "job104",
+                    "job105",
+                    "job106",
+                    "job107",
+                    "job108",
+                    "job109",
+                    "job110",
+                    "job111",
+                    "job112",
+                    "job113",
+                    "job114",
+                    "job115",
+                    "job116",
+                    "job117",
+                    "job118",
+                    "job119",
+                    "job120",
+                    "job121",
+                    "job122",
+                    "job123",
+                    "job124",
+                    "job125",
+                    "job126",
+                    "job127",
+                    "job128",
+                    "job129"
+                  ]
+                }
               }
             },
             "persistent": true,
@@ -785,530 +1409,6 @@
             "unread": 0,
             "cursor": null,
             "denial": null
-          },
-          "jobs": {
-            "jobs": [
-              {
-                "key": "job0",
-                "name": "Job 0"
-              },
-              {
-                "key": "job1",
-                "name": "Job 1"
-              },
-              {
-                "key": "job2",
-                "name": "Job 2"
-              },
-              {
-                "key": "job3",
-                "name": "Job 3"
-              },
-              {
-                "key": "job4",
-                "name": "Job 4"
-              },
-              {
-                "key": "job5",
-                "name": "Job 5"
-              },
-              {
-                "key": "job6",
-                "name": "Job 6"
-              },
-              {
-                "key": "job7",
-                "name": "Job 7"
-              },
-              {
-                "key": "job8",
-                "name": "Job 8"
-              },
-              {
-                "key": "job9",
-                "name": "Job 9"
-              },
-              {
-                "key": "job10",
-                "name": "Job 10"
-              },
-              {
-                "key": "job11",
-                "name": "Job 11"
-              },
-              {
-                "key": "job12",
-                "name": "Job 12"
-              },
-              {
-                "key": "job13",
-                "name": "Job 13"
-              },
-              {
-                "key": "job14",
-                "name": "Job 14"
-              },
-              {
-                "key": "job15",
-                "name": "Job 15"
-              },
-              {
-                "key": "job16",
-                "name": "Job 16"
-              },
-              {
-                "key": "job17",
-                "name": "Job 17"
-              },
-              {
-                "key": "job18",
-                "name": "Job 18"
-              },
-              {
-                "key": "job19",
-                "name": "Job 19"
-              },
-              {
-                "key": "job20",
-                "name": "Job 20"
-              },
-              {
-                "key": "job21",
-                "name": "Job 21"
-              },
-              {
-                "key": "job22",
-                "name": "Job 22"
-              },
-              {
-                "key": "job23",
-                "name": "Job 23"
-              },
-              {
-                "key": "job24",
-                "name": "Job 24"
-              },
-              {
-                "key": "job25",
-                "name": "Job 25"
-              },
-              {
-                "key": "job26",
-                "name": "Job 26"
-              },
-              {
-                "key": "job27",
-                "name": "Job 27"
-              },
-              {
-                "key": "job28",
-                "name": "Job 28"
-              },
-              {
-                "key": "job29",
-                "name": "Job 29"
-              },
-              {
-                "key": "job30",
-                "name": "Job 30"
-              },
-              {
-                "key": "job31",
-                "name": "Job 31"
-              },
-              {
-                "key": "job32",
-                "name": "Job 32"
-              },
-              {
-                "key": "job33",
-                "name": "Job 33"
-              },
-              {
-                "key": "job34",
-                "name": "Job 34"
-              },
-              {
-                "key": "job35",
-                "name": "Job 35"
-              },
-              {
-                "key": "job36",
-                "name": "Job 36"
-              },
-              {
-                "key": "job37",
-                "name": "Job 37"
-              },
-              {
-                "key": "job38",
-                "name": "Job 38"
-              },
-              {
-                "key": "job39",
-                "name": "Job 39"
-              },
-              {
-                "key": "job40",
-                "name": "Job 40"
-              },
-              {
-                "key": "job41",
-                "name": "Job 41"
-              },
-              {
-                "key": "job42",
-                "name": "Job 42"
-              },
-              {
-                "key": "job43",
-                "name": "Job 43"
-              },
-              {
-                "key": "job44",
-                "name": "Job 44"
-              },
-              {
-                "key": "job45",
-                "name": "Job 45"
-              },
-              {
-                "key": "job46",
-                "name": "Job 46"
-              },
-              {
-                "key": "job47",
-                "name": "Job 47"
-              },
-              {
-                "key": "job48",
-                "name": "Job 48"
-              },
-              {
-                "key": "job49",
-                "name": "Job 49"
-              },
-              {
-                "key": "job50",
-                "name": "Job 50"
-              },
-              {
-                "key": "job51",
-                "name": "Job 51"
-              },
-              {
-                "key": "job52",
-                "name": "Job 52"
-              },
-              {
-                "key": "job53",
-                "name": "Job 53"
-              },
-              {
-                "key": "job54",
-                "name": "Job 54"
-              },
-              {
-                "key": "job55",
-                "name": "Job 55"
-              },
-              {
-                "key": "job56",
-                "name": "Job 56"
-              },
-              {
-                "key": "job57",
-                "name": "Job 57"
-              },
-              {
-                "key": "job58",
-                "name": "Job 58"
-              },
-              {
-                "key": "job59",
-                "name": "Job 59"
-              },
-              {
-                "key": "job60",
-                "name": "Job 60"
-              },
-              {
-                "key": "job61",
-                "name": "Job 61"
-              },
-              {
-                "key": "job62",
-                "name": "Job 62"
-              },
-              {
-                "key": "job63",
-                "name": "Job 63"
-              },
-              {
-                "key": "job64",
-                "name": "Job 64"
-              },
-              {
-                "key": "job65",
-                "name": "Job 65"
-              },
-              {
-                "key": "job66",
-                "name": "Job 66"
-              },
-              {
-                "key": "job67",
-                "name": "Job 67"
-              },
-              {
-                "key": "job68",
-                "name": "Job 68"
-              },
-              {
-                "key": "job69",
-                "name": "Job 69"
-              },
-              {
-                "key": "job70",
-                "name": "Job 70"
-              },
-              {
-                "key": "job71",
-                "name": "Job 71"
-              },
-              {
-                "key": "job72",
-                "name": "Job 72"
-              },
-              {
-                "key": "job73",
-                "name": "Job 73"
-              },
-              {
-                "key": "job74",
-                "name": "Job 74"
-              },
-              {
-                "key": "job75",
-                "name": "Job 75"
-              },
-              {
-                "key": "job76",
-                "name": "Job 76"
-              },
-              {
-                "key": "job77",
-                "name": "Job 77"
-              },
-              {
-                "key": "job78",
-                "name": "Job 78"
-              },
-              {
-                "key": "job79",
-                "name": "Job 79"
-              },
-              {
-                "key": "job80",
-                "name": "Job 80"
-              },
-              {
-                "key": "job81",
-                "name": "Job 81"
-              },
-              {
-                "key": "job82",
-                "name": "Job 82"
-              },
-              {
-                "key": "job83",
-                "name": "Job 83"
-              },
-              {
-                "key": "job84",
-                "name": "Job 84"
-              },
-              {
-                "key": "job85",
-                "name": "Job 85"
-              },
-              {
-                "key": "job86",
-                "name": "Job 86"
-              },
-              {
-                "key": "job87",
-                "name": "Job 87"
-              },
-              {
-                "key": "job88",
-                "name": "Job 88"
-              },
-              {
-                "key": "job89",
-                "name": "Job 89"
-              },
-              {
-                "key": "job90",
-                "name": "Job 90"
-              },
-              {
-                "key": "job91",
-                "name": "Job 91"
-              },
-              {
-                "key": "job92",
-                "name": "Job 92"
-              },
-              {
-                "key": "job93",
-                "name": "Job 93"
-              },
-              {
-                "key": "job94",
-                "name": "Job 94"
-              },
-              {
-                "key": "job95",
-                "name": "Job 95"
-              },
-              {
-                "key": "job96",
-                "name": "Job 96"
-              },
-              {
-                "key": "job97",
-                "name": "Job 97"
-              },
-              {
-                "key": "job98",
-                "name": "Job 98"
-              },
-              {
-                "key": "job99",
-                "name": "Job 99"
-              },
-              {
-                "key": "job100",
-                "name": "Job 100"
-              },
-              {
-                "key": "job101",
-                "name": "Job 101"
-              },
-              {
-                "key": "job102",
-                "name": "Job 102"
-              },
-              {
-                "key": "job103",
-                "name": "Job 103"
-              },
-              {
-                "key": "job104",
-                "name": "Job 104"
-              },
-              {
-                "key": "job105",
-                "name": "Job 105"
-              },
-              {
-                "key": "job106",
-                "name": "Job 106"
-              },
-              {
-                "key": "job107",
-                "name": "Job 107"
-              },
-              {
-                "key": "job108",
-                "name": "Job 108"
-              },
-              {
-                "key": "job109",
-                "name": "Job 109"
-              },
-              {
-                "key": "job110",
-                "name": "Job 110"
-              },
-              {
-                "key": "job111",
-                "name": "Job 111"
-              },
-              {
-                "key": "job112",
-                "name": "Job 112"
-              },
-              {
-                "key": "job113",
-                "name": "Job 113"
-              },
-              {
-                "key": "job114",
-                "name": "Job 114"
-              },
-              {
-                "key": "job115",
-                "name": "Job 115"
-              },
-              {
-                "key": "job116",
-                "name": "Job 116"
-              },
-              {
-                "key": "job117",
-                "name": "Job 117"
-              },
-              {
-                "key": "job118",
-                "name": "Job 118"
-              },
-              {
-                "key": "job119",
-                "name": "Job 119"
-              },
-              {
-                "key": "job120",
-                "name": "Job 120"
-              },
-              {
-                "key": "job121",
-                "name": "Job 121"
-              },
-              {
-                "key": "job122",
-                "name": "Job 122"
-              },
-              {
-                "key": "job123",
-                "name": "Job 123"
-              },
-              {
-                "key": "job124",
-                "name": "Job 124"
-              },
-              {
-                "key": "job125",
-                "name": "Job 125"
-              },
-              {
-                "key": "job126",
-                "name": "Job 126"
-              },
-              {
-                "key": "job127",
-                "name": "Job 127"
-              },
-              {
-                "key": "job128",
-                "name": "Job 128"
-              },
-              {
-                "key": "job129",
-                "name": "Job 129"
-              }
-            ]
           }
         },
         "log": [
@@ -1323,7 +1423,1382 @@
             "text": "This line stays out of the OOC column."
           }
         ],
-        "documents": {}
+        "documents": {
+          "9": {
+            "id": 9,
+            "generation": 1,
+            "title": "",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "crew",
+                "title": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.title"
+                    },
+                    "args": []
+                  }
+                },
+                "hint": {
+                  "keyed": {
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.hint"
+                    },
+                    "args": []
+                  }
+                },
+                "fallback": "assistant",
+                "playing": false,
+                "generated_name": false,
+                "reply": 0,
+                "roles": [
+                  {
+                    "id": "job0",
+                    "name": "Job 0",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job1",
+                    "name": "Job 1",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job2",
+                    "name": "Job 2",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job3",
+                    "name": "Job 3",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job4",
+                    "name": "Job 4",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job5",
+                    "name": "Job 5",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job6",
+                    "name": "Job 6",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job7",
+                    "name": "Job 7",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job8",
+                    "name": "Job 8",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job9",
+                    "name": "Job 9",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job10",
+                    "name": "Job 10",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job11",
+                    "name": "Job 11",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job12",
+                    "name": "Job 12",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job13",
+                    "name": "Job 13",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job14",
+                    "name": "Job 14",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job15",
+                    "name": "Job 15",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job16",
+                    "name": "Job 16",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job17",
+                    "name": "Job 17",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job18",
+                    "name": "Job 18",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job19",
+                    "name": "Job 19",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job20",
+                    "name": "Job 20",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job21",
+                    "name": "Job 21",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job22",
+                    "name": "Job 22",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job23",
+                    "name": "Job 23",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job24",
+                    "name": "Job 24",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job25",
+                    "name": "Job 25",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job26",
+                    "name": "Job 26",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job27",
+                    "name": "Job 27",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job28",
+                    "name": "Job 28",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job29",
+                    "name": "Job 29",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job30",
+                    "name": "Job 30",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job31",
+                    "name": "Job 31",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job32",
+                    "name": "Job 32",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job33",
+                    "name": "Job 33",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job34",
+                    "name": "Job 34",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job35",
+                    "name": "Job 35",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job36",
+                    "name": "Job 36",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job37",
+                    "name": "Job 37",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job38",
+                    "name": "Job 38",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job39",
+                    "name": "Job 39",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job40",
+                    "name": "Job 40",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job41",
+                    "name": "Job 41",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job42",
+                    "name": "Job 42",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job43",
+                    "name": "Job 43",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job44",
+                    "name": "Job 44",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job45",
+                    "name": "Job 45",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job46",
+                    "name": "Job 46",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job47",
+                    "name": "Job 47",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job48",
+                    "name": "Job 48",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job49",
+                    "name": "Job 49",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job50",
+                    "name": "Job 50",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job51",
+                    "name": "Job 51",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job52",
+                    "name": "Job 52",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job53",
+                    "name": "Job 53",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job54",
+                    "name": "Job 54",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job55",
+                    "name": "Job 55",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job56",
+                    "name": "Job 56",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job57",
+                    "name": "Job 57",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job58",
+                    "name": "Job 58",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job59",
+                    "name": "Job 59",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job60",
+                    "name": "Job 60",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job61",
+                    "name": "Job 61",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job62",
+                    "name": "Job 62",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job63",
+                    "name": "Job 63",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job64",
+                    "name": "Job 64",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job65",
+                    "name": "Job 65",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job66",
+                    "name": "Job 66",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job67",
+                    "name": "Job 67",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job68",
+                    "name": "Job 68",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job69",
+                    "name": "Job 69",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job70",
+                    "name": "Job 70",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job71",
+                    "name": "Job 71",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job72",
+                    "name": "Job 72",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job73",
+                    "name": "Job 73",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job74",
+                    "name": "Job 74",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job75",
+                    "name": "Job 75",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job76",
+                    "name": "Job 76",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job77",
+                    "name": "Job 77",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job78",
+                    "name": "Job 78",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job79",
+                    "name": "Job 79",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job80",
+                    "name": "Job 80",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job81",
+                    "name": "Job 81",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job82",
+                    "name": "Job 82",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job83",
+                    "name": "Job 83",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job84",
+                    "name": "Job 84",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job85",
+                    "name": "Job 85",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job86",
+                    "name": "Job 86",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job87",
+                    "name": "Job 87",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job88",
+                    "name": "Job 88",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job89",
+                    "name": "Job 89",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job90",
+                    "name": "Job 90",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job91",
+                    "name": "Job 91",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job92",
+                    "name": "Job 92",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job93",
+                    "name": "Job 93",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job94",
+                    "name": "Job 94",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job95",
+                    "name": "Job 95",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job96",
+                    "name": "Job 96",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job97",
+                    "name": "Job 97",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job98",
+                    "name": "Job 98",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job99",
+                    "name": "Job 99",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job100",
+                    "name": "Job 100",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job101",
+                    "name": "Job 101",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job102",
+                    "name": "Job 102",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job103",
+                    "name": "Job 103",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job104",
+                    "name": "Job 104",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job105",
+                    "name": "Job 105",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job106",
+                    "name": "Job 106",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job107",
+                    "name": "Job 107",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job108",
+                    "name": "Job 108",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job109",
+                    "name": "Job 109",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job110",
+                    "name": "Job 110",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job111",
+                    "name": "Job 111",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job112",
+                    "name": "Job 112",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job113",
+                    "name": "Job 113",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job114",
+                    "name": "Job 114",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job115",
+                    "name": "Job 115",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job116",
+                    "name": "Job 116",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job117",
+                    "name": "Job 117",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job118",
+                    "name": "Job 118",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job119",
+                    "name": "Job 119",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job120",
+                    "name": "Job 120",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job121",
+                    "name": "Job 121",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job122",
+                    "name": "Job 122",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job123",
+                    "name": "Job 123",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job124",
+                    "name": "Job 124",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job125",
+                    "name": "Job 125",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job126",
+                    "name": "Job 126",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job127",
+                    "name": "Job 127",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job128",
+                    "name": "Job 128",
+                    "taken": 0
+                  },
+                  {
+                    "id": "job129",
+                    "name": "Job 129",
+                    "taken": 0
+                  }
+                ]
+              },
+              "actions": [
+                {
+                  "id": "join",
+                  "input": 64
+                }
+              ],
+              "script": {
+                "channel": "crew",
+                "data": {
+                  "kind": "crew",
+                  "title": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.title"
+                      },
+                      "args": []
+                    }
+                  },
+                  "hint": {
+                    "keyed": {
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.crew.hint"
+                      },
+                      "args": []
+                    }
+                  },
+                  "fallback": "assistant",
+                  "playing": false,
+                  "generated_name": false,
+                  "reply": 0,
+                  "roles": [
+                    {
+                      "id": "job0",
+                      "name": "Job 0",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job1",
+                      "name": "Job 1",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job2",
+                      "name": "Job 2",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job3",
+                      "name": "Job 3",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job4",
+                      "name": "Job 4",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job5",
+                      "name": "Job 5",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job6",
+                      "name": "Job 6",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job7",
+                      "name": "Job 7",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job8",
+                      "name": "Job 8",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job9",
+                      "name": "Job 9",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job10",
+                      "name": "Job 10",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job11",
+                      "name": "Job 11",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job12",
+                      "name": "Job 12",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job13",
+                      "name": "Job 13",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job14",
+                      "name": "Job 14",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job15",
+                      "name": "Job 15",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job16",
+                      "name": "Job 16",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job17",
+                      "name": "Job 17",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job18",
+                      "name": "Job 18",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job19",
+                      "name": "Job 19",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job20",
+                      "name": "Job 20",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job21",
+                      "name": "Job 21",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job22",
+                      "name": "Job 22",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job23",
+                      "name": "Job 23",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job24",
+                      "name": "Job 24",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job25",
+                      "name": "Job 25",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job26",
+                      "name": "Job 26",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job27",
+                      "name": "Job 27",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job28",
+                      "name": "Job 28",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job29",
+                      "name": "Job 29",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job30",
+                      "name": "Job 30",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job31",
+                      "name": "Job 31",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job32",
+                      "name": "Job 32",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job33",
+                      "name": "Job 33",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job34",
+                      "name": "Job 34",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job35",
+                      "name": "Job 35",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job36",
+                      "name": "Job 36",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job37",
+                      "name": "Job 37",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job38",
+                      "name": "Job 38",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job39",
+                      "name": "Job 39",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job40",
+                      "name": "Job 40",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job41",
+                      "name": "Job 41",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job42",
+                      "name": "Job 42",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job43",
+                      "name": "Job 43",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job44",
+                      "name": "Job 44",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job45",
+                      "name": "Job 45",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job46",
+                      "name": "Job 46",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job47",
+                      "name": "Job 47",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job48",
+                      "name": "Job 48",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job49",
+                      "name": "Job 49",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job50",
+                      "name": "Job 50",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job51",
+                      "name": "Job 51",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job52",
+                      "name": "Job 52",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job53",
+                      "name": "Job 53",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job54",
+                      "name": "Job 54",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job55",
+                      "name": "Job 55",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job56",
+                      "name": "Job 56",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job57",
+                      "name": "Job 57",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job58",
+                      "name": "Job 58",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job59",
+                      "name": "Job 59",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job60",
+                      "name": "Job 60",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job61",
+                      "name": "Job 61",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job62",
+                      "name": "Job 62",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job63",
+                      "name": "Job 63",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job64",
+                      "name": "Job 64",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job65",
+                      "name": "Job 65",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job66",
+                      "name": "Job 66",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job67",
+                      "name": "Job 67",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job68",
+                      "name": "Job 68",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job69",
+                      "name": "Job 69",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job70",
+                      "name": "Job 70",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job71",
+                      "name": "Job 71",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job72",
+                      "name": "Job 72",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job73",
+                      "name": "Job 73",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job74",
+                      "name": "Job 74",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job75",
+                      "name": "Job 75",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job76",
+                      "name": "Job 76",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job77",
+                      "name": "Job 77",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job78",
+                      "name": "Job 78",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job79",
+                      "name": "Job 79",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job80",
+                      "name": "Job 80",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job81",
+                      "name": "Job 81",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job82",
+                      "name": "Job 82",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job83",
+                      "name": "Job 83",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job84",
+                      "name": "Job 84",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job85",
+                      "name": "Job 85",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job86",
+                      "name": "Job 86",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job87",
+                      "name": "Job 87",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job88",
+                      "name": "Job 88",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job89",
+                      "name": "Job 89",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job90",
+                      "name": "Job 90",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job91",
+                      "name": "Job 91",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job92",
+                      "name": "Job 92",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job93",
+                      "name": "Job 93",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job94",
+                      "name": "Job 94",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job95",
+                      "name": "Job 95",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job96",
+                      "name": "Job 96",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job97",
+                      "name": "Job 97",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job98",
+                      "name": "Job 98",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job99",
+                      "name": "Job 99",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job100",
+                      "name": "Job 100",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job101",
+                      "name": "Job 101",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job102",
+                      "name": "Job 102",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job103",
+                      "name": "Job 103",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job104",
+                      "name": "Job 104",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job105",
+                      "name": "Job 105",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job106",
+                      "name": "Job 106",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job107",
+                      "name": "Job 107",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job108",
+                      "name": "Job 108",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job109",
+                      "name": "Job 109",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job110",
+                      "name": "Job 110",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job111",
+                      "name": "Job 111",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job112",
+                      "name": "Job 112",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job113",
+                      "name": "Job 113",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job114",
+                      "name": "Job 114",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job115",
+                      "name": "Job 115",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job116",
+                      "name": "Job 116",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job117",
+                      "name": "Job 117",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job118",
+                      "name": "Job 118",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job119",
+                      "name": "Job 119",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job120",
+                      "name": "Job 120",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job121",
+                      "name": "Job 121",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job122",
+                      "name": "Job 122",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job123",
+                      "name": "Job 123",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job124",
+                      "name": "Job 124",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job125",
+                      "name": "Job 125",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job126",
+                      "name": "Job 126",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job127",
+                      "name": "Job 127",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job128",
+                      "name": "Job 128",
+                      "taken": 0
+                    },
+                    {
+                      "id": "job129",
+                      "name": "Job 129",
+                      "taken": 0
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "id": "join",
+                    "input": 64
+                  }
+                ]
+              }
+            }
+          }
+        }
       },
       "expect": {
         "actions": []

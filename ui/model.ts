@@ -74,8 +74,7 @@ export interface LogLine {
 }
 export interface CharacterDraft {
   name: string;
-  ranked_jobs: string[];
-  fallback: boolean;
+  choices: Record<string, Json>;
 }
 export type PreparationIssue = "invalid_draft" | "stale" | "locked" | "allocation_failed" | "no_assignments";
 export interface RoundStatus {
@@ -95,7 +94,6 @@ export interface PreparationState {
   ready: boolean;
   can_edit: boolean;
   can_ready: boolean;
-  fallback_job: string | null;
   issue: PreparationIssue | null;
 }
 export interface GameplayView {
@@ -113,14 +111,6 @@ export interface GameplayView {
     staff?: StaffState | null;
     /** Ordinary-only private staff contact; never contains case or account data. */
     staff_contact?: StaffContactState | null;
-    jobs?: {
-      jobs: {
-        key: string;
-        name: string;
-        taken: number;
-        slots: number | null;
-      }[];
-    };
     bodyStatus?: {
       state: { controllable: boolean; animate: boolean; label: string };
       can_respawn: boolean;

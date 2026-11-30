@@ -56,8 +56,7 @@ local function prepare_named_crew_and_ready(session: number, name: string, job: 
     local accepted = assert(
         t.prepare(session, {
             name = name,
-            ranked_jobs = { job },
-            fallback = false,
+            choices = { ranked = { job }, fallback = false },
         }),
         "the connected player accepts its character draft"
     )

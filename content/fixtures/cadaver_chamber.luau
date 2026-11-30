@@ -15,6 +15,7 @@ local content = { id = "cadaver_chamber" }
 
 if sim ~= nil then
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    -- The engine's `acts` gate rejects world clicks before this fixture handler.
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)
         if ev.gesture ~= "primary" or ev.implement ~= nil then
             return { replaced = false }
