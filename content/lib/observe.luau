@@ -8,9 +8,10 @@
 -- transplant. Revocation (docs/STAFF.md) returns or stops the observer.
 --
 -- A player without Control whose body is dead is offered the same move on
--- the `ghost` panel; the corpse stays their prior, so a revived body takes
--- them back. Each trip spends one of the round's body spawns, so trips are
--- capped per player and per round (`GHOST_LIMITS`).
+-- the `ghost` panel. The corpse stays their prior; once it lives again the
+-- sweep pulls them back into it, so no living player keeps the drift lens.
+-- Each trip spends one of the round's body spawns, so trips are capped per
+-- player and per round (`GHOST_LIMITS`).
 local ui_label = require("@lib/ui_label")
 
 local observe = {}
@@ -191,8 +192,9 @@ local function come_back(player: Player): ()
     end
     local channel = if ghosting(mind) then GHOST else CHANNEL
     local prior = mind.prior
+    local again: Offer = if channel == GHOST then "none" else "return"
     if prior == nil or not sim.control.seat(mind, prior) then
-        offer_on(channel, player, "return", "stranded", false)
+        offer_on(channel, player, again, "stranded", false)
         return
     end
     -- Keep the way back offered until the observer is confirmed empty.
@@ -200,7 +202,7 @@ local function come_back(player: Player): ()
         sim.sleep(sim.ticks(1 / sim.tick_hz()))
         if observer.mind ~= nil then
             -- Refused when the batch applied: still observing.
-            offer_on(channel, mind.player, "return", "stranded", false)
+            offer_on(channel, mind.player, again, "stranded", false)
             return
         end
         sim.entity.despawn({ entity = observer })
@@ -230,7 +232,11 @@ function observe.on_spawned(ev: EntitySpawnDonePayload): ()
         local list = tracked()
         table.insert(list, observer:ref())
         sim.script_var.set({ scope = "mod", key = observe.TRACKED, value = list })
-        offer_on(if ghosting(mind) then GHOST else CHANNEL, mind.player, "return", nil, false)
+        if ghosting(mind) then
+            offer_on(GHOST, mind.player, "none", "waiting", false)
+        else
+            offer(mind.player, "return", nil, false)
+        end
         return
     end
     if observer ~= nil then
@@ -256,10 +262,16 @@ local function on_join(ev: ParticipantJoinDonePayload): ()
     local body = player.body
     local ghost = ghost_state(player)
     if ghost == "out" and observing(body) then
-        offer_on(GHOST, player, "return", nil, true)
+        offer_on(GHOST, player, "none", "waiting", true)
         return
     elseif ghost == "offered" then
-        offer_on(GHOST, player, "leave", nil, true)
+        -- Re-read the body: the sweep may not have seen a revival yet.
+        local read = if body ~= nil then sim.body.read(body) else nil
+        if read ~= nil and not read.animate and read.plan ~= observe.PLAN then
+            offer_on(GHOST, player, "leave", nil, true)
+        else
+            set_ghost(player, nil, false)
+        end
         return
     end
     if observing(body) then
@@ -281,9 +293,7 @@ end
 -- Any press without the grant is a press of the way back.
 local function on_action(ev: UiActionPayload): ()
     if ev.channel == GHOST then
-        if ev.action == "return" then
-            come_back(ev.participant)
-        elseif ev.action == "leave" then
+        if ev.action == "leave" then
             ghost_leave(ev.participant)
         end
         return
@@ -369,6 +379,11 @@ function observe.on_second(ev: ClockSecondPayload): ()
     for _, mind in sim.query.minds({ current = true }) do
         local player = mind.player
         offer_ghost(player, mind)
+        -- A ghost whose body lives again goes back to it, never drifts on.
+        local revived = mind.prior
+        if ghosting(mind) and observing(player.body) and revived ~= nil and steppable(revived) then
+            come_back(player)
+        end
         if observing(player.body) and not may(player) and not ghosting(mind) then
             local prior = mind.prior
             if prior ~= nil and steppable(prior) then

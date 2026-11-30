@@ -1,7 +1,9 @@
 -- A player without Control may leave a dead body to observe on the
 -- `ghost` panel (content/lib/observe.luau): nothing is offered while the
 -- body lives, a trip spends one body spawn, a dead prior keeps the player
--- dead, and the per-player cap ends the offers.
+-- dead, the per-player cap ends the offers, and a corpse revived mid-trip
+-- takes its ghost back at the next sweep.
+local clock = require("@helpers/clock")
 local ui_controls = require("@helpers/ui_controls")
 
 t.world(
@@ -64,8 +66,7 @@ assert(routes[#routes] and routes[#routes].channel == "Dead", "the dead prior ke
 t.run_seconds(3)
 assert(plan(crew) == "observer", "the sweep leaves a ghost trip alone")
 
-press(crew)
-assert(plan(crew) == "observer", "a dead body takes nobody back")
+assert(ui_controls.find(crew, "/action/0") == nil, "a dead body offers no way back")
 assert(t.body_id(crew) ~= corpse, "the corpse stays where it lies")
 
 -- The mode's respawn ends the trip; a second death is the second trip.
@@ -86,4 +87,61 @@ respawn_and_die(crew)
 assert(t.ui(crew, "ghost") == nil, "two trips spent: no third offer")
 
 assert(#t.ledger_rows("ScriptEffectRefused") == 0, "no effect was refused")
+assert(#t.script_errors() == 0, "no handler raised")
+
+-- Revived mid-trip: a defibrillator restarts the corpse's heart, and the
+-- sweep pulls the ghost back into the living body; no living player keeps
+-- the drift lens.
+t.world(
+    [==[(
+    name: "ghost revived",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [ "#####", "#...#", "#####" ],
+            items: [ (1, 1, "defib") ],
+            structures: [(1, 1, "player_spawn"), (2, 1, "player_spawn")],
+        ),
+    ],
+)]==],
+    7,
+    "free_build"
+)
+local medic = t.join()
+local patient = t.join()
+t.run_ticks(3)
+local patient_x, patient_y = t.pos(patient)
+local corpse_target = t.body_target(medic, patient)
+local revived_corpse = t.body_id(patient)
+t.set_health(patient, { brute = 200 })
+t.run_ticks(2)
+t.set_health(patient, { brute = 0, burn = 0, oxy = 0, tox = 0 })
+t.run_ticks(2)
+assert(not assert(t.body(patient)).animate, "healed parts, stopped heart: still dead")
+t.run_seconds(3)
+press(patient)
+assert(plan(patient) == "observer", "the dead patient ghosts out")
+
+local defib = assert(t.target_at(medic, 1, 1, "defib"), "the defibrillator lies at 1,1")
+t.click(medic, 1, 1, defib)
+t.run_ticks(2)
+assert(t.hands(medic).held == "defib", "the defibrillator is in hand")
+t.click(medic, patient_x, patient_y, assert(t.target_at(medic, patient_x, patient_y, corpse_target)))
+t.run_ticks(clock.deadline_ticks(5.0) + 10)
+local corpse_alive = false
+for _, body in t.bodies_at(patient_x, patient_y) do
+    if body.id == revived_corpse then
+        corpse_alive = body.animate
+    end
+end
+assert(corpse_alive, "the shock revived the left body")
+t.run_seconds(3)
+assert(t.body_id(patient) == revived_corpse, "the sweep pulled the ghost back")
+local back = assert(t.body(patient))
+assert(back.plan == "human" and back.animate, "into the living body, off the observer lens")
+assert(t.ui(patient, "ghost") == nil, "and the panel closed")
 assert(#t.script_errors() == 0, "no handler raised")

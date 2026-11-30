@@ -1906,6 +1906,7 @@
   "lunatic/tfs:ghost.return": "Return to your body",
   "lunatic/tfs:ghost.refused": "No observer could stand here.",
   "lunatic/tfs:ghost.stranded": "Your body is gone or taken; you remain an observer.",
+  "lunatic/tfs:ghost.waiting": "You observe until your body lives again or you respawn.",
   "lunatic/tfs:ghost.title": "Ghost",
   "lunatic/tfs:title.heading": "Tales from Space",
   "lunatic/tfs:title.editor": "Map editor",
