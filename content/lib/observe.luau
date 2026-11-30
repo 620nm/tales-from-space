@@ -115,7 +115,7 @@ local function come_back(player: Player): ()
     end
     -- Keep the way back offered until the observer is confirmed empty.
     sim.spawn_task(observer, function()
-        sim.sleep(sim.ticks(1 / sim.tick_hz()))
+        sim.sleep(1 / sim.tick_hz())
         if observer.mind ~= nil then
             -- Refused when the batch applied: still observing.
             offer(mind.player, "return", "stranded", false)

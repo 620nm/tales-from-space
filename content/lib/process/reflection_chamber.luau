@@ -143,13 +143,13 @@ function reflection_chamber.ensure_watch(chamber: Handle): ()
     end
     sim.script_var.set({ scope = chamber, key = WATCH_VAR, value = true })
     sim.spawn_task(chamber, function()
-        sim.sleep(1)
+        sim.sleep(sim.seconds(1))
         if not step_chamber(chamber, false) then
             return
         end
         local pass_ticks = math.max(1, sim.ticks(PASS_SECONDS))
         while chamber.alive do
-            sim.sleep(pass_ticks)
+            sim.sleep(sim.seconds(pass_ticks))
             if not step_chamber(chamber, true) then
                 return
             end

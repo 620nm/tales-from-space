@@ -166,9 +166,8 @@ function chamber_watch.start(chamber: Handle): ()
 	watch.generation += 1
 	local generation = watch.generation
 	sim.spawn_task("round", function()
-		local pass_ticks = sim.ticks(PASS_SECONDS)
 		while watch.generation == generation and pass(watch) do
-			sim.sleep(pass_ticks)
+			sim.sleep(PASS_SECONDS)
 		end
 	end)
 end

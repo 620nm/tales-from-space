@@ -517,7 +517,7 @@ local function begin_soak(
     end
     table.insert(stroking, { mop = self, ends = sim.tick() + ticks })
     sim.spawn_task(user, function()
-        local outcome = sim.do_after(user, ticks, { stationary = true })
+        local outcome = sim.do_after(user, spec.seconds, { stationary = true })
         local index = stroke_index(self)
         if index ~= nil then
             table.remove(stroking, index)

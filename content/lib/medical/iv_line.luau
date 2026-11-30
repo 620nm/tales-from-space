@@ -492,7 +492,7 @@ local function attempt_attach(record: Lifecycle, attempt: AttachAttempt): ()
             return
         end
         local ok, completed = pcall(function()
-            return sim.do_after(attempt.actor, sim.ticks(1), { subject = attempt.patient })
+            return sim.do_after(attempt.actor, 1, { subject = attempt.patient })
         end)
         if not current_attempt(record, attempt) then
             return

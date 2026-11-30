@@ -100,7 +100,7 @@ local function lay_run(
     -- tg's `atmos_build_speed` (RPD.dm:53). Half of what the same
     -- length costs by hand, which is the whole reason to carry one.
     sim.spawn_task(user, function()
-        if sim.do_after(user, sim.ticks(0.4), {}) == "interrupted" then
+        if sim.do_after(user, 0.4, {}) == "interrupted" then
             return
         end
         channel = channel_of(self)
@@ -372,7 +372,7 @@ if sim ~= nil then
         -- pipe under the floor here"), so there is nothing to re-check
         -- here — and nothing content could weaken if it tried.
         sim.spawn_task(user, function()
-            if sim.do_after(user, sim.ticks(0.4), {}) == "interrupted" then
+            if sim.do_after(user, 0.4, {}) == "interrupted" then
                 return
             end
             -- The layer dial travels with the part. tg programs the

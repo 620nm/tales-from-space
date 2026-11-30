@@ -147,7 +147,7 @@ local function wait_inside(operation: BreakoutOperation, total_ticks: number): b
 	local remaining = total_ticks
 	while remaining > 0 do
 		local segment = math.min(remaining, segment_cap)
-		if sim.do_after(operation.body, segment, { inside = operation.holder }) ~= "ok" then
+		if sim.do_after(operation.body, sim.seconds(segment), { inside = operation.holder }) ~= "ok" then
 			return false
 		end
 		remaining -= segment
@@ -159,7 +159,7 @@ end
 -- closes; the first look is one tick after the orders were issued.
 local function await_confirmation(done: () -> boolean): boolean
 	for _ = 1, sim.ticks(data.confirm_seconds) do
-		sim.sleep(1)
+		sim.sleep(sim.seconds(1))
 		if done() then
 			return true
 		end

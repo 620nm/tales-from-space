@@ -146,7 +146,7 @@ if sim ~= nil then
         -- blast below reads where it IS, thrown or carried or dropped.
         -- A grenade that comes apart mid-fuse cancels its own resume.
         sim.spawn_task(self, function()
-            sim.sleep(sim.ticks(FUSE_SECONDS))
+            sim.sleep(FUSE_SECONDS)
             detonate(self, user)
         end)
         return true

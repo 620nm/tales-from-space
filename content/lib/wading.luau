@@ -203,7 +203,7 @@ local function start_swim(body: Handle, at: TileAddress): ()
     held.due_tick = now + interval
     sim.spawn_task(body, function()
         while held.generation == generation do
-            sim.sleep(interval)
+            sim.sleep(wading.SWIM.interval_s)
             -- A step that restarted the pass while this one slept owns it now.
             if held.generation ~= generation then
                 break

@@ -234,7 +234,7 @@ local function ensure_tending(at: TileAddress, anchored: boolean): Tending
     table.insert(tending[key], row)
     sim.spawn_task("round", function()
         while true do
-            sim.sleep(spread_ticks)
+            sim.sleep(SPREAD_SECONDS)
             local rows = tending[key]
             if rows == nil or table.find(rows, row) == nil then
                 return
@@ -336,14 +336,14 @@ function ignition.tend_flame(self: Handle): ()
     end
     self.vars[TENDED_VAR] = sim.tick()
     sim.spawn_task(self, function()
-        sim.sleep(tend_ticks)
+        sim.sleep(TEND_SECONDS)
         while self.alive and self.state == LIT_STATE do
             local site = self.site
             if site ~= nil then
                 ignition.expose(site, FLAME_K)
             end
             self.vars[TENDED_VAR] = sim.tick()
-            sim.sleep(tend_ticks)
+            sim.sleep(TEND_SECONDS)
         end
         if self.alive then
             self.vars[TENDED_VAR] = nil

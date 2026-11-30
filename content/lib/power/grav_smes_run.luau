@@ -131,7 +131,7 @@ local function spin_down(body: Handle): ()
     sim.gravity_source.set({ subject = body, on = false })
     set_state(body, SHUTDOWN)
     sim.spawn_task(body, function()
-        sim.sleep(sim.ticks(RAMP_SECONDS))
+        sim.sleep(RAMP_SECONDS)
         if body.alive and body.state == SHUTDOWN then
             set_state(body, grav_smes_run.settled(body, STANDBY))
         end
@@ -155,7 +155,7 @@ function grav_smes_run.start(body: Handle, actor: Handle?): ()
     sim.gravity_source.set({ subject = body, on = true })
     set_state(body, STARTUP)
     sim.spawn_task(body, function()
-        sim.sleep(sim.ticks(RAMP_SECONDS))
+        sim.sleep(RAMP_SECONDS)
         if body.alive and body.state == STARTUP then
             set_state(body, grav_smes_run.settled(body, ACTIVE))
         end

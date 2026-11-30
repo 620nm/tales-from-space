@@ -94,7 +94,7 @@ if sim ~= nil then
                 message = sim.msg("lunatic/tfs:items.wrench.you_start_fastening_the_pipe", {}),
             })
             sim.spawn_task(user, function()
-                if sim.do_after(user, sim.ticks(1.0), {}) == "interrupted" then
+                if sim.do_after(user, 1.0, {}) == "interrupted" then
                     sim.message.send({
                         recipient = user,
                         message = sim.msg(
@@ -149,7 +149,7 @@ if sim ~= nil then
             message = sim.msg("lunatic/tfs:items.wrench.you_start_unwrenching_the_pipe", {}),
         })
         sim.spawn_task(user, function()
-            if sim.do_after(user, sim.ticks(1.0), {}) == "interrupted" then
+            if sim.do_after(user, 1.0, {}) == "interrupted" then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.wrench.you_stop_unwrenching", {}),

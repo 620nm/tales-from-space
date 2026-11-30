@@ -285,7 +285,7 @@ if sim ~= nil then
         local request = pending[tostring(machine)]
         if request ~= nil then
             sim.spawn_task(machine, function()
-                sim.sleep(sim.ticks(service.max_reply_seconds))
+                sim.sleep(service.max_reply_seconds)
                 if pending[tostring(machine)] == request then
                     settle(machine, false)
                     refresh(machine)
