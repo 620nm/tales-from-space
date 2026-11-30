@@ -237,7 +237,7 @@ function grav_smes.set_ring(ev: InteractionUsePayload): boolean
     send(actor, MESSAGE .. "ring_start")
     sim.sound.play({ sound = "ratchet", at = assert(cart.tile) })
     sim.spawn_task(actor, function()
-        if sim.do_after(actor, sim.ticks(RING_SECONDS), {}) ~= "ok" then
+        if sim.do_after(actor, RING_SECONDS, {}) ~= "ok" then
             if actor.alive then
                 send(actor, MESSAGE .. "ring_stopped")
             end
@@ -385,7 +385,7 @@ function grav_smes.weld(ev: InteractionUsePayload): boolean | { replaced: boolea
     end
     send(actor, MESSAGE .. "weld_start")
     sim.spawn_task(actor, function()
-        if sim.do_after(actor, sim.ticks(WELD_SECONDS), {}) ~= "ok" then
+        if sim.do_after(actor, WELD_SECONDS, {}) ~= "ok" then
             if actor.alive then
                 send(actor, MESSAGE .. "weld_stopped")
             end

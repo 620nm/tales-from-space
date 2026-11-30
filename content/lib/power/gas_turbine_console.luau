@@ -199,7 +199,7 @@ local function watch(console: Handle, reader: Handle): ()
     local key = tostring(console)
     sim.spawn_task(console, function()
         while true do
-            sim.sleep(sim.ticks(REFRESH_SECONDS))
+            sim.sleep(REFRESH_SECONDS)
             current.beat = sim.tick()
             if not console.alive or not prune(current) then
                 break

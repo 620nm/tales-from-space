@@ -126,7 +126,7 @@ if sim ~= nil then
             -- three rooms off or shut in a chamber, and still land the
             -- shock. `options.subject` ends the wait the moment they
             -- stop being in front of the medic (docs/LUAU-API.md §6).
-            if sim.do_after(user, sim.ticks(5), { subject = patient }) ~= "ok" then
+            if sim.do_after(user, 5, { subject = patient }) ~= "ok" then
                 sim.sound.play({ sound = "defib_failed", at = user.tile })
                 sim.message.send({
                     recipient = user,

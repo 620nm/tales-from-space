@@ -109,8 +109,7 @@ function wheeled_tub.attach(spec: Spec): Definition
         say(user, "lunatic/tfs:lib.wheeled_tub.dumping", spec.noun)
         local start = tub.tile
         sim.spawn_task(user, function()
-            local ticks = sim.ticks(assert(spec.dump_seconds))
-            if sim.do_after(user, ticks, { stationary = true }) ~= "ok" or not tub.alive then
+            if sim.do_after(user, assert(spec.dump_seconds), { stationary = true }) ~= "ok" or not tub.alive then
                 return
             end
             local at = tub.tile

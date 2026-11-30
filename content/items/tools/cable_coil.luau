@@ -101,7 +101,7 @@ if sim ~= nil then
             message = sim.msg("lunatic/tfs:items.cable_coil.you_start_laying_cable", {}),
         })
         sim.spawn_task(user, function()
-            if sim.do_after(user, sim.ticks(1.0), {}) == "interrupted" then
+            if sim.do_after(user, 1.0, {}) == "interrupted" then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.cable_coil.you_stop_laying_cable", {}),

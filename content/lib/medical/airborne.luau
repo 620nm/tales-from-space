@@ -14,7 +14,7 @@ type AirborneInventoryRow = {
 }
 
 local function inventory_rows(body: Handle): { AirborneInventoryRow }
-    return sim.inventory(body) :: any
+    return sim.inventory(body, { nested = false }) :: any
 end
 
 local function read_tile(body: Handle): TileAddress

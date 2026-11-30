@@ -124,7 +124,7 @@ if sim ~= nil then
 
         send(actor, sim.msg("lunatic/tfs:action.iv_drip.deconstruct_start", {}))
         sim.spawn_task(actor, function()
-            if sim.do_after(actor, sim.ticks(4), {}) ~= "ok" then
+            if sim.do_after(actor, 4, {}) ~= "ok" then
                 if actor.alive then
                     send(actor, sim.msg("lunatic/tfs:action.iv_drip.deconstruct_stopped", {}))
                 end

@@ -84,7 +84,7 @@ if sim ~= nil then
             message = sim.msg("lunatic/tfs:items.radiator_pipe.you_start_fitting_a_length", {}),
         })
         sim.spawn_task(user, function()
-            if sim.do_after(user, sim.ticks(1.0), {}) == "interrupted" then
+            if sim.do_after(user, 1.0, {}) == "interrupted" then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:lib.pipe.fitting_stopped", {}),

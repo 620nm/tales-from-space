@@ -80,7 +80,7 @@ function device_queue.send(device: Handle, payload: Packet): boolean
                 sim.link.emit({ subject = device, payload = first })
             end
             -- A 0.3 s pace leaves headroom below the four-per-second native cap.
-            sim.sleep(sim.ticks(0.3))
+            sim.sleep(0.3)
         end
         if device.alive then
             device.vars["device_sending"] = nil
