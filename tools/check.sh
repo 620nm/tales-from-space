@@ -441,10 +441,16 @@ lane_lints() {
 # checks only the engine tree it lives in, so this pack counts its own.
 doc_budget_check() {
   rc=0
-  for f in $(cd "$PACK" && git ls-files --cached --others --exclude-standard -- \
-    'AGENTS.md' '*/AGENTS.md' 'docs/*.md' | grep -v '^docs/reports/'); do
+  docs=$(cd "$PACK" && git ls-files --cached --others --exclude-standard -- \
+    'AGENTS.md' '*/AGENTS.md' 'docs/*.md') || return 1
+  docs=$(printf '%s\n' "$docs" | grep -v '^docs/reports/')
+  if [ -z "$docs" ]; then
+    echo "doc-budget: no docs listed" >&2
+    return 1
+  fi
+  for f in $docs; do
     [ -f "$PACK/$f" ] || continue
-    lines=$(wc -l < "$PACK/$f")
+    lines=$(awk 'END { print NR }' "$PACK/$f")
     if [ "$lines" -gt 200 ]; then
       echo "$f: $lines lines > 200 budget (move detail to a referenced topic doc)" >&2
       rc=1
