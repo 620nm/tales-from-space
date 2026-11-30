@@ -56,7 +56,8 @@ function logLine(line: LogLine | undefined, index: number): UiNode {
           ? S.tfs("ui.comms.ooc_speaker", { name: line.name })
           : S.speaker(line.name), ooc ? ["who", "who-ooc"] : line.channel ? ["who", "who-radio"] : ["who"])
         : null,
-      text(`${key}/text`, line?.text ?? "", ooc ? ["said", "ooc"] : system ? ["said", "sys"] : ["said"]),
+      text(`${key}/text`, line?.whisper ? S.tfs("ui.comms.whispered", { text: line.text }) : line?.text ?? "",
+        ooc ? ["said", "ooc"] : system ? ["said", "sys"] : ["said"]),
     ),
     { cls: ["line"] },
   );

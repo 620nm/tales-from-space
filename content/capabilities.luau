@@ -86,6 +86,7 @@ return {
                 opacity = 255,
                 reveal_only_opacity = 128,
                 prediction = { counts_as_body = true },
+                lens_bends = true,
             },
             carried = {
                 hover = "lift",
@@ -93,6 +94,8 @@ return {
                 opacity = 255,
                 reveal_only_opacity = 128,
                 prediction = { shovable = true },
+                lens_bends = true,
+                pickup_bridges_double_click = true,
             },
             drifting = {
                 opacity = 255,
@@ -109,6 +112,8 @@ return {
                 opacity = 255,
                 reveal_only_opacity = 128,
                 prediction = { shovable = true },
+                lens_bends = true,
+                pickup_bridges_double_click = true,
             },
             passage = {
                 hover = "lift",
