@@ -212,3 +212,67 @@ t.run_ticks(2)
 assert(assert(t.body(diver)).posture == "lying", "the diver lies down")
 t.run_seconds(11)
 assert(oxy(diver) >= 15, "the fall started his swim: lying in it drowns, oxy " .. oxy(diver))
+
+-- Wading applies on flooded decks (no ground material) and scales with liquid
+-- viscosity: 0.5 m water on a deck wades slower than a dry deck, and 0.5 m
+-- syrupy sulfuric acid (24 mPa*s) wades slower than 0.5 m water (1.002 mPa*s).
+local function measure_deck_corridor(blend_name: string?): number
+    local painted = if blend_name ~= nil
+        then `(1, 1, "{blend_name}"), (2, 1, "{blend_name}"), (3, 1, "{blend_name}"), (4, 1, "{blend_name}")`
+        else ""
+    t.world(
+        `(\n`
+            .. `    name: "deck wading",\n`
+            .. `    needs: ["gravity"],\n`
+            .. `    environment: (kind: Exact(terrestrial), gravity_m_s2: Exact(9.80665), surface_temperature_k: Exact(293.15)),\n`
+            .. `    legend: \{\n`
+            .. `        '#': (composition: (substrate: Named("space"), components: [(component: "station_base"), (component: "wall")])),\n`
+            .. `        '.': (composition: (substrate: Named("space"), components: [(component: "station_base"), (component: "floor_tiles")])),\n`
+            .. `    \},\n`
+            .. `    levels: [(\n`
+            .. `        rows: ["######", "#....#", "######"],\n`
+            .. `        painted: [{painted}],\n`
+            .. `        structures: [(1, 1, "player_spawn")],\n`
+            .. `    )],\n`
+            .. `    blends: \{\n`
+            .. `        "water_half_m": (rows: [("water", 27754.22), ("o2", 26.191311343596351), ("n2", 98.52921886400532)], temperature_k: 293.15, amount: total),\n`
+            .. `        "syrup_half_m": (rows: [("sulfuric_acid", 9329.12), ("o2", 26.191311343596351), ("n2", 98.52921886400532)], temperature_k: 293.15, amount: total),\n`
+            .. `    \},\n`
+            .. `)`,
+        0,
+        "free_build"
+    )
+    local walker = t.join()
+    t.run_ticks(4)
+    local x0 = t.pos(walker)
+    assert(x0 == 1, "starts at x=1, got " .. x0)
+    local ticks: { number } = {}
+    local cur = x0
+    for tick = 1, 60 do
+        if cur >= 4 then
+            break
+        end
+        t.move(walker, "east")
+        t.tick()
+        local now = t.pos(walker)
+        if now ~= cur then
+            table.insert(ticks, tick)
+            cur = now
+        end
+    end
+    assert(#ticks == 3, `expected 3 steps across corridor, got {#ticks}`)
+    return ticks[3] - ticks[2]
+end
+
+local dry_deck_gap = measure_deck_corridor(nil)
+local water_deck_gap = measure_deck_corridor("water_half_m")
+local syrup_deck_gap = measure_deck_corridor("syrup_half_m")
+assert(dry_deck_gap == step_ticks(0), `dry deck gap {dry_deck_gap} ~= {step_ticks(0)}`)
+assert(
+    water_deck_gap == step_ticks(WADE_S),
+    `flooded deck water gap {water_deck_gap} ~= {step_ticks(WADE_S)}`
+)
+assert(
+    syrup_deck_gap > water_deck_gap,
+    `syrup ({syrup_deck_gap} ticks) must be slower than water ({water_deck_gap} ticks) at equal 0.5 m depth`
+)

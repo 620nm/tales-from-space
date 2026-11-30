@@ -32,6 +32,25 @@ wading.BANDS = {
     { key = "wading", min_depth_m = 0.2, step_add_s = 0.1, swims = false },
 } :: { WadingBand }
 
+-- Pack-data viscosity curve scaling `step_add_s`: water (~1.002 mPa*s) is
+-- 1.0x; thicker liquids (blood ~4, syrup/concentrated acid ~24, honey-thick)
+-- slow steps monotonically up to `max_scale`.
+wading.VISCOSITY = {
+    reference_mpa_s = 1.002,
+    log_slope = 0.38,
+    min_scale = 0.75,
+    max_scale = 4.0,
+}
+
+function wading.viscosity_scale(viscosity_mpa_s: number): number
+    if viscosity_mpa_s <= 0 then
+        return 1.0
+    end
+    local cfg = wading.VISCOSITY
+    local raw = 1.0 + cfg.log_slope * math.log(viscosity_mpa_s / cfg.reference_mpa_s)
+    return math.clamp(raw, cfg.min_scale, cfg.max_scale)
+end
+
 -- The swimming status effect's numbers (swimming_tile.dm:113-169).
 wading.SWIM = {
     -- tick_interval = 5 SECONDS (swimming_tile.dm:118).
@@ -57,12 +76,9 @@ local LOSE_BREATH_PURPOSE = "wading.lose_breath"
 -- A contribute handler must answer a table; this one adds nothing.
 local NO_COST = {}
 
--- Liquid stands deep only on ground: a tile with no ground material (a
--- deck) answers dry off one string read, before the matter table is built.
+-- Standing liquid depth on any tile (ground or deck), used by the swim pass
+-- on `ev.to` and each swim-tick recheck.
 local function depth_m(at: TileAddress): number
-    if sim.turf.material_at(at) == nil then
-        return 0
-    end
     local read = sim.matter_read(at.matter)
     if read == nil then
         return 0
@@ -88,16 +104,18 @@ local function held_above_liquid(at: TileAddress): boolean
     return false
 end
 
--- Depth first: the support read only runs on a tile with liquid to avoid.
-local function band_at(at: TileAddress): WadingBand?
-    local depth = depth_m(at)
-    local reached: WadingBand? = nil
+local function band_for_depth(depth: number): WadingBand?
     for _, band in ipairs(wading.BANDS) do
         if depth >= band.min_depth_m then
-            reached = band
-            break
+            return band
         end
     end
+    return nil
+end
+
+-- Depth first: the support read only runs on a tile with liquid to avoid.
+local function band_at(at: TileAddress): WadingBand?
+    local reached = band_for_depth(depth_m(at))
     if reached == nil or held_above_liquid(at) then
         return nil
     end
@@ -105,14 +123,14 @@ local function band_at(at: TileAddress): WadingBand?
 end
 
 -- `move.cross` contribute on a body plan: a step costs the band of the
--- tile it leaves, as tg's turf slowdown is the turf the mob stands on.
--- `move_cost` is seconds; settlement converts the whole step cost once.
+-- tile it leaves, scaled by the mixed liquid viscosity the engine supplies
+-- on `move.cross`. `move_cost` is seconds; settlement converts once.
 function wading.on_cross(ev: MoveCrossPayload): { [string]: any }
-    local band = band_at(ev.from)
-    if band == nil then
+    local band = band_for_depth(ev.liquid_depth_m)
+    if band == nil or held_above_liquid(ev.from) then
         return NO_COST
     end
-    return { move_cost = { add = band.step_add_s } }
+    return { move_cost = { add = band.step_add_s * wading.viscosity_scale(ev.liquid_viscosity_mpa_s) } }
 end
 
 type Swimmer = { body: Handle, generation: number, due_tick: number }
