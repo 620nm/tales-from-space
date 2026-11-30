@@ -59,7 +59,6 @@ local function underfoot_clauses(): { Selector }
         { any = { rules.kind("turf"), rules.kind("component") } },
         { ["not"] = rules.fact("target.has_component", "wall") },
         { ["not"] = rules.fact("target.has_component", "reinforced_wall") },
-        { ["not"] = rules.fact("target.has_component", "reinforcement") },
     }
 end
 

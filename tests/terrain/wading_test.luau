@@ -1,14 +1,16 @@
--- Wading and swimming (content/lib/wading.luau). A step off dry sand costs
--- the plan's own 200 ms; off the sea's 0.5 m shallows 0.1 s more, tg's
--- water slowdown; off its 1.5 m deep water 0.8 s more, with tg's deep
--- swimming modifier on top. A crewman standing in deep water keeps his head
--- out; lying in it he drowns, 2 oxy a second (swimming_tile.dm:166), unless
--- he is on internals, and the pass ends when he leaves the deep water.
+-- Wading, swimming, drowning, viscosity and standing height
+-- (content/lib/wading.luau, content/bodies/human.luau). A step off dry sand or
+-- deck costs the plan's own 200 ms; off 0.5 m shallows 0.1 s more (scaled by
+-- liquid viscosity); off 1.5 m deep water 0.8 s more. A standing crewman keeps
+-- his head out at 1.5 m (`height_m = 2.0`) and drowns when lying (`0.5 m`) or
+-- fully over his head (`>= 2.0 m`), unless on internals. Leaving deep water
+-- cancels the swim timer immediately; weightless liquid neither slows nor
+-- drowns; falling or flooding in place starts the pass.
 --
--- Columns 0-3 are sand, 4-7 shallows, 8-13 sea, under the `warm_outdoors`
--- sky; the crewman starts on the sand and walks east into the sea. Last, a
--- second crewman falls through a hole into deep sea: a fall runs no
--- `move.cross`, so its landing (`motion.land.done`) starts the swim.
+-- Exercises: (1) sand/shallows/sea corridor, wire `height_m`, drowning, leave-
+-- and-reenter timer reset, and internals; (2) falling into sea; (3) dry,
+-- shallow (< 0.2 m), 0.5 m water, and 0.5 m viscous acid decks; (4) flooding in
+-- place at 2.5 m (standing drowns under gravity, safe in zero gravity).
 t.world(
     [==[(
     name: "wading",
@@ -93,6 +95,8 @@ assert(seen.dry >= 3 and seen.wade == 4 and seen.swim >= 4, "every band was walk
 assert(step_ticks(0) < step_ticks(WADE_S) and step_ticks(WADE_S) < step_ticks(SWIM_S), "deeper is slower")
 
 -- Standing in deep water the head stays out: no oxygen loss.
+-- Human standing height (2.0 m) crosses the wire via HeightFacet.
+assert(t.seen(p).height_m == 2.0, "standing human height is 2.0 m, got " .. tostring(t.seen(p).height_m))
 t.run_seconds(12)
 assert(oxy(p) == 0, "a crewman standing in deep water does not drown, oxy " .. oxy(p))
 
@@ -101,6 +105,9 @@ local function lie(down: boolean): ()
     t.run_ticks(2)
     local posture = assert(t.body(p)).posture
     assert((posture == "lying") == down, "resting sets his posture, " .. tostring(posture))
+    local want_height = if down then 0.5 else 2.0
+    local got_height = t.seen(p).height_m
+    assert(got_height == want_height, `posture {posture} height is {want_height} m, got {tostring(got_height)}`)
 end
 
 -- Hold one direction until he stands on column `goal`; every step lands.
@@ -128,6 +135,24 @@ walk_to(0)
 lie(true)
 t.run_seconds(11)
 assert(oxy(p) <= drowned, `lying on dry sand does not drown, oxy {drowned} -> {oxy(p)}`)
+
+-- Leaving deep water cancels the running timer immediately: stepping into
+-- column 8, waiting 3.5 s, stepping out to shallows (7), stepping right back
+-- to 8, lying down and waiting 3.5 s must NOT fire a stale timer.
+lie(false)
+walk_to(8)
+local before_reset = oxy(p)
+t.run_seconds(3.5)
+walk_to(7)
+walk_to(8)
+lie(true)
+t.run_seconds(3.5)
+assert(
+    oxy(p) <= before_reset,
+    `re-entering deep water resets the 5 s swim timer, oxy {before_reset} -> {oxy(p)}`
+)
+t.run_seconds(3)
+assert(oxy(p) >= before_reset + 5, `fresh 5 s timer fires after re-entry, oxy {before_reset} -> {oxy(p)}`)
 
 -- On internals he lies in the sea and breathes (swimming_tile.dm:164).
 local function bottle_row(): number
@@ -212,3 +237,115 @@ t.run_ticks(2)
 assert(assert(t.body(diver)).posture == "lying", "the diver lies down")
 t.run_seconds(11)
 assert(oxy(diver) >= 15, "the fall started his swim: lying in it drowns, oxy " .. oxy(diver))
+
+-- Wading applies on flooded decks (no ground material) and scales with liquid
+-- viscosity: < 0.2 m stays dry pace, 0.5 m water wades slower, and 0.5 m
+-- syrupy sulfuric acid (24 mPa*s) matches the viscosity curve exactly.
+local function measure_deck_corridor(blend_name: string?): number
+    local painted = if blend_name ~= nil
+        then `(1, 1, "{blend_name}"), (2, 1, "{blend_name}"), (3, 1, "{blend_name}"), (4, 1, "{blend_name}")`
+        else ""
+    t.world(
+        `(\n`
+            .. `    name: "deck wading",\n`
+            .. `    needs: ["gravity"],\n`
+            .. `    environment: (kind: Exact(terrestrial), gravity_m_s2: Exact(9.80665), surface_temperature_k: Exact(293.15)),\n`
+            .. `    legend: \{\n`
+            .. `        '#': (composition: (substrate: Named("space"), components: [(component: "station_base"), (component: "wall")])),\n`
+            .. `        '.': (composition: (substrate: Named("space"), components: [(component: "station_base"), (component: "floor_tiles")])),\n`
+            .. `    \},\n`
+            .. `    levels: [(\n`
+            .. `        rows: ["######", "#....#", "######"],\n`
+            .. `        painted: [{painted}],\n`
+            .. `        structures: [(1, 1, "player_spawn")],\n`
+            .. `    )],\n`
+            .. `    blends: \{\n`
+            .. `        "water_shallow": (rows: [("water", 8326.27), ("o2", 26.191311343596351), ("n2", 98.52921886400532)], temperature_k: 293.15, amount: total),\n`
+            .. `        "water_half_m": (rows: [("water", 27754.22), ("o2", 26.191311343596351), ("n2", 98.52921886400532)], temperature_k: 293.15, amount: total),\n`
+            .. `        "syrup_half_m": (rows: [("sulfuric_acid", 9329.12), ("o2", 26.191311343596351), ("n2", 98.52921886400532)], temperature_k: 293.15, amount: total),\n`
+            .. `    \},\n`
+            .. `)`,
+        0,
+        "free_build"
+    )
+    local walker = t.join()
+    t.run_ticks(4)
+    local x0 = t.pos(walker)
+    assert(x0 == 1, "starts at x=1, got " .. x0)
+    local ticks: { number } = {}
+    local cur = x0
+    for tick = 1, 10 * step_ticks(SWIM_S) do
+        if cur >= 4 then
+            break
+        end
+        t.move(walker, "east")
+        t.tick()
+        local now = t.pos(walker)
+        if now ~= cur then
+            table.insert(ticks, tick)
+            cur = now
+        end
+    end
+    assert(#ticks == 3, `expected 3 steps across corridor, got {#ticks}`)
+    return ticks[3] - ticks[2]
+end
+
+local dry_deck_gap = measure_deck_corridor(nil)
+local shallow_deck_gap = measure_deck_corridor("water_shallow")
+local water_deck_gap = measure_deck_corridor("water_half_m")
+local syrup_deck_gap = measure_deck_corridor("syrup_half_m")
+assert(dry_deck_gap == step_ticks(0), `dry deck gap {dry_deck_gap} ~= {step_ticks(0)}`)
+assert(
+    shallow_deck_gap == step_ticks(0),
+    `shallow 0.15 m puddle must stay dry pace: {shallow_deck_gap} ~= {step_ticks(0)}`
+)
+assert(
+    water_deck_gap == step_ticks(WADE_S),
+    `flooded deck water gap {water_deck_gap} ~= {step_ticks(WADE_S)}`
+)
+local syrup_scale = math.clamp(1.0 + 0.38 * math.log(24.0 / 1.002), 0.75, 4.0)
+local want_syrup = step_ticks(WADE_S * syrup_scale)
+assert(
+    syrup_deck_gap == want_syrup,
+    `syrup gap {syrup_deck_gap} ~= expected viscosity ticks {want_syrup}`
+)
+
+-- Deeply flooded deck (2.5 m > human 2.0 m standing height): a crewman who
+-- never steps starts drowning via mob.life under gravity, but floating liquid
+-- in zero gravity does not drown.
+local function check_deep_deck_drowning(gravity_m_s2: number, expect_drown: boolean): ()
+    local env = if gravity_m_s2 > 0
+        then `environment: (kind: Exact(terrestrial), gravity_m_s2: Exact({gravity_m_s2}), surface_temperature_k: Exact(293.15)),`
+        else `environment: (kind: Exact(space), gravity_m_s2: Exact(0.0), surface_temperature_k: Exact(293.15)),`
+    t.world(
+        `(\n`
+            .. `    name: "deep deck drowning",\n`
+            .. `    {env}\n`
+            .. `    legend: \{\n`
+            .. `        '#': (composition: (substrate: Named("space"), components: [(component: "station_base"), (component: "wall")])),\n`
+            .. `        '.': (composition: (substrate: Named("space"), components: [(component: "station_base"), (component: "floor_tiles")])),\n`
+            .. `    \},\n`
+            .. `    levels: [(\n`
+            .. `        rows: ["###", "#.#", "###"],\n`
+            .. `        painted: [(1, 1, "flooded_2_5m")],\n`
+            .. `        structures: [(1, 1, "player_spawn")],\n`
+            .. `    )],\n`
+            .. `    blends: \{\n`
+            .. `        "flooded_2_5m": (rows: [("water", 138771.1), ("o2", 5.24), ("n2", 19.71)], temperature_k: 293.15, amount: total),\n`
+            .. `    \},\n`
+            .. `)`,
+        0,
+        "free_build"
+    )
+    local occupant = t.join()
+    t.run_seconds(14)
+    local got_oxy = oxy(occupant)
+    if expect_drown then
+        assert(got_oxy >= 15, `standing in 2.5 m flooded deck drowns in place, oxy {got_oxy}`)
+    else
+        assert(got_oxy == 0, `floating liquid in zero gravity must not drown, oxy {got_oxy}`)
+    end
+end
+
+check_deep_deck_drowning(9.80665, true)
+check_deep_deck_drowning(0.0, false)

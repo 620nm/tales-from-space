@@ -24,6 +24,10 @@ local content = {
     -- client-side, so there is no second whole-body picture to swap to.
     sprite = "human",
     playable = true,
+    -- Adult human vertical standing/lying heights for liquid submersion
+    -- (NOT PORTED, TfS choice).
+    height_m = 2.0,
+    state_heights = { standing = 2.0, lying = 0.5 },
     -- Human-sized bodies use tg's MOB_SIZE_HUMAN (`code/__DEFINES/mobs.dm:62-66`).
     containment_size = 2,
     -- TfS's adult body mass for impulse exchange. The engine never infers
@@ -757,7 +761,7 @@ if sim ~= nil then
         end
         local wade = answer.move_cost
         local wade_add = if wade ~= nil then wade.add else 0
-        return { move_cost = { add = wade_add + stagger_s * sim.tick_hz() } }
+        return { move_cost = { add = wade_add + stagger_s } }
     end)
     -- A ground step is climbed onto, never walked up (lib/climbing.luau).
     script_definition:handle("move.cross", { kind = "veto" }, climbing.on_cross_veto)
@@ -801,6 +805,7 @@ if sim ~= nil then
             blood_harmony.on_life(ev)
             host_illness.on_life(ev)
             airborne.on_life(ev)
+            wading.on_life(ev)
         end
     )
     script_definition:handle(
