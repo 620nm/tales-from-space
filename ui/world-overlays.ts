@@ -57,7 +57,8 @@ export function worldOverlays(view: GameplayView): UiNode[] {
               )
             : null,
           // theme-lint: allow the speaker's own hue
-          text(`speech/${speech.id}/${speech.sequence}/text`, speech.text, ["rune-said"], {
+          text(`speech/${speech.id}/${speech.sequence}/text`,
+            speech.whisper ? S.tfs("ui.comms.whispered", { text: speech.text }) : speech.text, ["rune-said"], {
             ...(paint ? { color: paint } : {}),
           }),
         ),

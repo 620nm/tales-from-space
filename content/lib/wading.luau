@@ -32,6 +32,25 @@ wading.BANDS = {
     { key = "wading", min_depth_m = 0.2, step_add_s = 0.1, swims = false },
 } :: { WadingBand }
 
+-- Pack-data viscosity curve scaling `step_add_s`: water (~1.002 mPa*s) is
+-- 1.0x; thicker liquids (blood ~4, syrup/concentrated acid ~24, honey-thick)
+-- slow steps monotonically up to `max_scale`.
+wading.VISCOSITY = {
+    reference_mpa_s = 1.002,
+    log_slope = 0.38,
+    min_scale = 0.75,
+    max_scale = 4.0,
+}
+
+function wading.viscosity_scale(viscosity_mpa_s: number): number
+    if type(viscosity_mpa_s) ~= "number" or not (viscosity_mpa_s > 0) then
+        return 1.0
+    end
+    local cfg = wading.VISCOSITY
+    local raw = 1.0 + cfg.log_slope * math.log(viscosity_mpa_s / cfg.reference_mpa_s)
+    return math.clamp(raw, cfg.min_scale, cfg.max_scale)
+end
+
 -- The swimming status effect's numbers (swimming_tile.dm:113-169).
 wading.SWIM = {
     -- tick_interval = 5 SECONDS (swimming_tile.dm:118).
@@ -57,10 +76,10 @@ local LOSE_BREATH_PURPOSE = "wading.lose_breath"
 -- A contribute handler must answer a table; this one adds nothing.
 local NO_COST = {}
 
--- Liquid stands deep only on ground: a tile with no ground material (a
--- deck) answers dry off one string read, before the matter table is built.
+-- Standing liquid depth on any tile (ground or deck), used by the swim pass
+-- and each swim-tick recheck. Weightless liquid floats rather than standing.
 local function depth_m(at: TileAddress): number
-    if sim.turf.material_at(at) == nil then
+    if sim.matter.liquid_settling(at) ~= "settled" then
         return 0
     end
     local read = sim.matter_read(at.matter)
@@ -88,45 +107,80 @@ local function held_above_liquid(at: TileAddress): boolean
     return false
 end
 
--- Depth first: the support read only runs on a tile with liquid to avoid.
-local function band_at(at: TileAddress): WadingBand?
-    local depth = depth_m(at)
-    local reached: WadingBand? = nil
-    for _, band in ipairs(wading.BANDS) do
-        if depth >= band.min_depth_m then
-            reached = band
-            break
+local function same_tile(a: TileAddress, b: TileAddress): boolean
+    return a.absolute_x == b.absolute_x and a.absolute_y == b.absolute_y and a.z == b.z
+end
+
+-- Height in meters of the tallest climbable structure currently supporting
+-- `body` on `at`, or 0 when standing directly on the tile.
+local function support_elevation_m(body: Handle, at: TileAddress): number
+    local tallest = 0
+    for _, candidate in ipairs(sim.query.range(at, 0, {})) do
+        if
+            candidate.alive
+            and candidate.climbable ~= nil
+            and same_tile(candidate.tile, at)
+            and sim.is_supported_by(body, candidate)
+        then
+            local h = sim.entity.height_m(candidate) or 1.0
+            if h > tallest then
+                tallest = h
+            end
         end
     end
-    if reached == nil or held_above_liquid(at) then
-        return nil
+    return tallest
+end
+
+local function band_for_depth(depth: number): WadingBand?
+    for _, band in ipairs(wading.BANDS) do
+        if depth >= band.min_depth_m then
+            return band
+        end
     end
-    return reached
+    return nil
+end
+
+local function effective_depth_m(body: Handle, at: TileAddress, raw_depth: number): number
+    if raw_depth <= 0 or held_above_liquid(at) then
+        return 0
+    end
+    return math.max(0, raw_depth - support_elevation_m(body, at))
 end
 
 -- `move.cross` contribute on a body plan: a step costs the band of the
--- tile it leaves, as tg's turf slowdown is the turf the mob stands on.
--- Fractional ticks: settlement rounds the step's whole cost once.
+-- tile it leaves, scaled by the mixed liquid viscosity the engine supplies
+-- on `move.cross`. `move_cost` is seconds; settlement converts once.
 function wading.on_cross(ev: MoveCrossPayload): { [string]: any }
-    local band = band_at(ev.from)
+    if band_for_depth(ev.liquid_depth_m) == nil then
+        return NO_COST
+    end
+    if sim.matter.liquid_settling(ev.from) ~= "settled" then
+        return NO_COST
+    end
+    local band = band_for_depth(effective_depth_m(ev.mover, ev.from, ev.liquid_depth_m))
     if band == nil then
         return NO_COST
     end
-    return { move_cost = { add = band.step_add_s * sim.tick_hz() } }
+    return { move_cost = { add = band.step_add_s * wading.viscosity_scale(ev.liquid_viscosity_mpa_s) } }
 end
 
 type Swimmer = { body: Handle, generation: number, due_tick: number }
 
--- Ephemeral: a lost entry only means the next step restarts the pass.
+-- Ephemeral: a lost entry only means the next step or life pass restarts it.
 local swimmers: { Swimmer } = {}
 
 local function swimmer_of(body: Handle): Swimmer?
-    for _, swimmer in ipairs(swimmers) do
-        if swimmer.body == body then
-            return swimmer
+    local found: Swimmer? = nil
+    for index = #swimmers, 1, -1 do
+        local swimmer = swimmers[index]
+        if not swimmer.body.alive then
+            swimmer.generation += 1
+            table.remove(swimmers, index)
+        elseif swimmer.body == body then
+            found = swimmer
         end
     end
-    return nil
+    return found
 end
 
 local function forget(swimmer: Swimmer): ()
@@ -135,6 +189,14 @@ local function forget(swimmer: Swimmer): ()
             table.remove(swimmers, index)
             return
         end
+    end
+end
+
+local function stop_swim(body: Handle): ()
+    local swimmer = swimmer_of(body)
+    if swimmer ~= nil then
+        swimmer.generation += 1
+        forget(swimmer)
     end
 end
 
@@ -147,20 +209,32 @@ local function standing_tile(body: Handle): TileAddress?
     return if ok then at else nil
 end
 
-local function swims_at(at: TileAddress?): boolean
+local function swim_depth_for(body: Handle, at: TileAddress?): number?
     if at == nil then
-        return false
+        return nil
     end
-    local band = band_at(at)
-    return band ~= nil and band.swims
+    local raw = depth_m(at)
+    if band_for_depth(raw) == nil then
+        return nil
+    end
+    local eff = effective_depth_m(body, at, raw)
+    local band = band_for_depth(eff)
+    if band ~= nil and band.swims then
+        return eff
+    end
+    return nil
 end
 
--- tg's exemptions (swimming_tile.dm:156-165): a human-sized body standing
--- up keeps its head out, a body that does not breathe cannot drown, and
--- internals breathe for it.
-local function drowning(body: Handle): boolean
+-- tg's exemptions (swimming_tile.dm:156-165): a standing body keeps its head
+-- out while water is below its height, a body that does not breathe cannot
+-- drown, and internals breathe for it.
+local function drowning(body: Handle, depth: number): boolean
     local reading = sim.body.read(body)
-    if reading == nil or reading.animate ~= true or reading.posture ~= "lying" then
+    if reading == nil or reading.animate ~= true then
+        return false
+    end
+    local height_m = sim.entity.height_m(body) or 2.0
+    if reading.posture ~= "lying" and depth < height_m then
         return false
     end
     if sim.capacity(body, wading.SWIM.breath_capacity) == nil then
@@ -169,8 +243,8 @@ local function drowning(body: Handle): boolean
     return not airborne.uses_internals(body)
 end
 
-local function swim_pass(body: Handle): ()
-    if not drowning(body) then
+local function swim_pass(body: Handle, depth: number): ()
+    if not drowning(body, depth) then
         return
     end
     local swim = wading.SWIM
@@ -181,12 +255,10 @@ local function swim_pass(body: Handle): ()
     end
 end
 
--- Arriving in swimming depth starts the body's pass unless one already
--- runs (dip_in, swimming_tile.dm:46-63,76-101); it ends when the body is out.
-local function start_swim(body: Handle, at: TileAddress): ()
-    if not swims_at(at) then
-        return
-    end
+-- Arriving or standing in swimming depth starts the body's pass unless one
+-- already runs (dip_in, swimming_tile.dm:46-63,76-101); leaving cancels it
+-- immediately so re-entering starts a fresh interval.
+local function start_swim(body: Handle): ()
     local now = sim.tick()
     local swimmer = swimmer_of(body)
     if swimmer ~= nil and now <= swimmer.due_tick then
@@ -200,19 +272,23 @@ local function start_swim(body: Handle, at: TileAddress): ()
     held.generation += 1
     local generation = held.generation
     local interval = sim.ticks(wading.SWIM.interval_s)
-    held.due_tick = now + interval
+    held.due_tick = now + interval + 1
     sim.spawn_task(body, function()
         while held.generation == generation do
             sim.sleep(wading.SWIM.interval_s)
-            -- A step that restarted the pass while this one slept owns it now.
+            -- A step that restarted or canceled the pass while this one slept owns it now.
             if held.generation ~= generation then
                 break
             end
-            if not body.alive or not swims_at(standing_tile(body)) then
+            if not body.alive then
+                break
+            end
+            local depth = swim_depth_for(body, standing_tile(body))
+            if depth == nil then
                 break
             end
             held.due_tick = sim.tick() + interval
-            swim_pass(body)
+            swim_pass(body, depth)
         end
         if held.generation == generation then
             forget(held)
@@ -220,10 +296,22 @@ local function start_swim(body: Handle, at: TileAddress): ()
     end)
 end
 
--- `move.cross.done` react on a body plan: a step into swimming depth.
+local function sync_swim(body: Handle): ()
+    if not body.alive then
+        stop_swim(body)
+        return
+    end
+    if swim_depth_for(body, standing_tile(body)) == nil then
+        stop_swim(body)
+        return
+    end
+    start_swim(body)
+end
+
+-- `move.cross.done` react on a body plan: sync swim state on the body's live tile.
 function wading.on_cross_done(ev: MoveCrossDonePayload): ()
     if ev.outcome == "completed" then
-        start_swim(ev.mover, ev.to)
+        sync_swim(ev.mover)
     end
 end
 
@@ -231,8 +319,14 @@ end
 -- (a fall runs no `move.cross`).
 function wading.on_land_done(ev: MotionLandDonePayload): ()
     if ev.outcome == "completed" and ev.actor.kind == "body" then
-        start_swim(ev.actor, ev.at)
+        sync_swim(ev.actor)
     end
+end
+
+-- `mob.life` react on a body plan: catches flooding in place, catwalk removal,
+-- external moves/transfers, and spawning into deep water.
+function wading.on_life(ev: MobLifePayload): ()
+    sync_swim(ev.entity)
 end
 
 return wading

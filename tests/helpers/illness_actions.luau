@@ -183,4 +183,68 @@ function actions.has_illness(target: number | SpecObservedTarget, index: number)
     return false
 end
 
+function actions.says(messages: { string }, fragment: string): boolean
+    for _, message in ipairs(messages) do
+        if message:find(fragment, 1, true) ~= nil then
+            return true
+        end
+    end
+    return false
+end
+
+function actions.has_rider(target: number | SpecObservedTarget, id: string): boolean
+    for _, row in ipairs(t.riders(target) or {}) do
+        if row.id == id then
+            return true
+        end
+    end
+    return false
+end
+
+function actions.rider_number(
+    target: number | SpecObservedTarget,
+    id: string,
+    key: string
+): number?
+    for _, row in ipairs(t.riders(target) or {}) do
+        if row.id == id then
+            local value = row.fields[key]
+            if type(value) == "number" then
+                return value
+            end
+        end
+    end
+    return nil
+end
+
+function actions.blood_type(player: number): number?
+    return actions.rider_number(t.body_target(player, player), "blood_identity", "type")
+end
+
+function actions.body_scan(scanner: number, subject: number): ()
+    local x, y = t.pos(subject)
+    t.click(scanner, x, y, t.body_target(scanner, subject))
+    t.run_ticks(2)
+end
+
+function actions.item_scan(scanner: number, x: number, y: number, target: SpecObservedTarget): ()
+    t.click(scanner, x, y, target)
+    t.run_ticks(2)
+end
+
+function actions.self_scan(scanner: number): ()
+    t.use_self(scanner)
+    t.run_ticks(2)
+end
+
+-- Flip the held syringe and check the player-visible dial message.
+function actions.set_syringe(actor: number, expected: "draw" | "inject"): ()
+    t.messages(actor)
+    actions.flip_syringe(actor)
+    local phrase = if expected == "draw"
+        then "set the syringe to draw"
+        else "set the syringe to inject"
+    assert(actions.says(t.messages(actor), phrase), "the syringe dial matches the next gesture")
+end
+
 return actions

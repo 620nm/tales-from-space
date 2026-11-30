@@ -587,6 +587,7 @@
   "lunatic/tfs:ui.comms.empty": "Nothing heard yet.",
   "lunatic/tfs:ui.comms.channel": "[{name}]",
   "lunatic/tfs:ui.comms.speaker": "{name}:",
+  "lunatic/tfs:ui.comms.whispered": "(whispers) {text}",
   "lunatic/tfs:ui.tray.hands": "Hands",
   "lunatic/tfs:ui.tray.worn": "Worn",
   "lunatic/tfs:ui.tray.hand": "Hand {index}",

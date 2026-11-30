@@ -135,7 +135,7 @@ export function saveBuffer(current: FileBuffer, event: UiEvent, continueGuard = 
   if (!continueGuard) { current.guard = undefined; current.guardLocal = undefined; }
   if (!continueGuard) current.released = undefined;
   return documentAction(current.doc, "text", { field: "file_save", option: fileOption(current.open),
-    text: current.text, revision: current.revision, request: current.pending.request });
+    text: current.text, revision: current.revision, request: current.pending.request }, "text");
 }
 
 /** Callers submit bodyId(id) so even an unflushed editor draft is guarded. */

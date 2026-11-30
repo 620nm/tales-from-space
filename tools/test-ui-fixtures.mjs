@@ -1,5 +1,6 @@
 // Validate shipped UI fixture metadata in Node and lint saved initial trees.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -17,9 +18,16 @@ if (positionals.length > 1 || (values.audience !== undefined || treeRoot !== und
 const engineRoot = resolve(positionals[0] ?? process.env.LUNATIC_ENGINE ?? join(packRoot, "..", "lunatic"));
 const engineModule = (relative) => import(pathToFileURL(join(engineRoot, relative)).href);
 const { addonsFor, loadFixtures } = await engineModule("tools/ui-lab/fixtures.mjs");
-const { readUiDeclaration } = await engineModule("tools/stage-pack-ui.mjs");
-
-const ui = readUiDeclaration(packRoot, { fallback: true });
+// The engine's one pack UI stager reads the declaration (`xtask stage-pack-ui`).
+// A nested cargo would rebuild xtask under the outer package's identity.
+const cargoEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+  !name.startsWith("CARGO_PKG_") && !name.startsWith("CARGO_MANIFEST_")));
+const declared = spawnSync("cargo", ["run", "-q", "--manifest-path", join(engineRoot, "Cargo.toml"),
+  "-p", "xtask", "--", "stage-pack-ui", packRoot, "--declaration"],
+{ cwd: engineRoot, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], env: cargoEnv() });
+if (declared.status !== 0)
+  throw Error(`xtask stage-pack-ui --declaration failed: ${declared.error?.message ?? `exit ${declared.status}`}`);
+const { ui } = JSON.parse(declared.stdout);
 if ((ui.entry === undefined) !== (ui.bundle === undefined))
   throw Error("ui.entry and ui.bundle must be declared together");
 const hasStaff = ui.staff_entry !== undefined || ui.staff_bundle !== undefined;
