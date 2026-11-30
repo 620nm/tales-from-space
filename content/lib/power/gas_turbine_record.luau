@@ -35,7 +35,7 @@ local INTAKE_DEFAULT = 0.5
 -- `get_turbine_integrity`: damage against 500 (turbine.dm:623).
 local INTEGRITY_RATING = 500
 -- Pack-tuned: a run whose rotor has not checked in this many passes has
--- lost its turns (docs/POWER.md, The gas turbine).
+-- lost its turns (docs/power/gas-turbine.md).
 local STALL_PASSES = 2
 
 local FIELDS = {

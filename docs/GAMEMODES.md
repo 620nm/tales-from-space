@@ -120,92 +120,13 @@ taken and the crew manifest is unchanged. Both modes name `rules.body =
 
 ## The shift
 
-Both modes declare the same `rules.shift` table and bind the same two handlers.
-`rules.shift` is pack data the engine never reads — `content/lib/shift.luau` is
-its sole interpreter, and the mode files are its only callers.
-
-```luau
-shift_minutes = 60,
-grace_seconds = 30,
-warnings = { 600, 300, 60 },   -- seconds of shift REMAINING
-announcer = "Charter Command",
-channel = "Common",
-```
-
-The hour is this pack's opinion under every mode, so it lives in one library.
-Free Build ends on the same hour deliberately: a sandbox whose map never
-refreshes is a sandbox nobody can reset, and an exception would be a second
-answer to when a round ends.
-
-**Each `warnings` entry is seconds of shift REMAINING**, so `600` announces ten
-minutes out. `shift.on_second` counts `clock.second`, announces at each mark,
-and calls `sim.round.finish({ grace_seconds })` on exactly the second
-`shift_minutes` is up — exactly one second, because the clock keeps publishing
-through the finalization grace and every later second would otherwise ask
-again. `shift.on_end` says the closing line on `round.end`.
-
-`shift.validate` runs at definition time under the script host, so a bad number
-is a `--load-only` failure rather than a shift that quietly never ends. It
-refuses a non-whole `shift_minutes` outside 1..1440, a `grace_seconds` outside
-0..120, a sparse or repeating `warnings` list, a mark that is not a whole minute
-of remaining time inside the shift, and an empty `announcer` or `channel`.
-
-### Who hears it
-
-`announcer` and `channel` must be the pair `mod.toml`'s `[notifications]` block
-declares — `Charter Command` on `Common`. Delivery is `sim.message.notify` to
-the `lunatic/tfs:round` audience (`content/audiences.luau`), which resolves to
-`sim.query.minds()`: every continuity identity the round minted, so a player who
-ghosted or is watching without a body still hears the shift end.
-
-The three lines are catalog keys, whole sentences with their facts as
-placeholders (`docs/WORDS.md`): `lunatic/tfs:shift_warning`,
-`lunatic/tfs:shift_final_minute` and `lunatic/tfs:shift_over`. "In one minute"
-is its own key rather than a plural with a one in it.
-
-`mod.toml` selects `lifecycle.clock` and `lifecycle.round_end` in
-`native_edges`, and not `lifecycle.round_start`: nothing here handles the start
-edge.
+Both modes declare the same `rules.shift` table (one hour) and bind the same
+two `content/lib/shift.luau` handlers: [The shift](gamemodes/shift.md).
 
 ## Skies
 
-`rules.environment.rolls` names profiles from `content/environments/`. Selection
-happens before geometry, on the round's seeded RNG; the map's physical
-preferences and `needs` decide which entries are eligible.
-
-| Mode | Ground fallback | Otherwise |
-|---|---|---|
-| `space_station` | `cold_outdoors` 1, `warm_outdoors` 1 | `dead_space` 4, `orbit` 3, `sunward` 1, `microgravity` 1 |
-| `free_build` | `cold_outdoors` 1, `warm_outdoors` 1, `cryo_hydrocarbon` 1 | `dead_space` 1, `microgravity` 1 |
-
-The space profiles use the `space_backdrop` atlas background. `orbit` and
-`sunward` retain standard gravity (`9.80665` m/s²); `dead_space` and
-`microgravity` have zero gravity and the same cold vacuum. Under `dead_space`
-weight comes only from a running gravity battery
-(`content/structures/power/grav_smes.luau`). `microgravity` has weight one in
-both modes, so it is available whenever the map leaves gravity unconstrained.
-
-A roll entry is eligible when its profile `meets` every need the map lists
-(`content/rosters/needs.luau` declares them; the five ground profiles meet
-`gravity`) and satisfies the map's saved physical preferences. The ground
-profiles are `fallback = true` entries, considered only when no space entry is
-eligible: a map with `kind: Exact(terrestrial)` or `needs: ["gravity"]` stands
-on ground, and one pinning `surface_temperature_k: Exact(293.15)`,
-`Exact(259.15)` or `Exact(94.0)` picks warm, cold or, in `free_build`, the
-cryo-hydrocarbon world. If no candidate survives, the map is
-rejected before the round starts.
-
-`maps/` holds `closet_cut_test.ron` and `terrain_sampler.ron`; focused fixtures under `tests/maps/` author their own physical preferences. A new map omits `environment` by
-default, leaving them unconstrained so the mode may choose microgravity.
-
-An optional `atmosphere_blend: Some("map_air")` instead fixes the ambient recipe.
-The map's own blend definition takes precedence over a pack blend with the same
-ID. The game chooses an atmospheric profile for the remaining conditions and
-keeps the authored composition and air temperature. Without a fixed blend,
-`atmosphere: Exact(true)` requires air and lets the game choose its mix; the
-current terrestrial profile supplies `refrigerated_air`. Outdoor initial air
-and atmospheric recovery use the chosen or authored recipe. Painted initial
-air remains a tile-specific choice.
+Both modes roll the environment from `rules.environment.rolls`, constrained by
+the map's physical preferences: [Skies](gamemodes/skies.md).
 
 ## Playtesting
 

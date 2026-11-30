@@ -30,7 +30,8 @@ palette rules, animation timing and LED restraint policy. Nothing here ships.
   [tools/art/elemental/](../../tools/art/elemental/README.md).
 - [terrestrial-asset-guide.md](terrestrial-asset-guide.md) holds the
   neutral-grayscale planetary terrain, 12-frame 4-layer shoreline, broadband
-  botanical decal and matte outcrop rules; the tools that author, render and
+  botanical decal and matte outcrop rules, its shoreline in
+  [shoreline-stack.md](shoreline-stack.md); the tools that author, render and
   audit them are in
   [tools/art/terrestrial/](../../tools/art/terrestrial/README.md).
 - [drainage-asset-guide.md](drainage-asset-guide.md) holds the seating, value and
