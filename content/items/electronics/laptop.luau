@@ -73,10 +73,14 @@ local content = {
         },
     },
     acts_on_items = true,
-    drive = { accepts = { "floppy" } },
+    seats = {
+        drive = { accepts = { tags = { "floppy" } } },
+        card = {},
+    },
+    drive = { seat = "drive" },
     files = { capacity = 65536, files = 16 },
     ui = { modules = { "files", "editor" } },
-    card_slot = { equipment = "id" },
+    card_slot = { seat = "card", equipment = "id" },
     -- What a map may place: a raised lid and a running machine (the
     -- engine's docs/content-schema/placement.md). A mapped disk rides
     -- the engine's own `media` row.

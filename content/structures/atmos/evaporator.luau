@@ -58,7 +58,9 @@ return {
             .. "pipe stub out of its back. Whatever boils in the glass "
             .. "leaves down the line.",
     },
+    seats = { dock = { shows = true } },
     chem = {
+        seat = "dock",
         device = "line_dock",
         -- Water's boiling point at one atmosphere, which is the round
         -- number an operator would dial for "drive it until something

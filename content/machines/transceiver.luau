@@ -49,7 +49,8 @@ return {
     -- runs a loaded program on. Program text is all a tower understands: it
     -- has no use for prose.
     files = { capacity = 65536, files = 16 },
-    drive = { reads = { "disl" }, accepts = { "floppy" } },
+    seats = { drive = { accepts = { tags = { "floppy" } } } },
+    drive = { seat = "drive", reads = { "disl" } },
     program_slots = { "carry" },
     dense = true,
     corded = true,

@@ -16,7 +16,8 @@ return {
     sprite = "fax",
     dense = true,
     corded = true,
-    drive = { accepts = { "paper" } },
+    seats = { drive = { accepts = { tags = { "paper" } } } },
+    drive = { seat = "drive" },
     resources = {
         paper = { capacity = 30, initial = 30 },
         toner = { capacity = 30, initial = 30 },

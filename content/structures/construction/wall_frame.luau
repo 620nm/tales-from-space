@@ -77,6 +77,8 @@ return {
         flavor = "An empty box bolted to the wall, waiting for somebody to "
             .. "decide what it is.",
     },
+    seats = { board = {} },
+    board = { seat = "board" },
     transitions = assembly.board_frame({
         metal = 2,
         cut_start = "You start cutting the frame off the wall.",

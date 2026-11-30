@@ -133,7 +133,9 @@ return {
         into = "machine_frame",
         state = "boarded",
     },
+    seats = { dock = { shows = true } },
     chem = {
+        seat = "dock",
         device = "mint",
         -- The nozzle's temperature, and the whole of what this machine
         -- gets to say about what comes out of it: what PHASE a press

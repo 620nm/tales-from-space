@@ -17,7 +17,9 @@ return {
     },
     dense = true,
     corded = true,
+    seats = { dock = { shows = true } },
     chem = {
+        seat = "dock",
         device = "slot",
     },
     ui = {

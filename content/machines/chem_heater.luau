@@ -62,7 +62,9 @@ return {
         into = "machine_frame",
         state = "boarded",
     },
+    seats = { dock = { shows = true } },
     chem = {
+        seat = "dock",
         device = "thermostat",
         -- tg's `target_temperature = 300` (chem_heater.dm:14): a shade
         -- over room temperature, so a chamber switched on with nobody

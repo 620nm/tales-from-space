@@ -49,7 +49,7 @@ return {
     ui = { modules = { "link", "parts", "files", "editor" }, opens_on_click = false },
     files = { capacity = 65536, files = 16 },
     -- Reads guest source only; an empty `accepts` stands up no disk slot.
-    drive = { reads = { "disl" }, accepts = {} },
+    drive = { reads = { "disl" } },
     program_slots = { "controller" },
     -- The hint a bare hand or any other tool reads on hover, and what such
     -- a click hears. A held laptop fails
