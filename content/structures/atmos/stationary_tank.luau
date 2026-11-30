@@ -135,6 +135,9 @@ return {
         damage_min = 0.1,
         damage_max = 0.1,
         on_break = "leak",
+        -- tg's leaking tank: a quarter of what it holds per pass
+        -- (`air_contents.remove_ratio(0.25)`, tanks.dm:344).
+        leak_fraction = 0.25,
         -- tg picks one of three structural pops on 40% of the passes
         -- it is taking damage (tank.dm:47-52, 167-168); one clip, on
         -- the edge instead, because a noise every pass for an hour is

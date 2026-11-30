@@ -49,6 +49,20 @@ return {
     name = "wide airlock",
     sprite = "door_wide_w",
     fixture = "Door",
+    -- The swing: tg's airlock, 0.6 s either way, clearing sight at 0.1 s
+    -- and passage at 0.5 s opening, sealing passage at 0.2 s and sight at
+    -- 0.5 s closing (`animation_segment_delay`,
+    -- code/game/machinery/doors/airlock.dm:676-692). It then stands open
+    -- 3 s before closing itself: this station's own wait (tg's airlock
+    -- waits 8 s at normal speed, airlock.dm:1340).
+    swing = {
+        seconds = 0.6,
+        open_clear_at = 0.1,
+        open_passable_at = 0.5,
+        close_solid_at = 0.2,
+        close_opaque_at = 0.5,
+        autoclose_seconds = 3,
+    },
     sounds = { open = "airlock_open", close = "airlock_close" },
     -- tg's two door latches (the engine's docs/construction/doors.md §Latches): bolts
     -- hold the leaf where it is and need power and a still leaf to

@@ -69,6 +69,17 @@ return {
     -- `{ "blend": "canister_air", "open": true }` -- rather than tg's
     -- twenty pre-charged subtypes.
     fixture = "Canister",
+    -- tg's portable canister: a 2000 L mixture (`volume`, canister.dm),
+    -- rated to 90 atm (`maximum_pressure`, canister.dm:30), its regulator
+    -- at CAN_DEFAULT_RELEASE_PRESSURE (canister.dm:2) and turned between
+    -- CAN_MIN/MAX_RELEASE_PRESSURE (atmos_machinery.dm:89,91).
+    canister = {
+        volume_l = 2000,
+        rated_kpa = 90 * 101.325,
+        release_kpa = 101.325,
+        release_min_kpa = 0.1 * 101.325,
+        release_max_kpa = 25 * 101.325,
+    },
     dense = true,
     -- A loose canister is a 50 kg brace-sized object for impulse exchange.
     motion_response = {

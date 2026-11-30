@@ -37,6 +37,9 @@ local content = {
         damage_min = 5,
         damage_max = 50,
         on_break = "leak",
+        -- tg's leaking tank: a quarter of what it holds per pass
+        -- (`air_contents.remove_ratio(0.25)`, tanks.dm:344).
+        leak_fraction = 0.25,
         sound = "spray",
         message = "lunatic/tfs:lib.vessel.tank_leak",
     },

@@ -33,7 +33,7 @@
 -- at 100 ppm, 0.01 kPa of partial pressure, is
 --   n = 10 * 0.00199 / (8.314 * 293.15) = 8.17e-6 mol
 -- and `inhale = 0.9` keeps 7.35e-6 mol. Times 680 000 that is 5 oxy,
--- the BREATH_OXY_HEAL floor (substances/chlorine.luau): 100 ppm is
+-- the `tuning.breathing.breath_heal` floor (substances/chlorine.luau): 100 ppm is
 -- where it starts to show, and 300 ppm is 15 oxy a breath, 10 net,
 -- down in about ten breaths. MAX_SCRIPT_HIT caps one call at 40.
 -- There is no warning sentence: cyanide gives none, and the first a
