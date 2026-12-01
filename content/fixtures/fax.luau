@@ -190,7 +190,7 @@ if sim ~= nil then
             name = machine.vars.fax_name or machine.name,
             powered = sim.is_powered(machine),
             address = state and state.mac,
-            network = state and state.parent,
+            device_link = state and state.parent,
             advertised = machine.vars.fax_advertised == true,
             loadedpaper = loaded(machine),
             paper = resource(machine, "paper"),

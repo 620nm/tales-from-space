@@ -29,7 +29,7 @@ return {
     sprite = "airlock_button",
     mount = true,
     script = "air_sensor",
-    link = { network_interface = true, role = "endpoint", class = "sensor" },
+    link = { device_link_interface = true, role = "endpoint", class = "sensor" },
     sense = { sides = { "north", "south", "east", "west" } },
     appearance = {
         mounted = {

@@ -44,8 +44,8 @@ return {
             .. "one side. Everything joined to it reaches it, whether or "
             .. "not it reaches back.",
     },
-    parts = { slots = { "network" } },
-    link = { role = "root", socket = "network", locked = true },
+    parts = { slots = { "device_link" } },
+    link = { role = "root", socket = "device_link", locked = true },
     -- The two generic rungs every finished machine has: a screwdriver
     -- opens the panel, a crowbar pries it apart, and what is left
     -- standing is the frame it was screwed together from, holding the

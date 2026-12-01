@@ -41,7 +41,7 @@ export interface FaxState {
   status?: number;
   name?: string;
   address?: string;
-  network?: string;
+  device_link?: string;
   powered?: boolean;
   advertised?: boolean;
   toner?: number;

@@ -35,6 +35,6 @@ return {
         flavor = "A short green card with a wire socket at one end. Every "
             .. "one is stamped with an address, and no two are stamped alike.",
     },
-    component = { kind = "network", tier = 1, efficiency = stock_parts.efficiency[1] },
-    link = { network_interface = true },
+    component = { kind = "device_link", tier = 1, efficiency = stock_parts.efficiency[1] },
+    link = { device_link_interface = true },
 }

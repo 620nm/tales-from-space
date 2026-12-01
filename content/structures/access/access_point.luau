@@ -112,8 +112,8 @@ return {
         },
     },
     -- No `category`: the group derives from the `link` block below.
-    parts = { slots = { "network" } },
-    link = { role = "hub", radius = 5, socket = "network", locked = true },
+    parts = { slots = { "device_link" } },
+    link = { role = "hub", radius = 5, socket = "device_link", locked = true },
     examine = {
         flavor = "A flat panel with one indicator on it. Whatever it is "
             .. "carrying, it carries quietly.",

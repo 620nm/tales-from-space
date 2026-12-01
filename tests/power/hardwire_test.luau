@@ -103,7 +103,7 @@ t.world(
                 (9, 2, "player_spawn"),
                 (3, 2, "vent"),
                 (5, 1, "vent"),
-                (7, 1, "air_alarm", { "network_1": "network_card" }),
+                (7, 1, "air_alarm", { "device_link_1": "network_card" }),
                 (9, 1, "apc"),
             ],
             networks: [
