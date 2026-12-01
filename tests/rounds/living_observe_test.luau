@@ -43,6 +43,7 @@ local function world(mode: string): ()
                 (1, 1, "player_spawn"), (2, 1, "player_spawn"), (6, 1, "player_spawn"),
                 (1, 2, "crate"),
             ],
+            items: [(2, 1, "toolbox")],
         )],
     )]==],
         7,
@@ -110,6 +111,36 @@ press(living)
 assert(assert(t.body(living)).plan == "room_observer", "the respawned player may observe again")
 assert(#t.ledger_rows("ScriptEffectRefused") == 0, "seating and return are accepted")
 assert(#t.script_errors() == 0, "ordinary living observation has no handler errors")
+
+-- A prior body can die during the trip while it still exists on the map.
+world("free_build")
+local observing = t.join()
+local attacker = t.join()
+t.run_seconds(3)
+local injured_prior_id = t.body_id(observing)
+local prior_x, prior_y = t.pos(observing)
+local prior_target = t.body_target(attacker, observing)
+local toolbox = assert(t.target_at(attacker, 2, 1, "toolbox"), "the attacker sees the toolbox")
+t.click(attacker, 2, 1, toolbox)
+t.run_ticks(2)
+t.set_health(observing, { burn = 195 })
+assert(assert(t.body(observing)).animate, "the injured prior body is alive before the trip")
+press(observing)
+assert(assert(t.body(observing)).plan == "room_observer", "the injured player can observe")
+local trip_body = t.body_id(observing)
+t.click(attacker, prior_x, prior_y, prior_target)
+t.run_seconds(3)
+local prior_dead = false
+for _, body in t.bodies_at(prior_x, prior_y) do
+    if body.id == injured_prior_id then
+        prior_dead = not body.animate
+    end
+end
+assert(prior_dead, "the attack killed the prior body and left it on the map")
+assert(t.body_id(observing) == trip_body, "the player stays in the observer body")
+assert(not assert(t.body(observing)).animate, "the narrow observer retires when the prior body dies")
+assert(t.ui(observing, "ghost") == nil, "there is no return action or wide ghost view")
+assert(#t.script_errors() == 0, "retiring after a death has no handler errors")
 
 -- A physically contained body has no direct tile and cannot spawn an observer.
 t.world(
