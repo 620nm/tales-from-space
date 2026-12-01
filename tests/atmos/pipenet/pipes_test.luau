@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 local composition = require("@helpers/composition")
@@ -79,8 +79,8 @@ assert(
 )
 
 -- A run a player builds starts empty -- nobody filled it.
-assert(network_matter.pressure(2, 1) ~= nil, "the run is a real net")
-assert(assert(network_matter.pressure(2, 1)) < 1.0, "and it is empty until something fills it")
+assert(conduit_matter.pressure(2, 1) ~= nil, "the run is a real net")
+assert(assert(conduit_matter.pressure(2, 1)) < 1.0, "and it is empty until something fills it")
 
 -- Unwrench the middle: the run parts in two and gives back a length.
 t.drop(p)
@@ -274,10 +274,10 @@ t.tick()
 -- The mapped run is commissioned, unlike the one built above, and it
 -- runs toward the wall between the two rooms. It stops one tile short
 -- of that wall: the closet's vent has nothing to draw from yet.
-assert(assert(network_matter.pressure(8, 3)) > 90.0, "a mapped line is handed over charged")
+assert(assert(conduit_matter.pressure(8, 3)) > 90.0, "a mapped line is handed over charged")
 assert(assert(t.room_pressure(12, 1)) > 90.0, "and both rooms start breathable")
 assert(composition.matches(11, 3, { "station_base", "wall" }), "the line runs under a wall")
-assert(network_matter.pressure(12, 3) == nil, "but stops short of the closet")
+assert(conduit_matter.pressure(12, 3) == nil, "but stops short of the closet")
 
 -- Take the length of pipe FIRST and park it in the other hand: a hand
 -- is the one place a decompression cannot take it from.
@@ -323,7 +323,7 @@ t.run_ticks(5)
 t.click_tile(q, 12, 3, -14, 14)
 t.run_seconds(1.5)
 assert(conduit_channels.at(12, 3, "pipe") == "l3", "the last length went down")
-assert(network_matter.pressure(12, 3) ~= nil, "and the vent has a run to draw on")
+assert(conduit_matter.pressure(12, 3) ~= nil, "and the vent has a run to draw on")
 
 t.run_seconds(60)
 local west_end = assert(t.room_pressure(2, 1))
@@ -384,7 +384,7 @@ t.world(
 
 local e = t.join()
 t.tick()
-assert(assert(network_matter.pressure(2, 1, DISTRO)) > 90.0, "the mapped main is charged")
+assert(assert(conduit_matter.pressure(2, 1, DISTRO)) > 90.0, "the mapped main is charged")
 
 -- Pick the pipe up and walk the dial round from 3 to 1, tg's
 -- 1->2->3->4->5->1 cycle (construction.dm:438-445).
@@ -406,11 +406,11 @@ assert(t.ledger_has("ModeSet"), "which layer you chose is on the record")
 t.click_tile(e, 2, 1, -14, 14)
 t.run_seconds(1.5)
 assert(conduit_channels.at(2, 1, "pipe") == "l1,l3", "both layers are under the tile: " .. conduit_channels.at(2, 1, "pipe"))
-assert(assert(network_matter.pressure(2, 1, DISTRO)) > 90.0, "the main is still charged")
-assert(network_matter.pressure(2, 1, "l1") ~= nil, "and the new length is a real net")
+assert(assert(conduit_matter.pressure(2, 1, DISTRO)) > 90.0, "the main is still charged")
+assert(conduit_matter.pressure(2, 1, "l1") ~= nil, "and the new length is a real net")
 assert(
-    assert(network_matter.pressure(2, 1, "l1")) < 1.0,
-    "which is empty, because it never touched the main: " .. assert(network_matter.pressure(2, 1, "l1"))
+    assert(conduit_matter.pressure(2, 1, "l1")) < 1.0,
+    "which is empty, because it never touched the main: " .. assert(conduit_matter.pressure(2, 1, "l1"))
 )
 
 -- One pull, one length: the wrench takes the layer the alpha-tested
@@ -472,8 +472,8 @@ t.world(
 t.join()
 t.tick()
 
-assert(assert(network_matter.pressure(3, 2)) > 90.0, "both mains are handed over charged")
-assert(assert(network_matter.pressure(4, 2)) > 90.0)
+assert(assert(conduit_matter.pressure(3, 2)) > 90.0, "both mains are handed over charged")
+assert(assert(conduit_matter.pressure(4, 2)) > 90.0)
 
 -- Open the room to space. The vented main drains through its hole.
 t.fault(1, 1, 6)
@@ -481,8 +481,8 @@ t.run_seconds(6)
 assert(t.is_breached(1, 1), "the room is open to space")
 t.run_seconds(40)
 
-local vented = assert(network_matter.pressure(3, 2))
-local neighbor = assert(network_matter.pressure(4, 2))
+local vented = assert(conduit_matter.pressure(3, 2))
+local neighbor = assert(conduit_matter.pressure(4, 2))
 assert(vented < 25.0, "the vented main emptied: " .. vented)
 assert(
     neighbor > 90.0,
@@ -532,8 +532,8 @@ t.fault(1, 1, 6)
 t.run_seconds(6)
 t.run_seconds(40)
 assert(
-    assert(network_matter.pressure(4, 2)) < 25.0,
-    "unaimed, the second column is the same net and drains too: " .. assert(network_matter.pressure(4, 2))
+    assert(conduit_matter.pressure(4, 2)) < 25.0,
+    "unaimed, the second column is the same net and drains too: " .. assert(conduit_matter.pressure(4, 2))
 )
 
 -- ---------------------------------------------------------------

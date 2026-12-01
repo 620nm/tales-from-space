@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The mixer: the filter run backwards.
@@ -36,7 +36,7 @@ end
 
 -- Everything standing in the run under a tile, in moles.
 local function moles(x: number, y: number): number
-    local held = network_matter.gas(x, y)
+    local held = conduit_matter.gas(x, y)
     if not held then
         return 0.0
     end
@@ -147,7 +147,7 @@ t.tick()
 local m = t.structure_at(9, 1)
 assert(m ~= nil and m.id == "mixer", "the mixer is where the map put it")
 assert(m.state == "off", "and it ships off")
-assert(network_matter.pressure(9, 1) == nil, "the run does not pass through it")
+assert(conduit_matter.pressure(9, 1) == nil, "the run does not pass through it")
 
 -- ---------------------------------------------------------------
 -- THE 300 L OUTLET, PROVED BY WHAT IT HOLDS.
@@ -250,14 +250,14 @@ local gave_back = back0 - moles(BACK_X, BACK_Y)
 local gave_side = side0 - moles(SIDE_X, SIDE_Y)
 assert(gave_back > 1.0, "the back intake paid: " .. gave_back)
 near(gave_back, gave_side, 0.02, "and the side paid exactly as much")
-near(assert(network_matter.pressure(OUT_X, OUT_Y)), 150.0, 1.0, "the outlet came up to the setpoint")
+near(assert(conduit_matter.pressure(OUT_X, OUT_Y)), 150.0, 1.0, "the outlet came up to the setpoint")
 
 -- ...and stopped there. tg's `output_starting_pressure >= target_pressure`
 -- ends the pass before a mole is drawn (mixer.dm:80-82).
 local held_back = moles(BACK_X, BACK_Y)
 t.run_seconds(20)
 near(moles(BACK_X, BACK_Y), held_back, 1e-6, "a mixer at its setpoint draws nothing more")
-assert(assert(network_matter.pressure(OUT_X, OUT_Y)) < 151.0, "and never one kPa past it")
+assert(assert(conduit_matter.pressure(OUT_X, OUT_Y)) < 151.0, "and never one kPa past it")
 
 near(
     moles(BACK_X, BACK_Y) + moles(SIDE_X, SIDE_Y) + moles(OUT_X, OUT_Y),
@@ -344,8 +344,8 @@ near(
     "it gave up exactly what the short side could match"
 )
 assert(
-    assert(network_matter.pressure(OUT_X, OUT_Y)) < 4000.0,
-    "so the outlet never reached its target: " .. assert(network_matter.pressure(OUT_X, OUT_Y))
+    assert(conduit_matter.pressure(OUT_X, OUT_Y)) < 4000.0,
+    "so the outlet never reached its target: " .. assert(conduit_matter.pressure(OUT_X, OUT_Y))
 )
 near(
     moles(BACK_X, BACK_Y) + moles(SIDE_X, SIDE_Y) + moles(OUT_X, OUT_Y),

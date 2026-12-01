@@ -76,11 +76,11 @@ if sim ~= nil then
         if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
-        local network = sim.conduit(x, y, target.instance)
-        if network == nil or network.conduit ~= "pipe" or not sim.conduit_accessible(x, y, target.instance) then
+        local conduit = sim.conduit(x, y, target.instance)
+        if conduit == nil or conduit.conduit ~= "pipe" or not sim.conduit_accessible(x, y, target.instance) then
             return { replaced = false }
         end
-        if FIXED_COLOR[network.kind] then
+        if FIXED_COLOR[conduit.kind] then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.pipe_painter.that_pipe_has_a_color", {}),

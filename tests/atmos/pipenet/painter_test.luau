@@ -1,7 +1,7 @@
 local composition = require("@helpers/composition")
 local atmos_cell = require("@helpers/atmos_cell")
 
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The pipe painter, and what a stripe of the wrong color costs.
@@ -149,8 +149,8 @@ t.run_seconds(DRAIN_S)
 -- Six lengths in one blue line are ONE body of gas, so both ends read
 -- the same number to the last decimal: they are literally the same
 -- cell. That equality is what the rest of this spec breaks.
-local west = assert(network_matter.pressure(2, 1))
-local east = assert(network_matter.pressure(7, 1))
+local west = assert(conduit_matter.pressure(2, 1))
+local east = assert(conduit_matter.pressure(7, 1))
 assert(math.abs(west - east) < 0.01, "one painted run is one pipenet: " .. west .. " vs " .. east)
 
 -- And the bottle is paying for the vent at the far end of it.
@@ -198,7 +198,7 @@ assert(
     "you cannot paint a run you cannot see"
 )
 assert(not t.ledger_has("NetworkPainted"), "still no row")
-assert(network_matter.pressure(2, 1) == assert(network_matter.pressure(7, 1)), "and still one net")
+assert(conduit_matter.pressure(2, 1) == assert(conduit_matter.pressure(7, 1)), "and still one net")
 
 -- ---- **the headline**: a brush cuts the main ----
 t.click_tile(p, 5, 1)
@@ -215,10 +215,10 @@ assert(painted_target.instance == t.conduit_instance(5, 1, "pipe", "l3"), "which
 assert(rows[1].paint == "red", "and which authored color, so the record can say")
 
 -- The line is intact. Nothing was cut, nothing was welded, the deck is
--- exactly as it was — and the two ends of it are now two networks.
+-- exactly as it was — and the two ends of it are now two conduits.
 t.run_seconds(10)
-local fed = assert(network_matter.pressure(2, 1))
-local starved = assert(network_matter.pressure(7, 1))
+local fed = assert(conduit_matter.pressure(2, 1))
+local starved = assert(conduit_matter.pressure(7, 1))
 assert(fed > 90.0, "the bottle's half filled to its setpoint: " .. fed)
 assert(starved < 10.0, "and the vent's half emptied into space: " .. starved)
 
@@ -256,8 +256,8 @@ t.run_ticks(2)
 assert(said(p, "You paint the pipe blue."), "the stripe comes out")
 t.run_seconds(DRAIN_S)
 
-local rejoined_west = assert(network_matter.pressure(2, 1))
-local rejoined_east = assert(network_matter.pressure(7, 1))
+local rejoined_west = assert(conduit_matter.pressure(2, 1))
+local rejoined_east = assert(conduit_matter.pressure(7, 1))
 assert(
     math.abs(rejoined_west - rejoined_east) < 0.01,
     "one line again: " .. rejoined_west .. " vs " .. rejoined_east

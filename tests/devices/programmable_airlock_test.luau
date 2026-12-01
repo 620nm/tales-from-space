@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 -- Rebuild the commissioned bench by hand: release, rejoin, reinstall, then operate it.
 -- The named fixture keeps its two candidate points assigned to distinct jobs.
 local airlock_cycle = require("@helpers/airlock_cycle")
@@ -269,7 +269,7 @@ assert(
 )
 assert(pressure_result() < 10, "the distinct effluent main evacuates below 10 kPa before opening")
 assert(
-    (network_matter.pressure(6, 2, "l4") or 0) > (network_matter.pressure(6, 2, "l2") or 0),
+    (conduit_matter.pressure(6, 2, "l4") or 0) > (conduit_matter.pressure(6, 2, "l2") or 0),
     "intake and effluent remain distinct mains"
 )
 

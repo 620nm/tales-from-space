@@ -1,5 +1,5 @@
 local bench = require("@helpers/liquid_bench")
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 -- A sump pump takes a deck bone dry over its reach, film and all, bills by
@@ -64,7 +64,7 @@ end
 -- Two liters a tile, under the film: a passive mouth could not touch them.
 for _, service in ipairs({ 1, 5, 9 }) do
     local p = room(bench.ONE_G)
-    local gas_before = assert(network_matter.gas(3, 3))
+    local gas_before = assert(conduit_matter.gas(3, 3))
     local room_before: { [string]: number } = { o2 = room_air("o2"), n2 = room_air("n2") }
     t.click(p, 4, 3, assert(t.target_at(p, 4, 3, "sump_pump")))
     t.tick()
@@ -85,7 +85,7 @@ for _, service in ipairs({ 1, 5, 9 }) do
     local owed = 400 * service
     assert(math.abs(billed - owed) < owed * 0.05, `reach {service} bills {owed} W, got {billed}`)
 
-    local gas_after = assert(network_matter.gas(3, 3))
+    local gas_after = assert(conduit_matter.gas(3, 3))
     for _, id in ipairs({ "o2", "n2" }) do
         assert(
             math.abs((gas_after[id] or 0) - (gas_before[id] or 0)) < 1e-6,

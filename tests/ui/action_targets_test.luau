@@ -95,13 +95,13 @@ local pipe_instances = {}
 for _, view in ipairs(t.actions(actor)) do
     local disclosed = ui_controls.record(view.target).Conduit
     if disclosed then
-        local network = ui_controls.record(disclosed)
-        local pos = ui_controls.record(network.tile)
+        local conduit = ui_controls.record(disclosed)
+        local pos = ui_controls.record(conduit.tile)
         assert(pos.x ~= 3 or pos.y ~= 3, "covered infrastructure has no action target")
         if pos.x == 3 and pos.y == 2 then
             for _, action in ipairs(view.actions) do
                 if action.id == "unfasten_pipe" then
-                    pipe_instances[ui_controls.number(network.instance)] = true
+                    pipe_instances[ui_controls.number(conduit.instance)] = true
                 end
             end
         end

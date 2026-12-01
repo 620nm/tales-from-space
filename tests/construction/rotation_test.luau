@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 -- Loose atmos fittings rotate in place: Alt+right is clockwise and
@@ -71,7 +71,7 @@ port = t.structure_at(2, 2)
 assert(port ~= nil and port.sprite == "connector_port_w", "the returned fitting kept west")
 
 -- Anchoring is the boundary: the standing port declares no turn gesture,
--- so the same claim cannot turn live network topology behind the server's back.
+-- so the same claim cannot turn live conduit topology behind the server's back.
 local anchored = t.target_at(p, 2, 2, "connector_port")
 local offered, why = pcall(t.use_item, p, assert(anchored), "alt_secondary")
 assert(
@@ -150,10 +150,10 @@ t.fault(5, 1, t.now() + 4)
 t.run_seconds(80)
 assert(t.is_breached(5, 1), "the room opened to space")
 assert(
-    assert(network_matter.pressure(4, 2)) < 25.0,
-    "the selected east mouth joined the vented west run: " .. assert(network_matter.pressure(4, 2))
+    assert(conduit_matter.pressure(4, 2)) < 25.0,
+    "the selected east mouth joined the vented west run: " .. assert(conduit_matter.pressure(4, 2))
 )
 assert(
-    assert(network_matter.pressure(3, 1)) > 90.0,
-    "the unselected north run stayed sealed: " .. assert(network_matter.pressure(3, 1))
+    assert(conduit_matter.pressure(3, 1)) > 90.0,
+    "the unselected north run stayed sealed: " .. assert(conduit_matter.pressure(3, 1))
 )

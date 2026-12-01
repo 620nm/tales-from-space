@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 local atmos_cell = require("@helpers/atmos_cell")
 
@@ -74,7 +74,7 @@ end
 
 local function pipe_moles(x, y, layer)
     local n = 0.0
-    for _, amount in pairs(network_matter.gas(x, y, layer) or {}) do
+    for _, amount in pairs(conduit_matter.gas(x, y, layer) or {}) do
         n = n + amount
     end
     return n

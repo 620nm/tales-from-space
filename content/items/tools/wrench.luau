@@ -136,11 +136,11 @@ if sim ~= nil then
             return { replaced = false }
         end
         local instance = target.instance
-        local network = sim.conduit(x, y, instance)
-        if network == nil or network.conduit ~= "pipe" or not sim.conduit_accessible(x, y, instance) then
+        local conduit = sim.conduit(x, y, instance)
+        if conduit == nil or conduit.conduit ~= "pipe" or not sim.conduit_accessible(x, y, instance) then
             return { replaced = false }
         end
-        local returned_item = RETURN_ITEMS[network.kind]
+        local returned_item = RETURN_ITEMS[conduit.kind]
         if returned_item == nil then
             return { replaced = false }
         end

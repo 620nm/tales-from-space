@@ -1,5 +1,5 @@
 local clock = require("@helpers/clock")
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 -- IDENTITY: nitrous oxide, made on a bench and poured out of a map,
@@ -301,7 +301,7 @@ local function room(key: string)
 end
 
 local function pipe(key: string)
-    local held = network_matter.gas(6, 1, "l2")
+    local held = conduit_matter.gas(6, 1, "l2")
     return (held and held[key]) or 0.0
 end
 

@@ -106,6 +106,6 @@ for _, item in ipairs({ "wirecutters", "floor_tile" }) do
         for _, channel in ipairs({ "l1", "l2", "l3" }) do
             assert(cables[assert(t.conduit_instance(2, 1, "power", channel))], "replacement preserves cable identity")
         end
-        assert(#t.ledger_rows("NetworkRemoved") == 0, "a supported replacement removes no networks")
+        assert(#t.ledger_rows("NetworkRemoved") == 0, "a supported replacement removes no conduits")
     end
 end

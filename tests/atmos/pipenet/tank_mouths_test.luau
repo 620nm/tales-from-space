@@ -1,5 +1,5 @@
 local clock = require("@helpers/clock")
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 -- Four mouths, four pipelines, one reservoir.
@@ -91,7 +91,7 @@ local runs = {
 
 assert(conduit_channels.at(4, 4, "pipe") == "", "no length runs under the machine itself")
 for _, run in ipairs(runs) do
-    assert(assert(network_matter.pressure(run.x, run.y)) ~= nil, run.side .. " is a real net")
+    assert(assert(conduit_matter.pressure(run.x, run.y)) ~= nil, run.side .. " is a real net")
 end
 
 -- FOUR NETS, not one. A net reports one energy from any tile in it
@@ -100,7 +100,7 @@ end
 -- thing they have in common -- there is no pipe path between them.
 local energies: { [string]: number } = {}
 for _, run in ipairs(runs) do
-    local joules = assert(network_matter.energy(run.x, run.y))
+    local joules = assert(conduit_matter.energy(run.x, run.y))
     for other, seen in pairs(energies) do
         assert(
             math.abs(joules - seen) > 1.0,
@@ -122,7 +122,7 @@ end
 -- ---------------------------------------------------------------
 local start_moles = total(assert(t.tank_gas(4, 4)))
 for _, run in ipairs(runs) do
-    start_moles = start_moles + total(assert(network_matter.gas(run.x, run.y)))
+    start_moles = start_moles + total(assert(conduit_matter.gas(run.x, run.y)))
 end
 t.run_ticks(clock.deadline_ticks(0.5)) -- one atmos pass
 
@@ -132,18 +132,18 @@ local pooled = total(assert(t.tank_gas(4, 4)))
 for _, run in ipairs(runs) do
     local x, y, volume, side = run.x, run.y, run.volume, run.side
     near(
-        total(assert(network_matter.gas(x, y))) / volume,
+        total(assert(conduit_matter.gas(x, y))) / volume,
         density,
         density * 1e-9,
         side .. " sits at the vessel's own density"
     )
     near(
-        assert(network_matter.pressure(x, y)),
+        assert(conduit_matter.pressure(x, y)),
         holder_kpa,
         holder_kpa * 1e-9,
         side .. " is at the vessel's own pressure"
     )
-    pooled = pooled + total(assert(network_matter.gas(x, y)))
+    pooled = pooled + total(assert(conduit_matter.gas(x, y)))
 end
 near(
     pooled,
@@ -163,7 +163,7 @@ local blend = oxygen_fraction(assert(t.tank_gas(4, 4)))
 assert(blend > 0.9, "overwhelmingly the vessel's oxygen, by weight: " .. blend)
 for _, run in ipairs(runs) do
     near(
-        oxygen_fraction(assert(network_matter.gas(run.x, run.y))),
+        oxygen_fraction(assert(conduit_matter.gas(run.x, run.y))),
         blend,
         1e-9,
         run.side .. " carries the vessel's mixture, not its own"
@@ -174,13 +174,13 @@ end
 -- the four-length west run outweighs the single length east exactly in
 -- proportion to the volume, and the shortest run holds the least.
 near(
-    total(assert(network_matter.gas(3, 4))) / total(assert(network_matter.gas(5, 4))),
+    total(assert(conduit_matter.gas(3, 4))) / total(assert(conduit_matter.gas(5, 4))),
     WEST_M3 / EAST_M3,
     1e-9,
     "west outweighs east exactly in proportion to volume"
 )
 assert(
-    total(assert(network_matter.gas(5, 4))) < total(assert(network_matter.gas(4, 5))),
+    total(assert(conduit_matter.gas(5, 4))) < total(assert(conduit_matter.gas(4, 5))),
     "and the single length east holds the least of the four"
 )
 
@@ -201,14 +201,14 @@ t.click(p, 3, 3, assert(t.target_at(p, 3, 3, "wrench")))
 t.run_ticks(3)
 assert(t.hands(p).held == "wrench", "wrench in hand")
 
-local severed_kpa = assert(network_matter.pressure(4, 2))
+local severed_kpa = assert(conduit_matter.pressure(4, 2))
 t.click_conduit(p, 4, 3, assert(t.conduit_instance(4, 3, "pipe", "l3")))
 t.run_seconds(2)
 assert(conduit_channels.at(4, 3, "pipe") == "", "the length in the north mouth came up")
-assert(network_matter.pressure(4, 3) == nil, "and there is no net under that tile at all")
+assert(conduit_matter.pressure(4, 3) == nil, "and there is no net under that tile at all")
 assert(t.count_items("pipe") > 0, "it is a length you could lay again")
 near(
-    assert(network_matter.pressure(4, 2)),
+    assert(conduit_matter.pressure(4, 2)),
     severed_kpa,
     severed_kpa * 1e-9,
     "the remnant kept the pressure it had -- the pull divides by volume too"
@@ -220,12 +220,12 @@ local bound_kpa = assert(t.tank_pressure(4, 4))
 local bound_moles = total(assert(t.tank_gas(4, 4)))
 for _, run in ipairs({ runs[2], runs[3], runs[4] }) do
     near(
-        assert(network_matter.pressure(run.x, run.y)),
+        assert(conduit_matter.pressure(run.x, run.y)),
         bound_kpa,
         bound_kpa * 1e-9,
         run.side .. " is still bolted to the vessel"
     )
-    bound_moles = bound_moles + total(assert(network_matter.gas(run.x, run.y)))
+    bound_moles = bound_moles + total(assert(conduit_matter.gas(run.x, run.y)))
 end
 
 -- ---------------------------------------------------------------
@@ -238,27 +238,27 @@ end
 -- carries its own energy through the mouths; the severed remnant, one
 -- tile from the machine, sits exactly where it was left.
 --
--- (`network_matter.heat` is precondition scaffolding, as ever -- never an
+-- (`conduit_matter.heat` is precondition scaffolding, as ever -- never an
 -- assertion, and gone the day a burn chamber exists.)
 -- ---------------------------------------------------------------
-local cold_k = assert(network_matter.temperature(4, 2))
-local rest_k = assert(network_matter.temperature(5, 4))
-local severed_moles = total(assert(network_matter.gas(4, 2)))
-network_matter.heat(5, 4, 2000000.0)
+local cold_k = assert(conduit_matter.temperature(4, 2))
+local rest_k = assert(conduit_matter.temperature(5, 4))
+local severed_moles = total(assert(conduit_matter.gas(4, 2)))
+conduit_matter.heat(5, 4, 2000000.0)
 t.run_seconds(5)
 
-local warmed_k = assert(network_matter.temperature(5, 4))
+local warmed_k = assert(conduit_matter.temperature(5, 4))
 assert(warmed_k > rest_k + 3.0, "the east run took the heat: " .. warmed_k .. " K")
-near(assert(network_matter.temperature(4, 5)), warmed_k, 1e-6, "south came with it, through the vessel")
-near(assert(network_matter.temperature(3, 4)), warmed_k, 1e-6, "and west, which is two mouths away")
+near(assert(conduit_matter.temperature(4, 5)), warmed_k, 1e-6, "south came with it, through the vessel")
+near(assert(conduit_matter.temperature(3, 4)), warmed_k, 1e-6, "and west, which is two mouths away")
 near(
-    assert(network_matter.temperature(4, 2)),
+    assert(conduit_matter.temperature(4, 2)),
     cold_k,
     1e-9,
     "while the severed run stayed exactly as cold as it was left"
 )
 near(
-    total(assert(network_matter.gas(4, 2))),
+    total(assert(conduit_matter.gas(4, 2))),
     severed_moles,
     severed_moles * 1e-12,
     "with its mole book untouched -- nothing crosses a mouth that is not there"
@@ -270,24 +270,24 @@ local hot_kpa = assert(t.tank_pressure(4, 4))
 assert(hot_kpa > bound_kpa, "the bound family rose together: " .. hot_kpa .. " kPa")
 for _, run in ipairs({ runs[2], runs[3], runs[4] }) do
     near(
-        assert(network_matter.pressure(run.x, run.y)),
+        assert(conduit_matter.pressure(run.x, run.y)),
         hot_kpa,
         hot_kpa * 1e-9,
         run.side .. " rose with the vessel"
     )
 end
 assert(
-    math.abs(assert(network_matter.pressure(4, 2)) - hot_kpa) > 100.0,
-    "and the severed run did not: " .. assert(network_matter.pressure(4, 2)) .. " vs " .. hot_kpa
+    math.abs(assert(conduit_matter.pressure(4, 2)) - hot_kpa) > 100.0,
+    "and the severed run did not: " .. assert(conduit_matter.pressure(4, 2)) .. " vs " .. hot_kpa
 )
 
 -- And the pool the three still share is the pool they shared before the
 -- heat, to the mole: what went through the mouths was joules.
 near(
     total(assert(t.tank_gas(4, 4)))
-        + total(assert(network_matter.gas(4, 5)))
-        + total(assert(network_matter.gas(5, 4)))
-        + total(assert(network_matter.gas(3, 4))),
+        + total(assert(conduit_matter.gas(4, 5)))
+        + total(assert(conduit_matter.gas(5, 4)))
+        + total(assert(conduit_matter.gas(3, 4))),
     bound_moles,
     bound_moles * 1e-12,
     "the bound holders carry exactly what they were left with"

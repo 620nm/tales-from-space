@@ -9,13 +9,13 @@ export type Recipe = {
     icon: string,
     group: string,
     structure: string?,
-    network_kind: string?,
+    conduit_kind: string?,
     fixed_layer: boolean?,
     paints: boolean?,
 }
 
 local RECIPES: { Recipe } = {
-    { label = "Pipe", item = "pipe", icon = "pipe", group = "Pipes", network_kind = "standard" },
+    { label = "Pipe", item = "pipe", icon = "pipe", group = "Pipes", conduit_kind = "standard" },
     -- tg's "Multi-Deck Adapter" (pipe_recipes.dm:7): laid in the run like
     -- pipe, one per piping layer, and unpainted (multiz.dm:17).
     {
@@ -23,7 +23,7 @@ local RECIPES: { Recipe } = {
         item = "pipe_adapter",
         icon = "pipe_adapter_loose",
         group = "Pipes",
-        network_kind = "adapter",
+        conduit_kind = "adapter",
         paints = false,
     },
     {
@@ -155,7 +155,7 @@ local RECIPES: { Recipe } = {
     -- what you get by running a fourth length into a tee. The plate tg
     -- lists last is already on the shelf above, with the rest of the
     -- thermal kit.
-    { label = "Pipe", item = "radiator_pipe", network_kind = "radiator_pipe", icon = "radiator_pipe", group = "Heat Exchange", paints = false },
+    { label = "Pipe", item = "radiator_pipe", conduit_kind = "radiator_pipe", icon = "radiator_pipe", group = "Heat Exchange", paints = false },
     {
         label = "Junction",
         item = "radiator_junction_fitting",

@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 -- A pump standing beside a bare socket, and the fit that used to look
@@ -105,13 +105,13 @@ assert(pump.state == "off", "and tg's ships off")
 assert(assert(t.structure_at(4, 2)).sprite == "connector_port_w", "the socket reaches the pump")
 assert(conduit_channels.at(4, 2, "pipe") == "", "with no length of pipe under it or beside it")
 
-local charged = assert(network_matter.pressure(1, 2))
+local charged = assert(conduit_matter.pressure(1, 2))
 assert(charged > 90.0, "the mapped main opened the shift commissioned: " .. charged)
 
 -- Nothing moves while it is off, which is what makes the next number
 -- mean something.
 t.run_seconds(5)
-near(assert(network_matter.pressure(1, 2)), charged, 0.001, "a pump that is off is a wall")
+near(assert(conduit_matter.pressure(1, 2)), charged, 0.001, "a pump that is off is a wall")
 
 t.click(p, 3, 2, assert(t.target_at(p, 3, 2, "volume_pump")))
 t.tick()
@@ -128,7 +128,7 @@ assert(assert(t.structure_at(3, 2)).state == "running", "it is on")
 -- only place on this map the gas can be, and the main can only have
 -- paid it if the fit found a mouth where there was no length of pipe.
 t.run_seconds(60)
-local settled = assert(network_matter.pressure(1, 2))
+local settled = assert(conduit_matter.pressure(1, 2))
 assert(
     settled < charged * 0.05,
     "the main emptied itself through the pump into the socket: " .. charged .. " -> " .. settled

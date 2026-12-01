@@ -256,12 +256,12 @@ if sim ~= nil then
         -- pixels of one pipe out of five reads that one and no other,
         -- named by its layer.
         if target and target.kind == "conduit" then
-            local network = sim.conduit(ev.at.x, ev.at.y, target.instance)
-            if network and network.conduit == "pipe" then
+            local conduit = sim.conduit(ev.at.x, ev.at.y, target.instance)
+            if conduit and conduit.conduit == "pipe" then
                 local pipe = sim.matter_read(ev.at:conduit(target.instance))
                 if pipe then
                     sim.sound.play({ sound = "click", at = ev.at })
-                    report(user, "the layer " .. string.sub(network.channel, 2) .. " pipe", pipe)
+                    report(user, "the layer " .. string.sub(conduit.channel, 2) .. " pipe", pipe)
                     return true
                 end
             end

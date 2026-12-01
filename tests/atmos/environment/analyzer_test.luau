@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 local atmos_cell = require("@helpers/atmos_cell")
 
@@ -147,7 +147,7 @@ assert(has(pipe, "Results of analysis of the layer 3 pipe."), "the run touched, 
 assert(not has(pipe, "Results of analysis of the air."), "and nothing that was not touched")
 assert(not has(pipe, "Results of analysis of the layer 1 pipe."), "not even its neighbor")
 assert(
-    has(pipe, "Pressure: " .. r2(assert(network_matter.pressure(2, 1))) .. " kPa"),
+    has(pipe, "Pressure: " .. r2(assert(conduit_matter.pressure(2, 1))) .. " kPa"),
     "and the number an engineer would read off a meter there"
 )
 -- Two lengths of tg's UNARY_PIPE_VOLUME * 2, which is 70 L each.
@@ -244,6 +244,6 @@ assert(not has(fresh, "Results of analysis of the air."), "the run was touched, 
 -- Everything above is a query. The analyzer moved no gas, so the run it
 -- read is at the pressure it was, and the ledger has nothing to say
 -- about any of it.
-assert(network_matter.pressure(5, 2) == 0.0, "reading an empty pipe leaves it empty")
+assert(conduit_matter.pressure(5, 2) == 0.0, "reading an empty pipe leaves it empty")
 assert(not t.ledger_has("NetworkPainted"), "an analyzer paints nothing")
 assert(not t.ledger_has("ScriptError"), "and asked the engine nothing it refused")

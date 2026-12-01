@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
@@ -58,13 +58,13 @@ local function panel_says(p: number, want: string, what: string)
 end
 
 local function gas(x: number, y: number, which: string)
-    local held = network_matter.gas(x, y)
+    local held = conduit_matter.gas(x, y)
     return (held and held[which]) or 0.0
 end
 
 local function total(x, y)
     local n = 0.0
-    for _, amount in pairs(network_matter.gas(x, y) or {}) do
+    for _, amount in pairs(conduit_matter.gas(x, y) or {}) do
         n = n + amount
     end
     return n
@@ -77,7 +77,7 @@ local function books(ports: { { number } }): { { [string]: number } }
     local snap: { { [string]: number } } = {}
     for i, port in ipairs(ports) do
         snap[i] = {}
-        for key, amount in pairs(network_matter.gas(port[1], port[2]) or {}) do
+        for key, amount in pairs(conduit_matter.gas(port[1], port[2]) or {}) do
             snap[i][key] = amount
         end
     end
@@ -87,7 +87,7 @@ end
 local function frozen(ports: { { number } }, snap: { { [string]: number } }, what: string)
     for i, port in ipairs(ports) do
         local at = " at " .. port[1] .. "," .. port[2]
-        local now = network_matter.gas(port[1], port[2]) or {}
+        local now = conduit_matter.gas(port[1], port[2]) or {}
         for key, amount in pairs(snap[i]) do
             near(now[key] or 0.0, amount, 1e-9, what .. at .. " (" .. key .. ")")
         end
@@ -255,25 +255,25 @@ local TRINARIES = {
         end,
         moved = function(was: { [string]: number })
             assert(
-                assert(network_matter.pressure(OUT[1], OUT[2])) > was.out_kpa + 10.0,
+                assert(conduit_matter.pressure(OUT[1], OUT[2])) > was.out_kpa + 10.0,
                 "the outlet main filled: "
                     .. was.out_kpa
                     .. " -> "
-                    .. assert(network_matter.pressure(OUT[1], OUT[2]))
+                    .. assert(conduit_matter.pressure(OUT[1], OUT[2]))
                     .. " kPa"
             )
             assert(
-                assert(network_matter.pressure(SIDE[1], SIDE[2])) < was.side_kpa - 1.0,
+                assert(conduit_matter.pressure(SIDE[1], SIDE[2])) < was.side_kpa - 1.0,
                 "and both intakes paid for it"
             )
         end,
         unfinished = function()
             assert(
-                assert(network_matter.pressure(OUT[1], OUT[2])) < 240.0,
+                assert(conduit_matter.pressure(OUT[1], OUT[2])) < 240.0,
                 "it was still short of its own setpoint, so it stopped"
                     .. " because it was switched off and not because it had"
                     .. " arrived: "
-                    .. assert(network_matter.pressure(OUT[1], OUT[2]))
+                    .. assert(conduit_matter.pressure(OUT[1], OUT[2]))
                     .. " kPa of 250"
             )
         end,
@@ -294,8 +294,8 @@ for _, job in ipairs(TRINARIES) do
     local was = {
         side_o2 = gas(SIDE[1], SIDE[2], "o2"),
         side_n2 = gas(SIDE[1], SIDE[2], "n2"),
-        side_kpa = assert(network_matter.pressure(SIDE[1], SIDE[2])),
-        out_kpa = assert(network_matter.pressure(OUT[1], OUT[2])),
+        side_kpa = assert(conduit_matter.pressure(SIDE[1], SIDE[2])),
+        out_kpa = assert(conduit_matter.pressure(OUT[1], OUT[2])),
     }
     t.run_seconds(10)
     job.moved(was)
@@ -391,7 +391,7 @@ t.run_seconds(1.5)
 assert(conduit_channels.at(6, 2, "pipe") == "l3", "a fresh length went onto the delivery main")
 
 local function head()
-    return assert(network_matter.pressure(IN[1], IN[2])) - assert(network_matter.pressure(OUT[1], OUT[2]))
+    return assert(conduit_matter.pressure(IN[1], IN[2])) - assert(conduit_matter.pressure(OUT[1], OUT[2]))
 end
 
 local function has_work(what: string)
@@ -399,9 +399,9 @@ local function has_work(what: string)
         head() > 10.0,
         assert(what)
             .. ": "
-            .. assert(network_matter.pressure(IN[1], IN[2]))
+            .. assert(conduit_matter.pressure(IN[1], IN[2]))
             .. " / "
-            .. assert(network_matter.pressure(OUT[1], OUT[2]))
+            .. assert(conduit_matter.pressure(OUT[1], OUT[2]))
             .. " kPa"
     )
 end
@@ -468,8 +468,8 @@ has_work("and the job is still sitting there untouched")
 -- never re-entered. What the machine was told while it was dead is what
 -- it does the moment it wakes.
 local was = {
-    out_kpa = assert(network_matter.pressure(OUT[1], OUT[2])),
-    in_kpa = assert(network_matter.pressure(IN[1], IN[2])),
+    out_kpa = assert(conduit_matter.pressure(OUT[1], OUT[2])),
+    in_kpa = assert(conduit_matter.pressure(IN[1], IN[2])),
 }
 
 t.click(p, 6, 2, assert(t.target_at(p, 6, 2, "cable_coil")))
@@ -494,17 +494,17 @@ assert(
 
 t.run_seconds(10)
 assert(
-    assert(network_matter.pressure(OUT[1], OUT[2])) > was.out_kpa + 5.0,
+    assert(conduit_matter.pressure(OUT[1], OUT[2])) > was.out_kpa + 5.0,
     "the delivery main took gas the moment the power came back: "
         .. was.out_kpa
         .. " -> "
-        .. assert(network_matter.pressure(OUT[1], OUT[2]))
+        .. assert(conduit_matter.pressure(OUT[1], OUT[2]))
         .. " kPa"
 )
-assert(assert(network_matter.pressure(IN[1], IN[2])) < was.in_kpa, "and the supply is what paid for it")
+assert(assert(conduit_matter.pressure(IN[1], IN[2])) < was.in_kpa, "and the supply is what paid for it")
 near(
-    assert(network_matter.pressure(IN[1], IN[2])),
-    assert(network_matter.pressure(OUT[1], OUT[2])),
+    assert(conduit_matter.pressure(IN[1], IN[2])),
+    assert(conduit_matter.pressure(OUT[1], OUT[2])),
     1.0,
     "the two mains came level, which is where a release machine stops"
 )

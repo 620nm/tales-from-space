@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local atmos_cell = require("@helpers/atmos_cell")
 -- "The chlorine seems to immediately bleed through the reinforced
 -- glass."
@@ -36,7 +36,7 @@ local function chlorine_at(x: number, y: number)
 end
 
 local function pipe_chlorine(x: number, y: number)
-    local g = network_matter.gas(x, y)
+    local g = conduit_matter.gas(x, y)
     return (g and g.chlorine) or 0.0
 end
 

@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local atmos_cell = require("@helpers/atmos_cell")
 -- How every atmospherics device in the game is placed and taken away.
 --
@@ -262,7 +262,7 @@ assert(lying_at(2, 1, "connector_port_fitting"), "what came up is a fitting lyin
 -- the far end of the round trip nothing is feeding anything, which is
 -- what makes the books below worth taking.
 t.run_seconds(15)
-assert(assert(network_matter.pressure(5, 1)) < 5.0, "the run the port left is spent")
+assert(assert(conduit_matter.pressure(5, 1)) < 5.0, "the run the port left is spent")
 
 -- The books, taken with everything static. The room is 8x3 cells of
 -- 3 m³ (CELL_VOLUME_M3), the run is nine lengths of 70 L plus the vent's
@@ -274,7 +274,7 @@ local CAN_M3 = 2.0
 
 local function books(can_x, can_y)
     return moles(assert(t.canister_pressure(can_x, can_y)), CAN_M3)
-        + moles(assert(network_matter.pressure(5, 1)), RUN_M3)
+        + moles(assert(conduit_matter.pressure(5, 1)), RUN_M3)
         + moles(assert(t.room_pressure(4, 2)), ROOM_M3)
 end
 
@@ -428,9 +428,9 @@ assert(
 -- and both of them are paying the hole together. That is what makes a
 -- breach expensive.
 assert(
-    math.abs(assert(network_matter.pressure(5, 1)) - after) < assert(after) * 0.2 + 10.0,
+    math.abs(assert(conduit_matter.pressure(5, 1)) - after) < assert(after) * 0.2 + 10.0,
     "the run reads the bottle it is coupled to: "
-        .. assert(network_matter.pressure(5, 1))
+        .. assert(conduit_matter.pressure(5, 1))
         .. " vs "
         .. after
 )

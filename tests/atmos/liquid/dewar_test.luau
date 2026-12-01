@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The portable liquid dewar (structures/atmos/dewar.luau, fixtures/dewar.luau):
@@ -119,7 +119,7 @@ assert(port_dewar_a.sprite == "dewar_connected", "anchored dewar wears dewar_con
 assert(#port_dewar_a.overlays == 0, "dewar uses standalone sprites with no overlay stack")
 assert(port_dewar_b.id == "dewar" and port_dewar_b.state == "anchored", "dewar B starts anchored on its port")
 
-local pipe_gas_before = network_matter.gas(2, 1)
+local pipe_gas_before = conduit_matter.gas(2, 1)
 local pipe_n2_before = if pipe_gas_before ~= nil then (pipe_gas_before.n2 or 0.0) else 0.0
 
 t.run_seconds(25)
@@ -132,7 +132,7 @@ assert(liq_a < 20000.0 and liq_a > 10000.0, "dewar A shared liquid into the pipe
 near(liq_a, liq_b, 50.0, "dewar B received an equal liquid share through the L3 pipe run")
 near(dewar_gas_n2(1, 1), 50.0, 0.5, "dewar A kept its N2 gas headspace")
 near(dewar_gas_n2(4, 1), 0.0, 1e-4, "dewar B received no N2 gas across the liquid port")
-local pipe_gas = network_matter.gas(2, 1)
+local pipe_gas = conduit_matter.gas(2, 1)
 near(if pipe_gas ~= nil then (pipe_gas.n2 or 0.0) else 0.0, pipe_n2_before, 1e-4, "the L3 pipe run received no N2 gas from the dewar headspace")
 
 -- Wrench unanchor -> displaced (shows fill-band sprite `dewar_g1` for ~23% fill),

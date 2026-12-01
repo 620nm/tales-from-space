@@ -37,7 +37,7 @@ align the seat to where that part lands:
 
 | Runtime part | Who draws it | Body leaves |
 | --- | --- | --- |
-| Pipe mouths and layer stubs of an atmos device | the engine, per port and network state: `pipe_intact_*` / `pipe_exposed_*` (`assets/sprites/50-pipes-and-cable.ron`) | no pipe, manifold band or stub at any edge |
+| Pipe mouths and layer stubs of an atmos device | the engine, per port and conduit state: `pipe_intact_*` / `pipe_exposed_*` (`assets/sprites/50-pipes-and-cable.ron`) | no pipe, manifold band or stub at any edge |
 | A seated power cell | tg `icons/obj/machines/cell_charger.dmi` `cell`/`hcell`/… overlaid at no offset (`code/game/machinery/cell_charger.dm:21`); every cell spans `x=10..21, y=11..20` | an empty bay under that box |
 | Cable or channel lamps | `Layer`/`LayerFrames` sprites stacked by the prototype ([utility_outlet_port.md](../../assets/originals/art/subfloor/electrical/utility_outlet_port.md)) | the housing alone |
 

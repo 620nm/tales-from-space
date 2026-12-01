@@ -56,8 +56,8 @@ if sim ~= nil then
             return { replaced = false }
         end
         local instance = target.instance
-        local network = sim.conduit(x, y, instance)
-        if network == nil or network.conduit ~= "power" or not sim.conduit_accessible(x, y, instance) then
+        local conduit = sim.conduit(x, y, instance)
+        if conduit == nil or conduit.conduit ~= "power" or not sim.conduit_accessible(x, y, instance) then
             return { replaced = false }
         end
         sim.message.send({

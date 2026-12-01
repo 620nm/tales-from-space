@@ -1,6 +1,6 @@
 local composition = require("@helpers/composition")
 
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 -- The two lengths of pipe that break the rules the rest of the plumbing
@@ -69,7 +69,7 @@ end
 -- How much gas is standing in the run under a tile. The reading an
 -- analyzer gives, and the one that can tell one net from two.
 local function net_moles(x, y, layer)
-    local gas = network_matter.gas(x, y, layer)
+    local gas = conduit_matter.gas(x, y, layer)
     assert(gas ~= nil, "there is a run under (" .. x .. ", " .. y .. ")")
     return (gas.n2 or 0.0) + (gas.o2 or 0.0)
 end
@@ -158,7 +158,7 @@ end
 -- to reach, so those six mouths bind to nothing and pay in nothing.
 local FUSED_M3 = 9 * PIPE_M3 + 4 * MANIFOLD_PORT_M3
 
-local start_kpa = network_matter.pressure(1, 1, L2)
+local start_kpa = conduit_matter.pressure(1, 1, L2)
 assert(assert(start_kpa) > 90.0, "the runs open the shift charged: " .. start_kpa)
 
 -- Every one of the four tiles reports the SAME gas, and it is the whole
@@ -213,7 +213,7 @@ assert(
 --
 -- Paint is plumbing here: `pipes/paint.rs` refuses to flood two ends
 -- whose colors disagree, so a red main and a blue main lying end to
--- end on the same layer are two networks. tg's color adapter carries
+-- end on the same layer are two conduits. tg's color adapter carries
 -- `PIPING_ALL_COLORS` (color_adapter.dm:10) and joins them anyway,
 -- without either run losing its own livery.
 --
@@ -258,7 +258,7 @@ t.tick()
 assert(assert(t.structure_at(3, 1)).id == "color_adapter", "a color adapter between them")
 
 local ADAPTER_M3 = 5 * PIPE_M3 + 2 * ADAPTER_PORT_M3
-local paint_kpa = network_matter.pressure(1, 1)
+local paint_kpa = conduit_matter.pressure(1, 1)
 assert(assert(paint_kpa) > 90.0, "both runs are charged: " .. paint_kpa)
 
 local joined = net_moles(1, 1, DISTRO)
@@ -268,7 +268,7 @@ near(net_moles(6, 1, DISTRO), joined, 0.001, "the far end of the blue run reads 
 local paint_books = joined + moles(assert(t.room_pressure(3, 2)), ROOM_M3)
 
 -- tg's `paintable = FALSE` (color_adapter.dm:16): this adapter offers
--- no painting action and the attempted click cannot change its network.
+-- no painting action and the attempted click cannot change its conduit.
 t.click(c, 6, 2, assert(t.target_at(c, 6, 2, "pipe_painter")))
 t.run_ticks(2)
 assert(t.hands(c).held == "pipe_painter", "painter in hand")
