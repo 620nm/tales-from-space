@@ -115,7 +115,13 @@ local content = {
     -- The medical HUD reads this body (content/part_tree.luau); its force
     -- and its icons name the `dead` and `undone` lines above.
     status_displays = { "medhud" },
-    hands = 2, -- default_num_hands, living_defines.dm:120
+    -- Two graspers mirror tg's default human count (living_defines.dm:120).
+    graspers = { "left_grasper", "right_grasper" },
+    seats = {
+        left_grasper = { layout = "single", wields = true, shows = true },
+        right_grasper = { layout = "single", wields = true, shows = true },
+        brain = { layout = "single", mind_seat = true },
+    },
     default_zone = "chest",
     -- The selector's own figure, off tg's default HUD style
     -- (icons/hud/screen_midnight.dmi, `ui_style`); the per-part
@@ -210,7 +216,7 @@ local content = {
             target_slot = 6,
             default = "human_l_arm",
             hit_weight = 4,
-            hand = 1,
+            grasper = "left_grasper",
             -- The far side facing north and east: what it holds draws behind the body.
             held_behind = { "north", "east" },
         },
@@ -222,7 +228,7 @@ local content = {
             target_slot = 4,
             default = "human_r_arm",
             hit_weight = 4,
-            hand = 2,
+            grasper = "right_grasper",
             -- The far side facing north and west: what it holds draws behind the body.
             held_behind = { "north", "west" },
         },
@@ -256,7 +262,6 @@ local content = {
         brain = {
             zone = "head",
             tags = { "brain" },
-            mind_seat = true,
             requires = { "bone_sawed" },
         },
         eyes = { zone = "head", tags = { "eye" } },

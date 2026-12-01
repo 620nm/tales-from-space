@@ -13,7 +13,6 @@ local content = {
     acts = false,
     entity_class = "drifting",
     max_health = 100,
-    hands = 0,
     capacities = {
         awake = { role = "consciousness", awake_below = 0.30, formula = { "const", 1 } },
     },

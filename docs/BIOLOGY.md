@@ -27,9 +27,12 @@ across MASKINTERNALS and STOPSPRESSUREDAMAGE (__DEFINES/obj_flags.dm:80,84).
 
 ## `content/bodies/human.luau` — the plan
 
-`playable = true`, `max_health = 100` (mobs.dm:236), `hands = 2`
-(living_defines.dm:120), `default_zone = "chest"`, a `knockdown` posture hold
-(floors, at most 60 s a call), `pool_coeff` 1 on all four (basic.dm:51),
+`playable = true`, `max_health = 100` (mobs.dm:236), and two named
+graspers ordered `left_grasper`, then `right_grasper` (tg defaults humans
+to two, living_defines.dm:120). Each has a single seat with `wields = true`
+and `shows = true`; the arm parts retain their direction-specific held-item
+layers. `default_zone = "chest"`, a `knockdown` posture hold (floors, at
+most 60 s a call), `pool_coeff` 1 on all four (basic.dm:51),
 `doll_sprite = "target_doll"`, `height_m = 2.0`, `state_heights = { standing = 2.0, lying = 0.5 }`.
 
 **Thresholds.** `crit` at `health <= 0`, `dead` at `health <= -1`
@@ -45,7 +48,7 @@ and unfrozen (tg's soft crit, carbon.dm:682-683); `dead`, `undone` freeze it.
 | `head` | 1 | 200 / 1 | 0.5 | `vital`, target key 8 |
 | `chest` | 1 | 200 / 1 | 1 | `vital`, target key 5 |
 | `pelvis` | 4 | 50 / 0.75 | 0.25 | target key 2 |
-| `l_arm` / `r_arm` | 4 | 50 / 0.75 | 0.25 | `hand = 1` / `hand = 2`, keys 6 / 4 |
+| `l_arm` / `r_arm` | 4 | 50 / 0.75 | 0.25 | `grasper = "left_grasper"` / `grasper = "right_grasper"`, keys 6 / 4 |
 | `l_leg` / `r_leg` | 4 | 50 / 0.75 | 0.25 | keys 3 / 1 |
 
 Weights and the core/limb split are tg's (mob_helpers.dm:36-41;
