@@ -81,7 +81,7 @@ return {
         sprite_running_loaded = "evaporator_on_loaded",
     },
     atmos = {
-        network = "pipe",
+        conduit = "pipe",
         device = "line_dock",
         fixed_body = true,
         -- The distribution main, because what comes out of this machine

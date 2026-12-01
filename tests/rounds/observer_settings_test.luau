@@ -18,13 +18,13 @@ local MAP = [==[(
                 "#...#...#",
                 "#########",
             ],
-            networks: [
-                (x: 1, y: 3, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 3, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 3, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 3, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 3, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 3, network: "power", channel: "l2", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
             structures: [
                 (1, 2, "player_spawn", { "jobs": "engineer" }),

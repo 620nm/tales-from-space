@@ -67,9 +67,9 @@ t.world(
                 "#..#..#..#",
                 "##########",
             ],
-            networks: [
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 8, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 8, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             painted: [
                 (1, 1, "pumped_down"), (2, 1, "pumped_down"),

@@ -22,19 +22,19 @@ local MAP = [==[(
                 "#########",
             ],
             structures: [(1, 1, "player_spawn")],
-            networks: [
-                (x: 1, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -52,9 +52,9 @@ local function row(rows: {SpecSeenCompositionRow}, sprite: string): SpecSeenComp
     return nil
 end
 
-local function network_row(rows: {SpecSeenCompositionRow}, network: number, channel: number): SpecSeenCompositionRow?
+local function conduit_row(rows: {SpecSeenCompositionRow}, conduit: number, channel: number): SpecSeenCompositionRow?
     for _, received in ipairs(rows) do
-        if received.kind == "network" and received.network == network and received.channel == channel then
+        if received.kind == "conduit" and received.conduit == conduit and received.channel == channel then
             return received
         end
     end
@@ -72,8 +72,8 @@ local function drawn(rows: {SpecSeenCompositionRow}, sprite: string, label: stri
     return received
 end
 
-local function drawn_network(rows: {SpecSeenCompositionRow}, network: number, channel: number, prefix: string, label: string): SpecSeenCompositionRow
-    local received = assert(network_row(rows, network, channel), label .. " row is received")
+local function drawn_conduit(rows: {SpecSeenCompositionRow}, conduit: number, channel: number, prefix: string, label: string): SpecSeenCompositionRow
+    local received = assert(conduit_row(rows, conduit, channel), label .. " row is received")
     assert(starts_with(received.sprite, prefix), label .. " has expected sprite")
     assert(received.appearance, label .. " appearance is drawn")
     assert(received.pickable, label .. " row is pickable")
@@ -98,29 +98,29 @@ t.tick()
 -- A closed tiled cover shows its own art and discloses neither run.
 local floor_closed = t.seen_composition(player, 1, 1)
 drawn(floor_closed, "floor", "closed floor")
-assert(network_row(floor_closed, POWER_NETWORK, L1_CHANNEL) == nil, "a closed floor hides power")
-assert(network_row(floor_closed, PIPE_NETWORK, L3_CHANNEL) == nil, "a closed floor hides pipe")
+assert(conduit_row(floor_closed, POWER_NETWORK, L1_CHANNEL) == nil, "a closed floor hides power")
+assert(conduit_row(floor_closed, PIPE_NETWORK, L3_CHANNEL) == nil, "a closed floor hides pipe")
 
 -- One open control is enough to move the whole floor artwork and disclose
 -- that network; the other network remains concealed by its own control.
 local mixed = t.seen_composition(player, 2, 1)
 local mixed_cover = drawn(mixed, "open_floor", "power-open floor")
-local mixed_power = drawn_network(mixed, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "power-open cable")
-assert(network_row(mixed, PIPE_NETWORK, L3_CHANNEL) == nil, "mixed floor keeps pipe concealed")
+local mixed_power = drawn_conduit(mixed, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "power-open cable")
+assert(conduit_row(mixed, PIPE_NETWORK, L3_CHANNEL) == nil, "mixed floor keeps pipe concealed")
 assert(mixed_cover.visual_rank < mixed_power.visual_rank, "exposed cover is below power")
 
 -- A closed reinforced cover keeps its sprite and conceals both networks.
 local reinforced_closed = t.seen_composition(player, 3, 1)
 drawn(reinforced_closed, "reinforced_floor", "closed reinforcement")
-assert(network_row(reinforced_closed, POWER_NETWORK, L1_CHANNEL) == nil, "closed reinforcement hides power")
-assert(network_row(reinforced_closed, PIPE_NETWORK, L3_CHANNEL) == nil, "closed reinforcement hides pipe")
+assert(conduit_row(reinforced_closed, POWER_NETWORK, L1_CHANNEL) == nil, "closed reinforcement hides power")
+assert(conduit_row(reinforced_closed, PIPE_NETWORK, L3_CHANNEL) == nil, "closed reinforcement hides pipe")
 
 -- The opposite single-control path moves the same cover and discloses only
 -- pipe, proving the last active control is not accidentally power-specific.
 local pipe_mixed = t.seen_composition(player, 6, 1)
 local pipe_cover = drawn(pipe_mixed, "open_floor", "pipe-open floor")
-local pipe_row = drawn_network(pipe_mixed, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "pipe-open pipe")
-assert(network_row(pipe_mixed, POWER_NETWORK, L1_CHANNEL) == nil, "pipe-open floor keeps power concealed")
+local pipe_row = drawn_conduit(pipe_mixed, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "pipe-open pipe")
+assert(conduit_row(pipe_mixed, POWER_NETWORK, L1_CHANNEL) == nil, "pipe-open floor keeps power concealed")
 assert(pipe_cover.visual_rank < pipe_row.visual_rank, "pipe-open cover is below pipe")
 
 -- Grid disclosure/access controls continue to show both runs, while the
@@ -131,10 +131,10 @@ ordered(grid_closed)
 ordered(grid_open)
 local grid_closed_cover = drawn(grid_closed, "open_floor", "closed grid")
 local grid_open_cover = drawn(grid_open, "open_floor", "open grid")
-local grid_closed_pipe = drawn_network(grid_closed, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "closed grid pipe")
-local grid_open_pipe = drawn_network(grid_open, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "open grid pipe")
-local grid_closed_power = drawn_network(grid_closed, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "closed grid power")
-local grid_open_power = drawn_network(grid_open, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "open grid power")
+local grid_closed_pipe = drawn_conduit(grid_closed, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "closed grid pipe")
+local grid_open_pipe = drawn_conduit(grid_open, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "open grid pipe")
+local grid_closed_power = drawn_conduit(grid_closed, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "closed grid power")
+local grid_open_power = drawn_conduit(grid_open, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "open grid power")
 assert(grid_closed_cover.visual_rank > grid_closed_pipe.visual_rank, "grid cover stays above pipe")
 assert(grid_closed_cover.visual_rank > grid_closed_power.visual_rank, "grid cover stays above power")
 assert(grid_closed_pipe.visual_rank < grid_closed_power.visual_rank, "grid pipe stays below power")
@@ -148,23 +148,23 @@ assert(t.set_composition(1, 1, "floor_exposed"), "the exposed floor preset appli
 local exposed_floor = received(player, 1, 1)
 ordered(exposed_floor)
 local exposed_cover = drawn(exposed_floor, "open_floor", "exposed floor")
-local exposed_pipe = drawn_network(exposed_floor, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "exposed floor pipe")
-local exposed_power = drawn_network(exposed_floor, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "exposed floor power")
+local exposed_pipe = drawn_conduit(exposed_floor, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "exposed floor pipe")
+local exposed_power = drawn_conduit(exposed_floor, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "exposed floor power")
 assert(exposed_cover.visual_rank < exposed_pipe.visual_rank, "exposed cover is below pipe")
 assert(exposed_pipe.visual_rank < exposed_power.visual_rank, "pipe is below power")
 
 assert(t.set_composition(1, 1, "floor"), "the floor closes again")
 local closed_again = received(player, 1, 1)
 assert(drawn(closed_again, "floor", "closed-again floor").visual_rank == drawn(floor_closed, "floor", "initial floor").visual_rank, "closing restores the original rank")
-assert(network_row(closed_again, POWER_NETWORK, L1_CHANNEL) == nil, "closing withdraws power")
-assert(network_row(closed_again, PIPE_NETWORK, L3_CHANNEL) == nil, "closing withdraws pipe")
+assert(conduit_row(closed_again, POWER_NETWORK, L1_CHANNEL) == nil, "closing withdraws power")
+assert(conduit_row(closed_again, PIPE_NETWORK, L3_CHANNEL) == nil, "closing withdraws pipe")
 
 assert(t.set_composition(3, 1, "reinforced_floor_exposed"), "the exposed reinforcement preset applies")
 local exposed_reinforcement = received(player, 3, 1)
 ordered(exposed_reinforcement)
 local reinforcement_cover = drawn(exposed_reinforcement, "reinforced_floor", "exposed reinforcement")
-local reinforcement_pipe = drawn_network(exposed_reinforcement, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "exposed reinforcement pipe")
-local reinforcement_power = drawn_network(exposed_reinforcement, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "exposed reinforcement power")
+local reinforcement_pipe = drawn_conduit(exposed_reinforcement, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "exposed reinforcement pipe")
+local reinforcement_power = drawn_conduit(exposed_reinforcement, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "exposed reinforcement power")
 assert(reinforcement_cover.visual_rank < reinforcement_pipe.visual_rank, "exposed reinforcement is below pipe")
 assert(reinforcement_pipe.visual_rank < reinforcement_power.visual_rank, "reinforcement pipe is below power")
 
@@ -172,7 +172,7 @@ assert(t.set_composition(1, 1, "floor_exposed"), "the exposed floor reopens")
 local reopened = received(player, 1, 1)
 ordered(reopened)
 assert(drawn(reopened, "open_floor", "reopened floor").visual_rank == exposed_cover.visual_rank, "reopening restores the lowered rank")
-local reopened_pipe = drawn_network(reopened, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "reopened pipe")
-local reopened_power = drawn_network(reopened, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "reopened power")
+local reopened_pipe = drawn_conduit(reopened, PIPE_NETWORK, L3_CHANNEL, "pipe_l3_", "reopened pipe")
+local reopened_power = drawn_conduit(reopened, POWER_NETWORK, L1_CHANNEL, "cable_l1_", "reopened power")
 assert(reopened_pipe.sprite == exposed_pipe.sprite and reopened_pipe.instance == exposed_pipe.instance, "reopening preserves pipe identity and artwork")
 assert(reopened_power.sprite == exposed_power.sprite and reopened_power.instance == exposed_power.instance, "reopening preserves cable identity and artwork")

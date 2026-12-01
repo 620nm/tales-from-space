@@ -79,11 +79,11 @@ t.world(
             machines: [
                 (2, 1, "transceiver", { "encryption_1": "encryption_key.medical" }),
             ],
-            networks: [
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],

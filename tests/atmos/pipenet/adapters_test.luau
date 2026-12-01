@@ -1,7 +1,7 @@
 local composition = require("@helpers/composition")
 
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- The two lengths of pipe that break the rules the rest of the plumbing
 -- is built on.
@@ -106,16 +106,16 @@ t.world(
                 "########",
             ],
             items: [(6, 2, "wrench")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 6, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 2, y: 2, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 4, y: 2, network: "pipe", channel: "l4", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 6, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 2, y: 2, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 4, y: 2, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
             ],
             structures: [(6, 2, "player_spawn"), (3, 1, "layer_adapter")],
         ),
@@ -128,8 +128,8 @@ local p = t.join()
 t.tick()
 
 assert(assert(t.structure_at(3, 1)).id == "layer_adapter", "the map stood one there")
-assert(network_channels.at(2, 1, "pipe") == "l2,l4", "the tile west of it carries both layers")
-assert(network_channels.at(2, 2, "pipe") == "l4", "and the tile below carries only layer 4")
+assert(conduit_channels.at(2, 1, "pipe") == "l2,l4", "the tile west of it carries both layers")
+assert(conduit_channels.at(2, 2, "pipe") == "l4", "and the tile below carries only layer 4")
 
 -- ---- and it LOOKS like what it is joined to ----
 --
@@ -237,12 +237,12 @@ t.world(
             ],
             items: [(6, 2, "wrench"), (6, 2, "pipe_painter")],
             // Two lengths of red, three of blue, meeting at the adapter.
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("red")),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("red")),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
-                (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("red")),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("red")),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
             ],
 
             structures: [(6, 2, "player_spawn"), (3, 1, "color_adapter")],
@@ -314,8 +314,8 @@ local blue = net_moles(6, 1, DISTRO)
 near(red, moles(assert(paint_kpa), 2 * PIPE_M3), 0.05, "two lengths of red, on their own")
 near(blue, moles(assert(paint_kpa), 3 * PIPE_M3), 0.05, "three of blue, on theirs")
 assert(blue > red + 0.5, "and they are no longer the same body of gas")
-assert(network_channels.at(2, 1, "pipe") == "l3", "both runs are still where they always were")
-assert(network_channels.at(4, 1, "pipe") == "l3")
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "both runs are still where they always were")
+assert(conduit_channels.at(4, 1, "pipe") == "l3")
 
 local paint_parted = red + blue + moles(assert(t.room_pressure(3, 2)), ROOM_M3)
 assert(

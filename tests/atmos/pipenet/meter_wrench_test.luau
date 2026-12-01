@@ -57,11 +57,11 @@ t.world(
             ],
             structures: [(1, 2, "player_spawn")],
             items: [(1, 2, "wrench"), (3, 2, "wrench"), (2, 1, "pipe_meter"), (4, 1, "pipe_meter")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l1", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l5", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l1", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l5", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -90,7 +90,7 @@ assert(
 t.click(p, 2, 1, lone)
 t.run_seconds(2.5)
 assert(assert(t.structure_at(2, 1)).id == "meter", "the default-dialed meter fastens to layer 2")
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "pipe", "l2")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l2")))
 t.run_seconds(2.5)
 assert(t.structure_at(2, 1) == nil, "its run coming up drops it")
 assert(lying_at(2, 1, "pipe_meter"), "the meter is loose on the deck")
@@ -133,7 +133,7 @@ t.run_ticks(2)
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "pipe_meter")))
 t.run_seconds(2.5)
 assert(assert(t.structure_at(3, 1)).id == "meter", "a dialed-5 meter still fastens to lone layer 4")
-t.click_network(p, 3, 1, assert(t.network_instance(3, 1, "pipe", "l4")))
+t.click_conduit(p, 3, 1, assert(t.conduit_instance(3, 1, "pipe", "l4")))
 t.run_seconds(2.5)
 assert(t.structure_at(3, 1) == nil, "it bound the run beneath it, not the dial")
 

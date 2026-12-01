@@ -92,7 +92,7 @@ return {
         destroyed = "reflection_chamber_destroyed",
     },
     atmos = {
-        network = "pipe",
+        conduit = "pipe",
         channel = "l3",
         port_channels = { "l3", "l3" },
         device = "tank",

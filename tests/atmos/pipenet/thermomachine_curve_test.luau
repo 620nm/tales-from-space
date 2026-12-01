@@ -1,6 +1,6 @@
 local clock = require("@helpers/clock")
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -80,42 +80,42 @@ local BENCH = [==[(
                 "#..a....g#",
                 "##########",
             ],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 8, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 8, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 7, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 7, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 8, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 8, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 8, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
             structures: [
                 (3, 2, "player_spawn"),
@@ -346,32 +346,32 @@ t.world(
                 "########",
             ],
             items: [(3, 2, "wrench")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
             structures: [(3, 2, "player_spawn"), (3, 1, "thermomachine"), (3, 2, "apc")],
         ),
@@ -385,9 +385,9 @@ local d = t.join()
 t.tick()
 t.click(d, 3, 2, assert(t.target_at(d, 3, 2, "wrench")))
 t.run_ticks(2)
-t.click_network(d, 2, 1, assert(t.network_instance(2, 1, "pipe", "l3")))
+t.click_conduit(d, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l3")))
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "pipe") == "", "the mapped length came up")
+assert(conduit_channels.at(2, 1, "pipe") == "", "the mapped length came up")
 t.drop(d)
 t.run_ticks(2)
 t.click(d, 2, 1, assert(t.target_at(d, 2, 1, "pipe")))
@@ -397,7 +397,7 @@ t.click_tile(d, 2, 1)
 t.run_seconds(1.5)
 t.drop(d)
 t.run_ticks(2)
-assert(network_channels.at(2, 1, "pipe") == "l3", "so it goes straight back down")
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "so it goes straight back down")
 near(assert(network_matter.pressure(2, 1)), 0.0, 1e-9, "empty, because nobody filled it")
 near(assert(network_matter.energy(2, 1)), 0.0, 1e-9, "with no joules in it either")
 

@@ -92,7 +92,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "thermomachine",
         fixed_body = true,
         positions = { "off", "running" },

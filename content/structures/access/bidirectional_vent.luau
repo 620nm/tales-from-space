@@ -20,7 +20,7 @@ return {
     state_sprites = { blowing = "bidirectional_vent_blowing", siphoning = "bidirectional_vent_siphoning" },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "vent",
         port_layout = "stacked",
         port_channels = { "l4", "l2" },

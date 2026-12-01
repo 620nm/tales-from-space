@@ -225,7 +225,7 @@ content.actions = {
     action_rules.primary("analyze", {
         any = {
             action_rules.kind("turf"),
-            action_rules.kind("network"),
+            action_rules.kind("conduit"),
             action_rules.kind("machine"),
         },
     }),
@@ -255,10 +255,10 @@ if sim ~= nil then
         -- the deck is open and that run exists -- so a click on the
         -- pixels of one pipe out of five reads that one and no other,
         -- named by its layer.
-        if target and target.kind == "network" then
-            local network = sim.network(ev.at.x, ev.at.y, target.instance)
-            if network and network.network == "pipe" then
-                local pipe = sim.matter_read(ev.at:network(target.instance))
+        if target and target.kind == "conduit" then
+            local network = sim.conduit(ev.at.x, ev.at.y, target.instance)
+            if network and network.conduit == "pipe" then
+                local pipe = sim.matter_read(ev.at:conduit(target.instance))
                 if pipe then
                     sim.sound.play({ sound = "click", at = ev.at })
                     report(user, "the layer " .. string.sub(network.channel, 2) .. " pipe", pipe)

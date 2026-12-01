@@ -78,12 +78,12 @@ end
 function rules.exposed_deck(network: string): Selector
     return {
         all = { { any = { rules.kind("turf"), rules.kind("component") } },
-            rules.fact("target.network_installable", network) },
+            rules.fact("target.conduit_installable", network) },
     }
 end
 
-function rules.network(network: string): Selector
-    return { all = { rules.kind("network"), rules.fact("target.network", network) } }
+function rules.conduit(network: string): Selector
+    return { all = { rules.kind("conduit"), rules.fact("target.conduit", network) } }
 end
 
 function rules.primary(id: string, target: Selector, held: Selector?): Action

@@ -15,7 +15,7 @@ local BENCH = [==[(
             rows: ["#####", "#.b.#", "#...#", "#####"],
             structures: [(2, 2, "player_spawn")],
             items: [(1, 2, "welder"), (3, 2, "crowbar"), (1, 1, "wirecutters")],
-            networks: [%s],
+            conduits: [%s],
         ),
     ],
     environment: (gravity_m_s2: Exact(9.80665)),
@@ -25,7 +25,7 @@ local function bench(substrate: string?, cover: string?, powered: boolean): numb
     local substrate_ron = if substrate then 'substrate: Named("' .. substrate .. '"),' else ""
     local cover_ron = if cover then ', (component: "' .. cover .. '")' else ""
     local power_ron = if powered then
-        '(x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15)' else ""
+        '(x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15)' else ""
     t.world(string.format(BENCH, substrate_ron, cover_ron, power_ron), 7)
     local player = t.join()
     t.tick()
@@ -105,20 +105,20 @@ for _, cover in ipairs({ "floor_tiles", "grid_cover" }) do
 end
 
 local player = bench("space", nil, true)
-local cable = assert(t.network_instance(2, 1, "power", "l1"))
+local cable = assert(t.conduit_instance(2, 1, "power", "l1"))
 take(player, 1, 2, "welder")
 t.use_self(player)
 t.run_ticks(2)
 t.click_component(player, 2, 1, assert(t.component_instance(2, 1, "station_base")))
 t.run_seconds(4.5)
 assert(composition.matches(2, 1, { "station_base" }), "a base supporting cable cannot be removed")
-assert(t.network_instance(2, 1, "power", "l1") == cable, "the rejected operation preserves its run")
+assert(t.conduit_instance(2, 1, "power", "l1") == cable, "the rejected operation preserves its run")
 t.drop(player)
 t.run_ticks(2)
 take(player, 1, 1, "wirecutters")
-t.click_network(player, 2, 1, cable)
+t.click_conduit(player, 2, 1, cable)
 t.run_seconds(1.5)
-assert(t.network_instance(2, 1, "power", "l1") == nil, "the cable is removed through its tool action")
+assert(t.conduit_instance(2, 1, "power", "l1") == nil, "the cable is removed through its tool action")
 t.drop(player)
 t.run_ticks(2)
 take(player, 2, 2, "welder")

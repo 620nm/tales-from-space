@@ -1,5 +1,5 @@
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local composition = require("@helpers/composition")
 
@@ -63,11 +63,11 @@ t.world(
                 (1, 2, "pipe"),
                 (3, 2, "wrench"),
             ],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],
@@ -90,8 +90,8 @@ end
 
 assert(composition.matches(2, 1, { "station_base" }), "one tile is open")
 assert(composition.matches(2, 2, { "station_base", "floor_tiles" }), "and its neighbor is tiled over")
-assert(network_channels.at(2, 2, "pipe") == "l3", "the run passes under the tiled one")
-assert(network_channels.at(2, 2, "power") == "l1", "and so does the cable")
+assert(conduit_channels.at(2, 2, "pipe") == "l3", "the run passes under the tiled one")
+assert(conduit_channels.at(2, 2, "power") == "l1", "and so does the cable")
 
 -- ---------------------------------------------------------------
 -- The wrench. Buried pipe under a tile is not wrenchable.
@@ -103,7 +103,7 @@ local _ = t.messages(p)
 
 t.click_tile(p, 2, 2, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(2, 2, "pipe") == "l3", "the buried run is untouched")
+assert(conduit_channels.at(2, 2, "pipe") == "l3", "the buried run is untouched")
 assert(not said(p, "unwrenching"), "and the wrench never started on it")
 assert(#t.ledger_rows("NetworkRemoved") == 0, "nothing to put on the record")
 assert(t.count_items("pipe") == 1, "no length came up (only the mapped one)")
@@ -111,9 +111,9 @@ assert(t.count_items("pipe") == 1, "no length came up (only the mapped one)")
 -- The same click, one tile north where the deck is open, works. This is
 -- what makes the silence above a rule about the floor and not a broken
 -- handler.
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "pipe", "l3")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l3")))
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "pipe") == "", "open plating gives the length up")
+assert(conduit_channels.at(2, 1, "pipe") == "", "open plating gives the length up")
 assert(#t.ledger_rows("NetworkRemoved") == 1, "and that one IS on the record")
 assert(t.count_items("pipe") == 2, "the removed length returned as a one-piece item")
 
@@ -128,13 +128,13 @@ _ = t.messages(p)
 
 t.click_tile(p, 2, 2, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(2, 2, "power") == "l1", "the buried cable is untouched")
+assert(conduit_channels.at(2, 2, "power") == "l1", "the buried cable is untouched")
 assert(not said(p, "snipping"), "and the cutters never bit")
 assert(#t.ledger_rows("NetworkRemoved") == 1, "no cut to attribute")
 
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "power", "l1")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "power", "l1")))
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "power") == "", "open plating cuts fine")
+assert(conduit_channels.at(2, 1, "power") == "", "open plating cuts fine")
 assert(#t.ledger_rows("NetworkRemoved") == 2, "and that cut is attributed")
 assert(t.count_items("cable_coil") == 2, "the cut line returned as a one-piece coil")
 
@@ -151,7 +151,7 @@ for _, action in ipairs(t.action_hints(p, composition.deck_target(2, 3))) do
 end
 t.click_tile(p, 2, 3, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(2, 3, "power") == "", "no cable goes down over a finished floor")
+assert(conduit_channels.at(2, 3, "power") == "", "no cable goes down over a finished floor")
 assert(#t.ledger_rows("NetworkPlaced") == placements_before, "nothing laid, nothing recorded")
 assert(
     not said(p, "The floor is in the way. Pry the tile up first."),
@@ -167,7 +167,7 @@ for _, action in ipairs(t.action_hints(p, composition.deck_target(2, 3))) do
 end
 t.click_tile(p, 2, 3, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(2, 3, "pipe") == "", "no length goes down over a finished floor either")
+assert(conduit_channels.at(2, 3, "pipe") == "", "no length goes down over a finished floor either")
 assert(
     not said(p, "The floor is in the way. Pry the tile up first."),
     "the inapplicable pipe handler does not execute"
@@ -203,9 +203,9 @@ assert(t.hands(p).held == "wrench", "wrench in hand again")
 
 t.move(p, "south")
 t.run_ticks(5)
-t.click_network(p, 2, 2, assert(t.network_instance(2, 2, "pipe", "l3")))
+t.click_conduit(p, 2, 2, assert(t.conduit_instance(2, 2, "pipe", "l3")))
 t.run_seconds(1.5)
-assert(network_channels.at(2, 2, "pipe") == "", "the same click that did nothing now pulls the run")
+assert(conduit_channels.at(2, 2, "pipe") == "", "the same click that did nothing now pulls the run")
 assert(#t.ledger_rows("NetworkRemoved") == 3, "and the second pull is recorded")
 
 -- ---------------------------------------------------------------
@@ -231,9 +231,9 @@ t.world(
                 "#####",
             ],
             items: [(2, 2, "floor_tile")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [(2, 2, "player_spawn"), (2, 1, "manual_valve"), (3, 1, "connector_port")],
         ),
@@ -253,7 +253,7 @@ assert(t.hands(c).held == "floor_tile", "the tile stack is in hand")
 t.click_tile(c, 1, 1, -14, 14)
 t.run_seconds(2)
 assert(composition.matches(1, 1, { "station_base", "floor_tiles" }), "a tile clicked on raw pipe covers the deck")
-assert(network_channels.at(1, 1, "pipe") == "l3", "covering does not consume the raw pipe")
+assert(conduit_channels.at(1, 1, "pipe") == "l3", "covering does not consume the raw pipe")
 
 -- A binary machine is the length of pipe, and a unary connector is its
 -- own center plus a directional stub. Both are equally coverable when
@@ -267,7 +267,7 @@ t.click(c, 3, 1, assert(t.target_at(c, 3, 1, "connector_port")))
 t.run_seconds(2)
 assert(composition.matches(3, 1, { "station_base", "floor_tiles" }), "a floor tile covers a connector")
 assert(assert(t.structure_at(3, 1)).id == "connector_port", "the connector remains under the tile")
-assert(network_channels.at(3, 1, "pipe") == "", "the unary connector still replaces its center length")
+assert(conduit_channels.at(3, 1, "pipe") == "", "the unary connector still replaces its center length")
 
 -- The above cases clicked the plumbing art itself. A canister stacked over
 -- its connector has transparent pixels around the bottle; those pixels name
@@ -291,8 +291,8 @@ t.world(
                 "#####",
             ],
             items: [(2, 2, "floor_tile")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [
                 (2, 2, "player_spawn"),
@@ -331,7 +331,7 @@ t.run_seconds(2)
 assert(composition.matches(2, 1, { "station_base", "floor_tiles" }), "a ground pixel tiles beneath the canister")
 assert(assert(t.structure_at(2, 1)).id == "canister", "the canister remains above the tile")
 assert(t.canister_pressure(2, 1) ~= nil, "it remains anchored to its socket")
-assert(network_channels.at(2, 1, "pipe") == "", "the connector did not become a hidden raw length")
+assert(conduit_channels.at(2, 1, "pipe") == "", "the connector did not become a hidden raw length")
 assert(assert(network_matter.pressure(1, 1)) > 90.0, "the port remains plumbed to its neighboring run")
 
 -- ---------------------------------------------------------------
@@ -362,12 +362,12 @@ t.world(
             ],
             structures: [(2, 2, "player_spawn")],
             items: [(2, 2, "wirecutters"), (3, 2, "wrench"), (1, 3, "cable_coil"), (3, 3, "pipe")],
-            networks: [
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -379,19 +379,19 @@ t.world(
 local e = t.join()
 t.tick()
 assert(composition.matches(2, 1, { "station_base", "floor_tiles" }), "the panel is a finished floor")
-assert(t.network_exposed(2, 1, "power"), "and its deck is open anyway")
-assert(t.network_exposed(2, 1, "pipe"), "to both runs")
+assert(t.conduit_exposed(2, 1, "power"), "and its deck is open anyway")
+assert(t.conduit_exposed(2, 1, "pipe"), "to both runs")
 assert(composition.matches(3, 1, { "station_base", "floor_tiles" }), "its neighbor has a closed floor panel")
-assert(not t.network_exposed(3, 1, "power"), "with its wiring boxed in")
-assert(not t.network_exposed(3, 1, "pipe"), "and its plumbing too")
+assert(not t.conduit_exposed(3, 1, "power"), "with its wiring boxed in")
+assert(not t.conduit_exposed(3, 1, "pipe"), "and its plumbing too")
 
 -- Both independently authored panels expose cable and conceal pipe.
 assert(composition.matches(1, 1, { "station_base", "floor_tiles" }), "the corner panel is a finished floor")
-assert(t.network_exposed(1, 1, "power"), "open to cable")
-assert(not t.network_exposed(1, 1, "pipe"), "but not to pipe")
+assert(t.conduit_exposed(1, 1, "power"), "open to cable")
+assert(not t.conduit_exposed(1, 1, "pipe"), "but not to pipe")
 assert(composition.matches(1, 2, { "station_base", "floor_tiles" }), "the side tile is a finished floor")
-assert(t.network_exposed(1, 2, "power"), "with its cable claim open")
-assert(not t.network_exposed(1, 2, "pipe"), "and its pipe claim shut")
+assert(t.conduit_exposed(1, 2, "power"), "with its cable claim open")
+assert(not t.conduit_exposed(1, 2, "pipe"), "and its pipe claim shut")
 
 t.click(e, 2, 2, assert(t.target_at(e, 2, 2, "wirecutters")))
 t.run_ticks(2)
@@ -399,28 +399,28 @@ assert(t.hands(e).held == "wirecutters", "cutters in hand")
 _ = t.messages(e)
 
 local picked, why = pcall(function()
-    t.click_network(e, 3, 1, assert(t.network_instance(3, 1, "power", "l1")))
+    t.click_conduit(e, 3, 1, assert(t.conduit_instance(3, 1, "power", "l1")))
 end)
 assert(
     not picked and string.find(tostring(why), "instance has not been disclosed", 1, true),
     "the concealed run cannot be selected through the picture"
 )
 t.run_seconds(1.5)
-assert(network_channels.at(3, 1, "power") == "l1", "the closed floor panel keeps its run")
+assert(conduit_channels.at(3, 1, "power") == "l1", "the closed floor panel keeps its run")
 assert(not said(e, "snipping"), "and the cutters never bit")
 
-t.click_network(e, 2, 1, assert(t.network_instance(2, 1, "power", "l1")))
+t.click_conduit(e, 2, 1, assert(t.conduit_instance(2, 1, "power", "l1")))
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "power") == "", "the open panel gives its run up")
+assert(conduit_channels.at(2, 1, "power") == "", "the open panel gives its run up")
 assert(composition.matches(2, 1, { "station_base", "floor_tiles" }), "without becoming a different deck")
 
 -- A claim that hides only the pipe still parts for the cutters.
-t.click_network(e, 1, 1, assert(t.network_instance(1, 1, "power", "l1")))
+t.click_conduit(e, 1, 1, assert(t.conduit_instance(1, 1, "power", "l1")))
 t.run_seconds(1.5)
-assert(network_channels.at(1, 1, "power") == "", "the pipe-only cover gives its cable up")
-t.click_network(e, 1, 2, assert(t.network_instance(1, 2, "power", "l1")))
+assert(conduit_channels.at(1, 1, "power") == "", "the pipe-only cover gives its cable up")
+t.click_conduit(e, 1, 2, assert(t.conduit_instance(1, 2, "power", "l1")))
 t.run_seconds(1.5)
-assert(network_channels.at(1, 2, "power") == "", "and so does the floor with its cable claim open")
+assert(conduit_channels.at(1, 2, "power") == "", "and so does the floor with its cable claim open")
 assert(composition.matches(1, 2, { "station_base", "floor_tiles" }), "which stays a finished floor")
 
 -- The wrench reads the pipe control. The covered pipe is
@@ -434,7 +434,7 @@ assert(t.hands(e).held == "wrench", "wrench in hand")
 _ = t.messages(e)
 
 local plumbed, plumb_why = pcall(function()
-    t.click_network(e, 1, 1, assert(t.network_instance(1, 1, "pipe", "l3")))
+    t.click_conduit(e, 1, 1, assert(t.conduit_instance(1, 1, "pipe", "l3")))
 end)
 assert(
     not plumbed and string.find(tostring(plumb_why), "instance has not been disclosed", 1, true),
@@ -442,7 +442,7 @@ assert(
 )
 t.click_tile(e, 1, 1, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(1, 1, "pipe") == "l3", "the pipe-only cover keeps its run")
+assert(conduit_channels.at(1, 1, "pipe") == "l3", "the pipe-only cover keeps its run")
 assert(not said(e, "unwrenching"), "and the wrench never started on it")
 
 -- Laying follows the same split: the length of pipe is refused by
@@ -467,7 +467,7 @@ end
 assert(not offers("lay_pipe", 1, 1), "the pipe-only cover offers no pipe laying")
 t.click_tile(e, 1, 1, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(1, 1, "pipe") == "l3", "no length goes down beside the boxed-in run")
+assert(conduit_channels.at(1, 1, "pipe") == "l3", "no length goes down beside the boxed-in run")
 assert(
     not said(e, "The floor is in the way. Pry the tile up first."),
     "the inapplicable pipe handler does not execute"
@@ -475,7 +475,7 @@ assert(
 assert(not offers("lay_pipe", 1, 2), "the open cable claim offers no pipe laying")
 t.click_tile(e, 1, 2, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(1, 2, "pipe") == "", "and no length goes down over the finished floor")
+assert(conduit_channels.at(1, 2, "pipe") == "", "and no length goes down over the finished floor")
 assert(
     not said(e, "The floor is in the way. Pry the tile up first."),
     "the inapplicable pipe handler does not execute there either"
@@ -485,7 +485,7 @@ assert(
 assert(offers("lay_pipe", 2, 1), "the open panel still offers pipe laying")
 t.click_tile(e, 2, 1, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "pipe") == "l3", "and the length goes down")
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "and the length goes down")
 
 -- Set the remaining pipe stack down before picking up the coil.
 t.drop(e)
@@ -498,8 +498,8 @@ _ = t.messages(e)
 assert(offers("lay_cable", 1, 1), "the pipe-only cover still offers cable laying")
 t.click_tile(e, 1, 1, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(1, 1, "power") == "l2", "and the line goes down on the coil's layer")
+assert(conduit_channels.at(1, 1, "power") == "l2", "and the line goes down on the coil's layer")
 assert(offers("lay_cable", 1, 2), "the open cable claim offers laying over a finished floor")
 t.click_tile(e, 1, 2, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(1, 2, "power") == "l2", "and cable goes down over the finished floor")
+assert(conduit_channels.at(1, 2, "power") == "l2", "and cable goes down over the finished floor")

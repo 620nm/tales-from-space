@@ -61,24 +61,24 @@ t.world(
             ],
             structures: [(6, 2, "player_spawn"), (4, 1, "apc")],
             items: [(6, 2, "wirecutters")],
-            networks: [
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l3", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l3", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l3", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l3", kind: "cable", facing: 15),
-                (x: 8, y: 2, network: "power", channel: "l3", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l3", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l3", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l3", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l3", kind: "cable", facing: 15),
+                (x: 8, y: 2, conduit: "power", channel: "l3", kind: "cable", facing: 15),
             ],
             labels: [(4, 1, "Engineering")],
         ),
@@ -210,7 +210,7 @@ assert(spur.feeder ~= nil, "with a panel behind it")
 t.run_ticks(2)
 assert(t.hands(p).held == "wirecutters", "cutters in hand")
 
-t.click_network(p, 6, 1, assert(t.network_instance(6, 1, "power", "l2")))
+t.click_conduit(p, 6, 1, assert(t.conduit_instance(6, 1, "power", "l2")))
 t.run_seconds(1.5)
 t.run_seconds(3)
 all = assert(t.outlet_at(7, 1))
@@ -220,7 +220,7 @@ assert(all.feed == "l1", "so the port draws off it instead: " .. tostring(all.fe
 
 -- ...and again, onto the spare main, which is last only because the
 -- list says so.
-t.click_network(p, 6, 1, assert(t.network_instance(6, 1, "power", "l1")))
+t.click_conduit(p, 6, 1, assert(t.conduit_instance(6, 1, "power", "l1")))
 t.run_seconds(1.5)
 t.run_seconds(3)
 all = assert(t.outlet_at(7, 1))

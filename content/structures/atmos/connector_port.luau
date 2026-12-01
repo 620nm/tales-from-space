@@ -64,7 +64,7 @@ return {
     name = "connector port",
     sprite = "connector_port_s",
     fitting = true,
-    matter_network = "pipe",
+    matter_conduit = "pipe",
     matter_channel = "l3",
     stub = true,
     facing_sprites = {

@@ -27,7 +27,7 @@ local ROWS = "        rows: [\n"
     .. "        ],\n"
 
 local function cable(x: number, y: number, channel: string): string
-    return "(x: " .. x .. ", y: " .. y .. ", network: \"power\", channel: \""
+    return "(x: " .. x .. ", y: " .. y .. ", conduit: \"power\", channel: \""
         .. channel .. "\", kind: \"cable\", facing: 15),"
 end
 
@@ -41,7 +41,7 @@ local cables = {
 for x = 2, FLOOR_END do
     table.insert(cables, cable(x, 1, "l1"))
 end
-local NETWORKS = "        networks: [\n            "
+local NETWORKS = "        conduits: [\n            "
     .. table.concat(cables, "\n            ")
     .. "\n        ],\n"
 

@@ -54,7 +54,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "layer_adapter",
     },
     build = {

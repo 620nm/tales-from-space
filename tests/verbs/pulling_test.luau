@@ -22,8 +22,8 @@ t.world(
                 "######",
             ],
             items: [(3, 1, "wrench")],
-            networks: [
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [
                 (3, 1, "player_spawn"),

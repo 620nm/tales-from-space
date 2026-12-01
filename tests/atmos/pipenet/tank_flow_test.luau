@@ -80,10 +80,10 @@ t.world(
         (
             rows: ["#######", "#.....#", "#######"],
             structures: [(1, 1, "player_spawn"), (2, 1, "stationary_tank", "anchored", ("o2", 9000.0))],
-            networks: [
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -225,9 +225,9 @@ t.world(
                 (2, 1, "stationary_tank", "anchored", ("o2", 10000.0)),
                 (5, 1, "stationary_tank", "anchored", ("n2", 20000.0)),
             ],
-            networks: [
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -289,17 +289,17 @@ t.world(
         (
             rows: ["##############", "#............#", "##############"],
             structures: [(1, 1, "player_spawn"), (12, 1, "stationary_tank", "anchored")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 7, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 8, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 9, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 10, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 11, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 8, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 9, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 10, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 11, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],

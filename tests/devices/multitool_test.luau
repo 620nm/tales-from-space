@@ -1,4 +1,4 @@
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- What a wire is doing, before you cut it.
 --
@@ -47,11 +47,11 @@ t.world(
             ],
             structures: [(2, 1, "player_spawn")],
             items: [(2, 1, "multitool")],
-            networks: [
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],
@@ -67,7 +67,7 @@ t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "multitool"))) -- pick the probe up
 t.run_ticks(2)
 
 -- ---- a line with something pushing into it ----------------------------
-t.click_network(p, 3, 1, assert(t.network_instance(3, 1, "power", "l2")))
+t.click_conduit(p, 3, 1, assert(t.conduit_instance(3, 1, "power", "l2")))
 t.tick()
 assert(
     said(p, "The cable here is carrying equipment, lighting and environment."),
@@ -79,14 +79,14 @@ assert(
 -- no source, so it is a cable and it is dead. The tool says so rather
 -- than saying nothing, because "dead" is the answer that stops an
 -- engineer looking for a break that is not there.
-t.click_network(p, 2, 2, assert(t.network_instance(2, 2, "power", "l1")))
+t.click_conduit(p, 2, 2, assert(t.conduit_instance(2, 2, "power", "l1")))
 t.tick()
 assert(
     said(p, "The cable here is dead."),
     "the orphan stub reads dead: " .. table.concat(t.messages(p), " | ")
 )
-assert(network_channels.at(2, 2, "power") == "l1", "and it really is a cable, on the red line")
-assert(network_channels.at(3, 1, "power") == "l2", "as the live one is on the yellow")
+assert(conduit_channels.at(2, 2, "power") == "l1", "and it really is a cable, on the red line")
+assert(conduit_channels.at(3, 1, "power") == "l2", "as the live one is on the yellow")
 
 -- ---- no line at all ---------------------------------------------------
 -- The probe declines: nil is the type test every other reader keeps, and

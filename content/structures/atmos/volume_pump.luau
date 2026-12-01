@@ -70,7 +70,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "volume_pump",
         alternate_tool = "multitool",
         positions = { "off", "running" },

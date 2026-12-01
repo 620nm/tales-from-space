@@ -50,8 +50,8 @@ local function pass()
 end
 
 local PIPE_NETWORKS = [==[
-        (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-        (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+        (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+        (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
 ]==]
 
 local ROWS = [==[
@@ -74,31 +74,31 @@ t.world([==[(
         'g': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
     },
     levels: [(
-    networks: [
-        (x: 1, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-        (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 2, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-        (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 3, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-        (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 4, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-        (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 5, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-        (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 6, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-        (x: 1, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-        (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-        (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 3, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-        (x: 4, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 4, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-        (x: 5, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 5, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-        (x: 6, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-        (x: 6, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
+    conduits: [
+        (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 5, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
 ]==] .. PIPE_NETWORKS .. [==[
     ],
 ]==] .. ROWS .. [==[
@@ -246,7 +246,7 @@ t.world([==[(
         'g': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
     },
     levels: [(
-    networks: [
+    conduits: [
 ]==] .. PIPE_NETWORKS .. [==[
     ],
 ]==] .. ROWS .. [==[

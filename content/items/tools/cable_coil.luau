@@ -70,10 +70,10 @@ content.actions = { action_rules.primary("lay_cable", action_rules.exposed_deck(
 table.insert(content.actions, action_rules.self_use("set_layer"))
 
 if sim ~= nil then
-    -- The tile-address spelling of `sim.place_network`, named so the
+    -- The tile-address spelling of `sim.place_conduit`, named so the
     -- checker need not pick between its two overloads.
     local place_at: (TileAddress, string, string, string, number, string?, Handle?, number?) -> nil =
-        sim.place_network
+        sim.place_conduit
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
@@ -93,7 +93,7 @@ if sim ~= nil then
         local self, user, at, choice = ev.subject, ev.actor, ev.at, ev.choice
         local _choice = choice
         local line = LINES[assert(sim.mode(self)).index + 1]
-        if not sim.network_installable(at, "power", line.channel, line.kind) then
+        if not sim.conduit_installable(at, "power", line.channel, line.kind) then
             return { replaced = false }
         end
         sim.message.send({
@@ -113,7 +113,7 @@ if sim ~= nil then
             -- again too -- a do_after is a whole second, and nothing stops
             -- you turning it mid-job.
             line = LINES[assert(sim.mode(self)).index + 1]
-            if not sim.network_installable(at, "power", line.channel, line.kind) then
+            if not sim.conduit_installable(at, "power", line.channel, line.kind) then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.cable_coil.taken", {

@@ -1,4 +1,4 @@
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 local wire_tile = require("@helpers/wire_tile")
 
 local ui_controls = require("@helpers/ui_controls")
@@ -15,16 +15,16 @@ t.world(
                 (4, 4, "laptop"), (5, 4, "floppy_disk"), (6, 4, "beaker.water"), (1, 2, "beaker"),
                 (3, 1, "pipe"), (3, 3, "pipe"), (2, 3, "metal")],
             structures: [(2, 2, "player_spawn", { "jobs": "medic" }), (3, 2, "player_spawn", { "jobs": "assistant" }), (2, 1, "airlock_button")],
-            networks: [
-                (x: 3, y: 2, network: "pipe", channel: "l1", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l5", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l3", kind: "cable", facing: 15),
+            conduits: [
+                (x: 3, y: 2, conduit: "pipe", channel: "l1", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l5", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l3", kind: "cable", facing: 15),
             ],
         ),
     ],
@@ -93,7 +93,7 @@ assert(
 )
 local pipe_instances = {}
 for _, view in ipairs(t.actions(actor)) do
-    local disclosed = ui_controls.record(view.target).Network
+    local disclosed = ui_controls.record(view.target).Conduit
     if disclosed then
         local network = ui_controls.record(disclosed)
         local pos = ui_controls.record(network.tile)
@@ -108,7 +108,7 @@ for _, view in ipairs(t.actions(actor)) do
     end
 end
 for _, channel in ipairs({ "l1", "l2", "l3", "l4", "l5" }) do
-    local instance = assert(t.network_instance(3, 2, "pipe", channel))
+    local instance = assert(t.conduit_instance(3, 2, "pipe", channel))
     assert(pipe_instances[instance], "every visible pipe has its own wrench action: " .. channel)
 end
 
@@ -120,7 +120,7 @@ for _, kind in ipairs(kinds) do
         ipairs(
             t.action_hints(
                 actor,
-                network_channels.target(3, 2, kind, "l2", assert(t.network_instance(3, 2, kind, "l2")))
+                conduit_channels.target(3, 2, kind, "l2", assert(t.conduit_instance(3, 2, kind, "l2")))
             )
         )
     do

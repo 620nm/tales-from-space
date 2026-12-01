@@ -34,7 +34,7 @@
         "need": null
       }
     ],
-    "trusted/editor/inspector/tab/networks": [
+    "trusted/editor/inspector/tab/conduits": [
       {
         "start": 0,
         "x": 197.59375,

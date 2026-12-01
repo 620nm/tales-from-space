@@ -73,13 +73,13 @@ local function cables(): string
     for x = 3, 5 do
         table.insert(
             lines,
-            `(x: {x}, y: {CENTER_Y}, network: "power", channel: "l2", kind: "cable", facing: 15)`
+            `(x: {x}, y: {CENTER_Y}, conduit: "power", channel: "l2", kind: "cable", facing: 15)`
         )
     end
     -- The west emitter's cell is the last cable's tile.
     table.insert(
         lines,
-        `(x: {CENTER_X - 1}, y: {CENTER_Y}, network: "power", channel: "l2", kind: "cable", facing: 15)`
+        `(x: {CENTER_X - 1}, y: {CENTER_Y}, conduit: "power", channel: "l2", kind: "cable", facing: 15)`
     )
     return table.concat(lines, ",\n")
 end
@@ -120,7 +120,7 @@ local function build(supplied: boolean): Bench
                 (%d, %d, "player_spawn", { "jobs": "captain" }),
                 (%d, %d, "grav_smes", "standby"),
             ],
-            networks: [
+            conduits: [
 %s
             ],
             painted: [%s],

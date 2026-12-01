@@ -1,5 +1,5 @@
 local composition = require("@helpers/composition")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 local ui_controls = require("@helpers/ui_controls")
 
 -- One station drawing is exercised under both kinds of sky. Only the
@@ -28,9 +28,9 @@ local STATION = [==[(
             ],
             structures: [(1, 1, "player_spawn")],
             items: [(1, 1, "floor_tile"), (1, 2, "crowbar"), (2, 2, "welder")],
-            networks: [
-                (x: 5, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
+            conduits: [
+                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -95,10 +95,10 @@ local function exercise(
     assert_retained(3, 1, nil, inherited)
     assert_retained(4, 1, "space", "space")
     assert(composition.matches(5, 1, { "station_base" }), "the network deck starts complete")
-    local power = assert(t.network_instance(5, 1, "power", "l2"))
-    local pipe = assert(t.network_instance(5, 1, "pipe", "l4"))
-    assert(network_channels.at(5, 1, "power") == "l2", "the authored power channel is present")
-    assert(network_channels.at(5, 1, "pipe") == "l4", "the authored pipe channel is present")
+    local power = assert(t.conduit_instance(5, 1, "power", "l2"))
+    local pipe = assert(t.conduit_instance(5, 1, "pipe", "l4"))
+    assert(conduit_channels.at(5, 1, "power") == "l2", "the authored power channel is present")
+    assert(conduit_channels.at(5, 1, "pipe") == "l4", "the authored pipe channel is present")
 
     local player = t.join()
     t.tick()
@@ -178,10 +178,10 @@ local function exercise(
 
     -- Composition edits do not touch authored network identity or channel
     -- names on a neighboring tile.
-    assert(t.network_instance(5, 1, "power", "l2") == power, "the power instance survives composition edits")
-    assert(t.network_instance(5, 1, "pipe", "l4") == pipe, "the pipe instance survives composition edits")
-    assert(network_channels.at(5, 1, "power") == "l2", "power authoring remains named")
-    assert(network_channels.at(5, 1, "pipe") == "l4", "pipe authoring remains named")
+    assert(t.conduit_instance(5, 1, "power", "l2") == power, "the power instance survives composition edits")
+    assert(t.conduit_instance(5, 1, "pipe", "l4") == pipe, "the pipe instance survives composition edits")
+    assert(conduit_channels.at(5, 1, "power") == "l2", "power authoring remains named")
+    assert(conduit_channels.at(5, 1, "pipe") == "l4", "pipe authoring remains named")
 end
 
 exercise(SPACE_STATION, "space", "space", nil, "space", nil)

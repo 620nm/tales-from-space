@@ -58,7 +58,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "passive_gate",
         positions = { "shut", "open" },
         -- tg's `target_pressure = ONE_ATMOSPHERE` and its dial's

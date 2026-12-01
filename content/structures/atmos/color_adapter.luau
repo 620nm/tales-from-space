@@ -47,7 +47,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "color_adapter",
         joined_stubs = true,
     },

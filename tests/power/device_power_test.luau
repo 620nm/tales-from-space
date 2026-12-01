@@ -1,5 +1,5 @@
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -136,15 +136,15 @@ local BENCH = [==[(
                 "############",
             ],
             items: [(5, 2, "wirecutters"), (5, 2, "pipe"), (6, 2, "cable_coil")],
-            networks: [
+            conduits: [
                 %s,
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             structures: [(5, 2, "player_spawn"), (5, 1, "%s"), (2, 2, "apc")],
         ),
@@ -155,8 +155,8 @@ local BENCH = [==[(
 -- A trinary wants a junction: a main running west to east with the
 -- machine standing in a gap in it, and a one-length stub dropping south
 -- for the third mouth. A binary wants the main and nothing else.
-local TEE = [==[(x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 7, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 5, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15)]==]
-local LINE = [==[(x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 7, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15)]==]
+local TEE = [==[(x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 5, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15)]==]
+local LINE = [==[(x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15), (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15)]==]
 
 local IN = { 3, 1 }
 local OUT = { 6, 1 }
@@ -325,9 +325,9 @@ for _, job in ipairs(TRINARIES) do
     t.click(p, 5, 2, assert(t.target_at(p, 5, 2, "wirecutters")))
     t.run_ticks(2)
     assert(t.hands(p).held == "wirecutters", "cutters in hand")
-    t.click_network(p, 4, 2, assert(t.network_instance(4, 2, "power", "l1")))
+    t.click_conduit(p, 4, 2, assert(t.conduit_instance(4, 2, "power", "l1")))
     t.run_seconds(1.5)
-    assert(network_channels.at(4, 2, "power") == "", "the room circuit is parted")
+    assert(conduit_channels.at(4, 2, "power") == "", "the room circuit is parted")
     t.drop(p)
     t.run_seconds(3)
     assert(
@@ -388,7 +388,7 @@ t.run_ticks(2)
 assert(t.hands(p).held == "pipe", "a coil of pipe in hand")
 t.click_tile(p, 6, 2)
 t.run_seconds(1.5)
-assert(network_channels.at(6, 2, "pipe") == "l3", "a fresh length went onto the delivery main")
+assert(conduit_channels.at(6, 2, "pipe") == "l3", "a fresh length went onto the delivery main")
 
 local function head()
     return assert(network_matter.pressure(IN[1], IN[2])) - assert(network_matter.pressure(OUT[1], OUT[2]))
@@ -422,9 +422,9 @@ t.run_ticks(2)
 t.click(p, 5, 2, assert(t.target_at(p, 5, 2, "wirecutters")))
 t.run_ticks(2)
 assert(t.hands(p).held == "wirecutters", "cutters in hand")
-t.click_network(p, 4, 2, assert(t.network_instance(4, 2, "power", "l1")))
+t.click_conduit(p, 4, 2, assert(t.conduit_instance(4, 2, "power", "l1")))
 t.run_seconds(1.5)
-assert(network_channels.at(4, 2, "power") == "", "the room circuit is parted")
+assert(conduit_channels.at(4, 2, "power") == "", "the room circuit is parted")
 assert(t.ledger_has("NetworkRemoved"), "and cutting a department's feed is attributable")
 t.drop(p)
 t.run_seconds(3)
@@ -483,7 +483,7 @@ t.use_self(p)
 t.run_ticks(2)
 t.click_tile(p, 4, 2)
 t.run_seconds(1.5)
-assert(network_channels.at(4, 2, "power") == "l1", "and the coil lays the red line, which is the one this APC feeds")
+assert(conduit_channels.at(4, 2, "power") == "l1", "and the coil lays the red line, which is the one this APC feeds")
 t.drop(p)
 t.run_seconds(3)
 assert(t.network_feed(5, 1, "power", "environment") == "l1", "the machine is back on an APC")
@@ -529,7 +529,7 @@ t.run_ticks(2)
 assert(t.hands(p).held == "pipe", "the coil of pipe is where it was parked")
 t.click_tile(p, 7, 2)
 t.run_seconds(1.5)
-assert(network_channels.at(7, 2, "pipe") == "l3", "a second fresh length onto the delivery main")
+assert(conduit_channels.at(7, 2, "pipe") == "l3", "a second fresh length onto the delivery main")
 has_work("which is a second real job, over the friction floor again")
 
 local switched = books({ IN, OUT })

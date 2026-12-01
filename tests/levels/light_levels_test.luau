@@ -12,7 +12,7 @@ local function cables(skip_hole: boolean): string
     for _, tile in ipairs({ { 1, 1 }, { 2, 1 }, { 3, 1 }, { 1, 2 }, { 2, 2 }, { 3, 2 } }) do
         if not (skip_hole and tile[1] == 2 and tile[2] == 2) then
             for _, channel in ipairs({ "l1", "l2" }) do
-                out ..= `(x: {tile[1]}, y: {tile[2]}, network: "power", channel: "{channel}", kind: "cable", facing: 15),`
+                out ..= `(x: {tile[1]}, y: {tile[2]}, conduit: "power", channel: "{channel}", kind: "cable", facing: 15),`
             end
         end
     end
@@ -40,7 +40,7 @@ local function world(name: string, lower: string, upper: string)
     )
 end
 
-local POWERED = `(rows: ["#####", "#alo#", "#..g#", "#####"], structures: [(1, 1, "apc")], networks: [{cables(false)}])`
+local POWERED = `(rows: ["#####", "#alo#", "#..g#", "#####"], structures: [(1, 1, "apc")], conduits: [{cables(false)}])`
 
 -- (a), (c), (d): the lamp is in the basement, the viewer on the ground above
 -- plain glass (2, 1), lead glass (3, 1) and solid floor (1, 2).
@@ -77,7 +77,7 @@ assert(t.received_light(viewer, 1, 2, GROUND) == nil, "a closed floor passes no 
 world(
     "lamp above",
     `(rows: ["#####", "#...#", "#...#", "#####"], structures: [(2, 2, "player_spawn")])`,
-    `(rows: ["#####", "#alo#", "#.Hg#", "#####"], structures: [(1, 1, "apc")], networks: [{cables(true)}])`
+    `(rows: ["#####", "#alo#", "#.Hg#", "#####"], structures: [(1, 1, "apc")], conduits: [{cables(true)}])`
 )
 viewer = t.join()
 t.run_seconds(3)

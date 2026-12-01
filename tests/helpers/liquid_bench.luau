@@ -38,7 +38,7 @@ local MAP = [==[(
             rows: [%s],
             structures: [%s],
             items: [%s],
-            networks: [%s],
+            conduits: [%s],
             painted: [%s],
         ),
     ],
@@ -51,17 +51,17 @@ function liquid_bench.world(bench: Bench): number
     for _, row in ipairs(bench.rows) do
         table.insert(rows, `"{row}"`)
     end
-    local networks: { string } = {}
+    local conduits: { string } = {}
     for _, tile in ipairs(bench.run or {}) do
         table.insert(
-            networks,
-            `(x: {tile.x}, y: {tile.y}, network: "pipe", channel: "l3", kind: "standard", facing: 15)`
+            conduits,
+            `(x: {tile.x}, y: {tile.y}, conduit: "pipe", channel: "l3", kind: "standard", facing: 15)`
         )
     end
     for _, cable in ipairs(bench.cables or {}) do
         table.insert(
-            networks,
-            `(x: {cable.x}, y: {cable.y}, network: "power", channel: "{cable.channel}", kind: "cable", facing: 15)`
+            conduits,
+            `(x: {cable.x}, y: {cable.y}, conduit: "power", channel: "{cable.channel}", kind: "cable", facing: 15)`
         )
     end
     local painted: { string } = {}
@@ -83,7 +83,7 @@ function liquid_bench.world(bench: Bench): number
             table.concat(rows, ", "),
             bench.structures,
             bench.items or "",
-            table.concat(networks, ", "),
+            table.concat(conduits, ", "),
             table.concat(painted, ", "),
             table.concat(blends, ", ")
         ),

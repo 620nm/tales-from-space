@@ -1,39 +1,39 @@
 -- Channel names sorted for exact topology assertions and diagnostics.
 local wire_tile = require("@helpers/wire_tile")
 
-local network_channels = {}
+local conduit_channels = {}
 
--- Composition network and channel IDs are the wire's typed identity fields.
+-- Composition conduit and channel IDs are the wire's typed identity fields.
 -- They follow the declaration order in content/compositions.luau.
-local NETWORK_IDS: {[string]: number} = { power = 0, pipe = 1 }
+local CONDUIT_IDS: {[string]: number} = { power = 0, pipe = 1 }
 local CHANNEL_IDS: {[string]: {[string]: number}} = {
     power = { l1 = 0, l2 = 1, l3 = 2 },
     pipe = { l1 = 0, l2 = 1, l3 = 2, l4 = 3, l5 = 4 },
 }
 
-function network_channels.at(x: number, y: number, network: string): string
-    local channels = t.network_channels(x, y, network)
+function conduit_channels.at(x: number, y: number, conduit: string): string
+    local channels = t.conduit_channels(x, y, conduit)
     table.sort(channels)
     return table.concat(channels, ",")
 end
 
-function network_channels.target(
+function conduit_channels.target(
     x: number,
     y: number,
-    network: string,
+    conduit: string,
     channel: string,
     instance: number
 ): SpecActionTarget
     local target = {
-        Network = {
+        Conduit = {
             tile = wire_tile.at(x, y),
-            network = assert(NETWORK_IDS[network]),
-            channel = assert(CHANNEL_IDS[network][channel]),
+            conduit = assert(CONDUIT_IDS[conduit]),
+            channel = assert(CHANNEL_IDS[conduit][channel]),
             instance = instance,
         },
     }
-    -- The checked binding predates the network and channel identity fields.
+    -- The checked binding predates the conduit and channel identity fields.
     return target :: any
 end
 
-return network_channels
+return conduit_channels

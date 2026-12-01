@@ -1,5 +1,5 @@
 local ignition_room = require("@helpers/ignition_room")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- THE ACTORLESS PATH: a cut cable sparks, with no hand behind the spark.
 --
@@ -20,7 +20,7 @@ local cables = {}
 for x = 1, FAR do
     table.insert(
         cables,
-        string.format('(x: %d, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),', x)
+        string.format('(x: %d, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),', x)
     )
 end
 
@@ -34,21 +34,21 @@ local p = ignition_room.build({
     legend = [['c': (composition: (components: [(component: "station_base")])),]],
     spawn = { x = PLAYER, y = 1 },
     items = string.format('(%d, 1, "wirecutters"),', PLAYER),
-    networks = table.concat(cables, " "),
+    conduits = table.concat(cables, " "),
     spills = spills,
 })
 
 t.run_seconds(30)
 assert(ignition_room.ethanol_gas(CUT, 1) >= 0.5, "the cut tile is wreathed in vapor")
-assert(t.network_exposed(CUT, 1, "power"), "the run lies open to the cutters")
+assert(t.conduit_exposed(CUT, 1, "power"), "the run lies open to the cutters")
 assert(#t.ledger_rows("IgnitionAt") == 0 and #ignition_room.latch_rows() == 0, "the spill sits unlit until cut")
 
 t.click(p, PLAYER, 1, assert(t.target_at(p, PLAYER, 1, "wirecutters")))
 t.tick()
 assert(t.hands(p).held == "wirecutters", "cutters in hand")
-t.click_network(p, CUT, 1, assert(t.network_instance(CUT, 1, "power", "l1")))
+t.click_conduit(p, CUT, 1, assert(t.conduit_instance(CUT, 1, "power", "l1")))
 t.run_seconds(1.5)
-assert(network_channels.at(CUT, 1, "power") == "", "the cut tile gave its cable up")
+assert(conduit_channels.at(CUT, 1, "power") == "", "the cut tile gave its cable up")
 t.run_seconds(15)
 
 assert(#t.ledger_rows("IgnitionAt") >= 1, "the cut lit the spill")

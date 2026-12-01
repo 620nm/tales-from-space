@@ -31,10 +31,10 @@ content.actions = { action_rules.primary("lay_pipe", action_rules.exposed_deck("
 table.insert(content.actions, action_rules.self_use("set_layer"))
 
 if sim ~= nil then
-    -- The tile-address spelling of `sim.place_network`, named so the
+    -- The tile-address spelling of `sim.place_conduit`, named so the
     -- checker need not pick between its two overloads.
     local place_at: (TileAddress, string, string, string, number, string?, Handle?, number?) -> nil =
-        sim.place_network
+        sim.place_conduit
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
@@ -51,7 +51,7 @@ if sim ~= nil then
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
         local self, user, at = ev.subject, ev.actor, ev.at
         local channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
-        if not sim.network_installable(at, "pipe", channel, "adapter") then
+        if not sim.conduit_installable(at, "pipe", channel, "adapter") then
             return { replaced = false }
         end
         sim.message.send({
@@ -67,7 +67,7 @@ if sim ~= nil then
                 return true
             end
             channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
-            if not sim.network_installable(at, "pipe", channel, "adapter") then
+            if not sim.conduit_installable(at, "pipe", channel, "adapter") then
                 return true
             end
             place_at(at, "pipe", channel, "adapter", 15, nil, self, 1)

@@ -1,5 +1,5 @@
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -64,9 +64,9 @@ t.world(
                 "######",
             ],
             items: [(1, 2, "wrench"), (2, 1, "pipe_meter"), (3, 2, "pipe_meter")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [
                 (1, 2, "player_spawn"),
@@ -256,7 +256,7 @@ assert(t.structure_at(2, 1) == nil, "no meter here now")
 assert(lying_at(2, 1, "pipe_meter"), "and what came up is the fitting it was built from")
 
 -- The line never noticed any of it.
-assert(network_channels.at(2, 1, "pipe") == "l3", "the run it was bolted to is untouched")
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "the run it was bolted to is untouched")
 assert(
     math.abs(assert(network_matter.pressure(2, 1)) - charged) < 1.0,
     "and still at the pressure it was: " .. assert(network_matter.pressure(2, 1))
@@ -285,9 +285,9 @@ t.world(
                 "######",
             ],
             items: [(3, 1, "pipe")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [(3, 1, "player_spawn"), (1, 1, "meter")],
         ),
@@ -336,7 +336,7 @@ t.click_tile(m, 3, 1, -14, 14)
 local laid = false
 for _ = 1, 60 do
     t.tick()
-    if network_channels.at(3, 1, "pipe") ~= "" then
+    if conduit_channels.at(3, 1, "pipe") ~= "" then
         laid = true
         break
     end
@@ -391,7 +391,7 @@ t.world(
                 "#...#",
                 "#####",
             ],
-            networks: [(x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15)],
+            conduits: [(x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15)],
             structures: [
                 (3, 1, "player_spawn"),
                 (1, 1, "connector_port"),

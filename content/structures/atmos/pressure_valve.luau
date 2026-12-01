@@ -64,7 +64,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "pressure_valve",
         positions = { "shut", "armed" },
         target_kpa = 101.325,

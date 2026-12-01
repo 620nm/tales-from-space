@@ -1,5 +1,5 @@
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 local atmos_cell = require("@helpers/atmos_cell")
 
 -- The analyzer, and the three things worth pointing it at.
@@ -65,10 +65,10 @@ t.world(
                 "#######",
             ],
             items: [(1, 2, "analyzer"), (2, 2, "pipe")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l1", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l1", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             painted: [(2, 1, "naphtha_1l")],
             structures: [
@@ -140,7 +140,7 @@ assert(matching(air, "Oxygen: ", " mol (21 %)"), "one fifth oxygen")
 -- subfloor target). Two layers are laid on this tile so the precision
 -- is proved against a real ambiguity: each answers alone, by name.
 local _ = t.messages(p)
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "pipe", "l3")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l3")))
 t.run_ticks(2)
 local pipe = t.messages(p)
 assert(has(pipe, "Results of analysis of the layer 3 pipe."), "the run touched, by name")
@@ -156,7 +156,7 @@ assert(has(pipe, "Volume: 140 L"), "two lengths of pipe, and not the room")
 -- The other layer, touched instead: its own body of gas -- one lone
 -- length holding boot air, 70 L, not the canister-fed run beside it.
 local _ = t.messages(p)
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "pipe", "l1")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l1")))
 t.run_ticks(2)
 local other = t.messages(p)
 assert(has(other, "Results of analysis of the layer 1 pipe."), "the other run, by name")
@@ -227,11 +227,11 @@ walk(p, "east")
 walk(p, "east")
 t.click_turf(p, 5, 2)
 t.run_seconds(1.5)
-assert(network_channels.at(5, 2, "pipe") == "l3", "a fresh length on the distribution layer")
+assert(conduit_channels.at(5, 2, "pipe") == "l3", "a fresh length on the distribution layer")
 
 t.swap_hands(p)
 local _ = t.messages(p)
-t.click_network(p, 5, 2, assert(t.network_instance(5, 2, "pipe", "l3")))
+t.click_conduit(p, 5, 2, assert(t.conduit_instance(5, 2, "pipe", "l3")))
 t.run_ticks(2)
 local fresh = t.messages(p)
 assert(has(fresh, "Results of analysis of the layer 3 pipe."), "it is a pipe, named by layer")

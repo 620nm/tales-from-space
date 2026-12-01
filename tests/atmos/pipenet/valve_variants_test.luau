@@ -1,5 +1,5 @@
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- The valve roster: the two layer-pinned wheels, and the digital twin.
 --
@@ -81,20 +81,20 @@ local CROSSING = [==[(
             // not pass through a machine, and a map that draws one there is
             // refused at boot ("conflicting atmospherics", sim/mod.rs), so
             // this mask is the only legal way to draw a crossing.
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
                 %s,
-                (x: 4, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
             ],
             structures: [(3, 2, "player_spawn"), (3, 1, "manual_valve", { "channel": "%s" })],
         ),
@@ -109,7 +109,7 @@ local function pinned(mine: string, others: { string }, heat: number)
     for _, other in ipairs(others) do
         table.insert(channels, other)
         table.insert(crossing, string.format(
-            '(x: 3, y: 1, network: "pipe", channel: "%s", kind: "standard", facing: 15)', other
+            '(x: 3, y: 1, conduit: "pipe", channel: "%s", kind: "standard", facing: 15)', other
         ))
     end
     table.sort(channels)
@@ -120,7 +120,7 @@ local function pinned(mine: string, others: { string }, heat: number)
     local id = "manual_valve"
     assert(assert(t.structure_at(3, 1)).id == id, "the map stood one wheel on the line")
     assert(assert(t.structure_at(3, 1)).state == "shut", "shut, like every valve")
-    assert(network_channels.at(3, 1, "pipe") == table.concat(channels, ","), "the crossing mains keep a length under it: " .. network_channels.at(3, 1, "pipe"))
+    assert(conduit_channels.at(3, 1, "pipe") == table.concat(channels, ","), "the crossing mains keep a length under it: " .. conduit_channels.at(3, 1, "pipe"))
     assert(network_matter.pressure(3, 1, mine) == nil, "and no net of its own layer claims its tile")
 
     -- Warm the west half of the pinned main. Scaffolding, and the only
@@ -236,21 +236,21 @@ t.world(
             ],
             // Row 2 carries no pipe at all, so the two mains are never
             // adjacent: one walkway between them, and no plumbing across it.
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 7, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 8, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 6, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 7, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 8, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 8, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 8, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [(4, 2, "player_spawn"), (4, 1, "manual_valve"), (4, 3, "digital_valve")],
         ),

@@ -39,10 +39,10 @@ t.world(
                 (2, 2, "player_spawn"),
                 (3, 2, "stationary_tank", "anchored", ("o2", 23000.0)),
             ],
-            networks: [
-                (x: 4, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 6, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 4, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
