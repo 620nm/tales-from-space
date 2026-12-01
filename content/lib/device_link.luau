@@ -23,7 +23,7 @@
 -- Printing the member count past a shut lock would be this pack walking
 -- around the engine's own rule (docs/DEVICES.md §8), which is worse
 -- than having no line at all.
-local network = {}
+local device_link = {}
 
 -- Device class declarations live with their prototypes; the link contract
 -- is in the engine's docs/content-schema/link.md.
@@ -37,7 +37,7 @@ local network = {}
 -- box means its socket is empty -- the caller says so in its own words,
 -- because "there is no card in it" is a different sentence from every
 -- one below.
-function network.line(node: Handle, noun: string, member: string): Message?
+function device_link.line(node: Handle, noun: string, member: string): Message?
     local state = sim.link_state(node)
     if state == nil then
         return nil
@@ -49,23 +49,23 @@ function network.line(node: Handle, noun: string, member: string): Message?
     -- surface answers `locked` either way and offers no way to tell,
     -- so the line says the one thing that is true of both.
     if state.locked then
-        return sim.msg("lunatic/tfs:lib.network.locked", { noun = noun })
+        return sim.msg("lunatic/tfs:lib.device_link.locked", { noun = noun })
     end
     if state.suspended then
-        return sim.msg("lunatic/tfs:lib.network.suspended", { noun = noun })
+        return sim.msg("lunatic/tfs:lib.device_link.suspended", { noun = noun })
     end
     local held = state.members or 0
     if held == 0 then
-        return sim.msg("lunatic/tfs:lib.network.bare", { noun = noun })
+        return sim.msg("lunatic/tfs:lib.device_link.bare", { noun = noun })
     end
     if held == 1 then
-        return sim.msg("lunatic/tfs:lib.network.one", { noun = noun, member = member })
+        return sim.msg("lunatic/tfs:lib.device_link.one", { noun = noun, member = member })
     end
-    return sim.msg("lunatic/tfs:lib.network.many", {
+    return sim.msg("lunatic/tfs:lib.device_link.many", {
         noun = noun,
         member = member,
         held = held,
     })
 end
 
-return network
+return device_link

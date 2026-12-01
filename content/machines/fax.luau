@@ -22,8 +22,8 @@ return {
         paper = { capacity = 30, initial = 30 },
         toner = { capacity = 30, initial = 30 },
     },
-    parts = { slots = { "network" } },
-    link = { role = "endpoint", class = "fax", socket = "network" },
+    parts = { slots = { "device_link" } },
+    link = { role = "endpoint", class = "fax", socket = "device_link" },
     -- The pack provider owns the endpoint window; native link/actions
     -- modules remain available to the generic machine contract without
     -- stealing the click from the provider.

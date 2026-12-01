@@ -63,7 +63,7 @@ return {
         { id = "emergency", waives_access = true, waives_cycle_link = true },
     },
     script = "airlock",
-    link = { network_interface = true, role = "endpoint", class = "atmos" },
+    link = { device_link_interface = true, role = "endpoint", class = "atmos" },
     category = "power",
     paints = {
         -- The station's own, and the default: a placement that names no

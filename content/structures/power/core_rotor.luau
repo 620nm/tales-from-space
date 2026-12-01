@@ -52,7 +52,7 @@ return {
     -- rotor and dies with it, so a rebuilt rotor is a new node a console
     -- picks afresh. Joined to a hub it advertises `turbine.control`
     -- (lib/power/gas_turbine_service.luau).
-    link = { network_interface = true, role = "endpoint", class = "turbine" },
+    link = { device_link_interface = true, role = "endpoint", class = "turbine" },
     -- What a map may place: a rotor already turning, its first run started
     -- once its line links at stand-up (the engine's
     -- docs/content-schema/placement.md; lib/power/gas_turbine_run.luau).

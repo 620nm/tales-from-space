@@ -52,7 +52,7 @@ t.world(
             ],
             structures: [
                 (5, 1, "player_spawn"),
-                (4, 2, "access_point", { "network_1": "network_card", "file.sealer": true, "program.controller": "sealer", "mount": "south" }),
+                (4, 2, "access_point", { "device_link_1": "network_card", "file.sealer": true, "program.controller": "sealer", "mount": "south" }),
                 (6, 2, "airlock_button", { "mount": "south" }),
                 (6, 1, "airlock"),
                 (2, 2, "apc"),

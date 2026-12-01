@@ -1,6 +1,6 @@
 local load_classes = require("@lib/load_classes")
 local netmsg = require("@lib/netmsg")
-local network = require("@lib/network")
+local device_link = require("@lib/device_link")
 
 -- The APC, and the three things about it that are not mechanism.
 --
@@ -14,7 +14,7 @@ local network = require("@lib/network")
 --
 -- What is left is a SENTENCE, a LADDER and a FLAG.
 --
--- The sentence is `lib/network.luau`'s, said with this box's nouns. A
+-- The sentence is `lib/device_link.luau`'s, said with this box's nouns. A
 -- crewman who touches a panel gets its window and one line about what
 -- it is carrying, because "online" and "suspended" are the engine's
 -- words and nobody says them out loud. The access point and the router
@@ -106,8 +106,8 @@ if sim ~= nil then
             if ev.implement ~= nil or ev.outcome ~= "completed" then
                 return
             end
-            local said = network.line(ev.subject, NOUN, MEMBER)
-                or sim.msg("lunatic/tfs:lib.network.no_card", {})
+            local said = device_link.line(ev.subject, NOUN, MEMBER)
+                or sim.msg("lunatic/tfs:lib.device_link.no_card", {})
             sim.message.send({ recipient = ev.actor, message = said })
         end
     )

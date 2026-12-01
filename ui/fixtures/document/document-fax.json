@@ -17,7 +17,7 @@
             "kind": "fax",
             "name": "Bridge fax",
           "address": "FAX-07",
-          "network": "station",
+          "device_link": "station",
           "powered": true,
           "advertised": true,
           "toner": 18,
