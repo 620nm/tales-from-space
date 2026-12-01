@@ -1,0 +1,177 @@
+-- Living players can change their view without leaving their body or gaining
+-- the wide sight and control of the existing staff observer.
+local clock = require("@helpers/clock")
+local seat_rows = require("@helpers/seat_rows")
+local ui_controls = require("@helpers/ui_controls")
+
+type Dict = { [string]: any }
+
+local function as_dict(value: any): Dict?
+    return if type(value) == "table" then value else nil
+end
+
+local function note_key(player: number): string?
+    local state = as_dict(t.ui(player, "ghost"))
+    local data = if state ~= nil then as_dict(state.data) else nil
+    local note = if data ~= nil then as_dict(data.note) else nil
+    local keyed = if note ~= nil then as_dict(note.keyed) else nil
+    local ref = if keyed ~= nil then as_dict(keyed.reference) else nil
+    return if ref ~= nil and type(ref.pack) == "string" then ref.pack else nil
+end
+
+local function press(player: number): ()
+    ui_controls.press(player, "/action/0")
+    t.run_ticks(4)
+end
+
+local function world(mode: string): ()
+    t.world(
+        [==[ (
+        name: "living observation",
+        legend: {
+            '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+            '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        },
+        levels: [(
+            rows: [
+                "#########",
+                "#...#...#",
+                "#...#...#",
+                "#########",
+            ],
+            structures: [
+                (1, 1, "player_spawn"), (2, 1, "player_spawn"), (6, 1, "player_spawn"),
+                (1, 2, "crate"),
+            ],
+        )],
+    )]==],
+        7,
+        mode
+    )
+end
+
+world("free_build")
+local living = t.join()
+local visible = t.join()
+local hidden = t.join()
+t.run_seconds(3)
+local home = t.body_id(living)
+local home_x, home_y = t.pos(living)
+assert(t.ui(living, "ghost") ~= nil, "a living player gets the opt-in panel")
+assert(t.ui(living, "observe") == nil, "living observation does not offer staff controls")
+assert(note_key(living) == "lunatic/tfs:ghost.living", "the participant document uses the localized living note")
+
+local before = #t.ledger_rows("BodySpawned")
+press(living)
+local spawned = #t.ledger_rows("BodySpawned") - before
+assert(spawned == 1, string.format("one observer is spawned (got %d, panel %s)",
+    spawned, tostring(note_key(living))))
+assert(assert(t.body(living)).plan == "room_observer", "the narrow observer seats the same player")
+assert(not assert(t.body(living)).controllable, "the observer body cannot be controlled")
+assert(t.body_id(living) ~= home, "the original body stays behind")
+local observer_x, observer_y = t.pos(living)
+assert(observer_x == home_x and observer_y == home_y, "the observer starts on the body's exact tile")
+assert(t.body_target(living, visible) ~= nil, "ordinary sight reaches the room")
+assert(t.seen(living, hidden).kind == "unseen", "a wall blocks the other room")
+assert(t.seen(visible, living).kind == "unseen", "the observer remains concealed from others")
+
+t.move(living, "south")
+t.run_ticks(4)
+local still_x, still_y = t.pos(living)
+assert(still_x == observer_x and still_y == observer_y, "the observer cannot steer")
+local crate = assert(t.target_at(living, 1, 2, "crate"), "ordinary sight sees the adjacent crate")
+t.click(living, 1, 2, crate)
+t.tick()
+assert(assert(t.structure_at(1, 2)).state == "closed", "the observer cannot use the world")
+
+local seats_before_return = seat_rows.script_seats()
+local return_control = ui_controls.node(living, "/action/0").id
+t.ui_press(living, return_control)
+assert(not pcall(function()
+    t.ui_press(living, return_control)
+end), "a pending return withdraws the original control")
+t.run_ticks(4)
+assert(assert(t.body(living)).plan == "human", "the Mind returns to its body")
+assert(t.body_id(living) == home, "return uses the same character body")
+assert(seat_rows.script_seats() == seats_before_return + 1, "a repeated return press queues only one seat")
+local returned_x, returned_y = t.pos(living)
+assert(returned_x == home_x and returned_y == home_y, "the body never moved")
+press(living)
+assert(assert(t.body(living)).plan == "room_observer", "the living player may leave again")
+assert(t.destroy(home) == nil, "the prior body may be lost during observation")
+t.run_seconds(3)
+local missing_prior_trip = assert(t.body(living))
+assert(missing_prior_trip.plan == "room_observer" and not missing_prior_trip.animate, "a missing prior follows the dead-body path")
+assert(t.ui(living, "ghost") == nil, "a missing prior does not upgrade to the wide ghost view")
+t.respawn(living)
+t.run_seconds(3)
+assert(assert(t.body(living)).plan == "human", "the normal respawn path supplies a fresh body")
+press(living)
+assert(assert(t.body(living)).plan == "room_observer", "the respawned player may observe again")
+assert(#t.ledger_rows("ScriptEffectRefused") == 0, "seating and return are accepted")
+assert(#t.script_errors() == 0, "ordinary living observation has no handler errors")
+
+-- A physically contained body has no direct tile and cannot spawn an observer.
+t.world(
+    [==[ (
+    name: "contained living observation",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [(
+        rows: ["#######", "#.....#", "#.....#", "#.....#", "#######"],
+        structures: [(2, 2, "player_spawn"), (3, 2, "locker"), (4, 2, "player_spawn"), (2, 3, "player_spawn")],
+    )],
+) ]==], 0, "free_build")
+local contained = t.join()
+local bystander = t.join()
+local room_viewer = t.join()
+t.run_ticks(3)
+local contained_id = t.body_id(contained)
+local from_x, from_y = t.pos(contained)
+local locker = assert(t.target_at(contained, 3, 2, "locker"), "the locker is visible")
+t.click(contained, 3, 2, locker)
+t.tick()
+assert(assert(t.structure_at(3, 2)).state == "open", "the locker opens")
+local open_locker = assert(t.target_at(contained, 3, 2, "locker"), "the open locker is visible")
+t.drag(contained, from_x, from_y, t.body_target(contained, contained), 3, 2, open_locker)
+t.run_ticks(clock.deadline_ticks(4.0) + 3)
+assert(assert(t.structure_at(3, 2)).state == "closed", "the locker shuts on the entrant")
+assert(#t.bodies_at(from_x, from_y) == 0, "the contained body has no outside tile")
+assert(t.body_id(contained) == contained_id, "the body remains contained")
+assert(t.ui(contained, "ghost") ~= nil, "the living opt-in remains available")
+assert(t.seen(bystander, contained).kind == "unseen", "the contained body has no outside view")
+local contained_spawns = #t.ledger_rows("BodySpawned")
+press(contained)
+assert(t.body_id(contained) == contained_id, "a contained body is not replaced")
+assert(#t.ledger_rows("BodySpawned") == contained_spawns, "a contained body cannot spawn an observer")
+press(room_viewer)
+assert(assert(t.body(room_viewer)).plan == "room_observer", "another living player can observe the room")
+assert(t.seen(room_viewer, contained).kind == "unseen", "the concealed occupant stays hidden from the observer")
+assert(#t.script_errors() == 0, "a missing direct tile is refused without a handler error")
+
+-- Space Station keeps the Mind seated in its observer across a reconnect.
+world("space_station")
+local profile = string.format("%064x", 4103)
+local reconnecting = t.connect(profile)
+assert(t.prepare(reconnecting, { name = "Grace Hopper", choices = { ranked = { "engineer" }, fallback = false } }))
+assert(t.ready(reconnecting))
+t.preparation_steps(120 * t.tick_hz())
+assert(t.round_status().phase == "playing", "the cohort is admitted")
+assert(assert(t.body(reconnecting)).plan == "human", "the participant starts in their own body")
+t.run_seconds(3)
+local prior_id = t.body_id(reconnecting)
+press(reconnecting)
+assert(assert(t.body(reconnecting)).plan == "room_observer", "living observation starts in Space Station")
+local observer_id = t.body_id(reconnecting)
+t.disconnect(reconnecting)
+t.run_ticks(4)
+reconnecting = t.connect(profile)
+t.run_ticks(4)
+assert(t.body_id(reconnecting) == observer_id, "reconnect keeps the observer seat")
+assert(t.ui(reconnecting, "ghost") ~= nil, "reconnect offers the return action")
+press(reconnecting)
+assert(t.body_id(reconnecting) == prior_id, "the reconnect returns to the same prior body")
+assert(assert(t.body(reconnecting)).plan == "human", "the prior body remains living")
+assert(#t.script_errors() == 0, "reconnect has no handler errors")

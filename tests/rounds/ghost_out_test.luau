@@ -1,8 +1,6 @@
 -- A player without Control may leave a dead body to observe on the
--- `ghost` panel (content/lib/observe.luau): nothing is offered while the
--- body lives, a trip spends one body spawn, a dead prior keeps the player
--- dead, the per-player cap ends the offers, and a corpse revived mid-trip
--- takes its ghost back at the next sweep.
+-- `ghost` panel (content/lib/observe.luau): living players may opt into a
+-- narrow view, while dead trips keep their cap, corpse and revival policy.
 local clock = require("@helpers/clock")
 local ui_controls = require("@helpers/ui_controls")
 
@@ -38,10 +36,17 @@ local function plan(player: number): string
     return assert(t.body(player)).plan
 end
 
+local function assert_living_offer(player: number): ()
+    local panel = ui_controls.record(t.ui(player, "ghost"))
+    local data = ui_controls.record(panel.data)
+    assert(ui_controls.label_reference(data.note, "pack") == "lunatic/tfs:ghost.living",
+        "the living offer replaces the dead trip")
+end
+
 local crew = t.join()
 local witness = t.join()
 t.run_seconds(3)
-assert(t.ui(crew, "ghost") == nil, "a living player is offered nothing")
+assert(t.ui(crew, "ghost") ~= nil, "a living player may opt into observation")
 assert(t.ui(crew, "observe") == nil, "nor the staff panel")
 
 t.set_health(crew, { oxy = 500 })
@@ -74,7 +79,7 @@ local function respawn_and_die(player: number): ()
     t.respawn(player)
     t.run_seconds(3)
     assert(assert(t.body(player)).animate, "respawned alive")
-    assert(t.ui(player, "ghost") == nil, "the panel closed with the trip")
+    assert_living_offer(player)
     t.set_health(player, { oxy = 500 })
     t.run_ticks(2)
     t.run_seconds(3)
@@ -139,9 +144,9 @@ for _, body in t.bodies_at(patient_x, patient_y) do
     end
 end
 assert(corpse_alive, "the shock revived the left body")
-t.run_seconds(3)
+t.run_seconds(5)
 assert(t.body_id(patient) == revived_corpse, "the sweep pulled the ghost back")
 local back = assert(t.body(patient))
 assert(back.plan == "human" and back.animate, "into the living body, off the observer lens")
-assert(t.ui(patient, "ghost") == nil, "and the panel closed")
+assert_living_offer(patient)
 assert(#t.script_errors() == 0, "no handler raised")
