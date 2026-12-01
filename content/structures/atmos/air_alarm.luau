@@ -144,12 +144,12 @@ return {
         },
     },
     category = "atmospherics",
-    parts = { slots = { "network" } },
+    parts = { slots = { "device_link" } },
     link = {
         role = "hub",
         -- Joins are made by hand; this only refuses or suspends past 17.
         radius = 17,
-        socket = "network",
+        socket = "device_link",
         locked = true,
         accepts = { "atmos", "control_button" },
     },

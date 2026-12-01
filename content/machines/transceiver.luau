@@ -59,11 +59,11 @@ return {
             .. "across a station. The keys in its sockets decide which "
             .. "voices those are.",
     },
-    parts = { slots = { "network", "encryption", "encryption" } },
+    parts = { slots = { "device_link", "encryption", "encryption" } },
     -- No `locked` here: an endpoint holds no roster, so it has nothing
     -- for a lock to protect and the loader refuses one (docs/DEVICES.md
     -- §8 -- a lock refuses gestures aimed AT a node's roster).
-    link = { role = "endpoint", socket = "network" },
+    link = { role = "endpoint", socket = "device_link" },
     -- The two generic rungs every finished machine has: a screwdriver
     -- opens the panel, a crowbar pries it apart, and what is left
     -- standing is the frame it was screwed together from, holding the

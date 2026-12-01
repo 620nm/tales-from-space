@@ -101,8 +101,8 @@ return {
         },
     },
     category = "power",
-    parts = { slots = { "network" } },
-    link = { role = "hub", radius = 17, socket = "network", locked = true },
+    parts = { slots = { "device_link" } },
+    link = { role = "hub", radius = 17, socket = "device_link", locked = true },
     examine = {
         flavor = "A wall box with a row of indicator lamps. It takes the "
             .. "station's power and decides how much of it this room gets.",

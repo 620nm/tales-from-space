@@ -43,14 +43,14 @@ t.world(
             ],
             structures: [
                 (3, 1, "player_spawn", { "jobs": "assistant" }),
-                (3, 2, "access_point", { "network_1": "network_card", "mount": "south" }),
+                (3, 2, "access_point", { "device_link_1": "network_card", "mount": "south" }),
                 (3, 1, "airlock_button", { "mount": "north" }),
                 (6, 1, "airlock"),
                 (2, 1, "apc"),
             ],
             machines: [
-                (4, 1, "network_router", { "network_1": "network_card" }),
-                (1, 2, "fax", { "network_1": "network_card" }),
+                (4, 1, "network_router", { "device_link_1": "network_card" }),
+                (1, 2, "fax", { "device_link_1": "network_card" }),
             ],
             links: [(4, 1, 3, 2), (3, 2, 1, 2), (3, 2, 3, 1), (3, 2, 6, 1)],
             items: [(3, 1, "laptop")],

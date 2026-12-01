@@ -203,7 +203,7 @@ return {
     pack = "lunatic/tfs",
     revision = "13",
     tools = { "select", "paint", "fill", "erase", "clone", "link", "area" },
-    lenses = { "surface", "subfloor", "blend", "networking" },
+    lenses = { "surface", "subfloor", "blend", "device_links" },
     prototypes = prototypes,
     composed_tools = composed_tools,
     -- A column hinted with a ground role draws as bare rock in the editor.

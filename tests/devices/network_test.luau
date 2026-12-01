@@ -251,7 +251,7 @@ assert(#rows(panel, "link_join") == 0, "and offers nothing while it is shut")
 -- protects the ROSTER, so the line a crewman gets reports the lock and
 -- stops rather than counting members past it -- content walking around
 -- the engine's rule would be worse than no line at all
--- (content/lib/network.luau, docs/DEVICES.md §8). It says nothing about
+-- (content/lib/device_link.luau, docs/DEVICES.md §8). It says nothing about
 -- what would OPEN it either: this one was screwed together and has no
 -- key at all, and the read cannot tell that from a keyed box.
 assert(
@@ -326,7 +326,7 @@ assert(
 
 -- The sentence again, now that there is something to count -- and it
 -- counts in ACCESS POINTS, because a root carries hubs and never
--- devices. The two callers of `lib/network.luau` differ in exactly that
+-- devices. The two callers of `lib/device_link.luau` differ in exactly that
 -- one word (content/fixtures/network_router.luau).
 t.ui_close(p)
 t.tick()

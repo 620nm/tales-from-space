@@ -20,7 +20,7 @@ return {
             needs = ui_label.pack("lunatic/tfs:entity.airlock_button.hand_full"),
         },
     },
-    link = { network_interface = true, role = "endpoint", class = "control_button" },
+    link = { device_link_interface = true, role = "endpoint", class = "control_button" },
     appearance = {
         mounted = {
             north = "airlock_button_n",

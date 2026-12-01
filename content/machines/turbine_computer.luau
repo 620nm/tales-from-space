@@ -40,7 +40,7 @@ return {
     corded = true,
     -- Its own interface, the rotor's answer: joined to the same hub as a
     -- working rotor, the window may link to it and drive it.
-    link = { network_interface = true, role = "endpoint", class = "turbine" },
+    link = { device_link_interface = true, role = "endpoint", class = "turbine" },
     -- tg's two generic rungs (`default_deconstruction_screwdriver`,
     -- _machinery.dm:1049; `default_deconstruction_crowbar`, :912), both
     -- instant; the frame stands up holding the board (the engine's
