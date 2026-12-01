@@ -11,7 +11,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- What is deliberately NOT asserted is the joule book. The heater is a
 -- virtual heat bath: its energy comes off the mains, so the beaker
 -- gains joules that came from nowhere in the matter world's terms
--- (sim/holder/heat.rs states the doctrine, and the temperature
+-- (matter/vessel/heat.rs states the doctrine, and the temperature
 -- control unit's file states it at length). What IS assertable is the
 -- shape of the approach and the arrest at the dial, from both sides.
 local T20C = 293.15
@@ -215,7 +215,7 @@ assert(
 )
 
 -- ...and a vessel IN A HAND is a vessel you are insulating: the deck
--- coupling is for things lying on the deck (sim/holder/heat.rs), so
+-- coupling is for things lying on the deck (matter/vessel/heat.rs), so
 -- carrying a hot beaker around costs it nothing THE ROOM could take.
 -- What it does still lose is its own latent heat: an open beaker is
 -- evaporating into nineteen milliliters of its own headspace, faster

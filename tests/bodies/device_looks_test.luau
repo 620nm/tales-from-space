@@ -16,7 +16,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- opens `process_atmos` with, so a machine that has lost its APC goes
 -- dark on the deck rather than lying about running. The engine asks it
 -- once, in `PipeDevice::working`, with `position()` on top
--- (sim/atmos_machines/mod.rs) -- which is why the last scenario here
+-- (matter/atmos_machines.rs) -- which is why the last scenario here
 -- takes a machine's picture away without touching its switch.
 --
 -- And then a second question the engine asks for three of these
@@ -68,7 +68,7 @@ end
 -- rather than leave an engineer to open the panel and find out. The
 -- waste main runs out under the west wall; a unary component's single
 -- mouth points OPPOSITE its facing (an `Axis` link's `NODE_BACK`,
--- sim/atmos_machines/mod.rs), so one drawing from a west main wears the
+-- matter/atmos_machines.rs), so one drawing from a west main wears the
 -- east picture.
 -- ---------------------------------------------------------------
 t.world(
@@ -170,7 +170,7 @@ assert(running.sprite == "scrubber_on_e", "wearing its working body: " .. assert
 -- its tile is -- it depends on the facing, the flip, and which of the
 -- five piping layers it bound to, none of which the pipe channel
 -- carries -- so the sim reads it and sends the answer under the body,
--- on the layer stack already there (sim/atmos_machines/underlays.rs).
+-- on the layer stack already there (matter/atmos_machines/underlays.rs).
 -- `intact` is tg's word for a mouth that FOUND its run; 8 is west.
 local drawn = t.layers(p, t.target_at(p, 2, 1, "air_scrubber"))
 assert(#drawn == 3, "a stub under a body with a cap over it, and nothing else: " .. #drawn)

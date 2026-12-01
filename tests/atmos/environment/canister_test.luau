@@ -137,7 +137,7 @@ t.tick()
 -- What the breach costs is per second, and a tall cell pays more of it:
 -- the hole is a CELL_VOLUME_M3 m2 face and the vent tops its
 -- CELL_VOLUME_M3 m3 tile back to its line every pass (lunatic
--- sim/atmos_machines/vent.rs, `metered`), so the canister drains that
+-- matter/atmos_machines/room_devices/vent.rs, `metered`), so the canister drains that
 -- many times as fast as over 1 m3 cells (331 against 110 kPa/s,
 -- measured) into the same 25 kPa standoff. The hole stays open for a
 -- CELL_VOLUME_M3-th of the time, which is the same gas.

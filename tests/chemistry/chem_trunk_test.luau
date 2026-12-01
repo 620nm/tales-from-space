@@ -211,7 +211,7 @@ assert(
 )
 
 -- A container LYING ON THE DECK trades heat with its tile every atmos
--- pass (sim/holder/heat.rs); a docked or carried one is insulated.
+-- pass (matter/vessel/heat.rs); a docked or carried one is insulated.
 eject()
 put_down()
 t.run_seconds(600)
@@ -333,7 +333,7 @@ ui_controls.toggle(p, "on")
 t.run_seconds(120)
 
 -- The thermostat approaches its setpoint asymptotically and never
--- crosses it (sim/virtual_bath.rs), so 370 on the dial is a beaker that
+-- crosses it (lunatic-matter/src/virtual_bath.rs), so 370 on the dial is a beaker that
 -- is genuinely under the floor.
 local warm = t.holder_k(b)
 assert(assert(warm) > 360.0 and assert(warm) < 380.0, "the chamber is ten kelvin short: " .. warm)
@@ -533,7 +533,7 @@ press("sulfuric_acid")
 near(amount(flask, "sulfuric_acid"), LEG, 1e-9, "a press of sulfuric acid")
 
 -- Six seconds is three holder steps, in a DOCKED vessel, which is
--- insulated from the deck (sim/holder/heat.rs). Nothing warms this but
+-- insulated from the deck (matter/vessel/heat.rs). Nothing warms this but
 -- the reaction, and the reaction is the thing taking heat out.
 t.run_seconds(6)
 assert(amount(flask, "aiuri") > 0.0, "it started: " .. amount(flask, "aiuri") .. " mol")

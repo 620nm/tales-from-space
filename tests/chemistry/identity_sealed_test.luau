@@ -22,9 +22,9 @@ local ui_controls = require("@helpers/ui_controls")
 --
 -- ...and the books. `t.matter_totals` is the whole station's matter in
 -- one reading -- every cell, the vented register, every vessel and
--- every bloodstream (sim/holder_kinds.rs). Nothing in this file
+-- every bloodstream (matter/store_kinds.rs). Nothing in this file
 -- reacts, so its moles are a constant; the element mints joules by
--- design (the virtual bath, sim/virtual_bath.rs), so the energy book
+-- design (the virtual bath, lunatic-matter/src/virtual_bath.rs), so the energy book
 -- is asserted with the power OFF.
 
 -- ONE PHASE SWEEP. Every holder on the station settles its phases
@@ -37,7 +37,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- NOBODY IN HERE IS BREATHING. A crewman with lungs is a chemical
 -- plant standing in the room: his lungs are a driven vessel that holds
 -- several liters of the air inside itself and turns what it takes in
--- into something else (docs/BIOLOGY.md, `sim/holder/bellows.rs`). That
+-- into something else (docs/BIOLOGY.md, `matter/vessel/bellows.rs`). That
 -- is a source and a sink, and the books below are the ATMOSPHERICS
 -- engine's -- so the crew are switched off as scaffolding, the same
 -- standing `t.set_health` has.
@@ -231,7 +231,7 @@ near(after.moles, before.moles, 1e-9, "not one mole was made or lost while it he
 near(after.substances.water, before.substances.water, 1e-9, "the water is all still water")
 
 -- ENERGY with the element OFF. The bath mints joules while it is on
--- (that is what a heater IS, and sim/virtual_bath.rs owns the
+-- (that is what a heater IS, and lunatic-matter/src/virtual_bath.rs owns the
 -- non-conservation); switched off, the only things left moving energy
 -- are conserving ones -- the deck conducting with the glass standing
 -- on it, the air conducting with the deck, and the hull radiating,
