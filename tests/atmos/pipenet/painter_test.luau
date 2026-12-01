@@ -206,7 +206,7 @@ t.run_ticks(2)
 assert(said(p, "You paint the pipe red."), "one length changes color")
 assert(heard(p, "click"), "and the room hears it happen")
 
-local rows = t.ledger_rows("network_painted")
+    local rows = t.ledger_rows("conduit_painted")
 assert(#rows == 1, "one act, one row: " .. #rows)
 local painted_target = ui_controls.record(rows[1].target)
 local at = ui_controls.record(painted_target.tile)
@@ -270,4 +270,4 @@ assert(paying > 100.0, "and the bottle is paying for the hole again: " .. paying
 
 -- Two acts, two rows. The record can name who cut the main and who put
 -- it back, which is the whole reason paint earns rows at all.
-assert(#t.ledger_rows("network_painted") == 2, "both acts on the record")
+    assert(#t.ledger_rows("conduit_painted") == 2, "both acts on the record")

@@ -238,7 +238,7 @@ assert(conduit_channels.at(2, 1, "pipe") == "l2,l3,l4", "and a third: " .. condu
 
 -- Each one came out the color the dial was on, which is the record an
 -- investigator reads (paint is topology here, not decoration).
-local placed = t.ledger_rows("network_placed")
+    local placed = t.ledger_rows("conduit_placed")
 assert(#placed == 3, "three lengths, three placement rows: " .. #placed)
 for index, expected in ipairs({ { "l3", "green" }, { "l2", "red" }, { "l4", "blue" } }) do
     local instance = assert(t.conduit_instance(2, 1, "pipe", expected[1]))

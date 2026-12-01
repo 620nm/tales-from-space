@@ -94,7 +94,7 @@ sim.handle("matter.ignition.done", { kind = "react" }, function(ev: MatterIgniti
     end
 end)
 sim.handle("flow.segment_split.done", { kind = "react" }, function(ev: FlowSegmentSplitDonePayload)
-    if ev.network == "power" then
+    if ev.conduit == "power" then
         ignition.spark(ev.at)
     end
 end)
