@@ -68,7 +68,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "injector",
         mouth_cap = "inje",
         positions = { "off", "injecting" },

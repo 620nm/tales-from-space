@@ -93,10 +93,10 @@ t.world(
                 (4, 3, "grille", "reinforced"),
                 (3, 2, "meter"),
             ],
-            networks: [
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             painted: [
                 (1, 1, "hot_chlorine"), (2, 1, "hot_chlorine"), (3, 1, "hot_chlorine"),
@@ -139,10 +139,10 @@ t.world(
                 (4, 2, "grille", "reinforced"),
                 (4, 3, "grille", "reinforced"),
             ],
-            networks: [
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             painted: [
                 (1, 1, "hot_chlorine"), (2, 1, "hot_chlorine"), (3, 1, "hot_chlorine"),

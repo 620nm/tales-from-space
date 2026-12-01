@@ -12,9 +12,9 @@ t.world(
             structures: [(2, 1, "player_spawn")],
             items: [(1, 1, "airlock_button_fitting"), (1, 2, "screwdriver"),
                 (2, 2, "wrench"), (3, 1, "bidirectional_vent_fitting")],
-            networks: [
-                (x: 3, y: 0, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l4", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 0, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
             ],
         ),
     ],

@@ -35,11 +35,11 @@ t.world(
             ],
             items: [(2, 1, "headset")],
             structures: [(1, 1, "player_spawn", { "jobs": "medic" }), (3, 1, "player_spawn", { "jobs": "assistant" }), (2, 1, "cadaver_chamber"), (2, 2, "apc")],
-            networks: [
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],
@@ -208,11 +208,11 @@ t.world(
                 "#######",
             ],
             structures: [(3, 2, "player_spawn", { "jobs": "medic" }), (3, 1, "player_spawn", { "jobs": "assistant" }), (2, 1, "cadaver_chamber"), (2, 3, "apc")],
-            networks: [
-                (x: 1, y: 3, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 3, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 3, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 3, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],

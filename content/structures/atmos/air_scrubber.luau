@@ -104,7 +104,7 @@ return {
         },
     },
     atmos = {
-        network = "pipe",
+        conduit = "pipe",
         device = "scrubber",
         mouth_cap = "scrub",
         -- LAYER 2, which is where tg puts scrubbers and very nearly

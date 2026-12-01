@@ -82,7 +82,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "pump",
         positions = { "off", "running" },
         target_kpa = 101.325,

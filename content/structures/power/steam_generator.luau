@@ -61,7 +61,7 @@ return {
         sprite_running_loaded = "steam_generator_on_loaded",
     },
     atmos = {
-        network = "pipe",
+        conduit = "pipe",
         device = "line_dock",
         fixed_body = true,
         -- The distribution main, like the vent it is meant to feed.

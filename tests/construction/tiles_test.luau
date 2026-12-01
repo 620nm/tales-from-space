@@ -121,8 +121,8 @@ t.world(
             items: [(1, 1, "crowbar")],
             // One length of backbone with no generator behind it, which is a
             // station with the lights off: the airlock's motors never wake.
-            networks: [
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
         ),
     ],

@@ -76,7 +76,7 @@ if sim ~= nil then
         local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
         local _x, _y, _choice = x, y, choice
         local channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
-        if not sim.network_installable(x, y, "pipe", channel, "radiator_pipe") then
+        if not sim.conduit_installable(x, y, "pipe", channel, "radiator_pipe") then
             return { replaced = false }
         end
         sim.message.send({
@@ -92,10 +92,10 @@ if sim ~= nil then
                 return true
             end
             channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
-            if not sim.network_installable(x, y, "pipe", channel, "radiator_pipe") then
+            if not sim.conduit_installable(x, y, "pipe", channel, "radiator_pipe") then
                 return true
             end
-            sim.place_network(x, y, "pipe", channel, "radiator_pipe", 15, nil, self, 1)
+            sim.place_conduit(x, y, "pipe", channel, "radiator_pipe", 15, nil, self, 1)
             sim.sound.play({ sound = "ratchet", at = ev.at })
         end)
         return true

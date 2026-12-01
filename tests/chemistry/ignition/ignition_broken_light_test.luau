@@ -15,7 +15,7 @@ for _, at in ipairs({ { 1, 1 }, { 2, 1 }, { 3, 1 }, { 2, 2 }, { 3, 2 } }) do
         table.insert(
             cables,
             string.format(
-                '(x: %d, y: %d, network: "power", channel: "%s", kind: "cable", facing: 15),',
+                '(x: %d, y: %d, conduit: "power", channel: "%s", kind: "cable", facing: 15),',
                 at[1],
                 at[2],
                 channel
@@ -42,7 +42,7 @@ local function room(powered: boolean): number
         spawn = { x = 1, y = 1 },
         structures = if powered then '(1, 1, "apc"),' else "",
         items = '(2, 2, "toolbox"),',
-        networks = if powered then table.concat(cables, " ") else "",
+        conduits = if powered then table.concat(cables, " ") else "",
         spills = { { x = 2, y = 3, ethanol_mol = ignition_room.POOL_MOL } },
     })
 end

@@ -300,7 +300,7 @@ fact("the pack ships the editor declaration that declares its palettes", () => {
 // editor handed a false one hides the lens or tool that goes with it.
 fact("the pack declares every mechanism the editor gates on", () => {
   const declared = roster.mechanisms ?? {};
-  assert.equal(declared.transport_networks, true, "compositions declare the power and pipe networks");
+  assert.equal(declared.transport_conduits, true, "compositions declare the power and pipe conduits");
   assert.equal(declared.matter_blends, true, "the pack declares substances and blends");
   assert.equal(declared.device_links, true, "structures and machines declare device links");
   assert.equal(declared.stores, true, "the pack rosters filetypes, drives and program slots");

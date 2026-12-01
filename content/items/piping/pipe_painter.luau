@@ -50,7 +50,7 @@ local content = {
     -- same in-hand key.
 }
 
-content.actions = { action_rules.primary("paint_pipe", action_rules.network("pipe")) }
+content.actions = { action_rules.primary("paint_pipe", action_rules.conduit("pipe")) }
 table.insert(content.actions, action_rules.self_use("set_color"))
 
 if sim ~= nil then
@@ -73,11 +73,11 @@ if sim ~= nil then
         local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
         local target = ev.claim
         local _x, _y, _choice = x, y, choice
-        if target == nil or target.kind ~= "network" then
+        if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
-        local network = sim.network(x, y, target.instance)
-        if network == nil or network.network ~= "pipe" or not sim.network_accessible(x, y, target.instance) then
+        local network = sim.conduit(x, y, target.instance)
+        if network == nil or network.conduit ~= "pipe" or not sim.conduit_accessible(x, y, target.instance) then
             return { replaced = false }
         end
         if FIXED_COLOR[network.kind] then
@@ -88,7 +88,7 @@ if sim ~= nil then
             return true
         end
         local paint = COLORS[assert(sim.mode(self)).index + 1]
-        sim.paint_network(x, y, target.instance, paint.name)
+        sim.paint_conduit(x, y, target.instance, paint.name)
         sim.sound.play({ sound = "click", at = ev.at })
         sim.message.send({
             recipient = user,

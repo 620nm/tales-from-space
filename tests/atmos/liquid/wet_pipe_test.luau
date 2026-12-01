@@ -18,9 +18,9 @@ assert(bench.standing(1, 1) < bench.FILM_L + 1, "the water is down the line")
 assert(bench.standing(4, 1) == 0, "and the plating over the run is dry")
 
 local booked = t.matter_totals().substances.water
-t.click_network(p, 4, 1, assert(t.network_instance(4, 1, "pipe", "l3")))
+t.click_conduit(p, 4, 1, assert(t.conduit_instance(4, 1, "pipe", "l3")))
 t.run_seconds(1.5)
-assert(t.network_instance(4, 1, "pipe", "l3") == nil, "the length came up")
+assert(t.conduit_instance(4, 1, "pipe", "l3") == nil, "the length came up")
 t.run_seconds(5)
 local spilled = bench.standing(3, 1) + bench.standing(4, 1) + bench.standing(5, 1)
 assert(spilled > 1, ("what it held spills on the deck: %.3f L"):format(spilled))

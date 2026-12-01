@@ -1,5 +1,5 @@
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local composition = require("@helpers/composition")
 
@@ -48,9 +48,9 @@ local MAP = [==[
                 "#####",
             ],
             items: [(2, 2, "floor_tile")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [
                 (2, 2, "player_spawn"),
@@ -92,7 +92,7 @@ assert(
     drawn_beneath(p, 3, 1, "connector port", "canister"),
     "the fastened vessel draws over its port: " .. drawn(p, 3, 1)
 )
-assert(network_channels.at(3, 1, "pipe") == "", "tiling invented no raw pipe under the socket")
+assert(conduit_channels.at(3, 1, "pipe") == "", "tiling invented no raw pipe under the socket")
 assert(network_matter.pressure(2, 1) ~= nil, "the neighboring run remains connected")
 
 -- The stack order, pair by pair: fixture < item < large_object.

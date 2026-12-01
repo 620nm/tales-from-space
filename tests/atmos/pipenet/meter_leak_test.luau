@@ -1,5 +1,5 @@
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -84,15 +84,15 @@ t.world(
                 "########",
             ],
             items: [(3, 2, "wrench"), (3, 1, "pipe_meter")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [
                 (4, 2, "player_spawn"),
@@ -187,11 +187,11 @@ t.world(
             ],
             structures: [(2, 2, "player_spawn")],
             items: [(2, 2, "rpd")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -241,5 +241,5 @@ assert(
     math.abs(moles(2, 1) - sealed) < 1e-9,
     "still, a minute later: " .. moles(2, 1) .. " vs " .. sealed
 )
-assert(network_channels.at(2, 1, "pipe") == "l3", "the run it stands on was never cut")
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "the run it stands on was never cut")
 assert(assert(t.structure_at(2, 1)).id == "meter", "and it is still standing on it")

@@ -47,7 +47,7 @@ local content = {
 }
 
 content.actions = {
-    action_rules.primary("set_layer", action_rules.network("pipe")),
+    action_rules.primary("set_layer", action_rules.conduit("pipe")),
     {
         id = "cycle_layer",
         gesture = "self",
@@ -63,11 +63,11 @@ if sim ~= nil then
         local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
         local target = ev.claim
         local _x, _y, _choice = x, y, choice
-        if target == nil or target.kind ~= "network" then
+        if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
-        local network = sim.network(x, y, target.instance)
-        if network == nil or network.network ~= "pipe" then
+        local network = sim.conduit(x, y, target.instance)
+        if network == nil or network.conduit ~= "pipe" then
             return { replaced = false }
         end
         for index, channel in ipairs(CHANNELS) do

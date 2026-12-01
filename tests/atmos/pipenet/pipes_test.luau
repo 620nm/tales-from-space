@@ -1,5 +1,5 @@
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local composition = require("@helpers/composition")
 
@@ -62,9 +62,9 @@ for _, x in ipairs({ 1, 2, 3 }) do
     t.click_tile(p, x, 1, -14, 14)
     t.run_seconds(1.5)
 end
-assert(network_channels.at(1, 1, "pipe") == "l3", "a length went down at the west end")
-assert(network_channels.at(2, 1, "pipe") == "l3", "and through the middle")
-assert(network_channels.at(3, 1, "pipe") == "l3", "and out the east end")
+assert(conduit_channels.at(1, 1, "pipe") == "l3", "a length went down at the west end")
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "and through the middle")
+assert(conduit_channels.at(3, 1, "pipe") == "l3", "and out the east end")
 assert(t.ledger_has("NetworkPlaced"), "every length is on the record")
 
 -- The finished floor in the middle of the room refuses a length: pipe
@@ -72,7 +72,7 @@ assert(t.ledger_has("NetworkPlaced"), "every length is on the record")
 local _ = t.messages(p)
 t.click_tile(p, 2, 2, -14, 14)
 t.run_ticks(4)
-assert(network_channels.at(2, 2, "pipe") == "", "no length under a finished floor")
+assert(conduit_channels.at(2, 2, "pipe") == "", "no length under a finished floor")
 assert(
     not said(p, "The floor is in the way. Pry the tile up first."),
     "an inapplicable target does not invoke the held pipe handler"
@@ -87,11 +87,11 @@ t.drop(p)
 t.run_ticks(2)
 t.click(p, 3, 3, assert(t.target_at(p, 3, 3, "wrench"))) -- wrench
 t.run_ticks(2)
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "pipe", "l3")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l3")))
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "pipe") == "", "the middle length came up")
-assert(network_channels.at(1, 1, "pipe") == "l3", "the ends stayed")
-assert(network_channels.at(3, 1, "pipe") == "l3")
+assert(conduit_channels.at(2, 1, "pipe") == "", "the middle length came up")
+assert(conduit_channels.at(1, 1, "pipe") == "l3", "the ends stayed")
+assert(conduit_channels.at(3, 1, "pipe") == "l3")
 assert(t.count_items("pipe") > 0, "and it is a length you can lay again")
 assert(t.ledger_has("NetworkRemoved"), "pulling a line is on the record too")
 
@@ -114,12 +114,12 @@ t.world(
             ],
             structures: [(2, 2, "player_spawn")],
             items: [(2, 2, "wrench"), (2, 1, "screwdriver")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 4),
-                (x: 2, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 12),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 3),
-                (x: 3, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 8),
-                (x: 2, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 1),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 4),
+                (x: 2, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 12),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 3),
+                (x: 3, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 8),
+                (x: 2, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 1),
             ],
         ),
     ],
@@ -132,19 +132,19 @@ local f = t.join()
 t.tick()
 t.click(f, 2, 2, assert(t.target_at(f, 2, 2, "wrench")))
 t.run_ticks(2)
-t.click_network(f, 2, 1, assert(t.network_instance(2, 1, "pipe", "l2")))
+t.click_conduit(f, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l2")))
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "pipe") == "l3", "only the named layer came out")
-assert(t.network_dirs(2, 1, "pipe", "l3") == 3, "the crossing layer kept its own facing")
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "only the named layer came out")
+assert(t.conduit_dirs(2, 1, "pipe", "l3") == 3, "the crossing layer kept its own facing")
 assert(t.count_items("pipe") == 1, "one exact loose length was returned")
 
 local loose = t.target_at(f, 2, 1, "pipe")
 assert(loose ~= nil, "the returned length has a clickable identity")
 t.click(f, 2, 1, loose)
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "pipe") == "l2,l3", "the loose layer was fastened beside the crossing")
-assert(t.network_dirs(2, 1, "pipe", "l2") == 12, "its east-west directional mask survived")
-assert(t.network_dirs(2, 1, "pipe", "l3") == 3, "the other layer was not rewritten")
+assert(conduit_channels.at(2, 1, "pipe") == "l2,l3", "the loose layer was fastened beside the crossing")
+assert(t.conduit_dirs(2, 1, "pipe", "l2") == 12, "its east-west directional mask survived")
+assert(t.conduit_dirs(2, 1, "pipe", "l3") == 3, "the other layer was not rewritten")
 assert(t.count_items("pipe") == 0, "that exact one-piece item was consumed")
 assert(t.hands(f).held == "wrench", "the active wrench remains in hand")
 local lying = t.items_at(2, 1)
@@ -213,13 +213,13 @@ assert(
         .. " / "
         .. table.concat(t.messages(b), " | ")
         .. " channels="
-        .. network_channels.at(2, 1, "pipe")
+        .. conduit_channels.at(2, 1, "pipe")
         .. " items="
         .. t.count_items("pipe")
 )
 assert(count(t.sounds(a), "ratchet") == 1, "the room hears one winning ratchet")
 assert(count(t.sounds(b), "ratchet") == 1, "every listener hears that same one ratchet")
-assert(network_channels.at(2, 1, "pipe") == "l3", "one distribution length landed")
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "one distribution length landed")
 assert(#t.ledger_rows("NetworkPlaced") == 1, "one topology mutation was recorded")
 assert(#t.ledger_rows("ItemConsumed") == 1, "only one stack unit was spent")
 assert(t.hands(a).held == "wrench" and t.hands(b).held == "wrench", "both active tools remain held")
@@ -253,14 +253,14 @@ t.world(
                 "##############",
             ],
             items: [(12, 2, "welder"), (12, 3, "pipe")],
-            networks: [
-                (x: 6, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 6, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 7, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 8, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 9, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 10, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 11, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 6, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 8, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 9, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 10, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 11, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [(12, 2, "player_spawn"), (5, 2, "passive_vent"), (12, 2, "passive_vent")],
         ),
@@ -322,7 +322,7 @@ t.move(q, "south")
 t.run_ticks(5)
 t.click_tile(q, 12, 3, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(12, 3, "pipe") == "l3", "the last length went down")
+assert(conduit_channels.at(12, 3, "pipe") == "l3", "the last length went down")
 assert(network_matter.pressure(12, 3) ~= nil, "and the vent has a run to draw on")
 
 t.run_seconds(60)
@@ -371,10 +371,10 @@ t.world(
             ],
             structures: [(2, 2, "player_spawn")],
             items: [(2, 2, "pipe"), (1, 2, "wrench")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -405,7 +405,7 @@ assert(t.ledger_has("ModeSet"), "which layer you chose is on the record")
 -- A length on layer 1, straight through the charged layer-3 main.
 t.click_tile(e, 2, 1, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "pipe") == "l1,l3", "both layers are under the tile: " .. network_channels.at(2, 1, "pipe"))
+assert(conduit_channels.at(2, 1, "pipe") == "l1,l3", "both layers are under the tile: " .. conduit_channels.at(2, 1, "pipe"))
 assert(assert(network_matter.pressure(2, 1, DISTRO)) > 90.0, "the main is still charged")
 assert(network_matter.pressure(2, 1, "l1") ~= nil, "and the new length is a real net")
 assert(
@@ -419,10 +419,10 @@ t.drop(e)
 t.run_ticks(2)
 t.click(e, 1, 2, assert(t.target_at(e, 1, 2, "wrench"))) -- the wrench
 t.run_ticks(2)
-t.click_network(e, 2, 1, assert(t.network_instance(2, 1, "pipe", "l3")))
+t.click_conduit(e, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l3")))
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "pipe") == "l1", "the main came up and layer 1 stayed: " .. network_channels.at(2, 1, "pipe"))
-assert(network_channels.at(1, 1, "pipe") == "l3", "and the rest of the main is untouched")
+assert(conduit_channels.at(2, 1, "pipe") == "l1", "the main came up and layer 1 stayed: " .. conduit_channels.at(2, 1, "pipe"))
+assert(conduit_channels.at(1, 1, "pipe") == "l3", "and the rest of the main is untouched")
 
 -- ---------------------------------------------------------------
 -- Josh's ruling: "two pipes can carry poison and oxygen and run
@@ -454,13 +454,13 @@ t.world(
                 "#.....#",
                 "#######",
             ],
-            networks: [
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 3),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 11),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 3),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 3),
-                (x: 4, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 3),
-                (x: 4, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 3),
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 3),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 11),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 3),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 3),
+                (x: 4, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 3),
+                (x: 4, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 3),
             ],
 
             structures: [(1, 1, "player_spawn"), (2, 2, "passive_vent")],
@@ -512,13 +512,13 @@ t.world(
                 "#.....#",
                 "#######",
             ],
-            networks: [
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [(1, 1, "player_spawn"), (2, 2, "passive_vent")],
         ),
@@ -579,7 +579,7 @@ for _, x in ipairs({ 1, 2 }) do
     local _ = t.messages(h)
     t.click_tile(h, x, 1, -14, 14)
     t.run_seconds(1.5)
-    assert(network_channels.at(x, 1, "pipe") == "", "no raw pipe appeared under the component at " .. x)
+    assert(conduit_channels.at(x, 1, "pipe") == "", "no raw pipe appeared under the component at " .. x)
     local messages = t.messages(h)
     assert(
         #messages == 0,
@@ -589,4 +589,4 @@ end
 
 t.click_tile(h, 3, 1, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(3, 1, "pipe") == "l3", "layer 3 crosses a layer-2 component")
+assert(conduit_channels.at(3, 1, "pipe") == "l3", "layer 3 crosses a layer-2 component")

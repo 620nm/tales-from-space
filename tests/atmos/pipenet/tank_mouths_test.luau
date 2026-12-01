@@ -1,6 +1,6 @@
 local clock = require("@helpers/clock")
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- Four mouths, four pipelines, one reservoir.
 --
@@ -52,17 +52,17 @@ t.world(
             ],
             items: [(3, 3, "wrench")],
             structures: [(3, 3, "player_spawn"), (4, 4, "stationary_tank", "anchored", ("o2", 20000.0))],
-            networks: [
-                (x: 4, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 5, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 6, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 4, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 4, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 4, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 4, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 5, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 4, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 5, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 6, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 4, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 4, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 4, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 4, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 5, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -89,7 +89,7 @@ local runs = {
     { x = 3, y = 4, volume = WEST_M3, side = "west" },
 }
 
-assert(network_channels.at(4, 4, "pipe") == "", "no length runs under the machine itself")
+assert(conduit_channels.at(4, 4, "pipe") == "", "no length runs under the machine itself")
 for _, run in ipairs(runs) do
     assert(assert(network_matter.pressure(run.x, run.y)) ~= nil, run.side .. " is a real net")
 end
@@ -202,9 +202,9 @@ t.run_ticks(3)
 assert(t.hands(p).held == "wrench", "wrench in hand")
 
 local severed_kpa = assert(network_matter.pressure(4, 2))
-t.click_network(p, 4, 3, assert(t.network_instance(4, 3, "pipe", "l3")))
+t.click_conduit(p, 4, 3, assert(t.conduit_instance(4, 3, "pipe", "l3")))
 t.run_seconds(2)
-assert(network_channels.at(4, 3, "pipe") == "", "the length in the north mouth came up")
+assert(conduit_channels.at(4, 3, "pipe") == "", "the length in the north mouth came up")
 assert(network_matter.pressure(4, 3) == nil, "and there is no net under that tile at all")
 assert(t.count_items("pipe") > 0, "it is a length you could lay again")
 near(

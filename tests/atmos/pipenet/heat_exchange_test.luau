@@ -1,6 +1,6 @@
 local network_matter = require("@helpers/network_matter")
 local atmos_cell = require("@helpers/atmos_cell")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -9,7 +9,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- Every other length on the station is a sealed tube. This one trades
 -- with the air of the tile above it every pass, at the coefficient and
 -- behind the deadband its kind declares -- both `content/lib/thermal.luau`,
--- and read back here through `t.network_law`. Two facts
+-- and read back here through `t.conduit_law`. Two facts
 -- make it a piece of kit rather than a leak:
 --
 --   * it joins only itself (tg's `HE_type_check`, he_pipes.dm:18-21),
@@ -103,12 +103,12 @@ t.world(
             ],
             structures: [(6, 1, "player_spawn")],
             items: [(6, 1, "pipe_painter")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -120,8 +120,8 @@ t.world(
 local p = t.join()
 t.tick()
 
-assert(network_channels.at(3, 1, "pipe") == "l3", "the last radiator length is laid")
-assert(network_channels.at(4, 1, "pipe") == "l3", "and the first ordinary one is right beside it")
+assert(conduit_channels.at(3, 1, "pipe") == "l3", "the last radiator length is laid")
+assert(conduit_channels.at(4, 1, "pipe") == "l3", "and the first ordinary one is right beside it")
 
 local seam_kpa = assert(network_matter.pressure(1, 1))
 assert(seam_kpa > 90.0, "both runs open the shift charged: " .. seam_kpa)
@@ -148,7 +148,7 @@ assert(t.hands(p).held == "pipe_painter", "painter in hand")
 walk(p, "west")
 walk(p, "west")
 t.messages(p)
-t.click_network(p, 3, 1, assert(t.network_instance(3, 1, "pipe", "l3")))
+t.click_conduit(p, 3, 1, assert(t.conduit_instance(3, 1, "pipe", "l3")))
 t.run_ticks(4)
 assert(said(p, "That pipe has a color of its own."), "the painter says why")
 assert(not t.ledger_has("NetworkPainted"), "and nothing reached the record")
@@ -160,7 +160,7 @@ near(net_moles(1, 1, DISTRO), exchange, 0.001, "the run is exactly as it was")
 -- wears, so it is stepped once first.
 t.use_self(p)
 t.run_ticks(2)
-t.click_network(p, 4, 1, assert(t.network_instance(4, 1, "pipe", "l3")))
+t.click_conduit(p, 4, 1, assert(t.conduit_instance(4, 1, "pipe", "l3")))
 t.run_ticks(4)
 assert(t.ledger_has("NetworkPainted"), "ordinary pipe still paints")
 
@@ -192,12 +192,12 @@ t.world(
                 "########",
             ],
             items: [(6, 2, "wrench")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
 
             structures: [(6, 2, "player_spawn"), (3, 1, "radiator_junction")],
@@ -272,12 +272,12 @@ t.world(
                 "#......#",
                 "########",
             ],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [(6, 1, "player_spawn"), (3, 1, "radiator_junction")],
         ),
@@ -337,13 +337,13 @@ t.world(
                 "#####",
             ],
             structures: [(2, 1, "player_spawn")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
             ],
         ),
     ],
@@ -412,7 +412,7 @@ assert(
 -- is the pack's own tuning and belongs to `content/lib/thermal.luau`,
 -- so this asks the engine what was declared rather than spelling a
 -- number that the tuning would then have to keep in step.
-local BAND = assert(t.network_law("pipe", "radiator_pipe")).min_delta_k
+local BAND = assert(t.conduit_law("pipe", "radiator_pipe")).min_delta_k
 assert(BAND ~= nil and BAND > 0.0, "the exchange pipe declares a band: " .. tostring(BAND))
 
 local shed_fast = hot_radiator - settled_radiator
@@ -479,11 +479,11 @@ t.world(
                 "     ",
             ],
             structures: [(1, 1, "player_spawn")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
-                (x: 1, y: 3, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
-                (x: 2, y: 3, network: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 1, y: 3, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
             ],
         ),
     ],
@@ -495,7 +495,7 @@ t.world(
 t.join()
 t.tick()
 
-assert(network_channels.at(1, 3, "pipe") == "l3", "a length runs out over the hull")
+assert(conduit_channels.at(1, 3, "pipe") == "l3", "a length runs out over the hull")
 network_matter.heat(1, 1, 12000.0, DISTRO)
 network_matter.heat(1, 3, 12000.0, DISTRO)
 t.tick()
@@ -561,19 +561,19 @@ t.world(
             structures: [(3, 1, "player_spawn"), (1, 2, "apc")],
             items: [(3, 1, "rpd")],
             machines: [(2, 1, "pipe_dispenser")],
-            networks: [
-                (x: 1, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
         ),
     ],

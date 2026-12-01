@@ -1,4 +1,4 @@
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- WHAT THE NETWORK DOES TO A LINE, from the crew's side of it.
 --
@@ -92,27 +92,27 @@ local BENCH = [==[(
                 (2, 2, "apc"),
                 (41, 2, "apc"),
             ],
-            networks: [
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 7, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 8, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 40, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 41, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 41, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 42, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 43, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 44, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 45, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 46, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 47, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 48, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 49, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 40, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 41, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 41, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 42, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 43, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 44, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 45, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 46, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 47, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 48, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 49, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],
@@ -353,9 +353,9 @@ t.run_ticks(2)
 assert(t.hands(listener).held == "wirecutters", "the cutters are in hand")
 listener_to_box()
 walk(listener, "west", 2)
-t.click_network(listener, 48, 2, assert(t.network_instance(48, 2, "power", "l1")))
+t.click_conduit(listener, 48, 2, assert(t.conduit_instance(48, 2, "power", "l1")))
 t.run_seconds(1.5)
-assert(network_channels.at(48, 2, "power") == "", "the spur is parted")
+assert(conduit_channels.at(48, 2, "power") == "", "the spur is parted")
 assert(t.ledger_has("NetworkRemoved"), "sabotage is attributable")
 t.run_seconds(3.0) -- a power pass plus the suspension pass behind it
 

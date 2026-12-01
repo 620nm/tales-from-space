@@ -1,4 +1,4 @@
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- Two towers are worth more joined than standing side by side -- and
 -- the HARDWARE is the amplifier.
@@ -88,17 +88,17 @@ t.world(
                 (8, 1, "access_point", { "mount": "north" }),
                 (2, 2, "apc"),
             ],
-            networks: [
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 7, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 8, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 9, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],
@@ -328,9 +328,9 @@ t.tick()
 t.click(speaker, 6, 2, assert(t.target_at(speaker, 6, 2, "wirecutters")))
 t.run_ticks(2)
 assert(t.hands(speaker).held == "wirecutters", "the cutters are in hand")
-t.click_network(speaker, 7, 2, assert(t.network_instance(7, 2, "power", "l1")))
+t.click_conduit(speaker, 7, 2, assert(t.conduit_instance(7, 2, "power", "l1")))
 t.run_seconds(1.5)
-assert(network_channels.at(7, 2, "power") == "", "the spur is parted")
+assert(conduit_channels.at(7, 2, "power") == "", "the spur is parted")
 assert(t.ledger_has("NetworkRemoved"), "sabotage is attributable")
 t.run_seconds(3.0) -- a power pass plus the suspension pass behind it
 

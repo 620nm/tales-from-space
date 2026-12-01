@@ -1,4 +1,4 @@
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 local atmos_cell = require("@helpers/atmos_cell")
 
 -- A room that tells its own lights what the air in it is doing.
@@ -67,17 +67,17 @@ t.world(
                 (4, 2, "thin_nitrogen"), (5, 2, "thin_nitrogen"), (6, 2, "thin_nitrogen"),
                 (7, 2, "thin_nitrogen"), (8, 2, "thin_nitrogen"), (9, 2, "thin_nitrogen"),
             ],
-            networks: [
-                (x: 9, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 8, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 8, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 8, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 9, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 8, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             labels: [(8, 1, "Engineering")],
         ),
@@ -143,9 +143,9 @@ t.run_ticks(2)
 t.click(p, 7, 2, assert(t.target_at(p, 7, 2, "wirecutters")))
 t.run_ticks(2)
 assert(t.hands(p).held == "wirecutters", "cutters in the other")
-t.click_network(p, 8, 2, assert(t.network_instance(8, 2, "power", "l2")))
+t.click_conduit(p, 8, 2, assert(t.conduit_instance(8, 2, "power", "l2")))
 t.run_seconds(1.5)
-assert(network_channels.at(8, 2, "power") == "", "the backbone is parted")
+assert(conduit_channels.at(8, 2, "power") == "", "the backbone is parted")
 t.run_seconds(3)
 t.run_seconds(3)
 
@@ -185,7 +185,7 @@ t.run_ticks(2)
 assert(t.hands(p).held == "cable_coil", "the coil comes back to the working hand")
 t.click_tile(p, 8, 2, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(8, 2, "power") == "l2", "the backbone is whole again")
+assert(conduit_channels.at(8, 2, "power") == "l2", "the backbone is whole again")
 t.run_seconds(3)
 t.run_seconds(3)
 
@@ -271,26 +271,26 @@ t.world(
                 (13, 2, "thin_nitrogen"), (14, 2, "thin_nitrogen"), (15, 2, "thin_nitrogen"),
                 (16, 2, "thin_nitrogen"), (17, 2, "thin_nitrogen"), (18, 2, "thin_nitrogen"),
             ],
-            networks: [
-                (x: 18, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 17, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 17, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 16, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 15, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 14, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 13, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 12, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 11, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 10, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 9, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 8, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 10, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 18, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 17, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 17, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 16, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 15, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 14, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 12, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 10, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 10, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             labels: [(17, 1, "Engineering")],
         ),
@@ -329,9 +329,9 @@ assert(lamp.color == UNBREATHABLE, "and both alarms have it blue: " .. lamp.colo
 t.click(q, 9, 2, assert(t.target_at(q, 9, 2, "wirecutters")))
 t.run_ticks(2)
 assert(t.hands(q).held == "wirecutters", "cutters in hand")
-t.click_network(q, 10, 2, assert(t.network_instance(10, 2, "power", "l1")))
+t.click_conduit(q, 10, 2, assert(t.conduit_instance(10, 2, "power", "l1")))
 t.run_seconds(1.5)
-assert(network_channels.at(10, 2, "power") == "", "the spur is parted")
+assert(conduit_channels.at(10, 2, "power") == "", "the spur is parted")
 t.drop(q)
 t.run_seconds(3)
 t.run_seconds(2)

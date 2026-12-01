@@ -1,5 +1,5 @@
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -62,18 +62,18 @@ t.world(
                 "#a.o.........#",
                 "##############",
             ],
-            networks: [
-                (x: 4, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 7, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 9, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 10, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 12, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 4, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 9, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 10, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 12, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             structures: [
                 (6, 1, "player_spawn"),
@@ -99,8 +99,8 @@ local far = assert(network_matter.pressure(9, 2))
 assert(charged > 90.0, "the near main opened the shift commissioned: " .. charged)
 assert(far > 90.0, "and so did the far one: " .. far)
 
-assert(network_channels.at(6, 2, "power") == "", "there is no wire under the near pump at all")
-assert(network_channels.at(11, 2, "power") == "", "nor under the far one")
+assert(conduit_channels.at(6, 2, "power") == "", "there is no wire under the near pump at all")
+assert(conduit_channels.at(11, 2, "power") == "", "nor under the far one")
 assert(assert(t.structure_at(6, 2)).id == "volume_pump", "the map stood one there")
 
 -- ---------------------------------------------------------------

@@ -139,7 +139,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "vent",
         mouth_cap = "vent",
         -- LAYER 3, the distribution layer, which is where tg puts

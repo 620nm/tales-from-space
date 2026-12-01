@@ -45,9 +45,9 @@ t.world(
                 (1, 1, "player_spawn", { "jobs": "medic" }),
                 (5, 1, "player_spawn", { "jobs": "assistant" }),
             ],
-            networks: [
-                (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 7, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -139,10 +139,10 @@ assert(
 -- 5. Underfloor visible, not accessible.
 local pipe_rows = 0
 for _, row in ipairs(t.seen_composition(window_body, 7, 1)) do
-    if row.kind == "network" then pipe_rows = pipe_rows + 1 end
+    if row.kind == "conduit" then pipe_rows = pipe_rows + 1 end
 end
 assert(pipe_rows > 0, "the pipe under the window is shown")
-assert(t.network_exposed(7, 1, "pipe") == false, "but cannot be tooled through the glass")
+assert(t.conduit_exposed(7, 1, "pipe") == false, "but cannot be tooled through the glass")
 
 -- 6. On a world with ground the basement is not the lowest level: the
 -- environment generates ground under it, so a floor whose preset opens the

@@ -1,5 +1,5 @@
 local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- Two charged runs at different temperatures, and the wheel between
 -- them. What this file is about is the JOULE BOOK.
@@ -71,13 +71,13 @@ t.world(
                 "#........#",
                 "##########",
             ],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 7, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [(6, 2, "player_spawn"), (6, 1, "manual_valve")],
         ),
@@ -91,7 +91,7 @@ t.tick()
 
 assert(assert(t.structure_at(6, 1)).id == "manual_valve", "the wheel is where the map put it")
 assert(assert(t.structure_at(6, 1)).state == "shut", "and it opens the shift shut")
-assert(network_channels.at(6, 1, "pipe") == "", "a run does not pass through a machine")
+assert(conduit_channels.at(6, 1, "pipe") == "", "a run does not pass through a machine")
 assert(assert(network_matter.pressure(1, 1)) > 90.0, "both mapped runs are handed over charged")
 assert(assert(network_matter.pressure(7, 1)) > 90.0)
 near(assert(network_matter.temperature(1, 1)), T20C, 0.01, "both at room temperature")

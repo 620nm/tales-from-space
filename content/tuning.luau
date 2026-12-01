@@ -9,6 +9,28 @@ return {
     -- through walls; closed doors count as walls). Engine default: 6.
     cord_range = 6,
 
+    -- Electrical calibration and the default fitting/store-face wash.
+    -- A prototype's own `atmos.watts` still overrides the two device draws.
+    power = {
+        default_light_range = 6,
+        default_light_power = 1.0,
+        store_glow = {
+            charged = 0.26,
+            charging = 0.22,
+            on_cell = 0.14,
+        },
+        vent_w = 150,
+        pipe_device_w = 25,
+        door_idle_w = 10,
+        light_lit_w = 20,
+        appliance_w = 100,
+    },
+
+    -- One pipe length's share of its run's volume, in cubic metres.
+    pipe = {
+        length_volume_m3 = 0.070,
+    },
+
     -- Dynamic pressure of the wind over a tile (Pa) above which loose
     -- items slide one tile downwind, and above which a body is dragged
     -- off its feet. q = 1/2 rho v^2 off that tile's own air, so a

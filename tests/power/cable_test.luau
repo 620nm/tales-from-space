@@ -1,4 +1,4 @@
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- Wiring, on the line you chose.
 --
@@ -47,8 +47,8 @@ t.world(
             ],
             // One mapped stub in the corner, on the blue line and touching
             // nothing this spec lays: the length a fresh coil is asked to join.
-            networks: [
-                (x: 3, y: 3, network: "power", channel: "l3", kind: "cable", facing: 15),
+            conduits: [
+                (x: 3, y: 3, conduit: "power", channel: "l3", kind: "cable", facing: 15),
             ],
         ),
     ],
@@ -69,9 +69,9 @@ for _, x in ipairs({ 1, 2, 3 }) do
     t.click_tile(p, x, 1, -14, 14)
     t.run_seconds(1.5)
 end
-assert(network_channels.at(1, 1, "power") == "l2", "a fresh coil lays the yellow line")
-assert(network_channels.at(2, 1, "power") == "l2", "and keeps laying it")
-assert(network_channels.at(3, 1, "power") == "l2")
+assert(conduit_channels.at(1, 1, "power") == "l2", "a fresh coil lays the yellow line")
+assert(conduit_channels.at(2, 1, "power") == "l2", "and keeps laying it")
+assert(conduit_channels.at(3, 1, "power") == "l2")
 assert(t.ledger_has("NetworkPlaced"), "every length is on the record")
 
 -- ---------------------------------------------------------------
@@ -92,8 +92,8 @@ assert(said(p, "You set the coil to the red power line."), "blue -> red")
 -- tile, and neither noticed the other.
 t.click_tile(p, 2, 1, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "power") == "l1,l2", "two lines share the tile: " .. network_channels.at(2, 1, "power"))
-assert(network_channels.at(1, 1, "power") == "l2", "and the neighbors are untouched")
+assert(conduit_channels.at(2, 1, "power") == "l1,l2", "two lines share the tile: " .. conduit_channels.at(2, 1, "power"))
+assert(conduit_channels.at(1, 1, "power") == "l2", "and the neighbors are untouched")
 
 -- ---------------------------------------------------------------
 -- Sharing a tile is not sharing a circuit. This is the whole point
@@ -122,12 +122,12 @@ t.click(p, 3, 3, assert(t.target_at(p, 3, 3, "cable_coil"))) -- the second coil
 t.run_ticks(2)
 t.click_tile(p, 3, 2, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(3, 2, "power") == "l2", "a second coil is a second dial")
+assert(conduit_channels.at(3, 2, "power") == "l2", "a second coil is a second dial")
 t.swap_hands(p)
 t.run_ticks(2)
 t.click_tile(p, 1, 2, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(1, 2, "power") == "l1", "and the first coil is still where it was left, ticks later")
+assert(conduit_channels.at(1, 2, "power") == "l1", "and the first coil is still where it was left, ticks later")
 
 -- ---------------------------------------------------------------
 -- One snip, one cable. tg's wirecutters deconstruct the single cable
@@ -139,11 +139,11 @@ t.drop(p)
 t.run_ticks(2)
 t.click(p, 1, 3, assert(t.target_at(p, 1, 3, "wirecutters"))) -- the cutters
 t.run_ticks(2)
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "power", "l2")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "power", "l2")))
 t.run_seconds(1.5)
 assert(
-    network_channels.at(2, 1, "power") == "l1",
-    "the yellow line parted and the red one under it did not: " .. network_channels.at(2, 1, "power")
+    conduit_channels.at(2, 1, "power") == "l1",
+    "the yellow line parted and the red one under it did not: " .. conduit_channels.at(2, 1, "power")
 )
 assert(t.ledger_has("NetworkRemoved"), "sabotage is attributable")
 
@@ -151,8 +151,8 @@ assert(t.ledger_has("NetworkRemoved"), "sabotage is attributable")
 -- circuit: the two halves are no longer one segment.
 assert(t.network_segment(1, 1, "power", "l2").segment ~= t.network_segment(3, 1, "power", "l2").segment, "the yellow run is in two pieces now")
 
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "power", "l1")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "power", "l1")))
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "power") == "", "a second snip takes the line beneath")
-assert(t.network_instance(3, 3, "power", "l3") ~= nil, "the third line is mapped in the corner")
-assert(network_channels.at(3, 3, "power") == "l2,l3" or network_channels.at(3, 3, "power") == "l3")
+assert(conduit_channels.at(2, 1, "power") == "", "a second snip takes the line beneath")
+assert(t.conduit_instance(3, 3, "power", "l3") ~= nil, "the third line is mapped in the corner")
+assert(conduit_channels.at(3, 3, "power") == "l2,l3" or conduit_channels.at(3, 3, "power") == "l3")

@@ -72,7 +72,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "mixer",
         mouth_cap = "inline",
         positions = { "off", "running" },

@@ -35,11 +35,11 @@ local function build(rotations: number, want_sprite: string, drained: { number }
                     "#####",
                 ],
                 structures: [(1, 1, "player_spawn")],
-                networks: [
-                    (x: 1, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                    (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                    (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                    (x: 2, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+                conduits: [
+                    (x: 1, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                    (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                    (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                    (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
                 ],
                 items: [(1, 1, "wrench"), (2, 2, "volume_pump_fitting")],
             ),
