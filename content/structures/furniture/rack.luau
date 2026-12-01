@@ -24,6 +24,7 @@ return {
     name = "rack",
     sprite = "rack",
     dense = true,
+    occupancy = { "table" },
     opaque = false,
     -- `AddElement` climbable and its 12px lift (:1351-1352).
     climbable = { elevation = 12 },

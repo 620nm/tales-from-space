@@ -31,6 +31,7 @@ return {
     ui = { modules = { "shelf" }, opens_on_click = false },
     sounds = { dispense = "vend" },
     dense = true,
+    occupancy = { "machine" },
     script = "vendor",
     actions = {
         {

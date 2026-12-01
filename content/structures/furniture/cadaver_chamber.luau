@@ -52,6 +52,8 @@ return {
     name = "cadaver chamber",
     sprite = "morgue1_s",
     dense = true,
+    occupancy = { "structure" },
+    state_occupancy = { open = {} },
     opaque = false,
     -- Corded furniture: each placement must have a powered socket
     -- (`docs/POWER.md`, "Outlets and cords").

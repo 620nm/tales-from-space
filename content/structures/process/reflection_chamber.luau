@@ -17,6 +17,8 @@ return {
         },
     },
     dense = true,
+    occupancy = { "machine" },
+    state_occupancy = { broken = {}, destroyed = {} },
     facings = { "east" },
     examine = {
         flavor = "A tall cold-steel neutron reflector housing with opposing distribution flanges.",

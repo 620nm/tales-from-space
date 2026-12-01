@@ -83,6 +83,7 @@ return {
         class = "atmos",
     },
     dense = true,
+    occupancy = { "machine" },
     -- Two positions, and the words are the ones the panel's switch
     -- wears and the ones a refusal says out loud.
     states = { "off", "running" },

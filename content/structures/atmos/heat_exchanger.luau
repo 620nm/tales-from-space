@@ -35,6 +35,7 @@ return {
     sounds = { toggle = "click" },
     sprite = "heat_exchanger_n",
     dense = false,
+    occupancy = {},
     -- One state. A plate is bolted down or it is a fitting in your
     -- hands; there is nothing in between and nothing to switch.
     states = { "anchored" },

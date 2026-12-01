@@ -17,6 +17,7 @@ return {
     sounds = { teardown = "smash" },
     sprite = "tv",
     dense = true,
+    occupancy = { "machine" },
     script = "tv",
     corded = true,
     -- AND BACK APART. tg gives every machine the same two rungs

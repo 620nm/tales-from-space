@@ -24,6 +24,7 @@ return {
     name = "reinforced girder",
     sprite = "girder_reinforced",
     dense = true,
+    occupancy = { "structure" },
     states = { "reinforced", "struts" },
     examine = {
         flavor = "A girder with a plasteel grille strutted into its frame.",

@@ -11,6 +11,7 @@ return {
     name = "lattice",
     sprite = "lattice-0",
     dense = false,
+    occupancy = {},
     turf = "component:lattice",
     examine = {
         flavor = "A lightweight support lattice. These hold our station together.",

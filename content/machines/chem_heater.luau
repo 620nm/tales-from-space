@@ -43,6 +43,7 @@ return {
             .. "holds a temperature steadier than any hand over a flame.",
     },
     dense = true,
+    occupancy = { "machine" },
     corded = true,
     -- AND BACK APART. tg gives every machine the same two rungs
     -- generically: a screwdriver opens the maintenance panel

@@ -17,6 +17,7 @@ return {
     name = "supermagnet ring",
     sprite = "grav_supermagnet_ring_north",
     dense = true,
+    occupancy = { "structure" },
     opaque = false,
     category = "power",
     script = "grav_supermagnet_ring",

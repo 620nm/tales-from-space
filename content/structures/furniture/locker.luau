@@ -30,6 +30,8 @@ return {
     name = "locker",
     sprite = "locker",
     dense = true,
+    occupancy = { "structure" },
+    state_occupancy = { open = {} },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,

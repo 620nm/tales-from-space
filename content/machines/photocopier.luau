@@ -15,6 +15,7 @@ return {
     name = "photocopier",
     sprite = "photocopier",
     dense = true,
+    occupancy = { "machine" },
     corded = true,
     seats = { drive = { accepts = { tags = { "paper" } } } },
     drive = { seat = "drive" },

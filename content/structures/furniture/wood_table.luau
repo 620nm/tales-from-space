@@ -31,6 +31,7 @@ return {
     name = "wooden table",
     sprite = "wood_table-0",
     dense = true,
+    occupancy = { "table" },
     opaque = false,
     surface = true,
     smooth = {

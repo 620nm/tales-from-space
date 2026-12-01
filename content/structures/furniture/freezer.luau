@@ -14,6 +14,7 @@ return {
     name = "freezer",
     sprite = "freezer",
     dense = true,
+    occupancy = { "structure" },
     -- Pack judgment: a movable freezer uses the crate's heavy-body profile.
     motion_response = {
         mass = 50.0,

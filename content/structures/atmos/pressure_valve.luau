@@ -44,6 +44,7 @@ return {
         class = "atmos",
     },
     dense = false,
+    occupancy = {},
     -- "armed" rather than "open", because that is what the position
     -- means: the valve is watching, and whether anything is crossing is
     -- the line's business rather than the handle's.

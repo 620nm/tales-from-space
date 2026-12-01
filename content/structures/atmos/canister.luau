@@ -81,6 +81,8 @@ return {
         release_max_kpa = 25 * 101.325,
     },
     dense = true,
+    occupancy = { "structure" },
+    state_occupancy = { broken = {} },
     -- A loose canister is a 50 kg brace-sized object for impulse exchange.
     motion_response = {
         mass = 50.0,

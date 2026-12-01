@@ -49,6 +49,7 @@ return {
     name = "graviton emitter",
     sprite = "grav_emitter_north",
     dense = true,
+    occupancy = { "structure" },
     opaque = false,
     category = "power",
     script = "grav_emitter",

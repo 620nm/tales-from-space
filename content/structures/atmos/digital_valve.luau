@@ -47,6 +47,7 @@ return {
         class = "atmos",
     },
     dense = false,
+    occupancy = {},
     states = { "shut", "open" },
     facing_sprites = {
         shut = {

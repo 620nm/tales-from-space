@@ -39,6 +39,7 @@ return {
     name = "reinforced table",
     sprite = "reinforced_table-0",
     dense = true,
+    occupancy = { "table" },
     opaque = false,
     surface = true,
     -- Both states are bolted down and both wear a junction picture: a

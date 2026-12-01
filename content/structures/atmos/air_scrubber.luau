@@ -76,6 +76,7 @@ return {
         class = "atmos",
     },
     dense = false,
+    occupancy = {},
     -- THREE positions, which is one more than most machines have. The
     -- third picture is the JUDGED emergency: a pass that sees whole
     -- air leaving a room below the safe line paints it, so someone

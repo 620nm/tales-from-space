@@ -31,6 +31,7 @@ return {
     name = "passive vent",
     sprite = "vent_passive",
     dense = false,
+    occupancy = {},
     -- ONE state, because there is one thing it can be: open. A machine
     -- with a position is a machine somebody could have set wrongly, and
     -- the point of this one is that nobody can.

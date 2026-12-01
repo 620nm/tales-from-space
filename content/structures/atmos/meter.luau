@@ -63,6 +63,7 @@ return {
     channel_seat = { "x", "y" },
     ui = { modules = { "meter" } },
     dense = false,
+    occupancy = {},
     states = { "attached" },
     build = {
         sound = "smash",

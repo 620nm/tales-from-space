@@ -11,6 +11,7 @@ return {
     name = "reinforced glass floor",
     sprite = "reinforced_glass_floor-0",
     dense = false,
+    occupancy = {},
     turf = "component:reinforced_glass_floor",
     examine = {
         flavor = "Do jump on it, it can take it.",

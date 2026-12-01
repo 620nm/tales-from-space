@@ -8,6 +8,7 @@ return {
     name = "reinforced lead glass floor",
     sprite = "reinforced_lead_glass_floor-0",
     dense = false,
+    occupancy = {},
     turf = "component:reinforced_lead_glass_floor",
     examine = {
         flavor = "Wire-reinforced amber lead-silicate glass deck plating built for structural and radiological shielding between levels.",

@@ -13,6 +13,7 @@ return {
         flavor = "An unpowered stand holds a docked vessel for an IV line.",
     },
     dense = false,
+    occupancy = {},
     loose = true,
     states = {
         "iv_drip_injectidle",

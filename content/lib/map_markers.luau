@@ -192,7 +192,7 @@ local function draw(candidates: { { marker: Handle, weight: number } }, stream: 
 end
 
 local function tile_clear(tile: TileAddress): boolean
-    local solid = sim.solid_at(tile)
+    local solid = sim.solid_at(tile, "walk")
     return solid ~= nil and not solid.blocking and #solid.dense == 0
 end
 

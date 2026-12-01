@@ -38,6 +38,7 @@ return {
     name = "operating table",
     sprite = "optable",
     dense = false,
+    occupancy = {},
     surface = true,
     body_surface = true,
     surgery_surface = 1.0,

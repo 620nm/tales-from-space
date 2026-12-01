@@ -16,6 +16,7 @@ return {
             .. "bottom for what comes out. It only knows one shape.",
     },
     dense = true,
+    occupancy = { "machine" },
     corded = true,
     seats = { dock = { shows = true } },
     chem = {

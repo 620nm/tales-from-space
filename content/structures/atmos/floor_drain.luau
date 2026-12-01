@@ -28,6 +28,7 @@ return {
     name = "floor drain",
     sprite = "floor_drain",
     dense = false,
+    occupancy = {},
     opaque = false,
     examine = {
         flavor = "A grated hole in the deck. Whatever is spilled goes down it, eventually.",

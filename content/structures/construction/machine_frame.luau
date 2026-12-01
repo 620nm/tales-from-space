@@ -10,6 +10,7 @@ return {
     name = "machine frame",
     sprite = "frame",
     dense = true,
+    occupancy = { "structure" },
     states = { "empty", "wired", "boarded" },
     build = {
         sound = "smash",

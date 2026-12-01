@@ -9,6 +9,7 @@ return {
     sprite = "marker_player_spawn",
     invisible = true,
     dense = false,
+    occupancy = {},
     category = "map markers",
     placement = {
         weight = {

@@ -22,6 +22,7 @@ return {
     name = "stairs",
     sprite = "stairs_n",
     dense = false,
+    occupancy = {},
     opaque = false,
     facings = { "north", "east", "south", "west" },
     footprint = {

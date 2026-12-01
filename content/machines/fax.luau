@@ -15,6 +15,7 @@ return {
     name = "fax machine",
     sprite = "fax",
     dense = true,
+    occupancy = { "machine" },
     corded = true,
     seats = { drive = { accepts = { tags = { "paper" } } } },
     drive = { seat = "drive" },

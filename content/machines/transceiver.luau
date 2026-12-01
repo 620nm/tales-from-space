@@ -53,6 +53,7 @@ return {
     drive = { seat = "drive", reads = { "disl" } },
     program_slots = { "carry" },
     dense = true,
+    occupancy = { "machine" },
     corded = true,
     examine = {
         flavor = "A mighty rack of hardware built to throw a voice "

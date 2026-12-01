@@ -13,6 +13,7 @@ return {
     name = "pyrolyzer",
     sprite = "pyrolyzer",
     dense = true,
+    occupancy = { "machine" },
     examine = {
         flavor = "A domed thermal retort drum with a top riser and a lower carbon drawer.",
     },

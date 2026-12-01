@@ -21,6 +21,7 @@ return {
     name = "table frame",
     sprite = "table_frame",
     dense = false,
+    occupancy = {},
     -- tg's `anchored = FALSE` (table_frames.dm:17), said in this pack's
     -- own vocabulary: there is one state and nothing holds it down.
     loose = true,

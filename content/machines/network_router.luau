@@ -38,6 +38,7 @@ return {
     ui = { modules = { "link", "parts" } },
     sounds = { teardown = "smash" },
     dense = true,
+    occupancy = { "machine" },
     corded = true,
     examine = {
         flavor = "A floor-standing rack with a row of dark sockets down "

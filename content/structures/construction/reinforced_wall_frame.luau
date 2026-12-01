@@ -33,6 +33,7 @@ return {
     name = "reinforced wall frame",
     sprite = "reinforced_wall_1",
     dense = true,
+    occupancy = { "wall" },
     opaque = true,
     airtight = true,
     states = {

@@ -50,6 +50,7 @@ return {
     sounds = { toggle = "click" },
     sprite = "radiator_junction_s",
     dense = false,
+    occupancy = {},
     states = { "anchored" },
     facing_sprites = {
         anchored = {

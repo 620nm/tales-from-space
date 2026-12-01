@@ -35,6 +35,7 @@ local content = {
         cooldown_seconds = 0,
         launch_interval_seconds = 0,
         sound = "smg_shot",
+        crossing = "shot",
     },
     examine = {
         flavor = "A bullpup .45 submachine gun, designated 'C-20r'. "

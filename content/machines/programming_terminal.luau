@@ -45,6 +45,7 @@ return {
     ui = { modules = { "files", "editor" }, opens_on_click = true },
     sounds = { teardown = "smash" },
     dense = true,
+    occupancy = { "machine" },
     corded = true,
     -- Everything the pack declares. A terminal that could not read a
     -- word somebody's disk is written in would be a terminal you carry

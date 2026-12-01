@@ -35,6 +35,7 @@ return {
     ui = { modules = { "scrubber" } },
     sounds = { adjust = "click", toggle = "click" },
     dense = false,
+    occupancy = {},
     examine = {
         flavor = "A squat pump with its intake on the deck. It leaves nothing behind.",
     },

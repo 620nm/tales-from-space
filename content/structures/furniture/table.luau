@@ -38,6 +38,7 @@ return {
     -- table.
     sprite = "table-0",
     dense = true,
+    occupancy = { "table" },
     opaque = false,
     surface = true,
     smooth = {

@@ -130,6 +130,7 @@ local entry: { [string]: any } = {
     name = "gravity battery",
     sprite = "grav_smes_standby_1_1",
     dense = true,
+    occupancy = { "machine" },
     opaque = false,
     category = "power",
     script = "grav_smes",

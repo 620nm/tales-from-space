@@ -38,6 +38,8 @@ return {
         gauge_sprites = { "dewar_g0", "dewar_g1", "dewar_g2", "dewar" },
     },
     dense = true,
+    occupancy = { "structure" },
+    state_occupancy = { broken = {} },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,

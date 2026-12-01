@@ -16,6 +16,7 @@ return {
     name = "packed supermagnet ring",
     sprite = "grav_supermagnet_loose",
     dense = true,
+    occupancy = { "structure" },
     opaque = false,
     category = "power",
     script = "grav_supermagnet",

@@ -81,7 +81,7 @@ function blast.apply(at: TileAddress, size: BlastSize?): ()
             local tile = target.tile
             local distance = math.max(math.abs(tile.x - at.x), math.abs(tile.y - at.y))
             local amounts = band(bands, distance)
-            if amounts ~= nil and sim.query.los(at, tile) then
+            if amounts ~= nil and sim.query.crossing(at, tile, "sight") then
                 sim.damage.apply({ target = target, amounts = amounts })
             end
         end

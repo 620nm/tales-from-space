@@ -32,6 +32,8 @@ return {
     },
     actions = { gas_turbine.check_line_row(), gas_turbine_wrench.turn_row() },
     dense = true,
+    -- Sealed housing: wall carries the airtight seal the machine kind passes.
+    occupancy = { "machine", "wall" },
     -- tg's sections stop air (`can_atmos_pass = ATMOS_PASS_DENSITY`,
     -- turbine.dm:10), so the intake and the exhaust stay apart.
     airtight = true,

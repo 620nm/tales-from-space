@@ -77,6 +77,7 @@ return {
     },
     -- Under the deck: you walk over a port, you do not walk around it.
     dense = false,
+    occupancy = {},
     -- One state, and it is the only state a port in the world is ever
     -- in. Bolted down is what a port IS; the alternative is not a port
     -- lying on the floor, it is a fitting in your hands.

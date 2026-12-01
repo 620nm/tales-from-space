@@ -10,6 +10,7 @@ return {
     name = "lead glass grille",
     sprite = "grille",
     dense = true,
+    occupancy = { "grille", "glass" },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,

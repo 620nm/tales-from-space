@@ -17,6 +17,16 @@ return {
     name = "grille",
     sprite = "grille",
     dense = true,
+    occupancy = { "grille" },
+    state_occupancy = {
+        glazed = { "grille", "glass" },
+        unsealed = { "grille", "glass" },
+        reinforced = { "grille", "glass" },
+        heated = { "grille", "glass" },
+        unscrewed = { "grille", "glass" },
+        popped = { "grille", "glass" },
+        cut = { "grille", "glass" },
+    },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,
