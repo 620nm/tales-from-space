@@ -356,7 +356,7 @@ walk(listener, "west", 2)
 t.click_conduit(listener, 48, 2, assert(t.conduit_instance(48, 2, "power", "l1")))
 t.run_seconds(1.5)
 assert(conduit_channels.at(48, 2, "power") == "", "the spur is parted")
-assert(t.ledger_has("NetworkRemoved"), "sabotage is attributable")
+assert(t.ledger_has("ConduitRemoved"), "sabotage is attributable")
 t.run_seconds(3.0) -- a power pass plus the suspension pass behind it
 
 -- The tower's own sentence, from an empty hand, is what tells the two

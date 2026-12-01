@@ -89,7 +89,7 @@ for _, item in ipairs({ "wirecutters", "floor_tile" }) do
     if item == "wirecutters" then
         assert(composition.bare(2, 1, "space"), "cutting the catwalk reveals its retained Space")
         assert(conduit_channels.at(2, 1, "power") == "", "all unsupported cable channels leave together")
-        local removed = t.ledger_rows("NetworkRemoved")
+        local removed = t.ledger_rows("ConduitRemoved")
         assert(#removed == 3, "each dependent cable removal is attributed")
         local tick = removed[1].tick
         for _, row in ipairs(removed) do
@@ -106,6 +106,6 @@ for _, item in ipairs({ "wirecutters", "floor_tile" }) do
         for _, channel in ipairs({ "l1", "l2", "l3" }) do
             assert(cables[assert(t.conduit_instance(2, 1, "power", channel))], "replacement preserves cable identity")
         end
-        assert(#t.ledger_rows("NetworkRemoved") == 0, "a supported replacement removes no conduits")
+        assert(#t.ledger_rows("ConduitRemoved") == 0, "a supported replacement removes no conduits")
     end
 end

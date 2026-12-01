@@ -53,7 +53,7 @@ for _, state in ipairs({ "closed", "open" }) do
         t.click_conduit(player, 2, 1, instance)
         t.run_seconds(1.5)
         assert(t.conduit_instance(2, 1, conduit, channel) == instance, "a click through the grid preserves the run")
-        assert(#t.ledger_rows("NetworkRemoved") == 0, "the refused click records no removal")
+        assert(#t.ledger_rows("ConduitRemoved") == 0, "the refused click records no removal")
     end
 end
 
@@ -79,7 +79,7 @@ for _, conduit in ipairs({ "power", "pipe" }) do
     t.run_seconds(1.5)
     assert(t.conduit_instance(2, 1, other_conduit, other_channel) == other,
         "the exact wrong-conduit target remains untouched")
-    assert(#t.ledger_rows("NetworkRemoved") == 0, "the wrong-conduit click performs no removal")
+    assert(#t.ledger_rows("ConduitRemoved") == 0, "the wrong-conduit click performs no removal")
     assert(#t.ledger_rows("DoAfterStarted") == starts_before, "the wrong-conduit click starts no tool work")
     t.click_conduit(player, 2, 1, instance)
     t.run_ticks(2)
@@ -87,7 +87,7 @@ for _, conduit in ipairs({ "power", "pipe" }) do
     assert(t.set_composition(2, 1, "grid"), "the grid is the changed precondition")
     t.run_seconds(1.5)
     assert(t.conduit_instance(2, 1, conduit, channel) == instance, "completion rechecks the grid's access policy")
-    assert(#t.ledger_rows("NetworkRemoved") == 0, "the interrupted tool records no removal")
+    assert(#t.ledger_rows("ConduitRemoved") == 0, "the interrupted tool records no removal")
 end
 
 -- A solid wall conceals both conduits, even when their identities are named.

@@ -125,7 +125,7 @@ assert(
     shape(2, 2, "l3") == N + S + E + W,
     "and the fourth arm closes the cross: " .. tostring(shape(2, 2, "l3"))
 )
-assert(t.ledger_has("NetworkPlaced"), "every length of it is on the record")
+assert(t.ledger_has("ConduitPlaced"), "every length of it is on the record")
 
 -- ---------------------------------------------------------------
 -- PULL THE MIDDLE OUT AND FOUR ARMS BECOME FOUR STUBS.
@@ -152,7 +152,7 @@ for _, arm in ipairs({ { 2, 1 }, { 2, 3 }, { 3, 2 }, { 1, 2 } }) do
         "and is a capped stub again: " .. tostring(shape(x, y, "l3"))
     )
 end
-assert(t.ledger_has("NetworkRemoved"), "and pulling it is on the record")
+assert(t.ledger_has("ConduitRemoved"), "and pulling it is on the record")
 
 -- ---------------------------------------------------------------
 -- AN AIMED LENGTH DRAWS WHAT IT REACHES, NOT WHAT IT TOUCHES.

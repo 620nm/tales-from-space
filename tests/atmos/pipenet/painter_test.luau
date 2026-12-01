@@ -188,7 +188,7 @@ assert(
     not said(p, "There is no pipe under the floor here."),
     "bare deck does not invoke the painter"
 )
-assert(not t.ledger_has("NetworkPainted"), "and writes no row")
+assert(not t.ledger_has("ConduitPainted"), "and writes no row")
 
 -- ...and neither is painting through a floor you have not opened.
 t.click_tile(p, 6, 1) -- tiled, with the run buried under it
@@ -197,7 +197,7 @@ assert(
     not said(p, "The floor is in the way. Pry the tile up first."),
     "you cannot paint a run you cannot see"
 )
-assert(not t.ledger_has("NetworkPainted"), "still no row")
+assert(not t.ledger_has("ConduitPainted"), "still no row")
 assert(conduit_matter.pressure(2, 1) == assert(conduit_matter.pressure(7, 1)), "and still one net")
 
 -- ---- **the headline**: a brush cuts the main ----

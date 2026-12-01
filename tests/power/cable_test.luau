@@ -72,7 +72,7 @@ end
 assert(conduit_channels.at(1, 1, "power") == "l2", "a fresh coil lays the yellow line")
 assert(conduit_channels.at(2, 1, "power") == "l2", "and keeps laying it")
 assert(conduit_channels.at(3, 1, "power") == "l2")
-assert(t.ledger_has("NetworkPlaced"), "every length is on the record")
+assert(t.ledger_has("ConduitPlaced"), "every length is on the record")
 
 -- ---------------------------------------------------------------
 -- The dial. Using the coil in hand cycles the line it lays -- tg's
@@ -145,7 +145,7 @@ assert(
     conduit_channels.at(2, 1, "power") == "l1",
     "the yellow line parted and the red one under it did not: " .. conduit_channels.at(2, 1, "power")
 )
-assert(t.ledger_has("NetworkRemoved"), "sabotage is attributable")
+assert(t.ledger_has("ConduitRemoved"), "sabotage is attributable")
 
 -- Cutting the yellow line at the crossing really did sever that
 -- circuit: the two halves are no longer one segment.

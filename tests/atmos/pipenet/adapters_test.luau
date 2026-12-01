@@ -286,7 +286,7 @@ assert(
     "an inapplicable target does not invoke the painter"
 )
 assert(
-    not t.ledger_has("NetworkPainted"),
+    not t.ledger_has("ConduitPainted"),
     "and nothing was painted, so there is nothing on the record"
 )
 near(net_moles(1, 1, DISTRO), joined, 0.001, "and the net is exactly as it was")
