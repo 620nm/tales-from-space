@@ -66,7 +66,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "temperature_pump",
         positions = { "off", "running" },
         -- tg's `heat_transfer_rate = 0` out of the crate, as the share

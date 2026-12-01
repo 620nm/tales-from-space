@@ -1,5 +1,5 @@
 local clock = require("@helpers/clock")
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local composition = require("@helpers/composition")
 local atmos_cell = require("@helpers/atmos_cell")
 
@@ -56,16 +56,16 @@ t.world(
             // The waste main runs out under the east wall, so what the scrubber
             // takes has somewhere to go that is not the room. Layer 2, where a
             // scrubber lives.
-            networks: [
-                (x: 4, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 6, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
+            conduits: [
+                (x: 4, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 6, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
             // tg's scrubber, spelled out: pointed at a roster with the dial
             // wide open and no floor under it. A placement that SAYS nothing
@@ -115,7 +115,7 @@ local function room(key: string)
 end
 
 local function pipe(key: string)
-    local held = network_matter.gas(5, 1, "l2")
+    local held = conduit_matter.gas(5, 1, "l2")
     return (held and held[key]) or 0.0
 end
 

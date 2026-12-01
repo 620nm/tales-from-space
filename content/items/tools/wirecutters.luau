@@ -43,7 +43,7 @@ local content = {
     tool = "cutters",
 }
 
-content.actions = { action_rules.primary("cut_cable", action_rules.network("power")) }
+content.actions = { action_rules.primary("cut_cable", action_rules.conduit("power")) }
 
 if sim ~= nil then
     local script_definition =
@@ -52,12 +52,12 @@ if sim ~= nil then
         local user, x, y, choice = ev.actor, ev.at.x, ev.at.y, ev.choice
         local target = ev.claim
         local _x, _y, _choice = x, y, choice
-        if target == nil or target.kind ~= "network" then
+        if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
         local instance = target.instance
-        local network = sim.network(x, y, instance)
-        if network == nil or network.network ~= "power" or not sim.network_accessible(x, y, instance) then
+        local conduit = sim.conduit(x, y, instance)
+        if conduit == nil or conduit.conduit ~= "power" or not sim.conduit_accessible(x, y, instance) then
             return { replaced = false }
         end
         sim.message.send({
@@ -74,11 +74,11 @@ if sim ~= nil then
             end
             -- Asked again at the end, not remembered from the start: the
             -- line you were cutting may already be gone.
-            if not sim.network_accessible(x, y, instance) then
+            if not sim.conduit_accessible(x, y, instance) then
                 return true
             end
             sim.sound.play({ sound = "wirecutter", at = ev.at })
-            sim.remove_network(x, y, instance, "cable_coil")
+            sim.remove_conduit(x, y, instance, "cable_coil")
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.wirecutters.the_cable_parts_with_a", {}),

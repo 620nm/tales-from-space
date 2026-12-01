@@ -50,7 +50,7 @@ assert(t.hands(p).held == "dice_bag", "the bag is in hand")
 -- `PopulateContents` fills every one (dice.dm:14-31). Ours is the
 -- polyhedral set plus the d00 in tg's random-oddity slot, and seven
 -- slots holding seven dice means a full bag has no room for an
--- eighth -- which is the whole of what `storage = 7` buys.
+-- eighth -- which is the whole of what the seven-slot list layout buys.
 local ROSTER = { "d4", "d6", "d8", "d10", "d12", "d20", "d00" }
 local emptied = {}
 for i = 1, #ROSTER do

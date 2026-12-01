@@ -1,6 +1,6 @@
 local clock = require("@helpers/clock")
-local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_matter = require("@helpers/conduit_matter")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -168,7 +168,7 @@ assert(
 -- `fitting = true` buys.
 assert(t.target_at(p, 2, 2, "connector_port") ~= nil, "a second port, in one action")
 assert(#t.items_at(2, 2) == 0, "and no fitting was left lying about")
-assert(network_channels.at(2, 2, "pipe") == "" and network_channels.at(2, 1, "pipe") == "", "with no run under it or beside it")
+assert(conduit_channels.at(2, 2, "pipe") == "" and conduit_channels.at(2, 1, "pipe") == "", "with no run under it or beside it")
 
 -- ---- an unplumbed socket is a socket, and it feeds the ROOM ----
 --
@@ -217,7 +217,7 @@ assert(
     assert(t.canister_pressure(2, 2)) < assert(can_before) - 50.0,
     "and the bottle is what paid: " .. assert(t.canister_pressure(2, 2))
 )
-assert(network_matter.pressure(2, 1) == nil, "there is still no run anywhere to have fed")
+assert(conduit_matter.pressure(2, 1) == nil, "there is still no run anywhere to have fed")
 
 -- ---- and then the plumbing arrives ----
 --
@@ -237,14 +237,14 @@ t.tick()
 set(p, RECIPE, pick(p, RECIPE, "Pipe"))
 t.click_tile(p, 2, 1, -14, 14) -- one north of the port: the tile its stub reaches
 work(p)
-assert(network_channels.at(2, 1, "pipe") == "l3", "a length on the distribution layer: " .. network_channels.at(2, 1, "pipe"))
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "a length on the distribution layer: " .. conduit_channels.at(2, 1, "pipe"))
 
 local room_at_lay = assert(t.room_pressure(1, 1))
 t.run_seconds(20)
 assert(
-    assert(network_matter.pressure(2, 1)) > 150.0,
+    assert(conduit_matter.pressure(2, 1)) > 150.0,
     "the port bound itself to the new run and the bottle charged it: "
-        .. tostring(network_matter.pressure(2, 1))
+        .. tostring(conduit_matter.pressure(2, 1))
 )
 assert(
     math.abs(assert(t.room_pressure(1, 1)) - room_at_lay) < 5.0,

@@ -1,5 +1,5 @@
-local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_matter = require("@helpers/conduit_matter")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -64,9 +64,9 @@ t.world(
                 "######",
             ],
             items: [(1, 2, "wrench"), (2, 1, "pipe_meter"), (3, 2, "pipe_meter")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [
                 (1, 2, "player_spawn"),
@@ -96,7 +96,7 @@ assert(t.hands(p).held == "wrench", "wrench in hand")
 
 -- Let the bottle and the run settle into one body of gas.
 t.run_seconds(10)
-local charged = assert(network_matter.pressure(2, 1))
+local charged = assert(conduit_matter.pressure(2, 1))
 assert(charged > 90.0, "the run is live: " .. charged .. " kPa")
 
 -- ---- a gauge needs something to gauge ----
@@ -128,19 +128,19 @@ assert(not lying_at(2, 1, "pipe_meter"), "the fitting was spent into it")
 
 -- ---- **the point**: it does nothing to the line ----
 --
--- A binary device takes its tile out of the network and holds 200 L at
+-- A binary device takes its tile out of the conduit and holds 200 L at
 -- each port. A meter does neither: it is not IN the run, it reads one.
 -- So the two ends of this two-length line are still one body of gas,
 -- and the line is at the pressure it was before anyone bolted anything
 -- to it.
 t.run_seconds(5)
 assert(
-    assert(network_matter.pressure(2, 1)) == assert(network_matter.pressure(3, 1)),
+    assert(conduit_matter.pressure(2, 1)) == assert(conduit_matter.pressure(3, 1)),
     "the meter did not split the run it is measuring"
 )
 assert(
-    math.abs(assert(network_matter.pressure(2, 1)) - charged) < 1.0,
-    "nor change what it reads: " .. charged .. " -> " .. assert(network_matter.pressure(2, 1))
+    math.abs(assert(conduit_matter.pressure(2, 1)) - charged) < 1.0,
+    "nor change what it reads: " .. charged .. " -> " .. assert(conduit_matter.pressure(2, 1))
 )
 
 -- ---- the needle reaches the wire ----
@@ -167,7 +167,7 @@ assert(#drawn == 3, "and nothing else")
 -- reading it without walking over. Two tiles east is past arm's length
 -- and well inside the room.
 local reading = "The pressure gauge reads "
-    .. r2(assert(network_matter.pressure(2, 1)))
+    .. r2(assert(conduit_matter.pressure(2, 1)))
     .. " kPa; 293.15 K (20°C)."
 
 walk(p, "east")
@@ -228,7 +228,7 @@ for _, st in ipairs(ui_controls.rows(line.states or {})) do
 end
 assert(gas, "a charged run holds a gas")
 assert(
-    math.abs(ui_controls.number(gas.measure) - assert(network_matter.pressure(2, 1))) < 1e-9,
+    math.abs(ui_controls.number(gas.measure) - assert(conduit_matter.pressure(2, 1))) < 1e-9,
     "the panel reads the run: " .. tostring(gas.measure)
 )
 assert(
@@ -256,10 +256,10 @@ assert(t.structure_at(2, 1) == nil, "no meter here now")
 assert(lying_at(2, 1, "pipe_meter"), "and what came up is the fitting it was built from")
 
 -- The line never noticed any of it.
-assert(network_channels.at(2, 1, "pipe") == "l3", "the run it was bolted to is untouched")
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "the run it was bolted to is untouched")
 assert(
-    math.abs(assert(network_matter.pressure(2, 1)) - charged) < 1.0,
-    "and still at the pressure it was: " .. assert(network_matter.pressure(2, 1))
+    math.abs(assert(conduit_matter.pressure(2, 1)) - charged) < 1.0,
+    "and still at the pressure it was: " .. assert(conduit_matter.pressure(2, 1))
 )
 
 -- ---------------------------------------------------------------
@@ -268,7 +268,7 @@ assert(
 -- A meter reads on the atmos cadence, but the plumbing under it
 -- changes whenever a player says so: laying a length onto a charged
 -- main gives the same moles more pipe to fill, and the pressure falls
--- the moment the two are one network. The dial has to fall with it. A
+-- the moment the two are one conduit. The dial has to fall with it. A
 -- gauge that waits for the next pass is a gauge reporting a station
 -- that stopped existing half a second ago -- and this is a dial whose
 -- entire job is to be believed.
@@ -285,9 +285,9 @@ t.world(
                 "######",
             ],
             items: [(3, 1, "pipe")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [(3, 1, "player_spawn"), (1, 1, "meter")],
         ),
@@ -336,7 +336,7 @@ t.click_tile(m, 3, 1, -14, 14)
 local laid = false
 for _ = 1, 60 do
     t.tick()
-    if network_channels.at(3, 1, "pipe") ~= "" then
+    if conduit_channels.at(3, 1, "pipe") ~= "" then
         laid = true
         break
     end
@@ -391,7 +391,7 @@ t.world(
                 "#...#",
                 "#####",
             ],
-            networks: [(x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15)],
+            conduits: [(x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15)],
             structures: [
                 (3, 1, "player_spawn"),
                 (1, 1, "connector_port"),
@@ -448,7 +448,7 @@ local ONE_ATM = 101.325
 -- tg's first stop is everything at or under 0.15 atmospheres
 -- (meter.dm:82), and a 2000 L bottle with nothing in it leaves a single
 -- length of pipe far under that.
-local pegged = assert(network_matter.pressure(2, 1))
+local pegged = assert(conduit_matter.pressure(2, 1))
 assert(pegged < 0.15 * ONE_ATM, "the empty bottle pumped the run down: " .. pegged .. " kPa")
 assert(needle_face() == "meter_p0", "so the needle is at the peg: " .. needle_face())
 assert(needle_lamp() == "meter_l0", "wearing the peg's own lamp: " .. needle_lamp())
@@ -461,7 +461,7 @@ assert(needle_lamp() == "meter_l0", "wearing the peg's own lamp: " .. needle_lam
 -- be aimed at a pressure rather than at a guess.
 assert(t.charge_vessel(1, 1, "o2", 20.0), "the bottle takes a charge")
 t.run_seconds(1.5)
-local calibrated = assert(network_matter.pressure(2, 1))
+local calibrated = assert(conduit_matter.pressure(2, 1))
 local share = (calibrated - pegged) / 20.0
 assert(share > 0.5, "a charge into the bottle reaches the run it feeds: " .. share)
 assert(needle_face() == "meter_p1_1", "and the needle is off the peg: " .. needle_face())
@@ -488,10 +488,10 @@ local ladder = {
 local climbed = stop_of(needle_face())
 local low_faces: { [string]: boolean } = {}
 for _, rung in ipairs(ladder) do
-    local standing = assert(network_matter.pressure(2, 1))
+    local standing = assert(conduit_matter.pressure(2, 1))
     assert(t.charge_vessel(1, 1, "o2", (rung.kpa - standing) / share), "the bottle takes more")
     t.run_seconds(1.5)
-    local reached = assert(network_matter.pressure(2, 1))
+    local reached = assert(conduit_matter.pressure(2, 1))
     assert(
         math.abs(reached - rung.kpa) < 0.05 * rung.kpa,
         "the run went where it was sent: " .. reached .. " of " .. rung.kpa .. " kPa"

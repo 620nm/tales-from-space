@@ -10,8 +10,7 @@
 -- A player without Control whose body is dead is offered the same move on
 -- the `ghost` panel. The corpse stays their prior; once it lives again the
 -- sweep pulls them back into it, so no living player keeps the drift lens.
--- Each trip spends one of the round's body spawns, so trips are capped per
--- player and per round (`GHOST_LIMITS`).
+-- The pack caps trips per player and per round (`GHOST_LIMITS`).
 local ui_label = require("@lib/ui_label")
 
 local observe = {}
@@ -30,8 +29,7 @@ observe.TRACKED = "lunatic/tfs:observe_spent"
 -- Mod scope: ghost trips, `{ round = n, players = { [key] = { spent, state } } }`;
 -- a player's state is "offered" while a dead body may leave, "out" on a trip.
 observe.GHOST_TRIPS = "lunatic/tfs:ghost_trips"
--- How many ghost trips one player, and the whole round, may take: the rest
--- of the round's body spawns stay for crew joins.
+-- How many ghost trips one player and the whole round may take.
 observe.GHOST_LIMITS = { per_player = 2, per_round = 24 }
 local GHOST = "ghost"
 

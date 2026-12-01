@@ -16,7 +16,8 @@ local content = {
     actions = { firearm.load_row("smg_mag") },
     sprite = "smg_mag",
     category = "weapons",
-    storage = 24,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 24 } },
     holds = {
         "round_c45", "round_c45", "round_c45", "round_c45",
         "round_c45", "round_c45", "round_c45", "round_c45",

@@ -61,7 +61,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         -- The engine's word for the mechanism, not for this fitting: an
         -- adapter whose two ends admit different KINDS, sibling of the
         -- one whose ends admit different colors.

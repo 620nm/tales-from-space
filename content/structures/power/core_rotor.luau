@@ -46,7 +46,8 @@ return {
     scripted_states = gas_turbine.SCRIPTED_STATES,
     facings = gas_turbine.FACINGS,
     facing_sprites = gas_turbine.facing_sprites("core_rotor"),
-    parts = { slots = { "rotor" } },
+    seats = { parts = { layout = "list", cap = 1 } },
+    parts = { seat = "parts", slots = { "rotor" } },
     -- Its own interface, as an airlock's: the address is minted with the
     -- rotor and dies with it, so a rebuilt rotor is a new node a console
     -- picks afresh. Joined to a hub it advertises `turbine.control`

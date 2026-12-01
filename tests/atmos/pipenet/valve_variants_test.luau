@@ -1,5 +1,5 @@
-local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_matter = require("@helpers/conduit_matter")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- The valve roster: the two layer-pinned wheels, and the digital twin.
 --
@@ -35,7 +35,7 @@ local function near(a: number?, b: number?, slack: number, what: string)
 end
 
 local function moles(x: number, y: number, layer: string?)
-    local held = network_matter.gas(x, y, layer)
+    local held = conduit_matter.gas(x, y, layer)
     if not held then
         return 0.0
     end
@@ -81,20 +81,20 @@ local CROSSING = [==[(
             // not pass through a machine, and a map that draws one there is
             // refused at boot ("conflicting atmospherics", sim/mod.rs), so
             // this mask is the only legal way to draw a crossing.
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
                 %s,
-                (x: 4, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
             ],
             structures: [(3, 2, "player_spawn"), (3, 1, "manual_valve", { "channel": "%s" })],
         ),
@@ -109,7 +109,7 @@ local function pinned(mine: string, others: { string }, heat: number)
     for _, other in ipairs(others) do
         table.insert(channels, other)
         table.insert(crossing, string.format(
-            '(x: 3, y: 1, network: "pipe", channel: "%s", kind: "standard", facing: 15)', other
+            '(x: 3, y: 1, conduit: "pipe", channel: "%s", kind: "standard", facing: 15)', other
         ))
     end
     table.sort(channels)
@@ -120,15 +120,15 @@ local function pinned(mine: string, others: { string }, heat: number)
     local id = "manual_valve"
     assert(assert(t.structure_at(3, 1)).id == id, "the map stood one wheel on the line")
     assert(assert(t.structure_at(3, 1)).state == "shut", "shut, like every valve")
-    assert(network_channels.at(3, 1, "pipe") == table.concat(channels, ","), "the crossing mains keep a length under it: " .. network_channels.at(3, 1, "pipe"))
-    assert(network_matter.pressure(3, 1, mine) == nil, "and no net of its own layer claims its tile")
+    assert(conduit_channels.at(3, 1, "pipe") == table.concat(channels, ","), "the crossing mains keep a length under it: " .. conduit_channels.at(3, 1, "pipe"))
+    assert(conduit_matter.pressure(3, 1, mine) == nil, "and no net of its own layer claims its tile")
 
     -- Warm the west half of the pinned main. Scaffolding, and the only
     -- way to make a shut valve's two sides tell themselves apart.
-    assert(network_matter.heat(1, 1, heat, mine), "the west half takes the heat")
+    assert(conduit_matter.heat(1, 1, heat, mine), "the west half takes the heat")
     t.tick()
-    local west_k = assert(network_matter.temperature(1, 1, mine))
-    local east_k = assert(network_matter.temperature(5, 1, mine))
+    local west_k = assert(conduit_matter.temperature(1, 1, mine))
+    local east_k = assert(conduit_matter.temperature(5, 1, mine))
     assert(
         west_k > east_k + 80.0,
         "a shut valve is a wall to heat too: " .. west_k .. " / " .. east_k
@@ -139,13 +139,13 @@ local function pinned(mine: string, others: { string }, heat: number)
     local was = {}
     for _, layer in ipairs(others) do
         assert(
-            assert(network_matter.pressure(3, 1, layer)) > 90.0,
+            assert(conduit_matter.pressure(3, 1, layer)) > 90.0,
             "the crossing main runs under the valve"
         )
         was[layer] = {
-            kpa = assert(network_matter.pressure(1, 1, layer)),
-            k = assert(network_matter.temperature(1, 1, layer)),
-            j = assert(network_matter.energy(1, 1, layer)),
+            kpa = assert(conduit_matter.pressure(1, 1, layer)),
+            k = assert(conduit_matter.temperature(1, 1, layer)),
+            j = assert(conduit_matter.energy(1, 1, layer)),
             n = moles(5, 1, layer),
         }
     end
@@ -158,36 +158,36 @@ local function pinned(mine: string, others: { string }, heat: number)
 
     -- Its own main is one body of gas now: the heat crossed.
     near(
-        assert(network_matter.temperature(1, 1, mine)),
-        assert(network_matter.temperature(5, 1, mine)),
+        assert(conduit_matter.temperature(1, 1, mine)),
+        assert(conduit_matter.temperature(5, 1, mine)),
         0.001,
         "the pinned main fused, so both halves read one temperature"
     )
     assert(
-        assert(network_matter.temperature(5, 1, mine)) > east_k + 20.0,
+        assert(conduit_matter.temperature(5, 1, mine)) > east_k + 20.0,
         "and the cold half got the warmth: "
             .. east_k
             .. " -> "
-            .. assert(network_matter.temperature(5, 1, mine))
+            .. assert(conduit_matter.temperature(5, 1, mine))
     )
 
     -- And the mains it is NOT on never noticed a thing.
     for _, layer in ipairs(others) do
         local before = was[layer]
         near(
-            assert(network_matter.pressure(1, 1, layer)),
+            assert(conduit_matter.pressure(1, 1, layer)),
             before.kpa,
             1e-9,
             "layer " .. layer .. " kept its pressure"
         )
         near(
-            assert(network_matter.temperature(1, 1, layer)),
+            assert(conduit_matter.temperature(1, 1, layer)),
             before.k,
             1e-9,
             "layer " .. layer .. " kept its temperature"
         )
         near(
-            assert(network_matter.energy(1, 1, layer)),
+            assert(conduit_matter.energy(1, 1, layer)),
             before.j,
             1e-9,
             "layer " .. layer .. " kept every joule"
@@ -236,21 +236,21 @@ t.world(
             ],
             // Row 2 carries no pipe at all, so the two mains are never
             // adjacent: one walkway between them, and no plumbing across it.
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 7, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 8, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 6, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 7, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 8, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 8, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 8, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [(4, 2, "player_spawn"), (4, 1, "manual_valve"), (4, 3, "digital_valve")],
         ),
@@ -268,8 +268,8 @@ local WEST_M3 = 3 * PIPE_M3 + PORT_M3
 local EAST_M3 = 4 * PIPE_M3 + PORT_M3
 
 -- The same joules into the west half of each main.
-assert(network_matter.heat(1, 1, 40000.0), "the wheel's west half takes the heat")
-assert(network_matter.heat(1, 3, 40000.0), "and the panel's west half takes the same")
+assert(conduit_matter.heat(1, 1, 40000.0), "the wheel's west half takes the heat")
+assert(conduit_matter.heat(1, 3, 40000.0), "and the panel's west half takes the same")
 t.tick()
 
 local function main_reading(y: number, name: string)
@@ -277,12 +277,12 @@ local function main_reading(y: number, name: string)
     return {
         y = y,
         name = name,
-        west_k = assert(network_matter.temperature(1, y)),
-        east_k = assert(network_matter.temperature(8, y)),
+        west_k = assert(conduit_matter.temperature(1, y)),
+        east_k = assert(conduit_matter.temperature(8, y)),
         west_n = west_n,
         east_n = east_n,
         books = west_n + east_n,
-        energy = assert(network_matter.energy(1, y)) + assert(network_matter.energy(8, y)),
+        energy = assert(conduit_matter.energy(1, y)) + assert(conduit_matter.energy(8, y)),
     }
 end
 local rows = { main_reading(1, "the manual main"), main_reading(3, "the digital main") }
@@ -318,15 +318,15 @@ for _, m in ipairs(rows) do
     near(moles(1, m.y), moles(8, m.y), 1e-9, m.name .. ": both ends report one net")
     near(moles(1, m.y), m.books, 1e-9, m.name .. ": holding both halves at once")
     near(
-        assert(network_matter.temperature(1, m.y)),
+        assert(conduit_matter.temperature(1, m.y)),
         (m.west_n * m.west_k + m.east_n * m.east_k) / m.books,
         0.01,
         m.name .. ": at the blend of the two halves it swallowed"
     )
 end
 near(
-    assert(network_matter.pressure(1, 1)),
-    assert(network_matter.pressure(1, 3)),
+    assert(conduit_matter.pressure(1, 1)),
+    assert(conduit_matter.pressure(1, 3)),
     1e-9,
     "and the panel's valve made exactly the net the wheel did"
 )
@@ -349,14 +349,14 @@ for _, m in ipairs(rows) do
     )
     near(moles(1, m.y) + moles(8, m.y), m.books, 1e-9, m.name .. ": and not a mole was lost")
     near(
-        assert(network_matter.energy(1, m.y)) + assert(network_matter.energy(8, m.y)),
+        assert(conduit_matter.energy(1, m.y)) + assert(conduit_matter.energy(8, m.y)),
         m.energy,
         1.0,
         m.name .. ": nor a joule"
     )
     near(
-        assert(network_matter.temperature(1, m.y)),
-        assert(network_matter.temperature(8, m.y)),
+        assert(conduit_matter.temperature(1, m.y)),
+        assert(conduit_matter.temperature(8, m.y)),
         1e-9,
         m.name .. ": and the halves are level, because they were one body of gas"
     )

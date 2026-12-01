@@ -1,5 +1,5 @@
-local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_matter = require("@helpers/conduit_matter")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- Loose atmos fittings rotate in place: Alt+right is clockwise and
 -- Alt+left counter-clockwise (lib/turning.luau); this spec enters the
@@ -25,9 +25,9 @@ t.world(
             ],
             // North is the engine's old automatic choice. West is also valid,
             // so a player-selected west can be distinguished from that fallback.
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -71,7 +71,7 @@ port = t.structure_at(2, 2)
 assert(port ~= nil and port.sprite == "connector_port_w", "the returned fitting kept west")
 
 -- Anchoring is the boundary: the standing port declares no turn gesture,
--- so the same claim cannot turn live network topology behind the server's back.
+-- so the same claim cannot turn live conduit topology behind the server's back.
 local anchored = t.target_at(p, 2, 2, "connector_port")
 local offered, why = pcall(t.use_item, p, assert(anchored), "alt_secondary")
 assert(
@@ -107,11 +107,11 @@ t.world(
             // Both axes are completely plumbed. Automatic alignment therefore
             // chooses north first; an explicit east is the only reason this
             // valve may join the west/east pair instead.
-            networks: [
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [(4, 3, "player_spawn"), (1, 2, "passive_vent")],
         ),
@@ -136,7 +136,7 @@ t.run_seconds(2.5)
 local valve = t.structure_at(3, 2)
 assert(valve ~= nil and valve.id == "manual_valve", "the rotated valve was fastened")
 assert(valve.sprite == "valve_shut_ew", "a non-stub device keeps the fitting's facing")
-assert(network_channels.at(3, 2, "pipe") == "", "the valve replaces its center length")
+assert(conduit_channels.at(3, 2, "pipe") == "", "the valve replaces its center length")
 
 -- Open it, then vent the room. The passive vent is attached to the
 -- west run. East drains only if the valve's actual topology is EW;
@@ -150,10 +150,10 @@ t.fault(5, 1, t.now() + 4)
 t.run_seconds(80)
 assert(t.is_breached(5, 1), "the room opened to space")
 assert(
-    assert(network_matter.pressure(4, 2)) < 25.0,
-    "the selected east mouth joined the vented west run: " .. assert(network_matter.pressure(4, 2))
+    assert(conduit_matter.pressure(4, 2)) < 25.0,
+    "the selected east mouth joined the vented west run: " .. assert(conduit_matter.pressure(4, 2))
 )
 assert(
-    assert(network_matter.pressure(3, 1)) > 90.0,
-    "the unselected north run stayed sealed: " .. assert(network_matter.pressure(3, 1))
+    assert(conduit_matter.pressure(3, 1)) > 90.0,
+    "the unselected north run stayed sealed: " .. assert(conduit_matter.pressure(3, 1))
 )

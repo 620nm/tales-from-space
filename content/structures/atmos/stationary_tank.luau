@@ -102,7 +102,7 @@ return {
         },
     },
     atmos = {
-        network = "pipe",
+        conduit = "pipe",
         device = "tank",
         -- tg's PIPING_LAYER_DEFAULT, the run every dispenser hands out.
         channel = "l3",

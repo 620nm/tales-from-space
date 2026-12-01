@@ -1,7 +1,7 @@
 local composition = require("@helpers/composition")
 local atmos_cell = require("@helpers/atmos_cell")
 
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The pipe painter, and what a stripe of the wrong color costs.
@@ -73,41 +73,41 @@ t.world(
                 "########  ",
             ],
             items: [(1, 2, "pipe_painter")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
-                (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
-                (x: 7, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
-                (x: 1, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 8, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 8, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+                (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
             structures: [
                 (1, 2, "player_spawn"),
@@ -149,8 +149,8 @@ t.run_seconds(DRAIN_S)
 -- Six lengths in one blue line are ONE body of gas, so both ends read
 -- the same number to the last decimal: they are literally the same
 -- cell. That equality is what the rest of this spec breaks.
-local west = assert(network_matter.pressure(2, 1))
-local east = assert(network_matter.pressure(7, 1))
+local west = assert(conduit_matter.pressure(2, 1))
+local east = assert(conduit_matter.pressure(7, 1))
 assert(math.abs(west - east) < 0.01, "one painted run is one pipenet: " .. west .. " vs " .. east)
 
 -- And the bottle is paying for the vent at the far end of it.
@@ -188,7 +188,7 @@ assert(
     not said(p, "There is no pipe under the floor here."),
     "bare deck does not invoke the painter"
 )
-assert(not t.ledger_has("NetworkPainted"), "and writes no row")
+assert(not t.ledger_has("ConduitPainted"), "and writes no row")
 
 -- ...and neither is painting through a floor you have not opened.
 t.click_tile(p, 6, 1) -- tiled, with the run buried under it
@@ -197,8 +197,8 @@ assert(
     not said(p, "The floor is in the way. Pry the tile up first."),
     "you cannot paint a run you cannot see"
 )
-assert(not t.ledger_has("NetworkPainted"), "still no row")
-assert(network_matter.pressure(2, 1) == assert(network_matter.pressure(7, 1)), "and still one net")
+assert(not t.ledger_has("ConduitPainted"), "still no row")
+assert(conduit_matter.pressure(2, 1) == assert(conduit_matter.pressure(7, 1)), "and still one net")
 
 -- ---- **the headline**: a brush cuts the main ----
 t.click_tile(p, 5, 1)
@@ -206,19 +206,19 @@ t.run_ticks(2)
 assert(said(p, "You paint the pipe red."), "one length changes color")
 assert(heard(p, "click"), "and the room hears it happen")
 
-local rows = t.ledger_rows("network_painted")
+    local rows = t.ledger_rows("conduit_painted")
 assert(#rows == 1, "one act, one row: " .. #rows)
 local painted_target = ui_controls.record(rows[1].target)
 local at = ui_controls.record(painted_target.tile)
 assert(at.x == 5 and at.y == 1, "which tile")
-assert(painted_target.instance == t.network_instance(5, 1, "pipe", "l3"), "which retained pipe")
+assert(painted_target.instance == t.conduit_instance(5, 1, "pipe", "l3"), "which retained pipe")
 assert(rows[1].paint == "red", "and which authored color, so the record can say")
 
 -- The line is intact. Nothing was cut, nothing was welded, the deck is
--- exactly as it was — and the two ends of it are now two networks.
+-- exactly as it was — and the two ends of it are now two conduits.
 t.run_seconds(10)
-local fed = assert(network_matter.pressure(2, 1))
-local starved = assert(network_matter.pressure(7, 1))
+local fed = assert(conduit_matter.pressure(2, 1))
+local starved = assert(conduit_matter.pressure(7, 1))
 assert(fed > 90.0, "the bottle's half filled to its setpoint: " .. fed)
 assert(starved < 10.0, "and the vent's half emptied into space: " .. starved)
 
@@ -256,8 +256,8 @@ t.run_ticks(2)
 assert(said(p, "You paint the pipe blue."), "the stripe comes out")
 t.run_seconds(DRAIN_S)
 
-local rejoined_west = assert(network_matter.pressure(2, 1))
-local rejoined_east = assert(network_matter.pressure(7, 1))
+local rejoined_west = assert(conduit_matter.pressure(2, 1))
+local rejoined_east = assert(conduit_matter.pressure(7, 1))
 assert(
     math.abs(rejoined_west - rejoined_east) < 0.01,
     "one line again: " .. rejoined_west .. " vs " .. rejoined_east
@@ -270,4 +270,4 @@ assert(paying > 100.0, "and the bottle is paying for the hole again: " .. paying
 
 -- Two acts, two rows. The record can name who cut the main and who put
 -- it back, which is the whole reason paint earns rows at all.
-assert(#t.ledger_rows("network_painted") == 2, "both acts on the record")
+    assert(#t.ledger_rows("conduit_painted") == 2, "both acts on the record")

@@ -36,7 +36,7 @@ return {
     -- the point of this one is that nobody can.
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "passive_vent",
         mouth_cap = "vent",
         -- Layer 3, the distribution layer -- the same run a supply vent

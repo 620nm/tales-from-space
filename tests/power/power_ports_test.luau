@@ -1,4 +1,4 @@
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- Three lines, and a panel with a port on each of them.
 --
@@ -47,20 +47,20 @@ t.world(
             ],
             structures: [(6, 2, "player_spawn"), (4, 1, "apc")],
             items: [(6, 2, "wirecutters")],
-            networks: [
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l3", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l3", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l3", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l3", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l3", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l3", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l3", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l3", kind: "cable", facing: 15),
             ],
             labels: [(4, 1, "Engineering")],
         ),
@@ -77,7 +77,7 @@ t.run_seconds(3) -- the electrical pass is 0.5 Hz; let one land
 -- EVERY LINE IS A LINE. The spare main is not a reserved layer any
 -- more: a lamp wired to nothing but blue burns off it.
 -- ---------------------------------------------------------------
-assert(network_channels.at(2, 2, "power") == "l3", "the west socket is on the blue main alone")
+assert(conduit_channels.at(2, 2, "power") == "l3", "the west socket is on the blue main alone")
 assert(t.lit(1, 2), "and the lamp on its cord is burning")
 assert(t.network_feed(2, 2, "power", "lighting") == "l3", "off the line it is standing on")
 assert(t.network_segment(2, 2, "power", "l1").segment == nil, "with no red under it at all")
@@ -122,9 +122,9 @@ assert(t.ports_at(1, 1, "power") == nil, "a generator is not a bridge")
 t.click(p, 6, 2, assert(t.target_at(p, 6, 2, "wirecutters")))
 t.run_ticks(2)
 assert(t.hands(p).held == "wirecutters", "cutters in hand")
-t.click_network(p, 6, 1, assert(t.network_instance(6, 1, "power", "l2")))
+t.click_conduit(p, 6, 1, assert(t.conduit_instance(6, 1, "power", "l2")))
 t.run_seconds(1.5)
-assert(network_channels.at(6, 1, "power") == "l1", "the yellow line parted, the red one under it did not")
+assert(conduit_channels.at(6, 1, "power") == "l1", "the yellow line parted, the red one under it did not")
 t.run_seconds(3)
 
 assert(t.lit(5, 2), "the lamp never went out")
@@ -163,4 +163,4 @@ assert(not spare.carrying, "the spare main is carrying no power")
 for _, class in ipairs({ "equipment", "lighting", "environment" }) do
     assert(spare.classes[class] == false, "and serving no class: " .. class)
 end
-assert(network_channels.at(2, 2, "power") == "l3", "the cable is all still there, of course")
+assert(conduit_channels.at(2, 2, "power") == "l3", "the cable is all still there, of course")

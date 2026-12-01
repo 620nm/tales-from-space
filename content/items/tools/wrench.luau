@@ -55,12 +55,12 @@ local content = {
 }
 
 content.actions = {
-    action_rules.primary("unfasten_pipe", action_rules.network("pipe")),
+    action_rules.primary("unfasten_pipe", action_rules.conduit("pipe")),
     action_rules.primary("fasten_pipe", {
         all = {
             action_rules.kind("item"),
             action_rules.fact("target.proto", "pipe"),
-            action_rules.fact("target.network_installable", "pipe"),
+            action_rules.fact("target.conduit_installable", "pipe"),
         },
     }),
 }
@@ -86,7 +86,7 @@ if sim ~= nil then
                 return { replaced = false }
             end
             local channel = "l" .. tostring(mode.index + 1)
-            if not sim.network_installable(x, y, "pipe", channel, "standard") then
+            if not sim.conduit_installable(x, y, "pipe", channel, "standard") then
                 return { replaced = false }
             end
             sim.message.send({
@@ -120,10 +120,10 @@ if sim ~= nil then
                     return true
                 end
                 channel = "l" .. tostring(mode.index + 1)
-                if not sim.network_installable(x, y, "pipe", channel, "standard") then
+                if not sim.conduit_installable(x, y, "pipe", channel, "standard") then
                     return true
                 end
-                sim.place_network(x, y, "pipe", channel, "standard", 15, nil, pipe, 1)
+                sim.place_conduit(x, y, "pipe", channel, "standard", 15, nil, pipe, 1)
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.wrench.you_fasten_the_pipe", {}),
@@ -132,15 +132,15 @@ if sim ~= nil then
             end)
             return true
         end
-        if target == nil or target.kind ~= "network" then
+        if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
         local instance = target.instance
-        local network = sim.network(x, y, instance)
-        if network == nil or network.network ~= "pipe" or not sim.network_accessible(x, y, instance) then
+        local conduit = sim.conduit(x, y, instance)
+        if conduit == nil or conduit.conduit ~= "pipe" or not sim.conduit_accessible(x, y, instance) then
             return { replaced = false }
         end
-        local returned_item = RETURN_ITEMS[network.kind]
+        local returned_item = RETURN_ITEMS[conduit.kind]
         if returned_item == nil then
             return { replaced = false }
         end
@@ -156,11 +156,11 @@ if sim ~= nil then
                 })
                 return true
             end
-            if not sim.network_accessible(x, y, instance) then
+            if not sim.conduit_accessible(x, y, instance) then
                 return true
             end
             sim.sound.play({ sound = "ratchet", at = ev.at })
-            sim.remove_network(x, y, instance, returned_item)
+            sim.remove_conduit(x, y, instance, returned_item)
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.wrench.the_pipe_comes_free", {}),

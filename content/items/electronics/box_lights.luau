@@ -14,7 +14,8 @@ return {
     name_label = "lunatic/tfs:entity.box_lights.name",
     name = "box of replacement lights",
     sprite = "box_lights",
-    storage = 21,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 21 } },
     holds = {
         "light_tube",
         "light_tube",

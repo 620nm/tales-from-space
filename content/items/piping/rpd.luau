@@ -86,11 +86,11 @@ local function lay_run(
     at: TileAddress
 )
     local channel = channel_of(self)
-    local kind = recipe.network_kind
+    local kind = recipe.conduit_kind
     if kind == nil then
         return
     end
-    if not sim.network_installable(x, y, "pipe", channel, kind) then
+    if not sim.conduit_installable(x, y, "pipe", channel, kind) then
         sim.message.send({
             recipient = user,
             message = sim.msg("lunatic/tfs:lib.pipe.install_refused", {}),
@@ -104,7 +104,7 @@ local function lay_run(
             return
         end
         channel = channel_of(self)
-        if not sim.network_installable(x, y, "pipe", channel, kind) then
+        if not sim.conduit_installable(x, y, "pipe", channel, kind) then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:lib.pipe.install_refused", {}),
@@ -112,7 +112,7 @@ local function lay_run(
             return
         end
         local paint = if recipe.paints ~= false then paint_of(self).name else nil
-        sim.place_network(x, y, "pipe", channel, kind, 15, paint)
+        sim.place_conduit(x, y, "pipe", channel, kind, 15, paint)
         sim.sound.play({ sound = "ratchet", at = at })
     end)
 end
@@ -226,7 +226,7 @@ content.actions = {
     }),
     action_rules.primary(
         "copy_pipe",
-        action_rules.network("pipe"),
+        action_rules.conduit("pipe"),
         action_rules.fact("held.dial", "mode=Copy")
     ),
     action_rules.primary(
@@ -312,18 +312,18 @@ if sim ~= nil then
         end
 
         if mode == COPY then
-            if target == nil or target.kind ~= "network" then
+            if target == nil or target.kind ~= "conduit" then
                 return { replaced = false }
             end
-            local network = sim.network(x, y, target.instance)
-            if network == nil or network.network ~= "pipe" then
+            local conduit = sim.conduit(x, y, target.instance)
+            if conduit == nil or conduit.conduit ~= "pipe" then
                 return { replaced = false }
             end
             for index, channel in ipairs(CHANNELS) do
-                if channel == network.channel then
+                if channel == conduit.channel then
                     sim.set_dial(self, "layer", index - 1)
                     for c, color in ipairs(COLORS) do
-                        if color.name == network.paint then
+                        if color.name == conduit.paint then
                             sim.set_dial(self, "paint", c - 1)
                             sim.message.send({
                                 recipient = user,

@@ -1,5 +1,5 @@
-local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_matter = require("@helpers/conduit_matter")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -7,7 +7,7 @@ local ui_controls = require("@helpers/ui_controls")
 --
 -- They do not, and this file is the standing answer. There is no
 -- mechanism for it to be true: a meter declares no `atmos` block, so it
--- never becomes a pipe device and never takes a tile out of a network;
+-- never becomes a pipe device and never takes a tile out of a conduit;
 -- it holds no gas of its own; its reading is a READ of the net it
 -- stands over; and bolting one down tests a bitmask rather than cutting
 -- anything. tg agrees -- `meter.dm` is not an atmospherics machine at
@@ -57,7 +57,7 @@ end
 
 local function moles(x, y)
     local total = 0.0
-    for _, n in pairs(network_matter.gas(x, y) or {}) do
+    for _, n in pairs(conduit_matter.gas(x, y) or {}) do
         total += n
     end
     return total
@@ -84,15 +84,15 @@ t.world(
                 "########",
             ],
             items: [(3, 2, "wrench"), (3, 1, "pipe_meter")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [
                 (4, 2, "player_spawn"),
@@ -143,7 +143,7 @@ assert(
 )
 assert(gauged > 0.0, "and both mains are actually carrying something")
 assert(
-    math.abs(assert(network_matter.pressure(3, 1)) - assert(network_matter.pressure(3, 3))) < 1e-9,
+    math.abs(assert(conduit_matter.pressure(3, 1)) - assert(conduit_matter.pressure(3, 3))) < 1e-9,
     "which is the same statement on a gauge"
 )
 
@@ -187,11 +187,11 @@ t.world(
             ],
             structures: [(2, 2, "player_spawn")],
             items: [(2, 2, "rpd")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -241,5 +241,5 @@ assert(
     math.abs(moles(2, 1) - sealed) < 1e-9,
     "still, a minute later: " .. moles(2, 1) .. " vs " .. sealed
 )
-assert(network_channels.at(2, 1, "pipe") == "l3", "the run it stands on was never cut")
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "the run it stands on was never cut")
 assert(assert(t.structure_at(2, 1)).id == "meter", "and it is still standing on it")

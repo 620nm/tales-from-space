@@ -13,6 +13,7 @@ return {
     pickup_sound = "backpack_pickup",
     drop_sound = "backpack_drop",
     slot = "back",
-    storage = 7,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 7 } },
     worn_sprite = "worn_backpack",
 }

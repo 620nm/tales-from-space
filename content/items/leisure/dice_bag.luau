@@ -42,6 +42,7 @@ return {
     name_label = "lunatic/tfs:entity.dice_bag.name",
     name = "bag of dice",
     sprite = "dice_bag",
-    storage = 7,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 7 } },
     holds = { "d4", "d6", "d8", "d10", "d12", "d20", "d00" },
 }

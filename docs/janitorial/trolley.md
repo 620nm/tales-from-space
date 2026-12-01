@@ -39,7 +39,7 @@ what a structure holds.
 
 | tg | Behavior | Decision |
 | --- | --- | --- |
-| `janitor.dm:58-64` | Six typed slots, four signs | adapted: `storage = 9`, the same count, untyped |
+| `janitor.dm:58-64` | Six typed slots, four signs | adapted: a nine-place list seat, the same count, untyped |
 | `janitor.dm:69,72` | `janitor_devices` | omitted: no custodial locator (`radar.dm:296-306`) |
 | `janitor.dm:73-78` | Contents die with the cart | api: native |
 | `janitor.dm:81-112` | Entered and Exited track slots | api: native storage |

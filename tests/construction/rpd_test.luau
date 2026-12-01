@@ -1,7 +1,7 @@
 local clock = require("@helpers/clock")
 local composition = require("@helpers/composition")
 
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- The rapid pipe dispenser: three questions, one window, and a fitting
 -- that goes down and fastens in one motion.
@@ -174,7 +174,7 @@ local _ = t.messages(p)
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "manual_valve_fitting")))
 work(p)
 assert(t.count_items("manual_valve_fitting") == 1, "build mode consumed exactly one named fitting")
-assert(network_channels.at(2, 1, "pipe") == "", "and does not reinterpret the item click as turf")
+assert(conduit_channels.at(2, 1, "pipe") == "", "and does not reinterpret the item click as turf")
 assert(
     said(p, "You break down the manual valve fitting."),
     "the tg-ordered breakdown branch ran before construction"
@@ -201,7 +201,7 @@ assert(
     hands.held == "rpd" and hands[3 - hands.active] == "wrench",
     "an incompatible item is picked up intact into the free hand"
 )
-assert(network_channels.at(1, 1, "pipe") == "", "an ordinary item click is not retargeted to turf")
+assert(conduit_channels.at(1, 1, "pipe") == "", "an ordinary item click is not retargeted to turf")
 assert(
     not said(p, "That loose item is not atmospherics construction."),
     "pickup does not invoke breakdown"
@@ -218,32 +218,32 @@ assert(t.count_items("wrench") == 1, "putting it down preserves the ordinary ite
 -- layers are a bitmask under the deck). Three runs crossing one tile
 -- without joining is the whole reason layers exist.
 walk(p, "north")
-assert(network_channels.at(2, 1, "pipe") == "", "nothing laid yet")
+assert(conduit_channels.at(2, 1, "pipe") == "", "nothing laid yet")
 t.click_tile(p, 2, 1, -14, 14)
 work(p)
-assert(network_channels.at(2, 1, "pipe") == "l3", "one length on the distribution layer: " .. network_channels.at(2, 1, "pipe"))
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "one length on the distribution layer: " .. conduit_channels.at(2, 1, "pipe"))
 
 set(p, LAYER, pick(p, LAYER, "2"))
 set(p, PAINT, pick(p, PAINT, "red"))
 assert(shows(p, LAYER) == "2" and shows(p, PAINT) == "red", "the dials moved")
 t.click_tile(p, 2, 1, -14, 14)
 work(p)
-assert(network_channels.at(2, 1, "pipe") == "l2,l3", "a second run crosses the first: " .. network_channels.at(2, 1, "pipe"))
+assert(conduit_channels.at(2, 1, "pipe") == "l2,l3", "a second run crosses the first: " .. conduit_channels.at(2, 1, "pipe"))
 
 set(p, LAYER, pick(p, LAYER, "4"))
 set(p, PAINT, pick(p, PAINT, "blue"))
 t.click_tile(p, 2, 1, -14, 14)
 work(p)
-assert(network_channels.at(2, 1, "pipe") == "l2,l3,l4", "and a third: " .. network_channels.at(2, 1, "pipe"))
+assert(conduit_channels.at(2, 1, "pipe") == "l2,l3,l4", "and a third: " .. conduit_channels.at(2, 1, "pipe"))
 
 -- Each one came out the color the dial was on, which is the record an
 -- investigator reads (paint is topology here, not decoration).
-local placed = t.ledger_rows("network_placed")
+    local placed = t.ledger_rows("conduit_placed")
 assert(#placed == 3, "three lengths, three placement rows: " .. #placed)
 for index, expected in ipairs({ { "l3", "green" }, { "l2", "red" }, { "l4", "blue" } }) do
-    local instance = assert(t.network_instance(2, 1, "pipe", expected[1]))
+    local instance = assert(t.conduit_instance(2, 1, "pipe", expected[1]))
     assert(ui_controls.record(placed[index].target).instance == instance, "the placement names its run")
-    assert(t.network_paint(2, 1, instance) == expected[2], "the run retains its chosen paint")
+    assert(t.conduit_paint(2, 1, instance) == expected[2], "the run retains its chosen paint")
 end
 
 -- And the dial turns are on the record too, by name.
@@ -285,7 +285,7 @@ local socket = t.structure_at(4, 1)
 assert(socket and socket.id == "connector_port", "a port stands on bare deck, in one action")
 assert(socket.state == "anchored", "bolted down, the only state a port has")
 assert(#t.items_at(4, 1) == 0, "and no fitting was left lying about")
-assert(network_channels.at(4, 1, "pipe") == "", "with no run under it or beside it")
+assert(conduit_channels.at(4, 1, "pipe") == "", "with no run under it or beside it")
 assert(
     not said(p, "There is no pipe under the floor here."),
     "the old refusal is gone from the dispenser path too"
@@ -381,7 +381,7 @@ set(p, PAINT, pick(p, PAINT, "omni")) -- deliberately wrong
 set(p, MODE, 2)
 assert(shows(p, MODE) == "Copy", "copy mode")
 local _ = t.messages(p)
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "pipe", "l2")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l2")))
 -- The copy turns the dials without a panel button press. Wait beyond
 -- this pack's default 0.9 s `ui_status_seconds` period so the live
 -- window catches up (the engine's docs/CONTENT-SCHEMA.md).
@@ -415,7 +415,7 @@ for _, action in ipairs(t.action_hints(p, composition.deck_target(1, 2))) do
 end
 t.click_tile(p, 1, 2, -14, 14) -- finished floor, one tile south
 work(p)
-assert(network_channels.at(1, 2, "pipe") == "", "nothing was laid under a tiled floor")
+assert(conduit_channels.at(1, 2, "pipe") == "", "nothing was laid under a tiled floor")
 assert(
     not said(p, "The floor is in the way. Pry the tile up first."),
     "the unavailable construction handler does not run"
@@ -469,12 +469,12 @@ t.world(
                 "#####",
             ],
             items: [(1, 2, "rpd"), (1, 1, "wrench")],
-            networks: [
-                (x: 1, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [
                 (2, 2, "player_spawn"),
@@ -500,7 +500,7 @@ for _, x in ipairs({ 1, 2 }) do
     local _ = t.messages(o)
     t.click_component(o, x, 1, assert(t.component_instance(x, 1, "station_base")))
     work(o)
-    assert(network_channels.at(x, 1, "pipe") == "", "no hidden pipe appeared at " .. x)
+    assert(conduit_channels.at(x, 1, "pipe") == "", "no hidden pipe appeared at " .. x)
     assert(
         said(o, "You cannot install that here."),
         "the RPD gives a generic refusal at " .. x
@@ -511,7 +511,7 @@ assert(t.hands(o).held == "rpd", "a rejected run consumes no RPD material")
 -- A layer-3 length may cross a layer-2 valve.
 t.click_tile(o, 3, 1, -14, 14)
 work(o)
-assert(network_channels.at(3, 1, "pipe") == "l3", "another-layer crossing remains legal: mask " .. tostring(network_channels.at(3, 1, "pipe")))
+assert(conduit_channels.at(3, 1, "pipe") == "l3", "another-layer crossing remains legal: mask " .. tostring(conduit_channels.at(3, 1, "pipe")))
 
 -- Connector over valve, then valve over connector: neither fitting's
 -- special under-deck placement nor ordinary occupancy may erase the
@@ -570,12 +570,12 @@ t.world(
             items: [(2, 2, "rpd")],
             // The positive connector reaches west from (2,1). The southern
             // three entries are the layer each refusal below dials up to.
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 3, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 6, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 3, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 6, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -594,7 +594,7 @@ set(u, RECIPE, pick(u, RECIPE, "Connector"))
 t.click_tile(u, 2, 1, -14, 14)
 work(u)
 assert(assert(t.structure_at(2, 1)).id == "connector_port", "a connector builds beside its run")
-assert(network_channels.at(2, 1, "pipe") == "", "the connector has no raw center length")
+assert(conduit_channels.at(2, 1, "pipe") == "", "the connector has no raw center length")
 
 walk(u, "east")
 walk(u, "east") -- (4,2)
@@ -602,7 +602,7 @@ set(u, RECIPE, pick(u, RECIPE, "Air Scrubber"))
 t.click_tile(u, 4, 1, -14, 14)
 work(u)
 assert(assert(t.structure_at(4, 1)).id == "air_scrubber", "a scrubber needs no underlying raw pipe")
-assert(network_channels.at(4, 1, "pipe") == "", "the scrubber is a unary component, not pipe-over-pipe")
+assert(conduit_channels.at(4, 1, "pipe") == "", "the scrubber is a unary component, not pipe-over-pipe")
 
 walk(u, "east")
 walk(u, "east") -- (6,2)
@@ -613,7 +613,7 @@ assert(
     assert(t.structure_at(6, 1)).id == "air_injector",
     "an injector needs no underlying raw pipe"
 )
-assert(network_channels.at(6, 1, "pipe") == "", "the injector center is raw-pipe-free")
+assert(conduit_channels.at(6, 1, "pipe") == "", "the injector center is raw-pipe-free")
 
 -- The reverse direction is refused without consuming the run. `dial`
 -- is the main each device is asked for, because the dial travels with
@@ -636,7 +636,7 @@ for _, case in ipairs({
     t.click_tile(u, case.x, 3, -14, 14)
     work(u)
     assert(t.structure_at(case.x, 3) == nil, case.recipe .. " did not cover its center run")
-    assert(network_channels.at(case.x, 3, "pipe") == "l" .. case.dial, case.recipe .. " left the raw run intact")
+    assert(conduit_channels.at(case.x, 3, "pipe") == "l" .. case.dial, case.recipe .. " left the raw run intact")
     assert(said(u, "Something is already under the floor here."), case.recipe .. " names occupancy")
 end
 
@@ -656,4 +656,4 @@ assert(
     crossing ~= nil and crossing.id == "manual_valve",
     "a wheel dialed to layer 2 stands over a layer-3 run"
 )
-assert(network_channels.at(2, 3, "pipe") == "l3", "and the run it crosses is untouched: " .. tostring(network_channels.at(2, 3, "pipe")))
+assert(conduit_channels.at(2, 3, "pipe") == "l3", "and the run it crosses is untouched: " .. tostring(conduit_channels.at(2, 3, "pipe")))

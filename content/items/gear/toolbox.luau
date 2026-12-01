@@ -17,7 +17,8 @@ local content = {
     -- _toolbox.dm:19-21.
     pickup_sound = "toolbox_pickup",
     drop_sound = "toolbox_drop",
-    storage = 7,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 7 } },
     holds = { "welder", "crowbar", "wirecutters", "screwdriver", "wrench", "cable_coil" },
 }
 

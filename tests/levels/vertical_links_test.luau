@@ -1,4 +1,4 @@
--- A network never crosses levels except through a dedicated fixture: the
+-- A conduit never crosses levels except through a dedicated fixture: the
 -- multi-level cable hub and the multi-deck pipe adapter, each joining only
 -- its own kind stacked directly above or below it on the same channel
 -- (`content/compositions.luau`; tg power/multiz.dm:1-12 and
@@ -34,13 +34,13 @@ local LEGEND = [==[
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
 ]==]
 
-local function run_piece(network: string, x: number, y: number, channel: string, kind: string): string
+local function run_piece(conduit: string, x: number, y: number, channel: string, kind: string): string
     return "(x: "
         .. x
         .. ", y: "
         .. y
-        .. ', network: "'
-        .. network
+        .. ', conduit: "'
+        .. conduit
         .. '", channel: "'
         .. channel
         .. '", kind: "'
@@ -67,12 +67,12 @@ local function power_world(joint: string)
             .. " legend: {\n"
             .. LEGEND
             .. "\n    }, levels: ["
-            .. '(rows: ["#####", "#...#", "#.gh#", "#####"], structures: [], networks: ['
+            .. '(rows: ["#####", "#...#", "#.gh#", "#####"], structures: [], conduits: ['
             .. basement
             .. "]),"
             .. '(rows: ["#####", "#alo#", "#..h#", "#####"],'
             .. ' structures: [(2, 2, "player_spawn"), (1, 1, "apc")],'
-            .. ' items: [(2, 2, "wirecutters"), (2, 2, "cable_coil")], networks: ['
+            .. ' items: [(2, 2, "wirecutters"), (2, 2, "cable_coil")], conduits: ['
             .. upstairs
             .. "])])",
         7
@@ -88,10 +88,10 @@ assert(t.lit(2, 1), "and the lamp upstairs burns")
 
 t.click(p, 2, 2, assert(t.target_at(p, 2, 2, "wirecutters")))
 t.run_ticks(2)
-t.click_network(p, 3, 2, assert(t.network_instance(3, 2, "power", "l2", GROUND)))
+t.click_conduit(p, 3, 2, assert(t.conduit_instance(3, 2, "power", "l2", GROUND)))
 t.run_seconds(1.5)
-assert(t.network_instance(3, 2, "power", "l2", GROUND) == nil, "the upstairs hub came up")
-assert(t.network_instance(3, 2, "power", "l2", BASEMENT) ~= nil, "and the one below it did not")
+assert(t.conduit_instance(3, 2, "power", "l2", GROUND) == nil, "the upstairs hub came up")
+assert(t.conduit_instance(3, 2, "power", "l2", BASEMENT) ~= nil, "and the one below it did not")
 t.run_seconds(3)
 assert(not backbone_live(), "with one hub gone the backbone loses the generator")
 
@@ -107,7 +107,7 @@ for _ = 1, 3 do
 end
 t.click_tile(p, 3, 2, -14, 14)
 t.run_seconds(1.5)
-assert(t.network_instance(3, 2, "power", "l2", GROUND) ~= nil, "the coil laid a hub")
+assert(t.conduit_instance(3, 2, "power", "l2", GROUND) ~= nil, "the coil laid a hub")
 t.run_seconds(3)
 assert(backbone_live(), "and the pair carries the power again")
 
@@ -138,14 +138,14 @@ local function pipe_world(joint: string, floor: string)
         'g': (composition: (substrate: Open, components: [(component: "glass_floor")])),
 ]==]
             .. "\n    }, levels: ["
-            .. '(rows: ["#######", "#.....#", "#######"], structures: [], networks: ['
+            .. '(rows: ["#######", "#.....#", "#######"], structures: [], conduits: ['
             .. runs()
             .. "]),"
             .. '(rows: ["#######", "#....'
             .. floor
             .. '#", "#######"],'
             .. ' structures: [(1, 1, "player_spawn"), (2, 1, "stationary_tank", "anchored", ("o2", 9000.0))],'
-            .. " networks: ["
+            .. " conduits: ["
             .. runs()
             .. "])])",
         7
@@ -155,8 +155,8 @@ local function pipe_world(joint: string, floor: string)
 end
 
 local function pressure(x: number, level: number): number
-    local id = assert(t.network_instance(x, 1, "pipe", "l3", level))
-    return assert(t.network_pressure(x, 1, id, level))
+    local id = assert(t.conduit_instance(x, 1, "pipe", "l3", level))
+    return assert(t.conduit_pressure(x, 1, id, level))
 end
 
 pipe_world("adapter", ".")

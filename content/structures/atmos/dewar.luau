@@ -9,7 +9,7 @@ local wrench_anchor, wrench_unanchor = anchorable.pair({
 
 -- A portable vacuum-jacketed liquid dewar (assets/sprites/95-process-machines.ron).
 -- Fastened to a connector port, it equalizes condensed liquid with the pipe
--- network while keeping its gas headspace isolated; loose, its valve drains
+-- conduit while keeping its gas headspace isolated; loose, its valve drains
 -- liquid volumetrically onto the room tile while its relief valve vents
 -- boil-off vapor above 1200 kPa.
 return {

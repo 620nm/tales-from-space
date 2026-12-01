@@ -16,7 +16,7 @@ local action_rules = require("@lib/action_rules")
 --
 -- IT JOINS ONLY ITSELF (tg's `HE_type_check`, he_pipes.dm:18-21). A
 -- radiator run and a distribution main can touch end to end on one
--- layer and stay two networks, which is what the junction is for
+-- layer and stay two conduits, which is what the junction is for
 -- (structures/radiator_junction.luau).
 --
 -- IT TAKES NO PAINT. tg fixes the color at `#404040` outright
@@ -76,7 +76,7 @@ if sim ~= nil then
         local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
         local _x, _y, _choice = x, y, choice
         local channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
-        if not sim.network_installable(x, y, "pipe", channel, "radiator_pipe") then
+        if not sim.conduit_installable(x, y, "pipe", channel, "radiator_pipe") then
             return { replaced = false }
         end
         sim.message.send({
@@ -92,10 +92,10 @@ if sim ~= nil then
                 return true
             end
             channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
-            if not sim.network_installable(x, y, "pipe", channel, "radiator_pipe") then
+            if not sim.conduit_installable(x, y, "pipe", channel, "radiator_pipe") then
                 return true
             end
-            sim.place_network(x, y, "pipe", channel, "radiator_pipe", 15, nil, self, 1)
+            sim.place_conduit(x, y, "pipe", channel, "radiator_pipe", 15, nil, self, 1)
             sim.sound.play({ sound = "ratchet", at = ev.at })
         end)
         return true

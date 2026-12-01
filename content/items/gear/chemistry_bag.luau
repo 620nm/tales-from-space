@@ -13,5 +13,6 @@ return {
     name = "chemistry bag",
     sprite = "chemistry_bag",
     slot = "belt",
-    storage = 7,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 7 } },
 }

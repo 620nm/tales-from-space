@@ -1,7 +1,7 @@
 local composition = require("@helpers/composition")
 
-local network_matter = require("@helpers/network_matter")
-local network_channels = require("@helpers/network_channels")
+local conduit_matter = require("@helpers/conduit_matter")
+local conduit_channels = require("@helpers/conduit_channels")
 
 -- The two lengths of pipe that break the rules the rest of the plumbing
 -- is built on.
@@ -69,7 +69,7 @@ end
 -- How much gas is standing in the run under a tile. The reading an
 -- analyzer gives, and the one that can tell one net from two.
 local function net_moles(x, y, layer)
-    local gas = network_matter.gas(x, y, layer)
+    local gas = conduit_matter.gas(x, y, layer)
     assert(gas ~= nil, "there is a run under (" .. x .. ", " .. y .. ")")
     return (gas.n2 or 0.0) + (gas.o2 or 0.0)
 end
@@ -106,16 +106,16 @@ t.world(
                 "########",
             ],
             items: [(6, 2, "wrench")],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 6, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 2, y: 2, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 4, y: 2, network: "pipe", channel: "l4", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 6, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 2, y: 2, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 4, y: 2, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
             ],
             structures: [(6, 2, "player_spawn"), (3, 1, "layer_adapter")],
         ),
@@ -128,8 +128,8 @@ local p = t.join()
 t.tick()
 
 assert(assert(t.structure_at(3, 1)).id == "layer_adapter", "the map stood one there")
-assert(network_channels.at(2, 1, "pipe") == "l2,l4", "the tile west of it carries both layers")
-assert(network_channels.at(2, 2, "pipe") == "l4", "and the tile below carries only layer 4")
+assert(conduit_channels.at(2, 1, "pipe") == "l2,l4", "the tile west of it carries both layers")
+assert(conduit_channels.at(2, 2, "pipe") == "l4", "and the tile below carries only layer 4")
 
 -- ---- and it LOOKS like what it is joined to ----
 --
@@ -158,7 +158,7 @@ end
 -- to reach, so those six mouths bind to nothing and pay in nothing.
 local FUSED_M3 = 9 * PIPE_M3 + 4 * MANIFOLD_PORT_M3
 
-local start_kpa = network_matter.pressure(1, 1, L2)
+local start_kpa = conduit_matter.pressure(1, 1, L2)
 assert(assert(start_kpa) > 90.0, "the runs open the shift charged: " .. start_kpa)
 
 -- Every one of the four tiles reports the SAME gas, and it is the whole
@@ -213,7 +213,7 @@ assert(
 --
 -- Paint is plumbing here: `pipes/paint.rs` refuses to flood two ends
 -- whose colors disagree, so a red main and a blue main lying end to
--- end on the same layer are two networks. tg's color adapter carries
+-- end on the same layer are two conduits. tg's color adapter carries
 -- `PIPING_ALL_COLORS` (color_adapter.dm:10) and joins them anyway,
 -- without either run losing its own livery.
 --
@@ -237,12 +237,12 @@ t.world(
             ],
             items: [(6, 2, "wrench"), (6, 2, "pipe_painter")],
             // Two lengths of red, three of blue, meeting at the adapter.
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("red")),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("red")),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
-                (x: 6, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("red")),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("red")),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, paint: Some("blue")),
             ],
 
             structures: [(6, 2, "player_spawn"), (3, 1, "color_adapter")],
@@ -258,7 +258,7 @@ t.tick()
 assert(assert(t.structure_at(3, 1)).id == "color_adapter", "a color adapter between them")
 
 local ADAPTER_M3 = 5 * PIPE_M3 + 2 * ADAPTER_PORT_M3
-local paint_kpa = network_matter.pressure(1, 1)
+local paint_kpa = conduit_matter.pressure(1, 1)
 assert(assert(paint_kpa) > 90.0, "both runs are charged: " .. paint_kpa)
 
 local joined = net_moles(1, 1, DISTRO)
@@ -268,7 +268,7 @@ near(net_moles(6, 1, DISTRO), joined, 0.001, "the far end of the blue run reads 
 local paint_books = joined + moles(assert(t.room_pressure(3, 2)), ROOM_M3)
 
 -- tg's `paintable = FALSE` (color_adapter.dm:16): this adapter offers
--- no painting action and the attempted click cannot change its network.
+-- no painting action and the attempted click cannot change its conduit.
 t.click(c, 6, 2, assert(t.target_at(c, 6, 2, "pipe_painter")))
 t.run_ticks(2)
 assert(t.hands(c).held == "pipe_painter", "painter in hand")
@@ -286,7 +286,7 @@ assert(
     "an inapplicable target does not invoke the painter"
 )
 assert(
-    not t.ledger_has("NetworkPainted"),
+    not t.ledger_has("ConduitPainted"),
     "and nothing was painted, so there is nothing on the record"
 )
 near(net_moles(1, 1, DISTRO), joined, 0.001, "and the net is exactly as it was")
@@ -314,8 +314,8 @@ local blue = net_moles(6, 1, DISTRO)
 near(red, moles(assert(paint_kpa), 2 * PIPE_M3), 0.05, "two lengths of red, on their own")
 near(blue, moles(assert(paint_kpa), 3 * PIPE_M3), 0.05, "three of blue, on theirs")
 assert(blue > red + 0.5, "and they are no longer the same body of gas")
-assert(network_channels.at(2, 1, "pipe") == "l3", "both runs are still where they always were")
-assert(network_channels.at(4, 1, "pipe") == "l3")
+assert(conduit_channels.at(2, 1, "pipe") == "l3", "both runs are still where they always were")
+assert(conduit_channels.at(4, 1, "pipe") == "l3")
 
 local paint_parted = red + blue + moles(assert(t.room_pressure(3, 2)), ROOM_M3)
 assert(

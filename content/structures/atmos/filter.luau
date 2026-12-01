@@ -77,7 +77,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "filter",
         mouth_cap = "inline",
         positions = { "off", "running" },

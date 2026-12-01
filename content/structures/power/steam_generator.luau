@@ -44,7 +44,7 @@ return {
             .. "water and gives the line back steam, and it is smug "
             .. "about it.",
     },
-    seats = { dock = { shows = true } },
+    seats = { dock = { shows = true }, parts = { layout = "list", cap = 3 } },
     chem = {
         seat = "dock",
         device = "line_dock",
@@ -61,13 +61,14 @@ return {
         sprite_running_loaded = "steam_generator_on_loaded",
     },
     atmos = {
-        network = "pipe",
+        conduit = "pipe",
         device = "line_dock",
         fixed_body = true,
         -- The distribution main, like the vent it is meant to feed.
         channel = "l3",
     },
     parts = {
+        seat = "parts",
         slots = { "laser", "capacitor", "bin" },
         scale = {
             coeff = { by = "laser", law = "multiply", clamp = { 0.05, 0.4 } },

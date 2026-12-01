@@ -10,7 +10,7 @@
 -- Filling one past its rating is not something a crewman can do -- the
 -- station's pumps top out three orders of magnitude below it -- so the
 -- charge comes from `t.charge_vessel`, a precondition setter with the
--- standing of `network_matter.heat`. Everything asserted afterwards is what a
+-- standing of `conduit_matter.heat`. Everything asserted afterwards is what a
 -- crewman sees: a pressure, a picture, a look, and the room.
 
 -- ---------------------------------------------------------------

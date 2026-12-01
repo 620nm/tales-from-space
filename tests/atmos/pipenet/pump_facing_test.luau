@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 -- A wrenched pump keeps the SIGN of its facing -- and shows it.
 --
 -- The report was "it will not wrench in facing west or south", and the
@@ -35,11 +35,11 @@ local function build(rotations: number, want_sprite: string, drained: { number }
                     "#####",
                 ],
                 structures: [(1, 1, "player_spawn")],
-                networks: [
-                    (x: 1, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                    (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                    (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                    (x: 2, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+                conduits: [
+                    (x: 1, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                    (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                    (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                    (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
                 ],
                 items: [(1, 1, "wrench"), (2, 2, "volume_pump_fitting")],
             ),
@@ -70,11 +70,11 @@ local function build(rotations: number, want_sprite: string, drained: { number }
     ui_controls.toggle(q, "on")
     t.run_seconds(20)
     assert(
-        assert(network_matter.pressure(drained[1], drained[2])) < 1.0,
+        assert(conduit_matter.pressure(drained[1], drained[2])) < 1.0,
         want_sprite .. ": the input net should have emptied"
     )
     assert(
-        assert(network_matter.pressure(fed[1], fed[2])) > 40.0,
+        assert(conduit_matter.pressure(fed[1], fed[2])) > 40.0,
         want_sprite .. ": the output net should hold the gas"
     )
 end

@@ -67,7 +67,7 @@ if sim ~= nil then
         -- the reply is not a probe for what is already buried. Open
         -- deck, not "plating": the map decides per tile.
         local channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
-        if not sim.network_installable(x, y, "pipe", channel, "standard") then
+        if not sim.conduit_installable(x, y, "pipe", channel, "standard") then
             return { replaced = false }
         end
         sim.message.send({
@@ -83,10 +83,10 @@ if sim ~= nil then
                 return true
             end
             channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
-            if not sim.network_installable(x, y, "pipe", channel, "standard") then
+            if not sim.conduit_installable(x, y, "pipe", channel, "standard") then
                 return true
             end
-            sim.place_network(x, y, "pipe", channel, "standard", 15, nil, self, 1)
+            sim.place_conduit(x, y, "pipe", channel, "standard", 15, nil, self, 1)
             sim.sound.play({ sound = "ratchet", at = ev.at })
         end)
         return true

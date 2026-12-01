@@ -16,13 +16,13 @@ return {
     sprite = "fax",
     occupancy = { "machine" },
     corded = true,
-    seats = { drive = { accepts = { tags = { "paper" } } } },
+    seats = { drive = { accepts = { tags = { "paper" } } }, parts = { layout = "list", cap = 1 } },
     drive = { seat = "drive" },
     resources = {
         paper = { capacity = 30, initial = 30 },
         toner = { capacity = 30, initial = 30 },
     },
-    parts = { slots = { "device_link" } },
+    parts = { seat = "parts", slots = { "device_link" } },
     link = { role = "endpoint", class = "fax", socket = "device_link" },
     -- The pack provider owns the endpoint window; native link/actions
     -- modules remain available to the generic machine contract without

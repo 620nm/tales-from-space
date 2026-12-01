@@ -51,7 +51,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "heat_exchanger",
         fixed_body = true,
     },

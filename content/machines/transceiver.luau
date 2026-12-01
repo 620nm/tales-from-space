@@ -49,7 +49,7 @@ return {
     -- runs a loaded program on. Program text is all a tower understands: it
     -- has no use for prose.
     files = { capacity = 65536, files = 16 },
-    seats = { drive = { accepts = { tags = { "floppy" } } } },
+    seats = { drive = { accepts = { tags = { "floppy" } } }, parts = { layout = "list", cap = 3 } },
     drive = { seat = "drive", reads = { "disl" } },
     program_slots = { "carry" },
     occupancy = { "machine" },
@@ -59,7 +59,7 @@ return {
             .. "across a station. The keys in its sockets decide which "
             .. "voices those are.",
     },
-    parts = { slots = { "device_link", "encryption", "encryption" } },
+    parts = { seat = "parts", slots = { "device_link", "encryption", "encryption" } },
     -- No `locked` here: an endpoint holds no roster, so it has nothing
     -- for a lock to protect and the loader refuses one (docs/DEVICES.md
     -- §8 -- a lock refuses gestures aimed AT a node's roster).

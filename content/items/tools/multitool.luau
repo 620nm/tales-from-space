@@ -42,7 +42,7 @@ local content = {
     -- keeps the rungs below it reachable.
 }
 
-content.actions = { action_rules.primary("analyze", action_rules.network("power")) }
+content.actions = { action_rules.primary("analyze", action_rules.conduit("power")) }
 
 if sim ~= nil then
     local script_definition =
@@ -51,11 +51,11 @@ if sim ~= nil then
         local user, x, y, choice = ev.actor, ev.at.x, ev.at.y, ev.choice
         local target = ev.claim
         local _x, _y, _choice = x, y, choice
-        if target == nil or target.kind ~= "network" then
+        if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
-        local network = sim.network(x, y, target.instance)
-        if network == nil or network.network ~= "power" or not sim.network_accessible(x, y, target.instance) then
+        local conduit = sim.conduit(x, y, target.instance)
+        if conduit == nil or conduit.conduit ~= "power" or not sim.conduit_accessible(x, y, target.instance) then
             return { replaced = false }
         end
         local live = sim.segment_live(x, y, target.instance)
@@ -63,7 +63,7 @@ if sim ~= nil then
             return { replaced = false }
         end
         -- One authored line per set of load classes carried, named in
-        -- the network's own order: "equipment and lighting" is two
+        -- the conduit's own order: "equipment and lighting" is two
         -- words and a conjunction, and joining those is the composition
         -- rule's third clause (docs/LOCALIZATION.md 5).
         local carried: { string } = {}

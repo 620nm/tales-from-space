@@ -10,7 +10,8 @@ return {
     name = "surgical kit",
     sprite = "toolbelt",
     slot = "belt",
-    storage = 8,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 8 } },
     show_contents = false,
     holds = {
         "scalpel",

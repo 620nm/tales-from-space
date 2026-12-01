@@ -31,7 +31,7 @@
 -- laying the plumbing is not.
 --
 -- The stub is the whole of the port's connection to the run. Josh's
--- rule: it joins the pipe network THROUGH its visible pipe stub, not
+-- rule: it joins the pipe conduit THROUGH its visible pipe stub, not
 -- through its four sides. tg says the same thing in one line -- a unary
 -- atmospherics component's `initialize_directions` IS its dir
 -- (components/unary_devices/unary_devices.dm:14) -- so a port aimed at
@@ -64,7 +64,7 @@ return {
     name = "connector port",
     sprite = "connector_port_s",
     fitting = true,
-    matter_network = "pipe",
+    matter_conduit = "pipe",
     matter_channel = "l3",
     stub = true,
     facing_sprites = {

@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 -- What a bottle of gas does when you open it, and the way a station
 -- operator can watch nothing happen instead.
 --
@@ -39,7 +39,7 @@ local function held(x, y, key: string): number
 end
 
 local function in_pipe(x, y, key: string): number
-    return (network_matter.gas(x, y) or {})[key] or 0.0
+    return (conduit_matter.gas(x, y) or {})[key] or 0.0
 end
 
 -- Three bays behind three walls, each pumped down to nothing so a
@@ -67,9 +67,9 @@ t.world(
                 "#..#..#..#",
                 "##########",
             ],
-            networks: [
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 8, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 8, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             painted: [
                 (1, 1, "pumped_down"), (2, 1, "pumped_down"),

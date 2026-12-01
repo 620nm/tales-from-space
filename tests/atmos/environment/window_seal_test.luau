@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local atmos_cell = require("@helpers/atmos_cell")
 -- "The chlorine seems to immediately bleed through the reinforced
 -- glass."
@@ -36,7 +36,7 @@ local function chlorine_at(x: number, y: number)
 end
 
 local function pipe_chlorine(x: number, y: number)
-    local g = network_matter.gas(x, y)
+    local g = conduit_matter.gas(x, y)
     return (g and g.chlorine) or 0.0
 end
 
@@ -93,10 +93,10 @@ t.world(
                 (4, 3, "grille", "reinforced"),
                 (3, 2, "meter"),
             ],
-            networks: [
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             painted: [
                 (1, 1, "hot_chlorine"), (2, 1, "hot_chlorine"), (3, 1, "hot_chlorine"),
@@ -139,10 +139,10 @@ t.world(
                 (4, 2, "grille", "reinforced"),
                 (4, 3, "grille", "reinforced"),
             ],
-            networks: [
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             painted: [
                 (1, 1, "hot_chlorine"), (2, 1, "hot_chlorine"), (3, 1, "hot_chlorine"),

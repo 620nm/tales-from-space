@@ -133,7 +133,7 @@ return {
         into = "machine_frame",
         state = "boarded",
     },
-    seats = { dock = { shows = true } },
+    seats = { dock = { shows = true }, parts = { layout = "list", cap = 4 } },
     chem = {
         seat = "dock",
         device = "mint",
@@ -221,6 +221,7 @@ return {
     -- departure: the capacitor is a build requirement with nothing to
     -- move until a cell exists, which is why it has no `scale` row.
     parts = {
+        seat = "parts",
         slots = { "bin", "bin", "capacitor", "servo" },
         scale = {
             -- Never under the beaker brim the file ships with (bins only

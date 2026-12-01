@@ -92,7 +92,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "thermomachine",
         fixed_body = true,
         positions = { "off", "running" },
@@ -113,7 +113,9 @@ return {
     -- lasers. The sockets live HERE rather than on the board, because
     -- what a machine is made of belongs to the machine and the board's
     -- list is derived from it (docs/CONTENT-SCHEMA.md §1.10b).
+    seats = { parts = { layout = "list", cap = 4 } },
     parts = {
+        seat = "parts",
         slots = { "bin", "bin", "laser", "laser" },
         scale = {
             heat_j_per_k = { by = "bin", law = "multiply" },

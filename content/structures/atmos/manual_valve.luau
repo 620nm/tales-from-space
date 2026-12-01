@@ -88,7 +88,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "valve",
         positions = { "shut", "open" },
         switch_secs = 1.0,

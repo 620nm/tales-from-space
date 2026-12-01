@@ -1,16 +1,16 @@
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
--- Network instances retain their channel and facing while connections
+-- Conduit instances retain their channel and facing while connections
 -- determine the picture disclosed to each player. These specs exercise
--- the live adjacency calculation through t.network_joined; each branch
+-- the live adjacency calculation through t.conduit_joined; each branch
 -- must connect in both directions before the shared edge appears.
 -- Artwork belongs to the pack's per-channel shape tables. Raw lengths
--- remain network instances, so entity-only t.layers has no pipe row.
+-- remain conduit instances, so entity-only t.layers has no pipe row.
 
 -- BYOND's direction bits, which the art is named for.
 local N, S, E, W = 1, 2, 4, 8
 
--- The shape the client will draw here: `t.network_joined`, the engine's
+-- The shape the client will draw here: `t.conduit_joined`, the engine's
 -- own `joined_dirs` fed from live state. A bit comes back only when
 -- three things hold at once -- the neighbor carries this layer, this
 -- length reaches toward it, and it reaches back (tg's
@@ -19,7 +19,7 @@ local N, S, E, W = 1, 2, 4, 8
 -- (painter_test and device_looks_test own those), so every shape here
 -- is pure reach-and-reach-back.
 local function shape(x: number, y: number, channel: string): number?
-    return t.network_joined(x, y, "pipe", channel)
+    return t.conduit_joined(x, y, "pipe", channel)
 end
 
 local function said(p, want)
@@ -76,10 +76,10 @@ t.run_ticks(2)
 -- joining; that gap is the whole of the rule.
 t.click_tile(p, 2, 2, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(2, 2, "pipe") == "l3", "a length went down under the engineer")
+assert(conduit_channels.at(2, 2, "pipe") == "l3", "a length went down under the engineer")
 assert(
-    t.network_dirs(2, 2, "pipe", "l3") == N + S + E + W,
-    "an unaimed length reaches every way: " .. tostring(t.network_dirs(2, 2, "pipe", "l3"))
+    t.conduit_dirs(2, 2, "pipe", "l3") == N + S + E + W,
+    "an unaimed length reaches every way: " .. tostring(t.conduit_dirs(2, 2, "pipe", "l3"))
 )
 assert(shape(2, 2, "l3") == 0, "and joins nothing: " .. tostring(shape(2, 2, "l3")))
 
@@ -90,7 +90,7 @@ assert(shape(2, 2, "l3") == 0, "and joins nothing: " .. tostring(shape(2, 2, "l3
 -- and the stub it draws over its own mouth rides its entity layers,
 -- since the sim is the only side that knows where a machine's mouths
 -- are. device_looks_test.luau pins that one.)
-assert(network_channels.at(2, 2, "pipe") ~= "", "there is pipe under the tile")
+assert(conduit_channels.at(2, 2, "pipe") ~= "", "there is pipe under the tile")
 assert(t.target_at(p, 2, 2) == nil, "and nothing standing on it")
 assert(t.target_at(p, 2, 2, "pipe") == nil, "the stack it came from is in a hand")
 
@@ -125,7 +125,7 @@ assert(
     shape(2, 2, "l3") == N + S + E + W,
     "and the fourth arm closes the cross: " .. tostring(shape(2, 2, "l3"))
 )
-assert(t.ledger_has("NetworkPlaced"), "every length of it is on the record")
+assert(t.ledger_has("ConduitPlaced"), "every length of it is on the record")
 
 -- ---------------------------------------------------------------
 -- PULL THE MIDDLE OUT AND FOUR ARMS BECOME FOUR STUBS.
@@ -140,19 +140,19 @@ t.drop(p)
 t.run_ticks(2)
 t.click(p, 1, 1, assert(t.target_at(p, 1, 1, "wrench")))
 t.run_ticks(2)
-t.click_network(p, 2, 2, assert(t.network_instance(2, 2, "pipe", "l3")))
+t.click_conduit(p, 2, 2, assert(t.conduit_instance(2, 2, "pipe", "l3")))
 t.run_seconds(1.5)
 
-assert(network_channels.at(2, 2, "pipe") == "", "the junction came up")
+assert(conduit_channels.at(2, 2, "pipe") == "", "the junction came up")
 for _, arm in ipairs({ { 2, 1 }, { 2, 3 }, { 3, 2 }, { 1, 2 } }) do
     local x, y = arm[1], arm[2]
-    assert(network_channels.at(x, y, "pipe") == "l3", "the arm at " .. x .. "," .. y .. " is still there")
+    assert(conduit_channels.at(x, y, "pipe") == "l3", "the arm at " .. x .. "," .. y .. " is still there")
     assert(
         shape(x, y, "l3") == 0,
         "and is a capped stub again: " .. tostring(shape(x, y, "l3"))
     )
 end
-assert(t.ledger_has("NetworkRemoved"), "and pulling it is on the record")
+assert(t.ledger_has("ConduitRemoved"), "and pulling it is on the record")
 
 -- ---------------------------------------------------------------
 -- AN AIMED LENGTH DRAWS WHAT IT REACHES, NOT WHAT IT TOUCHES.
@@ -182,12 +182,12 @@ t.world(
                 "#####",
             ],
             structures: [(1, 3, "player_spawn")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 12),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 12),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -198,7 +198,7 @@ t.world(
 t.join()
 t.tick()
 
-assert(t.network_dirs(2, 2, "pipe", "l3") == E + W, "the mapper aimed the center across")
+assert(t.conduit_dirs(2, 2, "pipe", "l3") == E + W, "the mapper aimed the center across")
 assert(
     shape(2, 2, "l3") == E + W,
     "so it draws as a straight line THROUGH the junction: " .. tostring(shape(2, 2, "l3"))
@@ -242,10 +242,10 @@ t.world(
             ],
             structures: [(2, 2, "player_spawn")],
             items: [(2, 2, "pipe")],
-            networks: [
-                (x: 1, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -270,7 +270,7 @@ for _, y in ipairs({ 1, 2, 3 }) do
     t.click_tile(e, 2, y, -14, 14)
     t.run_seconds(1.5)
 end
-assert(network_channels.at(2, 2, "pipe") == "l1,l3", "both layers are under the tile: " .. network_channels.at(2, 2, "pipe"))
+assert(conduit_channels.at(2, 2, "pipe") == "l1,l3", "both layers are under the tile: " .. conduit_channels.at(2, 2, "pipe"))
 
 assert(
     shape(2, 2, "l3") == E + W,
@@ -282,5 +282,5 @@ assert(
 )
 assert(shape(2, 1, "l1") == S, "with its own two ends reaching back at it")
 assert(shape(2, 3, "l1") == N, "from north and south")
-assert(t.network_dirs(2, 1, "pipe", "l3") == nil, "no distribution main runs up there")
-assert(t.network_dirs(1, 2, "pipe", "l1") == nil, "and no low line runs out along the main")
+assert(t.conduit_dirs(2, 1, "pipe", "l3") == nil, "no distribution main runs up there")
+assert(t.conduit_dirs(1, 2, "pipe", "l1") == nil, "and no low line runs out along the main")

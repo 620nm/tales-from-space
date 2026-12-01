@@ -1,5 +1,5 @@
 local clock = require("@helpers/clock")
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The dial taken to both of its stops, and then changed in the middle
@@ -57,7 +57,7 @@ end
 
 local function moles(x, y)
     local n = 0.0
-    for _, amount in pairs(network_matter.gas(x, y) or {}) do
+    for _, amount in pairs(conduit_matter.gas(x, y) or {}) do
         n = n + amount
     end
     return n
@@ -89,33 +89,33 @@ t.world(
                 "#..a..g#",
                 "########",
             ],
-            networks: [
-                (x: 1, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
             structures: [(3, 2, "player_spawn"), (3, 1, "thermomachine"), (3, 2, "apc")],
         ),
@@ -131,8 +131,8 @@ t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "thermomachine")))
 t.tick()
 
 local charged = moles(1, 1)
-local opening_kpa = assert(network_matter.pressure(1, 1))
-near(assert(network_matter.temperature(1, 1)), T20C, 0.01, "the run opens at room temperature")
+local opening_kpa = assert(conduit_matter.pressure(1, 1))
+near(assert(conduit_matter.temperature(1, 1)), T20C, 0.01, "the run opens at room temperature")
 near(
     ui_controls.number(ui_controls.state(p).gauge),
     needle(T20C),
@@ -188,10 +188,10 @@ ui_controls.toggle(p, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(3, 1)).state == "running", "the unit is running")
 
-local previous = assert(network_matter.temperature(1, 1))
+local previous = assert(conduit_matter.temperature(1, 1))
 for n = 1, 10 do
     pass()
-    local now = assert(network_matter.temperature(1, 1))
+    local now = assert(conduit_matter.temperature(1, 1))
     assert(
         now <= previous + 1e-9,
         "pass " .. n .. " never runs backwards: " .. previous .. " -> " .. now
@@ -199,23 +199,23 @@ for n = 1, 10 do
     assert(now >= FLOOR - 1e-9, "and never dips under the floor: " .. now)
     previous = now
 end
-near(assert(network_matter.temperature(1, 1)), FLOOR, 1e-6, "the descent arrests ON the stop")
+near(assert(conduit_matter.temperature(1, 1)), FLOOR, 1e-6, "the descent arrests ON the stop")
 
 -- Sampled again and again, long after it arrived. tg's pass computes
 -- `delta = target - T` and returns on a zero, so a unit sitting on its
 -- setpoint does nothing at all -- and "nothing" has to mean nothing,
 -- not a hunt either side of the number.
-local arrested = assert(network_matter.temperature(1, 1))
+local arrested = assert(conduit_matter.temperature(1, 1))
 for n = 1, 10 do
     t.run_seconds(5)
-    near(assert(network_matter.temperature(1, 1)), arrested, 1e-9, "sample " .. n .. " has not moved a bit")
+    near(assert(conduit_matter.temperature(1, 1)), arrested, 1e-9, "sample " .. n .. " has not moved a bit")
 end
 
 -- NOT ONE MOLE, and the pressure that fell is the gas law falling with
 -- the temperature -- the same moles in the same volume, colder.
 near(moles(1, 1), charged, charged * 1e-9, "no gas entered or left the run")
 near(
-    assert(network_matter.pressure(1, 1)) / opening_kpa,
+    assert(conduit_matter.pressure(1, 1)) / opening_kpa,
     FLOOR / T20C,
     1e-6,
     "and the pressure fell in the ratio the temperature did"
@@ -247,10 +247,10 @@ near(
     "and the needle sits hard against the hot end"
 )
 
-previous = assert(network_matter.temperature(1, 1))
+previous = assert(conduit_matter.temperature(1, 1))
 for n = 1, 10 do
     pass()
-    local now = assert(network_matter.temperature(1, 1))
+    local now = assert(conduit_matter.temperature(1, 1))
     assert(
         now >= previous - 1e-9,
         "pass " .. n .. " never runs backwards: " .. previous .. " -> " .. now
@@ -258,13 +258,13 @@ for n = 1, 10 do
     assert(now <= CEILING + 1e-9, "and never overshoots the ceiling: " .. now)
     previous = now
 end
-near(assert(network_matter.temperature(1, 1)), CEILING, 1e-6, "the climb arrests ON the stop")
+near(assert(conduit_matter.temperature(1, 1)), CEILING, 1e-6, "the climb arrests ON the stop")
 
-local topped = assert(network_matter.temperature(1, 1))
+local topped = assert(conduit_matter.temperature(1, 1))
 for n = 1, 10 do
     t.run_seconds(5)
     near(
-        assert(network_matter.temperature(1, 1)),
+        assert(conduit_matter.temperature(1, 1)),
         topped,
         1e-9,
         "hot sample " .. n .. " has not moved either"
@@ -272,14 +272,14 @@ for n = 1, 10 do
 end
 near(moles(1, 1), charged, charged * 1e-9, "still not one mole in or out")
 near(
-    assert(network_matter.pressure(1, 1)) / opening_kpa,
+    assert(conduit_matter.pressure(1, 1)) / opening_kpa,
     CEILING / T20C,
     1e-6,
     "and the pressure climbed in that ratio too"
 )
 near(
     assert(tonumber(readout(ui_controls.state(p), "thermo.pipe"):match("[%d%.]+"))),
-    assert(network_matter.temperature(1, 1)),
+    assert(conduit_matter.temperature(1, 1)),
     0.1,
     "with the panel's thermometer reading the run it is plumbed into"
 )
@@ -314,42 +314,42 @@ t.world(
                 "#..a....g#",
                 "##########",
             ],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 8, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 8, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 7, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 7, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 8, y: 2, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 8, y: 2, network: "power", channel: "l2", kind: "cable", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 8, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
             structures: [
                 (3, 2, "player_spawn"),
@@ -373,8 +373,8 @@ t.click(e, 3, 1, assert(t.target_at(e, 3, 1, "manual_valve")))
 t.run_seconds(4)
 assert(assert(t.structure_at(3, 1)).state == "open", "and an engineer opens it onto the line")
 assert(
-    assert(network_matter.pressure(5, 1)) > 300.0,
-    "which charges the run off the tank: " .. assert(network_matter.pressure(5, 1))
+    assert(conduit_matter.pressure(5, 1)) > 300.0,
+    "which charges the run off the tank: " .. assert(conduit_matter.pressure(5, 1))
 )
 
 for _ = 1, 3 do
@@ -399,7 +399,7 @@ near(ui_controls.number(ui_controls.state(e).gauge), 100.0, 1e-9, "and the needl
 for _ = 1, 10 do
     pass()
 end
-local caught = assert(network_matter.temperature(5, 1))
+local caught = assert(conduit_matter.temperature(5, 1))
 assert(caught > T20C + 40.0, "ten passes in, the line is well up: " .. caught)
 assert(caught < CEILING - 20.0, "and still well short of the target it was given: " .. caught)
 assert(
@@ -427,7 +427,7 @@ near(
 )
 
 pass()
-local turned = assert(network_matter.temperature(5, 1))
+local turned = assert(conduit_matter.temperature(5, 1))
 assert(
     turned < caught - 20.0,
     "and it turned round on the very next pass: " .. caught .. " -> " .. turned
@@ -436,7 +436,7 @@ assert(
 previous = turned
 for n = 1, 10 do
     pass()
-    local now = assert(network_matter.temperature(5, 1))
+    local now = assert(conduit_matter.temperature(5, 1))
     assert(now <= previous + 1e-9, "the descent is monotone too, pass " .. n .. ": " .. now)
     assert(now >= 250.0 - 1e-9, "and it does not undershoot the new target: " .. now)
     previous = now
@@ -444,7 +444,7 @@ end
 
 -- ...and once more, back the other way, before it ever arrives. Three
 -- settings in one job, and the panel tracked every one of them.
-local mid = assert(network_matter.temperature(5, 1))
+local mid = assert(conduit_matter.temperature(5, 1))
 assert(mid > 250.0 + 5.0, "still on its way down when the dial moves again: " .. mid)
 ui_controls.set(e, "temperature", 300)
 t.run_ticks(2)
@@ -463,23 +463,23 @@ near(
 
 pass()
 assert(
-    assert(network_matter.temperature(5, 1)) > mid,
+    assert(conduit_matter.temperature(5, 1)) > mid,
     "and it is heating again, never switched off and on: "
         .. mid
         .. " -> "
-        .. assert(network_matter.temperature(5, 1))
+        .. assert(conduit_matter.temperature(5, 1))
 )
 
 t.run_seconds(90)
 near(
-    assert(network_matter.temperature(5, 1)),
+    assert(conduit_matter.temperature(5, 1)),
     300.0,
     0.01,
     "the line settles on the last number it was given"
 )
 t.run_seconds(30)
 near(
-    assert(network_matter.temperature(5, 1)),
+    assert(conduit_matter.temperature(5, 1)),
     300.0,
     0.01,
     "and holds it, with the reservoir behind it holding too"

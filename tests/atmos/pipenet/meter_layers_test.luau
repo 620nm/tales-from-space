@@ -1,4 +1,4 @@
-local network_channels = require("@helpers/network_channels")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -51,9 +51,9 @@ t.world(
             ],
             structures: [(2, 2, "player_spawn")],
             items: [(2, 1, "wrench"), (2, 1, "pipe_meter")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -79,7 +79,7 @@ t.run_ticks(2)
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "pipe_meter")))
 t.run_ticks(2)
 local _ = t.messages(p)
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "pipe", "l2")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l2")))
 t.run_ticks(2)
 assert(
     said(p, "Meter layer set to 2. Drop it before fastening."),
@@ -100,13 +100,13 @@ t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "pipe_meter")))
 work()
 assert(assert(t.structure_at(2, 1)).id == "meter", "the programmed meter fastens to layer 2")
 
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "pipe", "l4")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l4")))
 t.run_seconds(1.5)
 t.run_seconds(1.0)
-assert(network_channels.at(2, 1, "pipe") == "l2", "only layer 4 came up")
+assert(conduit_channels.at(2, 1, "pipe") == "l2", "only layer 4 came up")
 assert(assert(t.structure_at(2, 1)).id == "meter", "another layer disappearing does not drop it")
 
-t.click_network(p, 2, 1, assert(t.network_instance(2, 1, "pipe", "l2")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l2")))
 t.run_seconds(1.5)
 t.run_seconds(1.0)
 assert(t.structure_at(2, 1) == nil, "its attached layer disappearing drops it")
@@ -121,7 +121,7 @@ t.run_ticks(2)
 -- was the last one pulled and is the topmost fitting selected above.
 t.click_tile(p, 2, 1, -14, 14)
 t.run_seconds(1.5)
-assert(network_channels.at(2, 1, "pipe") == "l2", "the same layer was laid again")
+assert(conduit_channels.at(2, 1, "pipe") == "l2", "the same layer was laid again")
 assert(t.structure_at(2, 1) == nil and lying_at(2, 1, "pipe_meter"), "it remains unfastened")
 
 -- The RPD's selected layer is applied to the generated pipe_meter item
@@ -141,10 +141,10 @@ t.world(
             ],
             structures: [(2, 2, "player_spawn")],
             items: [(2, 2, "rpd"), (2, 2, "wrench")],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l4", kind: "standard", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
             ],
         ),
     ],
@@ -197,12 +197,12 @@ t.drop(r)
 t.run_ticks(2)
 t.click(r, 2, 2, assert(t.target_at(r, 2, 2, "wrench")))
 t.run_ticks(2)
-t.click_network(r, 3, 1, assert(t.network_instance(3, 1, "pipe", "l2")))
+t.click_conduit(r, 3, 1, assert(t.conduit_instance(3, 1, "pipe", "l2")))
 t.run_seconds(2.5)
 assert(
     assert(t.structure_at(3, 1)).id == "meter",
     "the RPD meter did not bind the other crossing layer"
 )
-t.click_network(r, 3, 1, assert(t.network_instance(3, 1, "pipe", "l4")))
+t.click_conduit(r, 3, 1, assert(t.conduit_instance(3, 1, "pipe", "l4")))
 t.run_seconds(2.5)
 assert(t.structure_at(3, 1) == nil, "it drops when the RPD-selected layer is removed")

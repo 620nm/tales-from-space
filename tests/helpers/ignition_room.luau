@@ -32,7 +32,7 @@ export type Room = {
     -- Extra RON tuples, each ending in a comma.
     structures: string?,
     items: string?,
-    networks: string?,
+    conduits: string?,
     spawn: { x: number, y: number },
     spills: { Spill },
     -- Oxygen on every floor tile; Earth air when absent.
@@ -56,7 +56,7 @@ local WORLD = [==[(
             rows: [%s],
             structures: [(%d, %d, "player_spawn"), %s],
             items: [%s],
-            networks: [%s],
+            conduits: [%s],
             painted: [%s],
         ),
     ],
@@ -115,7 +115,7 @@ function ignition_room.build(room: Room): number
             room.spawn.y,
             room.structures or "",
             room.items or "",
-            room.networks or "",
+            room.conduits or "",
             table.concat(painted, ", "),
             table.concat(blends, ", ")
         ),

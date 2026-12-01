@@ -11,8 +11,8 @@ end
 local function controls(visible: boolean, open_occupant_sprite: string?, open_occupant_layer: string?)
     local result = { { id = "support", descendant = "support", default = "closed",
         states = { { id = "closed", policy = policy(visible, false) } } } }
-    for _, network in ipairs({ "power", "pipe" }) do
-        table.insert(result, { id = network, descendant = network, default = "closed",
+    for _, conduit in ipairs({ "power", "pipe" }) do
+        table.insert(result, { id = conduit, descendant = conduit, default = "closed",
             states = {
                 { id = "closed", policy = policy(visible, false) },
                 { id = "open", policy = policy(true, not visible), occupant_sprite = open_occupant_sprite,
@@ -356,7 +356,7 @@ local composition_declaration: { [string]: any } = {
         glass_floor("lead_glass_floor", "lead glass floor", LEAD_GLASS_LIGHT),
         glass_floor("reinforced_lead_glass_floor", "reinforced lead glass floor", LEAD_GLASS_LIGHT),
     },
-    networks = {
+    conduits = {
         { id = "power", label = "power cable", layer = "power", channels = power_channels, channel_preferences = { "l2", "l1", "l3" },
             solver = "energy", placement = supported, continuing = supported,
             -- What a panel switches whole (lib/load_classes.luau).
@@ -419,7 +419,7 @@ local composition_declaration: { [string]: any } = {
             components = { { component = "reinforced_lead_glass_floor" } } },
     },
     transitions = {
-        { id = "remove_catwalk", remove_components = { "catwalk" }, remove_unsupported_networks = { "power" } },
+        { id = "remove_catwalk", remove_components = { "catwalk" }, remove_unsupported_conduits = { "power" } },
     },
 }
 

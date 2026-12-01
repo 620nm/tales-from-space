@@ -75,7 +75,7 @@ return {
     },
     atmos = {
         channel = "l3",
-        network = "pipe",
+        conduit = "pipe",
         device = "temperature_gate",
         alternate_tool = "multitool",
         positions = { "shut", "armed" },

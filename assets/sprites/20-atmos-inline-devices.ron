@@ -9,7 +9,7 @@
 // EVERY BODY HERE IS BARE, and that is the whole shape of this file.
 // tg draws a component in two passes -- `update_icon_nopipes()` puts
 // down the device and nothing else, then `update_icon()` underlays one
-// pipe stub per mouth from the state of the network right now
+// pipe stub per mouth from the state of the conduit right now
 // (components_base.dm:68-111). These cells are the first pass. The
 // second is `sim/atmos_machines/underlays.rs`, which reads the same
 // ports the pipe grid binds gas through and asks for
@@ -47,7 +47,7 @@
         // (`set_overlay_offset`, binary_devices.dm:27-32); layers 2 and 4
         // have their own `-2` bodies in tg which this pack does not bake.
         // Every layer wears this body instead, moved onto its run by the
-        // network's `body_offset` (content/compositions.luau).
+        // conduit's `body_offset` (content/compositions.luau).
         ("valve_shut_ns", Dmi("@binary", "mvalve_off-1", 1)),
         ("valve_shut_ew", Dmi("@binary", "mvalve_off-1", 2)),
         ("valve_open_ns", Dmi("@binary", "mvalve_on-1", 1)),
@@ -153,7 +153,7 @@
         // from its machine's `pipe_state` in pipe_item.dmi
         // (construction.dm:212) -- and THAT art does show every
         // connection the machine could make, because a fitting in your
-        // hands has no network to be honest about. It is the one place
+        // hands has no conduit to be honest about. It is the one place
         // the all-connections picture belongs, and the reason the placed
         // machine must never wear it. A flipped fitting wears the same
         // picture: what differs is the machine it stands up as, and tg's

@@ -47,11 +47,11 @@ local ARENA = [==[(
                 (3, 2, "optable"),
                 (2, 3, "apc"),
             ],
-            networks: [
-                (x: 1, y: 3, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 3, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 3, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 3, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],

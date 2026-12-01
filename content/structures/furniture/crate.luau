@@ -38,12 +38,16 @@ return {
     loose = true,
     -- Tg's crate drag slowdown is zero (`code/game/objects/structures/crates_lockers/crates.dm:17`).
     drag_slowdown = 0,
+    seats = {
+        contents = {
+            layout = "list",
+            cap = closet_data.item_capacity + closet_data.body_capacity,
+        },
+    },
     container = {
         -- Tg's `storage_capacity` counts mobs too and `mob_storage_capacity`
         -- caps them (`code/game/objects/structures/crates_lockers/closets.dm:54-56,563,587-591`).
-        -- Pack divergence: the engine counts items and bodies apart; the close
-        -- gather applies tg's total (`lib/closets/closing.luau`).
-        capacity = closet_data.item_capacity,
+        seat = "contents",
         body_capacity = closet_data.body_capacity,
         max_body_size = closet_data.max_body_size,
         occupant_speech = true,

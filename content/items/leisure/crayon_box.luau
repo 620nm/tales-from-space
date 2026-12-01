@@ -11,7 +11,8 @@ local content = {
     name_label = "lunatic/tfs:entity.crayon_box.name",
     name = "box of crayons",
     sprite = "crayon_box",
-    storage = 7,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 7 } },
     show_contents = true,
     holds = {
         "crayon_red",

@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 local function has_item(x: number, y: number, id: string): boolean
@@ -67,13 +67,13 @@ local COUPLING_WORLD = [==[(
                 "#...#",
                 "#####",
             ],
-            networks: [
-                (x: 1, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 3, y: 2, network: "pipe", channel: "l1", kind: "standard", facing: 15),
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 2, y: 3, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 1, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l1", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [
                 (1, 1, "player_spawn"),
@@ -87,12 +87,12 @@ t.world(COUPLING_WORLD, 0)
 local p1 = t.join()
 t.tick()
 
-assert(bit32.band(assert(t.network_joined(1, 2, "pipe", "l3")), 4) ~= 0, "west l3 joins east to chamber")
-assert(bit32.band(assert(t.network_joined(3, 2, "pipe", "l3")), 8) ~= 0, "east l3 joins west to chamber")
-assert(t.network_joined(2, 1, "pipe", "l3") == 0, "north l3 stays unjoined")
-assert(t.network_joined(2, 3, "pipe", "l3") == 0, "south l3 stays unjoined")
-assert(t.network_joined(3, 2, "pipe", "l2") == 0, "east l2 stays unjoined")
-assert(t.network_joined(3, 2, "pipe", "l1") == 0, "east l1 stays unjoined")
+assert(bit32.band(assert(t.conduit_joined(1, 2, "pipe", "l3")), 4) ~= 0, "west l3 joins east to chamber")
+assert(bit32.band(assert(t.conduit_joined(3, 2, "pipe", "l3")), 8) ~= 0, "east l3 joins west to chamber")
+assert(t.conduit_joined(2, 1, "pipe", "l3") == 0, "north l3 stays unjoined")
+assert(t.conduit_joined(2, 3, "pipe", "l3") == 0, "south l3 stays unjoined")
+assert(t.conduit_joined(3, 2, "pipe", "l2") == 0, "east l2 stays unjoined")
+assert(t.conduit_joined(3, 2, "pipe", "l1") == 0, "east l1 stays unjoined")
 
 local chamber_entity = assert(t.structure_at(2, 2)).entity
 assert(has_layer(p1, 2, 2, "pipe_intact_l3_8"), "connected west port draws west l3 pipe stub")
@@ -114,8 +114,8 @@ local ok_alt1 = pcall(t.use_item, p1, chamber_target, "alt_primary")
 local ok_alt2 = pcall(t.use_item, p1, chamber_target, "alt_secondary")
 assert(not ok_alt1 and not ok_alt2, "unoffered rotation gestures are rejected")
 t.tick()
-assert(bit32.band(assert(t.network_joined(1, 2, "pipe", "l3")), 4) ~= 0, "west l3 still joined after alt-click")
-assert(t.network_joined(2, 1, "pipe", "l3") == 0, "north l3 still unjoined after alt-click")
+assert(bit32.band(assert(t.conduit_joined(1, 2, "pipe", "l3")), 4) ~= 0, "west l3 still joined after alt-click")
+assert(t.conduit_joined(2, 1, "pipe", "l3") == 0, "north l3 still unjoined after alt-click")
 
 -- A placed chamber starts switched off: its charge can flow, but the
 -- reflector adds no heat until a player engages it.
@@ -140,14 +140,14 @@ assert(
     "a disengaged chamber stops adding heat"
 )
 local tank_p = assert(t.tank_pressure(2, 2))
-assert(math.abs(assert(network_matter.pressure(1, 2, "l3")) - tank_p) < 5.0, "west l3 equalizes pressure")
-assert(math.abs(assert(network_matter.pressure(3, 2, "l3")) - tank_p) < 5.0, "east l3 equalizes pressure")
-assert((assert(network_matter.gas(1, 2, "l3"))["uf6"] or 0) > 2.0, "west l3 receives uf6")
-assert((assert(network_matter.gas(3, 2, "l3"))["uf6"] or 0) > 2.0, "east l3 receives uf6")
-assert((assert(network_matter.gas(2, 1, "l3"))["uf6"] or 0) == 0, "north l3 receives no uf6")
-assert((assert(network_matter.gas(2, 3, "l3"))["uf6"] or 0) == 0, "south l3 receives no uf6")
-assert((assert(network_matter.gas(3, 2, "l2"))["uf6"] or 0) == 0, "east l2 receives no uf6")
-assert((assert(network_matter.gas(3, 2, "l1"))["uf6"] or 0) == 0, "east l1 receives no uf6")
+assert(math.abs(assert(conduit_matter.pressure(1, 2, "l3")) - tank_p) < 5.0, "west l3 equalizes pressure")
+assert(math.abs(assert(conduit_matter.pressure(3, 2, "l3")) - tank_p) < 5.0, "east l3 equalizes pressure")
+assert((assert(conduit_matter.gas(1, 2, "l3"))["uf6"] or 0) > 2.0, "west l3 receives uf6")
+assert((assert(conduit_matter.gas(3, 2, "l3"))["uf6"] or 0) > 2.0, "east l3 receives uf6")
+assert((assert(conduit_matter.gas(2, 1, "l3"))["uf6"] or 0) == 0, "north l3 receives no uf6")
+assert((assert(conduit_matter.gas(2, 3, "l3"))["uf6"] or 0) == 0, "south l3 receives no uf6")
+assert((assert(conduit_matter.gas(3, 2, "l2"))["uf6"] or 0) == 0, "east l2 receives no uf6")
+assert((assert(conduit_matter.gas(3, 2, "l1"))["uf6"] or 0) == 0, "east l1 receives no uf6")
 
 -- ---------------------------------------------------------------------------
 -- 2. Nonlinear UF6 heating vs inert N2 & thermal state ladder
@@ -366,9 +366,9 @@ local RUPTURE_WORLD = [==[(
                 "#.....#",
                 "#######",
             ],
-            networks: [
-                (x: 3, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 2, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [
                 (2, 1, "player_spawn"),
@@ -384,20 +384,20 @@ t.world(RUPTURE_WORLD, 0)
 local p_rupture = t.join()
 t.tick()
 
-assert(bit32.band(assert(t.network_joined(3, 2, "pipe", "l3")), 4) ~= 0, "west pipe joins chamber before rupture")
-assert(bit32.band(assert(t.network_joined(5, 2, "pipe", "l3")), 8) ~= 0, "east pipe joins chamber before rupture")
+assert(bit32.band(assert(t.conduit_joined(3, 2, "pipe", "l3")), 4) ~= 0, "west pipe joins chamber before rupture")
+assert(bit32.band(assert(t.conduit_joined(5, 2, "pipe", "l3")), 8) ~= 0, "east pipe joins chamber before rupture")
 assert((assert(t.room_gas(3, 2))["uf6"] or 0) == 0, "room initially holds no uf6")
 t.run_seconds(10.0)
 assert(assert(t.structure_at(4, 2)).state == "broken", "overpressured chamber ruptures into broken state")
 assert(assert(t.structure_at(4, 2)).sprite == "reflection_chamber_broken", "broken sprite")
 assert((assert(t.room_gas(3, 2))["uf6"] or 0) > 10.0, "ruptured chamber dumps uf6 into room")
-assert(bit32.band(assert(t.network_joined(3, 2, "pipe", "l3")), 4) == 0, "west pipe detaches from ruptured chamber")
-assert(t.network_joined(5, 2, "pipe", "l3") == 0, "east pipe detaches from ruptured chamber")
+assert(bit32.band(assert(t.conduit_joined(3, 2, "pipe", "l3")), 4) == 0, "west pipe detaches from ruptured chamber")
+assert(t.conduit_joined(5, 2, "pipe", "l3") == 0, "east pipe detaches from ruptured chamber")
 
 click_structure(p_rupture, 2, 2, "manual_valve")
 t.run_seconds(3.0)
-assert((assert(network_matter.gas(3, 2, "l3"))["co2"] or 0) > 5.0, "opened valve feeds co2 into west pipe")
-assert((assert(network_matter.gas(5, 2, "l3"))["co2"] or 0) == 0, "ruptured chamber no longer bridges west pipe to east pipe")
+assert((assert(conduit_matter.gas(3, 2, "l3"))["co2"] or 0) > 5.0, "opened valve feeds co2 into west pipe")
+assert((assert(conduit_matter.gas(5, 2, "l3"))["co2"] or 0) == 0, "ruptured chamber no longer bridges west pipe to east pipe")
 assert(assert(t.tank_pressure(4, 2)) == 0, "ruptured chamber shell does not refill from attached pipes")
 
 -- ---------------------------------------------------------------------------

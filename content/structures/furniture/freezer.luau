@@ -32,8 +32,14 @@ return {
     },
     loose = true,
     drag_slowdown = 0,
+    seats = {
+        contents = {
+            layout = "list",
+            cap = closet_data.item_capacity + closet_data.body_capacity,
+        },
+    },
     container = {
-        capacity = closet_data.item_capacity,
+        seat = "contents",
         body_capacity = closet_data.body_capacity,
         max_body_size = closet_data.max_body_size,
         occupant_speech = true,

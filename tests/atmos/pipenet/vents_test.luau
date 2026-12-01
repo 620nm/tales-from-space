@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local atmos_cell = require("@helpers/atmos_cell")
 -- The vents: the two machines that reach out of the plumbing and into
 -- a ROOM, and between them the entire reason a distribution main is
@@ -50,7 +50,7 @@ end
 -- Everything standing in the run under a tile, in moles.
 local function pipe_moles(x: number, y: number)
     local n = 0.0
-    for _, amount in pairs(network_matter.gas(x, y) or {}) do
+    for _, amount in pairs(conduit_matter.gas(x, y) or {}) do
         n = n + amount
     end
     return n
@@ -130,15 +130,15 @@ local SUPPLY_MAP = [==[(
             // bottle's forty -- tg's own station shape, because a fastened
             // bottle IS its line and a vent on a forty-atmosphere main would
             // out-blow the very breach this file is about.
-            networks: [
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 7, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             structures: [
                 (5, 1, "player_spawn"),
@@ -295,18 +295,18 @@ local RELIEF_MAP = [==[(
                 "#....ga.#",
                 "#########",
             ],
-            networks: [
-                (x: 2, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 5, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 6, y: 1, network: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 3, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 1, y: 1, network: "power", channel: "l1", kind: "cable", facing: 15),
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             structures: [(4, 1, "player_spawn"), (1, 1, "vent"), (6, 1, "apc")],
         ),
@@ -414,9 +414,9 @@ local PASSIVE_MAP = [==[(
                 "#....c..#",
                 "#########",
             ],
-            networks: [
-                (x: 3, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, network: "pipe", channel: "l3", kind: "standard", facing: 15),
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
             structures: [
                 (4, 1, "player_spawn"),
@@ -441,7 +441,7 @@ local BAY = row(1, 7, 1)
 -- breathable. An unpowered bay off a fat bottle is a pressure chamber;
 -- a breathable one needs the powered vent's setpoint, which is the
 -- other half of this file.
-assert(assert(network_matter.pressure(3, 1)) > 90.0, "the bottle charged the run through its socket")
+assert(assert(conduit_matter.pressure(3, 1)) > 90.0, "the bottle charged the run through its socket")
 t.run_seconds(20)
 local settled_bay = assert(t.room_pressure(2, 1))
 assert(settled_bay > 300.0, "the bay runs far past an atmosphere: " .. settled_bay)
@@ -490,7 +490,7 @@ local net_1 = pipe_moles(3, 1)
 local can_1 = moles(assert(t.canister_pressure(5, 1)), CAN_M3)
 
 near(
-    assert(network_matter.pressure(3, 1)),
+    assert(conduit_matter.pressure(3, 1)),
     assert(t.room_pressure(2, 1)),
     1.0,
     "run and bay came level -- at one temperature, equal pressure IS"
@@ -553,7 +553,7 @@ near(
     "and the books balance to the mole across all three holders"
 )
 near(
-    assert(network_matter.pressure(3, 1)),
+    assert(conduit_matter.pressure(3, 1)),
     assert(t.room_pressure(2, 1)),
     1.0,
     "level again, from the other side"
