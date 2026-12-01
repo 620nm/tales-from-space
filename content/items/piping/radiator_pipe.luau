@@ -16,7 +16,7 @@ local action_rules = require("@lib/action_rules")
 --
 -- IT JOINS ONLY ITSELF (tg's `HE_type_check`, he_pipes.dm:18-21). A
 -- radiator run and a distribution main can touch end to end on one
--- layer and stay two networks, which is what the junction is for
+-- layer and stay two conduits, which is what the junction is for
 -- (structures/radiator_junction.luau).
 --
 -- IT TAKES NO PAINT. tg fixes the color at `#404040` outright
