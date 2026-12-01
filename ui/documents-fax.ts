@@ -15,7 +15,7 @@ const loadedOf = (state: FaxState): WritingFragment[] =>
 function status(id: string, state: FaxState): UiNode {
   return row(id, [
     text(`${id}/power`, S.tfs("ui.fax.power", { state: state.powered ? S.tfs("ui.fax.on") : S.tfs("ui.fax.off") })),
-    text(`${id}/network`, S.tfs("ui.fax.network", { value: state.network ?? "" }), ["hint"]),
+    text(`${id}/device_link`, S.tfs("ui.fax.network", { value: state.device_link ?? "" }), ["hint"]),
     text(`${id}/address`, S.tfs("ui.fax.address", { value: state.address ?? "" }), ["hint"]),
     text(`${id}/name`, S.tfs("ui.fax.name", { value: state.name ?? "" }), ["hint"]),
   ], { cls: ["fax-identity"] });
@@ -68,7 +68,7 @@ function directory(id: string, doc: DocumentIdentity, state: FaxState, active: b
     press(`${id}/next`, S.tfs("ui.fax.next"), scriptAction(doc, pageAction, String(page + 1)), { disabled: !active || !hasNext || page >= 31, cls: ["fax-directory-next"] }),
   ], { cls: ["fax-directory-nav"] });
   const empty = !state.powered ? "ui.fax.directory_offline"
-    : !state.network ? "ui.fax.directory_unjoined" : "ui.fax.directory_empty";
+    : !state.device_link ? "ui.fax.directory_unjoined" : "ui.fax.directory_empty";
   return Stack(id, [text(`${id}/title`, S.tfs("ui.fax.directory"), ["paper-label"]), ...rows,
     ...(rows.length ? [] : [text(`${id}/empty`, S.tfs(empty), ["hint"])]), nav,
   ], { dir: "column", cls: ["fax-directory"] });

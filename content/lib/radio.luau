@@ -57,14 +57,14 @@ radio.TRANSCEIVER_RADIUS = 30
 -- blank-keyed tower still buffs the tree it stands in, an unpowered
 -- one contributes nothing, and keys decide only which channels a tower
 -- CARRIES, never how far its tree reaches.
-radio.NETWORK_MULT = 1.2
+radio.DEVICE_LINK_MULT = 1.2
 -- Inside this fraction of a circle the words arrive whole; between it
 -- and the rim they drop out character by character.
 radio.CLEAR_FRACTION = 0.75
 
 -- What one tower on a tree of `n` powered towers reaches.
 function radio.radius_for(n: number): number
-    return radio.TRANSCEIVER_RADIUS * math.pow(radio.NETWORK_MULT, n - 1)
+    return radio.TRANSCEIVER_RADIUS * math.pow(radio.DEVICE_LINK_MULT, n - 1)
 end
 
 -- The circle that reaches (x, y) best and the fraction of its radius
@@ -161,7 +161,7 @@ radio.keyed_words = keyed_words
 -- The one sentence a crewman standing at a tower gets
 -- (fixtures/transceiver.luau): what it carries, and whether anything is
 -- feeding it -- the access point's own contract, in this machine's
--- words (fixtures/access_point.luau, lib/network.luau).
+-- words (fixtures/access_point.luau, lib/device_link.luau).
 function radio.status_line(machine: Handle): Message
     if not sim.is_powered(machine) then
         return sim.msg("lunatic/tfs:lib.radio.dark", {})

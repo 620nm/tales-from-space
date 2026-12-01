@@ -14,7 +14,7 @@ return {
     script = "bidirectional_vent",
     ui = { modules = { "vent" } },
     sounds = { toggle = "click" },
-    link = { network_interface = true, role = "endpoint", class = "atmos" },
+    link = { device_link_interface = true, role = "endpoint", class = "atmos" },
     dense = false,
     states = { "off", "blowing", "siphoning" },
     state_sprites = { blowing = "bidirectional_vent_blowing", siphoning = "bidirectional_vent_siphoning" },

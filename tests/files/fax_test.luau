@@ -42,7 +42,7 @@ local function advertise(player: number, x: number, y: number, name: string): Sp
         "advertised fax has a native address"
     )
     assert(
-        type(state.network) == "string" and #state.network > 0,
+        type(state.device_link) == "string" and #state.device_link > 0,
         "advertised fax has a connected network"
     )
     assert_no_script_errors("advertisement")
@@ -71,17 +71,17 @@ t.world(
                 (3, 2, "player_spawn", { "jobs": "assistant" }),
                 (13, 2, "player_spawn", { "jobs": "medic" }),
                 (19, 2, "player_spawn", { "jobs": "engineer" }),
-                (5, 1, "access_point", { "network_1": "network_card", "mount": "north" }),
-                (10, 1, "access_point", { "network_1": "network_card", "mount": "north" }),
-                (16, 1, "access_point", { "network_1": "network_card", "mount": "north" }),
+                (5, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
+                (10, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
+                (16, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (2, 1, "apc"),
             ],
             machines: [
-                (4, 1, "network_router", { "network_1": "network_card" }),
-                (15, 1, "network_router", { "network_1": "network_card" }),
-                (4, 2, "fax", { "network_1": "network_card" }),
-                (12, 2, "fax", { "network_1": "network_card" }),
-                (18, 2, "fax", { "network_1": "network_card" }),
+                (4, 1, "network_router", { "device_link_1": "network_card" }),
+                (15, 1, "network_router", { "device_link_1": "network_card" }),
+                (4, 2, "fax", { "device_link_1": "network_card" }),
+                (12, 2, "fax", { "device_link_1": "network_card" }),
+                (18, 2, "fax", { "device_link_1": "network_card" }),
             ],
             links: [
                 (4, 1, 5, 1), (4, 1, 10, 1),

@@ -302,7 +302,7 @@ fact("the pack declares every mechanism the editor gates on", () => {
   const declared = roster.mechanisms ?? {};
   assert.equal(declared.transport_conduits, true, "compositions declare the power and pipe conduits");
   assert.equal(declared.matter_blends, true, "the pack declares substances and blends");
-  assert.equal(declared.device_networks, true, "structures and machines declare device links");
+  assert.equal(declared.device_links, true, "structures and machines declare device links");
   assert.equal(declared.stores, true, "the pack rosters filetypes, drives and program slots");
   assert.equal(declared.environments, true, "the pack declares environment profiles");
   assert.equal(declared.residue, true, "residue appearances dress the settled kinds");

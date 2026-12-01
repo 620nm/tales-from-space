@@ -51,7 +51,7 @@ return {
     -- room's network because it is screwed into that room's ceiling.
     --
     link = {
-        network_interface = true,
+        device_link_interface = true,
         role = "endpoint",
         class = "light",
         hardwired_only = true,

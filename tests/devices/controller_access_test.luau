@@ -58,7 +58,7 @@ t.world(
             items: [(5, 1, "laptop")],
             structures: [
                 (5, 1, "player_spawn"),
-                (4, 2, "access_point", { "network_1": "network_card", "mount": "south" }),
+                (4, 2, "access_point", { "device_link_1": "network_card", "mount": "south" }),
                 (6, 2, "airlock_button", { "mount": "south" }),
                 (6, 1, "airlock.engineering"),
                 (2, 2, "apc"),

@@ -39,7 +39,7 @@ return {
     -- word is what stops the alarm adopting the comms box next to it
     -- (docs/content-schema/link.md).
     link = {
-        network_interface = true,
+        device_link_interface = true,
         role = "endpoint",
         class = "atmos",
     },

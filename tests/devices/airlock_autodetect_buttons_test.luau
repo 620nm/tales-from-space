@@ -32,7 +32,7 @@ local AIRLOCK = [==[
             structures: [
                 (3, 2, "player_spawn", { "jobs": "assistant" }),
                 (4, 2, "player_spawn", { "jobs": "engineer" }),
-                (5, 4, "access_point", { "network_1": "network_card", "file.airlock_controller": true, "program.controller": "airlock_controller", "mount": "east" }),
+                (5, 4, "access_point", { "device_link_1": "network_card", "file.airlock_controller": true, "program.controller": "airlock_controller", "mount": "east" }),
                 (5, 2, "airlock_button", { "mount": "north" }),
                 (5, 6, "airlock_button", { "mount": "west" }),
                 (5, 6, "utility_outlet_port"),

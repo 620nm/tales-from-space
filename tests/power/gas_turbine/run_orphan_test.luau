@@ -61,7 +61,7 @@ t.world(
             ],
             structures: [
                 (3, 2, "player_spawn"),
-                (1, 4, "apc", { "network_1": "network_card" }),
+                (1, 4, "apc", { "device_link_1": "network_card" }),
                 (2, 1, "inlet_compressor", "closed", { "dir": "east" }),
                 (3, 1, "core_rotor", "closed", { "dir": "east" }),
                 (4, 1, "turbine_outlet", "closed", { "dir": "east" }),

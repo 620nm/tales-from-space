@@ -74,7 +74,7 @@ return {
         { id = "emergency", waives_access = true, waives_cycle_link = true },
     },
     script = "airlock",
-    link = { network_interface = true, role = "endpoint", class = "atmos" },
+    link = { device_link_interface = true, role = "endpoint", class = "atmos" },
     category = "power",
     facings = { "south", "east" },
     -- The south shape: the anchor, then the tile east of it. That order

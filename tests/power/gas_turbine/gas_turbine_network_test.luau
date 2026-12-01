@@ -50,8 +50,8 @@ t.world(
             structures: [
                 (10, 4, "player_spawn"),
                 (2, 1, "apc"),
-                (5, 1, "access_point", { "network_1": "network_card", "mount": "north" }),
-                (13, 1, "access_point", { "network_1": "network_card", "mount": "north" }),
+                (5, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
+                (13, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (2, 3, "inlet_compressor", "closed", { "dir": "east" }),
                 (3, 3, "core_rotor", "closed", { "dir": "east" }),
                 (4, 3, "turbine_outlet", "closed", { "dir": "east" }),
@@ -66,7 +66,7 @@ t.world(
                 (4, 5, "turbine_outlet", "open", { "dir": "east" }),
             ],
             machines: [
-                (9, 1, "network_router", { "network_1": "network_card" }),
+                (9, 1, "network_router", { "device_link_1": "network_card" }),
                 (10, 3, "turbine_computer"),
             ],
             links: [

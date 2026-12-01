@@ -17,7 +17,7 @@
             "kind": "fax",
             "name": "Empty fax",
             "address": "FAX-08",
-            "network": "station",
+            "device_link": "station",
             "powered": true,
             "advertised": false,
             "toner": 0,

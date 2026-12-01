@@ -18,7 +18,7 @@ t.world(
             rows: ["#######", "#.....#", "#GA.o##", "#######"],
             structures: [
                 (4, 1, "player_spawn"),
-                (4, 1, "access_point", { "network_1": "network_card", "mount": "north" }),
+                (4, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (5, 1, "airlock"),
                 (2, 2, "apc"),
             ],

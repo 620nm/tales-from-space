@@ -1,9 +1,9 @@
-local network = require("@lib/network")
+local device_link = require("@lib/device_link")
 local radio_relay = require("@lib/radio_relay")
 
 -- The network router's one sentence, which is the access point's one
 -- sentence with a different noun in it (fixtures/access_point.luau
--- explains why this is all there is, and lib/network.luau is where the
+-- explains why this is all there is, and lib/device_link.luau is where the
 -- sentence itself lives).
 --
 -- Everything a player DOES to a router is native panel work, and who
@@ -38,7 +38,7 @@ if sim ~= nil then
             if ev.implement ~= nil or ev.outcome ~= "completed" then
                 return
             end
-            local said = network.line(ev.subject, NOUN, MEMBER)
+            local said = device_link.line(ev.subject, NOUN, MEMBER)
                 or sim.msg("lunatic/tfs:fixtures.network_router.no_card", {})
             sim.message.send({ recipient = ev.actor, message = said })
         end
