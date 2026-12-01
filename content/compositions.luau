@@ -219,7 +219,7 @@ local LEAD_GLASS_LIGHT = { r = 1.0, g = 0.82, b = 0.38 }
 
 local function glass_floor(id: string, label: string, light_transmission: { r: number, g: number, b: number }?)
     return { id = id, label = label, layer = "cover", sprite = id .. "-0", cover = controls(true),
-        occupancy = { "glass" }, floor_occupancy = { "glass" },
+        floor_occupancy = { "glass" },
         physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true,
             light_transmission = light_transmission, thermal = thermal(20000, 0.02, 0.5) } }
 end
@@ -293,12 +293,13 @@ local composition_declaration: { [string]: any } = {
         { id = "shot", passes = { "table" } },
         { id = "beam", passes = { "table", "glass", "grille" } },
         { id = "blast", passes = {} },
-        { id = "thrown", passes = { "grille" } },
+        { id = "thrown", passes = {} },
         { id = "gas", engine = "gas", passes = { "table", "grille", "mob", "machine",
             "structure", "vehicle", "dense_item" } },
         { id = "sight", engine = "sight", passes = { "table", "glass", "window_face",
             "grille", "mob", "machine", "structure", "flaps", "vehicle", "dense_item", "sealed_machine" } },
-        { id = "sound", passes = { "grille", "table", "glass", "window_face", "sealed_machine" } },
+        { id = "sound", passes = { "table", "glass", "window_face", "grille", "mob",
+            "machine", "structure", "flaps", "vehicle", "dense_item", "sealed_machine" } },
         { id = "spray", passes = { "table", "grille" } },
     },
     components = {
