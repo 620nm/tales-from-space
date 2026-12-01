@@ -260,7 +260,7 @@ near(amount(jar, "ammonia"), LEG, 1e-9, "the whole press landed, because there i
 local charged = assert(t.vessel(jar))
 assert((charged.contents.ammonia.liquid or 0) > 0.0, "and most of it is standing as LIQUID ammonia")
 
--- The deck takes the condensation heat back (sim/holder/heat.rs); a
+-- The deck takes the condensation heat back (matter/vessel/heat.rs); a
 -- docked or carried vessel is insulated and this one has to cool
 -- before the water goes in, or the bench is chasing its own exotherm.
 eject()

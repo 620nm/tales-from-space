@@ -261,7 +261,7 @@ for _, r in ipairs(rows) do
 end
 -- Every mole in the glass has a row behind it, and the rows come to a
 -- hair MORE than the glass holds: an open beaker breathes its own
--- vapor into the room (sim/holder/vent.rs), so what evaporated away
+-- vapor into the room (matter/vessel/vessel_breathing.rs), so what evaporated away
 -- is the difference and nothing else is.
 assert(minted >= total(beaker) - 1e-9, "nothing is in the beaker that was not minted: " .. minted)
 near(minted, total(beaker), 1e-4, "every mole in the beaker has a row behind it")
@@ -490,7 +490,7 @@ t.run_ticks(2)
 ui_controls.toggle(p, "dispense", "chlorine")
 -- The press lands in one pass; the sweep takes a few more to walk the
 -- superheat down onto the line, and a docked vessel is insulated from
--- the deck (sim/holder/heat.rs) so nothing else is touching it.
+-- the deck (matter/vessel/heat.rs) so nothing else is touching it.
 t.run_seconds(20)
 
 local bottled = assert(t.vessel(bottle))
@@ -525,7 +525,7 @@ assert(t.ledger_has("Minted", "bottle"), "and the mint is on the record")
 -- ...AND THEN THE DECK TAKES IT BACK.
 --
 -- A vessel standing loose on the floor exchanges heat with the tile it
--- is on, both ways (sim/holder/heat.rs, deliberately tg-divergent).
+-- is on, both ways (matter/vessel/heat.rs, deliberately tg-divergent).
 -- So the bottle a chemist puts down is a bottle that cools, and every
 -- kelvin it loses walks the gauge back down the same line: five
 -- minutes on the deck and 150 atmospheres has become 8, which is the

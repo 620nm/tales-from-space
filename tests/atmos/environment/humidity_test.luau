@@ -17,7 +17,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- damp air IS. Nothing here is a new system: it is the same phase step,
 -- asked the right question.
 --
--- `t.room_gas` reports the GAS phase only (sim/vents.rs), which is what
+-- `t.room_gas` reports the GAS phase only (matter/vents/readings.rs), which is what
 -- makes the assertions below sharp: a puddle would read as zero.
 
 t.world(
@@ -120,7 +120,7 @@ local filled = water_in(beaker)
 assert(filled > 1.0, "filled to the brim: " .. filled .. " mol")
 -- All but dry: a beaker of water is evaporating into its own headspace
 -- from the moment it is filled, and an open glass trades that headspace
--- with the room (sim/holder/vent.rs). Micromoles, against the moles the
+-- with the room (matter/vessel/vessel_breathing.rs). Micromoles, against the moles the
 -- boil below puts up.
 assert(damp() < 1e-3, "and the closet is all but bone dry to start with")
 eject()
@@ -130,7 +130,7 @@ eject()
 --
 -- 400 K, well past water's 373.15, so the boil branch runs flat out and
 -- the gas leaves the open vessel for the room every pass
--- (sim/holder/vent.rs).
+-- (matter/vessel/vessel_breathing.rs).
 -- ---------------------------------------------------------------
 dock(heater, 2, 1)
 panel(heater, 2, 1)

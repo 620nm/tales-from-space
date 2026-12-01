@@ -136,7 +136,7 @@ assert(t.hands(p).held == "pipe_painter", "painter in hand")
 -- Let the bottle, the line and the hole outside find their standoff.
 --
 -- The vent at the far end tops the open-space tile beside it back to its
--- line every pass (lunatic sim/atmos_machines/vent.rs, `metered`), and that
+-- line every pass (lunatic matter/atmos_machines/room_devices/vent.rs, `metered`), and that
 -- tile holds CELL_VOLUME_M3 cubic meters, so the bottle drains that many
 -- times as fast as over a 1 m3 cell (231 against 77 kPa/s, measured). Every
 -- wait the bottle has to outlast is divided by it; the waits that fill or

@@ -34,7 +34,7 @@ local atmos_cell = require("@helpers/atmos_cell")
 -- NOBODY IN HERE IS BREATHING. A crewman with lungs is a chemical
 -- plant standing in the room: his lungs are a driven vessel that holds
 -- several liters of the air inside itself and turns what it takes in
--- into something else (docs/BIOLOGY.md, `sim/holder/bellows.rs`). That
+-- into something else (docs/BIOLOGY.md, `matter/vessel/bellows.rs`). That
 -- is a source and a sink, and the books below are the ATMOSPHERICS
 -- engine's -- so the crew are switched off as scaffolding, the same
 -- standing `t.set_health` has.
@@ -168,7 +168,7 @@ end
 -- Dock the bottle, dial the chamber, and let it get there. The
 -- thermostat works both ways -- it closes a fixed share of the gap to
 -- the setpoint every pass, from whichever side it is on
--- (sim/holder/heat.rs) -- so the reaction chamber is the station's
+-- (matter/vessel/heat.rs) -- so the reaction chamber is the station's
 -- refrigerator as well as its hotplate, and no second machine has to
 -- exist for this spec to be reachable.
 local function condition(target_k: number, secs: number)

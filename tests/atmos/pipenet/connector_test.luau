@@ -20,7 +20,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- What that leaves is a mistake you can SEE instead of one you argue
 -- with a wrench about: a canister on an unplumbed port fills the room
 -- it is standing in (tg's `location.return_air()` fallback,
--- sim/vents.rs), which is a gauge reading, not a silence.
+-- matter/vents/readings.rs), which is a gauge reading, not a silence.
 --
 -- fittings_test.luau owns the carry-it-across-the-station round trip
 -- and rpd_test.luau owns the dispenser's rulebook; this spec is the
