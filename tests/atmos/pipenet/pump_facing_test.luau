@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 -- A wrenched pump keeps the SIGN of its facing -- and shows it.
 --
 -- The report was "it will not wrench in facing west or south", and the
@@ -70,11 +70,11 @@ local function build(rotations: number, want_sprite: string, drained: { number }
     ui_controls.toggle(q, "on")
     t.run_seconds(20)
     assert(
-        assert(network_matter.pressure(drained[1], drained[2])) < 1.0,
+        assert(conduit_matter.pressure(drained[1], drained[2])) < 1.0,
         want_sprite .. ": the input net should have emptied"
     )
     assert(
-        assert(network_matter.pressure(fed[1], fed[2])) > 40.0,
+        assert(conduit_matter.pressure(fed[1], fed[2])) > 40.0,
         want_sprite .. ": the output net should hold the gas"
     )
 end

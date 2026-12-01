@@ -3,7 +3,7 @@ local conduit_channels = require("@helpers/conduit_channels")
 local ui_controls = require("@helpers/ui_controls")
 
 -- One station drawing is exercised under both kinds of sky. Only the
--- environment differs: the authored composition, outdoor flags, and network
+-- environment differs: the authored composition, outdoor flags, and conduit
 -- rows do not get a second fixture for terrestrial play. An omitted
 -- substrate in space is an open hole, so the space drawing names space
 -- under the deck it builds; on land the omitted tile stands on the ground
@@ -94,7 +94,7 @@ local function exercise(
     -- an authored space substrate remains an explicit override on land too.
     assert_retained(3, 1, nil, inherited)
     assert_retained(4, 1, "space", "space")
-    assert(composition.matches(5, 1, { "station_base" }), "the network deck starts complete")
+    assert(composition.matches(5, 1, { "station_base" }), "the conduit deck starts complete")
     local power = assert(t.conduit_instance(5, 1, "power", "l2"))
     local pipe = assert(t.conduit_instance(5, 1, "pipe", "l4"))
     assert(conduit_channels.at(5, 1, "power") == "l2", "the authored power channel is present")
@@ -176,7 +176,7 @@ local function exercise(
     assert_retained(4, 1, "space", "space")
     assert(t.is_breached(4, 1), "the explicit space substrate owns the boundary")
 
-    -- Composition edits do not touch authored network identity or channel
+    -- Composition edits do not touch authored conduit identity or channel
     -- names on a neighboring tile.
     assert(t.conduit_instance(5, 1, "power", "l2") == power, "the power instance survives composition edits")
     assert(t.conduit_instance(5, 1, "pipe", "l4") == pipe, "the pipe instance survives composition edits")
@@ -187,7 +187,7 @@ end
 exercise(SPACE_STATION, "space", "space", nil, "space", nil)
 exercise(TERRESTRIAL_STATION, "terrestrial", nil, "ice_floor", "ice_floor", "ice_floor-0")
 
--- The spec harness intentionally exposes composition/network reads and
+-- The spec harness intentionally exposes composition/conduit reads and
 -- `t.world`, but no live map-export query. Server map-export tests cover the
 -- export/reload serialization seam; this acceptance spec keeps its checks on
 -- player actions and declared content transitions instead of manufacturing a

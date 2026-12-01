@@ -66,12 +66,12 @@ if sim ~= nil then
         if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
-        local network = sim.conduit(x, y, target.instance)
-        if network == nil or network.conduit ~= "pipe" then
+        local conduit = sim.conduit(x, y, target.instance)
+        if conduit == nil or conduit.conduit ~= "pipe" then
             return { replaced = false }
         end
         for index, channel in ipairs(CHANNELS) do
-            if network.channel == channel then
+            if conduit.channel == channel then
                 sim.set_mode(self, index - 1)
                 sim.message.send({
                     recipient = user,

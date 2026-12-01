@@ -3,7 +3,7 @@
 -- tg's `/obj/machinery/meter` (code/modules/atmospherics/machinery/
 -- other/meter.dm). It is the one machine in atmospherics that does
 -- nothing at all to the gas: it holds none, moves none, and does not
--- even take its tile out of the network the way a valve does. It reads,
+-- even take its tile out of the conduit the way a valve does. It reads,
 -- and it tells you two ways -- a needle you can see from across the
 -- room, and a sentence when you click it.
 --

@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 -- Two legs of a station's air plant, composed on one small fixture.
 -- Supply: stores -> mixer -> supply main -> vent -> ward. Capture:
 -- ward -> scrubber -> layer-2 waste main -> layer adapter -> CO2
@@ -41,7 +41,7 @@ local function ward_total(which: string): number
 end
 
 local function net_of(at: { x: number, y: number }, channel: string, which: string): number
-    local held = network_matter.gas(at.x, at.y, channel)
+    local held = conduit_matter.gas(at.x, at.y, channel)
     return (held and held[which]) or 0.0
 end
 
@@ -79,7 +79,7 @@ assert(
     "and two minutes later it is still breathable: " .. lifted .. " -> " .. held
 )
 assert(
-    assert(network_matter.pressure(SUPPLY_MAIN.x, SUPPLY_MAIN.y)) > 4000.0,
+    assert(conduit_matter.pressure(SUPPLY_MAIN.x, SUPPLY_MAIN.y)) > 4000.0,
     "because the mixer holds the supply main charged behind the vent"
 )
 

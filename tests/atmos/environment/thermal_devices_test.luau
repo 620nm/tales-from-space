@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The three machines that care how HOT the gas is.
@@ -13,8 +13,8 @@ local ui_controls = require("@helpers/ui_controls")
 -- ENERGY IS WHAT IS BEING ASSERTED HERE, not temperature. A machine
 -- that warmed a pipe by exactly the right number of degrees while
 -- quietly minting the joules would read perfectly on a thermometer, so
--- every heat transfer below is weighed on `network_matter.energy` -- the
--- conserved quantity -- as well as on `network_matter.temperature`. tg's own
+-- every heat transfer below is weighed on `conduit_matter.energy` -- the
+-- conserved quantity -- as well as on `conduit_matter.temperature`. tg's own
 -- temperature pump would fail that at the bottom of the range: it
 -- floors both sides at TCMB independently, crediting the output for
 -- heat the input never gave up.
@@ -175,8 +175,8 @@ local function charge_gate_map(p)
     walk(p, "west")
     walk(p, "west")
 
-    local supply = assert(network_matter.pressure(1, 1))
-    local delivery = assert(network_matter.pressure(6, 1))
+    local supply = assert(conduit_matter.pressure(1, 1))
+    local delivery = assert(conduit_matter.pressure(6, 1))
     assert(supply > 90.0, "the supply is charged: " .. supply)
     assert(
         delivery < supply - 20.0,
@@ -205,7 +205,7 @@ t.tick()
 
 assert(assert(t.structure_at(3, 1)).id == "temperature_gate", "the map stood one there")
 assert(assert(t.structure_at(3, 1)).state == "shut", "and tg's ships shut")
-near(assert(network_matter.temperature(1, 1)), T20C, 0.5, "a mapped run opens at room temperature")
+near(assert(conduit_matter.temperature(1, 1)), T20C, 0.5, "a mapped run opens at room temperature")
 
 local supply_0, delivery_0 = charge_gate_map(p)
 local books = moles(supply_0, SUPPLY_M3) + moles(delivery_0, DELIVERY_M3)
@@ -226,8 +226,8 @@ t.run_ticks(2)
 assert(assert(t.structure_at(3, 1)).state == "armed", "the gate is armed")
 
 t.run_seconds(30)
-near(assert(network_matter.pressure(6, 1)), delivery_0, 0.5, "nothing crossed: the gas is too warm")
-near(assert(network_matter.pressure(1, 1)), supply_0, 0.5, "and the supply is untouched")
+near(assert(conduit_matter.pressure(6, 1)), delivery_0, 0.5, "nothing crossed: the gas is too warm")
+near(assert(conduit_matter.pressure(1, 1)), supply_0, 0.5, "and the supply is untouched")
 
 -- ---- a multitool on the sensor, and the test reverses ----
 t.click(p, 3, 2, assert(t.target_at(p, 3, 2, "multitool")))
@@ -250,13 +250,13 @@ assert(
 )
 
 t.run_seconds(60)
-local inverted_out = assert(network_matter.pressure(6, 1))
+local inverted_out = assert(conduit_matter.pressure(6, 1))
 assert(
     inverted_out > delivery_0 + 10.0,
     "inverted, the same warm gas passes: " .. delivery_0 .. " -> " .. inverted_out
 )
-assert(assert(network_matter.pressure(1, 1)) < supply_0, "and the supply is what paid for it")
-local after = moles(assert(network_matter.pressure(1, 1)), SUPPLY_M3) + moles(inverted_out, DELIVERY_M3)
+assert(assert(conduit_matter.pressure(1, 1)) < supply_0, "and the supply is what paid for it")
+local after = moles(assert(conduit_matter.pressure(1, 1)), SUPPLY_M3) + moles(inverted_out, DELIVERY_M3)
 assert(
     math.abs(after - books) < books * 0.02,
     "the books balance across the gate: " .. books .. " mol -> " .. after .. " mol"
@@ -293,13 +293,13 @@ t.run_ticks(2)
 assert(assert(t.structure_at(3, 1)).state == "armed", "the authored gate is armed")
 t.run_seconds(30)
 near(
-    assert(network_matter.pressure(6, 1)),
+    assert(conduit_matter.pressure(6, 1)),
     authored_delivery,
     0.5,
     "the panel's normal mode blocks warm gas"
 )
 near(
-    assert(network_matter.pressure(1, 1)),
+    assert(conduit_matter.pressure(1, 1)),
     authored_supply,
     0.5,
     "blocked gas leaves the authored gate's supply untouched"
@@ -308,16 +308,16 @@ near(
 ui_controls.toggle(authored, "inverted")
 t.run_ticks(2)
 sensor_toggle(ui_controls.state(authored), true)
-local reversed_supply = assert(network_matter.pressure(1, 1))
-local reversed_delivery = assert(network_matter.pressure(6, 1))
+local reversed_supply = assert(conduit_matter.pressure(1, 1))
+local reversed_delivery = assert(conduit_matter.pressure(6, 1))
 t.run_seconds(60)
-local authored_out = assert(network_matter.pressure(6, 1))
+local authored_out = assert(conduit_matter.pressure(6, 1))
 assert(
     authored_out > reversed_delivery + 10.0,
     "the panel's reversed mode passes warm gas: " .. reversed_delivery .. " -> " .. authored_out
 )
 assert(
-    assert(network_matter.pressure(1, 1)) < reversed_supply,
+    assert(conduit_matter.pressure(1, 1)) < reversed_supply,
     "the authored reversed gate draws from its supply"
 )
 
@@ -341,7 +341,7 @@ ui_controls.set(c, "temperature", 400)
 ui_controls.toggle(c, "on")
 t.run_seconds(60)
 
-local cold_out = assert(network_matter.pressure(6, 1))
+local cold_out = assert(conduit_matter.pressure(6, 1))
 assert(
     cold_out > cold_delivery_0 + 10.0,
     "under the setting, the gas is 'cold' and flows: " .. cold_delivery_0 .. " -> " .. cold_out
@@ -352,7 +352,7 @@ assert(
         .. " own input pressure and never past level: "
         .. cold_out
 )
-local cold_after = moles(assert(network_matter.pressure(1, 1)), SUPPLY_M3) + moles(cold_out, DELIVERY_M3)
+local cold_after = moles(assert(conduit_matter.pressure(1, 1)), SUPPLY_M3) + moles(cold_out, DELIVERY_M3)
 assert(
     math.abs(cold_after - cold_books) < cold_books * 0.02,
     "and these books balance too: " .. cold_books .. " -> " .. cold_after
@@ -367,10 +367,10 @@ assert(
 --
 -- Nothing a player can reach makes one pipe hotter than another yet --
 -- the burn chamber and the thermomachine are still ahead -- so the
--- gradient is set up with `network_matter.heat`, which is scaffolding and
+-- gradient is set up with `conduit_matter.heat`, which is scaffolding and
 -- says so.
 -- ---------------------------------------------------------------
-local PUMP_NETWORKS = [==[
+local PUMP_CONDUITS = [==[
         (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
         (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
         (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
@@ -426,7 +426,7 @@ t.world([==[(
         (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
         (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
         (x: 7, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-]==] .. PUMP_NETWORKS .. [==[
+]==] .. PUMP_CONDUITS .. [==[
     ],
 ]==] .. PUMP_ROWS .. [==[
     )],
@@ -437,15 +437,15 @@ t.tick()
 assert(assert(t.structure_at(3, 1)).id == "temperature_pump", "a heat pump")
 assert(assert(t.structure_at(3, 1)).state == "off", "off out of the crate")
 
-network_matter.heat(1, 1, 40000.0)
+conduit_matter.heat(1, 1, 40000.0)
 t.tick()
-local hot_0 = assert(network_matter.temperature(1, 1))
-local cold_0 = assert(network_matter.temperature(5, 1))
+local hot_0 = assert(conduit_matter.temperature(1, 1))
+local cold_0 = assert(conduit_matter.temperature(5, 1))
 assert(hot_0 > cold_0 + 50.0, "the input side is hot: " .. hot_0 .. " vs " .. cold_0)
 
-local energy_0 = assert(network_matter.energy(1, 1)) + assert(network_matter.energy(5, 1))
-local hot_moles_0 = assert(network_matter.gas(1, 1)).n2
-local cold_moles_0 = assert(network_matter.gas(5, 1)).n2
+local energy_0 = assert(conduit_matter.energy(1, 1)) + assert(conduit_matter.energy(5, 1))
+local hot_moles_0 = assert(conduit_matter.gas(1, 1)).n2
+local cold_moles_0 = assert(conduit_matter.gas(5, 1)).n2
 assert(hot_moles_0 > 0.0 and cold_moles_0 > 0.0, "both sides hold gas")
 
 t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "temperature_pump")))
@@ -465,7 +465,7 @@ ui_controls.toggle(q, "on")
 t.run_seconds(20)
 assert(assert(t.structure_at(3, 1)).state == "running", "the pump is running")
 near(
-    assert(network_matter.temperature(1, 1)),
+    assert(conduit_matter.temperature(1, 1)),
     hot_0,
     0.5,
     "and moving no heat, because its throttle is shut"
@@ -474,23 +474,23 @@ near(
 -- ---- open the throttle ----
 ui_controls.set(q, "ratio", 1)
 t.run_seconds(30)
-local hot_1 = assert(network_matter.temperature(1, 1))
-local cold_1 = assert(network_matter.temperature(5, 1))
+local hot_1 = assert(conduit_matter.temperature(1, 1))
+local cold_1 = assert(conduit_matter.temperature(5, 1))
 assert(hot_1 < hot_0 - 5.0, "the input got cooler: " .. hot_0 .. " -> " .. hot_1)
 assert(cold_1 > cold_0 + 5.0, "and the output hotter: " .. cold_0 .. " -> " .. cold_1)
 
 -- NOT ONE MOLE. The assertion the machine exists for, and the one a
 -- pressure gauge would never catch on its own.
-near(assert(network_matter.gas(1, 1)).n2, hot_moles_0, hot_moles_0 * 0.0001, "no moles left the input")
+near(assert(conduit_matter.gas(1, 1)).n2, hot_moles_0, hot_moles_0 * 0.0001, "no moles left the input")
 near(
-    assert(network_matter.gas(5, 1)).n2,
+    assert(conduit_matter.gas(5, 1)).n2,
     cold_moles_0,
     cold_moles_0 * 0.0001,
     "and none arrived at the output"
 )
 
 -- And the books: every joule the output gained came off the input.
-local energy_1 = assert(network_matter.energy(1, 1)) + assert(network_matter.energy(5, 1))
+local energy_1 = assert(conduit_matter.energy(1, 1)) + assert(conduit_matter.energy(5, 1))
 near(energy_1, energy_0, 1.0, "thermal energy is conserved across the pump")
 
 -- ---- and it never pushes uphill ----
@@ -500,11 +500,11 @@ near(energy_1, energy_0, 1.0, "thermal energy is conserved across the pump")
 -- refrigerator: run it as long as you like and the two converge and
 -- stop, and no setting carries it past level.
 t.run_seconds(240)
-local hot_2 = assert(network_matter.temperature(1, 1))
-local cold_2 = assert(network_matter.temperature(5, 1))
+local hot_2 = assert(conduit_matter.temperature(1, 1))
+local cold_2 = assert(conduit_matter.temperature(5, 1))
 assert(hot_2 >= cold_2 - 0.5, "it approaches level and stops: " .. hot_2 .. " vs " .. cold_2)
 near(
-    assert(network_matter.energy(1, 1)) + assert(network_matter.energy(5, 1)),
+    assert(conduit_matter.energy(1, 1)) + assert(conduit_matter.energy(5, 1)),
     energy_0,
     1.0,
     "and the books still balance at the end of it"
@@ -526,7 +526,7 @@ t.world([==[(
     },
     levels: [(
     conduits: [
-]==] .. PUMP_NETWORKS .. [==[
+]==] .. PUMP_CONDUITS .. [==[
     ],
 ]==] .. PUMP_ROWS .. [==[
     )],
@@ -535,10 +535,10 @@ t.world([==[(
 local d = t.join()
 t.tick()
 t.run_seconds(3)
-network_matter.heat(1, 1, 40000.0)
+conduit_matter.heat(1, 1, 40000.0)
 t.tick()
-local dead_hot = assert(network_matter.temperature(1, 1))
-local dead_cold = assert(network_matter.temperature(5, 1))
+local dead_hot = assert(conduit_matter.temperature(1, 1))
+local dead_cold = assert(conduit_matter.temperature(5, 1))
 
 t.click(d, 3, 1, assert(t.target_at(d, 3, 1, "temperature_pump")))
 t.tick()
@@ -555,8 +555,8 @@ assert(
     "and the machine is still drawn dead, which is tg's `on &&"
         .. " is_operational` picking the picture"
 )
-near(assert(network_matter.temperature(1, 1)), dead_hot, 0.5, "an unpowered heat pump moves nothing")
-near(assert(network_matter.temperature(5, 1)), dead_cold, 0.5, "in either direction")
+near(assert(conduit_matter.temperature(1, 1)), dead_hot, 0.5, "an unpowered heat pump moves nothing")
+near(assert(conduit_matter.temperature(5, 1)), dead_cold, 0.5, "in either direction")
 
 -- ---------------------------------------------------------------
 -- A PLATE HEAT EXCHANGER IS HALF A MACHINE.
@@ -614,27 +614,27 @@ assert(assert(t.structure_at(3, 1)).id == "heat_exchanger", "two plates meet on 
 assert(assert(t.structure_at(4, 1)).id == "heat_exchanger")
 assert(assert(t.structure_at(9, 1)).id == "heat_exchanger", "and one stands on its own")
 
-near(assert(network_matter.temperature(1, 1)), T20C, 0.5, "every run opens at room temperature")
-near(assert(network_matter.temperature(6, 1)), T20C, 0.5, "the far side of the pair too")
-near(assert(network_matter.temperature(11, 1)), T20C, 0.5, "and the lone plate's own run")
+near(assert(conduit_matter.temperature(1, 1)), T20C, 0.5, "every run opens at room temperature")
+near(assert(conduit_matter.temperature(6, 1)), T20C, 0.5, "the far side of the pair too")
+near(assert(conduit_matter.temperature(11, 1)), T20C, 0.5, "and the lone plate's own run")
 
 -- Heat one side of the pair, and the lone plate's run by the same
 -- amount, so the two cases are compared like for like.
-network_matter.heat(1, 1, 30000.0)
-network_matter.heat(11, 1, 30000.0)
+conduit_matter.heat(1, 1, 30000.0)
+conduit_matter.heat(11, 1, 30000.0)
 t.tick()
-local pair_energy_0 = assert(network_matter.energy(1, 1)) + assert(network_matter.energy(6, 1))
-local lone_energy_0 = assert(network_matter.energy(11, 1))
-local hot_side_0 = assert(network_matter.temperature(1, 1))
-local lone_hot_0 = assert(network_matter.temperature(11, 1))
+local pair_energy_0 = assert(conduit_matter.energy(1, 1)) + assert(conduit_matter.energy(6, 1))
+local lone_energy_0 = assert(conduit_matter.energy(11, 1))
+local hot_side_0 = assert(conduit_matter.temperature(1, 1))
+local lone_hot_0 = assert(conduit_matter.temperature(11, 1))
 assert(hot_side_0 > T20C + 50.0, "one side of the pair is hot: " .. hot_side_0)
 near(lone_hot_0, hot_side_0, 1.0, "and the lone plate's run is heated the same")
 
 t.run_seconds(10)
 
 -- ---- the pair: complete equalization, and quickly ----
-local settled_a = assert(network_matter.temperature(1, 1))
-local settled_b = assert(network_matter.temperature(6, 1))
+local settled_a = assert(conduit_matter.temperature(1, 1))
+local settled_b = assert(conduit_matter.temperature(6, 1))
 near(settled_a, settled_b, 0.5, "two facing plates equalize the runs behind them")
 assert(
     settled_a < hot_side_0 - 20.0,
@@ -642,7 +642,7 @@ assert(
 )
 assert(settled_b > T20C + 5.0, "and the cold side came up: " .. settled_b)
 near(
-    assert(network_matter.energy(1, 1)) + assert(network_matter.energy(6, 1)),
+    assert(conduit_matter.energy(1, 1)) + assert(conduit_matter.energy(6, 1)),
     pair_energy_0,
     1.0,
     "and not a joule was made or lost doing it"
@@ -650,15 +650,15 @@ near(
 
 -- The gas did NOT mix, which is the whole reason to plumb two loops
 -- through plates rather than through a valve.
-assert(network_matter.pressure(1, 1) ~= nil and network_matter.pressure(6, 1) ~= nil, "both runs still exist")
+assert(conduit_matter.pressure(1, 1) ~= nil and conduit_matter.pressure(6, 1) ~= nil, "both runs still exist")
 
 -- ---- the lone plate: nothing, for as long as you like ----
 --
 -- tg's `atmos_init` finds no partner and gives up quietly
 -- (heat_exchanger.dm:52-55). A single plate is not broken; it is half
 -- of a machine.
-near(assert(network_matter.temperature(11, 1)), lone_hot_0, 1.0, "a plate with nobody to face does nothing")
-near(assert(network_matter.energy(11, 1)), lone_energy_0, 1.0, "and keeps every joule it was given")
+near(assert(conduit_matter.temperature(11, 1)), lone_hot_0, 1.0, "a plate with nobody to face does nothing")
+near(assert(conduit_matter.energy(11, 1)), lone_energy_0, 1.0, "and keeps every joule it was given")
 
 -- ---------------------------------------------------------------
 -- THE ROUND TRIP, and the refusal each of the three carries.

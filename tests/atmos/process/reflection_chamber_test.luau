@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 local function has_item(x: number, y: number, id: string): boolean
@@ -140,14 +140,14 @@ assert(
     "a disengaged chamber stops adding heat"
 )
 local tank_p = assert(t.tank_pressure(2, 2))
-assert(math.abs(assert(network_matter.pressure(1, 2, "l3")) - tank_p) < 5.0, "west l3 equalizes pressure")
-assert(math.abs(assert(network_matter.pressure(3, 2, "l3")) - tank_p) < 5.0, "east l3 equalizes pressure")
-assert((assert(network_matter.gas(1, 2, "l3"))["uf6"] or 0) > 2.0, "west l3 receives uf6")
-assert((assert(network_matter.gas(3, 2, "l3"))["uf6"] or 0) > 2.0, "east l3 receives uf6")
-assert((assert(network_matter.gas(2, 1, "l3"))["uf6"] or 0) == 0, "north l3 receives no uf6")
-assert((assert(network_matter.gas(2, 3, "l3"))["uf6"] or 0) == 0, "south l3 receives no uf6")
-assert((assert(network_matter.gas(3, 2, "l2"))["uf6"] or 0) == 0, "east l2 receives no uf6")
-assert((assert(network_matter.gas(3, 2, "l1"))["uf6"] or 0) == 0, "east l1 receives no uf6")
+assert(math.abs(assert(conduit_matter.pressure(1, 2, "l3")) - tank_p) < 5.0, "west l3 equalizes pressure")
+assert(math.abs(assert(conduit_matter.pressure(3, 2, "l3")) - tank_p) < 5.0, "east l3 equalizes pressure")
+assert((assert(conduit_matter.gas(1, 2, "l3"))["uf6"] or 0) > 2.0, "west l3 receives uf6")
+assert((assert(conduit_matter.gas(3, 2, "l3"))["uf6"] or 0) > 2.0, "east l3 receives uf6")
+assert((assert(conduit_matter.gas(2, 1, "l3"))["uf6"] or 0) == 0, "north l3 receives no uf6")
+assert((assert(conduit_matter.gas(2, 3, "l3"))["uf6"] or 0) == 0, "south l3 receives no uf6")
+assert((assert(conduit_matter.gas(3, 2, "l2"))["uf6"] or 0) == 0, "east l2 receives no uf6")
+assert((assert(conduit_matter.gas(3, 2, "l1"))["uf6"] or 0) == 0, "east l1 receives no uf6")
 
 -- ---------------------------------------------------------------------------
 -- 2. Nonlinear UF6 heating vs inert N2 & thermal state ladder
@@ -396,8 +396,8 @@ assert(t.conduit_joined(5, 2, "pipe", "l3") == 0, "east pipe detaches from ruptu
 
 click_structure(p_rupture, 2, 2, "manual_valve")
 t.run_seconds(3.0)
-assert((assert(network_matter.gas(3, 2, "l3"))["co2"] or 0) > 5.0, "opened valve feeds co2 into west pipe")
-assert((assert(network_matter.gas(5, 2, "l3"))["co2"] or 0) == 0, "ruptured chamber no longer bridges west pipe to east pipe")
+assert((assert(conduit_matter.gas(3, 2, "l3"))["co2"] or 0) > 5.0, "opened valve feeds co2 into west pipe")
+assert((assert(conduit_matter.gas(5, 2, "l3"))["co2"] or 0) == 0, "ruptured chamber no longer bridges west pipe to east pipe")
 assert(assert(t.tank_pressure(4, 2)) == 0, "ruptured chamber shell does not refill from attached pipes")
 
 -- ---------------------------------------------------------------------------

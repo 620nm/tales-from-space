@@ -86,7 +86,7 @@ local function lay_run(
     at: TileAddress
 )
     local channel = channel_of(self)
-    local kind = recipe.network_kind
+    local kind = recipe.conduit_kind
     if kind == nil then
         return
     end
@@ -315,15 +315,15 @@ if sim ~= nil then
             if target == nil or target.kind ~= "conduit" then
                 return { replaced = false }
             end
-            local network = sim.conduit(x, y, target.instance)
-            if network == nil or network.conduit ~= "pipe" then
+            local conduit = sim.conduit(x, y, target.instance)
+            if conduit == nil or conduit.conduit ~= "pipe" then
                 return { replaced = false }
             end
             for index, channel in ipairs(CHANNELS) do
-                if channel == network.channel then
+                if channel == conduit.channel then
                     sim.set_dial(self, "layer", index - 1)
                     for c, color in ipairs(COLORS) do
-                        if color.name == network.paint then
+                        if color.name == conduit.paint then
                             sim.set_dial(self, "paint", c - 1)
                             sim.message.send({
                                 recipient = user,

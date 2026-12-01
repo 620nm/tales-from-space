@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
@@ -94,8 +94,8 @@ t.tick()
 -- Both mains, as the map commissioned them and before anything has had
 -- a chance to move a mole. The boot settles the grid before the first
 -- tick, so the far pump has never been fed for an instant.
-local charged = assert(network_matter.pressure(4, 2))
-local far = assert(network_matter.pressure(9, 2))
+local charged = assert(conduit_matter.pressure(4, 2))
+local far = assert(conduit_matter.pressure(9, 2))
 assert(charged > 90.0, "the near main opened the shift commissioned: " .. charged)
 assert(far > 90.0, "and so did the far one: " .. far)
 
@@ -122,12 +122,12 @@ assert(
 )
 
 t.run_seconds(60)
-local drained = assert(network_matter.pressure(4, 2))
+local drained = assert(conduit_matter.pressure(4, 2))
 assert(
     drained < charged * 0.05,
     "the corded pump emptied its main into the run in front of it: " .. charged .. " -> " .. drained
 )
-assert(assert(network_matter.pressure(7, 2)) > charged, "which is where it went")
+assert(assert(conduit_matter.pressure(7, 2)) > charged, "which is where it went")
 
 -- ---------------------------------------------------------------
 -- EIGHT CELLS FROM IT: PAST THE END OF THE CORD.
@@ -142,6 +142,6 @@ assert(
     "and it is drawn dead: " .. tostring(assert(t.structure_at(11, 2)).sprite)
 )
 assert(
-    math.abs(assert(network_matter.pressure(9, 2)) - far) < 0.001,
-    "sixty seconds and it has moved nothing: " .. far .. " -> " .. assert(network_matter.pressure(9, 2))
+    math.abs(assert(conduit_matter.pressure(9, 2)) - far) < 0.001,
+    "sixty seconds and it has moved nothing: " .. far .. " -> " .. assert(conduit_matter.pressure(9, 2))
 )

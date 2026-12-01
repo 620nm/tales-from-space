@@ -11,8 +11,8 @@ end
 local function controls(visible: boolean, open_occupant_sprite: string?, open_occupant_layer: string?)
     local result = { { id = "support", descendant = "support", default = "closed",
         states = { { id = "closed", policy = policy(visible, false) } } } }
-    for _, network in ipairs({ "power", "pipe" }) do
-        table.insert(result, { id = network, descendant = network, default = "closed",
+    for _, conduit in ipairs({ "power", "pipe" }) do
+        table.insert(result, { id = conduit, descendant = conduit, default = "closed",
             states = {
                 { id = "closed", policy = policy(visible, false) },
                 { id = "open", policy = policy(true, not visible), occupant_sprite = open_occupant_sprite,

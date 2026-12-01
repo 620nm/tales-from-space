@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 -- The two machines that reach out of the plumbing and into a ROOM.
 --
 -- Every other device in the atmospherics kit moves gas between two
@@ -11,7 +11,7 @@ local network_matter = require("@helpers/network_matter")
 -- gas out of a room and leaves the rest, so its correctness is a
 -- question about WHICH gas — exactly as the filter's was
 -- (filter_test.luau). Every scrubbing assertion below is therefore
--- in moles, read off `t.room_gas` and `network_matter.gas` the way an analyzer
+-- in moles, read off `t.room_gas` and `conduit_matter.gas` the way an analyzer
 -- reads them, and the books are balanced across the room/net boundary
 -- rather than trusted to a direction.
 
@@ -53,7 +53,7 @@ end
 
 -- Moles of one gas in the run under a tile, or in the room over it.
 local function pipe_of(x: number, y: number, which: string, layer: string?)
-    local held = network_matter.gas(x, y, layer)
+    local held = conduit_matter.gas(x, y, layer)
     return held and held[which] or 0.0
 end
 

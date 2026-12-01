@@ -1,5 +1,5 @@
 local clock = require("@helpers/clock")
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
@@ -54,7 +54,7 @@ end
 --
 -- One distribution main, with a valve replacing its center length
 -- middle of it. The run does NOT pass through the machine: the length
--- under it belongs to no net, and the two sides are two networks that
+-- under it belongs to no net, and the two sides are two conduits that
 -- happen to be in a straight line.
 --
 -- The proof is gas, not topology. A passive vent over the west half
@@ -138,25 +138,25 @@ assert(assert(t.structure_at(3, 2)).state == "shut", "and it opens the shift shu
 -- Both atmos fixtures replace their center lengths.
 assert(conduit_channels.at(1, 2, "pipe") == "", "there is no hidden pipe under the vent")
 assert(conduit_channels.at(3, 2, "pipe") == "", "there is no hidden pipe under the valve")
-assert(network_matter.pressure(3, 2) == nil, "but no net claims it: a run does not pass through a machine")
+assert(conduit_matter.pressure(3, 2) == nil, "but no net claims it: a run does not pass through a machine")
 
 -- Each side is a net of its own, and each is 200 L bigger than its
 -- lengths because the port in the valve's mouth belongs to it.
-assert(assert(network_matter.pressure(2, 2)) > 90.0, "the west main is handed over charged")
-assert(assert(network_matter.pressure(5, 2)) > 90.0, "and so is the east one")
+assert(assert(conduit_matter.pressure(2, 2)) > 90.0, "the west main is handed over charged")
+assert(assert(conduit_matter.pressure(5, 2)) > 90.0, "and so is the east one")
 
 local west_m3 = net_m3(1, 2) -- (2,2), plus vent and valve ports
 local east_m3 = net_m3(3, 1) -- (4,2) (5,2) (6,2) plus its front port
-local held = moles(assert(network_matter.pressure(2, 2)), west_m3)
-    + moles(assert(network_matter.pressure(5, 2)), east_m3)
+local held = moles(assert(conduit_matter.pressure(2, 2)), west_m3)
+    + moles(assert(conduit_matter.pressure(5, 2)), east_m3)
 
 -- Open the hull. Whatever is on the west main goes out with the room.
 t.fault(1, 1, t.now() + 4)
 t.run_seconds(40)
 assert(t.is_breached(1, 1), "the fault opened the room")
 
-local drained = assert(network_matter.pressure(2, 2))
-local sealed = assert(network_matter.pressure(5, 2))
+local drained = assert(conduit_matter.pressure(2, 2))
+local sealed = assert(conduit_matter.pressure(5, 2))
 assert(drained < 25.0, "the vented main emptied: " .. drained)
 assert(
     assert(sealed) > 90.0,
@@ -248,10 +248,10 @@ assert(conduit_channels.at(2, 1, "pipe") == "l3", "the west main went down")
 
 local WEST_M3 = net_m3(2, 1)
 local EAST_M3 = net_m3(3, 1)
-assert(assert(network_matter.pressure(2, 1)) < 1.0, "a run you built yourself starts empty")
-assert(assert(network_matter.pressure(5, 1)) > 90.0, "the mapped run beside it did not")
-local before = moles(assert(network_matter.pressure(2, 1)), WEST_M3)
-    + moles(assert(network_matter.pressure(5, 1)), EAST_M3)
+assert(assert(conduit_matter.pressure(2, 1)) < 1.0, "a run you built yourself starts empty")
+assert(assert(conduit_matter.pressure(5, 1)) > 90.0, "the mapped run beside it did not")
+local before = moles(assert(conduit_matter.pressure(2, 1)), WEST_M3)
+    + moles(assert(conduit_matter.pressure(5, 1)), EAST_M3)
 
 -- Walk over to it, empty-handed. A wheel is a thing you put a HAND on:
 -- with a coil of pipe in it you are laying pipe, exactly as tg's
@@ -269,7 +269,7 @@ local _ = t.messages(q)
 t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "manual_valve")))
 t.run_ticks(2)
 assert(assert(t.structure_at(3, 1)).state == "shut", "a second is a second")
-assert(assert(network_matter.pressure(2, 1)) < 1.0, "and nothing has crossed yet")
+assert(assert(conduit_matter.pressure(2, 1)) < 1.0, "and nothing has crossed yet")
 
 -- And it will not be double-clicked out of that second: tg refuses
 -- every interaction while `switching` is set (valve.dm:63-69), so a
@@ -287,8 +287,8 @@ assert(
 -- is what the east main's air comes to when it is given the whole
 -- volume to spread through.
 t.run_seconds(1)
-local fused = assert(network_matter.pressure(2, 1))
-near(fused, assert(network_matter.pressure(5, 1)), 0.5, "both ends of one net read alike")
+local fused = assert(conduit_matter.pressure(2, 1))
+near(fused, assert(conduit_matter.pressure(5, 1)), 0.5, "both ends of one net read alike")
 near(
     assert(fused),
     101.325 * EAST_M3 / (WEST_M3 + EAST_M3),
@@ -301,8 +301,8 @@ t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "manual_valve")))
 t.run_seconds(2)
 assert(assert(t.structure_at(3, 1)).state == "shut", "shut again")
 t.run_seconds(1)
-local after = moles(assert(network_matter.pressure(2, 1)), WEST_M3)
-    + moles(assert(network_matter.pressure(5, 1)), EAST_M3)
+local after = moles(assert(conduit_matter.pressure(2, 1)), WEST_M3)
+    + moles(assert(conduit_matter.pressure(5, 1)), EAST_M3)
 assert(
     math.abs(after - before) < before * 0.02,
     "opening and shutting a valve makes and loses nothing: "
@@ -312,8 +312,8 @@ assert(
         .. " mol"
 )
 assert(
-    assert(network_matter.pressure(2, 1)) > 40.0,
-    "and the west main, which nobody ever filled, is charged: " .. assert(network_matter.pressure(2, 1))
+    assert(conduit_matter.pressure(2, 1)) > 40.0,
+    "and the west main, which nobody ever filled, is charged: " .. assert(conduit_matter.pressure(2, 1))
 )
 
 -- ---------------------------------------------------------------
@@ -426,16 +426,16 @@ assert(conduit_channels.at(10, 1, "pipe") == "l3", "the output main is five leng
 
 local IN_M3 = net_m3(4, 1) -- (1,1)..(4,1) plus the pump's back port
 local OUT_M3 = net_m3(5, 1) -- (6,1)..(10,1) plus its front port
-local supply = assert(network_matter.pressure(2, 1))
-local delivery = assert(network_matter.pressure(7, 1))
+local supply = assert(conduit_matter.pressure(2, 1))
+local delivery = assert(conduit_matter.pressure(7, 1))
 assert(supply > 90.0, "the supply main is charged: " .. supply)
 assert(delivery < 80.0, "and the delivery main is not: " .. delivery)
 local books = moles(supply, IN_M3) + moles(delivery, OUT_M3)
 
 -- An idle pump is a length of pipe. Give it every chance.
 t.run_seconds(20)
-near(assert(network_matter.pressure(7, 1)), delivery, 0.5, "an off pump moves nothing")
-near(assert(network_matter.pressure(2, 1)), supply, 0.5, "from either end")
+near(assert(conduit_matter.pressure(7, 1)), delivery, 0.5, "an off pump moves nothing")
+near(assert(conduit_matter.pressure(2, 1)), supply, 0.5, "from either end")
 
 -- Switch it on, hands empty. A pump has no wheel: tg's `interact()` on
 -- one opens its interface (pump.dm:68) where the valve's starts the
@@ -475,7 +475,7 @@ assert(t.ledger_has("AtmosDeviceSet", "pump"), "switching it is on the record")
 -- more (tg drains `airs[1]` and stops). So it starts, and it is
 -- nowhere near finished.
 t.run_ticks(clock.deadline_ticks(0.5) + 1)
-local first = assert(network_matter.pressure(7, 1))
+local first = assert(conduit_matter.pressure(7, 1))
 assert(first > delivery + 1.0, "the first pass moved something: " .. first)
 assert(
     assert(first) < 101.0,
@@ -484,8 +484,8 @@ assert(
 
 -- Let it run. It arrives at the setpoint and stops there.
 t.run_seconds(60)
-local out = assert(network_matter.pressure(7, 1))
-local back = assert(network_matter.pressure(2, 1))
+local out = assert(conduit_matter.pressure(7, 1))
+local back = assert(conduit_matter.pressure(2, 1))
 near(out, 101.325, 1.5, "the delivery main came up to one atmosphere")
 assert(out < 101.5, "and not one kPa past it: " .. out)
 assert(
@@ -573,8 +573,8 @@ t.run_ticks(2)
 t.click_tile(s, 1, 1)
 t.run_seconds(1.5)
 
-local slack = assert(network_matter.pressure(2, 1))
-local charged = assert(network_matter.pressure(5, 1))
+local slack = assert(conduit_matter.pressure(2, 1))
+local charged = assert(conduit_matter.pressure(5, 1))
 assert(slack < charged - 10.0, "the input main is the slack one: " .. slack)
 
 t.drop(s)
@@ -590,8 +590,8 @@ t.run_ticks(2)
 assert(assert(t.structure_at(3, 1)).state == "running", "switched on")
 t.run_seconds(60)
 
-near(assert(network_matter.pressure(2, 1)), slack, 0.5, "a pump does not pull its output back")
-near(assert(network_matter.pressure(5, 1)), charged, 0.5, "nor let its output down the pipe")
+near(assert(conduit_matter.pressure(2, 1)), slack, 0.5, "a pump does not pull its output back")
+near(assert(conduit_matter.pressure(5, 1)), charged, 0.5, "nor let its output down the pipe")
 
 -- ---------------------------------------------------------------
 -- A MACHINE BINDS TO ITS OWN LAYER AND NOTHING ELSE.
@@ -662,16 +662,16 @@ local u = t.join()
 t.tick()
 assert(assert(t.structure_at(3, 1)).id == "manual_valve", "the valve is on the line")
 assert(conduit_channels.at(3, 1, "pipe") == "l1", "which is a LAYER 1 line")
-assert(network_matter.pressure(3, 1, "l3") == nil, "there is no distribution run here at all")
+assert(conduit_matter.pressure(3, 1, "l3") == nil, "there is no distribution run here at all")
 assert(
-    assert(network_matter.pressure(3, 1, "l1")) > 90.0,
+    assert(conduit_matter.pressure(3, 1, "l1")) > 90.0,
     "and the length under the valve is still part of the layer-1 run"
 )
-local layer1 = assert(network_matter.pressure(5, 1, "l1"))
+local layer1 = assert(conduit_matter.pressure(5, 1, "l1"))
 
 t.click(u, 3, 1, assert(t.target_at(u, 3, 1, "manual_valve")))
 t.run_seconds(2)
 assert(assert(t.structure_at(3, 1)).state == "open", "the wheel still turns")
 t.run_seconds(2)
-near(assert(network_matter.pressure(5, 1, "l1")), layer1, 0.5, "and the line it is not on never noticed")
-assert(network_matter.pressure(3, 1, "l1") ~= nil, "the length under it still belongs to that run")
+near(assert(conduit_matter.pressure(5, 1, "l1")), layer1, 0.5, "and the line it is not on never noticed")
+assert(conduit_matter.pressure(3, 1, "l1") ~= nil, "the length under it still belongs to that run")

@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
@@ -178,8 +178,8 @@ t.run_ticks(2)
 
 local WEST_M3 = 3 * PIPE_M3 + PORT_M3
 local EAST_M3 = 2 * PIPE_M3 + PORT_M3
-local west = assert(network_matter.pressure(7, 2))
-local east = assert(network_matter.pressure(11, 2))
+local west = assert(conduit_matter.pressure(7, 2))
+local east = assert(conduit_matter.pressure(11, 2))
 assert(east > west + 10.0, "the two sides differ: " .. west .. " / " .. east)
 local level = (moles(west, WEST_M3) + moles(east, EAST_M3))
     / (WEST_M3 + EAST_M3)
@@ -222,12 +222,12 @@ assert(
 -- become one body of gas and settle where their volumes say.
 t.run_seconds(2)
 near(
-    assert(network_matter.pressure(7, 2)),
-    assert(network_matter.pressure(11, 2)),
+    assert(conduit_matter.pressure(7, 2)),
+    assert(conduit_matter.pressure(11, 2)),
     0.5,
     "both ends of one net read alike"
 )
-near(assert(network_matter.pressure(7, 2)), level, 2.0, "and read what the volumes say they should")
+near(assert(conduit_matter.pressure(7, 2)), level, 2.0, "and read what the volumes say they should")
 
 -- ---------------------------------------------------------------
 -- A PUMP ON A DEAD BRANCH.
@@ -299,11 +299,11 @@ assert(
         .. " is_operational` picking the picture"
 )
 
-local dead_in = assert(network_matter.pressure(1, 1))
-local dead_out = assert(network_matter.pressure(5, 1))
+local dead_in = assert(conduit_matter.pressure(1, 1))
+local dead_out = assert(conduit_matter.pressure(5, 1))
 t.run_seconds(60)
-near(assert(network_matter.pressure(5, 1)), dead_out, 0.5, "an unpowered pump moves nothing")
-near(assert(network_matter.pressure(1, 1)), dead_in, 0.5, "out of either end")
+near(assert(conduit_matter.pressure(5, 1)), dead_out, 0.5, "an unpowered pump moves nothing")
+near(assert(conduit_matter.pressure(1, 1)), dead_in, 0.5, "out of either end")
 
 -- ---------------------------------------------------------------
 -- YOU DO NOT UNBOLT A RUNNING PUMP.
@@ -380,7 +380,7 @@ t.world(
 
 local w = t.join()
 t.tick()
-assert(network_matter.pressure(3, 1) == nil, "no net claims the tile the machine is on")
+assert(conduit_matter.pressure(3, 1) == nil, "no net claims the tile the machine is on")
 
 -- Switch it on through its panel, then pick the wrench up.
 t.click(w, 3, 1, assert(t.target_at(w, 3, 1, "pump")))
@@ -412,8 +412,8 @@ t.run_seconds(2.5)
 assert(t.structure_at(3, 1) == nil, "and two seconds in, it is up")
 assert(conduit_channels.at(3, 1, "pipe") == "", "and no hidden center length reappeared")
 near(
-    assert(network_matter.pressure(1, 1)),
-    assert(network_matter.pressure(5, 1)),
+    assert(conduit_matter.pressure(1, 1)),
+    assert(conduit_matter.pressure(5, 1)),
     0.5,
     "which is one main from end to end now"
 )
@@ -454,4 +454,4 @@ assert(t.structure_at(3, 1) ~= nil, "the machine is standing again")
 assert(assert(t.structure_at(3, 1)).id == "pump", "and it is the same machine")
 assert(assert(t.structure_at(3, 1)).state == "off", "a machine you just bolted down is off")
 t.run_seconds(1)
-assert(network_matter.pressure(3, 1) == nil, "and the run is parted again: the tile belongs to the machine")
+assert(conduit_matter.pressure(3, 1) == nil, "and the run is parted again: the tile belongs to the machine")

@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 local composition = require("@helpers/composition")
@@ -312,7 +312,7 @@ local d = t.join()
 t.tick()
 assert(t.target_at(d, 2, 1, "connector_port") ~= nil, "a real port starts under the canister")
 assert(assert(t.canister_pressure(2, 1)) > 4000.0, "the canister starts fastened and full")
-assert(assert(network_matter.pressure(1, 1)) > 90.0, "its port has charged the neighboring run")
+assert(assert(conduit_matter.pressure(1, 1)) > 90.0, "its port has charged the neighboring run")
 t.click(d, 2, 2, assert(t.target_at(d, 2, 2, "floor_tile")))
 t.run_ticks(2)
 
@@ -332,10 +332,10 @@ assert(composition.matches(2, 1, { "station_base", "floor_tiles" }), "a ground p
 assert(assert(t.structure_at(2, 1)).id == "canister", "the canister remains above the tile")
 assert(t.canister_pressure(2, 1) ~= nil, "it remains anchored to its socket")
 assert(conduit_channels.at(2, 1, "pipe") == "", "the connector did not become a hidden raw length")
-assert(assert(network_matter.pressure(1, 1)) > 90.0, "the port remains plumbed to its neighboring run")
+assert(assert(conduit_matter.pressure(1, 1)) > 90.0, "the port remains plumbed to its neighboring run")
 
 -- ---------------------------------------------------------------
--- Floor panels control each network independently. A map can leave
+-- Floor panels control each conduit independently. A map can leave
 -- both panels open, close both, or expose the cable while keeping
 -- the pipe covered. The installed cover owns those states.
 -- ---------------------------------------------------------------

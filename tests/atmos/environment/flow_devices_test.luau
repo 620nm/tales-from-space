@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
@@ -144,10 +144,10 @@ assert(assert(t.structure_at(9, 2)).state == "off", "and tg's ships off")
 
 local IN_M3 = net_m3(2, 1)
 local OUT_M3 = net_m3(2, 1)
-local pressure_in = assert(network_matter.pressure(1, 1))
-local pressure_out = assert(network_matter.pressure(5, 1))
-local volume_in = assert(network_matter.pressure(7, 2))
-local volume_out = assert(network_matter.pressure(11, 2))
+local pressure_in = assert(conduit_matter.pressure(1, 1))
+local pressure_out = assert(conduit_matter.pressure(5, 1))
+local volume_in = assert(conduit_matter.pressure(7, 2))
+local volume_out = assert(conduit_matter.pressure(11, 2))
 assert(pressure_in > 90.0, "all four mains open the shift charged")
 assert(volume_out > 90.0)
 local books = moles(volume_in, IN_M3) + moles(volume_out, OUT_M3)
@@ -183,21 +183,21 @@ t.run_seconds(60)
 
 -- The pressure pump: nothing, in either direction, forever. It is not
 -- broken and it is not off -- it has arrived.
-near(assert(network_matter.pressure(5, 1)), pressure_out, 1.0, "a pump at its setpoint has finished")
-near(assert(network_matter.pressure(1, 1)), pressure_in, 1.0, "and takes nothing from its supply")
+near(assert(conduit_matter.pressure(5, 1)), pressure_out, 1.0, "a pump at its setpoint has finished")
+near(assert(conduit_matter.pressure(1, 1)), pressure_in, 1.0, "and takes nothing from its supply")
 
 -- The volume pump: its supply is empty and its delivery main is at
 -- twice an atmosphere, because nothing in this machine ever said stop.
 assert(
-    assert(network_matter.pressure(11, 2)) > 180.0,
-    "the volumetric pump kept going past one atmosphere: " .. assert(network_matter.pressure(11, 2))
+    assert(conduit_matter.pressure(11, 2)) > 180.0,
+    "the volumetric pump kept going past one atmosphere: " .. assert(conduit_matter.pressure(11, 2))
 )
 assert(
-    assert(network_matter.pressure(7, 2)) < 10.0,
-    "and it did it by emptying its own supply: " .. assert(network_matter.pressure(7, 2))
+    assert(conduit_matter.pressure(7, 2)) < 10.0,
+    "and it did it by emptying its own supply: " .. assert(conduit_matter.pressure(7, 2))
 )
-local after = moles(assert(network_matter.pressure(7, 2)), IN_M3)
-    + moles(assert(network_matter.pressure(11, 2)), OUT_M3)
+local after = moles(assert(conduit_matter.pressure(7, 2)), IN_M3)
+    + moles(assert(conduit_matter.pressure(11, 2)), OUT_M3)
 assert(
     math.abs(after - books) < books * 0.02,
     "every mole came out of the supply main, not out of nowhere: "
@@ -286,8 +286,8 @@ t.run_seconds(2)
 local LEAK_IN_M3 = net_m3(2, 1)
 local LEAK_OUT_M3 = net_m3(3, 1)
 local room_before = assert(t.room_pressure(4, 2))
-local supply_before = moles(assert(network_matter.pressure(1, 1)), LEAK_IN_M3)
-local held = supply_before + moles(assert(network_matter.pressure(5, 1)), LEAK_OUT_M3)
+local supply_before = moles(assert(conduit_matter.pressure(1, 1)), LEAK_IN_M3)
+local held = supply_before + moles(assert(conduit_matter.pressure(5, 1)), LEAK_OUT_M3)
 
 -- Defeat the limiters. A multitool in hand and a click on the machine:
 -- tg makes this a TOOL act rather than a button on the panel, because
@@ -318,8 +318,8 @@ assert(limits == "flow.limiters.defeated", "and the panel says so: " .. tostring
 ui_controls.toggle(q, "on")
 t.run_seconds(60)
 
-local supply_after = moles(assert(network_matter.pressure(1, 1)), LEAK_IN_M3)
-local left = supply_after + moles(assert(network_matter.pressure(5, 1)), LEAK_OUT_M3)
+local supply_after = moles(assert(conduit_matter.pressure(1, 1)), LEAK_IN_M3)
+local left = supply_after + moles(assert(conduit_matter.pressure(5, 1)), LEAK_OUT_M3)
 local moved = supply_before - supply_after
 local lost = held - left
 assert(moved > 1.0, "the pump moved something to leak out of: " .. moved .. " mol")
@@ -423,8 +423,8 @@ assert(conduit_channels.at(2, 1, "pipe") == "l3", "the west main went down")
 
 local WEST_M3 = net_m3(2, 1)
 local EAST_M3 = net_m3(3, 1)
-local empty = assert(network_matter.pressure(2, 1))
-local charged = assert(network_matter.pressure(5, 1))
+local empty = assert(conduit_matter.pressure(2, 1))
+local charged = assert(conduit_matter.pressure(5, 1))
 assert(empty < 1.0, "a run you laid yourself starts empty")
 assert(charged > 90.0, "the mapped one beside it did not")
 local gate_books = moles(empty, WEST_M3) + moles(charged, EAST_M3)
@@ -445,8 +445,8 @@ ui_controls.toggle(g, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(3, 1)).state == "open", "the gate is open")
 t.run_seconds(30)
-near(assert(network_matter.pressure(2, 1)), empty, 0.5, "an open gate pointed uphill moves nothing")
-near(assert(network_matter.pressure(5, 1)), charged, 0.5, "and its supply never notices")
+near(assert(conduit_matter.pressure(2, 1)), empty, 0.5, "an open gate pointed uphill moves nothing")
+near(assert(conduit_matter.pressure(5, 1)), charged, 0.5, "and its supply never notices")
 
 -- ---------------------------------------------------------------
 -- ...AND DOWNHILL, IT STOPS AT LEVEL.
@@ -524,8 +524,8 @@ end
 
 local SUPPLY_M3 = net_m3(2, 1)
 local DELIVERY_M3 = net_m3(3, 1)
-local supply = assert(network_matter.pressure(1, 1))
-local delivery = assert(network_matter.pressure(5, 1))
+local supply = assert(conduit_matter.pressure(1, 1))
+local delivery = assert(conduit_matter.pressure(5, 1))
 assert(supply > 90.0, "the supply main is the charged one: " .. supply)
 assert(
     assert(delivery) < supply - 20.0,
@@ -554,8 +554,8 @@ t.run_ticks(2)
 assert(assert(t.structure_at(3, 1)).state == "open", "the gate is open")
 t.run_seconds(60)
 
-local settled_out = assert(network_matter.pressure(5, 1))
-local settled_in = assert(network_matter.pressure(1, 1))
+local settled_out = assert(conduit_matter.pressure(5, 1))
+local settled_in = assert(conduit_matter.pressure(1, 1))
 assert(settled_out > delivery + 10.0, "gas ran downhill through the gate: " .. settled_out)
 assert(
     assert(settled_out) <= settled_in + 0.001,
@@ -672,8 +672,8 @@ for _ = 1, 2 do
     t.run_ticks(5)
 end
 
-local relief_in = assert(network_matter.pressure(1, 1))
-local relief_out = assert(network_matter.pressure(5, 1))
+local relief_in = assert(conduit_matter.pressure(1, 1))
+local relief_out = assert(conduit_matter.pressure(5, 1))
 assert(relief_in > 90.0, "the supply is charged: " .. relief_in)
 assert(
     assert(relief_out) < relief_in - 20.0,
@@ -703,20 +703,20 @@ ui_controls.toggle(v, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(3, 1)).state == "armed", "the valve is armed")
 t.run_seconds(30)
-near(assert(network_matter.pressure(5, 1)), relief_out, 0.5, "armed above its input, it passes nothing")
-near(assert(network_matter.pressure(1, 1)), relief_in, 0.5, "and holds the supply where it was")
+near(assert(conduit_matter.pressure(5, 1)), relief_out, 0.5, "armed above its input, it passes nothing")
+near(assert(conduit_matter.pressure(1, 1)), relief_in, 0.5, "and holds the supply where it was")
 
 -- Wind the trip pressure under the supply. Same valve, same position,
 -- and now it relieves.
 ui_controls.set(v, "target_kpa", 50)
 t.run_seconds(60)
 assert(
-    assert(network_matter.pressure(5, 1)) > relief_out + 10.0,
-    "under its input, the same valve opens: " .. assert(network_matter.pressure(5, 1))
+    assert(conduit_matter.pressure(5, 1)) > relief_out + 10.0,
+    "under its input, the same valve opens: " .. assert(conduit_matter.pressure(5, 1))
 )
 assert(
-    assert(network_matter.pressure(1, 1)) < relief_in,
-    "and the supply is what paid for it: " .. assert(network_matter.pressure(1, 1))
+    assert(conduit_matter.pressure(1, 1)) < relief_in,
+    "and the supply is what paid for it: " .. assert(conduit_matter.pressure(1, 1))
 )
 assert(
     t.ledger_has("MachineSetpoint", "target_kpa", "Player"),

@@ -1,5 +1,5 @@
 local clock = require("@helpers/clock")
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 -- Building a vent, which until now was the one machine in the
@@ -73,7 +73,7 @@ end
 -- Everything standing in the run under a tile, in moles.
 local function pipe_moles(x: number, y: number)
     local n = 0.0
-    for _, amount in pairs(network_matter.gas(x, y) or {}) do
+    for _, amount in pairs(conduit_matter.gas(x, y) or {}) do
         n = n + amount
     end
     return n
@@ -168,7 +168,7 @@ assert(t.hands(p).held == "rpd", "the RPD is in hand")
 t.use_self(p)
 t.tick()
 
-assert(assert(network_matter.pressure(4, 1)) > 90.0, "the mapped main opens the shift charged")
+assert(assert(conduit_matter.pressure(4, 1)) > 90.0, "the mapped main opens the shift charged")
 assert(t.structure_at(3, 1) == nil, "and nothing stands where the vent will go")
 
 -- ---- the refusal comes first ----
@@ -192,7 +192,7 @@ work()
 local vent = t.structure_at(3, 1)
 assert(vent ~= nil and vent.id == "vent", "one click of the RPD built a vent")
 assert(conduit_channels.at(3, 1, "pipe") == "", "a unary component is not pipe-over-pipe")
-assert(network_matter.pressure(3, 1) == nil, "its own tile carries no run at all")
+assert(conduit_matter.pressure(3, 1) == nil, "its own tile carries no run at all")
 assert(
     t.ledger_has("StructureStep", "vent"),
     "and raising one is an attributed act, like every other machine"

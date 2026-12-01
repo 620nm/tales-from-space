@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 -- Two charged runs at different temperatures, and the wheel between
@@ -15,7 +15,7 @@ local conduit_channels = require("@helpers/conduit_channels")
 -- landed both ends on the right kPa while quietly minting or losing
 -- heat would read perfectly on every gauge in that file -- the two runs
 -- would even come out at plausible temperatures. So every assertion
--- below is weighed on `network_matter.energy`, the conserved quantity, and the
+-- below is weighed on `conduit_matter.energy`, the conserved quantity, and the
 -- temperature that comes out is checked against what those joules say
 -- it must be rather than against a number somebody expected.
 --
@@ -26,7 +26,7 @@ local conduit_channels = require("@helpers/conduit_channels")
 -- them; and on equal runs those are the same number and prove nothing.
 --
 -- Nothing a player can reach makes one pipe hotter than another yet, so
--- the gradient comes from `network_matter.heat` -- precondition scaffolding
+-- the gradient comes from `conduit_matter.heat` -- precondition scaffolding
 -- with the same standing as `t.set_health`, never an assertion, and it
 -- goes away the day a burn chamber exists.
 
@@ -48,7 +48,7 @@ end
 
 local function moles_in(x, y)
     local sum = 0.0
-    for _, moles in pairs(network_matter.gas(x, y) or {}) do
+    for _, moles in pairs(conduit_matter.gas(x, y) or {}) do
         sum = sum + moles
     end
     return sum
@@ -92,10 +92,10 @@ t.tick()
 assert(assert(t.structure_at(6, 1)).id == "manual_valve", "the wheel is where the map put it")
 assert(assert(t.structure_at(6, 1)).state == "shut", "and it opens the shift shut")
 assert(conduit_channels.at(6, 1, "pipe") == "", "a run does not pass through a machine")
-assert(assert(network_matter.pressure(1, 1)) > 90.0, "both mapped runs are handed over charged")
-assert(assert(network_matter.pressure(7, 1)) > 90.0)
-near(assert(network_matter.temperature(1, 1)), T20C, 0.01, "both at room temperature")
-near(assert(network_matter.temperature(7, 1)), T20C, 0.01, "the short one too")
+assert(assert(conduit_matter.pressure(1, 1)) > 90.0, "both mapped runs are handed over charged")
+assert(assert(conduit_matter.pressure(7, 1)) > 90.0)
+near(assert(conduit_matter.temperature(1, 1)), T20C, 0.01, "both at room temperature")
+near(assert(conduit_matter.temperature(7, 1)), T20C, 0.01, "the short one too")
 
 -- ---- one molar energy line, and both runs answer to it ----
 --
@@ -109,12 +109,12 @@ near(assert(network_matter.temperature(7, 1)), T20C, 0.01, "the short one too")
 -- charged with does not silently invalidate the arithmetic.
 local west_n_0 = moles_in(1, 1)
 local east_n_0 = moles_in(7, 1)
-local room_k = assert(network_matter.temperature(1, 1))
-local room_e = assert(network_matter.energy(1, 1)) / west_n_0
-local cv = network_matter.capacity(1, 1) / west_n_0
+local room_k = assert(conduit_matter.temperature(1, 1))
+local room_e = assert(conduit_matter.energy(1, 1)) / west_n_0
+local cv = conduit_matter.capacity(1, 1) / west_n_0
 local offset = room_e - cv * room_k
 near(
-    assert(network_matter.energy(7, 1)) / east_n_0,
+    assert(conduit_matter.energy(7, 1)) / east_n_0,
     room_e,
     math.abs(room_e) * 1e-9,
     "both runs carry the same admixture, so one energy line serves both books"
@@ -125,20 +125,20 @@ assert(
 )
 
 -- ---- the gradient, on the SMALL side ----
-network_matter.heat(7, 1, 200000.0)
+conduit_matter.heat(7, 1, 200000.0)
 t.tick()
-local hot_k = assert(network_matter.temperature(7, 1))
-local cold_k = assert(network_matter.temperature(1, 1))
+local hot_k = assert(conduit_matter.temperature(7, 1))
+local cold_k = assert(conduit_matter.temperature(1, 1))
 assert(hot_k > 1000.0, "the short run is glowing: " .. hot_k)
 near(cold_k, T20C, 0.01, "and the long one has not noticed: " .. cold_k)
 near(moles_in(7, 1), east_n_0, 1e-9, "heat is not moles: nothing was added")
 
 -- The books, read TWICE, because a shut valve leaves two nets and each
 -- reports its own.
-local energy_0 = assert(network_matter.energy(1, 1)) + assert(network_matter.energy(7, 1))
+local energy_0 = assert(conduit_matter.energy(1, 1)) + assert(conduit_matter.energy(7, 1))
 local moles_0 = west_n_0 + east_n_0
-local east_energy_0 = assert(network_matter.energy(7, 1))
-local west_energy_0 = assert(network_matter.energy(1, 1))
+local east_energy_0 = assert(conduit_matter.energy(7, 1))
+local west_energy_0 = assert(conduit_matter.energy(1, 1))
 
 -- ---------------------------------------------------------------
 -- A SHUT VALVE STOPS HEAT AS WELL AS GAS.
@@ -150,10 +150,10 @@ local west_energy_0 = assert(network_matter.energy(1, 1))
 -- exchanger, and it does not conduct on the quiet.
 -- ---------------------------------------------------------------
 t.run_seconds(30)
-near(assert(network_matter.temperature(7, 1)), hot_k, 0.5, "the hot run stayed hot behind the wheel")
-near(assert(network_matter.temperature(1, 1)), cold_k, 0.5, "and the cold run stayed cold")
+near(assert(conduit_matter.temperature(7, 1)), hot_k, 0.5, "the hot run stayed hot behind the wheel")
+near(assert(conduit_matter.temperature(1, 1)), cold_k, 0.5, "and the cold run stayed cold")
 near(
-    assert(network_matter.energy(1, 1)) + assert(network_matter.energy(7, 1)),
+    assert(conduit_matter.energy(1, 1)) + assert(conduit_matter.energy(7, 1)),
     energy_0,
     1.0,
     "with the books untouched"
@@ -176,15 +176,15 @@ assert(assert(t.structure_at(6, 1)).state == "open", "the wheel is over")
 t.run_seconds(2)
 
 assert(
-    assert(network_matter.energy(1, 1)) == assert(network_matter.energy(7, 1)),
+    assert(conduit_matter.energy(1, 1)) == assert(conduit_matter.energy(7, 1)),
     "both ends report one net's joules, to the bit: "
-        .. assert(network_matter.energy(1, 1))
+        .. assert(conduit_matter.energy(1, 1))
         .. " vs "
-        .. assert(network_matter.energy(7, 1))
+        .. assert(conduit_matter.energy(7, 1))
 )
-local fused_energy = assert(network_matter.energy(1, 1))
+local fused_energy = assert(conduit_matter.energy(1, 1))
 local fused_moles = moles_in(1, 1)
-local fused_k = assert(network_matter.temperature(1, 1))
+local fused_k = assert(conduit_matter.temperature(1, 1))
 
 near(
     fused_energy,
@@ -193,7 +193,7 @@ near(
     "NOT A JOULE WAS MINTED: " .. energy_0 .. " J -> " .. fused_energy .. " J"
 )
 near(fused_moles, moles_0, moles_0 * 1e-9, "and not a mole: " .. moles_0 .. " -> " .. fused_moles)
-near(assert(network_matter.temperature(7, 1)), fused_k, 1e-9, "one net, one temperature, both ends")
+near(assert(conduit_matter.temperature(7, 1)), fused_k, 1e-9, "one net, one temperature, both ends")
 
 -- The temperature is not a separate fact. It is what those joules,
 -- spread through those moles, come to -- which is the same number as
@@ -236,16 +236,16 @@ t.run_seconds(3)
 assert(assert(t.structure_at(6, 1)).state == "shut", "shut again")
 t.run_seconds(1)
 
-near(assert(network_matter.temperature(1, 1)), fused_k, 1e-6, "the west run kept the blend")
-near(assert(network_matter.temperature(7, 1)), fused_k, 1e-6, "and so did the east one")
+near(assert(conduit_matter.temperature(1, 1)), fused_k, 1e-6, "the west run kept the blend")
+near(assert(conduit_matter.temperature(7, 1)), fused_k, 1e-6, "and so did the east one")
 near(
-    assert(network_matter.energy(1, 1)) + assert(network_matter.energy(7, 1)),
+    assert(conduit_matter.energy(1, 1)) + assert(conduit_matter.energy(7, 1)),
     energy_0,
     energy_0 * 1e-6,
     "and the two books add back up to what went in"
 )
 near(
-    assert(network_matter.energy(1, 1)) / (assert(network_matter.energy(1, 1)) + assert(network_matter.energy(7, 1))),
+    assert(conduit_matter.energy(1, 1)) / (assert(conduit_matter.energy(1, 1)) + assert(conduit_matter.energy(7, 1))),
     WEST_M3 / (WEST_M3 + EAST_M3),
     1e-6,
     "split by volume, which is the same division the moles took"
@@ -259,7 +259,7 @@ near(
 -- Heat is the cv*T part of the book: the gas row's offset b stays with
 -- the moles, which went straight back where they were.
 local east_heat_0 = east_energy_0 - east_n_0 * offset
-local east_heat_1 = assert(network_matter.energy(7, 1)) - moles_in(7, 1) * offset
+local east_heat_1 = assert(conduit_matter.energy(7, 1)) - moles_in(7, 1) * offset
 assert(
     east_heat_1 < east_heat_0 * 0.6,
     "the short run gave up most of its heat for good: "
@@ -269,29 +269,29 @@ assert(
         .. " J"
 )
 assert(
-    assert(network_matter.temperature(7, 1)) < hot_k - 400.0,
+    assert(conduit_matter.temperature(7, 1)) < hot_k - 400.0,
     "and it is nowhere near as hot as it was: "
         .. hot_k
         .. " K -> "
-        .. assert(network_matter.temperature(7, 1))
+        .. assert(conduit_matter.temperature(7, 1))
         .. " K"
 )
 near(
-    assert(network_matter.energy(1, 1)) - west_energy_0,
-    east_energy_0 - assert(network_matter.energy(7, 1)),
+    assert(conduit_matter.energy(1, 1)) - west_energy_0,
+    east_energy_0 - assert(conduit_matter.energy(7, 1)),
     energy_0 * 1e-6,
     "and what the short run lost is exactly what the long one gained"
 )
 
 -- And it stays that way. A shut valve is a wall in both directions:
 -- nothing crosses back, and neither side drifts anywhere on its own.
-local rest_west = assert(network_matter.temperature(1, 1))
-local rest_east = assert(network_matter.temperature(7, 1))
+local rest_west = assert(conduit_matter.temperature(1, 1))
+local rest_east = assert(conduit_matter.temperature(7, 1))
 t.run_seconds(30)
-near(assert(network_matter.temperature(1, 1)), rest_west, 0.01, "the west run settles where it is")
-near(assert(network_matter.temperature(7, 1)), rest_east, 0.01, "and the east one with it")
+near(assert(conduit_matter.temperature(1, 1)), rest_west, 0.01, "the west run settles where it is")
+near(assert(conduit_matter.temperature(7, 1)), rest_east, 0.01, "and the east one with it")
 near(
-    assert(network_matter.energy(1, 1)) + assert(network_matter.energy(7, 1)),
+    assert(conduit_matter.energy(1, 1)) + assert(conduit_matter.energy(7, 1)),
     energy_0,
     energy_0 * 1e-6,
     "with the joule book still balancing at the end of it"

@@ -1,5 +1,5 @@
 local clock = require("@helpers/clock")
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
@@ -217,7 +217,7 @@ assert(
     assert(t.canister_pressure(2, 2)) < assert(can_before) - 50.0,
     "and the bottle is what paid: " .. assert(t.canister_pressure(2, 2))
 )
-assert(network_matter.pressure(2, 1) == nil, "there is still no run anywhere to have fed")
+assert(conduit_matter.pressure(2, 1) == nil, "there is still no run anywhere to have fed")
 
 -- ---- and then the plumbing arrives ----
 --
@@ -242,9 +242,9 @@ assert(conduit_channels.at(2, 1, "pipe") == "l3", "a length on the distribution 
 local room_at_lay = assert(t.room_pressure(1, 1))
 t.run_seconds(20)
 assert(
-    assert(network_matter.pressure(2, 1)) > 150.0,
+    assert(conduit_matter.pressure(2, 1)) > 150.0,
     "the port bound itself to the new run and the bottle charged it: "
-        .. tostring(network_matter.pressure(2, 1))
+        .. tostring(conduit_matter.pressure(2, 1))
 )
 assert(
     math.abs(assert(t.room_pressure(1, 1)) - room_at_lay) < 5.0,

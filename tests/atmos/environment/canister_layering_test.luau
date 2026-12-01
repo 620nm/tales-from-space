@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 local composition = require("@helpers/composition")
@@ -93,7 +93,7 @@ assert(
     "the fastened vessel draws over its port: " .. drawn(p, 3, 1)
 )
 assert(conduit_channels.at(3, 1, "pipe") == "", "tiling invented no raw pipe under the socket")
-assert(network_matter.pressure(2, 1) ~= nil, "the neighboring run remains connected")
+assert(conduit_matter.pressure(2, 1) ~= nil, "the neighboring run remains connected")
 
 -- The stack order, pair by pair: fixture < item < large_object.
 -- Untargeted examine is the order oracle: it names the picture

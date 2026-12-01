@@ -4,7 +4,7 @@
 // only the forward shift trinary devices take on layers 1 and 5, along the
 // mouth. dy runs down the sheet.
 //
-// DMI dirs: 0 south, 1 north, 2 east, 3 west. Names end in the network mask.
+// DMI dirs: 0 south, 1 north, 2 east, 3 west. Names end in the conduit mask.
 (
     sheets: [
         ("trinary", "obj/machines/atmospherics/trinary_devices.dmi"),

@@ -1,4 +1,4 @@
--- A network never crosses levels except through a dedicated fixture: the
+-- A conduit never crosses levels except through a dedicated fixture: the
 -- multi-level cable hub and the multi-deck pipe adapter, each joining only
 -- its own kind stacked directly above or below it on the same channel
 -- (`content/compositions.luau`; tg power/multiz.dm:1-12 and

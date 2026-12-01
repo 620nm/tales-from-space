@@ -54,8 +54,8 @@ if sim ~= nil then
         if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
-        local network = sim.conduit(x, y, target.instance)
-        if network == nil or network.conduit ~= "power" or not sim.conduit_accessible(x, y, target.instance) then
+        local conduit = sim.conduit(x, y, target.instance)
+        if conduit == nil or conduit.conduit ~= "power" or not sim.conduit_accessible(x, y, target.instance) then
             return { replaced = false }
         end
         local live = sim.segment_live(x, y, target.instance)
@@ -63,7 +63,7 @@ if sim ~= nil then
             return { replaced = false }
         end
         -- One authored line per set of load classes carried, named in
-        -- the network's own order: "equipment and lighting" is two
+        -- the conduit's own order: "equipment and lighting" is two
         -- words and a conjunction, and joining those is the composition
         -- rule's third clause (docs/LOCALIZATION.md 5).
         local carried: { string } = {}

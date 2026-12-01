@@ -5,7 +5,7 @@ local conduit_channels = require("@helpers/conduit_channels")
 -- the live adjacency calculation through t.conduit_joined; each branch
 -- must connect in both directions before the shared edge appears.
 -- Artwork belongs to the pack's per-channel shape tables. Raw lengths
--- remain network instances, so entity-only t.layers has no pipe row.
+-- remain conduit instances, so entity-only t.layers has no pipe row.
 
 -- BYOND's direction bits, which the art is named for.
 local N, S, E, W = 1, 2, 4, 8

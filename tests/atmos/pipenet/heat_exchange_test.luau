@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local atmos_cell = require("@helpers/atmos_cell")
 local conduit_channels = require("@helpers/conduit_channels")
 
@@ -73,7 +73,7 @@ local function walk(p: number, dir: "east" | "west" | "north" | "south")
 end
 
 local function net_moles(x: number, y: number, layer: string)
-    local gas = network_matter.gas(x, y, layer)
+    local gas = conduit_matter.gas(x, y, layer)
     assert(gas ~= nil, "there is a run under (" .. x .. ", " .. y .. ")")
     return (gas.n2 or 0.0) + (gas.o2 or 0.0)
 end
@@ -123,7 +123,7 @@ t.tick()
 assert(conduit_channels.at(3, 1, "pipe") == "l3", "the last radiator length is laid")
 assert(conduit_channels.at(4, 1, "pipe") == "l3", "and the first ordinary one is right beside it")
 
-local seam_kpa = assert(network_matter.pressure(1, 1))
+local seam_kpa = assert(conduit_matter.pressure(1, 1))
 assert(seam_kpa > 90.0, "both runs open the shift charged: " .. seam_kpa)
 
 local exchange = net_moles(1, 1, DISTRO)
@@ -224,7 +224,7 @@ assert(
     "it faces its radiator side: " .. tostring(assert(t.structure_at(3, 1)).sprite)
 )
 
-local junction_kpa = assert(network_matter.pressure(1, 1))
+local junction_kpa = assert(conduit_matter.pressure(1, 1))
 local FUSED_M3 = 5 * PIPE_M3 + 2 * ADAPTER_PORT_M3
 local joined = net_moles(1, 1, DISTRO)
 near(joined, moles(junction_kpa, FUSED_M3), 0.05, "both kinds are one body of gas")
@@ -290,7 +290,7 @@ t.join()
 t.tick()
 
 assert(assert(t.structure_at(3, 1)).id == "radiator_junction", "a junction between two plain mains")
-local plain_kpa = assert(network_matter.pressure(1, 1))
+local plain_kpa = assert(conduit_matter.pressure(1, 1))
 local west = net_moles(1, 1, DISTRO)
 local east = net_moles(6, 1, DISTRO)
 -- Whichever way it seated itself, exactly one end could bind: the one
@@ -313,7 +313,7 @@ assert(
 --
 -- One sealed room with two runs under it on different layers: three
 -- lengths of radiator pipe on layer 3 and three of ordinary pipe
--- on layer 2. Heat goes into BOTH -- `network_matter.heat` is a precondition
+-- on layer 2. Heat goes into BOTH -- `conduit_matter.heat` is a precondition
 -- setter, not the mechanism -- and only one of them gives any of it up.
 --
 -- Read on both thermometers and on the run's own energy, because a
@@ -356,31 +356,31 @@ t.join()
 t.tick()
 
 near(
-    assert(network_matter.temperature(1, 1, DISTRO)),
+    assert(conduit_matter.temperature(1, 1, DISTRO)),
     T20C,
     0.5,
     "the radiator run opens at room temperature"
 )
-near(assert(network_matter.temperature(1, 1, L2)), T20C, 0.5, "and so does the ordinary one over it")
+near(assert(conduit_matter.temperature(1, 1, L2)), T20C, 0.5, "and so does the ordinary one over it")
 near(assert(t.room_temperature(2, 1)), T20C, 0.5, "as does the air")
 
 -- Enough to matter, and far outside any deadband a kind could sensibly
 -- declare, but nowhere near the 673 K where superconduction joins in.
-network_matter.heat(1, 1, 12000.0, DISTRO)
-network_matter.heat(1, 1, 12000.0, L2)
+conduit_matter.heat(1, 1, 12000.0, DISTRO)
+conduit_matter.heat(1, 1, 12000.0, L2)
 t.tick()
-local hot_radiator = assert(network_matter.temperature(1, 1, DISTRO))
-local hot_plain = assert(network_matter.temperature(1, 1, L2))
+local hot_radiator = assert(conduit_matter.temperature(1, 1, DISTRO))
+local hot_plain = assert(conduit_matter.temperature(1, 1, L2))
 assert(hot_radiator > T20C + 50.0, "the radiator run is hot: " .. hot_radiator)
 near(hot_plain, hot_radiator, 1.0, "and the ordinary run is exactly as hot")
 
 local room_0 = assert(t.room_temperature(2, 1))
-local pipe_0 = assert(network_matter.energy(1, 1, DISTRO))
+local pipe_0 = assert(conduit_matter.energy(1, 1, DISTRO))
 
 t.run_seconds(30)
 
-local settled_radiator = assert(network_matter.temperature(1, 1, DISTRO))
-local settled_plain = assert(network_matter.temperature(1, 1, L2))
+local settled_radiator = assert(conduit_matter.temperature(1, 1, DISTRO))
+local settled_plain = assert(conduit_matter.temperature(1, 1, L2))
 assert(settled_radiator < hot_radiator - 20.0, "the radiator run gave heat up: " .. settled_radiator)
 near(settled_plain, hot_plain, 1.0, "the ordinary run gave up none of its own")
 -- The same joules go into a cell whose air holds CELL_VOLUME_M3 times the
@@ -397,11 +397,11 @@ assert(
 -- are exactly the joules the room takes is pinned in Rust, against the
 -- matter world's audit (`sim/tests/conduction.rs`).
 assert(
-    assert(network_matter.energy(1, 1, DISTRO)) < pipe_0,
+    assert(conduit_matter.energy(1, 1, DISTRO)) < pipe_0,
     "the run is poorer by what it gave: "
         .. pipe_0
         .. " J -> "
-        .. assert(network_matter.energy(1, 1, DISTRO))
+        .. assert(conduit_matter.energy(1, 1, DISTRO))
         .. " J"
 )
 
@@ -417,7 +417,7 @@ assert(BAND ~= nil and BAND > 0.0, "the exchange pipe declares a band: " .. tost
 
 local shed_fast = hot_radiator - settled_radiator
 t.run_seconds(60)
-local parked_pipe = assert(network_matter.temperature(1, 1, DISTRO))
+local parked_pipe = assert(conduit_matter.temperature(1, 1, DISTRO))
 local parked_room = assert(t.room_temperature(2, 1))
 assert(
     math.abs(parked_pipe - parked_room) <= BAND,
@@ -429,7 +429,7 @@ assert(
 -- fractions -- but the run tracks it at a crawl instead of chasing the
 -- air to equality, which is the whole of what a deadband buys.
 t.run_seconds(120)
-local drift = math.abs(assert(network_matter.temperature(1, 1, DISTRO)) - parked_pipe)
+local drift = math.abs(assert(conduit_matter.temperature(1, 1, DISTRO)) - parked_pipe)
 assert(
     drift < shed_fast / 10.0,
     "the run has all but stopped: "
@@ -443,7 +443,7 @@ assert(
 -- the warmer of the two, by most of a band, however narrow the band is.
 -- A run that crossed its room would be a deadband that had stopped
 -- holding, which is the failure this catches whatever the number is.
-local gap = assert(network_matter.temperature(1, 1, DISTRO)) - assert(t.room_temperature(2, 1))
+local gap = assert(conduit_matter.temperature(1, 1, DISTRO)) - assert(t.room_temperature(2, 1))
 assert(
     gap >= BAND / 2.0,
     "and the two never meet: " .. gap .. " K still between them, band " .. BAND
@@ -496,19 +496,19 @@ t.join()
 t.tick()
 
 assert(conduit_channels.at(1, 3, "pipe") == "l3", "a length runs out over the hull")
-network_matter.heat(1, 1, 12000.0, DISTRO)
-network_matter.heat(1, 3, 12000.0, DISTRO)
+conduit_matter.heat(1, 1, 12000.0, DISTRO)
+conduit_matter.heat(1, 3, 12000.0, DISTRO)
 t.tick()
 
-local inside_0 = assert(network_matter.temperature(1, 1, DISTRO))
-local outside_0 = assert(network_matter.temperature(1, 3, DISTRO))
+local inside_0 = assert(conduit_matter.temperature(1, 1, DISTRO))
+local outside_0 = assert(conduit_matter.temperature(1, 3, DISTRO))
 near(outside_0, inside_0, 1.0, "both runs start equally hot")
 assert(outside_0 > T20C + 50.0, "and hot enough to clear the band")
 
 t.run_seconds(30)
 
-local inside_1 = assert(network_matter.temperature(1, 1, DISTRO))
-local outside_1 = assert(network_matter.temperature(1, 3, DISTRO))
+local inside_1 = assert(conduit_matter.temperature(1, 1, DISTRO))
+local outside_1 = assert(conduit_matter.temperature(1, 3, DISTRO))
 assert(outside_1 < outside_0 - 20.0, "the exposed run sheds: " .. outside_1)
 assert(
     outside_1 < inside_1 - 5.0,
@@ -524,11 +524,11 @@ assert(
 -- run below the air it is under, which is the difference.
 assert(outside_1 < T20C, "past room temperature already: " .. outside_1)
 t.run_seconds(240)
-local floored = assert(network_matter.temperature(1, 3, DISTRO))
+local floored = assert(conduit_matter.temperature(1, 3, DISTRO))
 assert(floored < TCMB + 20.0, "it comes to rest just above TCMB: " .. floored)
 assert(floored >= TCMB, "and never below it")
 t.run_seconds(240)
-near(assert(network_matter.temperature(1, 3, DISTRO)), floored, 0.001, "and stays there")
+near(assert(conduit_matter.temperature(1, 3, DISTRO)), floored, 0.001, "and stays there")
 
 -- ---------------------------------------------------------------
 -- THE SHELF AND THE DISPENSER OFFER IT.

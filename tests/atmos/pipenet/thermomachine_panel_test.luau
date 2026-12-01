@@ -1,5 +1,5 @@
 local clock = require("@helpers/clock")
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 -- What the panel says while the machine works, and what it says when
@@ -126,7 +126,7 @@ near(
     0.01,
     "the thermostat opens at tg's T20C"
 )
-near(assert(network_matter.temperature(3, 1)), T20C, 0.5, "and the run opens there too")
+near(assert(conduit_matter.temperature(3, 1)), T20C, 0.5, "and the run opens there too")
 assert(
     row(ui_controls.state(p), "thermo.pipe").tone == "idle",
     "so the panel says the gas is on the dial"
@@ -148,14 +148,14 @@ assert(
     row(ui_controls.state(p), "thermo.pipe").tone == "off",
     "the gas is under the dial, and the panel says so"
 )
-near(assert(network_matter.temperature(3, 1)), T20C, 0.5, "with nothing switched on and nothing moved")
+near(assert(conduit_matter.temperature(3, 1)), T20C, 0.5, "with nothing switched on and nothing moved")
 
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(5, 1)).state == "running", "now it is running")
 
 pass()
-local climbed = assert(network_matter.temperature(3, 1))
+local climbed = assert(conduit_matter.temperature(3, 1))
 assert(climbed > T20C + 100.0, "and one pass takes this short run most of the way: " .. climbed)
 assert(climbed < 500.0 - 5.0, "though not all of it -- the job is not finished: " .. climbed)
 assert(row(ui_controls.state(p), "thermo.pipe").tone == "off", "so the gas is still under the dial")
@@ -185,8 +185,8 @@ near(
 -- agree in the same tick -- and the ONE of them that must not change is
 -- the switch, because nobody threw it.
 -- ---------------------------------------------------------------
-local caught_k = assert(network_matter.temperature(3, 1))
-local caught_j = assert(network_matter.energy(3, 1))
+local caught_k = assert(conduit_matter.temperature(3, 1))
+local caught_j = assert(conduit_matter.energy(3, 1))
 assert(
     caught_k > 300.0 + 100.0,
     "there is a real job in front of it: " .. caught_k .. " K, dialed to 300"
@@ -228,16 +228,16 @@ near(
 for n = 1, 6 do
     t.run_seconds(10)
     near(
-        assert(network_matter.temperature(3, 1)),
+        assert(conduit_matter.temperature(3, 1)),
         caught_k,
         1e-9,
         "sample " .. n .. ": the gas has not moved"
     )
-    near(assert(network_matter.energy(3, 1)), caught_j, 1e-6, "and neither has its joule book")
+    near(assert(conduit_matter.energy(3, 1)), caught_j, 1e-6, "and neither has its joule book")
 end
 assert(
-    assert(network_matter.temperature(3, 1)) > 300.0 + 100.0,
-    "the job it was doing is still sitting there untouched: " .. assert(network_matter.temperature(3, 1))
+    assert(conduit_matter.temperature(3, 1)) > 300.0 + 100.0,
+    "the job it was doing is still sitting there untouched: " .. assert(conduit_matter.temperature(3, 1))
 )
 
 -- A dead machine takes orders perfectly happily -- the panel is fed by
@@ -257,7 +257,7 @@ assert(
     "the tone still reads the two numbers it is given"
 )
 t.run_seconds(30)
-near(assert(network_matter.temperature(3, 1)), caught_k, 1e-9, "and not one joule followed the order")
+near(assert(conduit_matter.temperature(3, 1)), caught_k, 1e-9, "and not one joule followed the order")
 
 -- The switch survives being thrown while dead, too: off is a position
 -- somebody chose, and a machine that came back up on its own would be
@@ -274,7 +274,7 @@ assert(
 )
 t.run_seconds(20)
 near(
-    assert(network_matter.temperature(3, 1)),
+    assert(conduit_matter.temperature(3, 1)),
     caught_k,
     1e-9,
     "with the gas still exactly where the blackout left it"

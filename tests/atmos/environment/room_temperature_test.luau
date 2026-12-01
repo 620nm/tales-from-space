@@ -1,11 +1,11 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local composition = require("@helpers/composition")
 local atmos_cell = require("@helpers/atmos_cell")
 -- How hot the air in a ROOM is, and what happens to that when somebody
 -- lets a hot pipe into it.
 --
 -- WHAT IS READABLE HERE, because it shapes every assertion below. A run
--- of pipe hands out three numbers, and `network_matter.energy` is the conserved
+-- of pipe hands out three numbers, and `conduit_matter.energy` is the conserved
 -- one -- which is why the thermal machines can be weighed directly
 -- (thermal_devices_test.luau). A ROOM hands out `t.room_pressure` and
 -- `t.room_gas`, and NEITHER is temperature. The one thermometer a
@@ -31,7 +31,7 @@ local atmos_cell = require("@helpers/atmos_cell")
 -- read a warm floor as a leak.
 --
 -- The gradient itself is scaffolding: `t.foul_room` deposits at T20C by
--- construction and `network_matter.heat` is the only heat source a spec has
+-- construction and `conduit_matter.heat` is the only heat source a spec has
 -- until a burn chamber exists. Both are preconditions, never assertions.
 --
 -- AND THERE IS A FOURTH COLUMN, outside the room entirely: the sky. A
@@ -78,7 +78,7 @@ end
 
 local function pipe_total(x, y)
     local sum = 0.0
-    for _, moles in pairs(network_matter.gas(x, y) or {}) do
+    for _, moles in pairs(conduit_matter.gas(x, y) or {}) do
         sum = sum + moles
     end
     return sum
@@ -337,21 +337,21 @@ assert(t.room_pressure(4, 1) == nil, "where there is no room for it to be part o
 -- are, and it is checked rather than assumed: both are tg's standard
 -- 21/79, so one molar line serves the whole book.
 local n_pipe_0 = pipe_total(5, 1)
-local cv = network_matter.capacity(5, 1) / n_pipe_0
-local offset = assert(network_matter.energy(5, 1)) / n_pipe_0
-    - cv * assert(network_matter.temperature(5, 1))
+local cv = conduit_matter.capacity(5, 1) / n_pipe_0
+local offset = assert(conduit_matter.energy(5, 1)) / n_pipe_0
+    - cv * assert(conduit_matter.temperature(5, 1))
 local function molar_energy(kelvin: number): number
     return cv * kelvin + offset
 end
 assert(cv > 1.0, "the run's molar heat capacity is readable: " .. cv)
-near(assert(network_matter.temperature(5, 1)), T20C, 0.01, "and it opens at room temperature")
+near(assert(conduit_matter.temperature(5, 1)), T20C, 0.01, "and it opens at room temperature")
 
 local n_room_0 = room_moles(ROOM)
 local function o2_share(gas: { [string]: number }?, n: number)
     return assert(gas).o2 / n
 end
 near(
-    o2_share(network_matter.gas(5, 1), n_pipe_0),
+    o2_share(conduit_matter.gas(5, 1), n_pipe_0),
     o2_share(t.room_gas(1, 2), total(1, 2)),
     1e-9,
     "the run and the room are the SAME admixture, so one capacity serves both"
@@ -374,10 +374,10 @@ assert(
 )
 
 -- ---- the gradient ----
-network_matter.heat(5, 1, 300000.0)
+conduit_matter.heat(5, 1, 300000.0)
 t.tick()
-local hot_k = assert(network_matter.temperature(5, 1))
-local pipe_e0 = assert(network_matter.energy(5, 1))
+local hot_k = assert(conduit_matter.temperature(5, 1))
+local pipe_e0 = assert(conduit_matter.energy(5, 1))
 local energy_0 = pipe_e0 + n_room_0 * molar_energy(T20C) + deck_e0
 -- The book's fourth column: what leaves through the hull. The sky here
 -- is at the station's OPENING temperature, so it is inert until the
@@ -444,8 +444,8 @@ local air_1 = n_room_1 * molar_energy(blended)
 local deck_1 = deck_energy(ROOM)
 
 assert(
-    assert(network_matter.energy(5, 1)) < pipe_e0 * 1e-6,
-    "the run kept nothing back: " .. assert(network_matter.energy(5, 1))
+    assert(conduit_matter.energy(5, 1)) < pipe_e0 * 1e-6,
+    "the run kept nothing back: " .. assert(conduit_matter.energy(5, 1))
 )
 local radiated_1 = t.space_radiated() - radiated_0
 assert(radiated_1 > 0.0, "the warmed hull did radiate: " .. radiated_1)

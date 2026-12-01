@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 
 local ui_controls = require("@helpers/ui_controls")
@@ -7,7 +7,7 @@ local ui_controls = require("@helpers/ui_controls")
 --
 -- They do not, and this file is the standing answer. There is no
 -- mechanism for it to be true: a meter declares no `atmos` block, so it
--- never becomes a pipe device and never takes a tile out of a network;
+-- never becomes a pipe device and never takes a tile out of a conduit;
 -- it holds no gas of its own; its reading is a READ of the net it
 -- stands over; and bolting one down tests a bitmask rather than cutting
 -- anything. tg agrees -- `meter.dm` is not an atmospherics machine at
@@ -57,7 +57,7 @@ end
 
 local function moles(x, y)
     local total = 0.0
-    for _, n in pairs(network_matter.gas(x, y) or {}) do
+    for _, n in pairs(conduit_matter.gas(x, y) or {}) do
         total += n
     end
     return total
@@ -143,7 +143,7 @@ assert(
 )
 assert(gauged > 0.0, "and both mains are actually carrying something")
 assert(
-    math.abs(assert(network_matter.pressure(3, 1)) - assert(network_matter.pressure(3, 3))) < 1e-9,
+    math.abs(assert(conduit_matter.pressure(3, 1)) - assert(conduit_matter.pressure(3, 3))) < 1e-9,
     "which is the same statement on a gauge"
 )
 

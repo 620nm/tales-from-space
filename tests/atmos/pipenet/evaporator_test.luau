@@ -1,4 +1,4 @@
-local network_matter = require("@helpers/network_matter")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The evaporator: the same machine with no allow-list on its mouth, so
@@ -32,7 +32,7 @@ local function row(ui: ui_controls.Record, label: string): ui_controls.Record
 end
 
 local function pipe_of(x: number, y: number, which: string)
-    local held = network_matter.gas(x, y)
+    local held = conduit_matter.gas(x, y)
     return held and held[which] or 0.0
 end
 

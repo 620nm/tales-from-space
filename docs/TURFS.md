@@ -1,7 +1,7 @@
 # Decks and infrastructure
 
 `content/compositions.luau` declares the visual tree, substrate and installed
-components, cover controls, network channels, and composition presets.
+components, cover controls, conduit channels, and composition presets.
 Maps retain an optional authored substrate and an ordered installed component
 list. An omitted substrate stands on the generated ground under it, if any
 (`docs/turfs/ground.md`), and is otherwise open. Installing or
@@ -21,13 +21,13 @@ The tiled and reinforced floor presets each ship an `, Exposed` variant that
 is the same preset with the power and pipe controls opened; the palette folds
 each under its base. An exposed tiled floor shows the pried-up subfloor art,
 while exposed reinforcement keeps its own sprite with the runs over it.
-Either open network control moves the whole cover artwork below infrastructure;
-each network retains its independent disclosure and access policy. Grid covers
+Either open conduit control moves the whole cover artwork below infrastructure;
+each conduit retains its independent disclosure and access policy. Grid covers
 keep their original draw layer in every control state.
 
 Removing bare base with a welder exposes the retained substrate. The action
 uses the existing four-second, two-fuel welding step and returns no material.
-An unsupported final network placement rejects the operation. Installing a
+An unsupported final conduit placement rejects the operation. Installing a
 new supported component never exposes an intermediate unsupported state.
 
 Lattice and catwalk supply support without sealing the substrate or changing
@@ -38,11 +38,11 @@ have no corresponding support requirement and remain installed. Both smooth
 with each other and flow into adjacent floor and base tiles, joining them by
 component though those tiles smooth nothing back.
 
-The power network declares three channels and the pipe network five. Their
+The power conduit declares three channels and the pipe conduit five. Their
 channel identities, preferences, kind connectivity, paints, and shape artwork
 are content data. Radiator pipe fits channels two through four and
 joins its own kind. Pipe paints preserve the existing same-color and omni
-connectivity rules. Maps and exports store authored network identities.
+connectivity rules. Maps and exports store authored conduit identities.
 
 Thermal profiles retain the existing capacities, conductivities, and
 emissivities. The last installed component declaring a profile supplies it;
