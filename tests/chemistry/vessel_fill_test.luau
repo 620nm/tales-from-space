@@ -144,7 +144,7 @@ assert(
 -- ---------------------------------------------------------------
 -- Contents leaving with no gesture behind it at all: the chamber holds
 -- the glass over water's boil, the vapor crosses the mouth into the
--- room (sim/holder/vent.rs), and what is left goes down asymptotically.
+-- room (matter/vessel/vessel_breathing.rs), and what is left goes down asymptotically.
 -- The picture has to follow it all the way to bare -- a beaker stuck on
 -- its lowest rung forever is a beaker that reads as still having
 -- something in it.
@@ -165,7 +165,7 @@ ui_controls.toggle(p, "dispense", "water")
 t.run_ticks(2)
 -- A press, less whatever the open mouth has already breathed off into
 -- the room by now: the glass has been standing in station air for the
--- whole of part one (sim/holder/vent.rs), so this is a press to within
+-- whole of part one (matter/vessel/vessel_breathing.rs), so this is a press to within
 -- a thousandth and not to the bit.
 assert(math.abs(amount(beaker, "water") - PRESS) < 1e-3, "three quarters of a mole of water")
 ui_controls.toggle(p, "eject")

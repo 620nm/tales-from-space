@@ -320,7 +320,7 @@ assert(held(pot, "ethanol") > 0.0, "with spirit still in it to take off")
 -- baseline, and a mole that boiled is the same mole in the room. The
 -- ENERGY book is not asserted here and the reason is stated rather
 -- than skipped: the element is a virtual bath and mints joules on
--- purpose (sim/virtual_bath.rs), which is what a heater IS.
+-- purpose (lunatic-matter/src/virtual_bath.rs), which is what a heater IS.
 -- ---------------------------------------------------------------
 local closed = t.matter_totals()
 local function near(a: number, b: number, slack: number, what: string)

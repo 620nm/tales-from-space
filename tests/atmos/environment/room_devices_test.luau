@@ -18,7 +18,7 @@ local conduit_matter = require("@helpers/conduit_matter")
 -- NOBODY IN HERE IS BREATHING. A crewman with lungs is a chemical
 -- plant standing in the room: his lungs are a driven vessel that holds
 -- several liters of the air inside itself and turns what it takes in
--- into something else (docs/BIOLOGY.md, `sim/holder/bellows.rs`). That
+-- into something else (docs/BIOLOGY.md, `matter/vessel/bellows.rs`). That
 -- is a source and a sink, and the books below are the ATMOSPHERICS
 -- engine's -- so the crew are switched off as scaffolding, the same
 -- standing `t.set_health` has.

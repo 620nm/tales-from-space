@@ -168,7 +168,7 @@ assert(
 
 -- ...so put it on the deck and let the room have it back. A container
 -- LYING ON THE FLOOR trades heat with its tile every atmos pass
--- (sim/holder/heat.rs); a docked or carried one does not, which is
+-- (matter/vessel/heat.rs); a docked or carried one does not, which is
 -- exactly why the next step needs this one.
 eject()
 t.drop(p)

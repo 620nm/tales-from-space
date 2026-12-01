@@ -26,7 +26,7 @@ return {
         appliance_w = 100,
     },
 
-    -- One pipe length's share of its run's volume, in cubic metres.
+    -- One pipe length's share of its run's volume, in cubic meters.
     pipe = {
         length_volume_m3 = 0.070,
     },
