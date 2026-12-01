@@ -44,7 +44,8 @@ return {
             .. "one side. Everything joined to it reaches it, whether or "
             .. "not it reaches back.",
     },
-    parts = { slots = { "device_link" } },
+    seats = { parts = { layout = "list", cap = 1 } },
+    parts = { seat = "parts", slots = { "device_link" } },
     link = { role = "root", socket = "device_link", locked = true },
     -- The two generic rungs every finished machine has: a screwdriver
     -- opens the panel, a crowbar pries it apart, and what is left

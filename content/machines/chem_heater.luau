@@ -62,7 +62,7 @@ return {
         into = "machine_frame",
         state = "boarded",
     },
-    seats = { dock = { shows = true } },
+    seats = { dock = { shows = true }, parts = { layout = "list", cap = 1 } },
     chem = {
         seat = "dock",
         device = "thermostat",
@@ -83,6 +83,7 @@ return {
     -- bookends, so no ladder a pack ships can drive this chamber outside
     -- the range tg's own numbers describe.
     parts = {
+        seat = "parts",
         slots = { "laser" },
         scale = {
             coeff = { by = "laser", law = "multiply", clamp = { 0.05, 0.4 } },

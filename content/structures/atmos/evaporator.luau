@@ -58,7 +58,7 @@ return {
             .. "pipe stub out of its back. Whatever boils in the glass "
             .. "leaves down the line.",
     },
-    seats = { dock = { shows = true } },
+    seats = { dock = { shows = true }, parts = { layout = "list", cap = 3 } },
     chem = {
         seat = "dock",
         device = "line_dock",
@@ -90,6 +90,7 @@ return {
         channel = "l3",
     },
     parts = {
+        seat = "parts",
         slots = { "laser", "capacitor", "bin" },
         scale = {
             -- The same clamp the reaction chamber carries, and the same

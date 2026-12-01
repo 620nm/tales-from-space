@@ -93,7 +93,7 @@ return {
     -- `parts` is the socket the card sits in.
     ui = { modules = { "link", "reach", "parts", "files", "editor" } },
     files = { capacity = 65536, files = 16 },
-    seats = { drive = { accepts = { tags = { "floppy" } } } },
+    seats = { drive = { accepts = { tags = { "floppy" } } }, parts = { layout = "list", cap = 1 } },
     drive = { seat = "drive", reads = { "disl" } },
     program_slots = { "controller" },
     -- WHAT IT LOOKS LIKE IS WHAT IT IS DOING. tg draws this box shut
@@ -144,7 +144,7 @@ return {
         },
     },
     category = "atmospherics",
-    parts = { slots = { "device_link" } },
+    parts = { seat = "parts", slots = { "device_link" } },
     link = {
         role = "hub",
         -- Joins are made by hand; this only refuses or suspends past 17.

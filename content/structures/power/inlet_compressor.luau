@@ -41,6 +41,7 @@ return {
     scripted_states = gas_turbine.SCRIPTED_STATES,
     facings = gas_turbine.FACINGS,
     facing_sprites = gas_turbine.facing_sprites("inlet_compressor"),
-    parts = { slots = { "compressor" } },
+    seats = { parts = { layout = "list", cap = 1 } },
+    parts = { seat = "parts", slots = { "compressor" } },
     transitions = gas_turbine.section_transitions("inlet_compressor"),
 }
