@@ -299,11 +299,9 @@ assert(#refilled() == 25, "and moves nothing")
 --
 -- The SMG's claim rides the pack's `shot` crossing, which passes a
 -- table and nothing else; the shooter's eye rides `sight`, which
--- passes glass. So the crewman behind a glazed grille is SEEN and
--- still cannot be shot, and the one behind a wall cannot be shot
--- either. A refused claim is dark and silent and spends nothing
--- (content/lib/firearm.luau). No beam weapon exists in the pack
--- yet; the `beam` row waits for its gun.
+-- passes glass. A glazed grille leaves the target visible and stops
+-- the shot. A wall also hides the target. Both attempts are silent
+-- and spend nothing (content/lib/firearm.luau).
 -- ---------------------------------------------------------------
 t.world(
     [==[(
@@ -375,7 +373,7 @@ t.run_ticks(2)
 assert(t.hands(gunner).held == "smg", "the SMG is in hand")
 crossing_heard()
 
--- Sight passes the pane: the far crewman is in the shooter's picture.
+-- Sight passes the pane: the far target is in the shooter's picture.
 assert(
     t.seen(gunner, t.body_id(glass_victim)).kind ~= "unseen",
     "the victim behind glass is seen"
@@ -388,14 +386,18 @@ assert(crossing_brute(glass_victim) == 0, "no round crosses the pane")
 assert(crossing_spent() == 0, "the refused pull spends nothing")
 assert(not crossing_heard()["smg_shot"], "and fires nothing")
 
--- Down the west room to the wall lane, and the wall refuses the same way.
+-- Follow the west room to the wall lane and try the hidden tile.
 t.move(gunner, "south")
 t.run_ticks(6)
 t.move(gunner, "south")
 t.run_ticks(6)
 gunner_x, gunner_y = t.pos(gunner)
 assert(gunner_x == 1 and gunner_y == 3, "the gunner faces the wall lane")
-t.click(gunner, 6, 3, t.body_target(gunner, wall_victim))
+assert(t.seen(gunner, t.body_id(wall_victim)).kind == "unseen", "the wall hides the target")
+local tile_in_picture = pcall(function()
+    t.click_tile(gunner, 6, 3)
+end)
+assert(not tile_in_picture, "the hidden tile cannot supply a click target")
 t.run_ticks(6)
 assert(crossing_brute(wall_victim) == 0, "no round crosses the wall")
 assert(crossing_spent() == 0, "still nothing spent")
