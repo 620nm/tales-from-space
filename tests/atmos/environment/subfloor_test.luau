@@ -105,7 +105,7 @@ t.click_tile(p, 2, 2, -14, 14)
 t.run_seconds(1.5)
 assert(conduit_channels.at(2, 2, "pipe") == "l3", "the buried run is untouched")
 assert(not said(p, "unwrenching"), "and the wrench never started on it")
-assert(#t.ledger_rows("NetworkRemoved") == 0, "nothing to put on the record")
+assert(#t.ledger_rows("ConduitRemoved") == 0, "nothing to put on the record")
 assert(t.count_items("pipe") == 1, "no length came up (only the mapped one)")
 
 -- The same click, one tile north where the deck is open, works. This is
@@ -114,7 +114,7 @@ assert(t.count_items("pipe") == 1, "no length came up (only the mapped one)")
 t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l3")))
 t.run_seconds(1.5)
 assert(conduit_channels.at(2, 1, "pipe") == "", "open plating gives the length up")
-assert(#t.ledger_rows("NetworkRemoved") == 1, "and that one IS on the record")
+assert(#t.ledger_rows("ConduitRemoved") == 1, "and that one IS on the record")
 assert(t.count_items("pipe") == 2, "the removed length returned as a one-piece item")
 
 -- ---------------------------------------------------------------
@@ -130,18 +130,18 @@ t.click_tile(p, 2, 2, -14, 14)
 t.run_seconds(1.5)
 assert(conduit_channels.at(2, 2, "power") == "l1", "the buried cable is untouched")
 assert(not said(p, "snipping"), "and the cutters never bit")
-assert(#t.ledger_rows("NetworkRemoved") == 1, "no cut to attribute")
+assert(#t.ledger_rows("ConduitRemoved") == 1, "no cut to attribute")
 
 t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "power", "l1")))
 t.run_seconds(1.5)
 assert(conduit_channels.at(2, 1, "power") == "", "open plating cuts fine")
-assert(#t.ledger_rows("NetworkRemoved") == 2, "and that cut is attributed")
+assert(#t.ledger_rows("ConduitRemoved") == 2, "and that cut is attributed")
 assert(t.count_items("cable_coil") == 2, "the cut line returned as a one-piece coil")
 
 -- ---------------------------------------------------------------
 -- Laying, both trades: no work is offered through a finished floor.
 -- ---------------------------------------------------------------
-local placements_before = #t.ledger_rows("NetworkPlaced")
+local placements_before = #t.ledger_rows("ConduitPlaced")
 set_down_clear()
 t.click(p, 1, 3, assert(t.target_at(p, 1, 3, "cable_coil"))) -- the coil
 t.run_ticks(2)
@@ -152,7 +152,7 @@ end
 t.click_tile(p, 2, 3, -14, 14)
 t.run_seconds(1.5)
 assert(conduit_channels.at(2, 3, "power") == "", "no cable goes down over a finished floor")
-assert(#t.ledger_rows("NetworkPlaced") == placements_before, "nothing laid, nothing recorded")
+assert(#t.ledger_rows("ConduitPlaced") == placements_before, "nothing laid, nothing recorded")
 assert(
     not said(p, "The floor is in the way. Pry the tile up first."),
     "the inapplicable cable handler does not execute"
@@ -206,7 +206,7 @@ t.run_ticks(5)
 t.click_conduit(p, 2, 2, assert(t.conduit_instance(2, 2, "pipe", "l3")))
 t.run_seconds(1.5)
 assert(conduit_channels.at(2, 2, "pipe") == "", "the same click that did nothing now pulls the run")
-assert(#t.ledger_rows("NetworkRemoved") == 3, "and the second pull is recorded")
+assert(#t.ledger_rows("ConduitRemoved") == 3, "and the second pull is recorded")
 
 -- ---------------------------------------------------------------
 -- Covering open plumbing. The exact pixel the client picked does not

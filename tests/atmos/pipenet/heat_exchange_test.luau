@@ -151,7 +151,7 @@ t.messages(p)
 t.click_conduit(p, 3, 1, assert(t.conduit_instance(3, 1, "pipe", "l3")))
 t.run_ticks(4)
 assert(said(p, "That pipe has a color of its own."), "the painter says why")
-assert(not t.ledger_has("NetworkPainted"), "and nothing reached the record")
+assert(not t.ledger_has("ConduitPainted"), "and nothing reached the record")
 near(net_moles(1, 1, DISTRO), exchange, 0.001, "the run is exactly as it was")
 
 -- The ordinary run beside it still takes paint like any other, which is
@@ -162,7 +162,7 @@ t.use_self(p)
 t.run_ticks(2)
 t.click_conduit(p, 4, 1, assert(t.conduit_instance(4, 1, "pipe", "l3")))
 t.run_ticks(4)
-assert(t.ledger_has("NetworkPainted"), "ordinary pipe still paints")
+assert(t.ledger_has("ConduitPainted"), "ordinary pipe still paints")
 
 -- ---------------------------------------------------------------
 -- A JUNCTION WELDS THEM INTO ONE.

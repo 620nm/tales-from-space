@@ -65,7 +65,7 @@ end
 assert(conduit_channels.at(1, 1, "pipe") == "l3", "a length went down at the west end")
 assert(conduit_channels.at(2, 1, "pipe") == "l3", "and through the middle")
 assert(conduit_channels.at(3, 1, "pipe") == "l3", "and out the east end")
-assert(t.ledger_has("NetworkPlaced"), "every length is on the record")
+assert(t.ledger_has("ConduitPlaced"), "every length is on the record")
 
 -- The finished floor in the middle of the room refuses a length: pipe
 -- is subfloor work and the tile has to be open.
@@ -93,7 +93,7 @@ assert(conduit_channels.at(2, 1, "pipe") == "", "the middle length came up")
 assert(conduit_channels.at(1, 1, "pipe") == "l3", "the ends stayed")
 assert(conduit_channels.at(3, 1, "pipe") == "l3")
 assert(t.count_items("pipe") > 0, "and it is a length you can lay again")
-assert(t.ledger_has("NetworkRemoved"), "pulling a line is on the record too")
+assert(t.ledger_has("ConduitRemoved"), "pulling a line is on the record too")
 
 -- A wrench used on the exact loose pipe atom fastens that item; it does not
 -- try to pick it up into the already occupied hand, nor choose some other
@@ -220,7 +220,7 @@ assert(
 assert(count(t.sounds(a), "ratchet") == 1, "the room hears one winning ratchet")
 assert(count(t.sounds(b), "ratchet") == 1, "every listener hears that same one ratchet")
 assert(conduit_channels.at(2, 1, "pipe") == "l3", "one distribution length landed")
-assert(#t.ledger_rows("NetworkPlaced") == 1, "one topology mutation was recorded")
+assert(#t.ledger_rows("ConduitPlaced") == 1, "one topology mutation was recorded")
 assert(#t.ledger_rows("ItemConsumed") == 1, "only one stack unit was spent")
 assert(t.hands(a).held == "wrench" and t.hands(b).held == "wrench", "both active tools remain held")
 

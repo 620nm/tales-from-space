@@ -245,5 +245,5 @@ assert(not has(fresh, "Results of analysis of the air."), "the run was touched, 
 -- read is at the pressure it was, and the ledger has nothing to say
 -- about any of it.
 assert(conduit_matter.pressure(5, 2) == 0.0, "reading an empty pipe leaves it empty")
-assert(not t.ledger_has("NetworkPainted"), "an analyzer paints nothing")
+assert(not t.ledger_has("ConduitPainted"), "an analyzer paints nothing")
 assert(not t.ledger_has("ScriptError"), "and asked the engine nothing it refused")

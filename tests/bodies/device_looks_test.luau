@@ -596,7 +596,7 @@ t.run_ticks(2)
 t.click_conduit(e, 3, 2, assert(t.conduit_instance(3, 2, "power", "l1")))
 t.run_seconds(1.5)
 assert(conduit_channels.at(3, 2, "power") == "", "the room circuit is parted")
-assert(t.ledger_has("NetworkRemoved"), "and cutting it is attributable")
+assert(t.ledger_has("ConduitRemoved"), "and cutting it is attributable")
 
 -- The grid is swept on tg's SSmachines cadence (every 40th tick), so
 -- the machine notices on the next pass rather than in the same instant.
