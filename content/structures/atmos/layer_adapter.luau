@@ -40,7 +40,6 @@ return {
     name = "layer adapter",
     sounds = { toggle = "click" },
     sprite = "layer_adapter_ns",
-    dense = false,
     occupancy = {},
     states = { "anchored" },
     facing_sprites = {

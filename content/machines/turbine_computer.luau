@@ -36,7 +36,6 @@ return {
         },
     },
     sounds = { teardown = "smash" },
-    dense = true,
     occupancy = { "machine" },
     corded = true,
     -- Its own interface, the rotor's answer: joined to the same hub as a

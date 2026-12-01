@@ -50,6 +50,7 @@ return {
     sprite = "door_wide_w",
     fixture = "Door",
     occupancy = { "door", "glass" },
+    glass_occupancy = { "glass" },
     -- The swing: tg's airlock, 0.6 s either way, clearing sight at 0.1 s
     -- and passage at 0.5 s opening, sealing passage at 0.2 s and sight at
     -- 0.5 s closing (`animation_segment_delay`,

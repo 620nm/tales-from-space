@@ -35,7 +35,6 @@ return {
     name = "color adapter",
     sounds = { toggle = "click" },
     sprite = "color_adapter_ns",
-    dense = false,
     occupancy = {},
     states = { "anchored" },
     facing_sprites = {

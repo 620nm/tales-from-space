@@ -52,7 +52,6 @@ return {
     name = "evaporator",
     sprite = "evaporator",
     ui = { modules = { "line_dock", "parts" } },
-    dense = true,
     occupancy = { "machine" },
     examine = {
         flavor = "A boxed element with a cradle for one vessel and a "

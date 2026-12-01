@@ -23,7 +23,6 @@ return {
     name_label = "lunatic/tfs:entity.reinforced_girder.name",
     name = "reinforced girder",
     sprite = "girder_reinforced",
-    dense = true,
     occupancy = { "structure" },
     states = { "reinforced", "struts" },
     examine = {

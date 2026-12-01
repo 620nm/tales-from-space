@@ -31,12 +31,10 @@ return {
             .. "electronics that keep the three sections in step.",
     },
     actions = { gas_turbine.check_line_row(), gas_turbine_wrench.turn_row() },
-    dense = true,
     -- Sealed housing: wall carries the airtight seal the machine kind passes.
-    occupancy = { "machine", "wall" },
+    occupancy = { "sealed_machine" },
     -- tg's sections stop air (`can_atmos_pass = ATMOS_PASS_DENSITY`,
     -- turbine.dm:10), so the intake and the exhaust stay apart.
-    airtight = true,
     -- The stage's sealed body of gas, tg's 3000 L
     -- (`gas_theoretical_volume`, turbine.dm:418).
     volume_ml = 3000000,

@@ -37,9 +37,7 @@ return {
     -- the forty-seven is a startup error rather than an invisible
     -- table.
     sprite = "table-0",
-    dense = true,
     occupancy = { "table" },
-    opaque = false,
     surface = true,
     smooth = {
         group = "tables",

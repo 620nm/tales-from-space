@@ -15,9 +15,7 @@ return {
     name_label = "lunatic/tfs:entity.grav_supermagnet.name",
     name = "packed supermagnet ring",
     sprite = "grav_supermagnet_loose",
-    dense = true,
     occupancy = { "structure" },
-    opaque = false,
     category = "power",
     script = "grav_supermagnet",
     examine = {

@@ -52,7 +52,6 @@ return {
     seats = { drive = { accepts = { tags = { "floppy" } } } },
     drive = { seat = "drive", reads = { "disl" } },
     program_slots = { "carry" },
-    dense = true,
     occupancy = { "machine" },
     corded = true,
     examine = {

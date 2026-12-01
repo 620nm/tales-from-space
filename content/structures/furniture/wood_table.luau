@@ -30,9 +30,7 @@ return {
     name_label = "lunatic/tfs:entity.wood_table.name",
     name = "wooden table",
     sprite = "wood_table-0",
-    dense = true,
     occupancy = { "table" },
-    opaque = false,
     surface = true,
     smooth = {
         group = "wood_tables",

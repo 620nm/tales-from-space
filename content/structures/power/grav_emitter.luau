@@ -48,9 +48,7 @@ return {
     name_label = "lunatic/tfs:entity.grav_emitter.name",
     name = "graviton emitter",
     sprite = "grav_emitter_north",
-    dense = true,
     occupancy = { "structure" },
-    opaque = false,
     category = "power",
     script = "grav_emitter",
     examine = {

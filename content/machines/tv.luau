@@ -16,7 +16,6 @@ return {
     name = "television set",
     sounds = { teardown = "smash" },
     sprite = "tv",
-    dense = true,
     occupancy = { "machine" },
     script = "tv",
     corded = true,

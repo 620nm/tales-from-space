@@ -54,7 +54,6 @@ return {
         role = "endpoint",
         class = "atmos",
     },
-    dense = false,
     occupancy = {},
     states = { "off", "running" },
     facing_sprites = {

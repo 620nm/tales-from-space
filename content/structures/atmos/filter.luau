@@ -56,7 +56,6 @@ return {
         role = "endpoint",
         class = "atmos",
     },
-    dense = false,
     occupancy = {},
     states = { "off", "running" },
     -- Four pictures per position, where a binary device has two: a

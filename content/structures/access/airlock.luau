@@ -19,7 +19,7 @@
 --
 -- NOT dense, and that is not a mistake. Whether a leaf fills its
 -- doorway is what `open` says, and the engine reads that directly
--- (sim/movement.rs) -- a standing `dense` flag would say "always", and
+-- (sim/movement.rs) -- standing occupancy would say "always", and
 -- an open door you cannot walk through is not a door.
 --
 -- No `transitions`: taking an airlock apart is a job nobody has
@@ -39,6 +39,7 @@ return {
     sprite = "door",
     fixture = "Door",
     occupancy = { "door" },
+    glass_occupancy = { "glass" },
     -- The swing: tg's airlock, 0.6 s either way, clearing sight at 0.1 s
     -- and passage at 0.5 s opening, sealing passage at 0.2 s and sight at
     -- 0.5 s closing (`animation_segment_delay`,

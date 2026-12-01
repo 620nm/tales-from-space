@@ -38,7 +38,6 @@ return {
     name = "steam generator",
     sprite = "steam_generator",
     ui = { modules = { "line_dock", "parts" } },
-    dense = true,
     occupancy = { "machine" },
     examine = {
         flavor = "A vented box with a cradle for one vessel. It takes "

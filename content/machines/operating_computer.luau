@@ -28,7 +28,6 @@ return {
     name_label = "lunatic/tfs:entity.operating_computer.name",
     name = "operating computer",
     sprite = "operating_computer",
-    dense = true,
     occupancy = { "machine" },
     corded = true,
     -- One module and one gesture: walk up to it and it opens. There is

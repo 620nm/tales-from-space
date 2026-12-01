@@ -48,7 +48,6 @@ return {
         },
     },
     category = "power",
-    dense = true,
     occupancy = { "machine" },
     examine = {
         flavor = "A cabinet of superconducting coils, cold to the touch, "

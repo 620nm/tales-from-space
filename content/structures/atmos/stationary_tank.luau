@@ -81,7 +81,6 @@ return {
     -- colors the icon, not the overlays over it.
     color = "#B6BEC2",
     ui = { modules = { "tank" } },
-    dense = true,
     occupancy = { "structure" },
     -- One state. A sealed vessel is not an assembly -- cutting it open
     -- does not put it back in a state, it ends it and leaves the frame

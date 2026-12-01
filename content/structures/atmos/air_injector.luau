@@ -50,7 +50,6 @@ return {
         role = "endpoint",
         class = "atmos",
     },
-    dense = false,
     occupancy = {},
     states = { "off", "injecting" },
     facing_sprites = {

@@ -13,7 +13,6 @@ return {
     name_label = "lunatic/tfs:entity.freezer.name",
     name = "freezer",
     sprite = "freezer",
-    dense = true,
     occupancy = { "structure" },
     -- Pack judgment: a movable freezer uses the crate's heavy-body profile.
     motion_response = {
@@ -23,7 +22,6 @@ return {
         half_extent = 0.45,
         public_contacts = true,
     },
-    opaque = false,
     states = { "closed", "open" },
     state_sprites = { open = "freezer_open" },
     climbable = { elevation = 14 },

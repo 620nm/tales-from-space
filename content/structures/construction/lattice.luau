@@ -10,7 +10,6 @@ return {
     name_label = "lunatic/tfs:entity.lattice.name",
     name = "lattice",
     sprite = "lattice-0",
-    dense = false,
     occupancy = {},
     turf = "component:lattice",
     examine = {

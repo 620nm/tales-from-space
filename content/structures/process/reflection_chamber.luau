@@ -16,7 +16,6 @@ return {
             { key = "toggle_power", label = ui_label.pack("lunatic/tfs:action.reflection_chamber.toggle_power") },
         },
     },
-    dense = true,
     occupancy = { "machine" },
     state_occupancy = { broken = {}, destroyed = {} },
     facings = { "east" },
@@ -50,7 +49,6 @@ return {
             label = "lunatic/tfs:editor.reflection_chamber.engaged",
         },
     },
-    passable = { "broken", "destroyed" },
     state_sprites = {
         standby = "reflection_chamber",
         subcritical = {

@@ -113,7 +113,6 @@ return {
         flavor = "A shelf of taps over a single dock. Every button on it "
             .. "is somewhere a shift's chemistry could start.",
     },
-    dense = true,
     occupancy = { "machine" },
     corded = true,
     -- AND BACK APART. tg gives every machine the same two rungs

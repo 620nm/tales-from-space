@@ -48,7 +48,6 @@ return {
         role = "endpoint",
         class = "atmos",
     },
-    dense = false,
     occupancy = {},
     states = { "off", "running" },
     -- A binary device reaches along one AXIS, so north and south share a

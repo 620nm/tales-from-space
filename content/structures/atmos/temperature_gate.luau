@@ -54,7 +54,6 @@ return {
         role = "endpoint",
         class = "atmos",
     },
-    dense = false,
     occupancy = {},
     -- "armed" rather than "open", the same word the pressure valve
     -- wears and for the same reason: the gate is watching. Whether

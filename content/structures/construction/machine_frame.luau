@@ -9,7 +9,6 @@ return {
     name_label = "lunatic/tfs:entity.machine_frame.name",
     name = "machine frame",
     sprite = "frame",
-    dense = true,
     occupancy = { "structure" },
     states = { "empty", "wired", "boarded" },
     build = {

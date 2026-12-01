@@ -7,7 +7,6 @@ return {
     name_label = "lunatic/tfs:entity.lead_glass_floor.name",
     name = "lead glass floor",
     sprite = "lead_glass_floor-0",
-    dense = false,
     occupancy = {},
     turf = "component:lead_glass_floor",
     examine = {

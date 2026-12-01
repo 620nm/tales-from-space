@@ -70,7 +70,6 @@ return {
         role = "endpoint",
         class = "atmos",
     },
-    dense = false,
     occupancy = {},
     -- THREE positions, like the scrubber's and for the same reason: a
     -- fan running the wrong way is not a fan that is merely on. tg

@@ -38,9 +38,7 @@ return {
     name_label = "lunatic/tfs:entity.reinforced_table.name",
     name = "reinforced table",
     sprite = "reinforced_table-0",
-    dense = true,
     occupancy = { "table" },
-    opaque = false,
     surface = true,
     -- Both states are bolted down and both wear a junction picture: a
     -- welded cover is not a thing you can see from across the room,

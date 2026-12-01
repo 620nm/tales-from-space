@@ -51,10 +51,8 @@ return {
     name_label = "lunatic/tfs:entity.cadaver_chamber.name",
     name = "cadaver chamber",
     sprite = "morgue1_s",
-    dense = true,
     occupancy = { "structure" },
     state_occupancy = { open = {} },
-    opaque = false,
     -- Corded furniture: each placement must have a powered socket
     -- (`docs/POWER.md`, "Outlets and cords").
     corded = true,
@@ -68,7 +66,6 @@ return {
         [closet_data.chamber_items_state] = "morgue3_s",
         [closet_data.chamber_bodies_state] = "morgue2_s",
     },
-    passable = { "open" },
     actions = closet_rows.door_actions(lit_states),
     container = {
         capacity = closet_data.item_capacity,

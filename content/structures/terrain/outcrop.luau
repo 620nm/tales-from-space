@@ -12,9 +12,7 @@ return {
     name_label = "lunatic/tfs:entity.outcrop.name",
     name = "boulder",
     sprite = "prop_rough_outcrop_2",
-    dense = true,
     occupancy = { "structure" },
-    opaque = false,
     color = "#5E626E",
     examine = { flavor = "A craggy boulder of dark stone." },
     variants = {
