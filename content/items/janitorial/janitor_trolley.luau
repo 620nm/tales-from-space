@@ -24,7 +24,8 @@ local content = {
     examine = { flavor = "This is the alpha and omega of sanitation." },
     volume_ml = 4167,
     fill_sprites = { { 1, "janitor_trolley_water" } },
-    storage = 9,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 9 } },
     show_contents = true,
     gestures = { "secondary" },
     variants = {

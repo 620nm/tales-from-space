@@ -22,7 +22,8 @@ return {
     drop_sound = "toolbelt_drop",
     slot = "belt",
     worn_sprite = "worn_toolbelt",
-    storage = 7,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 7 } },
     show_contents = true,
     holds = {
         "screwdriver",

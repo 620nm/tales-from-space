@@ -11,7 +11,8 @@ return {
     name = "box of disks",
     sprite = "disk_box",
     inhand_sprite = { "held_disk_box_l", "held_disk_box_r" },
-    storage = 8,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 8 } },
     holds = {
         "floppy_disk.red",
         "floppy_disk.yellow",

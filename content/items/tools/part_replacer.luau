@@ -35,7 +35,8 @@ local content = {
     -- tg's `/datum/storage/rped` is 50 slots of stock parts; seven is
     -- this pack's own bag size and every socket a station machine has
     -- fits inside it several times over.
-    storage = 7,
+    storage = { seat = "storage" },
+    seats = { storage = { layout = "list", cap = 7 } },
 }
 
 content.actions = {

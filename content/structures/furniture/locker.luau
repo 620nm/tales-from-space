@@ -15,7 +15,7 @@
 -- chance, exactly as the source makes three separate attempts
 -- (`code/game/objects/structures/crates_lockers/closets/
 -- utility_closets.dm:93-129`). A variant replaces `container.stock`
--- while inheriting capacity and behavior, so a mapper places one real
+-- while inheriting its seat layout and behavior, so a mapper places one real
 -- prototype id rather than a structure plus an out-of-band loot table.
 local closet_data = require("@lib/closets/data")
 local closet_rows = require("@lib/closets/rows")
@@ -44,8 +44,14 @@ return {
     actions = closet_rows.actions(),
     loose = true,
     drag_slowdown = 1.5,
+    seats = {
+        contents = {
+            layout = "list",
+            cap = closet_data.item_capacity + closet_data.body_capacity,
+        },
+    },
     container = {
-        capacity = closet_data.item_capacity,
+        seat = "contents",
         body_capacity = closet_data.body_capacity,
         max_body_size = closet_data.max_body_size,
         occupant_speech = true,

@@ -68,8 +68,14 @@ return {
     },
     passable = { "open" },
     actions = closet_rows.door_actions(lit_states),
+    seats = {
+        contents = {
+            layout = "list",
+            cap = closet_data.item_capacity + closet_data.body_capacity,
+        },
+    },
     container = {
-        capacity = closet_data.item_capacity,
+        seat = "contents",
         body_capacity = closet_data.body_capacity,
         max_body_size = closet_data.max_body_size,
         closed = "closed",
