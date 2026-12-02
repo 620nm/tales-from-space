@@ -18,7 +18,7 @@ return {
         -- tg ITEM_SLOT_EYES: glasses, and the HUDs that ride them. Roster
         -- order is draw order: GLASSES_LAYER sits over SUIT_LAYER and under
         -- BELT_LAYER (code/__DEFINES/mobs.dm:836-840).
-        { id = "eyes", label = "Eyes" },
+        { id = "eyewear", label = "Eyes" },
         { id = "belt", label = "Belt" },
         { id = "back", label = "Back", quick_store = true },
         { id = "mask", label = "Mask", breathes = true },

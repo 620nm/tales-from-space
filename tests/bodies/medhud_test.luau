@@ -62,7 +62,7 @@ t.run_ticks(2)
 assert(t.hands(medic).held == "health_hud", "picked up")
 t.equip(medic)
 t.run_ticks(2)
-assert(t.worn(medic).eyes == "health_hud", "the glasses go over the eyes")
+assert(t.worn(medic).eyewear == "health_hud", "the glasses go over the eyes")
 
 local row = assert(medhud(medic), "wearing them, the medic reads the patient")
 assert(row.level == 0, "full health is health100: " .. row.level)
@@ -119,9 +119,9 @@ assert(row.level == 19, "health-100 whatever a full bar would read: " .. row.lev
 assert(icons(row) == "undone", "and huddead for the stopped heart: " .. icons(row))
 
 -- ---- off come the glasses ----------------------------------------------
-t.unequip(medic, "eyes")
+t.unequip(medic, "eyewear")
 t.run_ticks(2)
-assert(t.worn(medic).eyes == nil, "the glasses come off")
+assert(t.worn(medic).eyewear == nil, "the glasses come off")
 assert(medhud(medic) == nil, "and the reading is taken away with them")
 
 print("medhud: the glasses reveal RoundHealth's bands, dead forces health-100")

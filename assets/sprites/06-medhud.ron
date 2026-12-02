@@ -43,7 +43,7 @@
         // The glasses: /obj/item/clothing/glasses/hud/health, icon_state
         // "healthhud" (code/modules/clothing/glasses/hud.dm:57-61), on
         // the glasses sheet its parent names (_glasses.dm:4). Its worn
-        // sheet is the eyes slot's default (`get_default_icon_by_slot`,
+        // sheet is the eyewear slot's default (`get_default_icon_by_slot`,
         // code/modules/mob/living/carbon/carbon_update_icons.dm:550,554-555).
         // No hand pair: it sets no inhand_icon_state and
         // glasses_lefthand.dmi has no "healthhud", so tg draws none.

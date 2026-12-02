@@ -21,7 +21,7 @@ return {
     name_label = "lunatic/tfs:entity.health_hud.name",
     name = "health scanner HUD",
     sprite = "health_hud",
-    slot = "eyes",
+    slot = "eyewear",
     worn_sprite = "worn_health_hud",
     reveals = { "medhud" },
 }
