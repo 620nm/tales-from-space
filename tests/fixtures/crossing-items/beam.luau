@@ -1,6 +1,7 @@
 local ui_controls = require("@helpers/ui_controls")
 
--- The pack beam crosses glazed glass; the SMG's shot crossing does not.
+-- The copied spec pack's fixture emitter fires the `beam` crossing through
+-- glazed glass; the SMG's shot crossing does not.
 t.world(
     [==[(
     name: "beam crossings",

@@ -1,4 +1,5 @@
--- A held harness changes this human's crossing at a player-driven boundary.
+-- The copied spec pack's fixture harness changes this human's crossing at a
+-- player-driven boundary.
 -- The same body hits a table while grounded, crosses it while hovering, then
 -- returns to the walk row and is blocked by that table again.
 t.set_breathing(false)
