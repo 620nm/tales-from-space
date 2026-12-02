@@ -5,8 +5,8 @@ local ui_controls = require("@helpers/ui_controls")
 -- Sugar in water ferments at room temperature (reactions/fermentation.
 -- luau), and two of the three moles it makes are CO2 in the gas phase.
 -- In an open beaker that gas is gone by the next atmos pass -- an open
--- vessel trades its whole headspace with the room (sim/holder/
--- vent.rs) -- so nothing ever builds up in one. A bottle is corked
+-- vessel trades its whole headspace with the room (matter/vessel/
+-- vessel_breathing.rs) -- so nothing ever builds up in one. A bottle is corked
 -- (items/bottle.luau, `sealed`), and a corked vessel is the only one on
 -- this station that can hold a pressure of its own: what ferments in it
 -- stays in it, presses on the glass, and says so when you look at it.
@@ -72,7 +72,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- NOBODY IN HERE IS BREATHING. A crewman with lungs is a chemical
 -- plant standing in the room: his lungs are a driven vessel that holds
 -- several liters of the air inside itself and turns what it takes in
--- into something else (docs/BIOLOGY.md, `sim/holder/bellows.rs`). That
+-- into something else (docs/BIOLOGY.md, `matter/vessel/bellows.rs`). That
 -- is a source and a sink, and the books below are the ATMOSPHERICS
 -- engine's -- so the crew are switched off as scaffolding, the same
 -- standing `t.set_health` has.
@@ -456,7 +456,7 @@ near(filled.contents.sugar.solid, SUGAR, 2e-3, "and one of sugar")
 -- well under water's boiling point, so what stops the brewing is the
 -- rule and not a bottle that boiled its own reactant away. The
 -- thermostat closes a twentieth of its gap an atmos pass and never
--- crosses its setpoint (sim/virtual_bath.rs), so a minute is the
+-- crosses its setpoint (lunatic-matter/src/virtual_bath.rs), so a minute is the
 -- plateau and then some.
 t.click(p, 3, 1, oven)
 t.tick()

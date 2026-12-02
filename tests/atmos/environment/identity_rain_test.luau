@@ -18,10 +18,10 @@
 -- differently because their DIAGRAMS differ: water has a condensation
 -- line at these temperatures and carbon dioxide does not.
 --
--- `t.room_gas` reports the GAS phase only (sim/vents.rs), which is
+-- `t.room_gas` reports the GAS phase only (matter/vents/readings.rs), which is
 -- what makes the assertions sharp: a puddle reads as zero there. What
 -- says the water did not simply VANISH is `t.matter_totals`, the whole
--- station's matter in one reading (sim/holder_kinds.rs) -- so "the gas
+-- station's matter in one reading (matter/store_kinds.rs) -- so "the gas
 -- went and the substance stayed" is two readings of one fact.
 
 local atmos_cell = require("@helpers/atmos_cell")

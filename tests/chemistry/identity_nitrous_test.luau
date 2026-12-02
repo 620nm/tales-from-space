@@ -306,7 +306,7 @@ local function pipe(key: string)
 end
 
 -- ...and the third place a mole of this can be: INSIDE SOMEBODY. Lungs
--- are a driven vessel (docs/BIOLOGY.md, `sim/holder/bellows.rs`) --
+-- are a driven vessel (docs/BIOLOGY.md, `matter/vessel/bellows.rs`) --
 -- several liters of the room, held, and cycled a stroke at a time --
 -- so a crewman standing in a chamber that is being scrubbed is
 -- carrying a share of what left the air. The books below weigh him,
