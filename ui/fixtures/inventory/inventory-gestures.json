@@ -116,7 +116,7 @@
       "type": "click",
       "id": "hand/1/pick",
       "modifiers": ["shift"],
-      "expect": { "actions": [{ "kind": "examine", "target": { "Inventory": { "site": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "right_grasper", "at": { "Index": 0 } } }, "receipt": 47 } }] }
+      "expect": { "actions": [{ "kind": "examine", "target": { "Inventory": { "site": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "right_grasper", "at": { "Index": 0 } } }, "receipt": 47 } } }] }
     },
     { "type": "click", "id": "hand/1/pick", "button": "primary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
     { "type": "click", "id": "hand/1/pick", "button": "secondary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
@@ -159,7 +159,7 @@
       "type": "click",
       "id": "equipment/belt/pick",
       "modifiers": ["shift"],
-        "expect": { "actions": [{ "kind": "examine", "target": { "Inventory": { "site": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "belt", "at": { "Index": 0 } } }, "receipt": 47 } }] }
+        "expect": { "actions": [{ "kind": "examine", "target": { "Inventory": { "site": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "belt", "at": { "Index": 0 } } }, "receipt": 47 } } }] }
     },
     { "type": "click", "id": "equipment/belt/pick", "button": "primary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
     { "type": "click", "id": "equipment/belt/pick", "button": "secondary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
@@ -202,7 +202,7 @@
       "type": "click",
       "id": "stored/equipment/back/0-0/take",
       "modifiers": ["shift"],
-        "expect": { "actions": [{ "kind": "examine", "target": { "Inventory": { "site": { "Seat": { "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }, { "seat": "storage", "at": { "Index": 0 } }] }, "seat": "storage", "at": { "Index": 0 } } }, "receipt": 47 } }] }
+        "expect": { "actions": [{ "kind": "examine", "target": { "Inventory": { "site": { "Seat": { "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }, { "seat": "storage", "at": { "Index": 0 } }] }, "seat": "storage", "at": { "Index": 0 } } }, "receipt": 47 } } }] }
     },
     { "type": "click", "id": "stored/equipment/back/0-0/take", "button": "primary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },
     { "type": "click", "id": "stored/equipment/back/0-0/take", "button": "secondary", "modifiers": ["meta", "shift"], "expect": { "actions": [] } },

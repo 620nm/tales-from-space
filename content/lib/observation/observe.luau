@@ -12,7 +12,7 @@
 -- sweep pulls them back into it, so no living player keeps the drift lens.
 -- The pack caps dead-body ghost trips per player and per round (`GHOST_LIMITS`).
 local ui_label = require("@lib/ui_label")
-local living_observe = require("@lib/living_observe")
+local living_observe = require("@lib/observation/living")
 
 local observe = {}
 
@@ -550,13 +550,17 @@ local function living_second(mind: Mind, is_staff: boolean, wide_observer: boole
     end
     local player, body = mind.player, mind.player.body
     if body == nil then
-        mind.vars[living_observe.STATE] = nil
+        if mind.vars[living_observe.STATE] ~= nil then
+            mind.vars[living_observe.STATE] = nil
+        end
         return
     end
     local read = sim.body.read(body)
     if read ~= nil and read.plan == living_observe.PLAN then
         if not read.animate or living_observe.retire_if_prior_lost(mind, body) then
-            mind.vars[living_observe.STATE] = nil
+            if mind.vars[living_observe.STATE] ~= nil then
+                mind.vars[living_observe.STATE] = nil
+            end
             return
         end
         local prior = assert(mind.prior)

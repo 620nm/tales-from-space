@@ -1,4 +1,4 @@
--- What the observer way out refuses (content/lib/observe.luau): a press
+-- What the observer way out refuses (content/lib/observation/observe.luau): a press
 -- after the grant is gone, a second press in one tick, a dead body, and a
 -- way back whose body is gone. The way back never needs the grant.
 local ui_controls = require("@helpers/ui_controls")

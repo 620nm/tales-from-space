@@ -15,8 +15,8 @@ local content = {
 }
 
 if sim ~= nil then
-    local living_observe = require("@lib/living_observe")
-    local observe = require("@lib/observe")
+    local living_observe = require("@lib/observation/living")
+    local observe = require("@lib/observation/observe")
     sim.define("script_var", living_observe.STATE, { replicate = "server", private = true })
     sim.define("script_var", living_observe.TRACKED, { replicate = "server", private = true })
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
