@@ -140,7 +140,7 @@ function routeForSite(
 }
 
 function routeKey(route: Route): string {
-  return route.path.length ? `${route.root}/${route.path.join("-")}` : route.root;
+  return `${route.root}/${route.path.join("-")}`;
 }
 
 function bodyItemAndContents(
