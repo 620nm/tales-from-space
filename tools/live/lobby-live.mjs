@@ -35,6 +35,7 @@ const {
   OPEN_LINE,
   clickAt,
   fetchState,
+  joinFromTitle,
   packGeometry,
   pressEnter,
   stopChild,
@@ -112,7 +113,7 @@ async function startDev(runDir, tag, mode, mapRel) {
   return { child, apiSecret, ...origins };
 }
 
-async function openGui(chrome, gatewayOrigin) {
+async function openGui(chrome, { gatewayOrigin, apiOrigin, apiSecret }) {
   const warnings = [];
   const cdp = await Cdp.tab(chrome.endpoint, { timeout: 15_000 });
   await cdp.call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
@@ -149,20 +150,15 @@ async function openGui(chrome, gatewayOrigin) {
     })()`,
   });
   await cdp.call("Page.navigate", { url: `${gatewayOrigin}/?session-trace` });
-  await delay(2000);
-  await cdp.evaluate(`(() => {
-    const c = document.querySelector("canvas");
-    const ta = c?.parentElement?.querySelector("textarea") ?? null;
-    (ta ?? c)?.focus();
-  })()`);
-  await pressEnter(cdp);
+  await joinFromTitle(cdp, apiOrigin, apiSecret);
+  await waitForBoxKey(cdp, /./, "the first pack layout");
   return { cdp, warnings };
 }
 
 async function waitForBoxKey(cdp, pattern, label, timeoutMs = 15_000) {
   for (const end = Date.now() + timeoutMs; Date.now() < end; await delay(80)) {
     const g = await packGeometry(cdp);
-    const keys = g ? Object.keys(JSON.parse(g.rects)?.boxes ?? {}) : [];
+    const keys = g?.rects ? Object.keys(JSON.parse(g.rects)?.boxes ?? {}) : [];
     const hit = keys.find((k) => pattern.test(k));
     if (hit) return hit;
   }
@@ -206,7 +202,7 @@ async function runLobbyFlows(chrome, runDir) {
   const srv = await startDev(runDir, "lobby", "space_station", "tests/maps/Box.ron");
   let cdp;
   try {
-    const tab = await openGui(chrome, srv.gatewayOrigin);
+    const tab = await openGui(chrome, srv);
     cdp = tab.cdp;
     const nameCtrl = await waitForLaidControl(cdp, /\/preparation\/name$/, {}, 12_000);
     const addCtrl = await waitForLaidControl(cdp, /\/preparation\/add$/, {}, 5_000);
@@ -305,7 +301,7 @@ async function runChatFlow(chrome, runDir) {
   const srv = await startDev(runDir, "chat", "free_build", "tests/maps/cold_outpost.ron");
   let cdp;
   try {
-    const tab = await openGui(chrome, srv.gatewayOrigin);
+    const tab = await openGui(chrome, srv);
     cdp = tab.cdp;
     await waitForLaidControl(cdp, /\/chat$/, {}, 12_000);
     let seated;
