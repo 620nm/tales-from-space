@@ -379,7 +379,14 @@ for i, id in ipairs(t.stored(medic, "back")) do
 end
 local nested_sample = assert(sample_row, "the drawn beaker is in the worn backpack")
 local nested_site: SpecItemSite = {
-    NestedEquipment = { slot = "back", path = { nested_sample - 1 } },
+    Seat = {
+        owner = {
+            root = "Body",
+            path = { { seat = "back", at = { Index = 0 } } },
+        },
+        seat = "storage",
+        at = { Index = nested_sample - 1 },
+    },
 }
 local nested_before = #received_messages(medic)
 local nested_donor_before, nested_patient_before = #received_messages(donor), #received_messages(patient)

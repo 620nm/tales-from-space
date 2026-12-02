@@ -17,15 +17,44 @@ const result = await build({
 const UI = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 const laptop = { name: "laptop", sprite: "laptop" };
 const cartridge = { name: "floppy_disk", sprite: "floppy_disk" };
+const index = (value) => ({ Index: value });
+const bodyOwner = (path = []) => ({ root: "Body", path });
+const bodySite = (seat, path = [], at = index(0)) => ({
+  Seat: { owner: bodyOwner(path), seat, at },
+});
+const inventorySeats = {
+  graspers: ["left_grasper", "right_grasper"],
+  worn: ["back", "belt", "head"],
+  stores: [
+    {
+      owner: bodyOwner([{ seat: "back", at: index(0) }]),
+      seat: "storage",
+      rows: [index(0)],
+    },
+    {
+      owner: bodyOwner([
+        { seat: "back", at: index(0) },
+        { seat: "storage", at: index(0) },
+      ]),
+      seat: "storage",
+      rows: [index(0)],
+    },
+  ],
+};
 const sites = [
-  ["hand/1/pick", { Held: { hand: 1 } }],
-  ["equipment/belt/pick", { Equipment: { slot: "belt" } }],
-  ["stored/equipment/back/0-0/take", { NestedEquipment: { slot: "back", path: [0, 0] } }],
+  ["hand/1/pick", bodySite("right_grasper")],
+  ["equipment/belt/pick", bodySite("belt")],
+  ["stored/equipment/back/0-0/take", bodySite("storage", [
+    { seat: "back", at: index(0) },
+    { seat: "storage", at: index(0) },
+  ])],
 ];
 
 for (const [id, target] of sites) {
   test(`${id}: callback stays bound to its presented receipt`, () => {
-    const source = { state: { inventory: { receipt: 47, active: 0, hands: [cartridge, laptop] } } };
+    const source = { state: { inventory: {
+      receipt: 47, active: 0, hands: [cartridge, laptop], seats: inventorySeats,
+    } } };
     UI.begin();
     UI.bind(id, UI.inventoryEventHandler(target, laptop, source.state.inventory, () => undefined));
     source.state.inventory = { ...source.state.inventory, receipt: 99 };

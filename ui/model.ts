@@ -44,11 +44,35 @@ export interface EquipmentSlot {
   label: string;
   quick_store: boolean;
 }
+export interface WireTile { x: number; y: number }
+export type SeatPoint = { Index: number } | { Cell: WireTile };
+export type SeatAt = SeatPoint | "FirstFit";
+export interface SeatPathStep { seat: string; at: SeatPoint }
+export interface SeatOwner {
+  root: "Body" | { Ground: { target: number; pos: WireTile } };
+  path: SeatPathStep[];
+}
+export type ItemSite = "Feet"
+  | { Ground: { target: number; pos: WireTile } }
+  | { Seat: { owner: SeatOwner; seat: string; at: SeatAt } };
+export interface InventoryStoreSeat {
+  owner: SeatOwner;
+  seat: string;
+  /** Positions correspond to the disclosed ordinal contents, in order. */
+  rows: SeatPoint[];
+}
+export interface InventorySeats {
+  graspers: string[];
+  worn: string[];
+  stores: InventoryStoreSeat[];
+}
 export interface InventoryState {
   receipt: number;
   active: number;
   hands: (ItemView | null)[];
   held: (ItemView[] | null)[];
+  /** Omitted by render-only fixtures that do not exercise inventory actions. */
+  seats?: InventorySeats;
   open_ground?: { target: number; pos: { x: number; y: number }; item: ItemView; contents: ItemView[] }[];
   equipment: {
     slot: number;

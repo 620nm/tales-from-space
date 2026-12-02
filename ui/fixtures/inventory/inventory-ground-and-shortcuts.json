@@ -34,7 +34,23 @@
         "equipment": [
           { "slot": 0, "item": { "name": "backpack", "sprite": "backpack" }, "contents": null },
           { "slot": 1, "item": { "name": "laptop", "sprite": "laptop", "gestures": 12802 }, "contents": null }
-        ]
+        ],
+        "seats": {
+          "graspers": ["left_grasper", "right_grasper"],
+          "worn": ["back", "belt", "head"],
+          "stores": [
+            {
+              "owner": { "root": { "Ground": { "target": 91, "pos": { "x": 3, "y": 4 } } }, "path": [] },
+              "seat": "storage",
+              "rows": [{ "Index": 0 }, { "Index": 1 }]
+            },
+            {
+              "owner": { "root": { "Ground": { "target": 91, "pos": { "x": 3, "y": 4 } } }, "path": [{ "seat": "storage", "at": { "Index": 1 } }] },
+              "seat": "storage",
+              "rows": [{ "Index": 0 }]
+            }
+          ]
+        }
       },
       "equipment": {
         "slots": [
@@ -55,8 +71,8 @@
         "actions": [
           {
             "kind": "move_item",
-            "from": { "NestedGround": { "target": 91, "pos": { "x": 3, "y": 4 }, "path": [0] } },
-            "to": { "Held": { "hand": 0 } },
+            "from": { "Seat": { "owner": { "root": { "Ground": { "target": 91, "pos": { "x": 3, "y": 4 } } }, "path": [] }, "seat": "storage", "at": { "Index": 0 } } },
+            "to": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "left_grasper", "at": "FirstFit" } },
             "receipt": 47
           }
         ]
@@ -70,7 +86,7 @@
         "actions": [
           {
             "kind": "examine",
-            "target": { "NestedGround": { "target": 91, "pos": { "x": 3, "y": 4 }, "path": [0], "receipt": 47 } }
+            "target": { "Inventory": { "site": { "Seat": { "owner": { "root": { "Ground": { "target": 91, "pos": { "x": 3, "y": 4 } } }, "path": [] }, "seat": "storage", "at": { "Index": 0 } } }, "receipt": 47 } }
           }
         ]
       }
@@ -82,7 +98,7 @@
       "expect": {
         "actions": [{
           "kind": "close_storage",
-          "target": { "NestedGround": { "target": 91, "pos": { "x": 3, "y": 4 }, "path": [] } },
+          "target": { "Ground": { "target": 91, "pos": { "x": 3, "y": 4 } } },
           "receipt": 47
         }]
       }
@@ -107,7 +123,12 @@
             "equipment": [
               { "slot": 0, "item": { "name": "backpack", "sprite": "backpack" }, "contents": null },
               { "slot": 1, "item": { "name": "laptop", "sprite": "laptop", "gestures": 12802 }, "contents": null }
-            ]
+            ],
+            "seats": {
+              "graspers": ["left_grasper", "right_grasper"],
+              "worn": ["back", "belt", "head"],
+              "stores": []
+            }
           },
           "equipment": {
             "slots": [

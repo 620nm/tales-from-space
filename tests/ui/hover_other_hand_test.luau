@@ -42,7 +42,13 @@ local function other_rows(role: string)
     local hands = t.hands(p)
     local hand: number = if role == "active" then hands.active - 1 else 2 - hands.active
     local rows: { SpecActionDescriptor } = {}
-    local inventory: SpecItemSite = { Held = { hand = hand } }
+    local inventory: SpecItemSite = {
+        Seat = {
+            owner = { root = "Body", path = {} },
+            seat = if hand == 0 then "left_grasper" else "right_grasper",
+            at = { Index = 0 },
+        },
+    }
     local target: SpecActionTarget = { Inventory = inventory }
     for _, action in ipairs(t.action_hints(p, target)) do
         if action.gesture == "other" then

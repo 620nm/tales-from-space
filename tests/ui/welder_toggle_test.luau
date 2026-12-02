@@ -26,6 +26,16 @@ t.world(
 local p = t.join()
 t.tick()
 
+local function body_hand_site(hand: number): SpecItemSite
+    return {
+        Seat = {
+            owner = { root = "Body", path = {} },
+            seat = if hand == 0 then "left_grasper" else "right_grasper",
+            at = { Index = 0 },
+        },
+    }
+end
+
 local function action(target, gesture: string): SpecActionDescriptor?
     for _, row in ipairs(t.action_hints(p, target)) do
         if row.gesture == gesture then
@@ -36,7 +46,7 @@ local function action(target, gesture: string): SpecActionDescriptor?
 end
 
 local function inventory_action(hand: number, gesture: string): SpecActionDescriptor?
-    local site: SpecItemSite = { Held = { hand = hand } }
+    local site = body_hand_site(hand)
     return action({ Inventory = site }, gesture)
 end
 
@@ -198,7 +208,7 @@ assert(
 )
 
 -- The pointer gesture reaches a held tool through the same validated site.
-local held_site: SpecItemSite = { Held = { hand = active_hand } }
+local held_site = body_hand_site(active_hand)
 t.use_item_site(p, held_site, "secondary")
 t.tick()
 assert(t.hud(p)[active_hand + 1] == inventory_sprite(true), "lit welder uses the lit inventory sprite")
@@ -230,7 +240,7 @@ t.run_ticks(2)
 local inactive_hand = 2 - t.hands(p).active
 assert(inventory_action(inactive_hand, "self") == nil, "inactive welder suppresses its self-use hint")
 assert_label(inventory_action(inactive_hand, "secondary"), extinguish, "inactive lit welder secondary")
-local inactive_site: SpecItemSite = { Held = { hand = inactive_hand } }
+local inactive_site = body_hand_site(inactive_hand)
 t.use_item_site(p, inactive_site, "secondary")
 t.tick()
 assert_label(inventory_action(inactive_hand, "secondary"), ignite, "inactive welder updates after secondary use")

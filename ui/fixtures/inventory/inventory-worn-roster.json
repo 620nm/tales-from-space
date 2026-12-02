@@ -20,7 +20,23 @@
           { "slot": 2, "item": { "name": "carrier", "sprite": "backpack", "contents": null }, "contents": [] },
           { "slot": 0, "item": { "name": "carrier", "sprite": "backpack", "contents": null }, "contents": null },
           { "slot": 1, "item": { "name": "carrier", "sprite": "backpack", "contents": null }, "contents": [] }
-        ]
+        ],
+        "seats": {
+          "graspers": ["left_grasper", "right_grasper"],
+          "worn": ["head", "belt", "back"],
+          "stores": [
+            {
+              "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }] },
+              "seat": "storage",
+              "rows": []
+            },
+            {
+              "owner": { "root": "Body", "path": [{ "seat": "belt", "at": { "Index": 0 } }] },
+              "seat": "storage",
+              "rows": []
+            }
+          ]
+        }
       },
       "equipment": {
         "slots": [
@@ -38,13 +54,13 @@
       "type": "click",
       "id": "equipment/belt/pick",
       "modifiers": ["alt"],
-      "expect": { "actions": [{ "kind": "open_storage", "target": { "Equipment": { "slot": "belt" } }, "receipt": 47 }] }
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "belt", "at": { "Index": 0 } } }, "receipt": 47 }] }
     },
     {
       "type": "click",
       "id": "equipment/back/pick",
       "modifiers": ["alt"],
-      "expect": { "actions": [{ "kind": "open_storage", "target": { "Equipment": { "slot": "back" } }, "receipt": 47 }] }
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "back", "at": { "Index": 0 } } }, "receipt": 47 }] }
     },
     {
       "type": "click",
@@ -83,7 +99,31 @@
                 "item": { "name": "carrier", "sprite": "backpack", "contents": null },
                 "contents": [{ "name": "floppy_disk", "sprite": "floppy_disk" }]
               }
-            ]
+            ],
+            "seats": {
+              "graspers": ["left_grasper", "right_grasper"],
+              "worn": ["head", "belt", "back"],
+              "stores": [
+                {
+                  "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }] },
+                  "seat": "storage",
+                  "rows": [{ "Index": 0 }]
+                },
+                {
+                  "owner": { "root": "Body", "path": [
+                    { "seat": "back", "at": { "Index": 0 } },
+                    { "seat": "storage", "at": { "Index": 0 } }
+                  ] },
+                  "seat": "storage",
+                  "rows": [{ "Index": 0 }]
+                },
+                {
+                  "owner": { "root": "Body", "path": [{ "seat": "belt", "at": { "Index": 0 } }] },
+                  "seat": "storage",
+                  "rows": [{ "Index": 0 }]
+                }
+              ]
+            }
           },
           "equipment": {
             "slots": [
@@ -102,13 +142,13 @@
       "type": "click",
       "id": "equipment/belt/pick",
       "modifiers": ["alt"],
-      "expect": { "actions": [{ "kind": "open_storage", "target": { "Equipment": { "slot": "belt" } }, "receipt": 47 }] }
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "belt", "at": { "Index": 0 } } }, "receipt": 47 }] }
     },
     {
       "type": "click",
       "id": "equipment/back/pick",
       "modifiers": ["alt"],
-      "expect": { "actions": [{ "kind": "open_storage", "target": { "Equipment": { "slot": "back" } }, "receipt": 47 }] }
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "back", "at": { "Index": 0 } } }, "receipt": 47 }] }
     },
     {
       "type": "click",
@@ -120,13 +160,13 @@
       "type": "click",
       "id": "equipment/back/pick",
       "modifiers": ["alt"],
-      "expect": { "actions": [{ "kind": "open_storage", "target": { "Equipment": { "slot": "back" } }, "receipt": 47 }] }
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "back", "at": { "Index": 0 } } }, "receipt": 47 }] }
     },
     {
       "type": "click",
       "id": "stored/equipment/back/0/take",
       "modifiers": ["alt"],
-      "expect": { "actions": [{ "kind": "open_storage", "target": { "NestedEquipment": { "slot": "back", "path": [0] } }, "receipt": 47 }] }
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Seat": { "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }] }, "seat": "storage", "at": { "Index": 0 } } }, "receipt": 47 }] }
     }
   ]
 }

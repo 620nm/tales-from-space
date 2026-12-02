@@ -1,157 +1,454 @@
-// Disclosed container paths open as trays clear of the controls they
-// drag to, and every inventory square resolves the same gesture before
-// navigation. Paths are bounded by the native inventory projection and
-// every move is revalidated there.
+// Disclosed seat names and row positions are the only source of inventory
+// addresses. Open windows retain their named item site across receipts.
 import type { Json, UiEvent, UiNode } from "@lunatic/ui";
 import { hudSlot } from "./slots";
-import type { GameplayView, InventoryState, ItemView } from "./model";
+import type {
+  GameplayView, InventoryState, InventoryStoreSeat, ItemSite, ItemView,
+  SeatAt, SeatOwner, SeatPathStep, SeatPoint,
+} from "./model";
 import { fromEvent } from "./gesture";
 import { bind, column, inspect, press, row, screen, some, text, type Command, type Box } from "./view";
 import * as S from "./strings";
 
-interface Container { slot?: string; hand?: number; target?: number; pos?: { x: number; y: number }; path: number[] }
-let opened: Container[] = [];
-const root = (which: Container): string => which.target !== undefined ? `ground/${which.target}` : which.slot === undefined ? `hand/${which.hand ?? 0}` : `equipment/${which.slot}`;
-const key = (which: Container): string => `${root(which)}/${which.path.join("-")}`;
-const source = (which: Container): string => which.target !== undefined && !which.path.length ? `ground/${which.target}` : which.path.length
-  ? `stored/${key(which)}/take`
-  : which.slot === undefined ? `hand/${which.hand ?? 0}/pick` : `equipment/${which.slot}/pick`;
-const site = (which: Container): Json => which.target !== undefined
-  ? { NestedGround: { target: which.target, pos: which.pos!, path: which.path } }
-  : which.path.length
-  ? which.slot === undefined ? { NestedHeld: { hand: which.hand ?? 0, path: which.path } } : { NestedEquipment: { slot: which.slot, path: which.path } }
-  : which.slot === undefined ? { Held: { hand: which.hand ?? 0 } } : { Equipment: { slot: which.slot } };
+interface Route { root: string; path: number[] }
+interface Container { site: ItemSite; route: Route }
+interface BodySeat { kind: "graspers" | "worn"; index: number }
+interface StorageContents {
+  items: ItemView[];
+  label: string;
+  cap?: number;
+  store?: InventoryStoreSeat;
+}
 
-export function openStorage(which: Omit<Container, "path"> & { path?: number[] }): void {
-  const container = { ...which, path: which.path ?? [] };
-  if (container.path.length >= 4 || opened.some((held) => key(held) === key(container))) return;
+let opened: Container[] = [];
+
+export function bodySeatSite(
+  current: InventoryState, kind: BodySeat["kind"], index: number, at: SeatAt,
+): ItemSite | undefined {
+  const seat = current.seats?.[kind]?.[index];
+  return seat === undefined
+    ? undefined
+    : { Seat: { owner: { root: "Body", path: [] }, seat, at } };
+}
+
+function pointEqual(left: SeatPoint, right: SeatPoint): boolean {
+  if ("Index" in left) return "Index" in right && left.Index === right.Index;
+  return "Cell" in right && left.Cell.x === right.Cell.x && left.Cell.y === right.Cell.y;
+}
+
+function pointIndex(rows: SeatPoint[], point: SeatPoint): number | undefined {
+  const index = rows.findIndex((row) => pointEqual(row, point));
+  return index < 0 ? undefined : index;
+}
+
+function sameRoot(left: SeatOwner["root"], right: SeatOwner["root"]): boolean {
+  if (left === "Body" || right === "Body") return left === "Body" && right === "Body";
+  return left.Ground.target === right.Ground.target
+    && left.Ground.pos.x === right.Ground.pos.x
+    && left.Ground.pos.y === right.Ground.pos.y;
+}
+
+function sameOwner(left: SeatOwner, right: SeatOwner): boolean {
+  return sameRoot(left.root, right.root)
+    && left.path.length === right.path.length
+    && left.path.every((step, index) => step.seat === right.path[index].seat
+      && pointEqual(step.at, right.path[index].at));
+}
+
+function appendOwner(owner: SeatOwner, step: SeatPathStep): SeatOwner {
+  return { root: owner.root, path: [...owner.path, step] };
+}
+
+function storeForOwner(
+  current: InventoryState, owner: SeatOwner, seat?: string,
+): InventoryStoreSeat | undefined {
+  return current.seats?.stores?.find((store) => sameOwner(store.owner, owner)
+    && (seat === undefined || store.seat === seat));
+}
+
+function exactPoint(at: SeatAt): at is SeatPoint {
+  return typeof at !== "string";
+}
+
+function bodySeat(current: InventoryState, seat: string, at: SeatPoint): BodySeat | undefined {
+  if (!("Index" in at) || at.Index !== 0) return undefined;
+  const grasper = current.seats?.graspers?.indexOf(seat) ?? -1;
+  if (grasper >= 0) return { kind: "graspers", index: grasper };
+  const worn = current.seats?.worn?.indexOf(seat) ?? -1;
+  return worn >= 0 ? { kind: "worn", index: worn } : undefined;
+}
+
+function groundOwner(site: Extract<ItemSite, { Ground: unknown }>): SeatOwner {
+  return { root: { Ground: site.Ground }, path: [] };
+}
+
+function ownerOfSite(site: ItemSite): SeatOwner | undefined {
+  if (typeof site === "string") return undefined;
+  if ("Ground" in site) return groundOwner(site);
+  if (!exactPoint(site.Seat.at)) return undefined;
+  return appendOwner(site.Seat.owner, { seat: site.Seat.seat, at: site.Seat.at });
+}
+
+function routeForSite(
+  current: InventoryState, site: ItemSite, rootHint?: string,
+): Route | undefined {
+  if (typeof site === "string") return undefined;
+  if ("Ground" in site) {
+    const root = `ground/${site.Ground.target}`;
+    return rootHint === undefined || rootHint === root ? { root, path: [] } : undefined;
+  }
+
+  const { owner, seat, at } = site.Seat;
+  if (!exactPoint(at)) return undefined;
+  let root: string;
+  const path: number[] = [];
+  if (owner.root === "Body") {
+    if (owner.path.length === 0) {
+      const role = bodySeat(current, seat, at);
+      if (!role) return undefined;
+      root = rootHint ?? (role.kind === "graspers" ? `hand/${role.index}` : "");
+      if (!root || (role.kind === "graspers" && root !== `hand/${role.index}`)) return undefined;
+      return { root, path };
+    }
+    const [first, ...nested] = owner.path;
+    const role = bodySeat(current, first.seat, first.at);
+    if (!role) return undefined;
+    root = rootHint ?? (role.kind === "graspers" ? `hand/${role.index}` : "");
+    if (!root || (role.kind === "graspers" && root !== `hand/${role.index}`)) return undefined;
+    let currentOwner: SeatOwner = { root: "Body", path: [first] };
+    for (const step of [...nested, { seat, at }]) {
+      const store = storeForOwner(current, currentOwner, step.seat);
+      const index = store && pointIndex(store.rows, step.at);
+      if (index === undefined) return undefined;
+      path.push(index);
+      currentOwner = appendOwner(currentOwner, step);
+    }
+  } else {
+    const ground = owner.root.Ground;
+    root = `ground/${ground.target}`;
+    if (rootHint !== undefined && rootHint !== root) return undefined;
+    let currentOwner: SeatOwner = { root: owner.root, path: [] };
+    for (const step of [...owner.path, { seat, at }]) {
+      const store = storeForOwner(current, currentOwner, step.seat);
+      const index = store && pointIndex(store.rows, step.at);
+      if (index === undefined) return undefined;
+      path.push(index);
+      currentOwner = appendOwner(currentOwner, step);
+    }
+  }
+  return { root, path };
+}
+
+function routeKey(route: Route): string {
+  return route.path.length ? `${route.root}/${route.path.join("-")}` : route.root;
+}
+
+function bodyItemAndContents(
+  view: GameplayView, current: InventoryState, site: Extract<ItemSite, { Seat: unknown }>,
+): { item: ItemView | null | undefined; contents: ItemView[] | null | undefined; label: string } | undefined {
+  if (site.Seat.owner.root !== "Body" || site.Seat.owner.path.length) return undefined;
+  if (!exactPoint(site.Seat.at)) return undefined;
+  const role = bodySeat(current, site.Seat.seat, site.Seat.at);
+  if (!role) return undefined;
+  if (role.kind === "graspers") {
+    return {
+      item: current.hands?.[role.index],
+      contents: current.held?.[role.index],
+      label: S.hand(role.index),
+    };
+  }
+  const worn = current.equipment?.find((entry) => entry.slot === role.index);
+  const equipment = view.state.equipment?.slots?.[role.index];
+  return {
+    item: worn?.item,
+    contents: worn?.contents,
+    label: equipment?.label ?? S.STORAGE,
+  };
+}
+
+function groundEntry(
+  current: InventoryState, root: Extract<SeatOwner["root"], { Ground: unknown }>,
+) {
+  return current.open_ground?.find((row) => row.target === root.Ground.target
+    && row.pos.x === root.Ground.pos.x && row.pos.y === root.Ground.pos.y);
+}
+
+function itemAtSite(view: GameplayView, current: InventoryState, site: ItemSite): ItemView | null | undefined {
+  if (typeof site === "string") return undefined;
+  if ("Ground" in site) return groundEntry(current, { Ground: site.Ground })?.item;
+  const directBody = bodyItemAndContents(view, current, site);
+  if (directBody) return directBody.item;
+  if (!exactPoint(site.Seat.at)) return undefined;
+  const store = storeForOwner(current, site.Seat.owner, site.Seat.seat);
+  const index = store && pointIndex(store.rows, site.Seat.at);
+  if (index === undefined) return undefined;
+  const items = contentsForOwner(view, current, site.Seat.owner);
+  return items?.[index];
+}
+
+function itemForOwner(view: GameplayView, current: InventoryState, owner: SeatOwner): ItemView | null | undefined {
+  if (owner.path.length === 0) {
+    return owner.root === "Body" ? undefined : groundEntry(current, owner.root)?.item;
+  }
+  const last = owner.path[owner.path.length - 1];
+  const parent: SeatOwner = { root: owner.root, path: owner.path.slice(0, -1) };
+  return itemAtSite(view, current, { Seat: { owner: parent, seat: last.seat, at: last.at } });
+}
+
+function contentsForOwner(
+  view: GameplayView, current: InventoryState, owner: SeatOwner,
+): ItemView[] | null | undefined {
+  if (owner.path.length === 0) {
+    return owner.root === "Body" ? undefined : groundEntry(current, owner.root)?.contents;
+  }
+  if (owner.root === "Body" && owner.path.length === 1) {
+    const last = owner.path[0];
+    const direct = bodyItemAndContents(view, current, {
+      Seat: { owner: { root: "Body", path: [] }, seat: last.seat, at: last.at },
+    });
+    if (direct) return direct.contents ?? direct.item?.contents;
+  }
+  const item = itemForOwner(view, current, owner);
+  return item?.contents;
+}
+
+function capacityOf(item: ItemView | null | undefined): number | undefined {
+  const declared = (item as { capacity?: unknown } | null | undefined)?.capacity;
+  return typeof declared === "number" && declared > 0 ? declared : undefined;
+}
+
+function contents(view: GameplayView, current: InventoryState, which: Container): StorageContents | undefined {
+  const owner = ownerOfSite(which.site);
+  if (!owner) return undefined;
+  const body = typeof which.site === "string" || !("Seat" in which.site)
+    ? undefined
+    : bodyItemAndContents(view, current, which.site);
+  const item = itemAtSite(view, current, which.site);
+  const items = contentsForOwner(view, current, owner);
+  if (!items) return undefined;
+  const label = body?.label ?? item?.name ?? S.STORAGE;
+  const cap = capacityOf(item);
+  return {
+    items,
+    label,
+    ...(cap === undefined ? {} : { cap }),
+    store: storeForOwner(current, owner),
+  };
+}
+
+function openStorage(which: Container): void {
+  if (which.route.path.length >= 4 || opened.some((held) => sameSite(held.site, which.site))) return;
   if (opened.length >= 8) opened = opened.slice(1);
-  opened.push(container);
+  opened.push(which);
 }
-export function openStorageSite(target: Json, receipt: number | null): Command {
-  const value = target as Record<string, { hand?: number; slot?: string; target?: number; pos?: { x: number; y: number }; path?: number[]; index?: number }>;
-  const held = value.Held ?? value.NestedHeld ?? value.StoredHeld;
-  const worn = value.Equipment ?? value.NestedEquipment ?? value.StoredEquipment;
-  const ground = value.NestedGround;
-  const selected = held ?? worn ?? ground;
-  if (selected) openStorage({ ...selected, path: selected.path ?? (selected.index === undefined ? [] : [selected.index]) });
-  return { kind: "open_storage", target, receipt };
+
+function sameSite(left: ItemSite, right: ItemSite): boolean {
+  if (typeof left === "string" || typeof right === "string") return left === right;
+  if ("Ground" in left || "Ground" in right) {
+    return "Ground" in left && "Ground" in right
+      && left.Ground.target === right.Ground.target
+      && left.Ground.pos.x === right.Ground.pos.x
+      && left.Ground.pos.y === right.Ground.pos.y;
+  }
+  const leftOwner = ownerOfSite(left);
+  const rightOwner = ownerOfSite(right);
+  return leftOwner !== undefined && rightOwner !== undefined
+    && sameOwner(leftOwner, rightOwner);
 }
+
+export function openStorageSite(
+  target: ItemSite | undefined, current: InventoryState, rootHint?: string,
+): Command | undefined {
+  if (!target) return undefined;
+  const route = routeForSite(current, target, rootHint);
+  if (!route) return undefined;
+  openStorage({ site: target, route });
+  return { kind: "open_storage", target, receipt: current.receipt };
+}
+
 export const closeStorage = (): void => { opened = []; };
 
+function inventoryTarget(target: ItemSite, receipt: number): Json {
+  return { Inventory: { site: target, receipt } };
+}
+
 export function inventoryEvent(
-  event: UiEvent, target: Json, item: ItemView | null | undefined,
+  event: UiEvent, target: ItemSite | undefined, item: ItemView | null | undefined,
   current: InventoryState, navigate: () => Command | undefined,
-  activeSlot = false,
+  activeSlot = false, rootHint?: string,
 ): Command | undefined {
   if (event.meta) return undefined;
   const shape = fromEvent(event);
-  const value = target as Record<string, { hand?: number }>;
-  const held = value.Held?.hand;
-  const container = item?.contents != null || (held !== undefined && current.held?.[held] != null);
-  if (shape?.id === "alt_primary" && container) return openStorageSite(target, current.receipt);
-  if (shape && (((item?.gestures ?? 0) >>> shape.rank) & 1) === 1)
+  const container = item?.contents != null;
+  if (shape?.id === "alt_primary" && container)
+    return openStorageSite(target, current, rootHint);
+  if (target && shape && (((item?.gestures ?? 0) >>> shape.rank) & 1) === 1)
     return { kind: "use_item", target, gesture: shape.id, receipt: current.receipt };
   if (event.type === "context" || (event.type === "activate" && event.shift))
-    return inspect("NestedGround" in value ? { NestedGround: { ...(target as Record<string, Record<string, Json>>).NestedGround, receipt: current.receipt } } : target);
+    return target ? inspect(inventoryTarget(target, current.receipt)) : undefined;
   if (event.type !== "activate" || event.shift || event.ctrl || event.alt)
     return undefined;
-  if (item && current.hands?.[current.active] && !activeSlot)
+  if (target && item && current.hands?.[current.active] && !activeSlot)
     return { kind: "interact_item", target, receipt: current.receipt };
   return navigate();
 }
 
-// Bind an inventory gesture to the snapshot that produced its visible slot.
 export function inventoryEventHandler(
-  target: Json, item: ItemView | null | undefined, current: InventoryState,
-  navigate: () => Command | undefined, activeSlot = false,
+  target: ItemSite | undefined, item: ItemView | null | undefined, current: InventoryState,
+  navigate: () => Command | undefined, activeSlot = false, rootHint?: string,
 ): (event: UiEvent) => Command | undefined {
-  return (event) => inventoryEvent(event, target, item, current, navigate, activeSlot);
+  return (event) => inventoryEvent(event, target, item, current, navigate, activeSlot, rootHint);
 }
 
 function close(which: Container): void {
-  opened = opened.filter((held) => root(held) !== root(which)
-    || !which.path.every((part, index) => held.path[index] === part));
-}
-
-// A container that declares how much it takes says so in its header.
-// Nothing demands the field: a projection without one gets no count.
-const capacityOf = (item: ItemView | null | undefined): number | undefined => {
-  const declared = (item as { capacity?: unknown } | null | undefined)?.capacity;
-  return typeof declared === "number" && declared > 0 ? declared : undefined;
-};
-
-function contents(view: GameplayView, current: InventoryState, which: Container): { items: ItemView[]; label: string; cap?: number } | undefined {
-  const ground = current.open_ground?.find((root) => root.target === which.target);
-  const roster = view.state.equipment?.slots ?? [];
-  const slot = roster.findIndex((candidate) => candidate.id === which.slot);
-  const equipment = current.equipment?.find((worn) => worn.slot === slot);
-  let item = which.target !== undefined ? ground?.item : which.slot === undefined ? current.hands?.[which.hand ?? 0] : equipment?.item;
-  let items = which.target !== undefined ? ground?.contents : which.slot === undefined ? current.held?.[which.hand ?? 0] : equipment?.contents;
-  for (const index of which.path) { item = items?.[index]; items = item?.contents; }
-  if (!items) return undefined;
-  const cap = capacityOf(item);
-  return {
-    items,
-    label: item?.name ?? (which.slot === undefined ? S.hand(which.hand ?? 0) : roster[slot]?.label ?? S.STORAGE),
-    ...(cap === undefined ? {} : { cap }),
-  };
-}
-
-function storedSlot(index: number, item: ItemView, container: Container, current: InventoryState): UiNode {
-  const which = { ...container, path: [...container.path, index] };
-  const id = source(which);
-  return hudSlot(id, {
-    sprite: item.sprite, label: S.short(item.name),
-    ...(item.fill ? { fill: item.fill } : {}),
-    item: which.target !== undefined ? `nested-ground/${which.target}/${which.path.join("/")}` : which.slot === undefined
-      ? `nested-held/${which.hand ?? 0}/${which.path.join("/")}`
-      : `nested-equipment/${which.slot}/${which.path.join("/")}`,
-    event: bind(id, inventoryEventHandler(site(which), item, current, () => {
-      if (item.contents) return openStorageSite(site(which), current.receipt);
-      return { kind: "move_item", from: site(which), to: { Held: { hand: current.active } }, receipt: current.receipt };
-    })),
+  const closedOwner = ownerOfSite(which.site);
+  if (!closedOwner) return;
+  opened = opened.filter((held) => {
+    const owner = ownerOfSite(held.site);
+    return !owner || !sameRoot(owner.root, closedOwner.root)
+      || owner.path.length < closedOwner.path.length
+      || !closedOwner.path.every((step, index) => {
+        const candidate = owner.path[index];
+        return candidate !== undefined && candidate.seat === step.seat && pointEqual(candidate.at, step.at);
+      });
   });
+}
+
+function siteAt(
+  which: Container, disclosed: StorageContents, index: number,
+): ItemSite | undefined {
+  const owner = ownerOfSite(which.site);
+  const point = disclosed.store?.rows[index];
+  if (!owner || !disclosed.store || !point) return undefined;
+  return { Seat: { owner, seat: disclosed.store.seat, at: point } };
+}
+
+function activeHandSite(current: InventoryState, at: SeatAt): ItemSite | undefined {
+  return bodySeatSite(current, "graspers", current.active, at);
+}
+
+function bodyRootContainer(which: Container): boolean {
+  return typeof which.site !== "string" && "Seat" in which.site
+    && which.site.Seat.owner.root === "Body" && which.site.Seat.owner.path.length === 0;
+}
+
+function wornRootIndex(current: InventoryState, which: Container): number | undefined {
+  if (typeof which.site === "string" || !("Seat" in which.site)
+      || which.site.Seat.owner.root !== "Body" || which.site.Seat.owner.path.length) return undefined;
+  if (!exactPoint(which.site.Seat.at)) return undefined;
+  const role = bodySeat(current, which.site.Seat.seat, which.site.Seat.at);
+  return role?.kind === "worn" ? role.index : undefined;
+}
+
+function tokenFor(route: Route): string {
+  const key = routeKey(route);
+  const hand = route.root.match(/^hand\/(\d+)$/);
+  if (hand) return `nested-held/${hand[1]}/${route.path.join("/")}`;
+  const ground = route.root.match(/^ground\/(\d+)$/);
+  if (ground) return `nested-ground/${ground[1]}/${route.path.join("/")}`;
+  const equipment = route.root.match(/^equipment\/(.+)$/);
+  if (equipment) return `nested-equipment/${equipment[1]}/${route.path.join("/")}`;
+  return key;
+}
+
+function storedSlot(
+  index: number, item: ItemView, container: Container, disclosed: StorageContents,
+  current: InventoryState,
+): UiNode {
+  const path = [...container.route.path, index];
+  const route = { root: container.route.root, path };
+  const target = siteAt(container, disclosed, index);
+  const id = `stored/${routeKey(route)}/take`;
+  const hand = activeHandSite(current, { Index: 0 });
+  const handDestination = activeHandSite(current, "FirstFit");
+  return hudSlot(id, {
+    sprite: item.sprite,
+    label: S.short(item.name),
+    ...(item.fill ? { fill: item.fill } : {}),
+    item: tokenFor(route),
+    event: bind(id, inventoryEventHandler(target, item, current, () => {
+      if (item.contents) return openStorageSite(target, current, container.route.root);
+      if (!target || !hand || !handDestination) return undefined;
+      return { kind: "move_item", from: target, to: handDestination, receipt: current.receipt };
+    }, false, container.route.root)),
+  });
+}
+
+function isGround(site: ItemSite): site is Extract<ItemSite, { Ground: unknown }> {
+  return typeof site !== "string" && "Ground" in site;
 }
 
 export function storageRegion(view: GameplayView, place: Box = {}): UiNode | null {
   const current = view.state.inventory;
   if (!view.body || !current) { closeStorage(); return null; }
-  opened = opened.filter((which) => contents(view, current, which));
-  const groundRoots = (current.open_ground ?? []).map((root) => ({ target: root.target, pos: root.pos, path: [] as number[] }));
-  for (const root of groundRoots) if (!opened.some((which) => key(which) === key(root))) opened.push(root);
-  const panels = opened.map((which) => {
-    const disclosed = contents(view, current, which)!;
-    const id = `storage/${key(which)}`;
-    const destination = site(which);
-    const takeSource = which.target !== undefined && !which.path.length
-      ? { Ground: { target: which.target, pos: which.pos! } } : destination;
-    // The tray closes from the host's title bar; only the meaning is
-    // registered here, under the id the descriptor names.
-    bind(`${id}/close`, () => { close(which); return { kind: "close_storage", target: destination, receipt: current.receipt }; });
-    return {
+
+  const refreshed: Container[] = [];
+  for (const container of opened) {
+    const route = routeForSite(current, container.site, container.route.root);
+    if (!route) continue;
+    const next = { site: container.site, route };
+    if (contents(view, current, next)) refreshed.push(next);
+  }
+  opened = refreshed;
+
+  for (const ground of current.open_ground ?? []) {
+    const site: ItemSite = { Ground: { target: ground.target, pos: ground.pos } };
+    const route = routeForSite(current, site);
+    if (route && !opened.some((which) => sameSite(which.site, site))) openStorage({ site, route });
+  }
+
+  const panels = opened.flatMap((which) => {
+    const disclosed = contents(view, current, which);
+    if (!disclosed) return [];
+    const id = `storage/${routeKey(which.route)}`;
+    const destination = which.site;
+    const storeTarget = disclosed.store
+      ? { Seat: { owner: ownerOfSite(which.site)!, seat: disclosed.store.seat, at: "FirstFit" as const } }
+      : undefined;
+    const fromHand = activeHandSite(current, { Index: 0 });
+    const handDestination = activeHandSite(current, "FirstFit");
+    const takeSource = which.site;
+    const canTake = isGround(which.site) || !bodyRootContainer(which);
+    const wornIndex = wornRootIndex(current, which);
+    const wornSlot = wornIndex === undefined ? undefined : view.state.equipment?.slots?.[wornIndex]?.id;
+    bind(`${id}/close`, () => {
+      close(which);
+      return { kind: "close_storage", target: destination, receipt: current.receipt };
+    });
+    return [{
       ...screen(id, {
         toolbar: some(
-          press(`${id}/store`, S.STORE_HELD, { kind: "move_item", from: { Held: { hand: current.active } }, to: destination, receipt: current.receipt }, { variant: "ghost" }),
-          which.path.length || which.target !== undefined
-            ? press(`${id}/take`, S.tfs("ui.storage.take_container"), { kind: "move_item", from: takeSource, to: { Held: { hand: current.active } }, receipt: current.receipt }, { variant: "ghost" })
-            : which.slot === undefined ? null : press(`${id}/off`, S.TAKE_OFF, { kind: "unequip", slot: which.slot }, { variant: "ghost" }),
+          press(`${id}/store`, S.STORE_HELD,
+            fromHand && storeTarget
+              ? { kind: "move_item", from: fromHand, to: storeTarget, receipt: current.receipt }
+              : () => undefined,
+            { variant: "ghost" }),
+          canTake
+            ? press(`${id}/take`, S.tfs("ui.storage.take_container"),
+                fromHand && handDestination
+                  ? { kind: "move_item", from: takeSource, to: handDestination, receipt: current.receipt }
+                  : () => undefined,
+                { variant: "ghost" })
+            : wornSlot !== undefined
+              ? press(`${id}/off`, S.TAKE_OFF, { kind: "unequip", slot: wornSlot }, { variant: "ghost" })
+              : null,
           disclosed.cap === undefined
             ? null
             : text(`${id}/fill`, S.storageFill(disclosed.items.length, disclosed.cap), ["storage-count"]),
         ),
-        body: disclosed.items.length ? [row(`${id}/items`, disclosed.items.map((item, index) => storedSlot(index, item, which, current)), { cls: ["storage-grid"] })] : [text(`${id}/empty`, S.tfs("ui.storage.empty"), ["hint"])],
+        body: disclosed.items.length
+          ? [row(`${id}/items`, disclosed.items.map((item, index) => storedSlot(index, item, which, disclosed, current)), { cls: ["storage-grid"] })]
+          : [text(`${id}/empty`, S.tfs("ui.storage.empty"), ["hint"])],
       }, { cls: ["pane", "storage-window", ...(place.cls ?? [])], ...(place.style ? { style: place.style } : {}) }),
-      window: { key: id, title: S.storageTitle(disclosed.label), width: 320,
+      window: {
+        key: id,
+        title: S.storageTitle(disclosed.label),
+        width: 320,
         height: Math.min(420, 100 + Math.max(1, Math.ceil(disclosed.items.length / 7)) * 48),
-        // A nested tray anchored to its slot inside the parent tray
-        // opens below that slot, over the hands it drags to; without
-        // a source the host fans it out clear of the drop targets. A
-        // held or worn tray anchors to the whole controls region for
-        // the same reason: above one slot can still cover its taller
-        // neighbors, above the region covers none of them.
-        ...(which.path.length ? {} : { source: which.target !== undefined ? source(which) : "hud-origin" }), close: `${id}/close` },
-    };
+        ...(which.route.path.length ? {} : { source: isGround(which.site) ? `ground/${which.site.Ground.target}` : "hud-origin" }),
+        close: `${id}/close`,
+      },
+    }];
   });
   return panels.length ? column("storage-windows", panels, { cls: ["hudgroup"] }) : null;
 }

@@ -79,7 +79,13 @@ t.run_seconds(1.0)
 assert(t.worn(packed).back == "backpack", "the assistant wears a backpack")
 t.click(packed, 3, 1, assert(t.target_at(packed, 3, 1, "id_engineering")))
 t.run_ticks(2)
-t.interact_item(packed, { Equipment = { slot = "back" } })
+t.interact_item(packed, {
+    Seat = {
+        owner = { root = "Body", path = {} },
+        seat = "back",
+        at = { Index = 0 },
+    },
+})
 t.run_ticks(2)
 assert(
     table.find(t.stored(packed, "back"), "id_engineering") ~= nil,

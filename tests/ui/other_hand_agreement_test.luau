@@ -42,12 +42,20 @@ local function take(id: string)
     assert(t.hands(p).held == id, "picked up " .. id .. "; hands=" .. tostring(t.hands(p).held))
 end
 
+local function grasper_site(hand: number): SpecItemSite
+    return {
+        Seat = {
+            owner = { root = "Body", path = {} },
+            seat = if hand == 0 then "left_grasper" else "right_grasper",
+            at = { Index = 0 },
+        },
+    }
+end
+
 -- The `other` rows on the active item's card.
 local function other_rows()
-    local hand = t.hands(p).active - 1
     local rows = {}
-    local site: SpecItemSite = { Held = { hand = hand } }
-    local target: SpecActionTarget = { Inventory = site }
+    local target: SpecActionTarget = { Inventory = grasper_site(t.hands(p).active - 1) }
     for _, action in ipairs(t.action_hints(p, target)) do
         if action.gesture == "other" then
             table.insert(rows, action)
@@ -89,7 +97,7 @@ end
 -- ---- floppy active, laptop other: the forward pair ------------------------
 take("laptop")
 local laptop_hand = t.hands(p).active - 1
-local held_laptop = { Held = { hand = laptop_hand } }
+local held_laptop = grasper_site(laptop_hand)
 t.swap_hands(p)
 step()
 take("floppy_disk")

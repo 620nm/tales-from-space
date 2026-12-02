@@ -56,6 +56,16 @@ local function sound_count(player: number, needle: string)
     return count
 end
 
+local function body_hand_site(hand: number): SpecItemSite
+    return {
+        Seat = {
+            owner = { root = "Body", path = {} },
+            seat = if hand == 0 then "left_grasper" else "right_grasper",
+            at = { Index = 0 },
+        },
+    }
+end
+
 t.world(ARENA, 0)
 local p, q = t.join("assistant"), t.join("engineer")
 t.run_ticks(3)
@@ -268,10 +278,10 @@ take("laptop")
 t.swap_hands(p)
 t.run_ticks(2)
 take("screwdriver")
-t.use_item_site(p, { Held = { hand = 2 - t.hands(p).active } }, "secondary")
+t.use_item_site(p, body_hand_site(2 - t.hands(p).active), "secondary")
 t.run_ticks(2)
 assert(t.ui(p) == nil, "the offhand lid rises without a window")
-t.use_item_site(p, { Held = { hand = 2 - t.hands(p).active } }, "secondary")
+t.use_item_site(p, body_hand_site(2 - t.hands(p).active), "secondary")
 t.run_ticks(2)
 assert(
     desktop(p).powered and desktop(p).wallpaper == wallpaper,
@@ -281,7 +291,7 @@ assert(t.hands(p).held == "screwdriver", "opening the offhand laptop preserves t
 -- Eject onto clear floor, then inspect it from beside the tile.
 t.move(p, "south")
 t.run_ticks(5)
-t.use_item_site(p, { Held = { hand = 2 - t.hands(p).active } }, "shift_ctrl_primary")
+t.use_item_site(p, body_hand_site(2 - t.hands(p).active), "shift_ctrl_primary")
 t.run_ticks(2)
 assert(not desktop(p).cartridge, "full hands do not prevent disk ejection")
 t.move(p, "north")
@@ -314,6 +324,6 @@ t.run_ticks(2)
 t.click(q, 2, 2, assert(t.target_at(q, 2, 2, "laptop")))
 t.run_ticks(2)
 assert(t.hands(q).held == "laptop", "another player can take the laptop")
-t.use_item_site(q, { Held = { hand = t.hands(q).active - 1 } }, "secondary")
+t.use_item_site(q, body_hand_site(t.hands(q).active - 1), "secondary")
 t.run_ticks(2)
 assert(desktop(q).wallpaper == wallpaper, "handoff preserves the creation choice")

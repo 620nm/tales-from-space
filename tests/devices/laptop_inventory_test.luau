@@ -21,6 +21,18 @@ t.run_ticks(3)
 local function step()
     t.run_ticks(2)
 end
+local function body_hand_seat(hand: number): string
+    return if hand == 0 then "left_grasper" else "right_grasper"
+end
+local function body_hand_site(hand: number): SpecItemSite
+    return {
+        Seat = {
+            owner = { root = "Body", path = {} },
+            seat = body_hand_seat(hand),
+            at = { Index = 0 },
+        },
+    }
+end
 local function put_down()
     if t.hands(p).held == "floppy_disk" then
         t.move(p, "west")
@@ -79,7 +91,7 @@ end
 
 take("laptop")
 local laptop_hand = t.hands(p).active - 1
-local held_laptop = { Held = { hand = laptop_hand } }
+local held_laptop = body_hand_site(laptop_hand)
 t.swap_hands(p)
 step()
 take("floppy_disk")
@@ -200,13 +212,28 @@ if t.hands(p).held ~= nil then
 end
 t.swap_hands(p)
 step()
-apply({ Equipment = { slot = "back" } })
+apply({
+    Seat = {
+        owner = { root = "Body", path = {} },
+        seat = "back",
+        at = { Index = 0 },
+    },
+})
 assert(
     t.hands(p).held == nil and t.stored(p, "back")[1] == "laptop",
     "a worn container stows the held laptop after handlers decline"
 )
 
-local stored_laptop = { NestedEquipment = { slot = "back", path = { 0 } } }
+local stored_laptop: SpecItemSite = {
+    Seat = {
+        owner = {
+            root = "Body",
+            path = { { seat = "back", at = { Index = 0 } } },
+        },
+        seat = "storage",
+        at = { Index = 0 },
+    },
+}
 take("floppy_disk")
 apply(stored_laptop)
 assert(t.hands(p).held == nil, "cartridge inserts into a laptop in a worn bag")
@@ -229,9 +256,18 @@ take("backpack", 3)
 local inner_hand = t.hands(p).active - 1
 t.swap_hands(p)
 step()
-apply({ Held = { hand = inner_hand } })
+apply(body_hand_site(inner_hand))
 assert(t.hands(p).held == nil, "other held bag collects the laptop")
-local held_stored_laptop = { NestedHeld = { hand = inner_hand, path = { 0 } } }
+local held_stored_laptop: SpecItemSite = {
+    Seat = {
+        owner = {
+            root = "Body",
+            path = { { seat = body_hand_seat(inner_hand), at = { Index = 0 } } },
+        },
+        seat = "storage",
+        at = { Index = 0 },
+    },
+}
 take("floppy_disk")
 apply(held_stored_laptop)
 assert(t.hands(p).held == nil, "cartridge inserts into a laptop inside the other held bag")
@@ -243,12 +279,30 @@ put_down()
 step()
 t.swap_hands(p)
 step()
-apply({ Equipment = { slot = "back" } })
+apply({
+    Seat = {
+        owner = { root = "Body", path = {} },
+        seat = "back",
+        at = { Index = 0 },
+    },
+})
 assert(
     t.hands(p).held == nil and t.stored(p, "back")[1] == "backpack",
     "inner bag nests in worn bag"
 )
-local nested_laptop = { NestedEquipment = { slot = "back", path = { 0, 0 } } }
+local nested_laptop: SpecItemSite = {
+    Seat = {
+        owner = {
+            root = "Body",
+            path = {
+                { seat = "back", at = { Index = 0 } },
+                { seat = "storage", at = { Index = 0 } },
+            },
+        },
+        seat = "storage",
+        at = { Index = 0 },
+    },
+}
 take("floppy_disk")
 apply(nested_laptop)
 assert(t.hands(p).held == nil, "cartridge inserts through the nested bag path")

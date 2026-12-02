@@ -4,7 +4,7 @@ import type { UiNode } from "@lunatic/ui";
 import { Pane, Stack } from "@lunatic/ui";
 import { hudSlot } from "./slots";
 import type { GameplayView, InventoryState } from "./model";
-import { inventoryEventHandler, openStorageSite } from "./inventory-storage";
+import { bodySeatSite, inventoryEventHandler, openStorageSite } from "./inventory-storage";
 import { bind, column, panel, press, row, some, text, type Command } from "./view";
 import * as S from "./strings";
 
@@ -61,8 +61,9 @@ function handSquares(current: InventoryState): UiNode[] {
       empty: !item,
       ...(item?.fill ? { fill: item.fill } : {}),
       item: `held/${index}`,
-      event: bind(id, inventoryEventHandler({ Held: { hand: index } }, item,
-        current, () => ({ kind: "hand", index }), current.active === index)),
+      event: bind(id, inventoryEventHandler(bodySeatSite(current, "graspers", index, { Index: 0 }),
+        item ? { ...item, contents: current.held?.[index] ?? item.contents } : item,
+        current, () => ({ kind: "hand", index }), current.active === index, `hand/${index}`)),
     }, "hand", "hand-slot");
   });
 }
@@ -71,7 +72,8 @@ function handSquares(current: InventoryState): UiNode[] {
 function openers(current: InventoryState): UiNode | null {
   const rows = (current.hands ?? []).flatMap((_item, index) =>
     current.held?.[index]
-      ? [press(`hand/${index}/open`, S.OPEN, () => openStorageSite({ Held: { hand: index } }, current.receipt),
+      ? [press(`hand/${index}/open`, S.OPEN,
+          () => openStorageSite(bodySeatSite(current, "graspers", index, { Index: 0 }), current, `hand/${index}`),
           { variant: "ghost" })]
       : [],
   );
@@ -108,15 +110,15 @@ export function wornGroup(view: GameplayView, carry = false): UiNode | null {
       empty: !worn?.item,
       ...(worn?.item?.fill ? { fill: worn.item.fill } : {}),
       item: `equipment/${slot.id}`,
-      event: bind(id, inventoryEventHandler({ Equipment: { slot: slot.id } },
+      event: bind(id, inventoryEventHandler(bodySeatSite(current, "worn", index, { Index: 0 }),
         worn?.item ? { ...worn.item, contents: worn.contents } : worn?.item, current, (): Command | undefined => {
         if (worn?.contents) {
-          return openStorageSite({ Equipment: { slot: slot.id } }, current.receipt);
+          return openStorageSite(bodySeatSite(current, "worn", index, { Index: 0 }), current, `equipment/${slot.id}`);
         }
         return current.hands?.[current.active]
           ? { kind: "equip" }
           : { kind: "unequip", slot: slot.id };
-      })),
+      }, false, `equipment/${slot.id}`)),
     }, slot.id);
     const position = anatomy[slot.id] ?? [index % 3, Math.floor(index / 3) + 3];
     return [{ ...square, ...(!carry ? { style: { position: "absolute" as const, left: position[0] * 44, top: position[1] * 44 } } : {}) }];

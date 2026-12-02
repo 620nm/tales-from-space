@@ -129,7 +129,13 @@ assert(closet_state() == "closed", "the assistant explicitly restores the locked
 -- the medic's next valid unlock distinguishes denial from a toggled relock.
 t.swap_hands(assistant)
 t.run_ticks(2)
-t.interact_item(assistant, { Equipment = { slot = "back" } })
+t.interact_item(assistant, {
+    Seat = {
+        owner = { root = "Body", path = {} },
+        seat = "back",
+        at = { Index = 0 },
+    },
+})
 t.run_ticks(2)
 assert(
     table.find(t.stored(assistant, "back"), "id_medical") ~= nil,

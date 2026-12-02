@@ -226,7 +226,14 @@ local function no_script_errors(label: string)
 end
 
 local function assert_no_bag_gestures(player: number)
-    local held_site: SpecItemSite = { Held = { hand = t.hands(player).active - 1 } }
+    local hand = t.hands(player).active - 1
+    local held_site: SpecItemSite = {
+        Seat = {
+            owner = { root = "Body", path = {} },
+            seat = if hand == 0 then "left_grasper" else "right_grasper",
+            at = { Index = 0 },
+        },
+    }
     local target: SpecActionTarget = { Inventory = held_site }
     for _, action in ipairs(t.action_hints(player, target)) do
         assert(

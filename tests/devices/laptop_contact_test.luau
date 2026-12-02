@@ -402,7 +402,18 @@ assert(t.ui(p, "programming") == nil, "switching the active hand revokes contact
 t.swap_hands(p)
 t.run_ticks(2)
 contact()
-t.use_item_site(p, { Held = { hand = t.hands(p).active - 1 } }, "alt_primary")
+local active_hand = t.hands(p).active - 1
+t.use_item_site(
+    p,
+    {
+        Seat = {
+            owner = { root = "Body", path = {} },
+            seat = if active_hand == 0 then "left_grasper" else "right_grasper",
+            at = { Index = 0 },
+        },
+    },
+    "alt_primary"
+)
 t.run_seconds(1.0) -- the pane republishes on the window cadence
 assert(t.ui(p, "programming") == nil, "closing the held laptop revokes contact")
 t.use_self(p)

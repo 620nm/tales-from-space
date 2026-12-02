@@ -37,7 +37,26 @@
             "item": { "name": "laptop", "sprite": "laptop", "gestures": 12802 },
             "contents": null
           }
-        ]
+        ],
+        "seats": {
+          "graspers": ["left_grasper", "right_grasper"],
+          "worn": ["back", "belt", "head"],
+          "stores": [
+            {
+              "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }] },
+              "seat": "storage",
+              "rows": [{ "Index": 0 }]
+            },
+            {
+              "owner": { "root": "Body", "path": [
+                { "seat": "back", "at": { "Index": 0 } },
+                { "seat": "storage", "at": { "Index": 0 } }
+              ] },
+              "seat": "storage",
+              "rows": [{ "Index": 0 }]
+            }
+          ]
+        }
       },
       "equipment": {
         "slots": [
@@ -55,13 +74,13 @@
       "type": "click",
       "id": "equipment/back/pick",
       "modifiers": ["alt"],
-      "expect": { "actions": [{ "kind": "open_storage", "target": { "Equipment": { "slot": "back" } }, "receipt": 47 }] }
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "back", "at": { "Index": 0 } } }, "receipt": 47 }] }
     },
     {
       "type": "click",
       "id": "stored/equipment/back/0/take",
       "modifiers": ["alt"],
-      "expect": { "actions": [{ "kind": "open_storage", "target": { "NestedEquipment": { "slot": "back", "path": [0] } }, "receipt": 47 }] }
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Seat": { "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }] }, "seat": "storage", "at": { "Index": 0 } } }, "receipt": 47 }] }
     },
     {
       "type": "click",
@@ -110,7 +129,26 @@
                 "item": { "name": "laptop", "sprite": "laptop", "gestures": 12802 },
                 "contents": null
               }
-            ]
+            ],
+            "seats": {
+              "graspers": ["left_grasper", "right_grasper"],
+              "worn": ["back", "belt", "head"],
+              "stores": [
+                {
+                  "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }] },
+                  "seat": "storage",
+                  "rows": [{ "Index": 0 }]
+                },
+                {
+                  "owner": { "root": "Body", "path": [
+                    { "seat": "back", "at": { "Index": 0 } },
+                    { "seat": "storage", "at": { "Index": 0 } }
+                  ] },
+                  "seat": "storage",
+                  "rows": [{ "Index": 0 }]
+                }
+              ]
+            }
           },
           "equipment": {
             "slots": [
@@ -142,8 +180,8 @@
         "actions": [
           {
             "kind": "move_item",
-            "from": { "NestedEquipment": { "slot": "back", "path": [0, 0] } },
-            "to": { "Held": { "hand": 0 } },
+            "from": { "Seat": { "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }, { "seat": "storage", "at": { "Index": 0 } }] }, "seat": "storage", "at": { "Index": 0 } } },
+            "to": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "left_grasper", "at": "FirstFit" } },
             "receipt": 47
           }
         ]
@@ -153,12 +191,12 @@
       "type": "click",
       "id": "stored/equipment/back/0/take",
       "modifiers": ["alt"],
-      "expect": { "actions": [{ "kind": "open_storage", "target": { "NestedEquipment": { "slot": "back", "path": [0] } }, "receipt": 47 }] }
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Seat": { "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }] }, "seat": "storage", "at": { "Index": 0 } } }, "receipt": 47 }] }
     },
     {
       "type": "click",
       "id": "stored/equipment/back/0/take",
-      "expect": { "actions": [{ "kind": "open_storage", "target": { "NestedEquipment": { "slot": "back", "path": [0] } }, "receipt": 47 }] }
+      "expect": { "actions": [{ "kind": "open_storage", "target": { "Seat": { "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }] }, "seat": "storage", "at": { "Index": 0 } } }, "receipt": 47 }] }
     }
   ]
 }

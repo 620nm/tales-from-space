@@ -372,12 +372,28 @@ assertion's own message with Luau's `file:line` stamp.
 
 Inventory regressions use `t.interact_item(p, target)` to apply the active
 held item and `t.use_item_site(p, site, gesture)` for a declared slot gesture.
-The target is an observed entity id or a wire-shaped site table, such as
-`{ Held = { hand = 0 } }` or
-`{ NestedEquipment = { slot = "back", path = {0, 0} } }`. Site hands and
-paths are zero-based; `t.hands(p).active` is one-based. These commands use
-the player's disclosed inventory receipt. The UI event regression runs from
-the engine checkout with
+The target is an observed entity id or a named-seat site table, such as
+these body-held and nested-storage sites:
+
+```luau
+{ Seat = {
+    owner = { root = "Body", path = {} },
+    seat = "left_grasper", at = { Index = 0 },
+} }
+{ Seat = {
+    owner = { root = "Body", path = {
+        { seat = "back", at = { Index = 0 } },
+    } },
+    seat = "storage", at = { Index = 0 },
+} }
+```
+
+Each path step names a seat and exact position. `Index` values are zero-based,
+and `t.hands(p).active` is one-based. Grid and stowage seats use a `Cell`
+position. World-ground items keep their `Ground` site and `Feet` remains
+unchanged.
+These commands use the player's disclosed inventory receipt. The UI event
+regression runs from the engine checkout with
 `node "$LUNATIC_PACK/tools/test-inventory-events.mjs" "$PWD"`.
 
 UI specs select actual nodes from `t.ui_tree(p)` and use `t.ui_press` or
