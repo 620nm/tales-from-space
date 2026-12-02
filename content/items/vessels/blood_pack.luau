@@ -36,7 +36,6 @@ local content = {
         { 100, "bloodpack100" },
     },
     acts_on_items = true,
-    script = "blood_pack",
     -- tg adds the type to the label (`code/modules/reagents/reagent_containers/blood_pack.dm:26-29`).
     -- Its 200u dose is 5.0mol at the unit bridge
     -- (`code/modules/reagents/reagent_containers/blood_pack.dm:13-20`; engine `docs/chemistry/tg-bridge.md`).

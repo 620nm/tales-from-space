@@ -63,8 +63,8 @@ local content = {
     -- pressure_discharge adds phase-aware CO2 transfer and recoil.
     ranged_use = {
         visual_layer = "effects",
-        -- tg chemspray pass_flags = PASSTABLE | PASSGRILLE (chemspray.dm:5).
-        crossing = "spray",
+        -- tg water particle pass_flags (effects_water.dm:6), compositions.luau.
+        crossing = "extinguisher_spray",
         range = 5,
         -- tg spray.dm:78 CLICK_CD_RANGE * 2: the claim window and the
         -- least wait between parcel launches.

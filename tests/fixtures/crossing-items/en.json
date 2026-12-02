@@ -1,0 +1,6 @@
+{
+  "lunatic/tfs:entity.hover_harness.name": "hover harness",
+  "lunatic/tfs:entity.laser_emitter.name": "laser emitter",
+  "lunatic/tfs:ui.affordance.fire_laser": "Fire laser",
+  "lunatic/tfs:ui.affordance.toggle_hover": "Toggle hover"
+}

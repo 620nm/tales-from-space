@@ -11,7 +11,6 @@ local content = {
     id = "crowbar",
     entity_class = "carried",
     visual_layer = "item",
-    crossing = "thrown",
     motion_response = physical_profiles.loose_item1kg,
     name_label = "lunatic/tfs:entity.crowbar.name",
     name = "crowbar",
