@@ -5,12 +5,6 @@ local WARM = "lunatic/tfs:main.examine.warm"
 local HOT = "lunatic/tfs:main.examine.hot"
 local SCALDING = "lunatic/tfs:main.examine.scalding"
 
-export type MatterWarmthRow = {
-    key: string,
-    message_key: string,
-    matter_section: number,
-}
-
 local function temperature_message(temp_k: number): string?
     if temp_k < 280.0 then
         return COLD
@@ -25,21 +19,6 @@ local function temperature_message(temp_k: number): string?
     end
 end
 
-function matter_examine.rows(temperatures_k: { number }): { MatterWarmthRow }
-    local rows: { MatterWarmthRow } = {}
-    for section, temp_k in ipairs(temperatures_k) do
-        local message_key = temperature_message(temp_k)
-        if message_key ~= nil then
-            table.insert(rows, {
-                key = "matter-warmth-" .. tostring(section),
-                message_key = message_key,
-                matter_section = section,
-            })
-        end
-    end
-    return rows
-end
-
 function matter_examine.append(
     existing: { ExamineLineRow },
     temperatures_k: { number }
@@ -48,12 +27,15 @@ function matter_examine.append(
         return existing
     end
     local lines = table.clone(existing)
-    for _, row in ipairs(matter_examine.rows(temperatures_k)) do
-        table.insert(lines, {
-            key = row.key,
-            message = sim.msg(row.message_key, {}),
-            matter_section = row.matter_section,
-        })
+    for section, temperature in ipairs(temperatures_k) do
+        local key = temperature_message(temperature)
+        if key ~= nil then
+            table.insert(lines, {
+                key = "matter-warmth-" .. tostring(section),
+                message = sim.msg(key, {}),
+                matter_section = section,
+            })
+        end
     end
     return lines
 end

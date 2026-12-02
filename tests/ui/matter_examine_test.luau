@@ -1,5 +1,3 @@
-local matter_examine = require("@lib/matter_examine")
-
 type MatterCase = {
     name: string,
     x: number,
@@ -34,26 +32,6 @@ local function assert_silent(look: SpecExamine, name: string)
         assert(index_of(look, warmth) == nil, name .. " stays silent: " .. warmth)
     end
 end
-
--- Repeated localized sentences keep distinct row keys tied to each vessel
--- section, even when the room-temperature section between them is silent.
-local same_band_rows = matter_examine.rows({ 316.0, 300.0, 340.0 })
-assert(#same_band_rows == 2, "both warm sections produce a line")
-assert(
-    same_band_rows[1].message_key == "lunatic/tfs:main.examine.warm",
-    "the first section uses the warm sentence"
-)
-assert(
-    same_band_rows[2].message_key == "lunatic/tfs:main.examine.warm",
-    "the later section keeps the same warm sentence"
-)
-assert(same_band_rows[1].key == "matter-warmth-1", "the first line key identifies its vessel section")
-assert(
-    same_band_rows[2].key == "matter-warmth-3",
-    "the second line key stays unique across a silent section"
-)
-assert(same_band_rows[1].matter_section == 1, "the first warmth follows the first vessel")
-assert(same_band_rows[2].matter_section == 3, "the second warmth follows the third vessel")
 
 t.world(
     [==[(
