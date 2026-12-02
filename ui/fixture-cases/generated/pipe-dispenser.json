@@ -520,7 +520,7 @@
             "quick_store": false
           },
           {
-            "id": "eyes",
+            "id": "eyewear",
             "label": "Eyes",
             "quick_store": false
           },
@@ -661,7 +661,46 @@
           null
         ],
         "open_ground": [],
-        "receipt": 1
+        "receipt": 1,
+        "seats": {
+          "graspers": [
+            "left_grasper",
+            "right_grasper"
+          ],
+          "stores": [
+            {
+              "owner": {
+                "path": [
+                  {
+                    "at": {
+                      "Index": 0
+                    },
+                    "seat": "back"
+                  }
+                ],
+                "root": "Body"
+              },
+              "rows": [
+                {
+                  "Index": 0
+                },
+                {
+                  "Index": 1
+                }
+              ],
+              "seat": "storage"
+            }
+          ],
+          "worn": [
+            "id",
+            "uniform",
+            "suit",
+            "eyewear",
+            "belt",
+            "back",
+            "mask"
+          ]
+        }
       },
       "preparation": {
         "can_edit": false,
