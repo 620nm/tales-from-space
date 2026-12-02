@@ -27,8 +27,7 @@ return {
     name_label = "lunatic/tfs:entity.floor_drain.name",
     name = "floor drain",
     sprite = "floor_drain",
-    dense = false,
-    opaque = false,
+    occupancy = {},
     examine = {
         flavor = "A grated hole in the deck. Whatever is spilled goes down it, eventually.",
     },

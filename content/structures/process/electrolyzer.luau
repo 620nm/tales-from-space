@@ -12,7 +12,7 @@ return {
     name_label = "lunatic/tfs:entity.electrolyzer.name",
     name = "electrolyzer",
     sprite = "electrolyzer",
-    dense = true,
+    occupancy = { "machine" },
     examine = {
         flavor = "A steel electrolysis cabinet topped with paired glass collection columns.",
     },

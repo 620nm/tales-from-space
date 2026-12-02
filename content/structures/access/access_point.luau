@@ -31,6 +31,7 @@ local ui_label = require("@lib/ui_label")
 
 return {
     id = "access_point",
+    occupancy = {},
     entity_class = "installed",
     visual_layer = "fixture",
     energy_network = "power",

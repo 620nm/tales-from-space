@@ -11,7 +11,7 @@ return {
     name_label = "lunatic/tfs:entity.reinforced_lead_glass_grille.name",
     name = "reinforced lead glass grille",
     sprite = "grille",
-    dense = true,
+    occupancy = { "grille", "glass" },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,
@@ -19,7 +19,6 @@ return {
         half_extent = 0.45,
         public_contacts = true,
     },
-    opaque = false,
     states = {
         "reinforced",
         "heated",
@@ -28,13 +27,6 @@ return {
         "cut",
     },
     palette_states = { "reinforced" },
-    airtight = {
-        "reinforced",
-        "heated",
-        "unscrewed",
-        "popped",
-        "cut",
-    },
     state_sprites = {
         reinforced = { "grille", "rlead_window-0" },
         heated = { "grille", "rlead_window-0" },

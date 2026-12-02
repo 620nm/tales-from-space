@@ -167,7 +167,7 @@ end
 
 local function visible(actor: Handle, target: Handle): boolean
     local ok, result = pcall(function()
-        return sim.query.los(actor, target)
+        return sim.query.crossing(actor, target, "sight")
     end)
     return ok and result == true
 end

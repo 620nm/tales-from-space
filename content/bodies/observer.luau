@@ -1,7 +1,7 @@
 -- Staff leave their body for this observer (content/lib/observe.luau). Its
 -- granted `drift` lens sees concealed bodies; its own `concealed` fact hides
--- it from ordinary lenses. The `drifting` class passes through walls, while
--- `acts = false` keeps world actions unavailable.
+-- it from ordinary lenses. Its `spectator` crossing and `collides = false`
+-- pass it through walls, while `acts = false` keeps world actions unavailable.
 local content = {
     id = "observer",
     name = "observer",
@@ -10,6 +10,7 @@ local content = {
     lens = "drift",
     concealed = true,
     collides = false,
+    crossing = "spectator",
     acts = false,
     entity_class = "drifting",
     max_health = 100,

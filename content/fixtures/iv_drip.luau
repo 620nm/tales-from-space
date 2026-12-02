@@ -68,7 +68,7 @@ if sim ~= nil then
         return actor_tile ~= nil
             and drip_tile ~= nil
             and within_one_tile(actor_tile, drip_tile)
-            and sim.query.los(actor, drip)
+            and sim.query.crossing(actor, drip, "sight")
     end
 
     local function rate_cents(rate: number): number?

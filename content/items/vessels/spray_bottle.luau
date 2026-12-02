@@ -30,6 +30,8 @@ local content = {
     },
     ranged_use = {
         visual_layer = "effects",
+        -- tg chemspray pass_flags = PASSTABLE | PASSGRILLE (chemspray.dm:5).
+        crossing = "spray",
         range = 5,
         -- tg spray.dm:78 CLICK_CD_RANGE * 2: the claim window and the
         -- least wait between parcel launches.

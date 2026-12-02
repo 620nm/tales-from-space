@@ -7,7 +7,7 @@
 -- (`code/game/objects/structures/crates_lockers/closets.dm:7-16,
 -- 43-59`). Its `open()` dumps the inside onto the turf, natively here;
 -- `close()` gathers that turf back up through `lib/closets/closing.luau`
--- (`closets.dm:538-556,612-625`). `passable` below carries the open-density
+-- (`closets.dm:538-556,612-625`). `state_occupancy` below carries the open-density
 -- rule (`closets.dm:53,548`).
 --
 -- The tool loadout copies tg's independent rolls, omitting only item
@@ -29,7 +29,8 @@ return {
     name_label = "lunatic/tfs:entity.locker.name",
     name = "locker",
     sprite = "locker",
-    dense = true,
+    occupancy = { "structure" },
+    state_occupancy = { open = {} },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,
@@ -37,10 +38,8 @@ return {
         half_extent = 0.45,
         public_contacts = true,
     },
-    opaque = false,
     states = { "closed", "open" },
     state_sprites = { open = "locker_open" },
-    passable = { "open" },
     actions = closet_rows.actions(),
     loose = true,
     drag_slowdown = 1.5,

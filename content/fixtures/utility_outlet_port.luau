@@ -31,7 +31,7 @@ if sim ~= nil then
         return actor_tile ~= nil
             and port_tile ~= nil
             and within_one_tile(actor_tile, port_tile)
-            and sim.query.los(actor, port)
+            and sim.query.crossing(actor, port, "sight")
     end
 
     definition:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)

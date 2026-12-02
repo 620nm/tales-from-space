@@ -62,7 +62,7 @@ return {
     -- is drawn over layer 1's pipe, not over the middle of the tile.
     channel_seat = { "x", "y" },
     ui = { modules = { "meter" } },
-    dense = false,
+    occupancy = {},
     states = { "attached" },
     build = {
         sound = "smash",

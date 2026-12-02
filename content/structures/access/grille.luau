@@ -16,7 +16,16 @@ return {
     name_label = "lunatic/tfs:entity.grille.name",
     name = "grille",
     sprite = "grille",
-    dense = true,
+    occupancy = { "grille" },
+    state_occupancy = {
+        glazed = { "grille", "glass" },
+        unsealed = { "grille", "glass" },
+        reinforced = { "grille", "glass" },
+        heated = { "grille", "glass" },
+        unscrewed = { "grille", "glass" },
+        popped = { "grille", "glass" },
+        cut = { "grille", "glass" },
+    },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,
@@ -24,14 +33,12 @@ return {
         half_extent = 0.45,
         public_contacts = true,
     },
-    opaque = false,
     -- Adjective state names compose grammatical refusals ("The grille must be bolted first.").
     states = { "bolted", "unbolted", "glazed", "unsealed", "reinforced", "heated", "unscrewed", "popped", "cut" },
     -- Commissioned states only; disassembly rungs stay off the editor palette (docs/MAPPING.md).
     palette_states = { "bolted", "glazed", "reinforced" },
     loose = { "unbolted" },
     -- Glass stops air across all glazed and partial-disassembly states (tg window.dm:405).
-    airtight = { "glazed", "unsealed", "reinforced", "heated", "unscrewed", "popped", "cut" },
     state_sprites = {
         glazed = { "grille", "window" },
         unsealed = { "grille", "window" },

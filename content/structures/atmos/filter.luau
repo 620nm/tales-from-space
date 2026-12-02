@@ -56,7 +56,7 @@ return {
         role = "endpoint",
         class = "atmos",
     },
-    dense = false,
+    occupancy = {},
     states = { "off", "running" },
     -- Four pictures per position, where a binary device has two: a
     -- trinary reaches three ways, so every rotation is a different

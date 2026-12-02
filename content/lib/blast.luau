@@ -1,7 +1,7 @@
 -- THE BLAST, written once: what a detonation does to bodies and to the room.
 --
 -- Four quarters, called in detonation order. `apply` is the hurt: every
--- body within a tile and a half that the blast can see, in two
+-- body within a tile and a half that the blast can reach, in two
 -- Chebyshev bands off the blast tile -- the tile itself and the ring
 -- round it -- with no aimed part, so each blow falls toward its
 -- victim's own default zone. `ground` is the fallout: one blast's
@@ -37,6 +37,7 @@ local MIDDLE: { [string]: number } = { brute = 25, burn = 15 }
 local RING: { [string]: number } = { brute = 15, burn = 10 }
 local VOLLEY_RADIUS = 10
 local VOLLEY_DAMAGE = 14
+local CROSSING = "blast"
 
 local blast = {}
 
@@ -66,7 +67,7 @@ local function band(size: BlastSize, distance: number): { [string]: number }?
     return nil
 end
 
--- Every body the blast can see. The query is Euclidean, so 1.5 reaches
+-- Every body the blast can reach. The query is Euclidean, so 1.5 reaches
 -- exactly the eight tiles round the blast (a diagonal is root two), and a
 -- sized blast's reaches the corners of its light square (light root two);
 -- the bands are Chebyshev, so the grenade's tile itself is the center and
@@ -81,7 +82,7 @@ function blast.apply(at: TileAddress, size: BlastSize?): ()
             local tile = target.tile
             local distance = math.max(math.abs(tile.x - at.x), math.abs(tile.y - at.y))
             local amounts = band(bands, distance)
-            if amounts ~= nil and sim.query.los(at, tile) then
+            if amounts ~= nil and sim.query.crossing(at, tile, CROSSING) then
                 sim.damage.apply({ target = target, amounts = amounts })
             end
         end
@@ -92,7 +93,7 @@ end
 -- down where they land off the settle signals. The blast area wears
 -- its own cloudy dirt instead (ground below), never shards.
 function blast.burst(at: TileAddress): ()
-    sim.volley_discharge(at.x, at.y, VOLLEY_RADIUS, VOLLEY_DAMAGE, residue_kinds.pellets_per_volley)
+    sim.volley_discharge(at.x, at.y, VOLLEY_RADIUS, VOLLEY_DAMAGE, residue_kinds.pellets_per_volley, CROSSING)
 end
 
 -- The fallout, grounded where the blast went off: one blast's worth

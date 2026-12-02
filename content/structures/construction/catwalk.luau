@@ -10,7 +10,7 @@ return {
     name_label = "lunatic/tfs:entity.catwalk.name",
     name = "catwalk",
     sprite = "catwalk-0",
-    dense = false,
+    occupancy = {},
     turf = "component:catwalk",
     examine = {
         flavor = "A catwalk for easier EVA maneuvering and cable placement.",

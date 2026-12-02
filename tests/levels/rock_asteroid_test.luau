@@ -96,7 +96,7 @@ assert(#bare.substrates == 0, "the bare tile is an open hole, got " .. tostring(
 -- 6. Rock roofs what is under it: on a level above ground a rock over the
 -- inherited sky leaves no opening to the room below, which keeps its air where
 -- blank sky would vent it (open_sky_space_test.luau). Either of rock's
--- `gas_blocking` (no air cell to open) and `substrate_seal` closes the roof on
+-- `occupancy` (no air cell to open) and `substrate_seal` closes the roof on
 -- its own; dropping both vents the room. Same space environment, 8 s span and
 -- 0.05 kPa read tolerance as that spec. Rock's `support` holds up what lies on
 -- it: a crowbar on a roof tile turned to rock stays put. Dug bare, the tile is

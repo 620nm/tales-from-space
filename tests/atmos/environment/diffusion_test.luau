@@ -442,3 +442,71 @@ assert(
         .. " -> "
         .. tostring(t.room_pressure(5, 1))
 )
+
+-- ---------------------------------------------------------------
+-- A GRILLE STOPS THE CREWMAN, NOT THE AIR.
+--
+-- The pack's crossings say it in two rows: `walk` passes nothing,
+-- so a bolted grille is a wall to a body; `gas` passes `grille`,
+-- so the same tile is an open link to the air. One tile, both
+-- answers at once -- unlike the shut door above, whose `door`
+-- kind the gas row does not pass.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "grille between",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "#.....#",
+                "#######",
+            ],
+            structures: [(1, 1, "player_spawn"), (3, 1, "grille", "bolted")],
+        ),
+    ],
+)]==],
+    7
+)
+
+t.set_environment({ sink_k = 293.15, insolation = 0 }) -- inert sky, as above
+
+local walker = t.join()
+t.tick()
+assert(assert(t.structure_at(3, 1)).id == "grille", "an unglazed grille stands in the gap")
+
+-- The body stops at the mesh: east once stands him beside it, and
+-- east again leaves him there.
+t.move(walker, "east")
+t.run_ticks(6)
+local walker_x, walker_y = t.pos(walker)
+assert(walker_x == 2 and walker_y == 1, "the crewman stands at the grille")
+t.move(walker, "east")
+t.run_ticks(6)
+walker_x, walker_y = t.pos(walker)
+assert(walker_x == 2 and walker_y == 1, "and the grille does not let him through")
+
+local GRILLE_ROW = { { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 }, { 5, 1 } }
+t.foul_room(1, 1, "co2", atmos_cell.cell_moles(10.0))
+t.run_seconds(90)
+
+-- The air went where the body could not: five tiles at
+-- cell_moles(2.0) each, the grille's own tile included.
+for _, tile in ipairs(GRILLE_ROW) do
+    near(
+        held(tile[1], tile[2], "co2"),
+        atmos_cell.cell_moles(2.0),
+        1e-6,
+        "two moles' worth on " .. tile[1] .. "," .. tile[2] .. " through the grille"
+    )
+end
+near(
+    sum_over(GRILLE_ROW, held, "co2"),
+    atmos_cell.cell_moles(10.0),
+    1e-6,
+    "still the ten that went in"
+)

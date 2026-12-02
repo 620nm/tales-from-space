@@ -18,7 +18,7 @@ return {
     name = "crate",
     sprite = "crate",
     -- Tg inherits closet density (`code/game/objects/structures/crates_lockers/closets.dm:7-14`).
-    dense = true,
+    occupancy = { "structure" },
     -- Pack judgment: a movable crate uses this heavy-body response profile.
     motion_response = {
         mass = 50.0,
@@ -27,7 +27,6 @@ return {
         half_extent = 0.45,
         public_contacts = true,
     },
-    opaque = false,
     states = { "closed", "open" },
     state_sprites = { open = "crate_open" },
     climbable = { elevation = 14 },

@@ -34,7 +34,7 @@ local content = {
     sprite = "pipe_dispenser",
     ui = { modules = { "shelf" }, opens_on_click = false },
     sounds = { dispense = "vend" },
-    dense = true,
+    occupancy = { "machine" },
     -- Its own file, not the vendor's: a dispenser also takes fittings
     -- BACK, and a softdrinks machine must never learn how to swallow
     -- a pump.

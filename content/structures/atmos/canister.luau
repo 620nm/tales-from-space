@@ -80,7 +80,8 @@ return {
         release_min_kpa = 0.1 * 101.325,
         release_max_kpa = 25 * 101.325,
     },
-    dense = true,
+    occupancy = { "structure" },
+    state_occupancy = { broken = {} },
     -- A loose canister is a 50 kg brace-sized object for impulse exchange.
     motion_response = {
         mass = 50.0,
@@ -104,7 +105,6 @@ return {
     -- A broken one is walkable and loose: `canister_break` sets `density =
     -- FALSE` (canister.dm:488), and a split shell nobody bolted down
     -- is a thing the wind is welcome to take.
-    passable = { "broken" },
     loose = { "displaced", "broken" },
     -- tg's `can-connector`, which a canister wears for exactly as long
     -- as `connected_port` is set: you can tell across the room whether

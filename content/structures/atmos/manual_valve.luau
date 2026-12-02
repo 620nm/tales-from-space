@@ -32,7 +32,7 @@ return {
     name = "manual valve",
     sounds = { toggle = "valve" },
     sprite = "valve_shut_ns",
-    dense = false,
+    occupancy = {},
     states = { "shut", "open" },
     -- A binary device reaches along one axis, so north and south are
     -- one picture and east and west are the other -- tg's

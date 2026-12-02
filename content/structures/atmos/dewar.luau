@@ -37,7 +37,8 @@ return {
         relief_rate_lps = 20.0,
         gauge_sprites = { "dewar_g0", "dewar_g1", "dewar_g2", "dewar" },
     },
-    dense = true,
+    occupancy = { "structure" },
+    state_occupancy = { broken = {} },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,
@@ -46,7 +47,6 @@ return {
         public_contacts = true,
     },
     states = { "anchored", "displaced", "broken" },
-    passable = { "broken" },
     loose = { "displaced", "broken" },
     state_sprites = {
         anchored = "dewar_connected",
