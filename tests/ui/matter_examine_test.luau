@@ -56,6 +56,7 @@ t.world(
         "trace": (rows: [("salt:solid", 0.0049)], temperature_k: 520.0, amount: total),
         "fixture": (rows: [("salt:solid", 0.01)], temperature_k: 340.0, amount: total),
         "warm_puddle": (rows: [("water", 55.51), ("lube:liquid", 0.005)], temperature_k: 340.0, amount: total),
+        "trace_puddle": (rows: [("water", 55.51), ("lube:liquid", 0.0049)], temperature_k: 340.0, amount: total),
     },
     levels: [
         (
@@ -84,7 +85,7 @@ t.world(
                 (4, 3, "beaker", { "blend": "fixture" }),
                 (5, 4, "beaker"),
             ],
-            painted: [(1, 4, "warm_puddle")],
+            painted: [(1, 4, "warm_puddle"), (4, 5, "trace_puddle")],
         ),
     ],
 )]==],
@@ -100,6 +101,11 @@ local floor_lines = table.concat(puddle.lines, " | ")
 assert(index_of(puddle, "55.51 mol of liquid water") ~= nil, "the visible puddle names its water amount: " .. floor_lines)
 assert(index_of(puddle, "0.01 mol of liquid lube") ~= nil, "the puddle keeps its exact 0.005 mol row: " .. floor_lines)
 assert_silent(puddle, "visible puddle")
+
+local trace_floor = assert(composition.examine_deck(p, 4, 5), "the floor with trace lube answers examine")
+assert(index_of(trace_floor, "55.51 mol of liquid water") ~= nil, "the carrier remains visible")
+assert(index_of(trace_floor, "liquid lube") == nil, "a puddle hides its 0.0049 mol row")
+assert_silent(trace_floor, "puddle with a hidden row")
 
 local cases: { MatterCase } = {
     { name = "cold", x = 1, y = 1, warmth = "It is cold to the touch." },
