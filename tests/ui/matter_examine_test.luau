@@ -53,6 +53,7 @@ t.world(
         "minimum": (rows: [("salt:solid", 0.005)], temperature_k: 340.0, amount: total),
         "trace": (rows: [("salt:solid", 0.0049)], temperature_k: 520.0, amount: total),
         "fixture": (rows: [("salt:solid", 0.01)], temperature_k: 340.0, amount: total),
+        "warm_puddle": (rows: [("water", 55.51), ("lube:liquid", 0.005)], temperature_k: 340.0, amount: total),
     },
     levels: [
         (
@@ -81,6 +82,7 @@ t.world(
                 (4, 3, "beaker", { "blend": "fixture" }),
                 (5, 4, "beaker"),
             ],
+            painted: [(1, 4, "warm_puddle")],
         ),
     ],
 )]==],
@@ -89,6 +91,12 @@ t.world(
 
 local p = t.join()
 t.tick()
+
+local puddle = assert(t.examine_turf(p, 1, 4), "the visible puddle floor answers examine")
+assert(puddle.title == "floor", "the puddle remains on the floor: " .. puddle.title)
+assert(index_of(puddle, "55.51 mol of liquid water") ~= nil, "the visible puddle names its water amount")
+assert(index_of(puddle, "0.01 mol of liquid lube") ~= nil, "the puddle keeps its exact 0.005 mol row")
+assert_silent(puddle, "visible puddle")
 
 local cases: { MatterCase } = {
     { name = "cold", x = 1, y = 1, warmth = "It is cold to the touch." },
