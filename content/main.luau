@@ -3,6 +3,16 @@ local bloodshed = require("@lib/bloodshed")
 local disinfection = require("@lib/medical/disinfection")
 local fall = require("@lib/fall")
 local ignition = require("@lib/ignition")
+local matter_examine = require("@lib/matter_examine")
+
+sim.define("message", "lunatic/tfs:main.examine.cold", { placeholders = {} })
+sim.define("message", "lunatic/tfs:main.examine.warm", { placeholders = {} })
+sim.define("message", "lunatic/tfs:main.examine.hot", { placeholders = {} })
+sim.define("message", "lunatic/tfs:main.examine.scalding", { placeholders = {} })
+
+local function examine_matter(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
+    return { lines = matter_examine.append(ev.lines, ev.matter_temperatures_k) }
+end
 
 sim.define("message", "lunatic/tfs:lib.illness.sneeze", { placeholders = { "name" } })
 sim.define("message", "lunatic/tfs:lib.illness.cough", { placeholders = { "name" } })
@@ -114,6 +124,7 @@ sim.handle("damage.resolved.done", { kind = "react" }, bloodshed.on_wound)
 -- landing line is the item's own; a flight of stairs catches a one-level
 -- fall and tumbles a body out cold or staggered that nobody pulled.
 sim.handle("motion.fall", { kind = "transform", route = "lifecycle" }, fall.answer)
+sim.handle("examine.lines", { kind = "transform" }, examine_matter)
 sim.handle("motion.land.done", { kind = "react", route = "land" }, fall.on_land)
 sim.define("message", "lunatic/tfs:lib.fall.landed", { placeholders = { "item" } })
 sim.define("message", "lunatic/tfs:lib.fall.down_stairs", { placeholders = {} })

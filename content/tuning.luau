@@ -5,6 +5,10 @@
 -- pack's specs boot with THESE values, so a change here can move what
 -- they measure.
 return {
+    -- Minimum amount for each grouped substance/phase row in vessels and
+    -- visible tile matter on examine; warmth follows admitted vessel rows.
+    matter_examine_min_mol = 0.005,
+
     -- How far an appliance's power cord reaches, in path cells (never
     -- through walls; closed doors count as walls). Engine default: 6.
     cord_range = 6,

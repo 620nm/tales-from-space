@@ -1941,5 +1941,9 @@
   "lunatic/tfs:ui.crew.role.captain": "Captain",
   "lunatic/tfs:ui.crew.role.engineer": "Station Engineer",
   "lunatic/tfs:ui.crew.role.medic": "Medical Doctor",
-  "lunatic/tfs:ui.crew.role.security": "Security Officer"
+  "lunatic/tfs:ui.crew.role.security": "Security Officer",
+  "lunatic/tfs:main.examine.cold": "It is cold to the touch.",
+  "lunatic/tfs:main.examine.warm": "It is warm.",
+  "lunatic/tfs:main.examine.hot": "It is hot.",
+  "lunatic/tfs:main.examine.scalding": "It is scalding."
 }
