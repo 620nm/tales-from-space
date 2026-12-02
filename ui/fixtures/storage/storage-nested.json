@@ -96,6 +96,25 @@
             "contents": null
           }
         ],
+        "seats": {
+          "graspers": ["left_grasper", "right_grasper"],
+          "worn": ["ears", "head", "mask", "gloves", "uniform", "suit", "shoes", "id", "back", "belt"],
+          "stores": [
+            {
+              "owner": { "root": "Body", "path": [{ "seat": "left_grasper", "at": { "Index": 0 } }] },
+              "seat": "storage",
+              "rows": [{ "Index": 0 }]
+            },
+            {
+              "owner": { "root": "Body", "path": [
+                { "seat": "left_grasper", "at": { "Index": 0 } },
+                { "seat": "storage", "at": { "Index": 0 } }
+              ] },
+              "seat": "storage",
+              "rows": [{ "Index": 0 }]
+            }
+          ]
+        },
         "receipt": 47
       },
       "equipment": {
@@ -164,6 +183,11 @@
         "visible": [
           "stored/hand/0/0/take"
         ],
+        "actions": [{
+          "kind": "open_storage",
+          "target": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "left_grasper", "at": { "Index": 0 } } },
+          "receipt": 47
+        }],
         "actionCount": 1
       }
     },
@@ -174,6 +198,11 @@
         "visible": [
           "stored/hand/0/0-0/take"
         ],
+        "actions": [{
+          "kind": "open_storage",
+          "target": { "Seat": { "owner": { "root": "Body", "path": [{ "seat": "left_grasper", "at": { "Index": 0 } }] }, "seat": "storage", "at": { "Index": 0 } } },
+          "receipt": 47
+        }],
         "actionCount": 2
       }
     }
