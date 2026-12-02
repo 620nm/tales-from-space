@@ -380,7 +380,7 @@
       }
     },
     "log": [],
-    "revision": 262,
+    "revision": 264,
     "state": {
       "bodyStatus": {
         "can_respawn": false,
@@ -434,7 +434,7 @@
       },
       "identity": {
         "name": "player-1",
-        "you": 4294967139
+        "you": 4294967138
       },
       "inventory": {
         "active": 0,

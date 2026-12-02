@@ -824,7 +824,7 @@
         "text": "The APC is locked."
       }
     ],
-    "revision": 263,
+    "revision": 265,
     "state": {
       "bodyStatus": {
         "can_respawn": false,
@@ -878,7 +878,7 @@
       },
       "identity": {
         "name": "player-1",
-        "you": 4294967142
+        "you": 4294967141
       },
       "inventory": {
         "active": 0,
