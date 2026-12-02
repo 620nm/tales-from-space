@@ -55,7 +55,17 @@ t.click(shooter, 1, 1, assert(t.target_at(shooter, 1, 1, "laser_emitter")))
 t.run_ticks(2)
 assert(t.hands(shooter).held == "laser_emitter", "the laser emitter is in hand")
 
-t.click(shooter, 6, 1, t.body_target(shooter, target))
+local target_body = t.body_target(shooter, target)
+local laser_ready = false
+for _, hint in ipairs(t.action_hints(shooter, target_body)) do
+    if hint.id == "fire_laser" and hint.gesture == "primary" then
+        laser_ready = hint.available and hint.group == "action"
+            and ui_controls.label_reference(hint.label) == "lunatic/tfs:ui.affordance.fire_laser"
+        break
+    end
+end
+assert(laser_ready, "the held emitter offers Fire laser through the pane")
+t.click(shooter, 6, 1, target_body)
 t.run_ticks(6)
 assert(burn() > 0, "the beam crosses glazed glass")
 assert(consumed("laser_emitter") == 1, "one beam charge is spent")

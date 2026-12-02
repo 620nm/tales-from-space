@@ -532,6 +532,7 @@
   "lunatic/tfs:ui.affordance.erase_decal": "Erase decal",
   "lunatic/tfs:ui.affordance.arm_grenade": "Prime grenade",
   "lunatic/tfs:ui.affordance.reload_smg": "Reload",
+  "lunatic/tfs:ui.affordance.fire_laser": "Fire laser",
   "lunatic/tfs:ui.affordance.seal_deck": "Seal deck",
   "lunatic/tfs:ui.affordance.deal": "Deal card",
   "lunatic/tfs:ui.affordance.return_card": "Return card",

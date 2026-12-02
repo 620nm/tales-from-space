@@ -1,3 +1,4 @@
+local action_rules = require("@lib/action_rules")
 local physical_profiles = require("@lib/physical_profiles")
 
 local RANGE = 7
@@ -14,6 +15,7 @@ local content = {
     sprite = "micro_laser",
     category = "weapons",
     uses = 2,
+    actions = { action_rules.primary("fire_laser", action_rules.kind("player")) },
     ranged_use = {
         range = RANGE,
         effect = "muzzle_bullet",
