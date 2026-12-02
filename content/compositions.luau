@@ -301,6 +301,14 @@ local composition_declaration: { [string]: any } = {
         { id = "sound", passes = { "table", "glass", "window_face", "grille", "mob",
             "machine", "structure", "flaps", "vehicle", "dense_item", "sealed_machine" } },
         { id = "spray", passes = { "table", "grille" } },
+        -- tg extinguisher water (extinguisher.dm:324) pass_flags = PASSTABLE | PASSMACHINE |
+        -- PASSSTRUCTURE | PASSGRILLE | PASSBLOB | PASSVEHICLE (effects_water.dm:6); every
+        -- machine, sealed ones included, carries PASSMACHINE (_machinery.dm:95); every
+        -- /obj/structure carries PASSSTRUCTURE (structures.dm:11), the mop bucket and trolley
+        -- (`dense_item`, janitor.dm:3-8) included; plastic flaps are not dense and let a
+        -- non-living mover through (plasticflaps.dm:8,232). No PASSMOB or PASSGLASS.
+        { id = "extinguisher_spray", passes = { "table", "machine", "sealed_machine", "structure",
+            "grille", "blob", "vehicle", "dense_item", "flaps" } },
     },
     components = {
         { id = "space", label = "space", layer = "substrate", sprite = "space", substrate = { vacuum_boundary = true },

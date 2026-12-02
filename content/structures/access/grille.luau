@@ -17,6 +17,7 @@ return {
     name = "grille",
     sprite = "grille",
     occupancy = { "grille" },
+    -- Glass stops air across all glazed and partial-disassembly states (tg window.dm:405).
     state_occupancy = {
         glazed = { "grille", "glass" },
         unsealed = { "grille", "glass" },
@@ -38,7 +39,6 @@ return {
     -- Commissioned states only; disassembly rungs stay off the editor palette (docs/MAPPING.md).
     palette_states = { "bolted", "glazed", "reinforced" },
     loose = { "unbolted" },
-    -- Glass stops air across all glazed and partial-disassembly states (tg window.dm:405).
     state_sprites = {
         glazed = { "grille", "window" },
         unsealed = { "grille", "window" },

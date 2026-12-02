@@ -124,11 +124,14 @@ breathing capacity, lack a worn `breath_mask`, lack active internals, and have a
 tile. Candidates come from an unfiltered radius-three query on the same plane
 and level. The helper uses the native body fact's `animate` flag, excludes the
 source, then limits recipients to absolute-coordinate Chebyshev distance two,
-including diagonals. It also requires native line of sight: an intermediate
-projectile-blocking or dense tile, or a shut door, blocks the path; endpoints
-do not. This shared-air approximation reads neither atmospheric connectivity
-nor FOV (`content/lib/medical/airborne.luau:98-102,158-168`; the engine's
-`docs/luau-api/queries.md:101-111`).
+including diagonals. It also requires the `gas` crossing row
+(`content/compositions.luau`) along the line between them: an intermediate
+tile whose occupancy that row does not pass, such as a wall, glass or a door
+in its closed movement phase, blocks the path; tables, grilles, machines and
+structures do not, and endpoints never do. This shared-air approximation reads
+neither atmospheric connectivity nor FOV
+(`content/lib/medical/airborne.luau:114-118,131,183-184`; the engine's
+`docs/luau-api/queries.md:109-117`).
 
 Both source emission protections are hard blocks. Internals reads the current
 native breath-supply fact on the directly carried tank inventory row; it does
