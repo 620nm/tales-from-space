@@ -569,7 +569,9 @@ spec_fixture_check() {
   [ "$rc" -eq 0 ] || return "$rc"
   node "$PACK/tools/map-fixture-coverage.mjs" "$report" || return $?
   . "$PACK/tests/fixtures/observer-lens/specs.sh" || return $?
-  observer_lens_fixture_check || return $?
+  observer_lens_fixture_check
+  rc=$?
+  [ "$rc" -eq 0 ] || return "$rc"
   . "$PACK/tests/fixtures/crossing-items/specs.sh" || return $?
   crossing_items_fixture_check
 }

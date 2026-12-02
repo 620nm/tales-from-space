@@ -554,7 +554,6 @@
   "lunatic/tfs:ui.affordance.watch_tv": "Watch TV",
   "lunatic/tfs:ui.affordance.check_light": "Check light",
   "lunatic/tfs:ui.affordance.change_tube": "Change tube",
-  "lunatic/tfs:ui.affordance.toggle_hover": "Toggle hover",
   "lunatic/tfs:ui.affordance.toggle_lock": "Toggle lock",
   "lunatic/tfs:ui.affordance.load_round": "Load round",
   "lunatic/tfs:ui.look.use_held": "Use held item",
