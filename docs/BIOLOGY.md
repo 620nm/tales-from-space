@@ -1,12 +1,9 @@
 # Bodies, damage and surgery — the pack's tuning
 
-TfS declares part-tree indices, the human plan, organ roster, surgical set, and
-pack-chosen constants over the engine's body mechanism. The engine contracts are
-`../lunatic/docs/BIOLOGY.md` (plan, pools, capacities, thresholds),
-`../lunatic/docs/SURGERY.md` (states, operations, implements), and
-`../lunatic/docs/LOOKS.md` (layer stack). This file supplies only their words and
-numbers. Tg-cited numbers are ported verbatim (`../lunatic/docs/PORTING.md`);
-**not ported** values are pack choices: tg has no capacity model, so their formula follows RimWorld's shape.
+TfS defines the human plan, organ roster, surgery and tuning. The engine contracts are
+`../lunatic/docs/BIOLOGY.md` for parts, pools and capacities, `../lunatic/docs/SURGERY.md`
+for operations and implements, and `../lunatic/docs/LOOKS.md` for body layers.
+Tg-cited values follow `../lunatic/docs/PORTING.md`. The pack’s capacity formula follows RimWorld’s approach.
 
 ## `content/part_tree.luau` — the pack-wide indices
 
