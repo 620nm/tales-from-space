@@ -550,13 +550,17 @@ local function living_second(mind: Mind, is_staff: boolean, wide_observer: boole
     end
     local player, body = mind.player, mind.player.body
     if body == nil then
-        mind.vars[living_observe.STATE] = nil
+        if mind.vars[living_observe.STATE] ~= nil then
+            mind.vars[living_observe.STATE] = nil
+        end
         return
     end
     local read = sim.body.read(body)
     if read ~= nil and read.plan == living_observe.PLAN then
         if not read.animate or living_observe.retire_if_prior_lost(mind, body) then
-            mind.vars[living_observe.STATE] = nil
+            if mind.vars[living_observe.STATE] ~= nil then
+                mind.vars[living_observe.STATE] = nil
+            end
             return
         end
         local prior = assert(mind.prior)
