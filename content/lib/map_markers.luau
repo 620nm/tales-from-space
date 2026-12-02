@@ -266,7 +266,10 @@ function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): 
     local chosen = pick_player_spawn(ev.mind, ev.tag, default_role, false)
     if chosen == nil then
         if ev.mind ~= nil then
-            refused[ev.mind.player.key] = true
+            local player = ev.mind.player
+            if player ~= nil then
+                refused[player.key] = true
+            end
         end
         return {}
     end

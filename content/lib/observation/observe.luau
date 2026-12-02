@@ -203,7 +203,8 @@ local function ghost_left(player: Player): boolean
 end
 
 local function ghosting(mind: Mind?): boolean
-    return mind ~= nil and ghost_state(mind.player) == "out"
+    local player = if mind ~= nil then mind.player else nil
+    return player ~= nil and ghost_state(player) == "out"
 end
 
 -- Whether `body` is a running observer this library spawned: its plan
@@ -317,17 +318,23 @@ local function come_back(player: Player): ()
     -- Keep the way back offered until the observer is confirmed empty.
     sim.spawn_task(observer, function()
         sim.sleep(1 / sim.tick_hz())
+        local current = mind.player
         if observer.mind ~= nil then
             -- Refused when the batch applied: still observing.
-            offer_on(channel, mind.player, again, "stranded", false)
+            if current ~= nil then
+                offer_on(channel, current, again, "stranded", false)
+            end
             return
         end
         sim.entity.despawn({ entity = observer })
+        if current == nil then
+            return
+        end
         if channel == GHOST then
-            set_ghost(mind.player, nil, false)
-            ui.close_participant({ participant = mind.player, channel = GHOST })
+            set_ghost(current, nil, false)
+            ui.close_participant({ participant = current, channel = GHOST })
         else
-            settle(mind.player, nil)
+            settle(current, nil)
         end
     end)
 end
@@ -363,6 +370,7 @@ function observe.on_spawned(ev: EntitySpawnDonePayload): ()
         and observer ~= nil
         and same_tile(observer, expected)
     if current
+        and player ~= nil
         and policy_current
         and source_ready
         and placed
@@ -381,9 +389,9 @@ function observe.on_spawned(ev: EntitySpawnDonePayload): ()
         table.insert(list, observer:ref())
         sim.script_var.set({ scope = "mod", key = observe.TRACKED, value = list })
         if ghost then
-            offer_on(GHOST, mind.player, "none", "waiting", false)
+            offer_on(GHOST, player, "none", "waiting", false)
         else
-            offer(mind.player, "return", nil, false)
+            offer(player, "return", nil, false)
         end
         return
     end
@@ -399,7 +407,10 @@ function observe.on_spawned(ev: EntitySpawnDonePayload): ()
             set_ghost(player, "offered", false)
             offer_on(GHOST, player, "leave", "refused", false)
         else
-            settle(mind.player, "refused")
+            local current_player = if mind ~= nil then mind.player else nil
+            if current_player ~= nil then
+                settle(current_player, "refused")
+            end
         end
     end
 end
@@ -548,7 +559,11 @@ local function living_second(mind: Mind, is_staff: boolean, wide_observer: boole
     if wide_observer then
         return
     end
-    local player, body = mind.player, mind.player.body
+    local player = mind.player
+    if player == nil then
+        return
+    end
+    local body = player.body
     if body == nil then
         if mind.vars[living_observe.STATE] ~= nil then
             mind.vars[living_observe.STATE] = nil
@@ -621,6 +636,9 @@ function observe.on_second(ev: ClockSecondPayload): ()
     end
     for _, mind in sim.query.minds({ current = true }) do
         local player = mind.player
+        if player == nil then
+            continue
+        end
         offer_ghost(player, mind)
         living_second(mind, may(player), observing(player.body))
         -- A ghost whose body lives again goes back to it, never drifts on.

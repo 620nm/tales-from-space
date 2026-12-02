@@ -40,7 +40,8 @@ local function is_playing(): boolean
 end
 
 local function mind_has_body(mind: Mind): boolean
-    return mind.player.body ~= nil or mind.prior ~= nil
+    local player = mind.player
+    return (player ~= nil and player.body ~= nil) or mind.prior ~= nil
 end
 
 function join_board.reset_cohort_claims(): ()
@@ -61,11 +62,15 @@ local function current_counts(): { [string]: number }
         local id = mind.vars[join_board.PENDING_VAR]
         if type(id) == "string" and counts[id] ~= nil then
             counts[id] += 1
-            counted[mind.player.key] = true
+            local player = mind.player
+            if player ~= nil then
+                counted[player.key] = true
+            end
         end
     end
     for _, mind in ipairs(sim.query.minds({ var = join_board.ROLE_VAR, current = true })) do
-        if not counted[mind.player.key] and mind_has_body(mind) then
+        local player = mind.player
+        if (player == nil or not counted[player.key]) and mind_has_body(mind) then
             local id = mind.vars[join_board.ROLE_VAR]
             if type(id) == "string" and counts[id] ~= nil then
                 counts[id] += 1
@@ -133,7 +138,7 @@ local function push_all(counts: { [string]: number }): ()
     last_counts = counts
     for _, mind in ipairs(sim.query.minds({ current = true })) do
         local player = mind.player
-        if participants[player.key] then
+        if player ~= nil and participants[player.key] then
             send_screen(player, counts, false)
         end
     end
@@ -171,7 +176,11 @@ local function on_round_start(): ()
     local counts = current_counts()
     if next(cohort_claims) ~= nil then
         for _, mind in ipairs(sim.query.minds({ current = true })) do
-            local role_id = cohort_claims[mind.player.key]
+            local player = mind.player
+            if player == nil then
+                continue
+            end
+            local role_id = cohort_claims[player.key]
             if role_id ~= nil and mind_has_body(mind) then
                 mind.vars[join_board.ROLE_VAR] = role_id
                 if counts[role_id] ~= nil then
@@ -286,7 +295,9 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
         local status = if reason ~= nil and PLACE_REFUSALS[reason]
             then "no_spawn_point"
             else "spawn_refused"
-        pcall(reply_player, player, status, nil)
+        if player ~= nil then
+            pcall(reply_player, player, status, nil)
+        end
         return
     end
     seat.vars[join_board.ROLE_VAR] = role_id
@@ -297,8 +308,10 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
             fields = { body = body, mind = seat, job = spec.id },
         })
     end
-    notes[player.key] = nil
-    send_screen(player, current_counts(), false)
+    if player ~= nil then
+        notes[player.key] = nil
+        send_screen(player, current_counts(), false)
+    end
 end
 
 function join_board.install_body(behavior: Definition): ()
@@ -318,6 +331,9 @@ function join_board.on_second(_ev: ClockSecondPayload): ()
     if next(cooldown_drops) ~= nil then
         for _, mind in ipairs(sim.query.minds({ current = true })) do
             local player = mind.player
+            if player == nil then
+                continue
+            end
             local key = player.key
             local dropped = cooldown_drops[key]
             if dropped ~= nil and dropped > 0 then

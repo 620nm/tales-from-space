@@ -1,7 +1,7 @@
 -- Playtest entry: who a participant drops in as when a playtest round
--- seats them. The engine owns admission and body construction; this
--- file owns the pack's answer — the name, and the role where the mode
--- wants one. Both modes bind it; an ordinary round never fires it.
+-- seats them. The pack attaches the Mind; this file owns the entry
+-- answer — the name, and the role where the mode wants one. Both modes
+-- bind it; an ordinary round never fires it.
 local crew_names = require("@lib/crew/names")
 local map_markers = require("@lib/map_markers")
 

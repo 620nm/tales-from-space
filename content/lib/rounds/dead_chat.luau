@@ -41,7 +41,8 @@ function dead_chat.install(behavior: Definition): ()
         local listeners: { { told: boolean } } = {}
         for index, row in ipairs(ev.listeners) do
             local ok, body = pcall(function()
-                return row.mind.player.body
+                local player = row.mind.player
+                return if player ~= nil then player.body else nil
             end)
             listeners[index] = { told = ok and is_dead(body) }
         end

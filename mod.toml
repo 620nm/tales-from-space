@@ -33,6 +33,7 @@ native_edges = [
     "lifecycle.map_validate",
     "lifecycle.level_crossing",
     "lifecycle.body_spawn",
+    "lifecycle.participant_mind_needed",
     "lifecycle.participant_join",
     "lifecycle.player_join",
     "lifecycle.participant_line",

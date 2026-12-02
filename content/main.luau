@@ -77,6 +77,12 @@ sim.define("script_var", "lunatic/tfs:spawn_role", { replicate = "server" })
 sim.define("script_var", "lunatic/tfs:role", { replicate = "server" })
 sim.define("script_var", "lunatic/tfs:join_pending", { replicate = "server" })
 
+-- A participant may resume their existing Mind or wait here for a fresh
+-- one; both choices are explicit pack policy.
+sim.handle("participant.mind_needed", { kind = "react" }, function(ev: ParticipantMindNeededPayload)
+    sim.control.attach_mind(ev.participant, ev.resumable)
+end)
+
 local function tally(key)
     return function(_ev)
         sim.script_var.set({

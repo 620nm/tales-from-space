@@ -50,18 +50,22 @@ local function live(body: Handle): boolean
     return read ~= nil and read.animate and read.controllable and read.plan ~= living_observe.PLAN
 end
 local function offer_live(mind: Mind, body: Handle, render: Render, opening: boolean): ()
+    local player = mind.player
+    if player == nil then
+        return
+    end
     local trip = read_trip(mind)
     local ref = body:ref()
     if trip == nil or trip.phase ~= "offered" or trip.body ~= ref then
         write_trip(mind, "offered", ref)
-        render(mind.player, "leave", "living", opening)
+        render(player, "leave", "living", opening)
     elseif opening then
-        render(mind.player, "leave", "living", true)
+        render(player, "leave", "living", true)
     end
 end
 local function rides(mind: Mind, body: Handle): boolean
     local player = mind.player
-    return body.mind == mind and player.mind == mind and player.body == body
+    return player ~= nil and body.mind == mind and player.mind == mind and player.body == body
 end
 local function tracked(): { any } return (sim.var("mod", living_observe.TRACKED) :: { any }?) or {} end
 local function track(observer: Handle): ()
@@ -75,7 +79,10 @@ end
 local function retire(mind: Mind, observer: Handle): ()
     mind.vars[living_observe.STATE] = nil
     sim.set_body_facts(observer, { animate = false, controllable = false, label = "Dead" })
-    ui.close_participant({ participant = mind.player, channel = CHANNEL })
+    local player = mind.player
+    if player ~= nil then
+        ui.close_participant({ participant = player, channel = CHANNEL })
+    end
 end
 local function pending(mind: Mind, request: Request): boolean
     local trip = read_trip(mind)
@@ -94,6 +101,9 @@ local function refuse(
         return
     end
     local player = mind.player
+    if player == nil then
+        return
+    end
     if source ~= nil and rides(mind, source) and live(source) and not is_staff(player) then
         mind.vars[living_observe.STATE] = nil
         render(player, "leave", "refused", false)
@@ -104,6 +114,9 @@ local function refuse(
 end
 local function is_seated(request: Request, source: Handle, mind: Mind, observer: Handle, is_staff: StaffCheck): boolean
     local player = mind.player
+    if player == nil then
+        return false
+    end
     local trip = read_trip(mind)
     local observer_read = sim.body.read(observer)
     local source_read = sim.body.read(source)
@@ -139,6 +152,9 @@ local function retire_if_prior_lost(mind: Mind, observer: Handle): boolean
 end
 local function return_to_prior(mind: Mind, observer: Handle, render: Render): ()
     local player = mind.player
+    if player == nil then
+        return
+    end
     local prior = mind.prior
     if prior == nil or not prior_is_living(prior) then
         retire(mind, observer)
@@ -159,7 +175,8 @@ local function return_to_prior(mind: Mind, observer: Handle, render: Render): ()
     sim.spawn_task(observer, function()
         sim.sleep(1 / sim.tick_hz())
         local current = mind.player
-        if prior.mind == mind
+        if current ~= nil
+            and prior.mind == mind
             and current.mind == mind
             and current.body == prior
             and mind.prior == nil
@@ -176,7 +193,9 @@ local function return_to_prior(mind: Mind, observer: Handle, render: Render): ()
             if current_prior ~= nil and prior_is_living(current_prior) then
                 write_trip(mind, "active", current_prior:ref(), trip.id)
             end
-            render(current, "return", "return_refused", false)
+            if current ~= nil then
+                render(current, "return", "return_refused", false)
+            end
         end
     end)
 end
@@ -188,6 +207,9 @@ local function recover_bad_seat(
     is_staff: StaffCheck,
     render: Render
 ): ()
+    if mind.player == nil then
+        return
+    end
     if source.mind ~= nil or not live(source) or not sim.control.seat(mind, source) then
         retire(mind, observer)
         return
@@ -195,6 +217,9 @@ local function recover_bad_seat(
     sim.spawn_task(observer, function()
         sim.sleep(1 / sim.tick_hz())
         local player = mind.player
+        if player == nil then
+            return
+        end
         if source.mind == mind and player.mind == mind and player.body == source
             and mind.prior == nil and observer.mind == nil
         then
@@ -253,7 +278,8 @@ function living_observe.on_spawned(ev: EntitySpawnDonePayload, is_staff: StaffCh
         local current_player = mind.player
         local current_read = sim.body.read(observer)
         local current_source_read = sim.body.read(source)
-        local ready = pending(mind, request)
+        local ready = current_player ~= nil
+            and pending(mind, request)
             and source.mind == mind
             and current_player.mind == mind
             and current_player.body == source
@@ -281,7 +307,10 @@ function living_observe.on_spawned(ev: EntitySpawnDonePayload, is_staff: StaffCh
             if is_seated(request, source, mind, observer, is_staff) then
                 write_trip(mind, "active", source:ref(), request.id)
                 track(observer)
-                render(mind.player, "return", nil, false)
+                local player = mind.player
+                if player ~= nil then
+                    render(player, "return", nil, false)
+                end
             elseif observer.mind == mind then
                 track(observer)
                 recover_bad_seat(request, source, mind, observer, is_staff, render)

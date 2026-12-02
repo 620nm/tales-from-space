@@ -86,8 +86,9 @@ if sim ~= nil then
 
     local function spawn_player(ev)
         local answer = map_markers.player_spawn(ev, "crew")
-        if answer.at ~= nil and ev.mind ~= nil and ev.tag ~= nil then
-            join_board.stage_cohort_claim(ev.mind.player.key, ev.tag)
+        local player = if ev.mind ~= nil then ev.mind.player else nil
+        if answer.at ~= nil and player ~= nil and ev.tag ~= nil then
+            join_board.stage_cohort_claim(player.key, ev.tag)
         end
         return answer
     end

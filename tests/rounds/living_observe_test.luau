@@ -196,11 +196,17 @@ local prior_id = t.body_id(reconnecting)
 press(reconnecting)
 assert(assert(t.body(reconnecting)).plan == "room_observer", "living observation starts in Space Station")
 local observer_id = t.body_id(reconnecting)
+local named_before_reconnect = #t.ledger_rows("mind_named")
 t.disconnect(reconnecting)
 t.run_ticks(4)
 reconnecting = t.connect(profile)
 t.run_ticks(4)
 assert(t.body_id(reconnecting) == observer_id, "reconnect keeps the observer seat")
+assert(
+    #t.ledger_rows("mind_named") == named_before_reconnect,
+    "reconnect resumes the existing Mind instead of minting a fresh one"
+)
+assert(t.ui(reconnecting, "crew") ~= nil, "reconnect reopens the crew join document")
 assert(t.ui(reconnecting, "ghost") ~= nil, "reconnect offers the return action")
 press(reconnecting)
 assert(t.body_id(reconnecting) == prior_id, "the reconnect returns to the same prior body")

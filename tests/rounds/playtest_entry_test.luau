@@ -1,7 +1,6 @@
--- Playtest entry: a playtest round plays at once and the pack seats
--- each joiner by assignment — no draft, no Ready, no countdown, and
--- no job board. Observed only through the body and rows a player
--- could cause.
+-- Playtest entry: the pack attaches each joiner to a Mind, then its
+-- playtest assignment answers who enters — no draft, Ready, countdown,
+-- or job board. Observed through the body and rows a player could cause.
 local ROOM = [==[(
     name: "playtest entry room",
     legend: {
@@ -16,10 +15,9 @@ local ROOM = [==[(
     ],
 )]==]
 
--- Free Build is the local playtest drop-in: a playtest boot of the
--- real mode seats the mapper at connect by the pack's assignment
--- alone — jobless, under a generated name, at the spawn point.
--- Without the mode's assign handler this connect stays bodiless:
+-- Free Build is the local playtest drop-in: the pack attaches a Mind,
+-- then the mode's assignment seats the mapper — jobless, under a generated
+-- name, at the spawn point. Without that assignment the Mind stays bodiless:
 -- a playtest round runs no connection spawn of its own.
 t.world(ROOM, 7, "free_build", { playtest = true })
 assert(t.round_status().phase == "playing", "the Free Build playtest plays at once")
