@@ -33,6 +33,7 @@ local function assert_silent(look: SpecExamine, name: string)
     end
 end
 
+-- With 1/64 mol of salt, its 50.5 J/mol/K heat capacity yields exact band boundaries.
 t.world(
     [==[(
     name: "matter examine",
@@ -41,14 +42,14 @@ t.world(
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
     },
     blends: {
-        "cold": (rows: [("salt:solid", 0.01)], temperature_k: 270.0, amount: total),
-        "silence_floor": (rows: [("salt:solid", 0.01)], temperature_k: 280.0, amount: total),
-        "silence_ceiling": (rows: [("salt:solid", 0.01)], temperature_k: 315.0, amount: total),
-        "warm_floor": (rows: [("salt:solid", 0.01)], temperature_k: 316.0, amount: total),
-        "warm_ceiling": (rows: [("salt:solid", 0.01)], temperature_k: 370.0, amount: total),
-        "hot_floor": (rows: [("salt:solid", 0.01)], temperature_k: 371.0, amount: total),
-        "hot_ceiling": (rows: [("salt:solid", 0.01)], temperature_k: 500.0, amount: total),
-        "scalding": (rows: [("salt:solid", 0.01)], temperature_k: 520.0, amount: total),
+        "cold": (rows: [("salt:solid", 0.015625)], temperature_k: 270.0, amount: total),
+        "silence_floor": (rows: [("salt:solid", 0.015625)], temperature_k: 280.0, amount: total),
+        "silence_ceiling": (rows: [("salt:solid", 0.015625)], temperature_k: 315.0, amount: total),
+        "warm_floor": (rows: [("salt:solid", 0.015625)], temperature_k: 316.0, amount: total),
+        "warm_ceiling": (rows: [("salt:solid", 0.015625)], temperature_k: 370.0, amount: total),
+        "hot_floor": (rows: [("salt:solid", 0.015625)], temperature_k: 371.0, amount: total),
+        "hot_ceiling": (rows: [("salt:solid", 0.015625)], temperature_k: 500.0, amount: total),
+        "scalding": (rows: [("salt:solid", 0.015625)], temperature_k: 520.0, amount: total),
         "minimum": (rows: [("salt:solid", 0.005)], temperature_k: 340.0, amount: total),
         "trace": (rows: [("salt:solid", 0.0049)], temperature_k: 520.0, amount: total),
         "fixture": (rows: [("salt:solid", 0.01)], temperature_k: 340.0, amount: total),
