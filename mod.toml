@@ -130,7 +130,7 @@ entity_transfer = true
 # (content/lib/power/gas_turbine_turns.luau; the engine's docs/luau-api/radio-relay.md).
 radio_transmit = true
 # Staff leave their body for an observer and come back as themselves
-# (content/lib/observe.luau; the engine's docs/control/seat.md).
+# (content/lib/observation/observe.luau; the engine's docs/control/seat.md).
 mind_seat = true
 # Dead speech uses the pack-declared Dead channel in both modes.
 line_routing = true

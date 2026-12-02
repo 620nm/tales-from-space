@@ -27,8 +27,8 @@ observer_lens_fixture_check() {
     cp "$fixture/clear_concealed_handler.luau" "$overlay/content/lib/observer_lens_fixture/clear_concealed_handler.luau"
     cp "$fixture/prior_join_handler.luau" "$overlay/content/lib/observer_lens_fixture/prior_join_handler.luau"
 
-    observe="$overlay/content/lib/observe.luau"
-    cp "$observe" "$overlay/content/lib/observe_production.luau"
+    observe="$overlay/content/lib/observation/observe.luau"
+    cp "$observe" "$overlay/content/lib/observation/observe_production.luau"
     cp "$fixture/observe-overlay.luau.in" "$observe"
 
     for spec in observer_lens_selected_viewer_test.luau observer_lens_clear_concealed_test.luau \
@@ -39,7 +39,7 @@ observer_lens_fixture_check() {
       }
     done
 
-    node "$ENGINE/tools/luau.mjs" check "$overlay" content content/lib/observe.luau
+    node "$ENGINE/tools/luau.mjs" check "$overlay" content content/lib/observation/observe.luau
     node "$ENGINE/tools/luau.mjs" check "$overlay" spec tests/rounds/observer_lens_ui_act_gate_test.luau
 
     report=$GATE/spec-observer-lens.json

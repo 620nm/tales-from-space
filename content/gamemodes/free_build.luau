@@ -3,7 +3,7 @@ local dead_chat = require("@lib/rounds/dead_chat")
 local level_crossing = require("@lib/level_crossing")
 local map_boot = require("@lib/map_boot")
 local map_markers = require("@lib/map_markers")
-local observe = require("@lib/observe")
+local observe = require("@lib/observation/observe")
 local playtest_entry = require("@lib/rounds/playtest_entry")
 local shift = require("@lib/shift")
 

@@ -1,4 +1,4 @@
--- Staff leave their body for this observer (content/lib/observe.luau). Its
+-- Staff leave their body for this observer (content/lib/observation/observe.luau). Its
 -- granted `drift` lens sees concealed bodies; its own `concealed` fact hides
 -- it from ordinary lenses. Its `spectator` crossing and `collides = false`
 -- pass it through walls, while `acts = false` keeps world actions unavailable.
@@ -20,7 +20,7 @@ local content = {
 }
 
 if sim ~= nil then
-    local observe = require("@lib/observe")
+    local observe = require("@lib/observation/observe")
     sim.define("script_var", observe.LEFT, { replicate = "server", private = true })
     sim.define("script_var", observe.WAITING, { replicate = "server", private = true })
     sim.define("script_var", observe.TRACKED, { replicate = "server", private = true })

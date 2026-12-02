@@ -12,7 +12,7 @@
 -- sweep pulls them back into it, so no living player keeps the drift lens.
 -- The pack caps dead-body ghost trips per player and per round (`GHOST_LIMITS`).
 local ui_label = require("@lib/ui_label")
-local living_observe = require("@lib/living_observe")
+local living_observe = require("@lib/observation/living")
 
 local observe = {}
 

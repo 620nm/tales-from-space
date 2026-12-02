@@ -1,5 +1,5 @@
 -- A player without Control may leave a dead body to observe on the
--- `ghost` panel (content/lib/observe.luau): living players may opt into a
+-- `ghost` panel (content/lib/observation/observe.luau): living players may opt into a
 -- narrow view, while dead trips keep their cap, corpse and revival policy.
 local clock = require("@helpers/clock")
 local ui_controls = require("@helpers/ui_controls")

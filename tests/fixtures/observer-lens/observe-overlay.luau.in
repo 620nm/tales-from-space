@@ -1,5 +1,5 @@
 -- Test-only entrypoint for the copied pack's observer lens proofs.
-local observe = require("@lib/observe_production")
+local observe = require("@lib/observation/observe_production")
 local ui_label = require("@lib/ui_label")
 
 require("@lib/observer_lens_fixture/observe_anchors").attach(

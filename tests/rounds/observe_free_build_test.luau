@@ -1,5 +1,5 @@
 -- Staff with Control leave their body for an observer and come back, in
--- Free Build (content/lib/observe.luau). The crew is never sent the
+-- Free Build (content/lib/observation/observe.luau). The crew is never sent the
 -- observer; the body left behind waits where it stood. Space Station's
 -- half, with a reconnect while observing, is observe_station_test.luau.
 local seat_rows = require("@helpers/seat_rows")

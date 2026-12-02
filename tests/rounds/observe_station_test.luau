@@ -1,5 +1,5 @@
 -- Staff with Control leave their body for an observer and come back, in
--- Space Station (content/lib/observe.luau). A disconnect while observing
+-- Space Station (content/lib/observation/observe.luau). A disconnect while observing
 -- changes nothing: the reconnect finds the observer and is offered the
 -- way back, which still leads to the waiting body.
 local seat_rows = require("@helpers/seat_rows")
