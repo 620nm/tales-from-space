@@ -1,3 +1,5 @@
+local composition = require("@helpers/composition")
+
 type MatterCase = {
     name: string,
     x: number,
@@ -92,10 +94,11 @@ t.world(
 local p = t.join()
 t.tick()
 
-local puddle = assert(t.examine_turf(p, 1, 4), "the visible puddle floor answers examine")
+local puddle = assert(composition.examine_deck(p, 1, 4), "the visible puddle floor answers examine")
 assert(puddle.title == "floor", "the puddle remains on the floor: " .. puddle.title)
-assert(index_of(puddle, "55.51 mol of liquid water") ~= nil, "the visible puddle names its water amount")
-assert(index_of(puddle, "0.01 mol of liquid lube") ~= nil, "the puddle keeps its exact 0.005 mol row")
+local floor_lines = table.concat(puddle.lines, " | ")
+assert(index_of(puddle, "55.51 mol of liquid water") ~= nil, "the visible puddle names its water amount: " .. floor_lines)
+assert(index_of(puddle, "0.01 mol of liquid lube") ~= nil, "the puddle keeps its exact 0.005 mol row: " .. floor_lines)
 assert_silent(puddle, "visible puddle")
 
 local cases: { MatterCase } = {
