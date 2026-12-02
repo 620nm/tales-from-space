@@ -14,7 +14,7 @@ return {
     name_label = "lunatic/tfs:entity.fax.name",
     name = "fax machine",
     sprite = "fax",
-    dense = true,
+    occupancy = { "machine" },
     corded = true,
     seats = { drive = { accepts = { tags = { "paper" } } }, parts = { layout = "list", cap = 1 } },
     drive = { seat = "drive" },

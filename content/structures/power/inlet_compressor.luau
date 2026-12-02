@@ -25,10 +25,9 @@ return {
             .. "before the rotor ever sees it.",
     },
     actions = { gas_turbine_wrench.turn_row() },
-    dense = true,
+    occupancy = { "sealed_machine" },
     -- tg's sections stop air (`can_atmos_pass = ATMOS_PASS_DENSITY`,
     -- turbine.dm:10), so the intake and the exhaust stay apart.
-    airtight = true,
     -- The stage's sealed body of gas, tg's 1000 L
     -- (`gas_theoretical_volume`, turbine.dm:297).
     volume_ml = 1000000,

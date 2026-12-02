@@ -128,7 +128,7 @@ airborne.uses_internals = uses_internals
 -- tg: code/datums/diseases/cold.dm:1-12 and code/datums/diseases/_disease.dm:24-60,300-335,419-423.
 -- tg: code/datums/diseases/_MobProcs.dm:102-109,136-186 and code/__DEFINES/maths.dm:244-247.
 -- The 8 s cadence follows code/modules/mob/living/carbon/life.dm:46-57.
--- Range plus native LOS approximates shared air; it does not model atmos or FOV.
+-- Range plus the native gas crossing approximates shared air; it does not model atmos or FOV.
 function airborne.on_life(ev: MobLifePayload): ()
     local source = ev.entity
     local previous_elapsed = source.vars[AIRBORNE_ELAPSED_SECONDS_VAR]
@@ -181,7 +181,7 @@ function airborne.on_life(ev: MobLifePayload): ()
                             then
                                 local target_tile = candidate.tile
                                 if within_spread_range(source_tile, target_tile)
-                                    and sim.query.los(source, candidate)
+                                    and sim.query.crossing(source, candidate, "gas")
                                 then
                                     local protection_passes = protection_allows_catch(
                                         bio_protection(candidate),

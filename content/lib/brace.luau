@@ -63,7 +63,7 @@ function brace.toward(ev: MoveBracePayload): { toward: { string } }
     for dy = -1, 1 do
         for dx = -1, 1 do
             local tile = ignition.tile_beside(ev.at, dx, dy)
-            local solid = if tile ~= nil then sim.solid_at(tile) else nil
+            local solid = if tile ~= nil then sim.solid_at(tile, "walk") else nil
             if solid ~= nil then
                 open_from(ev.actor, solid, dx, dy, open)
             end

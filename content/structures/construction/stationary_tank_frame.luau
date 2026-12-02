@@ -48,7 +48,7 @@ return {
     name_label = "lunatic/tfs:entity.stationary_tank_frame.name",
     name = "tank frame",
     sprite = "stationary_tank_frame",
-    dense = true,
+    occupancy = { "structure" },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,

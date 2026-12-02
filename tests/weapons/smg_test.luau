@@ -293,3 +293,113 @@ assert(
     "the slipped 9mm never feeds: " .. said()
 )
 assert(#refilled() == 25, "and moves nothing")
+
+-- ---------------------------------------------------------------
+-- CROSSINGS: WHAT A ROUND WILL NOT CROSS.
+--
+-- The SMG's claim rides the pack's `shot` crossing, which passes a
+-- table and nothing else; the shooter's eye rides `sight`, which
+-- passes glass. A glazed grille leaves the target visible and stops
+-- the shot. A wall also hides the target. Both attempts are silent
+-- and spend nothing (content/lib/firearm.luau).
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "smg crossings",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#########",
+                "#.......#",
+                "#...#...#",
+                "#...#...#",
+                "#########",
+            ],
+            structures: [
+                (1, 1, "player_spawn", { "jobs": "assistant" }),
+                (6, 1, "player_spawn", { "jobs": "medic" }),
+                (6, 3, "player_spawn", { "jobs": "engineer" }),
+                (4, 1, "grille", "glazed"),
+            ],
+            items: [(1, 1, "smg")],
+        ),
+    ],
+)]==],
+    0,
+    "space_station"
+)
+
+local gunner = t.join("assistant")
+local glass_victim = t.join("medic")
+local wall_victim = t.join("engineer")
+t.tick()
+
+local function crossing_brute(player: number): number
+    return ui_controls.number(t.health(player).brute)
+end
+
+local function crossing_spent(): number
+    local shots = 0
+    for _, row in ipairs(t.ledger_rows("item_consumed")) do
+        if row.proto == "smg" then
+            shots += 1
+        end
+    end
+    return shots
+end
+
+local function crossing_heard(): { [string]: boolean }
+    local ids: { [string]: boolean } = {}
+    for _, sound in ipairs(t.sounds(gunner)) do
+        ids[sound] = true
+    end
+    return ids
+end
+
+local gunner_x, gunner_y = t.pos(gunner)
+assert(gunner_x == 1 and gunner_y == 1, "the gunner stands west")
+local glass_x, glass_y = t.pos(glass_victim)
+assert(glass_x == 6 and glass_y == 1, "one victim stands behind the pane")
+local wall_x, wall_y = t.pos(wall_victim)
+assert(wall_x == 6 and wall_y == 3, "the other behind the wall")
+assert(assert(t.structure_at(4, 1)).id == "grille", "the pane hangs in a grille at 4,1")
+
+t.click(gunner, 1, 1, (assert(t.target_at(gunner, 1, 1, "smg"), "the SMG is visible")))
+t.run_ticks(2)
+assert(t.hands(gunner).held == "smg", "the SMG is in hand")
+crossing_heard()
+
+-- Sight passes the pane: the far target is in the shooter's picture.
+assert(
+    t.seen(gunner, t.body_id(glass_victim)).kind ~= "unseen",
+    "the victim behind glass is seen"
+)
+
+-- The round does not: no wound, no charge, no report.
+t.click(gunner, 6, 1, t.body_target(gunner, glass_victim))
+t.run_ticks(6)
+assert(crossing_brute(glass_victim) == 0, "no round crosses the pane")
+assert(crossing_spent() == 0, "the refused pull spends nothing")
+assert(not crossing_heard()["smg_shot"], "and fires nothing")
+
+-- Follow the west room to the wall lane and try the hidden tile.
+t.move(gunner, "south")
+t.run_ticks(6)
+t.move(gunner, "south")
+t.run_ticks(6)
+gunner_x, gunner_y = t.pos(gunner)
+assert(gunner_x == 1 and gunner_y == 3, "the gunner faces the wall lane")
+assert(t.seen(gunner, t.body_id(wall_victim)).kind == "unseen", "the wall hides the target")
+local tile_in_picture = pcall(function()
+    t.click_tile(gunner, 6, 3)
+end)
+assert(not tile_in_picture, "the hidden tile cannot supply a click target")
+t.run_ticks(6)
+assert(crossing_brute(wall_victim) == 0, "no round crosses the wall")
+assert(crossing_spent() == 0, "still nothing spent")
+assert(not crossing_heard()["smg_shot"], "still silent")
+assert(#t.script_errors() == 0, "no handler raised")

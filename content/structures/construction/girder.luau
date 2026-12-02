@@ -33,7 +33,7 @@ return {
     name_label = "lunatic/tfs:entity.girder.name",
     name = "girder",
     sprite = "girder",
-    dense = true,
+    occupancy = { "structure" },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,

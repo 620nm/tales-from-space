@@ -24,6 +24,7 @@ local content = {
     -- client-side, so there is no second whole-body picture to swap to.
     sprite = "human",
     playable = true,
+    crossing = "walk",
     -- Adult human vertical standing/lying heights for liquid submersion
     -- (NOT PORTED, TfS choice).
     height_m = 2.0,

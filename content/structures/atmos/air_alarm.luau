@@ -74,6 +74,7 @@
 -- is written here and neither can be.
 return {
     id = "air_alarm",
+    occupancy = {},
     entity_class = "installed",
     visual_layer = "fixture",
     energy_network = "power",

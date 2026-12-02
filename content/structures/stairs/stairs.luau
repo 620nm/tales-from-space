@@ -21,8 +21,7 @@ return {
     name_label = "lunatic/tfs:entity.stairs.name",
     name = "stairs",
     sprite = "stairs_n",
-    dense = false,
-    opaque = false,
+    occupancy = {},
     facings = { "north", "east", "south", "west" },
     footprint = {
         {

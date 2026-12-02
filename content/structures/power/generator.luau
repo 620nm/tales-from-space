@@ -15,7 +15,7 @@ return {
     -- The engine's old `GENERATOR_W` stand-in, not a tg number.
     output_w = 100000,
     category = "power",
-    dense = true,
+    occupancy = { "machine" },
     examine = {
         flavor = "A boxed generator with a pull cord. It is what the "
             .. "station falls back on when the sun goes behind something.",

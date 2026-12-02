@@ -15,7 +15,7 @@ return {
     -- The engine's old `SOLAR_W` stand-in, not a tg number.
     output_w = 8000,
     category = "power",
-    dense = true,
+    occupancy = { "machine" },
     examine = {
         flavor = "A dark panel on a short mast, angled at nothing in " .. "particular.",
     },

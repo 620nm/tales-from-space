@@ -111,6 +111,13 @@ end
 local observer_x, observer_y = t.pos(staff)
 assert(observer_x == 5 and observer_y == 2, "the observer walks through the wall to the far room")
 
+-- The same wall stops a walking crewman: the observer plan rides the
+-- pack's `spectator` crossing, an ordinary body the `walk` row.
+t.move(nearby, "east")
+t.run_ticks(4)
+local nearby_x, nearby_y = t.pos(nearby)
+assert(nearby_x == 3 and nearby_y == 1, "the wall stops the crewman the observer crossed")
+
 ui_controls.press(staff, "/action/0")
 t.run_ticks(4)
 assert(t.body_id(staff) == left_body, "the participant observe panel returns staff to their body")

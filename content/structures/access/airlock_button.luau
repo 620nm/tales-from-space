@@ -3,6 +3,7 @@ local ui_label = require("@lib/ui_label")
 
 return {
     id = "airlock_button",
+    occupancy = {},
     entity_class = "installed",
     visual_layer = "fixture",
     name_label = "lunatic/tfs:entity.airlock_button.name",

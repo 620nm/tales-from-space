@@ -51,7 +51,7 @@ return {
         role = "endpoint",
         class = "atmos",
     },
-    dense = false,
+    occupancy = {},
     states = { "off", "running" },
     -- A binary device reaches along one axis, so north and south are
     -- one picture and east and west are the other -- tg's

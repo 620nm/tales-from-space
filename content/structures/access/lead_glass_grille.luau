@@ -9,7 +9,7 @@ return {
     name_label = "lunatic/tfs:entity.lead_glass_grille.name",
     name = "lead glass grille",
     sprite = "grille",
-    dense = true,
+    occupancy = { "grille", "glass" },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,
@@ -17,16 +17,11 @@ return {
         half_extent = 0.45,
         public_contacts = true,
     },
-    opaque = false,
     states = {
         "glazed",
         "unsealed",
     },
     palette_states = { "glazed" },
-    airtight = {
-        "glazed",
-        "unsealed",
-    },
     state_sprites = {
         glazed = { "grille", "lead_window-0" },
         unsealed = { "grille", "lead_window-0" },

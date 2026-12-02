@@ -7,8 +7,8 @@ tg path: `janitor.dm` is `code/game/objects/structures/janitor.dm`.
 ## Dense items
 
 Both are dense, pushed and dragged like a canister: a walker bumps one and shoves
-it, a shove into a wall does nothing, and a pull rolls it. They are items declaring
-`dense = true`, which keeps every item mechanism: native storage is the rack,
+it, a shove into a wall does nothing, and a pull rolls it. Both items declare
+`occupancy = { "dense_item" }`. Native storage is the rack,
 `show_contents` with `stowed_sprite` is `update_overlays`, `fill_sprites` is the
 water, and tile reach covers their matter. No hand, store or container takes a
 dense item, by click or drag, and the card offers no Take.
@@ -23,7 +23,7 @@ what a structure holds.
 | --- | --- | --- |
 | `janitor.dm:1` | At least 1 u counts as holding | luau: `MINIMUM_MOL`, 0.025 mol |
 | `janitor.dm:4-7,54-57` | Names, sprites | api |
-| `janitor.dm:8` | Dense | api: `dense = true` |
+| `janitor.dm:8` | Dense | api: `occupancy = { "dense_item" }` |
 | `janitor.dm:9` | Syringe transfer stub | omitted: nothing calls it here |
 | `janitor.dm:15,68` | 100 u; cart holds 2.5 times that | adapted: 1667 mL and 4167 mL, tg's ratio to the head |
 | `janitor.dm:18-29` | Screen tips | api: the pour row shows only for a pouring vessel or the mop; the dump row for a crowbar |

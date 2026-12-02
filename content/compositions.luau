@@ -219,6 +219,7 @@ local LEAD_GLASS_LIGHT = { r = 1.0, g = 0.82, b = 0.38 }
 
 local function glass_floor(id: string, label: string, light_transmission: { r: number, g: number, b: number }?)
     return { id = id, label = label, layer = "cover", sprite = id .. "-0", cover = controls(true),
+        floor_occupancy = { "glass" },
         physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true,
             light_transmission = light_transmission, thermal = thermal(20000, 0.02, 0.5) } }
 end
@@ -282,22 +283,46 @@ local composition_declaration: { [string]: any } = {
         "lying_mob",
         "standing_mob",
     },
+    occupancy = { "wall", "table", "glass", "window_face", "grille", "blob", "mob", "machine",
+        "structure", "flaps", "door", "vehicle", "dense_item", "sealed_machine" },
+    crossings = {
+        { id = "walk", passes = {} },
+        { id = "fly", passes = { "table" } },
+        { id = "spectator", passes = { "wall", "table", "glass", "window_face", "grille", "blob",
+            "mob", "machine", "structure", "flaps", "door", "vehicle", "dense_item", "sealed_machine" } },
+        { id = "shot", passes = { "table" } },
+        { id = "beam", passes = { "table", "glass", "grille" } },
+        { id = "blast", passes = {} },
+        { id = "thrown", passes = {} },
+        { id = "gas", engine = "gas", passes = { "table", "grille", "mob", "machine",
+            "structure", "vehicle", "dense_item" } },
+        { id = "sight", engine = "sight", passes = { "table", "glass", "window_face",
+            "grille", "mob", "machine", "structure", "flaps", "vehicle", "dense_item", "sealed_machine" } },
+        { id = "sound", passes = { "table", "glass", "window_face", "grille", "mob",
+            "machine", "structure", "flaps", "vehicle", "dense_item", "sealed_machine" } },
+        { id = "spray", passes = { "table", "grille" } },
+    },
     components = {
-        { id = "space", label = "space", layer = "substrate", sprite = "space", substrate = { vacuum_boundary = true }, physical = { ambient = 0.06 } },
+        { id = "space", label = "space", layer = "substrate", sprite = "space", substrate = { vacuum_boundary = true },
+            occupancy = {}, floor_occupancy = {}, physical = { ambient = 0.06 } },
         { id = "ground", label = "ground", layer = "substrate", sprite = "ground", substrate = { vacuum_boundary = false },
+            floor_occupancy = { "wall" },
             physical = { ambient = 0, support = true, thermal = thermal(20000, 0.02, 0.5) } },
         -- tg /turf/open/misc/asteroid (asteroid.dm:5-14): a natural floor under mined rock. It holds a body
         -- and receives the station field; like `ground` it is no vacuum boundary. Thermal: tg
         -- /turf/open/misc heat_capacity and thermal_conductivity (misc.dm:20-21), the pack's emissivity.
         { id = "rock_floor", label = "rock floor", layer = "substrate", sprite = "rock_floor", substrate = { vacuum_boundary = false },
+            floor_occupancy = { "wall" },
             physical = { ambient = 0, support = true, receives_gravity = true, thermal = thermal(20000, 0.02, 0.5) } },
         -- tg /turf/open/misc/ice (ice.dm:1-5): the floor only frozen water's profile names, drawn as
         -- tg's unsmoothed `ice_turf-0`. Like `ground` it holds a body and is no vacuum boundary.
         -- Thermal: tg /turf/open/misc (misc.dm:20-21) verbatim, the pack's emissivity (the engine's
         -- docs/PORTING.md rules 3-4); tg's ice temperature (ice.dm:9) is not a floor's to carry.
         { id = "ice_floor", label = "ice sheet", layer = "substrate", sprite = "ice_floor-0", substrate = { vacuum_boundary = false },
+            floor_occupancy = { "wall" },
             physical = { ambient = 0, support = true, thermal = thermal(20000, 0.02, 0.5) } },
         { id = "station_base", occludes_substrate = true, label = "plating", layer = "support", sprite = "plating",
+            floor_occupancy = { "wall" },
             physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true, thermal = thermal(62500, 0.025, 0.5) } },
         { id = "floor_tiles", label = "floor", layer = "cover", sprite = "floor", cover = controls(false, "open_floor", "exposed_cover"),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
@@ -310,11 +335,13 @@ local composition_declaration: { [string]: any } = {
         { id = "lattice", label = "lattice", layer = "support", sprite = "lattice-0", physical = { support = true, handhold = true } },
         { id = "catwalk", label = "catwalk", layer = "support", sprite = "catwalk-0", physical = { support = true, handhold = true } },
         { id = "wall", occludes_substrate = true, label = "wall", layer = "cover", sprite = "wall", cover = barrier_controls(),
-            physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true, movement_blocking = true,
-                gas_blocking = true, opaque = true, thermal = thermal(62500, 0, 0.5) } },
+            occupancy = { "wall" }, floor_occupancy = { "wall" },
+            physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
+                thermal = thermal(62500, 0, 0.5) } },
         { id = "reinforced_wall", occludes_substrate = true, label = "reinforced wall", layer = "cover", sprite = "reinforced_wall", cover = barrier_controls(),
-            physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true, movement_blocking = true,
-                gas_blocking = true, opaque = true, thermal = thermal(312500, 0, 0.03) } },
+            occupancy = { "wall" }, floor_occupancy = { "wall" },
+            physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
+                thermal = thermal(312500, 0, 0.03) } },
         -- tg /turf/closed/mineral: opaque, dense (minerals.dm:6-51, :15-16), airtight as a closed turf
         -- (_closed.dm:8 `blocks_air`). No `thermal`: it sets no heat_capacity, so INFINITY
         -- (LINDA_turf_tile.dm:5), unrepresentable; the tile keeps its substrate's.
@@ -322,8 +349,8 @@ local composition_declaration: { [string]: any } = {
         -- a fall neither starts onto it nor lands in it (the engine's
         -- crates/lunatic-server/src/sim/movement/levels/level_body.rs:resolve_fall_step).
         { id = "rock", occludes_substrate = true, label = "rock", layer = "cover", sprite = "rock-0", cover = barrier_controls(),
-            physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true, movement_blocking = true,
-                gas_blocking = true, opaque = true } },
+            occupancy = { "wall" }, floor_occupancy = { "wall" },
+            physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true } },
         glass_floor("glass_floor", "glass floor"),
         glass_floor("reinforced_glass_floor", "reinforced glass floor"),
         glass_floor("lead_glass_floor", "lead glass floor", LEAD_GLASS_LIGHT),

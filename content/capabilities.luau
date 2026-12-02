@@ -72,7 +72,7 @@ return {
     -- tgstation/code/__HELPERS/spatial_info.dm:331-335); here each deck between
     -- halves the volume, so a sound from another level never passes for one in
     -- the room.
-    hearing = { range = 15, opening_reach = 2, gain_per_level = 0.5 },
+    hearing = { range = 15, opening_reach = 2, gain_per_level = 0.5, crossing = "sound" },
     -- Hover lifts every class. Outfitted, carried and installed pictures bob
     -- 2 px up and down over 1 s each way without gravity (`DO_FLOATING_ANIM`,
     -- tgstation/code/__HELPERS/visual_effects.dm:8-10). Passages remember

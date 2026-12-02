@@ -42,8 +42,15 @@ test("fresh turf auto-paints the breathable pack default", () => {
   assert.doesNotMatch(editor, /ideal_air/);
 });
 
+test("the gas crossing stops on the wall's whole-tile occupancy", { skip }, () => {
+  const { components, crossings } = served.roster.compositions;
+  const wall = components.find((component) => component.id === "wall");
+  const gas = crossings.find((crossing) => crossing.engine === "gas");
+  assert(wall?.occupancy?.includes("wall"), "the wall occupies the wall kind");
+  assert(gas && !gas.passes.includes("wall"), "the native gas crossing stops at walls");
+});
+
 test("wall and space strokes clear entries; the lens skips walls", () => {
-  assert.match(compositions, /gas_blocking = true/);
   assert.match(editor, /clears the entry/);
   assert.match(editor, /Walls read as nothing/);
   assert.doesNotMatch(editor, /walls the layer tint/);

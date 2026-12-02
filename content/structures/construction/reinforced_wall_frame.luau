@@ -32,9 +32,7 @@ return {
     name_label = "lunatic/tfs:entity.reinforced_wall_frame.name",
     name = "reinforced wall frame",
     sprite = "reinforced_wall_1",
-    dense = true,
-    opaque = true,
-    airtight = true,
+    occupancy = { "wall" },
     states = {
         "support_lines",
         "cover",

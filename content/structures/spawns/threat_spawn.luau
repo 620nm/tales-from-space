@@ -8,7 +8,7 @@ return {
     name = "Threat Spawn",
     sprite = "marker_threat_spawn",
     invisible = true,
-    dense = false,
+    occupancy = {},
     category = "map markers",
     placement = {
         weight = {

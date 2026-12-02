@@ -49,6 +49,7 @@
 --   labels: [(12, 5, "The Commons")]
 return {
     id = "apc",
+    occupancy = {},
     entity_class = "installed",
     visual_layer = "fixture",
     energy_network = "power",
