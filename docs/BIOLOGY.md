@@ -12,7 +12,7 @@ numbers. Tg-cited numbers are ported verbatim (`../lunatic/docs/PORTING.md`);
 
 | Roster | Rows |
 |---|---|
-| `equipment` | `id`, `uniform`, `suit` (`seals`), `eyes`, `belt`, `back` (`quick_store`), `mask` (`breathes`) |
+| `equipment` | `id`, `uniform`, `suit` (`seals`), `eyewear` (label `Eyes`), `belt`, `back` (`quick_store`), `mask` (`breathes`) |
 | `pools` | `brute`/`burn` — attachment storage, ports `impact`/`heat`; `oxy`/`tox` — owner storage, ports `oxygen_loss`/`toxin_load` (carbon.dm:424-433; _bodyparts.dm:780-803) |
 | `properties` | `health` = `health_fraction`, `damage` = `damage_fraction`, `oxy`/`tox` = `{ pool = … }`, `blood` = `blood_fraction` |
 | `capacity_roles` | `consciousness moving manipulation sight hearing speech breathing blood metabolism`, each bound to the same-meaning native port |
