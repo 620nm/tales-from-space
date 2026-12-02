@@ -196,3 +196,4 @@ The gas-share recipes stand on the sealed-vessel charge
 | `tests/chemistry/chem_reactions_test.luau` | the recipe ladder |
 | `tests/chemistry/chem_dispenser_test.luau` | the shelf and the dial |
 | `tests/chemistry/disinfection/disinfection_test.luau` | the player-facing disinfection path |
+| `tests/ui/matter_examine_test.luau` | warmth follows admitted contents on world, held, and docked vessels |
