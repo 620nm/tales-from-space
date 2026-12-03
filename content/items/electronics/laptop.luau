@@ -100,6 +100,22 @@ local content = {
     },
 }
 
+local CLOSED: action_rules.Selector = action_rules.fact("target.state", "closed")
+local OFF: action_rules.Selector = action_rules.fact("target.state", "off")
+local ON: action_rules.Selector = action_rules.fact("target.state", "on")
+local function lid_step(
+    gesture: string,
+    step: string,
+    at: action_rules.Selector
+): action_rules.Action
+    return action_rules.gesture_use(
+        gesture .. "_" .. step,
+        gesture,
+        "lunatic/tfs:ui.affordance." .. step,
+        at
+    )
+end
+
 content.actions = {
     action_rules.primary(
         "connect",
@@ -135,6 +151,32 @@ content.actions = {
         label = "lunatic/tfs:ui.affordance.insert_id",
         held = action_rules.fact("held.tag", "card"),
     },
+    -- One press, one step: the lid, then the power button, then the screen.
+    lid_step("self", "open_lid", CLOSED),
+    lid_step("self", "power_on", OFF),
+    lid_step("self", "view_interface", ON),
+    lid_step("secondary", "open_lid", CLOSED),
+    lid_step("secondary", "power_on", OFF),
+    lid_step("secondary", "view_interface", ON),
+    action_rules.gesture_use(
+        "close_lid",
+        "alt_primary",
+        "lunatic/tfs:ui.desktop.close_lid",
+        { ["not"] = CLOSED }
+    ),
+    -- An eject is offered only while its slot holds something.
+    action_rules.gesture_use(
+        "eject_cartridge",
+        "shift_ctrl_primary",
+        "lunatic/tfs:ui.affordance.eject_cartridge",
+        action_rules.fact("target.flag", "media")
+    ),
+    action_rules.gesture_use(
+        "eject_id",
+        "shift_ctrl_secondary",
+        "lunatic/tfs:ui.affordance.eject_id",
+        action_rules.fact("target.flag", "card")
+    ),
 }
 
 if sim ~= nil then

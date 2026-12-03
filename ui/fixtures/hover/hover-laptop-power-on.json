@@ -30,7 +30,7 @@
         "hints": [],
         "actions": [
           {
-            "id": "gesture/self",
+            "id": "self_power_on",
             "gesture": "self",
             "label": {
               "keyed": {
@@ -44,7 +44,7 @@
             "group": "action"
           },
           {
-            "id": "gesture/secondary",
+            "id": "secondary_power_on",
             "gesture": "secondary",
             "label": {
               "keyed": {
@@ -65,14 +65,14 @@
   },
   "expect": {
     "visible": [
-      "hover/key/gesture/self",
-      "hover/key/gesture/secondary"
+      "hover/key/self_power_on",
+      "hover/key/secondary_power_on"
     ],
     "nodes": {
-      "hover/label/gesture/self": {
+      "hover/label/self_power_on": {
         "text": "Power on"
       },
-      "hover/label/gesture/secondary": {
+      "hover/label/secondary_power_on": {
         "text": "Power on"
       }
     }

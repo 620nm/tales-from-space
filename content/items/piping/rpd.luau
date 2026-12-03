@@ -234,6 +234,7 @@ content.actions = {
         action_rules.exposed_deck("pipe"),
         action_rules.fact("held.dial", "mode=Build")
     ),
+    action_rules.self_use("view_interface"),
 }
 
 if sim ~= nil then

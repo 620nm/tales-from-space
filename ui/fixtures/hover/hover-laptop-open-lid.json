@@ -30,7 +30,7 @@
         "hints": [],
         "actions": [
           {
-            "id": "gesture/self",
+            "id": "self_open_lid",
             "gesture": "self",
             "label": {
               "keyed": {
@@ -44,7 +44,7 @@
             "group": "action"
           },
           {
-            "id": "gesture/secondary",
+            "id": "secondary_open_lid",
             "gesture": "secondary",
             "label": {
               "keyed": {
@@ -65,14 +65,14 @@
   },
   "expect": {
     "visible": [
-      "hover/key/gesture/self",
-      "hover/key/gesture/secondary"
+      "hover/key/self_open_lid",
+      "hover/key/secondary_open_lid"
     ],
     "nodes": {
-      "hover/label/gesture/self": {
+      "hover/label/self_open_lid": {
         "text": "Open lid"
       },
-      "hover/label/gesture/secondary": {
+      "hover/label/secondary_open_lid": {
         "text": "Open lid"
       }
     }
