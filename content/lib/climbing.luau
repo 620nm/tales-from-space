@@ -31,8 +31,8 @@ local function remove_attempt(attempt: ClimbAttempt): ()
     end
 end
 
-local function same_tile(a: TileAddress, b: TileAddress): boolean
-    return a.absolute_x == b.absolute_x and a.absolute_y == b.absolute_y and a.z == b.z
+local function same_tile(a: TileAddress?, b: TileAddress): boolean
+    return a ~= nil and a.absolute_x == b.absolute_x and a.absolute_y == b.absolute_y and a.z == b.z
 end
 
 -- Who may climb: a live, controllable body. tg refuses an immobile climber

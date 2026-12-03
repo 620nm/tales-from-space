@@ -158,9 +158,10 @@ local function mapped_start(rotor: Handle): ()
         return
     end
     local started, refusal = gas_turbine_run.start(rotor, nil)
-    if not started and refusal ~= nil then
+    local at = rotor.tile
+    if not started and refusal ~= nil and at ~= nil then
         sim.message.broadcast({
-            at = rotor.tile,
+            at = at,
             radius = REFUSAL_RADIUS,
             message = sim.msg(refusal, {}),
         })

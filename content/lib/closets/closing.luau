@@ -61,7 +61,7 @@ end
 type Candidate = { entity: Handle, on_tray: boolean }
 local function candidates(container: Handle): { Candidate }
 	local found: { Candidate } = {}
-	for _, entity in ipairs(sim.query.range(container.tile, 0, {})) do
+	for _, entity in ipairs(sim.query.range(assert(container.tile), 0, {})) do
 		table.insert(found, { entity = entity, on_tray = false })
 	end
 	local tray_tile = tray.tile(container)
@@ -91,7 +91,7 @@ end
 -- first (`climbable.dm:48-59`).
 function closing.refusal(container: Handle, actor: Handle, riders_leave: boolean): (string?, string?)
 	local entrant = pending_entrant(container, actor)
-	for _, candidate in ipairs(sim.query.range(container.tile, 0, {})) do
+	for _, candidate in ipairs(sim.query.range(assert(container.tile), 0, {})) do
 		if candidate ~= container then
 			if data.family_of(candidate.prototype) ~= nil then
 				return "lunatic/tfs:lib.closets.close_blocked_closet",

@@ -156,7 +156,10 @@ function firearm.reload(weapon: Handle, actor: Handle): ()
         tell(actor, "lunatic/tfs:lib.firearm.no_magazine")
         return
     end
-    sim.sound.play({ sound = "smg_rack", at = actor.tile })
+    local at = actor.tile
+    if at ~= nil then
+        sim.sound.play({ sound = "smg_rack", at = at })
+    end
     tell(actor, "lunatic/tfs:lib.firearm.reloaded")
 end
 

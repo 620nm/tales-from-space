@@ -162,13 +162,15 @@ end
 
 -- One weighted draw among same-tier candidates, unused first. The
 -- draw math is choose()'s, so equal seeds keep equal locations.
-local function draw(candidates: { { marker: Handle, weight: number } }, stream: string): TileAddress?
-    local fresh: { { marker: Handle, weight: number } } = {}
+type Candidate = { tile: TileAddress, weight: number }
+
+local function draw(candidates: { Candidate }, stream: string): TileAddress?
+    local fresh: { Candidate } = {}
     local fresh_total = 0
     local total = 0
     for _, candidate in ipairs(candidates) do
         total += candidate.weight
-        if not used[tile_key(candidate.marker.tile)] then
+        if not used[tile_key(candidate.tile)] then
             fresh_total += candidate.weight
             table.insert(fresh, candidate)
         end
@@ -181,14 +183,14 @@ local function draw(candidates: { { marker: Handle, weight: number } }, stream: 
     local pick = sim.random(stream) * pool_total
     for _, candidate in ipairs(pool) do
         if pick < candidate.weight then
-            used[tile_key(candidate.marker.tile)] = true
-            return candidate.marker.tile
+            used[tile_key(candidate.tile)] = true
+            return candidate.tile
         end
         pick -= candidate.weight
     end
     local last = pool[#pool]
-    used[tile_key(last.marker.tile)] = true
-    return last.marker.tile
+    used[tile_key(last.tile)] = true
+    return last.tile
 end
 
 local function tile_clear(tile: TileAddress): boolean
@@ -208,19 +210,20 @@ local function pick_player_spawn(
     end
     local category = if type(job) == "string" then JOB_CATEGORY[job] else nil
     local join = sim.join_instance()
-    local best: { { marker: Handle, weight: number } } = {}
+    local best: { Candidate } = {}
     local best_score = -1
-    local fallbacks: { { marker: Handle, weight: number } } = {}
+    local fallbacks: { Candidate } = {}
     for _, marker in ipairs(sim.query.all("player_spawn")) do
         local marker_weight = weight(marker)
         if marker_weight <= 0 or not on_join(marker, join) then
             continue
         end
-        if skip_blocked and not tile_clear(marker.tile) then
+        local at = marker.tile
+        if at == nil or (skip_blocked and not tile_clear(at)) then
             continue
         end
         if map_markers.is_fallback(marker) then
-            table.insert(fallbacks, { marker = marker, weight = marker_weight })
+            table.insert(fallbacks, { tile = at, weight = marker_weight })
         end
         local marker_jobs = parse_filter(marker.vars["marker_jobs"] or "", JOB_TOKENS)
         local marker_roles = parse_filter(marker.vars["marker_roles"] or "")
@@ -246,9 +249,9 @@ local function pick_player_spawn(
         local score = job_tier + if #marker_roles > 0 and role ~= default_role then 10 else 0
         if score > best_score then
             best_score = score
-            best = { { marker = marker, weight = marker_weight } }
+            best = { { tile = at, weight = marker_weight } }
         elseif score == best_score then
-            table.insert(best, { marker = marker, weight = marker_weight })
+            table.insert(best, { tile = at, weight = marker_weight })
         end
     end
     local chosen = draw(best, "map_markers.player_spawn")

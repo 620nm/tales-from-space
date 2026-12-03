@@ -107,7 +107,10 @@ local function has_working_lungs(body: Handle): boolean
     return lungs ~= nil and lungs ~= false and lungs.ok == true
 end
 
-local function within_spread_range(origin: TileAddress, target: TileAddress): boolean
+local function within_spread_range(origin: TileAddress, target: TileAddress?): boolean
+    if target == nil then
+        return false
+    end
     local dx = math.abs(origin.absolute_x - target.absolute_x)
     local dy = math.abs(origin.absolute_y - target.absolute_y)
     return math.max(dx, dy) <= SPREAD_RANGE

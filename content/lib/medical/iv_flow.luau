@@ -75,11 +75,12 @@ local function notify_patient(connection: FlowConnection, key: string): ()
 end
 
 local function notify_room(connection: FlowConnection, key: string): ()
-    if not connection.current() then
+    local at = connection.drip.tile
+    if not connection.current() or at == nil then
         return
     end
     sim.message.broadcast({
-        at = connection.drip.tile,
+        at = at,
         radius = ROOM_MESSAGE_RADIUS,
         message = sim.msg(key, {}),
     })
@@ -132,7 +133,10 @@ local function beep(connection: FlowConnection): ()
     end
     notify_room(connection, BEEPS_MESSAGE)
     notify_patient(connection, BEEPS_MESSAGE)
-    sim.sound.play({ sound = BEEPS_SOUND, at = connection.drip.tile })
+    local at = connection.drip.tile
+    if at ~= nil then
+        sim.sound.play({ sound = BEEPS_SOUND, at = at })
+    end
 end
 
 local function stroke(
