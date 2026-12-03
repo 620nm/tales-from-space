@@ -30,7 +30,7 @@
         "hints": [],
         "actions": [
           {
-            "id": "self_view_interface",
+            "id": "lid_self",
             "gesture": "self",
             "label": {
               "keyed": {
@@ -44,7 +44,7 @@
             "group": "action"
           },
           {
-            "id": "secondary_view_interface",
+            "id": "lid_secondary",
             "gesture": "secondary",
             "label": {
               "keyed": {
@@ -65,14 +65,14 @@
   },
   "expect": {
     "visible": [
-      "hover/key/self_view_interface",
-      "hover/key/secondary_view_interface"
+      "hover/key/lid_self",
+      "hover/key/lid_secondary"
     ],
     "nodes": {
-      "hover/label/self_view_interface": {
+      "hover/label/lid_self": {
         "text": "View interface"
       },
-      "hover/label/secondary_view_interface": {
+      "hover/label/lid_secondary": {
         "text": "View interface"
       }
     }

@@ -109,7 +109,7 @@ local function lid_step(
     at: action_rules.Selector
 ): action_rules.Action
     return action_rules.gesture_use(
-        gesture .. "_" .. step,
+        "lid_" .. gesture,
         gesture,
         "lunatic/tfs:ui.affordance." .. step,
         at
@@ -151,7 +151,8 @@ content.actions = {
         label = "lunatic/tfs:ui.affordance.insert_id",
         held = action_rules.fact("held.tag", "card"),
     },
-    -- One press, one step: the lid, then the power button, then the screen.
+    -- One press, one step: the lid, then the power button, then the screen;
+    -- each gesture keeps one id, its row the first step whose state holds.
     lid_step("self", "open_lid", CLOSED),
     lid_step("self", "power_on", OFF),
     lid_step("self", "view_interface", ON),
