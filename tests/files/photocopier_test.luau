@@ -39,6 +39,10 @@ t.world(
 )
 
 local p = t.join()
+-- Everything said to the player since the last drain, as one text.
+local function said(): string
+    return table.concat(t.messages(p), "\n")
+end
 t.run_ticks(3)
 local paper = assert(t.target_at(p, 4, 2, "paper"), "a sheet is available")
 t.click(p, 4, 2, paper)
@@ -53,6 +57,17 @@ if t.hands(p).held ~= "four_color_pen" then
     t.run_ticks(1)
 end
 assert(t.hands(p).held == "four_color_pen", "the writer is held")
+-- A writer is no medium for the copier's drive (lib/media_drive.luau): it
+-- declines, and the pen stays in hand with nothing said of the slot.
+t.messages(p)
+t.click(p, 4, 1, assert(t.target_at(p, 4, 1, "photocopier")))
+t.run_ticks(2)
+assert(t.hands(p).held == "four_color_pen", "a declined medium stays in hand")
+local lines = said()
+assert(
+    not lines:find("It is locked.", 1, true) and not lines:find("There is already", 1, true),
+    "and nothing is said of the slot"
+)
 t.use_self(p)
 t.run_ticks(1)
 t.use_on_other(p)
@@ -140,8 +155,20 @@ t.ui_press(p, mode_control, "change")
 t.run_ticks(1)
 data = script_data(ui_controls.state(p, "copier"))
 assert(data.count == 2 and data.mode == "color", "the copier accepts a two-page color batch")
+-- The drive (lib/media_drive.luau) is locked while a job runs: the first
+-- copy, offered to it then, stays in hand and the copier says so.
+local first_copy = assert(t.target_at(p, 4, 1, "paper"), "the first copy is on the copier")
+t.click(p, 4, 1, first_copy)
+t.run_ticks(1)
+t.ui_close(p, "writing")
+assert(t.hands(p).held == "paper", "the first copy is held")
 local batch_before = t.count_items("paper")
 t.ui_press(p, control(p, "copier", "/copy"))
+t.run_ticks(1)
+t.messages(p)
+t.click(p, 4, 1, assert(t.target_at(p, 4, 1, "photocopier")))
+t.run_ticks(1)
+assert(t.hands(p).held == "paper" and said():find("It is locked.", 1, true), "a running job locks the drive")
 t.run_ticks(clock.deadline_ticks(8.0))
 assert(
     t.count_items("paper") == batch_before + 2,
@@ -150,6 +177,16 @@ assert(
 t.ui_close(p, "copier")
 copier =
     assert(t.target_at(p, 4, 1, "photocopier"), "the copier remains reachable after a color batch")
+-- Idle again, the drive still holds the original: the copy stays out.
+t.messages(p)
+t.click(p, 4, 1, copier)
+t.run_ticks(2)
+assert(
+    t.hands(p).held == "paper" and said():find("There is already", 1, true),
+    "an occupied drive says what is in it"
+)
+t.drop(p)
+t.run_ticks(1)
 t.click(p, 4, 1, copier)
 t.run_ticks(2)
 data = script_data(ui_controls.state(p, "copier"))

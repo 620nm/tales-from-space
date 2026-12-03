@@ -1,7 +1,8 @@
 -- A held medium clicked onto a machine's drive goes into its `media` slot
 -- (the engine's docs/content-schema/files.md). An occupied or locked slot
 -- says so and spends the click; a medium the slot does not take declines,
--- so the click goes on down the engine's click order.
+-- so the click goes on down the engine's click order. Declared receiver rows
+-- gate this whole handler: a later held-tool behavior needs its own row.
 local media_drive = {}
 
 -- The drive's receiver row: a medium its seat's `accepts.tags` names.
