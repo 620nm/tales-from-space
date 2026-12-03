@@ -57,7 +57,7 @@ export type SoakSpec = {
     seconds: number?,
     pinned_solids: { [string]: boolean }?,
 }
-type Line = { key: string, args: { [string]: string | number | boolean | UnsafeMarkup } }
+type Line = { key: string, args: { [string]: string | number | boolean } }
 export type GestureResult = boolean | { replaced: boolean }
 
 local vessel = {}

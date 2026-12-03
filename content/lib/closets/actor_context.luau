@@ -4,7 +4,7 @@
 local actor_context = {}
 
 function actor_context.send_message(actor: Handle, key: string, subject: string?)
-	local arguments: { [string]: string | number | boolean | UnsafeMarkup } = {}
+	local arguments: { [string]: string | number | boolean } = {}
 	if subject ~= nil then
 		arguments.subject = subject
 	end

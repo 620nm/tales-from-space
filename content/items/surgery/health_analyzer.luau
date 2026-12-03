@@ -9,7 +9,7 @@ local BLOOD_MOLES_PER_CL = 0.025
 local LOW_BLOOD_FRACTION = 0.85
 local CRITICAL_BLOOD_FRACTION = 0.70
 
-type MessageArgs = { [string]: string | number | boolean | UnsafeMarkup }
+type MessageArgs = { [string]: string | number | boolean }
 
 local function send_line(user: Handle, suffix: string, args: MessageArgs): ()
     sim.message.send({

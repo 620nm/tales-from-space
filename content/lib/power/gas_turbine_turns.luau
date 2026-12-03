@@ -77,7 +77,7 @@ local function zero(rotor: Handle): ()
 end
 gas_turbine_turns.zero = zero
 
-type Placeholders = { [string]: UnsafeMarkup | boolean | number | string }
+type Placeholders = { [string]: boolean | number | string }
 
 local function shout(rotor: Handle, key: string, values: Placeholders): ()
     sim.message.broadcast({
