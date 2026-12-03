@@ -62,6 +62,11 @@ local content = {
     sealed = true,
 }
 
+local IGNITE = "lunatic/tfs:ui.affordance.ignite"
+local EXTINGUISH = "lunatic/tfs:ui.affordance.extinguish"
+local LIT: action_rules.Selector = action_rules.fact("target.state", "lit")
+local UNLIT: action_rules.Selector = { ["not"] = LIT }
+
 -- A lit torch held to a deck or natural ground lights what burns there.
 -- Construction targets answer a welder first, so welding on plating is
 -- unchanged.
@@ -71,6 +76,11 @@ content.actions = {
         { any = { action_rules.any_deck(), action_rules.ground() } },
         action_rules.fact("held.state", "lit")
     ),
+    -- The self key and the right button say what the next press does.
+    action_rules.gesture_use("self_ignite", "self", IGNITE, UNLIT),
+    action_rules.gesture_use("self_extinguish", "self", EXTINGUISH, LIT),
+    action_rules.gesture_use("secondary_ignite", "secondary", IGNITE, UNLIT),
+    action_rules.gesture_use("secondary_extinguish", "secondary", EXTINGUISH, LIT),
 }
 
 if sim ~= nil then

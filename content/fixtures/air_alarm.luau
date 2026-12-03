@@ -1,6 +1,7 @@
 local controller = require("@lib/controller")
 local netmsg = require("@lib/netmsg")
 local device_link = require("@lib/device_link")
+local media_drive = require("@lib/media_drive")
 
 -- The air alarm, and the one thing about it that is not mechanism.
 --
@@ -93,6 +94,9 @@ if sim ~= nil then
     sim.define("script_var", "lunatic/tfs:alarm_flags", { replicate = "server" })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    -- A disk into the drive; anything else goes on to the handlers below
+    -- and the rest of the click (lib/media_drive.luau).
+    media_drive.attach(script_definition)
     script_definition:handle("link.message.done", { kind = "react" }, controller.message)
     -- The boot knock, the access point's exactly: a fresh host runs its
     -- guest once with the engine's own `map`/`built` word, so a program

@@ -21,6 +21,8 @@
 -- worth stealing. It also keeps the listing short enough to draw --
 -- the panel sends every entry it can reach in one document, and two
 -- maximal stores in one window is a lot of paper for one console.
+local media_drive = require("@lib/media_drive")
+
 return {
     id = "programming_terminal",
     entity_class = "installed",
@@ -43,6 +45,9 @@ return {
             .. "flap in grease pencil and then crossed it out.",
     },
     ui = { modules = { "files", "editor" }, opens_on_click = true },
+    -- A disk goes in through the pack's own click (fixtures/programming_terminal.luau).
+    script = "programming_terminal",
+    actions = { media_drive.action("floppy"), media_drive.panel_action() },
     sounds = { teardown = "smash" },
     occupancy = { "machine" },
     corded = true,

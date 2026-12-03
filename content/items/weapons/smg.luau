@@ -1,4 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
+local action_rules = require("@lib/action_rules")
 local firearm = require("@lib/firearm")
 
 -- The C-20r SMG: tg's `/obj/item/gun/ballistic/automatic/c20r`
@@ -43,6 +44,8 @@ local content = {
     },
 }
 
+content.actions = { action_rules.self_use("reload_smg") }
+
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
@@ -56,7 +59,11 @@ if sim ~= nil then
     -- Downrange: one round at the named body. The claim names the
     -- clicked entity; the target is the fallback, as with the spray
     -- bottle's stream.
-    script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
+    script_definition:handle("interaction.use", {
+        kind = "replace",
+        route = "use",
+        hidden = "fires at whatever the click names; a row would claim every target under the gun",
+    }, function(ev)
         local primary = ev.target
         if ev.claim ~= nil and ev.claim.entity ~= nil then
             primary = ev.claim.entity

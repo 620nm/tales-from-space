@@ -108,6 +108,20 @@ function rules.self_use(id: string): Action
     }
 end
 
+-- A self-use row on any gesture the item declares, captioned by a full
+-- catalog key and shown while `visible` holds: one row per appearance state
+-- whose caption differs.
+function rules.gesture_use(id: string, gesture: string, label: string, visible: Selector?): Action
+    return {
+        id = id,
+        gesture = gesture,
+        route = "self_use",
+        label = label,
+        target = true,
+        visible = visible,
+    }
+end
+
 function rules.attack(id: string, held: Selector?, label: string?): Action
     local action = rules.primary(id, rules.kind("player"), held)
     action.route = "attack"

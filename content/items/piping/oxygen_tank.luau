@@ -1,4 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
+local action_rules = require("@lib/action_rules")
 local item_actions = require("@lib/item_actions")
 
 -- The blue bottle: seventy liters at six atmospheres, worn on the back
@@ -98,6 +99,8 @@ local content = {
     -- The valve and the panel on one key -- see
     -- emergency_tank.luau for why they share a gesture.
 }
+
+content.actions = { action_rules.self_use("toggle_internals") }
 
 if sim ~= nil then
     local script_definition =

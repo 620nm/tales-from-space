@@ -1,7 +1,7 @@
 {
   "version": 1,
   "lines": {
-    "lunatic/tfs-overlay/hover/key/gesture/secondary/mouse-label": [
+    "lunatic/tfs-overlay/hover/key/secondary_view_interface/mouse-label": [
       {
         "start": 0,
         "x": 671,
@@ -30,7 +30,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs-overlay/hover/key/gesture/self/binding/0": [
+    "lunatic/tfs-overlay/hover/key/self_view_interface/binding/0": [
       {
         "start": 0,
         "x": 676,
@@ -41,7 +41,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs-overlay/hover/label/gesture/secondary": [
+    "lunatic/tfs-overlay/hover/label/secondary_view_interface": [
       {
         "start": 0,
         "x": 695.390625,
@@ -52,7 +52,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs-overlay/hover/label/gesture/self": [
+    "lunatic/tfs-overlay/hover/label/self_view_interface": [
       {
         "start": 0,
         "x": 695.390625,
