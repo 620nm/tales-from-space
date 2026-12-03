@@ -27,6 +27,7 @@
 -- frame has no placement and therefore no key -- which is still a lock,
 -- because it has to be worked by somebody standing at it, and the
 -- engineer who screwed it together is exactly that somebody.
+local media_drive = require("@lib/media_drive")
 local ui_label = require("@lib/ui_label")
 
 return {
@@ -70,6 +71,7 @@ return {
             -- Pictured as the laptop that connects: open and powered.
             suggest_implement = { item = "laptop", state = "on" },
         },
+        media_drive.action("floppy"),
     },
     -- WHAT IT LOOKS LIKE IS WHAT IT IS DOING, and tg has the art for
     -- it: this console drops to `[base_icon_state]_off` on NOPOWER

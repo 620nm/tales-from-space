@@ -1,3 +1,4 @@
+local media_drive = require("@lib/media_drive")
 local printing = require("@lib/printing")
 local service = require("@lib/service")
 local writing = require("@lib/writing")
@@ -519,17 +520,11 @@ if sim ~= nil then
             update(ev.subject, ev.actor)
             return true
         end
-        if held == nil or (held.base or held.prototype) ~= "paper" then
-            return { replaced = false }
-        end
-        printing.recover(ev.subject, BUSY, "media")
-        if occupied(ev.subject) then
+        -- An original into the drive, refused while a job holds it locked.
+        if media_drive.insert(ev, printing.busy(ev.subject, BUSY)) then
             return true
         end
-        if sim.item_slot.insert({ subject = ev.subject, item = held, slot = "media" }) == nil then
-            open(ev.subject, ev.actor)
-        end
-        return true
+        return { replaced = false }
     end)
 
     behavior:handle("interaction.act", { kind = "replace", route = "act" }, function(ev)

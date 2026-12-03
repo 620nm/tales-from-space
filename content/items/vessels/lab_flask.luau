@@ -1,4 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
+local action_rules = require("@lib/action_rules")
 local vessel = require("@lib/vessel")
 
 -- A two-liter pressure flask for gas synthesis. It keeps the bottle's
@@ -53,6 +54,7 @@ local vessel_spec: vessel.Spec = {
     pour = { units = 10 },
 }
 content.actions = vessel.actions(vessel_spec)
+table.insert(content.actions, action_rules.self_use("toggle_flask_valve"))
 
 if sim ~= nil then
     local definition = vessel.attach(vessel_spec)

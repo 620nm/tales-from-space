@@ -146,6 +146,30 @@ return {
     -- deciseconds (code/__DEFINES/combat.dm:103).
     throw_cooldown_secs = 0.8,
 
+    -- Pixels either way a dropped item lands off its anchor, and a thrown
+    -- one off center: tg's dropItemToGround +-6
+    -- (code/modules/mob/inventory.dm:356-357) and after_throw +-8
+    -- (code/game/objects/items.dm:898-900).
+    drop_scatter_px = 6,
+    throw_scatter_px = 8,
+
+    -- The factor either way one part refresh may move a stock part's
+    -- efficiency off its file value: a ladder of eight rungs, with room for
+    -- a handler to double the top of it.
+    part_efficiency_span = 16,
+
+    -- Seconds a device service's reply token stays redeemable.
+    device_reply_ttl_secs = 60,
+
+    -- A loose vessel's heat exchange with the tile it stands on: the share
+    -- of the gap conducted per atmos pass, and the kelvin gap under which
+    -- the two count as settled.
+    vessel_tile_coeff = 0.02,
+    vessel_tile_deadband_k = 0.5,
+
+    -- Failed attempts a walk-to route survives without gaining a tile.
+    navigation_max_failures = 3,
+
     -- How far a viewpoint with no arm -- the round camera -- keeps an
     -- object window: interactive within 1 tile, updating but inert
     -- within 2, open within 5, closed past that. tg's tgui distance

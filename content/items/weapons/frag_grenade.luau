@@ -1,4 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
+local action_rules = require("@lib/action_rules")
 local blast = require("@lib/blast")
 local bloodshed = require("@lib/bloodshed")
 local residue_kinds = require("@lib/residue_kinds")
@@ -45,6 +46,8 @@ local content = {
             .. "It is heavier than it looks.",
     },
 }
+
+content.actions = { action_rules.self_use("arm_grenade") }
 
 if sim ~= nil then
     sim.define("script_var", "lunatic/tfs:armed", { replicate = "server" })

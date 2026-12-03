@@ -72,6 +72,8 @@
 -- access point's answers exactly (structures/access/access_point.luau): a card
 -- in the network socket, and the placement's own `access` word. Neither
 -- is written here and neither can be.
+local media_drive = require("@lib/media_drive")
+
 return {
     id = "air_alarm",
     occupancy = {},
@@ -88,6 +90,7 @@ return {
     -- The sentence a crewman gets for touching it, which is the only
     -- part of this box that is not mechanism (fixtures/air_alarm.luau).
     script = "air_alarm",
+    actions = { media_drive.action("floppy"), media_drive.panel_action() },
     -- `link` is the network half -- the address, the lock, the roster,
     -- what it could take. `reach` is the atmospherics half: one section
     -- per machine joined to it, drawn from that machine's own module.

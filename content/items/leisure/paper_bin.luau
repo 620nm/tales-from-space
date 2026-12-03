@@ -48,6 +48,12 @@ content.actions = {
         label = "lunatic/tfs:action.paper_bin.return",
         target = { fact = "target.proto", value = "paper" },
     },
+    {
+        id = "pick_up",
+        gesture = "alt_primary",
+        route = "self_use",
+        label = "lunatic/tfs:action.pick_up",
+    },
 }
 
 if sim ~= nil then

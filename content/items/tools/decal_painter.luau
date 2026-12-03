@@ -124,7 +124,10 @@ local content = {
 
 -- Every deck, not just the ones a decal sits on: a grating refuses in
 -- words rather than offering nothing at all.
-content.actions = { action_rules.primary("paint_decal", action_rules.any_deck()) }
+content.actions = {
+    action_rules.primary("paint_decal", action_rules.any_deck()),
+    action_rules.self_use("view_interface"),
+}
 
 if sim ~= nil then
     local script_definition =
