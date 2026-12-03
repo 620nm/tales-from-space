@@ -532,7 +532,7 @@ t.tick()
 -- ticks, followed by three action ticks. The exact rate-aware duration is
 -- (clock.deadline_ticks(3) + 5) / t.tick_hz(); blood regenerates 0.25 cl/s
 -- against each 1.5 cl syringe draw (`content/items/vessels/syringe.luau:64-66`,
--- `content/lib/blood_harmony.luau:34-38`); each receiver holds 200 cl
+-- `content/lib/medical/blood_harmony.luau:34-38`); each receiver holds 200 cl
 -- (`content/items/vessels/lab_flask.luau:14`).
 t.swap_hands(medic)
 t.tick()

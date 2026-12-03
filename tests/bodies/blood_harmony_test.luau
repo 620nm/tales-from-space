@@ -2,7 +2,7 @@ local clock = require("@helpers/clock")
 local ui_controls = require("@helpers/ui_controls")
 
 -- BLOOD HARMONY: the pack's half of a body's blood
--- (`content/lib/blood_harmony.luau`, docs/BIOLOGY.md).
+-- (`content/lib/medical/blood_harmony.luau`, docs/BIOLOGY.md).
 --
 -- The engine holds blood as moles of the `blood` substance in the chest's
 -- bloodstream and only ever bleeds it. Topping it up, trimming it back

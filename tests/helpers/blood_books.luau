@@ -1,7 +1,7 @@
 -- The station's blood ledger, split between what bodies carry and what
 -- has been spilled. Blood is a substance: `t.matter_totals()` counts the
 -- moles circulating in every bloodstream, and the harmony handler's
--- top-up (content/lib/blood_harmony.luau) is a `minted` row owned by the
+-- top-up (content/lib/medical/blood_harmony.luau) is a `minted` row owned by the
 -- body. A spec asking about WOUNDS reads through this module instead.
 local blood_books = {}
 

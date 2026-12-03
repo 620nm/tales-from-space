@@ -31,7 +31,7 @@ actor moves, becomes medically dead, or disconnects, provided both endpoints rem
 
 Injection transfers liquid and solid phases. The IV does not cap injection at `blood_normal`;
 when the body's `blood_harmony` life handler runs, it removes blood above normal on that body
-pass, independently of the drip task (`content/lib/blood_harmony.luau:53-78,105-120`). Drawing
+pass, independently of the drip task (`content/lib/medical/blood_harmony.luau:53-78,105-120`). Drawing
 transfers liquid only, so liquid medicine moves with the drawn mixture. Each draw takes the
 smaller of the rate over its two-second stroke and the vessel's remaining capacity. Blood's
 400 g/mol mass and 1 g/mL density mean each liter of headspace holds 2.5 mol
