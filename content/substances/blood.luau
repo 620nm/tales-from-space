@@ -18,7 +18,7 @@
 -- It is never metabolized: the body's blood is the held matter of its own
 -- bloodstream (content/items/anatomy/human_chest.luau), and the engine
 -- only bleeds it. What brings it back to normal, and what takes an excess
--- away, is `lib/blood_harmony.luau` at the body cadence.
+-- away, is `lib/medical/blood_harmony.luau` at the body cadence.
 --
 -- tg: /datum/reagent/blood, `color = "#C80000"`
 -- (code/modules/reagents/chemistry/reagents/other_reagents.dm:4). The

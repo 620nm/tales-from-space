@@ -22,7 +22,7 @@ plan declares one reservoir, `blood`, as its
 `_bodyparts.dm:1629-1630`) and `lying_factor = 0.75` (`_bodyparts.dm:1667-1668`);
 the engine needs both knobs and refuses a reservoir without them. Regrowth and
 the low-blood oxygen cost (`mobs.dm:28`; `blood.dm:253-262`) use
-`content/lib/blood_harmony.luau`. Blood above normal is drawn back to normal in
+`content/lib/medical/blood_harmony.luau`. Blood above normal is drawn back to normal in
 one pass by choice: tg trims a surplus over time, and this pack settles a
 transfusion at the next body cadence instead.
 
@@ -51,7 +51,7 @@ types accepted by each recipient follow tg's `compatible_types`
 On a primary `body.spawn.done`, after native setup assigns the final name,
 `blood_identity` stamps a type; `on_life` retries when regrown blood can carry
 it and leaves settled types unchanged (`content/bodies/human.luau`; `content/lib/blood_identity.luau`;
-`content/lib/blood_harmony.luau`; the engine's `docs/luau-api/lifecycle.md`). A rider
+`content/lib/medical/blood_harmony.luau`; the engine's `docs/luau-api/lifecycle.md`). A rider
 meet settles receiver-wins. An incompatible transfusion requests toxin equal
 to half the moles actually moved (`code/modules/mob/living/blood.dm:406-410`);
 incompatible donor blood added directly as a substance makes the same request

@@ -39,7 +39,7 @@ return {
         -- mixture. A tg blood unit is a centiliter and 0.025 mol
         -- (docs/chemistry/tg-bridge.md): every figure below is the cited
         -- tg number x 0.025. Native code only leaks it (the plan's `reservoirs`); filling it back
-        -- up and what running low costs are `lib/blood_harmony.luau`.
+        -- up and what running low costs are `lib/medical/blood_harmony.luau`.
         blood = {
             substance = "blood",
             -- BLOOD_VOLUME_NORMAL 560 u (code/__DEFINES/mobs.dm:20): 5.6 L.
