@@ -8,6 +8,7 @@ local map_markers = require("@lib/map_markers")
 local observe = require("@lib/observation/observe")
 local playtest_entry = require("@lib/rounds/playtest_entry")
 local preparation = require("@lib/preparation")
+local respawn = require("@lib/rounds/respawn")
 local shift = require("@lib/shift")
 
 -- The full station round: persistent characters, finite supplies, and an
@@ -35,7 +36,6 @@ local content = {
     default = true,
     rules = {
         bodies = "persistent",
-        respawn = "inanimate",
         body = "human",
         line_routing = dead_chat.line_routing,
         infinite_vending = false,
@@ -79,6 +79,7 @@ if sim ~= nil then
     -- Staff with Control step out into an observer and back.
     observe.install(behavior)
     dead_chat.install(behavior)
+    respawn.install(behavior, "inanimate")
     join_board.install(behavior)
     -- A playtester drops in as an assistant under a generated name:
     -- a playtest has no draft or ranked jobs to honor.

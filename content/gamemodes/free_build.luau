@@ -5,6 +5,7 @@ local map_boot = require("@lib/map_boot")
 local map_markers = require("@lib/map_markers")
 local observe = require("@lib/observation/observe")
 local playtest_entry = require("@lib/rounds/playtest_entry")
+local respawn = require("@lib/rounds/respawn")
 local shift = require("@lib/shift")
 
 -- Development construction playground: a connection owns one disposable
@@ -32,7 +33,6 @@ local content = {
     playtest = true,
     rules = {
         bodies = "connection",
-        respawn = "uncontrollable",
         -- What every crew body spawned under this mode wears
         -- (docs/BIOLOGY.md §1). A job may name its own instead;
         -- without either there would be nothing to spawn.
@@ -80,6 +80,7 @@ if sim ~= nil then
     -- Staff with Control step out into an observer and back.
     observe.install(behavior)
     dead_chat.install(behavior)
+    respawn.install(behavior, "uncontrollable")
     -- A playtester drops in jobless: the mode's outfit above issues
     -- the engineer kit, which is the gear, not the job.
     playtest_entry.install(behavior, nil)

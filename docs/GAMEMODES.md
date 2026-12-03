@@ -15,7 +15,7 @@ spells only `neutral`, and everything below is a name this pack invented.
 | Joining | Crew screen (`lib/crew/join_board.luau`) | Body spawns on connection |
 | Spawn gear | Chosen role's kit (`content/kits/*.luau`) | `engineer` kit (`content/kits/engineer.luau`), without a role claim |
 | Disconnecting | Body persists for reconnect | Body and carried inventory despawn, and reconnect spawns a new body |
-| Incapacitation | Respawn offered on a dead body (`inanimate`) | Respawn offered in critical state or death (`uncontrollable`) |
+| Incapacitation | Respawn offered on a dead body (`round.respawn`, `"inanimate"` via `lib/rounds/respawn.luau`) | Respawn offered in critical state or death (`round.respawn`, `"uncontrollable"` via `lib/rounds/respawn.luau`) |
 | Respawning | Returns to the lobby on a fresh Mind | Seats a new body at once |
 | Dead speech | The `Dead` channel reaches dead listeners | The same `Dead` channel reaches dead listeners |
 | Vending | Roundstart quantities deplete | Every shelf remains stocked forever |
