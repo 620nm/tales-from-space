@@ -52,18 +52,35 @@ local function holds(refusal: string?): boolean
     return refusal ~= nil and (TEMPORARY[refusal] == true or RESERVED[refusal] == true)
 end
 
+-- Each waiting player's one retry loop, by `Player.key`: a later
+-- occurrence restarts the running loop's wait instead of starting another.
+type Retry = { resumable: Mind?, delay: number, waited: number }
+local retries: { [string]: Retry } = {}
+
 function mind_resume.handle(ev: ParticipantMindNeededPayload): ()
     local participant, resumable = ev.participant, ev.resumable
+    local key = participant.key
     if not holds(attempt(participant, resumable, 0)) then
+        retries[key] = nil
         return
     end
+    local running = retries[key]
+    if running then
+        running.resumable, running.delay, running.waited = resumable, RETRY_SECONDS, 0
+        return
+    end
+    local retry: Retry = { resumable = resumable, delay = RETRY_SECONDS, waited = 0 }
+    retries[key] = retry
     sim.spawn_task("round", function()
-        local delay, waited = RETRY_SECONDS, 0
         repeat
-            sim.sleep(delay)
-            waited += delay
-            delay = math.min(delay * 2, RETRY_CAP_SECONDS)
-        until not holds(attempt(participant, resumable, waited))
+            sim.sleep(retry.delay)
+            if retries[key] ~= retry then
+                return
+            end
+            retry.waited += retry.delay
+            retry.delay = math.min(retry.delay * 2, RETRY_CAP_SECONDS)
+        until not holds(attempt(participant, retry.resumable, retry.waited))
+        retries[key] = nil
     end)
 end
 
