@@ -739,8 +739,7 @@ assert(
     "and the net radiated register runs backwards under a star: " .. t.space_radiated()
 )
 
--- The station knows where it is parked, and says so in the same shape
--- content reads it in (`sim.environment`).
+-- The station knows where it is parked, and the spec reads it back.
 local sky = t.environment()
 assert(sky.sink_k == 2.7, "the sink is the one that was set: " .. sky.sink_k)
 assert(sky.insolation == 2700, "and so is the sunlight: " .. sky.insolation)
