@@ -161,11 +161,11 @@ return {
     -- Seconds a device service's reply token stays redeemable.
     device_reply_ttl_secs = 60,
 
-    -- A loose vessel's heat exchange with the deck it stands on: the share
+    -- A loose vessel's heat exchange with the tile it stands on: the share
     -- of the gap conducted per atmos pass, and the kelvin gap under which
     -- the two count as settled.
-    vessel_deck_coeff = 0.02,
-    vessel_deck_deadband_k = 0.5,
+    vessel_tile_coeff = 0.02,
+    vessel_tile_deadband_k = 0.5,
 
     -- Failed attempts a walk-to route survives without gaining a tile.
     navigation_max_failures = 3,
