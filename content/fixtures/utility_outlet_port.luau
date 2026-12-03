@@ -4,16 +4,7 @@ if sim ~= nil then
     local definition = sim.define("behavior", "lunatic/tfs:utility_outlet_port", { prototype = content.id })
 
     local function safe_tile(entity: Handle): TileAddress?
-        if not entity.alive then
-            return nil
-        end
-        local ok, tile = pcall(function(): TileAddress
-            return entity.tile
-        end)
-        if not ok or tile == nil then
-            return nil
-        end
-        return tile
+        return entity.tile
     end
 
     local function within_one_tile(first: TileAddress, second: TileAddress): boolean

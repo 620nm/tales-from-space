@@ -203,10 +203,7 @@ end
 -- The tile a body stands on; nil while something contains it, which
 -- takes it out of the water as tg's turf Exited does (swimming_tile.dm:66-69).
 local function standing_tile(body: Handle): TileAddress?
-    local ok, at = pcall(function(): TileAddress
-        return body.tile
-    end)
-    return if ok then at else nil
+    return body.tile
 end
 
 local function swim_depth_for(body: Handle, at: TileAddress?): number?

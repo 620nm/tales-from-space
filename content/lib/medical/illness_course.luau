@@ -257,10 +257,8 @@ local function public_symptom(
     ) then
         return
     end
-    local tile_ok, tile = pcall(function()
-        return body.tile
-    end)
-    if not tile_ok or tile == nil then
+    local tile = body.tile
+    if tile == nil then
         return
     end
     local name = body.name or body.prototype or "?"
