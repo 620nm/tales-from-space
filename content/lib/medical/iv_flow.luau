@@ -55,10 +55,7 @@ local DRAW_PHASES: { "solid" | "liquid" | "gas" } = { "liquid" }
 local pending: { CompletionNote } = {}
 
 local function placed(entity: Handle): boolean
-    local ok, tile = pcall(function()
-        return entity.tile
-    end)
-    return ok and tile ~= nil
+    return entity.tile ~= nil
 end
 
 local function disconnect_if_current(connection: FlowConnection): ()

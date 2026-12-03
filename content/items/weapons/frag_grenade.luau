@@ -62,19 +62,7 @@ if sim ~= nil then
     -- mid-fuse. Nothing left to stand on and nobody left holding it is
     -- nowhere at all, and the blast below is skipped for it.
     local function live_tile(self: Handle, user: Handle): TileAddress?
-        local ok, at = pcall(function(): TileAddress
-            return self.tile
-        end)
-        if ok and at ~= nil then
-            return at
-        end
-        local user_ok, user_at = pcall(function(): TileAddress
-            return user.tile
-        end)
-        if user_ok and user_at ~= nil then
-            return user_at
-        end
-        return nil
+        return self.tile or user.tile
     end
 
     -- In order: the grenade is gone first, then the ash on its tile,
