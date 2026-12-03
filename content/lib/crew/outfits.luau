@@ -1,5 +1,5 @@
 -- Every crew role's kit, in one place: the kit files issue it (`kits/*.luau`
--- `outfit`) and the cadaver stock dresses the station's dead in it
+-- `initial_contents`) and the cadaver stock dresses the station's dead in it
 -- (`lib/cadaver_stock.luau`).
 --
 -- Breathing gear, on every outfit: tg gives EVERY outfit the survival box
