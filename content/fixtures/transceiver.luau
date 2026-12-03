@@ -1,5 +1,6 @@
 local radio = require("@lib/radio")
 local radio_relay = require("@lib/radio_relay")
+local media_drive = require("@lib/media_drive")
 
 -- The transceiver's behaviors (machines/transceiver.luau): a sentence
 -- for whoever touches it, a lamp that follows its keys, and its three
@@ -20,6 +21,9 @@ if sim ~= nil then
     sim.define("script_var", "lunatic/tfs:transceiver_look", { replicate = "sight" })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    -- A disk into the drive; anything else goes on to the handlers below
+    -- and the rest of the click (lib/media_drive.luau).
+    media_drive.attach(script_definition)
 
     -- AN EMPTY HAND, and a use that actually resolved: the panel and
     -- the crowbar both arrive here too, and both already did their own

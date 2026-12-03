@@ -18,6 +18,8 @@
 -- spirit: one rack in a chain of six specialized ones there, the whole
 -- chain here, because this pack models signal as DISTANCE and not as
 -- subspace plumbing.
+local media_drive = require("@lib/media_drive")
+
 return {
     id = "transceiver",
     entity_class = "installed",
@@ -26,6 +28,7 @@ return {
     name_label = "lunatic/tfs:entity.transceiver.name",
     name = "radio transceiver",
     script = "transceiver",
+    actions = { media_drive.action("floppy"), media_drive.panel_action() },
     -- The running picture is a script var the fixture writes off the
     -- settled sockets; the engine draws `base` by itself whenever the
     -- cord is dead (docs/content-schema/appearance.md, the power gate), so

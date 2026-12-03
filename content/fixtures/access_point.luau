@@ -1,4 +1,5 @@
 local controller = require("@lib/controller")
+local media_drive = require("@lib/media_drive")
 local radio_relay = require("@lib/radio_relay")
 
 -- The access point, and the one thing about it that is not mechanism.
@@ -9,6 +10,7 @@ local radio_relay = require("@lib/radio_relay")
 -- own modules (docs/LAPTOP.md, the engine's docs/pack-ui/server.md).
 -- There is deliberately no handler here that joins, releases or unlocks
 -- anything -- a second path to those would be a second answer to who may.
+-- A disk goes into the drive through lib/media_drive.luau.
 --
 -- What is left is a sentence: a click that nothing took -- a bare hand,
 -- a tool with no step here -- was refused by the `needs_laptop` row
@@ -28,6 +30,7 @@ if sim ~= nil then
     sim.define("script_var", "lunatic/tfs:controller_timer", { replicate = "server" })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    media_drive.attach(script_definition)
     script_definition:handle("link.message.done", { kind = "react" }, controller.message)
     script_definition:handle("link.service.delivery", { kind = "react" }, controller.message)
     script_definition:handle("link.service.reply", { kind = "react" }, controller.message)
