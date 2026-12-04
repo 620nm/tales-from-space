@@ -414,7 +414,7 @@ assert(#audit_rows("media_ejected") == 1, "and ejected nothing twice")
 
 -- ---- map entropy becomes an active reader -----------------------------
 -- Each strange disk samples its own map site. Its only file is inert text
--- until the terminal opens it; that open decodes the image and score from
+-- until the terminal opens it; that open decodes the image from
 -- the stored body through the registered pack reader.
 t.ui_close(p)
 t.drop(p)
