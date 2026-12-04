@@ -48,6 +48,20 @@
 # shared with the engine gate, then runs at full width, dropping any
 # throttle it inherited. The wait is bounded by GATE_WAIT seconds
 # (default 240, 0 = forever); past it the run exits 75 as BUSY.
+#
+# THE FULL RUN IS THE LANDER'S. With no lane named, the run refuses
+# (exit 2) unless GATE_LANDING=1 (or CI / GATE_PROBE is set); a builder
+# names lanes. GATE_FAIL_FAST (default 1; 0 under GATE_LANDING=1): after
+# the first FAIL no lane starts, each reads `omit` and the verdict names it
+# OMITTED, SO UNVERIFIED (the engine's docs/gates.md). Lanes in flight
+# finish, and specs stop taking new files (`test --fail-fast`).
+#
+# CONCURRENT LANES. The six pre-build lints run beside build and bake;
+# after bake, content, hints, maps, lint-assets, roster then placeable,
+# and pack-ui-build then pack-node run side by side. Everything from
+# ui-fixture-drift on runs one at a time, in order. VERBOSE=1 runs all
+# of it one at a time, so the streamed output stays readable. Once
+# `build` passed, lanes invoke the built engine binaries directly.
 set -e
 cd "$(dirname "$0")/.."
 PACK=$PWD
@@ -107,6 +121,24 @@ for selector in $ONLY; do
     exit 1
   fi
 done
+
+# A full run is the lander's: one per landing batch on the merged tip.
+# Builders name the lanes their change touches.
+if [ -z "$ONLY" ] && [ "${GATE_LANDING:-0}" != 1 ] && [ -z "${GATE_PROBE:-}" ] &&
+  [ -z "${CI:-}" ]; then
+  {
+    echo "a full pack gate is the lander's: GATE_LANDING=1 sh tools/check.sh"
+    echo "  while building, run only the lanes your change touches: sh tools/check.sh <lane>..."
+    echo "  lanes: $PACK_LANES"
+    echo "  strict Luau: node \"\$LUNATIC_ENGINE/tools/luau.mjs\" check \"\$PWD\""
+    echo "  focused specs by name: README.md §Specs"
+  } >&2
+  exit 2
+fi
+# An explicit GATE_FAIL_FAST wins; a landing run reports every failure.
+if [ -z "${GATE_FAIL_FAST:-}" ]; then
+  if [ "${GATE_LANDING:-0}" = 1 ]; then GATE_FAIL_FAST=0; else GATE_FAIL_FAST=1; fi
+fi
 
 # Node tests and the lint of native shot artifacts use the engine's esbuild.
 if { want pack-node || want ui-shots; } && [ ! -d "$ENGINE/pack-ui/node_modules" ]; then
@@ -215,9 +247,31 @@ else
   carry_green() { :; }
   carry_seal() { :; }
 fi
+# spawn COMMAND... -- run it in the background (inline under VERBOSE=1);
+# join_spawned waits for every spawned command. A spawned lane reports
+# through this run's files, never its exit status or variables.
+SPAWNED=
+spawn() {
+  if [ "$VERBOSE" = 1 ]; then
+    "$@"
+    return 0
+  fi
+  (trap - EXIT INT TERM; LOCK_HELD=0 MACHINE_LOCK_HELD=0; "$@") &
+  SPAWNED="$SPAWNED $!"
+}
+join_spawned() {
+  for pid in $SPAWNED; do wait "$pid"; done
+  SPAWNED=
+}
+# An interrupted run stops what it spawned (best effort: a lane's own
+# child finishes its command and is not waited for).
+spawn_stop() {
+  [ -z "$SPAWNED" ] || kill $SPAWNED 2>/dev/null
+  return 0
+}
 trap release_lock EXIT
-trap 'run_log_interrupted SIGINT; carry_seal; release_lock; exit 130' INT
-trap 'run_log_interrupted SIGTERM; carry_seal; release_lock; exit 143' TERM
+trap 'spawn_stop; run_log_interrupted SIGINT; carry_seal; release_lock; exit 130' INT
+trap 'spawn_stop; run_log_interrupted SIGTERM; carry_seal; release_lock; exit 143' TERM
 
 # See ONE PER MACHINE above. An engine older than the lock has none to
 # take; the run says so and goes ahead, since the lock guards the box's
@@ -225,8 +279,8 @@ trap 'run_log_interrupted SIGTERM; carry_seal; release_lock; exit 143' TERM
 if [ -f "$ENGINE/tools/gate/machine-lock.sh" ]; then
   . "$ENGINE/tools/gate/machine-lock.sh"
   trap 'machine_lock_release; release_lock' EXIT
-  trap 'run_log_interrupted SIGINT; machine_lock_release; carry_seal; release_lock; exit 130' INT
-  trap 'run_log_interrupted SIGTERM; machine_lock_release; carry_seal; release_lock; exit 143' TERM
+  trap 'spawn_stop; run_log_interrupted SIGINT; machine_lock_release; carry_seal; release_lock; exit 130' INT
+  trap 'spawn_stop; run_log_interrupted SIGTERM; machine_lock_release; carry_seal; release_lock; exit 143' TERM
   machine_lock_acquire "pack gate in $PACK (engine $ENGINE): ${ONLY:-all lanes}"
   gate_full_width
 else
@@ -245,6 +299,10 @@ RUN_DIR=$GATE/run.$$
 FAILED=$RUN_DIR/failed
 BLOCKED=$RUN_DIR/blocked
 SKIPPED=$RUN_DIR/skipped
+# Under fail fast: `stop` names the first lane that failed, and `omitted`
+# every lane not started after it.
+STOP=$RUN_DIR/stop
+OMITTED=$RUN_DIR/omitted
 # The lanes that actually executed and passed. The closing banner names
 # these and nothing else: a selection is not a verdict, and a run whose
 # every selected lane was blocked or skipped verified nothing at all.
@@ -260,6 +318,7 @@ done
 mkdir -p "$LOGS" "$RUN_DIR"
 : > "$FAILED"
 : > "$BLOCKED"
+: > "$OMITTED"
 : > "$RAN"
 carry_open "$GATE/carry"
 
@@ -292,6 +351,7 @@ run() {
   shift
   want "$name" || return 0
   carry_kept "$name" && return 0
+  stopped "$name" && return 1
   start=$(now_ms)
   SKIPPED=$RUN_DIR/skipped.$name
   : > "$SKIPPED"
@@ -316,9 +376,27 @@ run() {
     carry_green "$name" "$SKIPPED.$name"
   else
     status_line 'FAIL  %-22s %8s\n' "$name" "$elapsed"
-    printf '%s\n' "$name" >> "$FAILED"
+    lane_failed "$name" "$rc"
   fi
   return "$rc"
+}
+
+# lane_failed NAME RC -- NAME is red. Under fail fast the first failure
+# (never an inconclusive 75) writes `stop`; `mkdir` claims it atomically
+# and the rename publishes it whole.
+lane_failed() {
+  printf '%s\n' "$1" >> "$FAILED"
+  [ "$GATE_FAIL_FAST" = 1 ] && [ "$2" != 75 ] || return 0
+  mkdir "$STOP.claim" 2>/dev/null || return 0
+  printf '%s\n' "$1" > "$STOP.new" && mv "$STOP.new" "$STOP"
+}
+
+# stopped NAME -- true, with an `omit` line, once fail fast stopped this
+# run: NAME is not started, and it is unverified, never red.
+stopped() {
+  [ -f "$STOP" ] || return 1
+  status_line 'omit  %-22s %8s  (stopped after %s failed)\n' "$1" - "$(cat "$STOP")"
+  printf '%s\n' "$1" >> "$OMITTED"
 }
 
 # skip NAME REASON PHRASE -- this lane cannot run here. It prints like a
@@ -326,6 +404,7 @@ run() {
 # did not execute is never counted as one that passed.
 skip() {
   want "$1" || return 0
+  stopped "$1" && return 0
   status_line 'skip  %-22s %8s  (%s)\n' "$1" - "$2"
   printf '%s\n' "$3" >> "$SKIPPED"
 }
@@ -349,6 +428,7 @@ note() {
 # ran is unverified, not red.
 blocked() {
   want "$1" || return 0
+  stopped "$1" && return 0
   status_line 'BLOCKED %-22s %8s  (%s)\n' "$1" - "$2"
   printf '%s\n' "$1" >> "$BLOCKED"
 }
@@ -372,12 +452,37 @@ gated() {
 engine_cargo() {
   (cd "$ENGINE" && cargo "$@")
 }
-# The engine server, built with the xtask its specs run UI gestures in
-# (`xtask spec-ui`) in one invocation and profile, so a spec never runs
-# against an older xtask than the server beside it.
+# The engine binaries every lane runs, built in ONE selection: cargo
+# unifies dependency features across it, so `-p lunatic-server` alone is a
+# different binary. The server and the xtask its specs run UI gestures in
+# (`xtask spec-ui`) share one build, never an older xtask beside a newer server.
+ENGINE_PACKAGES="-p lunatic-server -p lunatic-gateway -p xtask"
+ENGINE_BUILT=0
+# engine_built -- true once THIS run's `build` passed; otherwise it builds
+# that selection now (a no-op when fresh), so a filtered run never reads
+# a stale binary.
+engine_built() {
+  [ "$ENGINE_BUILT" = 1 ] ||
+    engine_cargo build -q --manifest-path "$ENGINE/Cargo.toml" $ENGINE_PACKAGES
+}
+# engine_bin NAME -- the path of the built binary NAME.
+engine_bin() {
+  case ${CARGO_TARGET_DIR:-} in
+    '') eb_dir=$ENGINE/target ;;
+    /* | [A-Za-z]:*) eb_dir=$CARGO_TARGET_DIR ;;
+    *) eb_dir=$ENGINE/$CARGO_TARGET_DIR ;;
+  esac
+  eb_bin=$eb_dir/debug/$1
+  [ -f "$eb_bin.exe" ] && eb_bin=$eb_bin.exe
+  printf '%s\n' "$eb_bin"
+}
+# The binaries invoked directly from the engine checkout, as `cargo run`
+# would: concurrent lanes never wait on cargo's target-directory lock.
 server() {
-  engine_cargo build -q --manifest-path "$ENGINE/Cargo.toml" -p lunatic-server -p xtask &&
-    engine_cargo run -q --manifest-path "$ENGINE/Cargo.toml" -p lunatic-server -- "$@"
+  engine_built && (cd "$ENGINE" && "$(engine_bin lunatic-server)" "$@")
+}
+xtask() {
+  engine_built && (cd "$ENGINE" && "$(engine_bin xtask)" "$@")
 }
 
 # ---------------------------------------------------------------- lanes
@@ -425,15 +530,17 @@ lint_units_check() {
   return $rc
 }
 
-# The three lints the engine owns and this pack is scanned by. Each also
-# walks the engine tree it lives in, so a red lane here can name an
-# engine file; the pack half is the half this gate exists for
-# (README.md's tree-debt table, docs/architecture/vocabulary.md's `pack:`
-# rows).
-lane_lints() {
-  run lint-units lint_units_check
-  run tree-shape sh "$ENGINE/tools/lint-tree.sh"
-  run terms sh "$ENGINE/tools/lint-terms.sh"
+# The three lints the engine owns and this pack is scanned by
+# (`lint-units`, `tree-shape`, `terms`): README.md's tree-debt table and
+# the `pack:` rows of the engine's docs/architecture/vocabulary.md.
+# `terms` scans only this pack where the engine's lint can (`--pack-only`);
+# the engine gate checks the engine half.
+terms_check() {
+  if grep -q -- '--pack-only' "$ENGINE/tools/lint-terms.sh"; then
+    sh "$ENGINE/tools/lint-terms.sh" --pack-only
+  else
+    sh "$ENGINE/tools/lint-terms.sh"
+  fi
 }
 
 # Every AGENTS.md and docs/**/*.md is read whole, so each stays at most 200
@@ -465,8 +572,7 @@ doc_budget_check() {
 # (crates/xtask/src/pipeline.rs, `Domain::ALL`), so `assets/fonts/`
 # needs no verb of its own.
 bake_check() {
-  engine_cargo run -q --manifest-path "$ENGINE/Cargo.toml" -p xtask -- \
-    bake-atlas --content "$PACK/assets" --web "$PACK_WEB"
+  xtask bake-atlas --content "$PACK/assets" --web "$PACK_WEB"
 }
 
 # This pack's interface, compiled against that engine's SDK by the
@@ -475,15 +581,13 @@ bake_check() {
 # as an object in `$PACK_WEB/assets/obj`, or the build fails naming the
 # font (the engine's crates/xtask/src/ui/package.rs, `pack_fonts`).
 pack_ui_build_check() {
-  engine_cargo run -q --manifest-path "$ENGINE/Cargo.toml" -p xtask -- \
-    build-ui --pack "$PACK" --web "$PACK_WEB"
+  xtask build-ui --pack "$PACK" --web "$PACK_WEB"
 }
 
 # The binaries the live browser runners launch with `--no-build`, and
 # the baker every content lane goes through.
 build_check() {
-  engine_cargo build -q --manifest-path "$ENGINE/Cargo.toml" \
-    -p lunatic-server -p lunatic-gateway -p xtask
+  engine_cargo build -q --manifest-path "$ENGINE/Cargo.toml" $ENGINE_PACKAGES
 }
 
 # One roster run serves both readers. Only stdout is the document: the
@@ -544,28 +648,37 @@ map_fixture_check() {
 # The whole spec run, then its `--json` report read back: each named
 # fixture spec ran exactly once, passed, and booted its fixture (an
 # untruncated `maps_loaded`).
-# The specs run on the engine's debug build (`server` is a plain `cargo
-# run`), so every tick checks the custody invariant: each announced item
-# holder is the world's (the engine's docs/ledger/items.md §Custody).
+# The specs run on the engine's debug build (`server`), so every tick
+# checks the custody invariant: each announced item holder is the
+# world's (the engine's docs/ledger/items.md §Custody).
 #
 # The last run's report is kept as `spec-order.json` and schedules the
 # next run slowest file first (the engine's `test --order-by`), so the
 # longest spec never starts last. It is a scheduling hint only: never a
-# verdict, and an engine without the flag runs in path order.
-spec_takes_order() {
-  grep -q -- '"--order-by"' "$ENGINE/crates/lunatic-server/src/main.rs" 2>/dev/null
+# verdict, and an engine without the flag runs in path order. Under fail
+# fast the run takes no new spec after the first failure (`--fail-fast`).
+#
+# spec_takes FLAG -- whether that engine's `test` subcommand parses FLAG.
+spec_takes() {
+  grep -rqF -- "\"$1\"" "$ENGINE/crates/lunatic-server/src" 2>/dev/null
 }
 spec_fixture_check() {
   report=$GATE/spec-results.json
   order=$GATE/spec-order.json
   rm -f "$report"
   set -- --web "$PACK_WEB" --json "$report"
-  if spec_takes_order && [ -f "$order" ]; then
+  if spec_takes --order-by && [ -f "$order" ]; then
     set -- "$@" --order-by "$order"
+  fi
+  if [ "$GATE_FAIL_FAST" = 1 ] && spec_takes --fail-fast; then
+    set -- "$@" --fail-fast
   fi
   (export LUNATIC_CUSTODY_INVARIANT=1; server test "$PACK" "$@")
   rc=$?
-  [ -f "$report" ] && cp "$report" "$order"
+  # A run fail fast cut short times only part of the specs: no hint.
+  if [ "$rc" -eq 0 ] || [ "$GATE_FAIL_FAST" != 1 ]; then
+    [ -f "$report" ] && cp "$report" "$order"
+  fi
   [ "$rc" -eq 0 ] || return "$rc"
   node "$PACK/tools/map-fixture-coverage.mjs" "$report" || return $?
   . "$PACK/tests/fixtures/observer-lens/specs.sh" || return $?
@@ -625,16 +738,12 @@ ui_shot_skip() {
 # After each audience draw, test-ui-fixtures lints the saved initial package
 # trees against their bundles; the required primary is nonempty, an addon may be null.
 ui_shots_check() {
-  rm -rf "$GATE/ui-shots" "$GATE/ui-shots-staff" "$GATE/ui-shots-editor-canister" "$GATE/ui-shots-editor-thermo"
+  rm -rf "$GATE/ui-shots" "$GATE/ui-shots-staff"
   rm -f "$GATE/ui-shots-staff.out"
   ui_shot_pass "$PACK/ui/fixtures" "$GATE/ui-shots"
   rc=$?
   [ "$rc" -eq 3 ] && return 0
   [ "$rc" -eq 0 ] || return "$rc"
-  ui_shot_pass "$PACK/ui/fixture-cases/generated/canister-filled-open.json" \
-    "$GATE/ui-shots-editor-canister" || return $?
-  ui_shot_pass "$PACK/ui/fixture-cases/generated/thermomachine/fullupgrade.json" \
-    "$GATE/ui-shots-editor-thermo" || return $?
   LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
     --initial-trees "$GATE/ui-shots" --audience ordinary || return $?
   if [ -d "$PACK/ui/staff/fixtures" ]; then
@@ -670,10 +779,34 @@ ui_shot_pass() {
   return "$rc"
 }
 
+# The generated fixtures whose recorded geometry the drift render must
+# judge, never skip: both views (panel and `.editor` sheet) of each are
+# recorded under `generated/baselines/` (the engine's `load_recorded`).
+RECORDED_GENERATED="canister-filled-open thermomachine/fullupgrade"
+recorded_generated_check() {
+  rg_rc=0
+  for rg_name in $RECORDED_GENERATED; do
+    for rg_view in '' .editor; do
+      for rg_kind in rects lines; do
+        rg_file=$PACK/ui/fixture-cases/generated/baselines/$rg_name$rg_view.$rg_kind.json
+        [ -f "$rg_file" ] && continue
+        echo "$rg_file is missing: $rg_name must be judged against recorded geometry" >&2
+        rg_rc=1
+      done
+    done
+  done
+  return "$rg_rc"
+}
+
+# Generated fixtures match fresh `ui-fixture` bytes (its captures run this
+# run's server through `--server`) and render through GPUI, judged against
+# recorded geometry wherever it exists.
 ui_fixture_drift_check() {
-  engine_cargo run -q --manifest-path "$ENGINE/Cargo.toml" -p xtask -- \
-    ui-fixture "$PACK" --manifest --check \
-    --out-dir "$PACK/ui/fixture-cases/generated" --web "$PACK_WEB" || return $?
+  recorded_generated_check || return $?
+  engine_built || return $?
+  xtask ui-fixture "$PACK" --manifest --check \
+    --out-dir "$PACK/ui/fixture-cases/generated" --web "$PACK_WEB" \
+    --server "$(engine_bin lunatic-server)" || return $?
   rm -rf "$GATE/ui-fixture-drift-shots"
   engine_cargo run -q --manifest-path "$ENGINE/Cargo.toml" -p lunatic-gui \
     --features shots --bin ui_shot -- \
@@ -692,12 +825,19 @@ ui_fixture_drift_check() {
 
 gate_start=$(now_ms)
 
-lane_luau
-run middle-pin middle_pin
-lane_lints
-run doc-budget doc_budget_check
+# The lints need no build: they run beside it and the bake, joined before
+# anything reads the bake.
+spawn lane_luau
+spawn run middle-pin middle_pin
+spawn run lint-units lint_units_check
+spawn run tree-shape sh "$ENGINE/tools/lint-tree.sh"
+spawn run terms terms_check
+spawn run doc-budget doc_budget_check
 
 run build build_check || BUILD="build failed"
+# `run` is also true for a lane it did not run: only a build THIS run
+# executed lets the lanes skip cargo.
+grep -qx build "$RAN" && ENGINE_BUILT=1
 
 # The bake this run's content lanes read. A filtered run that did not
 # select `bake` may legitimately reuse the last one -- that is the fast
@@ -735,51 +875,70 @@ if [ -z "$BAKE" ]; then
     export LUNATIC_PACK_WEB=$PACK_WEB
   fi
 fi
-
-# Content, then every map, then the sprite names, all read back out of
-# this pack's own bake. `hints` fails a click a player cannot see coming.
-gated "$BAKE" content server test "$PACK" --load-only --web "$PACK_WEB"
-gated "$BAKE" hints server hints --strict "$PACK"
-gated "$BAKE" maps map_fixture_check
-gated "$BAKE" lint-assets server lint-assets "$PACK" --web "$PACK_WEB"
+join_spawned
 
 # The roster document is promised to its readers only once THIS run has
 # written it: a reader handed the path must never be handed a file an
-# earlier run left behind.
-if want roster; then
-  if [ -n "$BAKE" ]; then
-    blocked roster "$BAKE"
-  elif run roster roster_check; then
-    export LUNATIC_ROSTER=$ROSTER
-  else
-    ROSTER_FAILED="roster failed"
+# earlier run left behind. `roster.done` tells the interface chain the
+# roster lane has settled, whatever its outcome.
+roster_chain() {
+  if want roster; then
+    if [ -n "$BAKE" ]; then
+      blocked roster "$BAKE"
+    elif run roster roster_check; then
+      export LUNATIC_ROSTER=$ROSTER
+    else
+      ROSTER_FAILED="roster failed"
+    fi
   fi
-fi
-
-if want placeable; then
-  if ! command -v cargo-nextest > /dev/null 2>&1; then
-    skip placeable "cargo install cargo-nextest --locked" \
-      "editor palette rules (no cargo-nextest)"
-  elif [ ! -f "$ROSTER" ]; then
-    blocked placeable \
-      "${ROSTER_FAILED:-${BAKE:-no roster in this run (sh tools/check.sh roster placeable)}}"
-  else
-    run placeable placeable_check
+  : > "$RUN_DIR/roster.done"
+  if want placeable; then
+    if ! command -v cargo-nextest > /dev/null 2>&1; then
+      skip placeable "cargo install cargo-nextest --locked" \
+        "editor palette rules (no cargo-nextest)"
+    elif [ -n "$ROSTER_FAILED" ] || [ ! -f "$ROSTER" ]; then
+      blocked placeable \
+        "${ROSTER_FAILED:-${BAKE:-no roster in this run (sh tools/check.sh roster placeable)}}"
+    else
+      run placeable placeable_check
+    fi
   fi
-fi
+}
 
 # The interface, compiled after the bake it reads and before anything
 # reads IT: tools/test-ui-*.mjs hard-fail on an unbuilt ui/bundle.json.
-gated "$BAKE" pack-ui-build pack_ui_build_check \
-  || UI_BUILT="pack-ui-build failed"
-# Whatever stopped the bake stopped this too, so one reason carries
-# both to every lane downstream.
-UI_BUILT=${UI_BUILT:-$BAKE}
+# Whatever stopped the bake stopped this too, so one reason carries both
+# to every lane downstream (ui_built_reason).
+ui_built_reason() {
+  if grep -qx pack-ui-build "$FAILED"; then
+    echo "pack-ui-build failed"
+  else
+    printf '%s\n' "$BAKE"
+  fi
+}
+# Pack Node checks use the engine SDK, the baked art, and the served
+# roster, so they wait for the roster lane: LUNATIC_PACK_WEB and
+# LUNATIC_ROSTER are set only when this run produced those inputs.
+ui_chain() {
+  gated "$BAKE" pack-ui-build pack_ui_build_check
+  until [ -f "$RUN_DIR/roster.done" ]; do sleep 1; done
+  grep -qx roster "$RAN" && export LUNATIC_ROSTER=$ROSTER
+  gated "$(ui_built_reason)" pack-node node "$PACK/tools/test.mjs" "$ENGINE"
+}
 
-# Pack Node checks use the engine SDK, the baked art, and the served roster.
-# The bake and roster lanes set LUNATIC_PACK_WEB and LUNATIC_ROSTER when
-# this run produces those inputs.
-gated "$UI_BUILT" pack-node node "$PACK/tools/test.mjs" "$ENGINE"
+# Content, every map, the sprite names and both chains, side by side, all
+# read back out of this pack's own bake. `hints` fails a click a player
+# cannot see coming.
+rm -f "$RUN_DIR/roster.done"
+spawn gated "$BAKE" content server test "$PACK" --load-only --web "$PACK_WEB"
+spawn gated "$BAKE" hints server hints --strict "$PACK"
+spawn gated "$BAKE" maps map_fixture_check
+spawn gated "$BAKE" lint-assets server lint-assets "$PACK" --web "$PACK_WEB"
+spawn roster_chain
+spawn ui_chain
+join_spawned
+grep -qx roster "$RAN" && export LUNATIC_ROSTER=$ROSTER
+UI_BUILT=$(ui_built_reason)
 
 if want ui-fixture-drift && [ -n "$UI_BUILT" ]; then
   blocked ui-fixture-drift "$UI_BUILT"
@@ -802,7 +961,7 @@ if want ui-shots; then
   fi
 fi
 
-# Serial, and after the builders: several headless Chrome/SwiftShader
+# From here on one lane at a time. Serial, and after the builders: several headless Chrome/SwiftShader
 # instances at once flaked a pixel-diff baseline on the engine's gate.
 for lane in world-pointer push-motion; do
   want "$lane" || continue
@@ -813,9 +972,10 @@ for lane in world-pointer push-motion; do
   if [ ! -f "$fixture" ]; then
     # This pack SHIPS both fixtures; their absence is a deleted check,
     # not a pack that declares none.
+    stopped "$lane" && continue
     status_line 'FAIL  %-22s %8s\n' "$lane" -
     { run_log_stamp "$lane"; echo "$fixture is missing: this pack ships it"; } > "$LOGS/$lane.log"
-    printf '%s\n' "$lane" >> "$FAILED"
+    lane_failed "$lane" 1
     continue
   fi
   if [ -n "$UI_BUILT" ]; then
@@ -851,6 +1011,7 @@ skipped_phrases() {
 # into run.log (the engine's tools/gate/run-log.sh).
 seal_run_log() {
   [ -s "$BLOCKED" ] && run_log_note "blocked, so unverified: $(tr '\n' ' ' < "$BLOCKED" | sed 's/ $//')"
+  [ -s "$OMITTED" ] && run_log_note "omitted, so unverified: $(tr '\n' ' ' < "$OMITTED" | sed 's/ $//')"
   [ -s "$SKIPPED" ] && run_log_note "skipped, so unverified: $(skipped_phrases)"
   [ -s "$KEPT" ] && run_log_note "kept, green before on these inputs: $(tr '\n' ' ' < "$KEPT" | sed 's/ $//')"
   run_log_close "$(printf '%s' "$1" | sed 's/ *$//')" "$total"
@@ -870,6 +1031,10 @@ if [ -s "$FAILED" ]; then
   printf 'logs: %s\n' "$LOGS" >&2
   if [ -s "$BLOCKED" ]; then
     printf 'BLOCKED, SO UNVERIFIED: %s\n' "$(tr '\n' ' ' < "$BLOCKED")" >&2
+  fi
+  if [ -s "$OMITTED" ]; then
+    printf 'OMITTED, SO UNVERIFIED: %s(stopped after %s failed; GATE_FAIL_FAST=0 runs them)\n' \
+      "$(tr '\n' ' ' < "$OMITTED")" "$(cat "$STOP")" >&2
   fi
   if [ -s "$SKIPPED" ]; then
     printf 'SKIPPED, SO UNVERIFIED: %s\n' "$(skipped_phrases)" >&2

@@ -87,10 +87,29 @@ the engine's `docs/gates.md`.
 ```sh
 export LUNATIC_ENGINE=/absolute/path/to/lunatic
 export LUNATIC_TG=/absolute/path/to/tgstation   # the bake lane reads it
-sh tools/check.sh                # everything; one line per lane
 sh tools/check.sh maps specs     # only the lanes whose names contain these
-VERBOSE=1 sh tools/check.sh      # stream every lane's output live
+GATE_LANDING=1 sh tools/check.sh # everything: the lander's run
+VERBOSE=1 sh tools/check.sh luau # stream every lane's output live
 ```
+
+A run naming no lane is the lander's full gate and refuses (exit 2) without
+`GATE_LANDING=1` (`CI` or `GATE_PROBE` set exempts it). While building, name
+the lanes covering the change, or run strict Luau and focused specs directly
+(§Specs). `GATE_FAIL_FAST` defaults to 1 (0 under `GATE_LANDING=1`; an
+explicit value wins): after the first `FAIL` no further lane starts, each
+reads `omit` and the verdict lists it under `OMITTED, SO UNVERIFIED`; lanes
+already in flight finish, and `specs` takes no new file (`test --fail-fast`).
+
+Lanes run concurrently where nothing orders them: the six lints beside
+`build` and `bake`; then `content`, `hints`, `maps`, `lint-assets`,
+`roster` → `placeable` and `pack-ui-build` → `pack-node` (which also waits
+for `roster`) side by side. From `ui-fixture-drift` on, lanes run one at a
+time in table order, the live browser lanes last. `VERBOSE=1` runs every lane
+one at a time. Lanes run the engine binaries `build` produced
+(`lunatic-server`, `lunatic-gateway` and `xtask` in one cargo selection,
+so their dependency features match) straight from the engine's
+`target/debug`; a run that did not select `build` builds that same
+selection first.
 
 Quiet is the default: a green lane prints one `ok` line and a failing one its
 whole log at the end. A lane that
@@ -117,7 +136,7 @@ to `target/gate/log/`, which the next run replaces.
 | --- | --- |
 | `luau` | Every trusted source passes strict checking. |
 | `middle-pin` | Only the fire extinguisher, spray bottle and C-20r SMG declare the dedicated ranged-tool `middle` gesture. |
-| `lint-units`, `tree-shape`, `terms` | One spelling per unit here; every directory within the ceilings of this file's tree-debt table; the canonical vocabulary in the `pack:` rows of the engine's `docs/architecture/vocabulary.md`. |
+| `lint-units`, `tree-shape`, `terms` | One spelling per unit here; every directory within the ceilings of this file's tree-debt table; the canonical vocabulary in the `pack:` rows of the engine's `docs/architecture/vocabulary.md` (`terms` scans this pack only; the engine gate scans the engine). |
 | `doc-budget` | Every `AGENTS.md` and `docs/**/*.md` is at most 200 lines. |
 | `build` | The engine binaries the later lanes run. |
 | `bake` | `assets/*.ron`, `assets/fonts/` and the pinned tg revision bake, into `target/web` — never the engine checkout's own served root. |
@@ -128,7 +147,7 @@ to `target/gate/log/`, which the next run replaces.
 | `placeable` | Everything declared is offered in the map editor, and its art is in this pack's bake (`LUNATIC_WEB_ROOT`). |
 | `pack-ui-build` | `ui/` compiles against that engine's SDK, and every font `ui/fonts.json` declares is published in this pack's bake (`--web`). |
 | `pack-node` | `tools/test.mjs`: the theme and message lints and every `tools/test-*.mjs`. |
-| `ui-fixture-drift` | Every fixture in `ui/fixture-cases/generated/` matches fresh `ui-fixture --manifest --check` bytes and renders through GPUI as a smoke check; generated fixtures have no recorded geometry. |
+| `ui-fixture-drift` | Every fixture in `ui/fixture-cases/generated/` matches fresh `ui-fixture --manifest --check` bytes and renders through GPUI, judged against its recorded geometry in `generated/baselines/` where one exists; `canister-filled-open` and `thermomachine/fullupgrade` must have both views (panel and `.editor` sheet) recorded. |
 | `ui-shots` | Every ordinary and staff fixture renders through GPUI and matches its recorded boxes and text lines; missing or incomplete geometry pairs, orphaned recordings and differences fail. |
 | `specs` | `tests/**/*_test.luau` through the engine's spec runner, including the actual boot/step assertions for focused map fixtures; its `--json` report proves each fixture was booted: every named spec ran once, passed, and lists the fixture in an untruncated `maps_loaded` (`tools/map-fixture-coverage.mjs`). |
 | `world-pointer`, `push-motion` | The fixtures in `tests/fixtures/`, driven in the real client against this pack's bake. |
