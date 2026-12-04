@@ -64,6 +64,46 @@ return {
     -- over, so the tube on the wall is the color of the pool on the
     -- floor (the engine's docs/content-schema/fixture-states.md, and
     -- docs/power/lit-face.md for why tg draws its tube untinted).
+    states = { "on", "off", "broken", "empty", "burned" },
+    state_sprites = {
+        on = "light_on",
+        off = "light_off",
+        broken = "light_broken",
+        empty = "light_empty",
+        burned = "light_burned",
+    },
+    facing_sprites = {
+        on = {
+            north = "light_on_n",
+            south = "light_on_s",
+            east = "light_on_e",
+            west = "light_on_w",
+        },
+        off = {
+            north = "light_off_n",
+            south = "light_off_s",
+            east = "light_off_e",
+            west = "light_off_w",
+        },
+        broken = {
+            north = "light_broken_n",
+            south = "light_broken_s",
+            east = "light_broken_e",
+            west = "light_broken_w",
+        },
+        empty = {
+            north = "light_empty_n",
+            south = "light_empty_s",
+            east = "light_empty_e",
+            west = "light_empty_w",
+        },
+        burned = {
+            north = "light_burned_n",
+            south = "light_burned_s",
+            east = "light_burned_e",
+            west = "light_burned_w",
+        },
+    },
     appearance = {
         light_layer = {
             sprite = "light_glow",
@@ -72,53 +112,6 @@ return {
                 south = "light_glow_s",
                 east = "light_glow_e",
                 west = "light_glow_w",
-            },
-        },
-        states = {
-            on = {
-                sprite = "light_on",
-                mounted = {
-                    north = "light_on_n",
-                    south = "light_on_s",
-                    east = "light_on_e",
-                    west = "light_on_w",
-                },
-            },
-            off = {
-                sprite = "light_off",
-                mounted = {
-                    north = "light_off_n",
-                    south = "light_off_s",
-                    east = "light_off_e",
-                    west = "light_off_w",
-                },
-            },
-            broken = {
-                sprite = "light_broken",
-                mounted = {
-                    north = "light_broken_n",
-                    south = "light_broken_s",
-                    east = "light_broken_e",
-                    west = "light_broken_w",
-                },
-            },
-            empty = {
-                sprite = "light_empty",
-                mounted = {
-                    north = "light_empty_n",
-                    south = "light_empty_s",
-                    east = "light_empty_e",
-                    west = "light_empty_w",
-                },
-            },
-            burned = {
-                sprite = "light_burned",
-                mounted = {
-                    north = "light_burned_n",
-                    south = "light_burned_s",
-                    east = "light_burned_e",
-                    west = "light_burned_w",
-                },
             },
         },
     },

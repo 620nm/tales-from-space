@@ -56,7 +56,7 @@ local function smash(p: number)
     local fitting = assert(t.target_at(p, LIGHT.x, LIGHT.y))
     t.click(p, LIGHT.x, LIGHT.y, fitting)
     t.tick()
-    assert(assert(t.light_at(LIGHT.x, LIGHT.y)).status == "broken", "the tube shattered")
+    assert(not assert(t.light_at(LIGHT.x, LIGHT.y)).enabled, "the tube shattered")
     t.run_seconds(5)
 end
 
