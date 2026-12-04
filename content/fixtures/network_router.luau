@@ -35,7 +35,7 @@ if sim ~= nil then
             -- crewman reading the rack and a crewman opening its panel with
             -- a screwdriver -- both arrive here, because the tool's own
             -- step completes this one on its way past.
-            if ev.implement ~= nil or ev.outcome ~= "completed" then
+            if ev.implement ~= nil or ev.result ~= "done" then
                 return
             end
             local said = device_link.line(ev.subject, NOUN, MEMBER)

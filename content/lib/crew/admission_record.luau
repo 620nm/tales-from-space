@@ -22,7 +22,7 @@ end
 
 function admission_record.install(behavior: Definition): ()
     behavior:handle("player.join.done", { kind = "react" }, function(ev: PlayerJoinDonePayload)
-        if ev.outcome ~= "completed" or ev.body == nil or ev.tag == nil then
+        if ev.result ~= "done" or ev.body == nil or ev.tag == nil then
             return
         end
         admission_record.record(ev.body, ev.body.mind, ev.tag)

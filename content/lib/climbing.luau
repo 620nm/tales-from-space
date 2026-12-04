@@ -229,7 +229,7 @@ end
 -- `move.cross.done`: a body's own walk refused at a ledge on its level
 -- starts its climb.
 function climbing.on_cross_done(ev: MoveCrossDonePayload): ()
-    if ev.outcome ~= "canceled" or ev.pulled_by ~= nil then
+    if ev.result ~= "vetoed" or ev.pulled_by ~= nil then
         return
     end
     if not rises_onto_ledge(ev.mover, ev.from, ev.to) then
@@ -246,7 +246,7 @@ function climbing.on_done(ev: ClimbDonePayload): ()
         local attempt = active_attempts[index]
         if attempt.request == ev.request then
             table.remove(active_attempts, index)
-            local key = if ev.outcome ~= "completed"
+            local key = if ev.result ~= "done"
                 then (if ev.reason == nil
                     then "lunatic/tfs:lib.climbing.failed"
                     else "lunatic/tfs:lib.climbing.refused." .. ev.reason)

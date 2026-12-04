@@ -54,6 +54,9 @@ if sim ~= nil then
     behavior:handle("container.closing", { kind = "veto", route = "interact" }, closing.veto)
     behavior:handle("container.closing", { kind = "replace", route = "interact" }, closing.gather)
     behavior:handle("container.close.done", { kind = "react" }, function(ev: ContainerCloseDonePayload)
+        if ev.result ~= "done" then
+            return
+        end
         closing.on_closed(ev)
         chamber_watch.start(ev.self)
     end)

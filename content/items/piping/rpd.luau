@@ -1,6 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
-local consume_followups = require("@lib/consume_followups")
 local item_actions = require("@lib/item_actions")
 local pipe_paints = require("@lib/pipe_paints")
 local rpd_shelf = require("@lib/rpd_shelf")
@@ -247,24 +246,33 @@ content.actions = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    -- A breakdown smashes and says so once the fitting is spent
-    -- (lib/consume_followups.luau). The completion reaches the fitting,
-    -- never the dispenser, so it is heard station-wide and matched by the
-    -- note the click left.
-    local breakdowns = consume_followups.new() :: consume_followups.ConsumeFollowups<Breakdown>
-    sim.handle("item.consume.done", { kind = "react" }, function(ev: ItemConsumeDonePayload)
-        local broken = consume_followups.settle(breakdowns, ev.item)
-        if broken == nil or ev.outcome ~= "completed" then
-            return
+    -- A breakdown smashes and says so once the fitting is spent.
+    -- `issued_by_me = true` routes our own consumes back to this
+    -- dispenser's behavior, correlated by the token id.
+    local next_breakdown_id = 0
+    local breakdowns: { [number]: Breakdown } = {}
+    script_definition:handle(
+        "item.consume.done",
+        { kind = "react", issued_by_me = true },
+        function(ev: ItemConsumeDonePayload)
+            local id = ev.token
+            if type(id) ~= "number" then
+                return
+            end
+            local broken = breakdowns[id]
+            breakdowns[id] = nil
+            if broken == nil or ev.result ~= "done" then
+                return
+            end
+            sim.sound.play({ sound = "smash", at = broken.at })
+            sim.message.send({
+                recipient = broken.user,
+                message = sim.msg("lunatic/tfs:items.rpd.broke_down", {
+                    thing = broken.thing,
+                }),
+            })
         end
-        sim.sound.play({ sound = "smash", at = broken.at })
-        sim.message.send({
-            recipient = broken.user,
-            message = sim.msg("lunatic/tfs:items.rpd.broke_down", {
-                thing = broken.thing,
-            }),
-        })
-    end)
+    )
     local function open_interface(ev)
         local self, user = ev.subject, ev.actor
         ui.open({ viewer = user, owner = self })
@@ -310,12 +318,10 @@ if sim ~= nil then
                 })
                 return true
             end
-            consume_followups.expect(
-                breakdowns,
-                target.entity,
-                { user = user, thing = target.entity.name, at = ev.at }
-            )
-            target.entity:consume()
+            next_breakdown_id += 1
+            local token = next_breakdown_id
+            target.entity:consume(token)
+            breakdowns[token] = { user = user, thing = target.entity.name, at = ev.at }
             return true
         end
 

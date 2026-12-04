@@ -78,12 +78,6 @@ The remaining deferred legs are:
   synthetic packs. Deck forensics is not this field: a pack table keyed by
   the blood decal instance, written at the wound by `content/lib/bloodshed.luau`,
   which knows the victim.
-- The toxin answer uses one note queue per issuing prototype
-  (`blood_identity.note_transfusion`). It still assumes issue-order
-  completion and one note per stroke; an admitted command with no completion
-  leaves a stale note. One meet handler replaces the queue when the engine
-  carries the parcel's carrier moles on `matter.rider.arrived` and
-  `matter.rider.meet` (journal rows and anchor payloads).
 
 Known gaps: crew sharing a name share a type; a body without a Mind keys its
 draw on `body.name`, so matching names can collide.

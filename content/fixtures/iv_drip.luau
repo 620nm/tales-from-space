@@ -24,9 +24,13 @@ if sim ~= nil then
 
     iv_line.attach()
 
-    -- Receipts name the issuer but no endpoint or request. The bag-flow
-    -- module owns the per-issuer FIFO across stands for this dispatcher.
-    definition:handle("matter.transfer.done", { kind = "react" }, iv_flow.on_transfer_done)
+    -- Receipts carry `to` and the command `token` back to this stand's
+    -- behavior via `issued_by_me = true`.
+    definition:handle(
+        "matter.transfer.done",
+        { kind = "react", issued_by_me = true },
+        iv_flow.on_transfer_done
+    )
 
     -- The helper owns stand despawn and metal payout; this caller owns the
     -- wrench chore, empty-dock rule, and safe line disconnect.

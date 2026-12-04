@@ -312,7 +312,7 @@ end
 
 -- `move.cross.done` react on a body plan: sync swim state on the body's live tile.
 function wading.on_cross_done(ev: MoveCrossDonePayload): ()
-    if ev.outcome == "completed" then
+    if ev.result == "done" then
         sync_swim(ev.mover)
     end
 end
@@ -320,7 +320,7 @@ end
 -- `motion.land.done` react on a body plan: a fall into swimming depth
 -- (a fall runs no `move.cross`).
 function wading.on_land_done(ev: MotionLandDonePayload): ()
-    if ev.outcome == "completed" and ev.actor.kind == "body" then
+    if ev.result == "done" and ev.actor.kind == "body" then
         sync_swim(ev.actor)
     end
 end

@@ -79,7 +79,7 @@ if sim ~= nil then
         if paper == nil or (paper.base or paper.prototype) ~= content.id or ev.actor == nil then
             return
         end
-        if ev.outcome == "completed" then
+        if ev.result == "done" then
             writing.update(ev.actor, paper, "")
         else
             sim.message.send({

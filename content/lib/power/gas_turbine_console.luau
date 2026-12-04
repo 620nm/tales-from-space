@@ -281,9 +281,10 @@ end
 function gas_turbine_console.on_send_done(ev: LinkServiceSendDonePayload): ()
     local console = ev.self
     if
-        (console.base or console.prototype) ~= gas_turbine.CONSOLE
+        console == nil
+        or (console.base or console.prototype) ~= gas_turbine.CONSOLE
         or ev.service ~= gas_turbine_service.SERVICE
-        or ev.outcome == "completed"
+        or ev.result == "done"
         or ev.to ~= selected(console)
         or not console.alive
     then

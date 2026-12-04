@@ -197,6 +197,9 @@ end
 
 -- A committed close spends any entry its gather did not.
 function closing.on_closed(ev: ContainerCloseDonePayload)
+	if ev.result ~= "done" then
+		return
+	end
 	forget_entrant(ev.self)
 end
 

@@ -49,13 +49,13 @@ end
 
 local function reply(ev: LinkServiceDeliveryPayload, payload: unknown)
     if ev.reply ~= nil then
-        sim.link.reply({ subject = ev.self, token = ev.reply, payload = payload })
+        sim.link.reply({ subject = ev.self, correlation = ev.reply, payload = payload })
     end
 end
 
-local function reply_token(subject: Handle, token: LinkReplyToken?, payload: unknown)
-    if token ~= nil then
-        sim.link.reply({ subject = subject, token = token, payload = payload })
+local function reply_token(subject: Handle, correlation: LinkReplyToken?, payload: unknown)
+    if correlation ~= nil then
+        sim.link.reply({ subject = subject, correlation = correlation, payload = payload })
     end
 end
 
@@ -446,7 +446,7 @@ if sim ~= nil then
     -- distinguishes a refused page from a printed one while the private reply
     -- token stays in this endpoint's own request table.
     behavior:handle("documents.materialize.done", { kind = "react" }, function(ev)
-        settle(ev.self, ev.outcome == "completed")
+        settle(ev.self, ev.result == "done")
         refresh(ev.self)
     end)
 
@@ -470,9 +470,10 @@ if sim ~= nil then
     end)
     sim.handle("link.service.send.done", { kind = "react" }, function(ev)
         if
-            ev.self.prototype == content.id
+            ev.self ~= nil
+            and ev.self.prototype == content.id
             and ev.service == service.print
-            and ev.outcome ~= "completed"
+            and ev.result ~= "done"
         then
             settle(ev.self, false)
             refresh(ev.self)

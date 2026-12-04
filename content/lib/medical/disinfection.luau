@@ -755,7 +755,7 @@ function disinfection.on_chunk(ev: { page: number }): ()
 end
 
 function disinfection.on_second(ev: ClockSecondPayload): ()
-    if ev.outcome ~= "completed" then
+    if ev.result ~= "done" then
         return
     end
 

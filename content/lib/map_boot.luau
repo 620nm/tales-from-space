@@ -113,7 +113,7 @@ end
 
 -- `move.cross.done` on a body plan: a step onto a seam.
 function map_boot.on_cross_done(ev: MoveCrossDonePayload): ()
-    if ev.outcome ~= "completed" then
+    if ev.result ~= "done" then
         return
     end
     cross_seam(ev.mover, ev.to)
@@ -123,7 +123,7 @@ end
 -- `move.cross`, and mid-air the transfer refuses `in_motion`, so the seam
 -- waits for the touchdown.
 function map_boot.on_land_done(ev: MotionLandDonePayload): ()
-    if ev.outcome ~= "completed" or ev.actor.kind ~= "body" then
+    if ev.result ~= "done" or ev.actor.kind ~= "body" then
         return
     end
     cross_seam(ev.actor, ev.at)
@@ -175,8 +175,8 @@ function map_boot.install(behavior: Definition): ()
             return
         end
         pending = nil
-        if ev.outcome ~= "completed" then
-            record_failure(ev.outcome, ev.source, ev.reason)
+        if ev.result ~= "done" then
+            record_failure(ev.result, ev.source, ev.reason)
             return
         end
         cadaver_stock.stock()

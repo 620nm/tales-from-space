@@ -178,7 +178,7 @@ if sim ~= nil then
     -- apply, a box that went off the air in the same tick -- and for
     -- the day a third band is added or the cadence moves.
     script_definition:handle("link.emit.done", { kind = "react" }, function(ev)
-        if ev.outcome ~= "failed" then
+        if ev.result == "done" then
             return
         end
         local v = ev.self.vars["alarm_flags"] or {}
@@ -193,7 +193,7 @@ if sim ~= nil then
             -- An empty hand, and a use that actually resolved: `implement`
             -- is absent for the crewman reading the box and present for the
             -- one taking it off the wall, and both arrive here.
-            if ev.implement ~= nil or ev.outcome ~= "completed" then
+            if ev.implement ~= nil or ev.result ~= "done" then
                 return
             end
             local said = device_link.line(ev.subject, NOUN, MEMBER)

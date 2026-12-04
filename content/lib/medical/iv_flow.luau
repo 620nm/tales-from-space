@@ -15,10 +15,9 @@ export type FlowConnection = {
 }
 
 type FlowContext = { full_notified: boolean }
-type CompletionNote = { connection: FlowConnection, context: FlowContext, mode: Mode }
+type DrawNote = { connection: FlowConnection, context: FlowContext }
 
 local flow = {}
-local ISSUER = "iv_drip"
 
 -- Tg runs machines every two seconds and caps IV flow at 5 u/s.
 -- One tg unit is 0.025 mol (code/controllers/subsystem/machines.dm:7,149;
@@ -49,10 +48,10 @@ local BEEPS_SOUND = "twobeep_high"
 local ROOM_MESSAGE_RADIUS = 5
 local INJECT_PHASES: { "solid" | "liquid" | "gas" } = { "liquid", "solid" }
 local DRAW_PHASES: { "solid" | "liquid" | "gas" } = { "liquid" }
--- Transfer receipts have no endpoints; all stands share the issuer FIFO.
--- Keep notes across disconnects so issued strokes still settle in order
--- (the engine's `docs/luau-api/matter-commands.md`).
-local pending: { CompletionNote } = {}
+-- Draw strokes carry an integer token so `matter.transfer.done` matches
+-- its exact bag/context without a FIFO queue.
+local next_draw_id = 0
+local pending_draws: { [number]: DrawNote } = {}
 
 local function placed(entity: Handle): boolean
     return entity.tile ~= nil
@@ -195,13 +194,37 @@ local function stroke(
         return true
     end
 
-    -- A refused stroke queues no transfer.done: file no note, and disconnect.
-    if sim.matter.transfer({ from = from, to = to, amount = amount, phases = phases }) ~= nil then
+    if mode == "draw" then
+        next_draw_id += 1
+        local draw_id = next_draw_id
+        if
+            sim.matter.transfer({
+                from = from,
+                to = to,
+                amount = amount,
+                phases = phases,
+                token = draw_id,
+            }) ~= nil
+        then
+            disconnect_if_current(connection)
+            return false
+        end
+        pending_draws[draw_id] = { connection = connection, context = context }
+        return true
+    end
+
+    if
+        sim.matter.transfer({
+            from = from,
+            to = to,
+            amount = amount,
+            phases = phases,
+            token = blood_identity.transfusion_token(donor, receiver),
+        }) ~= nil
+    then
         disconnect_if_current(connection)
         return false
     end
-    blood_identity.note_transfusion(ISSUER, connection.patient, donor, receiver)
-    table.insert(pending, { connection = connection, context = context, mode = mode })
     return true
 end
 
@@ -247,29 +270,32 @@ function flow.start(connection: FlowConnection): Task
 end
 
 function flow.on_transfer_done(ev: MatterTransferDonePayload): ()
-    local note = table.remove(pending, 1)
-    if note ~= nil and note.connection.patient.alive == false then
-        blood_identity.settle_injection(ISSUER, 0)
-    else
-        blood_identity.settle_injection(ISSUER, ev.moved)
-    end
-    if note == nil or note.mode ~= "draw" then
+    local token = ev.token
+    if type(token) == "number" then
+        local note = pending_draws[token]
+        pending_draws[token] = nil
+        if note == nil or ev.result ~= "done" then
+            return
+        end
+        local connection = note.connection
+        if live_body(connection) == nil or connection.mode() ~= "draw" then
+            return
+        end
+        local headspace = vessel.headspace_l(connection.vessel)
+        if headspace == nil then
+            disconnect_if_current(connection)
+            return
+        end
+        if headspace > FULL_HEADSPACE_L or not connection.current() then
+            return
+        end
+        warn_full(connection, note.context)
         return
     end
-
-    local connection = note.connection
-    if live_body(connection) == nil or connection.mode() ~= "draw" then
+    if ev.result ~= "done" then
         return
     end
-    local headspace = vessel.headspace_l(connection.vessel)
-    if headspace == nil then
-        disconnect_if_current(connection)
-        return
-    end
-    if headspace > FULL_HEADSPACE_L or not connection.current() then
-        return
-    end
-    warn_full(connection, note.context)
+    blood_identity.settle_transfusion(ev.to, ev.moved, token)
 end
 
 return flow

@@ -37,7 +37,7 @@ end
 function tray.slide_out(ev: ContainerOpenDonePayload): ()
 	local container: Handle = ev.subject
 	local family = data.family_of(container.prototype)
-	if ev.outcome ~= "completed" or family == nil or family.tray == nil then
+	if ev.result ~= "done" or family == nil or family.tray == nil then
 		return
 	end
 	for _, candidate in ipairs(sim.query.range(assert(container.tile), 0, {})) do

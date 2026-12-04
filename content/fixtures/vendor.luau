@@ -13,8 +13,6 @@ local CHILLED_K = 279.15
 -- with a dose in it is not.
 local EMPTY_MOL = 0.01
 
-local consume_followups = require("@lib/consume_followups")
-
 -- An empty on its way into the crate: the machine owed a cold one, who
 -- handed it over, what it was called, and the clicked tile.
 type VendorReturn = { vendor: Handle, user: Handle, item: string, at: TileAddress }
@@ -45,31 +43,40 @@ if sim ~= nil then
     )
     -- The cold one comes out only for an empty that went in: a consume an
     -- exchange holds spends nothing, and a machine that paid out anyway
-    -- would mint bottles. The completion reaches the bottle, never the
-    -- machine, so it is heard station-wide and matched by the note the
-    -- swing left (lib/consume_followups.luau).
-    local returns = consume_followups.new() :: consume_followups.ConsumeFollowups<VendorReturn>
-    sim.handle("item.consume.done", { kind = "react" }, function(ev: ItemConsumeDonePayload)
-        local returned = consume_followups.settle(returns, ev.item)
-        if returned == nil or ev.outcome ~= "completed" or not returned.vendor.alive then
-            return
+    -- would mint bottles. `issued_by_me = true` routes our own consumes
+    -- back to this machine's behavior, correlated by the token id.
+    local next_return_id = 0
+    local returns: { [number]: VendorReturn } = {}
+    script_definition:handle(
+        "item.consume.done",
+        { kind = "react", issued_by_me = true },
+        function(ev: ItemConsumeDonePayload)
+            local id = ev.token
+            if type(id) ~= "number" then
+                return
+            end
+            local returned = returns[id]
+            returns[id] = nil
+            if returned == nil or ev.result ~= "done" or not returned.vendor.alive then
+                return
+            end
+            sim.entity.spawn({
+                definition = "bottle",
+                at = assert(returned.vendor.tile),
+                initial = {
+                    contents = { { substance = "water", mol = SERVE_MOL } },
+                    temperature_k = CHILLED_K,
+                },
+            })
+            sim.sound.play({ sound = "vend", at = returned.at })
+            sim.message.send({
+                recipient = returned.user,
+                message = sim.msg("lunatic/tfs:fixtures.vendor.traded", {
+                    item = returned.item,
+                }),
+            })
         end
-        sim.entity.spawn({
-            definition = "bottle",
-            at = assert(returned.vendor.tile),
-            initial = {
-                contents = { { substance = "water", mol = SERVE_MOL } },
-                temperature_k = CHILLED_K,
-            },
-        })
-        sim.sound.play({ sound = "vend", at = returned.at })
-        sim.message.send({
-            recipient = returned.user,
-            message = sim.msg("lunatic/tfs:fixtures.vendor.traded", {
-                item = returned.item,
-            }),
-        })
-    end)
+    )
     -- THE EMPTIES. Hand the machine a bottle and it gives you a cold one
     -- back. A drinks machine with nowhere to put the glass is furniture
     -- with a hole in it, and tg's own vendors stock bottled water
@@ -117,12 +124,10 @@ if sim ~= nil then
             })
             return true
         end
-        consume_followups.expect(
-            returns,
-            item,
-            { vendor = self, user = user, item = item.name, at = ev.at }
-        )
-        item:consume()
+        next_return_id += 1
+        local token = next_return_id
+        item:consume(token)
+        returns[token] = { vendor = self, user = user, item = item.name, at = ev.at }
         return true
     end)
     script_definition:handle("move.bump", { kind = "replace", route = "bump" }, function(ev)

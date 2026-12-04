@@ -289,14 +289,14 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
             op = asked
         end
     end
-    local token = ev.reply
+    local correlation = ev.reply
     local function reply(ok: boolean, reason: string?, with_status: boolean): ()
-        if token == nil then
+        if correlation == nil then
             return
         end
         sim.link.reply({
             subject = rotor,
-            token = token,
+            correlation = correlation,
             payload = {
                 kind = gas_turbine_service.REPLY_KIND,
                 op = op,

@@ -16,7 +16,6 @@
 -- asks the machine's own shelf. So the day the heat exchanger joins the
 -- roster it is recyclable too, with no edit here — and a softdrinks
 -- machine, which does not run this script, still cannot swallow a pump.
-local consume_followups = require("@lib/consume_followups")
 
 -- A fitting on its way back: who handed it over, what it was called, and
 -- where the machine stands. The fitting itself is gone by the time the
@@ -49,23 +48,31 @@ if sim ~= nil then
         end
     )
     -- The machine thanks nobody for a fitting it did not get: the click
-    -- and the line wait for the consume to land (lib/consume_followups.luau).
-    -- The completion reaches the fitting, never the machine, so it is
-    -- heard station-wide and matched by the note the swing left.
-    local returns = consume_followups.new() :: consume_followups.ConsumeFollowups<PipeReturn>
-    sim.handle("item.consume.done", { kind = "react" }, function(ev: ItemConsumeDonePayload)
-        local returned = consume_followups.settle(returns, ev.item)
-        if returned == nil or ev.outcome ~= "completed" then
-            return
+    -- and the line wait for the consume to land, correlated by the token id.
+    local next_return_id = 0
+    local returns: { [number]: PipeReturn } = {}
+    script_definition:handle(
+        "item.consume.done",
+        { kind = "react", issued_by_me = true },
+        function(ev: ItemConsumeDonePayload)
+            local id = ev.token
+            if type(id) ~= "number" then
+                return
+            end
+            local returned = returns[id]
+            returns[id] = nil
+            if returned == nil or ev.result ~= "done" then
+                return
+            end
+            sim.sound.play({ sound = "vend", at = returned.at })
+            sim.message.send({
+                recipient = returned.user,
+                message = sim.msg("lunatic/tfs:fixtures.pipe_dispenser.put_back", {
+                    item = returned.item,
+                }),
+            })
         end
-        sim.sound.play({ sound = "vend", at = returned.at })
-        sim.message.send({
-            recipient = returned.user,
-            message = sim.msg("lunatic/tfs:fixtures.pipe_dispenser.put_back", {
-                item = returned.item,
-            }),
-        })
-    end)
+    )
     script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
         local self, user, item = ev.implement, ev.actor, ev.target
         local id = item.prototype
@@ -82,8 +89,10 @@ if sim ~= nil then
             })
             return true
         end
-        consume_followups.expect(returns, item, { user = user, item = item.name, at = ev.at })
-        item:consume()
+        next_return_id += 1
+        local token = next_return_id
+        item:consume(token)
+        returns[token] = { user = user, item = item.name, at = ev.at }
         return true
     end)
 end

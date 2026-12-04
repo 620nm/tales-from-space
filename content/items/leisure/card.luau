@@ -1,7 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
 local cards = require("@lib/cards")
-local consume_followups = require("@lib/consume_followups")
 
 -- One playing card, which is fifty-four cards and a back.
 --
@@ -138,16 +137,21 @@ if sim ~= nil then
     -- The face goes into the deck only once the card is spent: a consume
     -- an exchange holds spends nothing, and a deck that took the face
     -- anyway would deal a second copy of a card still in somebody's hand.
-    -- A card's consume reaches this card scope whichever file issued it,
-    -- but each file settles only its own notes (lib/consume_followups.luau).
-    local returns =
-        consume_followups.new() :: consume_followups.ConsumeFollowups<cards.CardReturn>
+    -- `issued_by_me = true` delivers only consumes issued here, correlated
+    -- by the token id.
+    local next_return_id = 0
+    local returns: { [number]: cards.CardReturn } = {}
     script_definition:handle(
         "item.consume.done",
-        { kind = "react" },
+        { kind = "react", issued_by_me = true },
         function(ev: ItemConsumeDonePayload)
-            local returned = consume_followups.settle(returns, ev.item)
-            if returned ~= nil and ev.outcome == "completed" then
+            local id = ev.token
+            if type(id) ~= "number" then
+                return
+            end
+            local returned = returns[id]
+            returns[id] = nil
+            if returned ~= nil and ev.result == "done" then
                 cards.slide_in(returned)
             end
         end
@@ -200,12 +204,10 @@ if sim ~= nil then
         -- `ItemConsumed`; the engine does the hand slots and removal, so
         -- this handler can never leave a hand holding a dead entity. The
         -- face joins the deck once the spend lands (`cards.slide_in`).
-        consume_followups.expect(
-            returns,
-            self,
-            { deck = deck, key = key :: string, user = user, at = ev.at }
-        )
-        self:consume()
+        next_return_id += 1
+        local token = next_return_id
+        self:consume(token)
+        returns[token] = { deck = deck, key = key :: string, user = user, at = ev.at }
         return true
     end)
 end

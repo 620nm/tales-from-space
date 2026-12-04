@@ -200,7 +200,7 @@ end
 -- (turf.dm:376); and the landing text is fixed ("the floor") where tg names
 -- the impacted turf (atoms_movable.dm:358).
 function fall.on_land(ev: MotionLandDonePayload): ()
-    if ev.outcome ~= "completed" or caught_by_flight(ev) or ev.actor.kind ~= "item" then
+    if ev.result ~= "done" or caught_by_flight(ev) or ev.actor.kind ~= "item" then
         return
     end
     sim.message.broadcast({

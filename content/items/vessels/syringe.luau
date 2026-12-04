@@ -180,19 +180,18 @@ if sim ~= nil then
         end
         if into_body then
             -- Through the needle, which is this syringe: `by` is what
-            -- the engine checks for a declared sharpness. The note is
-            -- filed only when the command is accepted, so a refusal
-            -- files nothing: the completion settles exactly one note
-            -- per injection it answers.
-            local refused = sim.matter.inject({ from = self, into = other, by = self, amount = STROKE })
-            if refused == nil then
-                blood_identity.note_transfusion(
-                    content.id,
-                    other,
+            -- the engine checks for a declared sharpness. An incompatible
+            -- blood-type pair rides on `token` to `matter.inject.done`.
+            sim.matter.inject({
+                from = self,
+                into = other,
+                by = self,
+                amount = STROKE,
+                token = blood_identity.transfusion_token(
                     blood_identity.type_of(self),
                     blood_identity.type_of(other)
-                )
-            end
+                ),
+            })
         else
             sim.matter.pour({ from = self, to = other, amount = STROKE })
         end
@@ -382,12 +381,17 @@ if sim ~= nil then
     end)
 
     -- The needle's answer: every injection this barrel issued lands
-    -- here with what moved, and an incompatible transfusion answers
-    -- with tg's toxin at half that volume. No route: a command
-    -- completion re-enters on `issued` and carries no other.
-    script_definition:handle("matter.inject.done", { kind = "react" }, function(ev)
-        blood_identity.settle_injection(content.id, ev.moved)
-    end)
+    -- here with its target, moved moles, and incompatible blood-type token.
+    script_definition:handle(
+        "matter.inject.done",
+        { kind = "react", issued_by_me = true },
+        function(ev: MatterInjectDonePayload)
+            if ev.result ~= "done" then
+                return
+            end
+            blood_identity.settle_transfusion(ev.to, ev.moved, ev.token)
+        end
+    )
 end
 
 return content

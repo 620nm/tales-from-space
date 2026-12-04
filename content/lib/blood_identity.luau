@@ -70,21 +70,10 @@ local TOXIN_HALF = 0.5
 -- toxin lands at body temperature.
 local BLOOD_TEMP_K = 310.15
 
-export type TransfusionNote = {
-    target: Handle,
-    donor: number?,
-    receiver: number?,
+export type TransfusionToken = {
+    donor: number,
+    receiver: number,
 }
-
--- Injections in flight, one queue per issuing prototype, oldest first.
--- A `matter.inject.done` carries only moles -- no ends -- so the stroke
--- files its note beside the command and that prototype's completion
--- settles its oldest one. The queue assumes issue-order completion and
--- one note per stroke; keying it by issuer keeps a second injecting
--- prototype from settling the first one's notes (docs/TODO.md, "Blood
--- identity rider"). An empty queue settles to nothing, the way
--- `lib/consume_followups.luau` settles an unknown item to nil.
-local pending: { [string]: { TransfusionNote } } = {}
 
 -- True when `donor` blood is safe in a `receiver` body, both 0-based
 -- roster indices (blood_types.dm:13, blood.dm:406).
@@ -185,6 +174,9 @@ end
 -- With no settled entry the first pending one stays, the engine's own
 -- default (the engine's docs/matter/rider.md, Meeting).
 function blood_identity.on_meet(ev: MatterRiderMeetPayload): ()
+    if ev.result ~= "done" then
+        return
+    end
     local entries = sim.riders(ev.holder)
     if entries == nil then
         return
@@ -211,47 +203,46 @@ function blood_identity.on_meet(ev: MatterRiderMeetPayload): ()
     sim.rider.set({ owner = ev.holder, rider = blood_identity.KIND, fields = { type = keep } })
 end
 
--- File `issuer`'s note for an injection it just issued: the body it is
--- pointed at and both ends' settled types, nil when an end is untyped.
-function blood_identity.note_transfusion(
-    issuer: string,
-    target: Handle,
+-- Plain-value command token for an incompatible transfusion, or nil when
+-- either end is untyped or compatible (nothing to react to).
+function blood_identity.transfusion_token(
     donor: number?,
     receiver: number?
-): ()
-    local queue = pending[issuer]
-    if queue == nil then
-        queue = {}
-        pending[issuer] = queue
+): TransfusionToken?
+    if donor == nil or receiver == nil then
+        return nil
     end
-    table.insert(queue, { target = target, donor = donor, receiver = receiver })
+    if blood_identity.compatible(receiver, donor) then
+        return nil
+    end
+    return { donor = donor, receiver = receiver }
 end
 
--- Answer one of `issuer`'s `matter.inject.done`: its oldest note's
--- transfusion moved `moved` moles, and an incompatible one answers with
--- tg's toxin at half the volume (blood.dm:406-410). Riderless blood on
--- either end is untyped and cannot react; a refused injection moved nothing.
-function blood_identity.settle_injection(issuer: string, moved: number): ()
-    local queue = pending[issuer]
-    if queue == nil then
+-- Answer a transfusion completion (`matter.inject.done` or
+-- `matter.transfer.done`): an incompatible transfusion that moved blood
+-- into a live body answers with tg's toxin at half the volume
+-- (blood.dm:406-410). Riderless or compatible transfers carry no token.
+function blood_identity.settle_transfusion(
+    target: Handle?,
+    moved: number?,
+    token: unknown
+): ()
+    if target == nil or not target.alive or moved == nil or moved <= 0 then
         return
     end
-    local note = table.remove(queue, 1)
-    if note == nil then
+    if type(token) ~= "table" then
         return
     end
-    if moved <= 0 then
-        return
-    end
-    local donor, receiver = note.donor, note.receiver
-    if donor == nil or receiver == nil then
+    local pair = token :: { [string]: unknown }
+    local donor, receiver = pair.donor, pair.receiver
+    if type(donor) ~= "number" or type(receiver) ~= "number" then
         return
     end
     if blood_identity.compatible(receiver, donor) then
         return
     end
     sim.matter.deposit({
-        owner = note.target,
+        owner = target,
         substance = "toxin",
         moles = moved * TOXIN_HALF,
         temp_k = BLOOD_TEMP_K,

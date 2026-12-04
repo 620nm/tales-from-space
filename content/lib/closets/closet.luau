@@ -76,12 +76,12 @@ function closet.attach(proto_id: string, opts: Options)
 				return
 			end
 			fixture_map_request = nil
-			fixture_map_ready = ev.outcome == "completed"
+			fixture_map_ready = ev.result == "done"
 		end)
 		behavior:handle("entity.despawn.done", { kind = "react" }, function(ev: EntityDespawnDonePayload)
 			local pending = fixture_external_removal
 			if pending == nil
-				or ev.outcome ~= "completed"
+				or ev.result ~= "done"
 				or ev.reason ~= nil
 				or ev.identity ~= pending.prototype
 				or ev.at ~= pending.at

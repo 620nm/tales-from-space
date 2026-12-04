@@ -32,7 +32,7 @@ if sim ~= nil then
         "interaction.use.done",
         { kind = "react", route = "interact" },
         function(ev)
-            if ev.implement ~= nil or ev.outcome ~= "completed" then
+            if ev.implement ~= nil or ev.result ~= "done" then
                 return
             end
             sim.message.send({ recipient = ev.actor, message = radio.status_line(ev.subject) })

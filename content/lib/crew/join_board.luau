@@ -290,7 +290,7 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
     seat.vars[join_board.PENDING_VAR] = nil
     local player = seat.player
     local body = ev.entity
-    if ev.outcome ~= "completed" or body == nil then
+    if ev.result ~= "done" or body == nil then
         local reason = ev.reason
         local status = if reason ~= nil and PLACE_REFUSALS[reason]
             then "no_spawn_point"

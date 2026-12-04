@@ -1,6 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
-local consume_followups = require("@lib/consume_followups")
 
 -- The pill: one dose, once.
 -- tg: `/obj/item/reagent_containers/applicator/pill`
@@ -63,17 +62,23 @@ content.actions = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    -- Swallowed is said once the pill is spent (lib/consume_followups.luau).
+    -- Swallowed is said once the pill is spent, correlated by the token id.
     -- The drink goes first because a spent pill has nothing left to drink
     -- from: a consume an exchange holds leaves the pill emptied, not
     -- swallowed.
-    local swallows = consume_followups.new() :: consume_followups.ConsumeFollowups<PillSwallow>
+    local next_swallow_id = 0
+    local swallows: { [number]: PillSwallow } = {}
     script_definition:handle(
         "item.consume.done",
-        { kind = "react" },
+        { kind = "react", issued_by_me = true },
         function(ev: ItemConsumeDonePayload)
-            local swallow = consume_followups.settle(swallows, ev.item)
-            if swallow == nil or ev.outcome ~= "completed" then
+            local id = ev.token
+            if type(id) ~= "number" then
+                return
+            end
+            local swallow = swallows[id]
+            swallows[id] = nil
+            if swallow == nil or ev.result ~= "done" then
                 return
             end
             sim.sound.play({ sound = "drink", at = swallow.at })
@@ -102,8 +107,10 @@ if sim ~= nil then
         if sim.matter.drink({ from = self, who = user }) ~= nil then
             return true -- refused: nothing swallowed, the pill stays whole
         end
-        consume_followups.expect(swallows, self, { user = user, at = ev.at })
-        self:consume()
+        next_swallow_id += 1
+        local id = next_swallow_id
+        self:consume(id)
+        swallows[id] = { user = user, at = ev.at }
         return true
     end)
 end

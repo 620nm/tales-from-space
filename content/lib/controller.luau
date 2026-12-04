@@ -752,7 +752,7 @@ function controller.service_send_done(ev: LinkServiceSendDonePayload): ()
     if ev.self == nil or sim.disl.slot_program(ev.self, "controller") == nil then
         return
     end
-    if not token(ev.service) or not token(ev.outcome) then
+    if not token(ev.service) or not token(ev.result) then
         return
     end
     local key = tostring(ev.self)
@@ -766,16 +766,16 @@ function controller.service_send_done(ev: LinkServiceSendDonePayload): ()
         pending_services[key] = nil
         return
     end
-    if ev.outcome == "completed" and ev.requested and ev.correlation ~= nil then
+    if ev.result == "done" and ev.requested and ev.correlation ~= nil then
         active.token = ev.correlation
         return
     end
-    if ev.outcome == "completed" then
+    if ev.result == "done" then
         pending.active = nil
         pending_services[key] = nil
         return
     end
-    if ev.outcome ~= "completed" then
+    if ev.result ~= "done" then
         pending.active = nil
         pending_services[key] = nil
         local payload: unknown = if ev.service == gas_turbine_service.SERVICE

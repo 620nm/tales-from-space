@@ -73,7 +73,7 @@ local function on_despawn_done(ev: EntityDespawnDonePayload): ()
         return
     end
 
-    local salvage_authorized = ev.outcome == "completed"
+    local salvage_authorized = ev.result == "done"
         and ev.reason == nil
         and not active_ticket.target.alive
     clear_committed_ticket()

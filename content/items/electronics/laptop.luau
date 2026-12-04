@@ -303,7 +303,7 @@ if sim ~= nil then
     end)
 
     behavior:handle("item_slot.changed.done", { kind = "react" }, function(ev)
-        if ev.outcome ~= "completed" then
+        if ev.result ~= "done" then
             return
         end
         sound(if ev.slot == "card" then "terminal_insert_disc" else "card_slide", ev.at)

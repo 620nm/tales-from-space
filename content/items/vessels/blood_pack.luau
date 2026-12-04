@@ -127,7 +127,7 @@ if sim ~= nil then
     )
 
     sim.handle("entity.initialize.done", { kind = "react" }, function(ev: EntityInitializeDonePayload)
-        if ev.outcome ~= "completed" then
+        if ev.result ~= "done" then
             return
         end
 

@@ -107,7 +107,7 @@ local function on_spawned(ev: EntitySpawnDonePayload): ()
         return
     end
     local body = ev.entity
-    if ev.outcome ~= "completed" or body == nil then
+    if ev.result ~= "done" or body == nil then
         return
     end
     dress(body)

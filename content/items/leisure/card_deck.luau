@@ -1,7 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
 local cards = require("@lib/cards")
-local consume_followups = require("@lib/consume_followups")
 
 -- A deck of space-grade playing cards, and the first thing in this pack
 -- that had to remember something the engine could not enumerate.
@@ -154,17 +153,25 @@ if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     -- A card fed in from the deck's side joins the order only once it is
-    -- spent (items/card.luau says why). Its consume reaches the CARD, not
-    -- the deck, so it is heard station-wide and matched by the note the
-    -- click left (lib/consume_followups.luau).
-    local returns =
-        consume_followups.new() :: consume_followups.ConsumeFollowups<cards.CardReturn>
-    sim.handle("item.consume.done", { kind = "react" }, function(ev: ItemConsumeDonePayload)
-        local returned = consume_followups.settle(returns, ev.item)
-        if returned ~= nil and ev.outcome == "completed" then
-            cards.slide_in(returned)
+    -- spent (items/card.luau says why). `issued_by_me = true` routes our
+    -- own consumes back to this deck's behavior, correlated by the token id.
+    local next_return_id = 0
+    local returns: { [number]: cards.CardReturn } = {}
+    script_definition:handle(
+        "item.consume.done",
+        { kind = "react", issued_by_me = true },
+        function(ev: ItemConsumeDonePayload)
+            local id = ev.token
+            if type(id) ~= "number" then
+                return
+            end
+            local returned = returns[id]
+            returns[id] = nil
+            if returned ~= nil and ev.result == "done" then
+                cards.slide_in(returned)
+            end
         end
-    end)
+    )
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor
         -- Shuffling an EMPTY deck is not magic and must not look like
@@ -246,12 +253,10 @@ if sim ~= nil then
             -- way round the player did it. The engine does the hand
             -- slots and removal, so the card cannot survive as a dead
             -- handle in somebody's off hand.
-            consume_followups.expect(
-                returns,
-                card,
-                { deck = self, key = key :: string, user = user, at = ev.at }
-            )
-            card:consume()
+            next_return_id += 1
+            local token = next_return_id
+            card:consume(token)
+            returns[token] = { deck = self, key = key :: string, user = user, at = ev.at }
             return true
         end
         if target ~= nil and target.kind ~= "machine" and target.kind ~= "component" then

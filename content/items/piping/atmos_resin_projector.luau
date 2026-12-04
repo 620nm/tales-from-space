@@ -1,6 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
-local consume_followups = require("@lib/consume_followups")
 
 -- The hand-held half of tg's atmospherics emergency resin kit. tg's
 -- backpack nozzle lays resin foam on an adjacent turf, with five charges
@@ -41,15 +40,20 @@ if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     -- The deck is coated only by a charge that was spent: a consume an
-    -- exchange holds spends nothing and must seal nothing
-    -- (lib/consume_followups.luau).
-    local shots = consume_followups.new() :: consume_followups.ConsumeFollowups<ResinShot>
+    -- exchange holds spends nothing and must seal nothing.
+    local next_shot_id = 0
+    local shots: { [number]: ResinShot } = {}
     script_definition:handle(
         "item.consume.done",
-        { kind = "react" },
+        { kind = "react", issued_by_me = true },
         function(ev: ItemConsumeDonePayload)
-            local shot = consume_followups.settle(shots, ev.item)
-            if shot == nil or ev.outcome ~= "completed" then
+            local id = ev.token
+            if type(id) ~= "number" then
+                return
+            end
+            local shot = shots[id]
+            shots[id] = nil
+            if shot == nil or ev.result ~= "done" then
                 return
             end
             sim.matter.set_column({ owner = shot.cell, column = "atmos_resin", value = 1.0 })
@@ -101,8 +105,10 @@ if sim ~= nil then
             return true
         end
 
-        consume_followups.expect(shots, self, { cell = cell, user = user, at = ev.at })
-        self:consume()
+        next_shot_id += 1
+        local id = next_shot_id
+        self:consume(id)
+        shots[id] = { cell = cell, user = user, at = ev.at }
         return true
     end)
 end

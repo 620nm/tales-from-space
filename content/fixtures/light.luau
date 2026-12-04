@@ -1,4 +1,3 @@
-local consume_followups = require("@lib/consume_followups")
 local ignition = require("@lib/ignition")
 local netmsg = require("@lib/netmsg")
 
@@ -215,39 +214,48 @@ if sim ~= nil then
     -- A REFIT LANDS. The tube or the replacer's charge is spent first and
     -- the fitting relit only once it was: a consume an exchange holds
     -- spends nothing, and a fitting must not come back burning a tube
-    -- nobody gave it. The completion reaches the tube, never the
-    -- fitting, so it is heard station-wide and matched by the note the
-    -- swing left (lib/consume_followups.luau).
-    local refits = consume_followups.new() :: consume_followups.ConsumeFollowups<LightRefit>
-    sim.handle("item.consume.done", { kind = "react" }, function(ev: ItemConsumeDonePayload)
-        local refit = consume_followups.settle(refits, ev.item)
-        if refit == nil or ev.outcome ~= "completed" or not refit.fitting.alive then
-            return
-        end
-        local fitting = refit.fitting
-        -- The tube is the new base, and a fitting refitted under a
-        -- standing flag comes back burning that flag rather than
-        -- fluorescent white for a pass.
-        local l = sim.light.read(fitting)
-        sim.light.set({ entity = fitting, enabled = true, color = TUBE_COLOR })
-        relight(fitting, TUBE_COLOR, nil, nil, nil, "ok")
-        sync_picture(fitting, "ok", l ~= nil and l.lit)
-        if refit.replacer then
-            local at = fitting.tile
-            if at ~= nil then
-                sim.sound.play({ sound = "click", at = at })
+    -- nobody gave it. `issued_by_me = true` routes our own consumes back
+    -- to this fixture's behavior, correlated by the token id.
+    local next_refit_id = 0
+    local refits: { [number]: LightRefit } = {}
+    script_definition:handle(
+        "item.consume.done",
+        { kind = "react", issued_by_me = true },
+        function(ev: ItemConsumeDonePayload)
+            local id = ev.token
+            if type(id) ~= "number" then
+                return
             end
-            sim.message.send({
-                recipient = refit.user,
-                message = sim.msg("lunatic/tfs:fixtures.light.you_replace_the_light_tube", {}),
-            })
-        else
-            sim.message.send({
-                recipient = refit.user,
-                message = sim.msg("lunatic/tfs:fixtures.light.you_fit_the_new_tube", {}),
-            })
+            local refit = refits[id]
+            refits[id] = nil
+            if refit == nil or ev.result ~= "done" or not refit.fitting.alive then
+                return
+            end
+            local fitting = refit.fitting
+            -- The tube is the new base, and a fitting refitted under a
+            -- standing flag comes back burning that flag rather than
+            -- fluorescent white for a pass.
+            local l = sim.light.read(fitting)
+            sim.light.set({ entity = fitting, enabled = true, color = TUBE_COLOR })
+            relight(fitting, TUBE_COLOR, nil, nil, nil, "ok")
+            sync_picture(fitting, "ok", l ~= nil and l.lit)
+            if refit.replacer then
+                local at = fitting.tile
+                if at ~= nil then
+                    sim.sound.play({ sound = "click", at = at })
+                end
+                sim.message.send({
+                    recipient = refit.user,
+                    message = sim.msg("lunatic/tfs:fixtures.light.you_replace_the_light_tube", {}),
+                })
+            else
+                sim.message.send({
+                    recipient = refit.user,
+                    message = sim.msg("lunatic/tfs:fixtures.light.you_fit_the_new_tube", {}),
+                })
+            end
         end
-    end)
+    )
 
     script_definition:handle(
         "interaction.use",
@@ -319,12 +327,10 @@ if sim ~= nil then
             -- out of a janitor's device turns fluorescent, exactly as
             -- it would if you did it in a real corridor. The relight
             -- waits for the charge to be spent (above).
-            consume_followups.expect(
-                refits,
-                target,
-                { fitting = self, user = user, replacer = true }
-            )
-            target:consume()
+            next_refit_id += 1
+            local token = next_refit_id
+            target:consume(token)
+            refits[token] = { fitting = self, user = user, replacer = true }
             return true
         end
 
@@ -339,12 +345,10 @@ if sim ~= nil then
             -- Spent, not destroyed: a tube that went into a fitting is
             -- work and reads `ItemConsumed`, where `sim.entity.despawn`
             -- would file it as loss. The relight waits for the spend.
-            consume_followups.expect(
-                refits,
-                target,
-                { fitting = self, user = user, replacer = false }
-            )
-            target:consume()
+            next_refit_id += 1
+            local token = next_refit_id
+            target:consume(token)
+            refits[token] = { fitting = self, user = user, replacer = false }
             return true
         end
 

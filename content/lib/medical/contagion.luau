@@ -157,7 +157,7 @@ function contagion.seed_vessel(vessel: Handle, ids: { string }): ()
 end
 
 local function on_arrived(expose_fluid: FluidExposure, ev: MatterRiderArrivedPayload): ()
-    if ev.rider ~= contagion.KIND or ev.outcome ~= "completed" then
+    if ev.rider ~= contagion.KIND or ev.result ~= "done" then
         return
     end
     local indices = contagion.indices(ev.holder)
@@ -169,7 +169,7 @@ local function on_arrived(expose_fluid: FluidExposure, ev: MatterRiderArrivedPay
 end
 
 local function on_meet(expose_fluid: FluidExposure, ev: MatterRiderMeetPayload): ()
-    if ev.rider ~= contagion.KIND or ev.outcome ~= "completed" then
+    if ev.rider ~= contagion.KIND or ev.result ~= "done" then
         return
     end
     local indices = contagion.indices(ev.holder)
@@ -184,7 +184,7 @@ local function on_meet(expose_fluid: FluidExposure, ev: MatterRiderMeetPayload):
 end
 
 local function on_cleared(ev: MatterRiderClearedPayload): ()
-    if ev.rider == contagion.KIND and ev.outcome == "completed" and ev.body == nil then
+    if ev.rider == contagion.KIND and ev.result == "done" and ev.body == nil then
         disinfection.cleared(ev.holder)
     end
 end

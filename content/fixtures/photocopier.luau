@@ -209,7 +209,7 @@ if sim ~= nil then
     -- Every page answers with its own completion. Refreshing from that fact
     -- keeps the panel honest through a late failure on any page of a batch.
     behavior:handle("documents.materialize.done", { kind = "react" }, function(ev)
-        if ev.outcome == "completed" then
+        if ev.result == "done" then
             ev.self.vars.photocopier_failed = nil
             ev.self.vars.photocopier_reason = nil
         else

@@ -378,7 +378,7 @@ function observe.on_spawned(ev: EntitySpawnDonePayload): ()
         and observer.mind == nil
         and observer_read ~= nil
         and observer_read.plan == observe.PLAN
-        and ev.outcome == "completed"
+        and ev.result == "done"
         and mind ~= nil
         and player ~= nil
         and sim.control.seat({ mind = mind, entity = observer })

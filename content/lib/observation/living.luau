@@ -252,7 +252,7 @@ function living_observe.on_spawned(ev: EntitySpawnDonePayload, is_staff: StaffCh
     local player = if mind ~= nil then mind.player else nil
     local source_read = if source ~= nil then sim.body.read(source) else nil
     local observer_read = if observer ~= nil then sim.body.read(observer) else nil
-    local valid = ev.outcome == "completed"
+    local valid = ev.result == "done"
         and source ~= nil
         and mind ~= nil
         and player ~= nil

@@ -43,7 +43,7 @@ if sim ~= nil then
         private = true,
     })
     sim.handle("entity.initialize.done", { kind = "react" }, function(ev: EntityInitializeDonePayload)
-        if ev.outcome == "completed" and ev.entity.prototype == content.id then
+        if ev.result == "done" and ev.entity.prototype == content.id then
             ev.entity.vars[BIO_PROTECTION_VAR] = BIO_PROTECTION
         end
     end)

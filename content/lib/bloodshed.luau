@@ -177,10 +177,10 @@ function bloodshed.shed(target: Handle, brute: number, audible: boolean, animate
 end
 
 -- The receipt subscriber. `applied` is the whole-body pool map the
--- resolution landed; anything but `applied` is a receipt about a blow
+-- resolution landed; anything but `done` is a receipt about a blow
 -- that never happened.
 function bloodshed.on_wound(ev: DamageResolvedDonePayload): ()
-    if ev.outcome ~= "applied" then
+    if ev.result ~= "done" then
         return
     end
     local brute = ev.applied.brute or 0
