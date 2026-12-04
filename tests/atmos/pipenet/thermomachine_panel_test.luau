@@ -1,4 +1,3 @@
-local clock = require("@helpers/clock")
 local conduit_matter = require("@helpers/conduit_matter")
 local power = require("@helpers/power")
 local ui_controls = require("@helpers/ui_controls")
@@ -48,19 +47,17 @@ local function row(value: unknown, label: string): ui_controls.Record
     error("missing readout: " .. label)
 end
 
--- One atmos pass: the machine works its port once every half second.
-local function pass()
-    t.run_ticks(clock.deadline_ticks(0.5))
-end
-
 -- A wired department in miniature, the same shape device_power_test
 -- uses: a generator and an APC in the west corner, a branch circuit
 -- running east and up under the machine's own tile, and the unit
--- standing at the end of a short run. Every powered atmospherics device
--- takes its supply from the branch under its own tile, on the panel's
--- `environment` class (tg's AREA_USAGE_ENVIRON, atmosmachinery.dm:18),
--- so this is the wiring that makes "fed" a fact about a graph rather
--- than about a default.
+-- standing at the end of a short charged run. Every powered
+-- atmospherics device takes its supply from the branch under its own
+-- tile, on the panel's `environment` class (tg's AREA_USAGE_ENVIRON,
+-- atmosmachinery.dm:18), so this is the wiring that makes "fed" a fact
+-- about a graph rather than about a default. The charged nitrogen blend
+-- gives the line ~70 kJ/K of thermal mass (vs. the unit's 5 kJ/K bath),
+-- so cutting power across a 2 s electrical boundary leaves well over
+-- 100 K of cooling work in front of the unit at any tick rate or phase.
 t.world(
     [==[(
     name: "freezer bench",
@@ -69,6 +66,9 @@ t.world(
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'g': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
         'a': (composition: (components: [(component: "station_base")])),
+    },
+    blends: {
+        "charged_line": (rows: [("n2", 1750.0)], temperature_k: 293.15, amount: total),
     },
     levels: [
         (
@@ -79,8 +79,8 @@ t.world(
                 "############",
             ],
             conduits: [
-                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, blend: Some("charged_line")),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, blend: Some("charged_line")),
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -155,9 +155,9 @@ ui_controls.toggle(p, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(5, 1)).state == "running", "now it is running")
 
-pass()
+t.run_seconds(14)
 local climbed = assert(conduit_matter.temperature(3, 1))
-assert(climbed > T20C + 100.0, "and one pass takes this short run most of the way: " .. climbed)
+assert(climbed > T20C + 100.0, "and heating takes the charged run most of the way: " .. climbed)
 assert(climbed < 500.0 - 5.0, "though not all of it -- the job is not finished: " .. climbed)
 assert(row(ui_controls.state(p), "thermo.pipe").tone == "off", "so the gas is still under the dial")
 
@@ -179,19 +179,19 @@ near(
 -- ---------------------------------------------------------------
 -- AND THE STATION STOPS PAYING, MID-JOB.
 --
--- Power drops with work still in front of the machine. tg gates the
--- pass on `on && is_operational` (thermomachine.dm:172-174) and draws
--- the picture from the same question, so all three of the switch, the
--- sprite and the gas have to agree in the same tick -- and the ONE of
--- them that must not change is the switch, because nobody threw it.
+-- The breaker trips with well over a hundred kelvin of work still in
+-- front of the machine. tg gates the pass on `on && is_operational`
+-- (thermomachine.dm:172-174) and draws the picture from the same
+-- question, so all three of the switch, the sprite and the gas have to
+-- agree in the same tick -- and the ONE of them that must not change is
+-- the switch, because nobody threw it.
 -- ---------------------------------------------------------------
 power.cut({ { 1, 2 } }, { { 2, 2 } })
-t.run_seconds(2)
 
 local caught_k = assert(conduit_matter.temperature(3, 1))
 local caught_j = assert(conduit_matter.energy(3, 1))
 assert(
-    caught_k > 300.0 + 5.0,
+    caught_k > 300.0 + 100.0,
     "there is a real job in front of it: " .. caught_k .. " K, dialed to 300"
 )
 assert(t.ledger_has("SegmentDeenergized"), "the power loss is on the record")
@@ -202,6 +202,18 @@ assert(
     assert(t.structure_at(5, 1)).state == "off",
     "and the unit is drawn stopped, which is `on && is_operational` picking the picture"
 )
+
+-- Let the open panel's periodic revalidation (0.9 s) push the dead-supply
+-- readout while checking that zero joules move during the immediate
+-- post-cut window.
+t.run_seconds(2)
+near(
+    assert(conduit_matter.temperature(3, 1)),
+    caught_k,
+    1e-9,
+    "immediate post-cut window: the gas has not moved"
+)
+near(assert(conduit_matter.energy(3, 1)), caught_j, 1e-6, "and neither has its joule book")
 assert(
     ui_controls.rows(ui_controls.state(p).toggles)[1].on == true,
     "while the switch is exactly where the engineer left it"
@@ -235,7 +247,7 @@ for n = 1, 6 do
     near(assert(conduit_matter.energy(3, 1)), caught_j, 1e-6, "and neither has its joule book")
 end
 assert(
-    assert(conduit_matter.temperature(3, 1)) > 300.0 + 5.0,
+    assert(conduit_matter.temperature(3, 1)) > 300.0 + 100.0,
     "the job it was doing is still sitting there untouched: " .. assert(conduit_matter.temperature(3, 1))
 )
 

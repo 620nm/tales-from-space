@@ -103,19 +103,27 @@ local LINKED = VESTIBULE:gsub(
 
 -- Walk east out of the room, through the inner airlock (bump opens it),
 -- and stand in the middle of the vestibule at (6, 2).
-local function walk_east(p, n)
+local function walk_east(p: number, n: number)
+    local step = clock.deadline_ticks(0.2) + 1
     for _ = 1, n do
         t.move(p, "east")
-        t.run_ticks(5) -- a step is rate-limited; give the cooldown room
+        t.run_ticks(step) -- a step is rate-limited; give the cooldown room
     end
 end
 
-local function step_into_the_chamber(p)
-    walk_east(p, 4) -- across the room, then bump the inner airlock open
+local function step_into_the_chamber(p: number, align_power: boolean?)
+    walk_east(p, 3) -- across the room to the inner airlock
+    if align_power then
+        -- Start just after a 2 s electrical boundary so the bump, two steps,
+        -- and outer-door click all land well before the next 2 s pass cuts
+        -- power, keeping >1.6 s of margin before the 3 s autoclose.
+        power.pass()
+    end
+    t.move(p, "east") -- bump the inner airlock open
     -- A door SWINGS now (tg's airlock takes 0.6s to cycle): the bump
     -- starts the motion, it does not finish it. Give the leaf its swing
     -- before asking whether it is open.
-    t.run_ticks(clock.deadline_ticks(0.6) + 3)
+    t.run_ticks(clock.deadline_ticks(0.6) + 2)
     assert(assert(t.door_at(5, 2)).open, "bumping the inner airlock opened it")
     walk_east(p, 2) -- through the doorway into the vestibule
     local x, y = t.pos(p)
@@ -186,22 +194,23 @@ t.tick()
 local before = t.room_pressure(2, 2)
 assert(assert(before) > 90.0, "same station, same starting atmosphere")
 
-step_into_the_chamber(q)
+step_into_the_chamber(q, true)
 
 -- The inner airlock is still standing open behind us -- nothing has
 -- shut it, because nothing links these two doors. Open the outer one
 -- on top of that and the station is a straight line to vacuum.
 assert(assert(t.door_at(5, 2)).open, "the inner airlock is still open behind us")
 t.click(q, 7, 2, assert(t.target_at(q, 7, 2)))
-t.run_ticks(clock.deadline_ticks(0.6) + 3) -- again, the leaf needs its swing
-assert(assert(t.door_at(7, 2)).open, "and the outer one opens anyway")
+t.tick() -- start the outer leaf swinging while the grid is still live
 
--- Trip the breaker so both stay where they are: dead motors hold
--- whatever position they had, so this is the vestibule wedged open
--- rather than a spec poking the sim. (The crewman standing in it will
--- be dragged out by the wind long before it settles, which is rather
--- the point of the assertion.)
+-- Trip the breaker right away so neither motor can autoclose once the
+-- swing lands: dead motors hold whatever position they reach, so this
+-- is the vestibule wedged open rather than a spec poking the sim. (The
+-- crewman standing in it will be dragged out by the wind long before it
+-- settles, which is rather the point of the assertion.)
 power.cut({ { 4, 3 } }, { { 4, 1 } })
+t.run_ticks(clock.deadline_ticks(0.6) + 3) -- let the outer leaf finish its swing
+assert(assert(t.door_at(7, 2)).open, "and the outer one opens anyway")
 t.run_seconds(120)
 assert(
     assert(t.door_at(5, 2)).open and assert(t.door_at(7, 2)).open,

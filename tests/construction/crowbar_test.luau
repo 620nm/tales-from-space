@@ -65,7 +65,7 @@ assert(assert(t.door_at(3, 1)).open, "pried open")
 t.run_seconds(3.25)
 assert(assert(t.door_at(3, 1)).open, "an unpowered door has no motors to autoclose with")
 
-assert(#t.ledger_rows("SegmentDeenergized") >= 1, "the power loss is on the record")
+assert(#t.ledger_rows("SegmentDeenergized") == 1, "the power loss is on the record")
 local pried: { SpecLedgerRow } = {}
 for _, row in ipairs(t.ledger_rows("DoorOperation")) do
     if row.forced then
