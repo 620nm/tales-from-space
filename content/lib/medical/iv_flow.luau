@@ -86,8 +86,7 @@ local function notify_room(connection: FlowConnection, key: string): ()
     })
 end
 
--- Handle.tile is an entity's own Position and errors when it has none
--- (the engine's `crates/lunatic-server/src/script/handle_methods/obj_methods.rs:add_obj_place_fields`).
+-- Handle.tile returns nil when an entity has no placed Position.
 local function live_body(connection: FlowConnection): BodyRead?
     if not connection.current() then
         return nil

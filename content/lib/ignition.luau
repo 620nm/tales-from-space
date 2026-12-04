@@ -158,7 +158,7 @@ local function burnable(reading: MatterRead): boolean
     return (oxygen.liquid or 0) >= MIN_LOX_MOL and holds_any(reading, LOX_FUELS)
 end
 
--- Nil past the map's edge or for a stale address.
+-- Nil past the map's edge.
 function ignition.tile_beside(center: TileAddress, dx: number, dy: number): TileAddress?
     return sim.map_tile(center, center.x + dx, center.y + dy, center.z)
 end
@@ -221,6 +221,7 @@ local function ensure_tending(at: TileAddress, anchored: boolean): Tending
         stop_tending(held)
     end
     local key = cell_key(at)
+    local instance = at.instance
     local row: Tending = {
         at = at,
         key = key,
@@ -236,6 +237,10 @@ local function ensure_tending(at: TileAddress, anchored: boolean): Tending
             sim.sleep(SPREAD_SECONDS)
             local rows = tending[key]
             if rows == nil or table.find(rows, row) == nil then
+                return
+            end
+            if not instance.alive then
+                stop_tending(row)
                 return
             end
             local reading = sim.matter_read(at.matter)
