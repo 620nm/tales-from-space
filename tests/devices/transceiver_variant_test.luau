@@ -1,3 +1,4 @@
+local power = require("@helpers/power")
 local ui_controls = require("@helpers/ui_controls")
 
 -- A department transceiver arrives keyed: the variant's own
@@ -134,8 +135,8 @@ t.tick()
 --    of keys -- the same fact that natively drops the machine back to
 --    its dark base picture (docs/CONTENT-SCHEMA.md par.1.3).
 -- ---------------------------------------------------------------
-t.outage()
-t.run_seconds(3.0) -- a power pass plus the suspension pass behind it
+power.cut({ { 1, 2 } }, { { 2, 2 } })
+t.run_seconds(2.0) -- a power pass plus the suspension pass behind it
 local _ = t.messages(p)
 t.click(p, 9, 1, assert(t.target_at(p, 9, 1)))
 t.tick()

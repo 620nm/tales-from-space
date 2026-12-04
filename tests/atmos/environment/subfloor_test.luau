@@ -1,5 +1,6 @@
 local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
+local vessel = require("@helpers/vessel")
 
 local composition = require("@helpers/composition")
 
@@ -311,7 +312,7 @@ t.world(
 local d = t.join()
 t.tick()
 assert(t.target_at(d, 2, 1, "connector_port") ~= nil, "a real port starts under the canister")
-assert(assert(t.canister_pressure(2, 1)) > 4000.0, "the canister starts fastened and full")
+assert(assert(vessel.canister_pressure(2, 1)) > 4000.0, "the canister starts fastened and full")
 assert(assert(conduit_matter.pressure(1, 1)) > 90.0, "its port has charged the neighboring run")
 t.click(d, 2, 2, assert(t.target_at(d, 2, 2, "floor_tile")))
 t.run_ticks(2)
@@ -323,14 +324,14 @@ assert(bottle ~= nil, "the visible canister has an exact wire identity")
 t.click(d, 2, 1, bottle)
 t.run_seconds(2)
 assert(composition.matches(2, 1, { "station_base" }), "an explicit canister click leaves the deck open")
-assert(t.canister_pressure(2, 1) ~= nil, "the named bottle and port remain intact")
+assert(vessel.canister_pressure(2, 1) ~= nil, "the named bottle and port remain intact")
 
 -- A visible corner pixel reaches the deck beside the canister and port.
 t.click_tile(d, 2, 1, -14, 14)
 t.run_seconds(2)
 assert(composition.matches(2, 1, { "station_base", "floor_tiles" }), "a ground pixel tiles beneath the canister")
 assert(assert(t.structure_at(2, 1)).id == "canister", "the canister remains above the tile")
-assert(t.canister_pressure(2, 1) ~= nil, "it remains anchored to its socket")
+assert(vessel.canister_pressure(2, 1) ~= nil, "it remains anchored to its socket")
 assert(conduit_channels.at(2, 1, "pipe") == "", "the connector did not become a hidden raw length")
 assert(assert(conduit_matter.pressure(1, 1)) > 90.0, "the port remains plumbed to its neighboring run")
 

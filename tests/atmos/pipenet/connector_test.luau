@@ -1,6 +1,7 @@
 local clock = require("@helpers/clock")
 local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
+local vessel = require("@helpers/vessel")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -203,7 +204,7 @@ ui_controls.set(p, "release_kpa", 400)
 t.tick()
 
 local room_before = t.room_pressure(1, 1)
-local can_before = t.canister_pressure(2, 2)
+local can_before = vessel.canister_pressure(2, 2)
 t.run_seconds(60)
 local room_after = t.room_pressure(1, 1)
 assert(
@@ -214,8 +215,8 @@ assert(
         .. room_after
 )
 assert(
-    assert(t.canister_pressure(2, 2)) < assert(can_before) - 50.0,
-    "and the bottle is what paid: " .. assert(t.canister_pressure(2, 2))
+    assert(vessel.canister_pressure(2, 2)) < assert(can_before) - 50.0,
+    "and the bottle is what paid: " .. assert(vessel.canister_pressure(2, 2))
 )
 assert(conduit_matter.pressure(2, 1) == nil, "there is still no run anywhere to have fed")
 

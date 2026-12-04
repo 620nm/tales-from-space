@@ -1,4 +1,5 @@
 local composition = require("@helpers/composition")
+local vessel = require("@helpers/vessel")
 
 -- A small tank row fixture: seven stationary reservoirs, one per
 -- substance the atmosphere bench runs on. The row is deliberately
@@ -18,7 +19,7 @@ local composition = require("@helpers/composition")
 --
 -- WATER is the plainest case. At room temperature most of that fill
 -- belongs in the bottom of the tank, and the gauge falls to the dew
--- point the first time the vessel takes a phase step. `t.tank_gas`
+-- point the first time the vessel takes a phase step. `vessel.tank_moles`
 -- sums a substance over every phase it is in, so the moles it reports
 -- are the same before and after -- which is why the water tank is
 -- specced in moles and never in kPa.
@@ -78,7 +79,7 @@ for _, row in ipairs(store) do
     -- the water tank, whose gauge is a phase reading rather than a
     -- charge (see the header).
     if not row.condenses then
-        local kpa = assert(t.tank_pressure(x, y))
+        local kpa = assert(vessel.tank_pressure(x, y))
         assert(math.abs(kpa - 23000.0) < 50.0, where .. " opens at half its rating: " .. kpa)
     end
 end
@@ -124,7 +125,7 @@ end
 for _, row in ipairs(store) do
     local x, y, held_key, want_moles = row.x, row.y, row.gas, row.moles
     local where = "(" .. x .. ", " .. y .. ")"
-    local held = assert(t.tank_gas(x, y))
+    local held = assert(vessel.tank_moles(x, y))
     assert(held, where .. " is a vessel with contents")
     local kinds = 0
     for key, moles in pairs(held) do

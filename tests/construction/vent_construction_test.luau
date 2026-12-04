@@ -1,6 +1,7 @@
 local clock = require("@helpers/clock")
 local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
+local vessel = require("@helpers/vessel")
 
 -- Building a vent, which until now was the one machine in the
 -- atmospherics kit nobody could build.
@@ -214,7 +215,7 @@ assert(
 assert(t.set_composition(2, 1, "plating"), "and the deck goes back")
 t.tick()
 
-local spent_before = assert(t.canister_pressure(6, 1))
+local spent_before = assert(vessel.canister_pressure(6, 1))
 t.run_seconds(40)
 assert(
     assert(t.room_pressure(3, 1)) > SUPPLIES_UNDER,
@@ -227,11 +228,11 @@ assert(
     "and stopped there, the way a mapped one does: " .. assert(t.room_pressure(3, 1))
 )
 assert(
-    assert(t.canister_pressure(6, 1)) < spent_before,
+    assert(vessel.canister_pressure(6, 1)) < spent_before,
     "every mole of it came out of the bottle: "
         .. spent_before
         .. " -> "
-        .. assert(t.canister_pressure(6, 1))
+        .. assert(vessel.canister_pressure(6, 1))
         .. " kPa"
 )
 

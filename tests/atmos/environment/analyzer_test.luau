@@ -1,6 +1,7 @@
 local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 local atmos_cell = require("@helpers/atmos_cell")
+local vessel = require("@helpers/vessel")
 
 -- The analyzer, and the three things worth pointing it at.
 --
@@ -206,7 +207,7 @@ t.run_ticks(2)
 local can = t.messages(p)
 assert(has(can, "Results of analysis of the canister."), "the bottle answers for itself")
 assert(
-    has(can, "Pressure: " .. r2(assert(t.canister_pressure(1, 1))) .. " kPa"),
+    has(can, "Pressure: " .. r2(assert(vessel.canister_pressure(1, 1))) .. " kPa"),
     "at the pressure its own gauge lamps are a coarse picture of"
 )
 -- tg's canister is 2000 L.

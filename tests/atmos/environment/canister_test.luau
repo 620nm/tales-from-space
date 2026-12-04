@@ -1,5 +1,6 @@
 local conduit_matter = require("@helpers/conduit_matter")
 local atmos_cell = require("@helpers/atmos_cell")
+local vessel = require("@helpers/vessel")
 -- Where the station's air comes from.
 --
 -- The chain is canister -> distribution run -> vent -> room, and it is
@@ -92,7 +93,7 @@ local ROOM_M3 = 3 * atmos_cell.CELL_VOLUME_M3
 local CAN_M3 = 2.0
 
 -- A full canister reads about 45 atm. That is the whole supply.
-local full = assert(t.canister_pressure(3, 2))
+local full = assert(vessel.canister_pressure(3, 2))
 assert(full ~= nil, "the canister is where the map put it")
 assert(full > 4000.0, "a fresh canister is at 45 atm: " .. full)
 assert(assert(conduit_matter.pressure(2, 2)) > 90.0, "and it has charged the run to one atmosphere")
@@ -104,7 +105,7 @@ assert(assert(t.room_pressure(2, 2)) > 90.0, "so the room is breathable from the
 -- is the VENT and its one-atmosphere setpoint -- the line behind it is
 -- simply the reserve, standing at whatever the bottle brought.
 t.run_seconds(10)
-local settled = assert(t.canister_pressure(3, 2))
+local settled = assert(vessel.canister_pressure(3, 2))
 assert(
     math.abs(assert(settled) - assert(conduit_matter.pressure(2, 2))) < 5.0,
     "bottle and run are one body of gas: "
@@ -115,8 +116,8 @@ assert(
 assert(assert(settled) > 3500.0, "and the reserve still reads as a reserve: " .. settled)
 t.run_seconds(5)
 assert(
-    math.abs(assert(t.canister_pressure(3, 2)) - settled) < 1.0,
-    "a settled station does not keep draining its canister: " .. assert(t.canister_pressure(3, 2))
+    math.abs(assert(vessel.canister_pressure(3, 2)) - settled) < 1.0,
+    "a settled station does not keep draining its canister: " .. assert(vessel.canister_pressure(3, 2))
 )
 assert(
     math.abs(assert(t.room_pressure(2, 2)) - 101.325) < 3.0,
@@ -141,9 +142,9 @@ t.tick()
 -- many times as fast as over 1 m3 cells (331 against 110 kPa/s,
 -- measured) into the same 25 kPa standoff. The hole stays open for a
 -- CELL_VOLUME_M3-th of the time, which is the same gas.
-t.fault(2, 1, t.now() + 4)
+assert(t.set_composition(2, 1, "bare"), "the deck opens to space")
 t.run_seconds(10 / atmos_cell.CELL_VOLUME_M3)
-assert(t.is_breached(2, 1), "the fault opened the room")
+assert(t.is_breached(2, 1), "the breach opened the room")
 local emptied = assert(t.room_pressure(2, 2))
 -- It does not reach hard vacuum: the vent is feeding it the whole
 -- time, off a line the bottle equalized to forty atmospheres, and what
@@ -162,10 +163,10 @@ t.run_seconds(4.5)
 assert(not t.is_breached(2, 1), "welded shut")
 
 local room_before = assert(t.room_pressure(2, 2))
-local can_before = assert(t.canister_pressure(3, 2))
+local can_before = assert(vessel.canister_pressure(3, 2))
 t.run_seconds(60)
 local room_after = assert(t.room_pressure(2, 2))
-local can_after = assert(t.canister_pressure(3, 2))
+local can_after = assert(vessel.canister_pressure(3, 2))
 
 assert(assert(room_after) > 90.0, "the vent brought the room back up: " .. room_after)
 assert(assert(can_after) < assert(can_before), "and the canister is what paid: " .. can_after)
@@ -314,7 +315,7 @@ t.world(
 
 local q = t.join()
 t.tick()
-assert(assert(t.canister_pressure(22, 2)) > 4000.0, "the second canister starts full too")
+assert(assert(vessel.canister_pressure(22, 2)) > 4000.0, "the second canister starts full too")
 assert(assert(t.room_pressure(2, 2)) > 90.0, "and the crew room starts breathable")
 
 -- Tear the deck open under the strip. (The station is handed over
@@ -322,9 +323,9 @@ assert(assert(t.room_pressure(2, 2)) > 90.0, "and the crew room starts breathabl
 -- a mapper cannot author a room mid-decompression.) From here the
 -- second vent is releasing into a vacuum that never fills, so the
 -- canister empties itself into space one lungful per pass.
-t.fault(10, 2, t.now() + 4)
+assert(t.set_composition(10, 2, "bare"), "the deck opens to space")
 t.run_seconds(300)
-local left = assert(t.canister_pressure(22, 2))
+local left = assert(vessel.canister_pressure(22, 2))
 assert(assert(left) < 100.0, "the canister blew itself empty: " .. left)
 assert(assert(conduit_matter.pressure(21, 2)) < 10.0, "and the bottle's outlet run is dead with it")
 
@@ -339,7 +340,7 @@ t.click(q, 2, 2, assert(t.target_at(q, 2, 2, "welder")))
 t.run_ticks(2)
 t.use_self(q)
 t.tick()
-t.fault(2, 1, t.now() + 4)
+assert(t.set_composition(2, 1, "bare"), "the deck opens to space")
 t.run_seconds(8)
 assert(t.is_breached(2, 1), "the crew room opened")
 t.click_tile(q, 2, 1)
@@ -472,10 +473,10 @@ t.run_ticks(2)
 
 -- Fastened to the port it was mapped on: it is feeding the leak, and
 -- you can watch it happen on the gauge.
-local before = assert(t.canister_pressure(2, 1))
+local before = assert(vessel.canister_pressure(2, 1))
 assert(before ~= nil, "the canister is where the map put it")
 t.run_seconds(10)
-local fastened = assert(t.canister_pressure(2, 1))
+local fastened = assert(vessel.canister_pressure(2, 1))
 assert(
     assert(fastened) < before - 100.0,
     "a fastened canister feeds the run: " .. assert(before) .. " -> " .. fastened
@@ -530,9 +531,9 @@ lit(bottle, "and in the very tick it comes off, it still reads")
 -- Read the gauge the moment it is off. The run it left holds a full
 -- forty-atmosphere charge now (the bottle equalized with it while
 -- fastened), so give the hole longer to swallow it.
-local off = assert(t.canister_pressure(2, 1))
+local off = assert(vessel.canister_pressure(2, 1))
 t.run_seconds(30)
-local loose = assert(t.canister_pressure(2, 1))
+local loose = assert(vessel.canister_pressure(2, 1))
 assert(
     math.abs(assert(loose) - off) < 1.0,
     "off the port, it feeds nothing: " .. assert(off) .. " -> " .. loose
@@ -547,8 +548,8 @@ assert(
 -- lands on has nothing under the floor.
 t.move(w, "east")
 t.run_ticks(3)
-assert(t.canister_pressure(2, 1) == nil, "it is not where it was")
-assert(t.canister_pressure(3, 1) ~= nil, "it is one tile east")
+assert(vessel.canister_pressure(2, 1) == nil, "it is not where it was")
+assert(vessel.canister_pressure(3, 1) ~= nil, "it is one tile east")
 assert(t.ledger_has("StructureStep", "canister", "pushed"), "and the shove is on the record")
 
 -- No pipe, no port, nothing to fasten to. tg says "Nothing happens.";
@@ -580,7 +581,7 @@ assert(
 -- there under the canister and the wrench does nothing.
 t.move(w, "east")
 t.run_ticks(3)
-assert(t.canister_pressure(4, 1) ~= nil, "it is over the run now")
+assert(vessel.canister_pressure(4, 1) ~= nil, "it is over the run now")
 assert(conduit_matter.pressure(4, 1) ~= nil, "on live pipe, at that")
 local _ = t.messages(w)
 t.click(w, 4, 1, assert(t.target_at(w, 4, 1)))
@@ -592,8 +593,8 @@ assert(not t.ledger_has("StructureStep", "canister", "anchored"), "and nothing w
 -- instantly, again.
 t.move(w, "east")
 t.run_ticks(3)
-assert(t.canister_pressure(5, 1) ~= nil, "it is on the second port")
-local moved = assert(t.canister_pressure(5, 1))
+assert(vessel.canister_pressure(5, 1) ~= nil, "it is on the second port")
+local moved = assert(vessel.canister_pressure(5, 1))
 t.click(w, 5, 1, assert(t.target_at(w, 5, 1)))
 t.run_ticks(1)
 assert(
@@ -603,7 +604,7 @@ assert(
 lit(t.target_at(w, 5, 1), "and the tick it goes back on a port it reads too")
 
 t.run_seconds(10)
-local rejoined = assert(t.canister_pressure(5, 1))
+local rejoined = assert(vessel.canister_pressure(5, 1))
 assert(
     assert(rejoined) < assert(moved) - 100.0,
     "and it is feeding the loop from its new tile: " .. assert(moved) .. " -> " .. rejoined
@@ -720,12 +721,12 @@ t.run_ticks(2)
 assert(t.hands(v).held == "wrench", "wrench in hand")
 
 assert(t.target_at(v, 3, 1, "air_injector") ~= nil, "the injector stands between the two sockets")
-local supply = assert(t.canister_pressure(2, 1))
+local supply = assert(vessel.canister_pressure(2, 1))
 t.run_seconds(10)
 assert(
-    assert(t.canister_pressure(2, 1)) < assert(supply) - 100.0,
+    assert(vessel.canister_pressure(2, 1)) < assert(supply) - 100.0,
     "the bottle opens the shift plumbed into the first socket: "
-        .. assert(t.canister_pressure(2, 1))
+        .. assert(vessel.canister_pressure(2, 1))
 )
 
 -- Off the socket, instantly, and now nothing holds it down.
@@ -737,8 +738,8 @@ assert(t.ledger_has("StructureStep", "canister", "displaced"), "unfastened")
 -- it is not dense, and nobody is standing on it.
 t.move(v, "east")
 t.run_ticks(5)
-assert(t.canister_pressure(3, 1) ~= nil, "the bottle went onto the injector's own tile")
-assert(t.canister_pressure(2, 1) == nil, "and left the one it was on")
+assert(vessel.canister_pressure(3, 1) ~= nil, "the bottle went onto the injector's own tile")
+assert(vessel.canister_pressure(2, 1) == nil, "and left the one it was on")
 assert(
     t.target_at(v, 3, 1, "air_injector") ~= nil,
     "with the injector still there underneath it, untouched"
@@ -747,7 +748,7 @@ assert(
 -- And straight on across, onto the second socket.
 t.move(v, "east")
 t.run_ticks(5)
-assert(t.canister_pressure(4, 1) ~= nil, "one more shove puts it on the far socket")
+assert(vessel.canister_pressure(4, 1) ~= nil, "one more shove puts it on the far socket")
 assert(#t.ledger_rows("structure_step") > 0, "and both shoves are on the record")
 
 t.click(v, 4, 1, assert(t.target_at(v, 4, 1, "canister")))
@@ -757,12 +758,12 @@ assert(
     "fastened to the socket on the far side"
 )
 
-local landed = assert(t.canister_pressure(4, 1))
+local landed = assert(vessel.canister_pressure(4, 1))
 t.run_seconds(10)
 assert(
-    assert(t.canister_pressure(4, 1)) < assert(landed) - 100.0,
+    assert(vessel.canister_pressure(4, 1)) < assert(landed) - 100.0,
     "and feeding the run again from there: "
         .. assert(landed)
         .. " -> "
-        .. assert(t.canister_pressure(4, 1))
+        .. assert(vessel.canister_pressure(4, 1))
 )

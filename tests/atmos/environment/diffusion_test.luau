@@ -1,6 +1,7 @@
 local clock = require("@helpers/clock")
 local composition = require("@helpers/composition")
 local atmos_cell = require("@helpers/atmos_cell")
+local power = require("@helpers/power")
 
 -- Free gas, moving by itself. No pipe anywhere on any map below, no
 -- machine, no vent, nobody switching anything on: just rooms, the walls
@@ -405,7 +406,7 @@ assert(t.room_pressure(4, 1) == far_kpa_0, "its gauge did not move at all")
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1)))
 t.run_ticks(clock.deadline_ticks(0.6) + 3) -- tg's 0.6 s swing, plus observation
 assert(assert(t.door_at(3, 1)).open, "the airlock opened")
-t.outage()
+power.cut({ { 5, 1 } }, { { 2, 1 } })
 t.run_seconds(1)
 assert(assert(t.door_at(3, 1)).open, "and an unpowered leaf stays where it was left")
 

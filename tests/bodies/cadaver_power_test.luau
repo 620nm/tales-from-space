@@ -15,6 +15,7 @@
 -- `cadaver_chamber_test.luau` is the mechanism (the concealment, the push
 -- from inside); this file is only the power.
 local clock = require("@helpers/clock")
+local power = require("@helpers/power")
 
 local function has(rows, wanted)
     for _, row in ipairs(rows) do
@@ -275,8 +276,8 @@ t.set_health(patient, { burn = 200 })
 t.run_ticks(WATCH_TICKS)
 assert(assert(t.structure_at(2, 1)).state == "closed_bodies", "two corpses light it")
 assert(preserved(patient) and preserved(second), "and both are held")
-t.outage()
-t.run_seconds(4)
+power.cut({ { 1, 2 } }, { { 2, 2 } })
+t.run_seconds(2)
 local unlit = assert(t.structure_at(2, 1))
 assert(unlit.state == "closed" and unlit.sprite == "morgue1_s", "the cut drops the lamp")
 assert(not preserved(patient) and not preserved(second), "and lets go of both")

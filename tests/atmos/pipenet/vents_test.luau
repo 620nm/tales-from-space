@@ -1,5 +1,7 @@
 local conduit_matter = require("@helpers/conduit_matter")
 local atmos_cell = require("@helpers/atmos_cell")
+local power = require("@helpers/power")
+local vessel = require("@helpers/vessel")
 -- The vents: the two machines that reach out of the plumbing and into
 -- a ROOM, and between them the entire reason a distribution main is
 -- worth laying.
@@ -174,7 +176,7 @@ assert(
     assert(apc.delivering).environment == true,
     "and the generator behind it feeds the class a vent draws (atmosmachinery.dm:18)"
 )
-assert(assert(t.canister_pressure(4, 1)) > 4000.0, "a fresh canister is at 45 atm")
+assert(assert(vessel.canister_pressure(4, 1)) > 4000.0, "a fresh canister is at 45 atm")
 assert(
     assert(t.room_pressure(2, 1)) > 90.0,
     "and the corridor opens breathable off the regulated feed"
@@ -214,11 +216,11 @@ assert(
 -- from, so the canister behind it stops spending -- exactly the
 -- assertion canister_test.luau opens with, said the other way round.
 local settled_room = assert(t.room_pressure(5, 1))
-local settled_can = assert(t.canister_pressure(4, 1))
+local settled_can = assert(vessel.canister_pressure(4, 1))
 t.run_seconds(60)
 near(assert(t.room_pressure(5, 1)), settled_room, 0.5, "a minute later the room has not moved")
 near(
-    assert(t.canister_pressure(4, 1)),
+    assert(vessel.canister_pressure(4, 1)),
     settled_can,
     1.0,
     "and a settled room costs the bottle nothing"
@@ -239,8 +241,8 @@ near(
 -- stays a vacuum, the run never gives up a mole, and the gauge never
 -- moves.
 -- ---------------------------------------------------------------
-t.outage()
-t.run_seconds(3)
+power.cut({ { 6, 1 } }, { { 7, 1 } })
+t.run_seconds(2)
 local dark = assert(t.store_at(7, 1))
 assert(assert(dark.delivering).environment == false, "the breaker took the environment class down")
 assert(
@@ -249,7 +251,7 @@ assert(
 )
 
 local dark_net = pipe_moles(3, 1)
-local dark_can = assert(t.canister_pressure(4, 1))
+local dark_can = assert(vessel.canister_pressure(4, 1))
 assert(t.set_composition(1, 1, "bare"), "the deck opens again")
 t.run_seconds(45)
 assert(t.set_composition(1, 1, "plating"), "and is sealed again")
@@ -262,7 +264,7 @@ t.run_seconds(60)
 near(room_kpa(CORRIDOR), sealed, 0.001, "a dead vent gives the room nothing back")
 near(pipe_moles(3, 1), dark_net, 0.001, "and takes not one mole out of the run")
 near(
-    assert(t.canister_pressure(4, 1)),
+    assert(vessel.canister_pressure(4, 1)),
     dark_can,
     0.5,
     "so the bottle behind it is never asked for anything either"
@@ -455,7 +457,7 @@ assert(settled_bay > 300.0, "the bay runs far past an atmosphere: " .. settled_b
 -- line now, so a breach drinks the whole reserve at line speed rather
 -- than at a valve's metered trickle -- leave it open half a minute and
 -- there is nothing left to refill the bay WITH.
-local before_hole = assert(t.canister_pressure(5, 1))
+local before_hole = assert(vessel.canister_pressure(5, 1))
 assert(t.set_composition(1, 1, "bare"), "the deck opens")
 t.run_seconds(10)
 assert(
@@ -463,11 +465,11 @@ assert(
     "the bay blew down: " .. settled_bay .. " -> " .. assert(t.room_pressure(2, 1))
 )
 assert(
-    assert(t.canister_pressure(5, 1)) < before_hole - 50.0,
+    assert(vessel.canister_pressure(5, 1)) < before_hole - 50.0,
     "and the bottle paid for every second of it: "
         .. before_hole
         .. " -> "
-        .. assert(t.canister_pressure(5, 1))
+        .. assert(vessel.canister_pressure(5, 1))
         .. " kPa"
 )
 assert(t.set_composition(1, 1, "plating"), "and is sealed again")
@@ -483,11 +485,11 @@ t.tick()
 -- world while it does.
 local bay_0 = room_moles(BAY)
 local net_0 = pipe_moles(3, 1)
-local can_0 = moles(assert(t.canister_pressure(5, 1)), CAN_M3)
+local can_0 = moles(assert(vessel.canister_pressure(5, 1)), CAN_M3)
 t.run_seconds(120)
 local bay_1 = room_moles(BAY)
 local net_1 = pipe_moles(3, 1)
-local can_1 = moles(assert(t.canister_pressure(5, 1)), CAN_M3)
+local can_1 = moles(assert(vessel.canister_pressure(5, 1)), CAN_M3)
 
 near(
     assert(conduit_matter.pressure(3, 1)),
@@ -497,7 +499,7 @@ near(
         .. " equal density, which is the whole of `internal.equalize`"
 )
 near(
-    assert(t.canister_pressure(5, 1)),
+    assert(vessel.canister_pressure(5, 1)),
     assert(t.room_pressure(2, 1)),
     5.0,
     "and the bottle came level with both: it is one body with its line"
@@ -517,7 +519,7 @@ near(
 -- out). The three books are closed, so the sum is exact.
 local base_bay = room_moles(BAY)
 local base_net = pipe_moles(3, 1)
-local base_can = assert(t.canister_pressure(5, 1))
+local base_can = assert(vessel.canister_pressure(5, 1))
 local base_held = base_bay + base_net + moles(base_can, CAN_M3)
 -- The same foul as the vent's, cell_moles(30.0) per tile. The pipe's volume
 -- is not a cell's, so the 5 mol margins on the run are not scaled by
@@ -539,15 +541,15 @@ assert(
     "and the bay is lighter than what was put in it: " .. room_moles(BAY) .. " mol"
 )
 assert(
-    assert(t.canister_pressure(5, 1)) > base_can + 0.5,
+    assert(vessel.canister_pressure(5, 1)) > base_can + 0.5,
     "the bottle took its share of what was pushed back: "
         .. base_can
         .. " -> "
-        .. assert(t.canister_pressure(5, 1))
+        .. assert(vessel.canister_pressure(5, 1))
         .. " kPa"
 )
 near(
-    room_moles(BAY) + pipe_moles(3, 1) + moles(assert(t.canister_pressure(5, 1)), CAN_M3),
+    room_moles(BAY) + pipe_moles(3, 1) + moles(assert(vessel.canister_pressure(5, 1)), CAN_M3),
     base_held + BAY_FOUL,
     0.001,
     "and the books balance to the mole across all three holders"

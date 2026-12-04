@@ -1,4 +1,5 @@
 local clock = require("@helpers/clock")
+local power = require("@helpers/power")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The crowbar pries only what the motors have let go of: a powered
@@ -54,9 +55,8 @@ t.run_seconds(4.5) -- the 0.6 s swing + the 3 s autoclose + change
 assert(not assert(t.door_at(3, 1)).open, "autoclosed")
 
 -- Kill the power: the same click starts a pry do_after instead.
-t.outage()
-t.tick()
-assert(not assert(t.door_at(3, 1)).powered, "the breaker tripped")
+power.cut({}, { { 2, 1 } })
+assert(not assert(t.door_at(3, 1)).powered, "the grid went dark")
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1)))
 t.tick()
 assert(not assert(t.door_at(3, 1)).open, "prying takes time")
@@ -65,7 +65,7 @@ assert(assert(t.door_at(3, 1)).open, "pried open")
 t.run_seconds(3.25)
 assert(assert(t.door_at(3, 1)).open, "an unpowered door has no motors to autoclose with")
 
-assert(#t.ledger_rows("PowerOutage") == 1, "the outage is on the record")
+assert(#t.ledger_rows("SegmentDeenergized") == 1, "the power loss is on the record")
 local pried: { SpecLedgerRow } = {}
 for _, row in ipairs(t.ledger_rows("DoorOperation")) do
     if row.forced then

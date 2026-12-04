@@ -1,5 +1,6 @@
 local conduit_matter = require("@helpers/conduit_matter")
 local atmos_cell = require("@helpers/atmos_cell")
+local vessel = require("@helpers/vessel")
 -- How every atmospherics device in the game is placed and taken away.
 --
 -- tg has ONE pattern for this and no exceptions: you never put a machine
@@ -202,14 +203,14 @@ local seated = t.structure_at(2, 1)
 assert(seated ~= nil and seated.id == "canister", "the canister is on its tile")
 assert(seated.state == "anchored", "and it opened the shift fastened down")
 
-local mapped_full = assert(t.canister_pressure(2, 1))
+local mapped_full = assert(vessel.canister_pressure(2, 1))
 t.run_seconds(10)
 assert(
-    assert(t.canister_pressure(2, 1)) < mapped_full - 100.0,
+    assert(vessel.canister_pressure(2, 1)) < mapped_full - 100.0,
     "a fastened canister feeds the run: "
         .. mapped_full
         .. " -> "
-        .. tostring(t.canister_pressure(2, 1))
+        .. tostring(vessel.canister_pressure(2, 1))
 )
 
 -- ---- you do not pull the socket out from under the bottle ----
@@ -273,7 +274,7 @@ local RUN_M3 = 9 * 0.070 + 0.200
 local CAN_M3 = 2.0
 
 local function books(can_x, can_y)
-    return moles(assert(t.canister_pressure(can_x, can_y)), CAN_M3)
+    return moles(assert(vessel.canister_pressure(can_x, can_y)), CAN_M3)
         + moles(assert(conduit_matter.pressure(5, 1)), RUN_M3)
         + moles(assert(t.room_pressure(4, 2)), ROOM_M3)
 end
@@ -298,7 +299,7 @@ assert(not lying_at(2, 1, "connector_port_fitting"), "off the deck")
 walk(p, "east")
 walk(p, "east")
 assert(standing_on(p, 3, 1), "two tiles east")
-assert(t.canister_pressure(4, 1) ~= nil, "the bottle was shoved along ahead")
+assert(vessel.canister_pressure(4, 1) ~= nil, "the bottle was shoved along ahead")
 
 -- ---- a socket needs NO plumbing under it ----
 --
@@ -399,7 +400,7 @@ walk(p, "east")
 walk(p, "east")
 walk(p, "north")
 walk(p, "west")
-assert(t.canister_pressure(3, 1) ~= nil, "shoved onto the rebuilt port")
+assert(vessel.canister_pressure(3, 1) ~= nil, "shoved onto the rebuilt port")
 
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "canister")))
 t.run_ticks(1)
@@ -413,9 +414,9 @@ assert(docked ~= nil and docked.state == "anchored", "the bottle reads as connec
 -- The proof. The vent at the far end has been blowing the line into
 -- vacuum this whole time; the moment the bottle is on the socket it is
 -- what pays for that, exactly as it did from the tile it started on.
-local before = t.canister_pressure(3, 1)
+local before = vessel.canister_pressure(3, 1)
 t.run_seconds(10)
-local after = t.canister_pressure(3, 1)
+local after = vessel.canister_pressure(3, 1)
 assert(
     assert(after) < assert(before) - 100.0,
     "the canister feeds the run through the port it was carried to: "

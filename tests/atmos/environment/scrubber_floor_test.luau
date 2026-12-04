@@ -1,6 +1,7 @@
 local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 local atmos_cell = require("@helpers/atmos_cell")
+local vessel = require("@helpers/vessel")
 
 -- The scrubber's FLOOR: the one thing about this machine that is not
 -- tg's, and the reason a station on a radiating hull stays habitable.
@@ -323,7 +324,7 @@ t.set_environment({ sink_k = 293.15, insolation = 0 })
 t.tick()
 
 assert(assert(t.structure_at(5, 1)).id == "vent", "a supply vent at the far end")
-assert(assert(t.canister_pressure(3, 1)) > 4000.0, "on a full bottle")
+assert(assert(vessel.canister_pressure(3, 1)) > 4000.0, "on a full bottle")
 
 t.run_seconds(30)
 local early = pipe_moles(1, 1, "l2")

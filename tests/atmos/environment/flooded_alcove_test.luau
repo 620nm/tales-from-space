@@ -1,5 +1,6 @@
 local clock = require("@helpers/clock")
 local atmos_cell = require("@helpers/atmos_cell")
+local power = require("@helpers/power")
 
 -- A flooded alcove fixture: two deep tiles held behind powered doors.
 --
@@ -142,8 +143,7 @@ assert(x == 11 and y == 6, ("at the sill, got (%d,%d)"):format(x, y))
 t.click(p, 11, 7, assert(t.target_at(p, 11, 7)))
 t.run_ticks(clock.deadline_ticks(0.6) + 3) -- tg's 0.6 s swing, plus observation
 assert(assert(t.door_at(11, 7)).open, "the glazed sill is open")
-t.outage()
-t.run_ticks(5)
+power.cut({ { 9, 3 } }, { { 10, 3 } })
 assert(assert(t.door_at(11, 7)).open, "and a dead leaf stays where it was left")
 
 t.run_seconds(500)

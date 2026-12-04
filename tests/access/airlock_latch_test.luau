@@ -4,6 +4,7 @@
 -- assistant with no permission, and an identical leaf without it refuses them.
 local access_bench = require("@helpers/access_bench")
 local clock = require("@helpers/clock")
+local power = require("@helpers/power")
 
 local LEAF = 5
 local ENGINEERING = "\"access\": \"station.engineering\""
@@ -54,9 +55,8 @@ t.run_ticks(2)
 assert(t.hands(pryer).held == "crowbar", "the crowbar is in hand")
 t.move(pryer, "east")
 t.run_ticks(5)
-t.outage()
-t.run_ticks(2)
-assert(not assert(t.door_at(LEAF, 1)).powered, "the breaker tripped")
+power.cut({ { 1, 2 } }, { { 2, 2 } })
+assert(not assert(t.door_at(LEAF, 1)).powered, "the grid went dark")
 t.click(pryer, 5, 1, assert(t.target_at(pryer, 5, 1)))
 t.run_ticks(clock.deadline_ticks(2.5) + 10) -- the crowbar's pry, had it started
 assert(not assert(t.door_at(LEAF, 1)).open, "a crowbar does not pry a bolted, unpowered leaf")
@@ -90,9 +90,8 @@ t.click(opener, 3, 1, assert(t.target_at(opener, 3, 1, "crowbar")))
 t.run_ticks(2)
 t.move(opener, "east")
 t.run_ticks(5)
-t.outage()
-t.run_ticks(2)
-assert(not assert(t.door_at(LEAF, 1)).powered, "the breaker tripped for the control")
+power.cut({ { 1, 2 } }, { { 2, 2 } })
+assert(not assert(t.door_at(LEAF, 1)).powered, "the grid went dark for the control")
 t.click(opener, 5, 1, assert(t.target_at(opener, 5, 1)))
 -- The 2.5 s pry, then the 0.6 s swing.
 t.run_ticks(clock.deadline_ticks(2.5) + clock.deadline_ticks(0.6) + 10)
