@@ -45,7 +45,7 @@ local content = {
         -- toolbelt, metal and tiles. It is the gear, not the job: no
         -- slot is taken and the crew manifest is unchanged. Somebody
         -- who spawns to build should already be holding the tools.
-        outfit = "engineer",
+        kit = "engineer",
         -- The space choices are cold vacuum or microgravity; a sandbox
         -- that came out sunward some days and not others would make every
         -- temperature reading in it a question about the weather.
@@ -81,7 +81,7 @@ if sim ~= nil then
     observe.install(behavior)
     dead_chat.install(behavior)
     respawn.install(behavior, "uncontrollable")
-    -- A playtester drops in jobless: the mode's outfit above issues
+    -- A playtester drops in jobless: the mode's kit above issues
     -- the engineer kit, which is the gear, not the job.
     playtest_entry.install(behavior, nil)
 
