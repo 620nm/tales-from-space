@@ -99,6 +99,8 @@
 -- selector -- tg's `amount` is a dial over 5/10/15/20/25/30/50/100 u,
 -- and one press of one size is enough machine for the bench this
 -- station has.
+local assembly = require("@lib/assembly")
+
 return {
     id = "chem_dispenser",
     entity_class = "installed",
@@ -108,7 +110,7 @@ return {
     name = "chem dispenser",
     sprite = "chem_dispenser",
     ui = { modules = { "mint_dock", "parts" } },
-    sounds = { dispense = "click", adjust = "click", teardown = "smash" },
+    sounds = { dispense = "click", adjust = "click" },
     examine = {
         flavor = "A shelf of taps over a single dock. Every button on it "
             .. "is somewhere a shift's chemistry could start.",
@@ -126,13 +128,9 @@ return {
     -- from, in the state that holds a board and its parts -- so the
     -- board and everything in the sockets come back out of the frame's
     -- own crowbar, at the tiers that are actually fitted
-    -- (docs/CONSTRUCTION.md, "machine teardown").
-    teardown = {
-        open = "screwdriver",
-        remove = "crowbar",
-        into = "machine_frame",
-        state = "boarded",
-    },
+    -- (docs/construction/parts.md).
+    states = assembly.MACHINE_STATES,
+    transitions = assembly.machine_disassembly("machine_frame", "boarded"),
     seats = { dock = { shows = true }, parts = { layout = "list", cap = 4 } },
     chem = {
         seat = "dock",

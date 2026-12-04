@@ -392,7 +392,7 @@ t.run_ticks(2)
 assert(t.hands(q).held == "toolbox", "something heavy in hand")
 t.click(q, 1, 2, fitting)
 t.run_ticks(2)
-assert(assert(t.light_at(1, 2)).status == "broken", "the tube shattered")
+assert(not assert(t.light_at(1, 2)).enabled, "the tube shattered")
 assert(not assert(t.light_at(1, 2)).emits, "and throws nothing")
 
 t.drop(q)
@@ -404,7 +404,7 @@ t.click(q, 1, 2, fitting)
 t.run_ticks(5)
 
 lamp = assert(t.light_at(1, 2))
-assert(lamp.status == "ok", "the tube goes in")
+assert(lamp.enabled, "the tube goes in")
 assert(lamp.emits, "and the room is lit again")
 assert(
     lamp.color == DEADLY,

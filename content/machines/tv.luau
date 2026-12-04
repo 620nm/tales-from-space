@@ -1,4 +1,6 @@
 -- Furniture with opinions.
+local assembly = require("@lib/assembly")
+
 return {
     id = "tv",
     entity_class = "installed",
@@ -14,7 +16,6 @@ return {
     energy_network = "power",
     name_label = "lunatic/tfs:entity.tv.name",
     name = "television set",
-    sounds = { teardown = "smash" },
     sprite = "tv",
     occupancy = { "machine" },
     script = "tv",
@@ -30,11 +31,7 @@ return {
     -- from, in the state that holds a board and its parts -- so the
     -- board and everything in the sockets come back out of the frame's
     -- own crowbar, at the tiers that are actually fitted
-    -- (docs/CONSTRUCTION.md, "machine teardown").
-    teardown = {
-        open = "screwdriver",
-        remove = "crowbar",
-        into = "machine_frame",
-        state = "boarded",
-    },
+    -- (docs/construction/parts.md).
+    states = assembly.MACHINE_STATES,
+    transitions = assembly.machine_disassembly("machine_frame", "boarded"),
 }

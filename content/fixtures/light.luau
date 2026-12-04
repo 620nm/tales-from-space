@@ -36,6 +36,7 @@ type LightRefit = { fitting: Handle, user: Handle, replacer: boolean }
 -- Where the fitting last heard it is drawing from (`flow.source.done`:
 -- "grid", "store" or "none") and its cell's level at that edge.
 type LightFeed = { source: string, level: number }
+type LightSocketState = "ok" | "empty" | "broken" | "burned"
 type LightState = {
     base: string?,
     base_power: number?,
@@ -43,6 +44,7 @@ type LightState = {
     flags: LightFlags?,
     source: string?,
     level: number?,
+    socket: LightSocketState?,
 }
 
 local content = {
@@ -89,12 +91,23 @@ local content = {
 -- the grid again. The record is written whole every time, each field
 -- nobody handed in carried over, so a flag arriving, a tube being
 -- fitted and a source edge never drop one another's state.
+local function socket_of(self: Handle): LightSocketState
+    local v: LightState? = self.vars["light_flags"]
+    return (v and v.socket) or "ok"
+end
+
+local function sync_picture(self: Handle, socket: LightSocketState, lit: boolean)
+    local state = if socket == "ok" then (if lit then "on" else "off") else socket
+    sim.appearance.set_state({ entity = self, state = state })
+end
+
 local function relight(
     self: Handle,
     base: string?,
     flags: LightFlags?,
     base_power: number?,
-    feed: LightFeed?
+    feed: LightFeed?,
+    socket: LightSocketState?
 )
     local v: LightState = self.vars["light_flags"] or {}
     base = base or v.base
@@ -103,6 +116,7 @@ local function relight(
     flags = flags or v.flags or {}
     local source = if feed then feed.source else v.source
     local level = if feed then feed.level else v.level
+    local next_socket: LightSocketState? = socket or v.socket
     if base == nil or base_power == nil or base_range == nil then
         -- The first word to a fitting nobody has spoken to yet: what it
         -- is burning NOW is the tube, because nothing has replaced it.
@@ -118,7 +132,11 @@ local function relight(
         flags = flags,
         source = source,
         level = level,
+        socket = next_socket,
     }
+    if feed ~= nil and (next_socket or "ok") == "ok" then
+        sync_picture(self, "ok", feed.source ~= "none")
+    end
     if source == "store" then
         sim.set_light(self, {
             color = ON_STORE.color,
@@ -127,7 +145,7 @@ local function relight(
         })
         return
     end
-    -- `status` is deliberately absent from the set: what is in the
+    -- `enabled` is deliberately absent from the set: what is in the
     -- socket is the fitting's own business and a flag has no opinion
     -- about it. A shattered tube under a standing flag stays shattered
     -- and stays dark.
@@ -208,8 +226,10 @@ if sim ~= nil then
         -- The tube is the new base, and a fitting refitted under a
         -- standing flag comes back burning that flag rather than
         -- fluorescent white for a pass.
-        sim.set_light(fitting, { status = "ok", color = TUBE_COLOR })
-        relight(fitting, TUBE_COLOR)
+        local l = sim.light(fitting)
+        sim.set_light(fitting, { enabled = true, color = TUBE_COLOR })
+        relight(fitting, TUBE_COLOR, nil, nil, nil, "ok")
+        sync_picture(fitting, "ok", l ~= nil and l.lit)
         if refit.replacer then
             local at = fitting.tile
             if at ~= nil then
@@ -236,17 +256,18 @@ if sim ~= nil then
             if l == nil then
                 return true
             end
-            if l.status == "broken" then
+            local socket = socket_of(self)
+            if socket == "broken" then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:fixtures.light.the_tube_is_shattered_in", {}),
                 })
-            elseif l.status == "empty" then
+            elseif socket == "empty" then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:fixtures.light.the_fitting_is_empty", {}),
                 })
-            elseif l.status == "burned" then
+            elseif socket == "burned" then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:fixtures.light.the_tube_is_burned_out", {}),
@@ -274,10 +295,11 @@ if sim ~= nil then
         if l == nil then
             return true
         end
+        local socket = socket_of(self)
         local id = target.prototype
 
         if id == "light_replacer" then
-            if l.status == "ok" then
+            if socket == "ok" then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:fixtures.light.there_is_already_a_good", {}),
@@ -308,7 +330,7 @@ if sim ~= nil then
         end
 
         if id == "light_tube" then
-            if l.status == "ok" then
+            if socket == "ok" then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:fixtures.light.there_is_already_a_tube", {}),
@@ -339,14 +361,25 @@ if sim ~= nil then
 
         -- Anything else is a blow. tg refuses to re-break glass that is
         -- already gone (break_light_tube, light.dm:689).
-        if l.status == "broken" or l.status == "empty" then
+        if socket == "broken" or socket == "empty" then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:fixtures.light.there_is_nothing_left_in", {}),
             })
             return true
         end
-        sim.set_light(self, { status = "broken" })
+        local v: LightState = self.vars["light_flags"] or {}
+        self.vars["light_flags"] = {
+            base = v.base,
+            base_power = v.base_power,
+            base_range = v.base_range,
+            flags = v.flags,
+            source = v.source,
+            level = v.level,
+            socket = "broken",
+        }
+        sim.set_light(self, { enabled = false })
+        sync_picture(self, "broken", l.lit)
         sim.sound.play({ sound = "glass_break", at = self.tile })
         -- Only a tube that was on sparks when it breaks (tg light.dm:690-702).
         if l.lit then

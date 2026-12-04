@@ -13,6 +13,8 @@ type PackLabel = ui_label.PackLabel
 
 local assembly = {}
 
+assembly.MACHINE_STATES = { "closed", "panel_open" }
+
 -- A step toward the finished thing; `label` names it, else the pack's verb does.
 function assembly.next(label: string | PackLabel?): { [string]: any }
     return { label = label, group = "lunatic/tfs:ui.look.next" }
@@ -101,6 +103,48 @@ function assembly.board_frame(words: FrameWords): { { [string]: any } }
             finish = true,
             start = "You start screwing the assembly together.",
             done = words.closed,
+        },
+    }
+end
+
+-- Two generic disassembly rungs for a board-built machine: a screwdriver flips
+-- the maintenance panel and a crowbar takes the machine apart behind the open
+-- panel (tg's `_machinery.dm:899-968, 1049`).
+function assembly.machine_disassembly(into: string, state: string): { { [string]: any } }
+    return {
+        {
+            sound = "smash",
+            at = "closed",
+            to = "panel_open",
+            tool = "screwdriver",
+            hint = assembly.back(ui_label.pack("lunatic/tfs:ui.affordance.open_panel")),
+            done = "lunatic/tfs:lib.assembly.panel_opened",
+        },
+        {
+            sound = "smash",
+            at = "panel_open",
+            to = "closed",
+            tool = "screwdriver",
+            hint = assembly.next(ui_label.pack("lunatic/tfs:ui.affordance.close_panel")),
+            done = "lunatic/tfs:lib.assembly.panel_closed",
+        },
+        {
+            at = "closed",
+            tool = "crowbar",
+            hint = false,
+            refuse = {
+                {
+                    when = true,
+                    label = ui_label.pack("lunatic/tfs:lib.assembly.panel_blocked"),
+                },
+            },
+        },
+        {
+            sound = "smash",
+            at = "panel_open",
+            tool = "crowbar",
+            hint = assembly.back(ui_label.pack("lunatic/tfs:ui.affordance.deconstruct")),
+            disassemble = { into = into, state = state },
         },
     }
 end

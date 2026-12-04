@@ -21,6 +21,7 @@
 -- worth stealing. It also keeps the listing short enough to draw --
 -- the panel sends every entry it can reach in one document, and two
 -- maximal stores in one window is a lot of paper for one console.
+local assembly = require("@lib/assembly")
 local media_drive = require("@lib/media_drive")
 
 return {
@@ -48,7 +49,6 @@ return {
     -- A disk goes in through the pack's own click (fixtures/programming_terminal.luau).
     script = "programming_terminal",
     actions = { media_drive.action("floppy"), media_drive.panel_action() },
-    sounds = { teardown = "smash" },
     occupancy = { "machine" },
     corded = true,
     -- Everything the pack declares. A terminal that could not read a
@@ -61,11 +61,7 @@ return {
     -- The two generic rungs every finished machine has: a screwdriver
     -- opens the panel, a crowbar pries it apart, and what is left
     -- standing is the frame it was screwed together from, holding the
-    -- board and everything in the sockets (docs/CONSTRUCTION.md).
-    teardown = {
-        open = "screwdriver",
-        remove = "crowbar",
-        into = "machine_frame",
-        state = "boarded",
-    },
+    -- board and everything in the sockets (docs/construction/parts.md).
+    states = assembly.MACHINE_STATES,
+    transitions = assembly.machine_disassembly("machine_frame", "boarded"),
 }
