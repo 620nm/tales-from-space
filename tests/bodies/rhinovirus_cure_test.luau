@@ -56,10 +56,10 @@ local culture = assert(t.target_at(medic, 3, 2, "bottle.rhinovirus_culture"), "t
 illness_actions.take(medic, 2, 2, "syringe")
 illness_actions.draw_from_vessel(medic, 3, 2, culture)
 illness_actions.set_syringe(medic, "inject")
-local toxin_before = t.blood(medic).toxin or 0
+local toxin_before = t.circulation(medic).toxin or 0
 illness_actions.inject_into_body(medic, medic)
 assert(body_illness(medic), "the self-injection infects the medic")
-assert((t.blood(medic).toxin or 0) <= toxin_before + 1e-9, "untyped culture blood causes no toxin")
+assert((t.circulation(medic).toxin or 0) <= toxin_before + 1e-9, "untyped culture blood causes no toxin")
 
 -- Lying recovery clears the bloodstream rider and is visible to the analyzer.
 illness_actions.take(medic, 1, 2, "health_analyzer")
@@ -92,10 +92,10 @@ assert(
     "the reinoculation draw still carries rhinovirus"
 )
 illness_actions.set_syringe(medic, "inject")
-local post_cure_toxin = t.blood(medic).toxin or 0
+local post_cure_toxin = t.circulation(medic).toxin or 0
 illness_actions.inject_into_body(medic, medic)
 assert(not body_illness(medic), "the cured medic resists culture reinoculation")
-assert((t.blood(medic).toxin or 0) <= post_cure_toxin + 1e-9, "the resisted exposure has no toxin effect")
+assert((t.circulation(medic).toxin or 0) <= post_cure_toxin + 1e-9, "the resisted exposure has no toxin effect")
 illness_actions.take(medic, 1, 1, "health_analyzer")
 t.messages(medic)
 illness_actions.self_scan(medic)

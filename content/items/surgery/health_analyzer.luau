@@ -82,8 +82,8 @@ local function report_body(user: Handle, target: Handle, state: { [any]: any }):
         oxy = math.ceil(oxy or 0),
     })
 
-    local blood: number? = state.blood
-    local normal: number? = state.blood_normal
+    local blood: number? = state.fluid
+    local normal: number? = state.fluid_normal
     if blood == nil or normal == nil or normal <= 0 then
         return
     end

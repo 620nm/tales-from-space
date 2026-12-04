@@ -95,7 +95,7 @@ assert(mark.paint == "blood", "in the wound paint, not a crew color")
 -- Normal is tg's 560 u x 0.025 mol/u = 14 mol (code/__DEFINES/mobs.dm:20).
 t.run_seconds(5)
 local body = assert(t.body(victim))
-assert(body.blood ~= nil and body.blood < 14.0, "five seconds of bleeding shows")
+assert(body.fluid ~= nil and body.fluid < 14.0, "five seconds of bleeding shows")
 near(num(body.leak_rates.blood or 0), 0.0125, "at the flat stack rate")
 
 -- ---------------------------------------------------------------

@@ -170,7 +170,7 @@ local function stroke(
         to = connection.patient
     else
         phases = DRAW_PHASES
-        local blood, normal = body.blood, body.blood_normal
+        local blood, normal = body.fluid, body.fluid_normal
         if
             type(blood) ~= "number"
             or type(normal) ~= "number"

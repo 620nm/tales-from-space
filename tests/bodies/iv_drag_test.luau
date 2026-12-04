@@ -171,7 +171,7 @@ assert(t.body(other_patient) ~= nil, "the other visible patient remained in the 
 print("iv drag: explicit patient selection, painter states, guarded starts, and starter-independent flow")
 
 local function selection_body_water(player: number): number
-    return ui_controls.number(t.blood(player).water or 0)
+    return ui_controls.number(t.circulation(player).water or 0)
 end
 
 local function selection_vessel_water(vessel: SpecObservedTarget): number

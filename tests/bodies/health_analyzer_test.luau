@@ -92,7 +92,7 @@ local function body_name(x: number, y: number): string
 end
 
 local function body_blood(person: number): number
-    return ui_controls.number(assert(t.body(person)).blood)
+    return ui_controls.number(assert(t.body(person)).fluid)
 end
 
 local function move_medic(direction: "north" | "south" | "east" | "west")

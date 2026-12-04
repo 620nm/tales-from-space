@@ -39,7 +39,7 @@ local function vessel_water(vessel: SpecObservedTarget): number
 end
 
 local function body_water(player: number): number
-    return ui_controls.number(t.blood(player).water or 0)
+    return ui_controls.number(t.circulation(player).water or 0)
 end
 
 local function has_control(state: ui_controls.Record, field: string, option: string?): boolean

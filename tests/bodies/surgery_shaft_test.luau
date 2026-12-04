@@ -155,7 +155,7 @@ assert(
 -- forty units (one mole), on tg's 560 u = 14 mol (code/__DEFINES/mobs.dm:20;
 -- docs/SURGERY.md §6.3
 -- "never near BAD").
-local left = assert(assert(t.body(patient)).blood)
+local left = assert(assert(t.body(patient)).fluid)
 assert(left < 14.0 and left > 11.5, "bled but survivable (started 14): " .. left)
 assert(assert(t.body(patient)).animate, "and still alive")
 

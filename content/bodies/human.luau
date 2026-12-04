@@ -423,7 +423,7 @@ local content = {
         -- 1.5 and CLAMPED_VESSELS_BLEEDING 0.2, code/__DEFINES/surgery.dm
         -- (bodyparts.dm:217-219); precedence is the highest value the part
         -- holds (_bodyparts.dm:1634-1638).
-        bleeds = { vessels_unclamped = 0.0375, vessels_clamped = 0.005, organs_cut = 0.005 },
+        leaks = { vessels_unclamped = 0.0375, vessels_clamped = 0.005, organs_cut = 0.005 },
         clears_on_close = {
             "skin_cut",
             "skin_open",
@@ -447,6 +447,9 @@ local content = {
             -- BLEED_LYING_FACTOR 0.75: a lying body keeps three quarters of
             -- each part's bleed (code/modules/surgery/bodyparts/_bodyparts.dm:1667-1668).
             lying_factor = 0.75,
+            -- BLEED_MAX_STACKS 40: ceiling on standing leak stacks per part
+            -- (code/modules/surgery/bodyparts/_bodyparts.dm:1625).
+            max_stacks = 40,
         },
     },
     wound_reservoir = "blood",
@@ -455,7 +458,7 @@ local content = {
     -- (docs/LOCALIZATION.md §5). Read from the public layer only.
     examine = {
         lying = "They are lying on the deck.",
-        bleeding = "They are bleeding.",
+        leaking = "They are bleeding.",
         missing = {
             head = "Their head is gone.",
             l_arm = "Their left arm is missing.",

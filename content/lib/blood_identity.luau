@@ -165,7 +165,7 @@ function blood_identity.stamp(body: Handle): ()
         return
     end
     local state = sim.body.read(body)
-    local blood = state and state.blood or nil
+    local blood = state and state.fluid or nil
     if blood == nil or blood <= 0 then
         return
     end

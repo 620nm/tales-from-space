@@ -76,7 +76,7 @@ local function near(got: number, want: number, slack: number, what: string)
     assert(math.abs(got - want) < slack, ("%s: wanted %g, got %g"):format(what, want, got))
 end
 local function blood_of(p: number): number
-    return ui_controls.number(assert(t.body(p)).blood)
+    return ui_controls.number(assert(t.body(p)).fluid)
 end
 local function body_name(x: number, y: number): string
     local here = assert(t.bodies_at(x, y), "a body stands there")
@@ -241,7 +241,7 @@ flip()
 inject_into(receiver)
 local moved = barrel - held_blood()
 assert(moved > 0.01, ("the transfusion moved blood, %g"):format(moved))
-close(t.blood(receiver).toxin or 0, 0, "compatible blood settles silently: no toxin")
+close(t.circulation(receiver).toxin or 0, 0, "compatible blood settles silently: no toxin")
 assert(#kind_rows("rider_arrived") - arrived0 == 2, "the draw arrived, then the meet")
 assert(#kind_rows("rider_set") - set0 == 1, "the dispatcher settled once")
 assert(#kind_rows("rider_cleared") - cleared0 == 1, "the emptied barrel clears")
@@ -276,8 +276,8 @@ moved = barrel - held_blood()
 assert(moved > 0.01, ("the transfusion moved blood, %g"):format(moved))
 -- Half the volume, to within one metabolism pass: the toxin burns
 -- 0.005 a pass from the moment it lands.
-near(t.blood(donor).toxin or 0, moved / 2, 0.006, "tg's toxin at half the transfused volume")
-assert((t.blood(donor).toxin or 0) > 0, "and the reaction is real")
+near(t.circulation(donor).toxin or 0, moved / 2, 0.006, "tg's toxin at half the transfused volume")
+assert((t.circulation(donor).toxin or 0) > 0, "and the reaction is real")
 assert(#kind_rows("rider_arrived") - arrived0 == 2, "the draw arrived, then the meet")
 assert(#kind_rows("rider_set") - set0 == 1, "the dispatcher settled once")
 assert(new_meets(donor_owner, arrived0) == 1, "exactly one meet, on the donor")
@@ -288,7 +288,7 @@ assert(set_type(settle) == O_MINUS, "and the donor stays O-: refused")
 -- the blood is back on the line while the toxin is still charging.
 t.run_seconds(4)
 near(blood_of(donor), NORMAL, 1e-9, "the donor blood is expelled to the normal")
-assert((t.blood(donor).toxin or 0) > 0, "the toxin stays beside it")
+assert((t.circulation(donor).toxin or 0) > 0, "the toxin stays beside it")
 assert(ui_controls.number(t.health(donor).tox) > 0, "and it charges for its stay")
 assert(#t.script_errors() == 0, "the incompatible leg runs clean")
 

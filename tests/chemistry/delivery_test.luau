@@ -189,7 +189,7 @@ walk(medic, "east")
 local mx = t.pos(medic)
 assert(mx == 6, "the medic is standing beside the patient, at " .. mx)
 
-local blood_before = t.blood(patient).libital or 0
+local blood_before = t.circulation(patient).libital or 0
 t.click(medic, 7, 1, t.body_target(medic, patient))
 t.run_ticks(2)
 assert(said(medic, "You line the needle up"), "the gesture parks rather than lands")
@@ -206,7 +206,7 @@ near(total(syringe), 0, 1e-5, "the barrel is empty but for its own vapor")
 -- rather than to the mole because a body BURNS what is in it: libital
 -- declares `metabolism_rate = 0.003` and the metabolism has run since
 -- the transfer landed.
-local gained = (t.blood(patient).libital or 0) - blood_before
+local gained = (t.circulation(patient).libital or 0) - blood_before
 near(gained, 0.15 * (STROKE / SHIPS), 5e-3, "the libital arrived in the blood")
 assert(gained > 0, "and it is the patient who has it")
 -- ---------------------------------------------------------------
@@ -294,7 +294,7 @@ near(printed, 0.5, 1e-3, "and the five of them are the beaker")
 -- ---------------------------------------------------------------
 local last = t.target_at(medic, 4, 1, "pill")
 assert(last ~= nil, "the pills are stacked on the next tile")
-local mine = t.blood(medic).libital or 0
+local mine = t.circulation(medic).libital or 0
 take(medic, 4, 1, last)
 assert(t.hands(medic).held == "pill", "the pill is in hand")
 composition.click_deck(medic, 3, 1)
@@ -302,7 +302,7 @@ t.run_ticks(2)
 assert(said(medic, "You swallow the pill."), "down it goes")
 assert(t.count_items("pill") == PILLS - 1, "and the pill is gone with it")
 near(
-    (t.blood(medic).libital or 0) - mine,
+    (t.circulation(medic).libital or 0) - mine,
     0.15 * (dose / SHIPS),
     5e-3,
     "a fifth of the beaker landed in the medic"

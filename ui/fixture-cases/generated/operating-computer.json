@@ -210,7 +210,7 @@
                 "keyed": {
                   "args": [],
                   "reference": {
-                    "structural": "procedure.blood"
+                    "structural": "procedure.fluid"
                   }
                 }
               },
