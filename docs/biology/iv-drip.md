@@ -29,13 +29,13 @@ to 10 units (0.25 mol), or 1.25 mol over five strokes in ten seconds. This task 
 independently of the body's `mob.life` cadence. Once started, flow continues while its initiating
 actor moves, becomes medically dead, or disconnects, provided both endpoints remain valid.
 
-Injection transfers liquid and solid phases. The IV does not cap injection at `blood_normal`;
+Injection transfers liquid and solid phases. The IV does not cap injection at `fluid_normal`;
 when the body's `blood_harmony` life handler runs, it removes blood above normal on that body
 pass, independently of the drip task (`content/lib/medical/blood_harmony.luau:53-78,105-120`). Drawing
 transfers liquid only, so liquid medicine moves with the drawn mixture. Each draw takes the
 smaller of the rate over its two-second stroke and the vessel's remaining capacity. Blood's
 400 g/mol mass and 1 g/mL density mean each liter of headspace holds 2.5 mol
-(`content/substances/blood.luau:6-11,31-34`). Drawing continues below 40% of `blood_normal`;
+(`content/substances/blood.luau:6-11,31-34`). Drawing continues below 40% of `fluid_normal`;
 the beep check uses the safe fraction and a 5% chance per positive-rate draw stroke
 (`code/__DEFINES/mobs.dm:20-24`; `code/game/machinery/iv_drip.dm:252-267`). A full draw vessel,
 with at most 1 mL of headspace, sets the rate to zero and sends a full notice. Raise the rate to

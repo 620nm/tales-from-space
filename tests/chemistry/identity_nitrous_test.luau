@@ -420,14 +420,14 @@ assert(
     "the one breathing the chamber is drowning in it: " .. ui_controls.number(t.health(reader).oxy)
 )
 assert(
-    (t.blood(reader).n2o or 0) == 0,
+    (t.circulation(reader).n2o or 0) == 0,
     "and keeping none of it, because the file authors no `inhale`"
 )
 assert(
     ui_controls.number(t.health(diver).oxy) == 0,
     "the one on a tank is fine: " .. ui_controls.number(t.health(diver).oxy)
 )
-assert((t.blood(diver).n2o or 0) == 0, "and keeps none of it either")
+assert((t.circulation(diver).n2o or 0) == 0, "and keeps none of it either")
 
 -- SURFACE 4 -- THE SCRUBBER, and the roster it offers. The roster is
 -- every substance the registry models a gas phase for

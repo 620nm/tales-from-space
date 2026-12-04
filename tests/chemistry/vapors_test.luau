@@ -224,7 +224,7 @@ assert(
 -- The chemist is breathing the room; the diver is breathing a bottle.
 --
 -- WHERE THE PROOF IS, and why it is not a blood reading.
--- `t.blood(chemist).chlorine` is zero here and that is correct rather
+-- `t.circulation(chemist).chlorine` is zero here and that is correct rather
 -- than disappointing. A breath in this room delivers well under a
 -- millimole; metabolism takes up to 0.02 mol a trip, and it runs in the
 -- SAME TICK as the breath and immediately after it (sim/tick.rs: the
@@ -240,12 +240,12 @@ for _ = 1, 10 do
     t.run_ticks(BREATH)
 end
 
-assert(t.blood(chemist) ~= nil, "a body has a bloodstream to read")
+assert(t.circulation(chemist) ~= nil, "a body has a bloodstream to read")
 local chemist_oxy = ui_controls.number(t.health(chemist).oxy)
 assert(chemist_oxy > 10, "it is hurting them: " .. chemist_oxy)
 assert(t.health(chemist).animate, "but they are still on their feet")
 
-assert((t.blood(diver).chlorine or 0) == 0, "the valve kept it out of the diver")
+assert((t.circulation(diver).chlorine or 0) == 0, "the valve kept it out of the diver")
 local diver_oxy = ui_controls.number(t.health(diver).oxy)
 assert(diver_oxy == 0, "who is entirely fine: " .. diver_oxy)
 

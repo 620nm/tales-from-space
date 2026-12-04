@@ -44,9 +44,9 @@ t.tick()
 assert(t.hands(p).held == "cola", "the can is held")
 -- The bloodstream already holds the body's own 14 mol (560 u x 0.025 mol/u;
 -- code/__DEFINES/mobs.dm:20). The swig adds on top of it; the can adds nothing else.
-local blood_before = t.blood_moles(p)
+local blood_before = t.circulation_moles(p)
 assert(
-    math.abs(blood_before - 14.0) < 1e-9 and (t.blood(p).sugar or 0) == 0,
+    math.abs(blood_before - 14.0) < 1e-9 and (t.circulation(p).sugar or 0) == 0,
     "only the body's own blood in the stream yet"
 )
 
@@ -55,7 +55,7 @@ local books = t.matter_totals()
 
 composition.click_deck(p, 2, 1) -- drink from the held can
 t.tick()
-local swig = t.blood_moles(p) - blood_before
+local swig = t.circulation_moles(p) - blood_before
 assert(math.abs(swig - 0.05) < 1e-9, ("one 0.05 mol gulp, got %g"):format(swig))
 
 -- A SWIG IS HEARD. The gesture plays `sound/drink` off the can's own
@@ -82,14 +82,14 @@ for _, id in ipairs({ "water", "sugar" }) do
 end
 
 -- Metabolism burns the sugar; sugar's mob.life heals oxy.
-local sugar = t.blood(p).sugar
+local sugar = t.circulation(p).sugar
 assert(sugar ~= nil and sugar > 0, "the swig carried sugar into the blood")
 
 local before = ui_controls.number(t.health(p).oxy)
 t.run_seconds(20)
 local after = ui_controls.number(t.health(p).oxy)
 assert(after < before, ("sugar healed oxy: %g -> %g"):format(before, after))
-assert(t.blood_moles(p) - blood_before < swig, "metabolism removed moles from the blood")
+assert(t.circulation_moles(p) - blood_before < swig, "metabolism removed moles from the blood")
 
 -- THE HANDLER IS HANDED A NUMBER.
 --

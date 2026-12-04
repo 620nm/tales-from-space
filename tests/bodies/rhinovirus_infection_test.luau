@@ -60,10 +60,10 @@ assert(illness_actions.has_illness(syringe, COLD), "a real draw carries rhinovir
 assert(not illness_actions.has_rider(syringe, "blood_identity"), "the culture draw remains untyped")
 
 illness_actions.set_syringe(medic, "inject")
-local donor_toxin = t.blood(donor).toxin or 0
+local donor_toxin = t.circulation(donor).toxin or 0
 illness_actions.inject_into_body(medic, donor)
 assert(body_illness(donor), "the culture injection infects the engineer")
-assert((t.blood(donor).toxin or 0) <= donor_toxin + 1e-9, "untyped culture blood causes no compatibility toxin")
+assert((t.circulation(donor).toxin or 0) <= donor_toxin + 1e-9, "untyped culture blood causes no compatibility toxin")
 assert(
     not illness_actions.has_rider(culture, "blood_identity"),
     "drawing from the culture does not type its remaining blood"

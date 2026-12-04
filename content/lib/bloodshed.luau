@@ -188,7 +188,7 @@ function bloodshed.on_wound(ev: DamageResolvedDonePayload): ()
         return
     end
     local body = sim.body.read(ev.target)
-    if body == nil or body.blood == nil then
+    if body == nil or body.fluid == nil then
         return
     end
     bloodshed.shed(ev.target, brute, ev.actor_mind ~= nil, body.animate)

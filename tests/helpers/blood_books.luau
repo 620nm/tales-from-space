@@ -10,7 +10,7 @@ local blood_books = {}
 function blood_books.spilled(bodies: { number }): number
     local circulating = 0
     for _, body in ipairs(bodies) do
-        circulating += t.blood(body).blood or 0
+        circulating += t.circulation(body).blood or 0
     end
     return math.max((t.matter_totals().substances["blood"] or 0) - circulating, 0)
 end

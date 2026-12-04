@@ -54,7 +54,7 @@ end
 
 local function active_indices(records: { InfectionRecord }, state: any): { number }
     local indices: { number } = {}
-    if state == nil or not valid_number(state.blood) or state.blood <= 0 then
+    if state == nil or not valid_number(state.fluid) or state.fluid <= 0 then
         return indices
     end
     for _, infection in ipairs(records) do
@@ -151,8 +151,8 @@ function host_illness.expose(body: Handle, indices: { number }, route: ExposureR
             and heart ~= nil
             and heart ~= false
             and heart.ok
-            and valid_number(state.blood)
-            and state.blood > 0
+            and valid_number(state.fluid)
+            and state.fluid > 0
     elseif route ~= "airborne" then
         can_accept = false
     end

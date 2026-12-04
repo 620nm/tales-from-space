@@ -376,7 +376,7 @@ near(ui_controls.number(t.health(p).brute), 30.0, 1e-3, "a crewman with bruises"
 take(med, 2, 3)
 composition.click_deck(p, 2, 2)
 t.tick()
-local dose = t.blood(p).libital or 0
+local dose = t.circulation(p).libital or 0
 assert(dose > 0.015, "the swig reached the bloodstream: " .. dose .. " mol")
 local hurt = ui_controls.number(t.health(p).brute)
 
@@ -385,7 +385,7 @@ local hurt = ui_controls.number(t.health(p).brute)
 -- (docs/BENCH.md 1).
 local ticks = math.ceil(dose / 0.003)
 t.run_seconds(60)
-near(t.blood(p).libital or 0, 0.0, 1e-9, "the dose is spent")
+near(t.circulation(p).libital or 0, 0.0, 1e-9, "the dose is spent")
 near(
     hurt - ui_controls.number(t.health(p).brute),
     ticks * 1.5,

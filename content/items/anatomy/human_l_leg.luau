@@ -18,7 +18,7 @@ return {
     part = {
         max = 50,
         coeff = 0.75,
-        bleed_scale = 0.25,
+        leak_scale = 0.25,
         tags = { "leg", "flesh" },
         -- Flesh never disables by damage in tg: LIMB_NO_DISABLE
         -- (code/__DEFINES/bodyparts.dm:71) means a mangled arm is still

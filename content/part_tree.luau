@@ -50,7 +50,7 @@ return {
         { id = "damage", expr = "damage_fraction" },
         { id = "oxy", expr = { pool = "oxy" } },
         { id = "tox", expr = { pool = "tox" } },
-        { id = "blood", expr = "blood_fraction" },
+        { id = "blood", expr = "fluid_fraction" },
     },
 
     -- The private HUD is a pack-owned list too. Pools/properties are generic

@@ -34,7 +34,7 @@ return {
         -- it for the head and quarters it for every zone that is not
         -- the chest, which is what a pelvis is
         -- (code/modules/surgery/bodyparts/_bodyparts.dm:1640-1644).
-        bleed_scale = 0.25,
+        leak_scale = 0.25,
         -- `torso` as the chest has it, because that is what it is; no
         -- capacity formula in content/bodies/human.luau reads the word,
         -- and `flesh` is the one every operation filters on.

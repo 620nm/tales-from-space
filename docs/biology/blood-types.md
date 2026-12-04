@@ -19,8 +19,9 @@ at 0.025 mol/u (`code/__DEFINES/mobs.dm:20`; the engine's
 The pack's `dead_below` uses the `BLOOD_VOLUME_SURVIVE` band. The `human`
 plan declares one reservoir, `blood`, as its
 `wound_reservoir`: `stack_drain_per_s = 0.0125` (0.5 u/s x 0.025,
-`_bodyparts.dm:1629-1630`) and `lying_factor = 0.75` (`_bodyparts.dm:1667-1668`);
-the engine needs both knobs and refuses a reservoir without them. Regrowth and
+`_bodyparts.dm:1629-1630`), `lying_factor = 0.75` (`_bodyparts.dm:1667-1668`),
+and `max_stacks = 40` (`_bodyparts.dm:1636`);
+the engine needs these knobs and refuses a reservoir without them. Regrowth and
 the low-blood oxygen cost (`mobs.dm:28`; `blood.dm:253-262`) use
 `content/lib/medical/blood_harmony.luau`. Blood above normal is drawn back to normal in
 one pass by choice: tg trims a surplus over time, and this pack settles a
@@ -78,12 +79,12 @@ then the brute, burn, toxin and suffocation values, each rounded up
 (`content/items/surgery/health_analyzer.luau:53-79`;
 `code/game/objects/items/devices/scanners/health_analyzer.dm:151-171,230-245`).
 When blood and a positive normal are available, the displayed percent rounds
-`blood / blood_normal x 100` to a whole percent. The bands use the raw fraction:
+`fluid / fluid_normal x 100` to a whole percent. The bands use the raw fraction:
 LOW is above 70% through 85%, CRITICAL is at or below 70%, and normal is above
 85%. Volume in cl is blood moles divided by 0.025 mol per cl, retaining
 fractional cl (`content/items/surgery/health_analyzer.luau:81-95`). The fraction
 limits match tg's SAFE (85%) and OKAY (70%) thresholds against its 560-u normal;
-the pack applies them to the body's `blood_normal`
+the pack applies them to the body's `fluid_normal`
 (`code/game/objects/items/devices/scanners/health_analyzer.dm:376-410`;
 `code/__DEFINES/mobs.dm:20-22`).
 

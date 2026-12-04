@@ -194,7 +194,7 @@ assert(
 local blood_by_section: { [string]: ui_controls.Record } = {}
 local blood_count = 0
 for _, readout in ipairs(ui_controls.rows(ui.readouts)) do
-    if ui_controls.label_reference(readout.label, "structural") == "procedure.blood" then
+    if ui_controls.label_reference(readout.label, "structural") == "procedure.fluid" then
         local section = ui_controls.label_plain(readout.section)
         assert(blood_by_section[section] == nil, "one blood row per patient")
         blood_by_section[section] = readout
@@ -215,12 +215,12 @@ local stable_volume = ui_controls.label_plain(stable_blood.value)
 -- bare units -- a number with no unit on it, which is only a scale if
 -- you already know it -- and a surgeon deciding whether to clamp is
 -- deciding about a volume.
--- One row, two facts: `procedure.blood.bleeding` carries the volume and
+-- One row, two facts: `procedure.fluid.leaking` carries the volume and
 -- the rate as arguments, and a body that is not losing any carries the
 -- volume alone.
 local blood_value = ui_controls.record(bleeding_blood.value)
 assert(
-    ui_controls.label_reference(blood_value, "structural") == "procedure.blood.bleeding",
+    ui_controls.label_reference(blood_value, "structural") == "procedure.fluid.leaking",
     "the bleeding patient carries both measurements in its structural label"
 )
 local volume = assert(ui_controls.label_argument(blood_value, "volume", "plain"))

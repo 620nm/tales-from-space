@@ -18,7 +18,7 @@ local ui_controls = require("@helpers/ui_controls")
 --      riding in the same bloodstream is left alone.
 --   3. A conscious body that bled pays oxygen only up to the share of
 --      blood it is missing. Past half a body of blood gone, one that has
---      blacked out keeps paying beyond that share: `t.set_blood_moles`
+--      blacked out keeps paying beyond that share: `t.set_fluid_moles`
 --      takes the blood down at once to reach it.
 --   4. A stopped body hears no `mob.life`: nothing restores it.
 local NORMAL = 14.0 -- 560 u x 0.025 mol/u (code/__DEFINES/mobs.dm:20)
@@ -56,7 +56,7 @@ local donor = t.join("engineer")
 t.run_ticks(3)
 
 local function blood_of(p: number): number
-    return ui_controls.number(assert(t.body(p)).blood)
+    return ui_controls.number(assert(t.body(p)).fluid)
 end
 local function near(got: number, want: number, slack: number, what: string)
     assert(math.abs(got - want) <= slack, ("%s: wanted %g, got %g"):format(what, want, got))
@@ -93,7 +93,7 @@ t.run_ticks(2)
 assert(said(medic, "set the syringe to inject"), "turned round to inject")
 t.click(medic, 1, 1, t.body_target(medic, patient))
 t.run_ticks(clock.deadline_ticks(3) + 2)
-local dosed = t.blood(patient).libital or 0
+local dosed = t.circulation(patient).libital or 0
 assert(dosed > 0, "the dose is in the patient's blood")
 near(blood_of(patient), NORMAL, 1e-9, "and the blood beside it is untouched")
 
@@ -140,7 +140,7 @@ for _ = 1, clock.deadline_ticks(3) + clock.deadline_ticks(3) do
 end
 assert(peak > NORMAL + 1e-3, ("the transfusion put the patient over the line, peak %g"):format(peak))
 near(blood_of(patient), NORMAL, 1e-9, "the excess blood is trimmed to the normal")
-assert((t.blood(patient).libital or 0) > 0, "and the dose is still beside it, untouched by the trim")
+assert((t.circulation(patient).libital or 0) > 0, "and the dose is still beside it, untouched by the trim")
 assert(blood_of(patient) <= NORMAL + 1e-9, "never above the normal")
 
 -- The donor, meanwhile, finishes growing back and stops on the line.
@@ -210,7 +210,7 @@ local trace = {}
 for _ = 1, 60 do
     t.run_seconds(1)
     local row = assert(t.body(victim))
-    local share = (1 - assert(row.blood) / NORMAL) * 100
+    local share = (1 - assert(row.fluid) / NORMAL) * 100
     peak_missing = math.max(peak_missing, share)
     trace[#trace + 1] = string.format("%.1f", share)
 end
@@ -254,7 +254,7 @@ local MISSING = 70
 -- One pass pays at most 0.4 oxygen per missing mole x 2 s = 7.7 here, so a
 -- conscious body that stops paying at the missing share ends below 78.
 local PAST_ANY_OVERSHOOT = MISSING + 10
-t.set_blood_moles(sleeper, NORMAL * (1 - MISSING / 100))
+t.set_fluid_moles(sleeper, NORMAL * (1 - MISSING / 100))
 near(blood_of(sleeper), NORMAL * 0.3, 1e-9, "the lever sets the blood outright")
 local woke_at_start = assert(t.body(sleeper)).conscious
 local fainted_oxy = nil

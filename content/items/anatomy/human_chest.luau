@@ -21,7 +21,7 @@ return {
     part = {
         max = 200,
         coeff = 1,
-        bleed_scale = 1,
+        leak_scale = 1,
         tags = { "torso", "flesh" },
         -- Flesh never disables by damage in tg: LIMB_NO_DISABLE
         -- (code/__DEFINES/bodyparts.dm:71) means a mangled arm is still
@@ -35,19 +35,19 @@ return {
         -- (code/modules/surgery/bodyparts/_bodyparts.dm:947-969).
         --
         -- Blood is MOLES of the `blood` substance held in this part's own
-        -- bloodstream, so a dose, a rider and a bleed all act on the same
+        -- circulation, so a dose, a rider and a bleed all act on the same
         -- mixture. A tg blood unit is a centiliter and 0.025 mol
         -- (docs/chemistry/tg-bridge.md): every figure below is the cited
         -- tg number x 0.025. Native code only leaks it (the plan's `reservoirs`); filling it back
         -- up and what running low costs are `lib/medical/blood_harmony.luau`.
-        blood = {
+        fluid = {
             substance = "blood",
             -- BLOOD_VOLUME_NORMAL 560 u (code/__DEFINES/mobs.dm:20): 5.6 L.
             normal = 14.0,
             -- BLOOD_VOLUME_SURVIVE 112 u (code/__DEFINES/mobs.dm:25).
             dead_below = 2.8,
         },
-        bloodstream = {
+        circulation = {
             -- The shell holds a little more than normal blood, so a dose
             -- fits beside it: 6 L = 0.006 m3 against 5.6 L of blood
             -- (BLOOD_VOLUME_NORMAL 560 u read as centiliters,

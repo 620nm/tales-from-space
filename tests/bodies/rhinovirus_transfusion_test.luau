@@ -130,21 +130,21 @@ assert(
 )
 illness_actions.set_syringe(medic, "inject")
 assert(not body_illness(compat_player), "the compatible recipient is healthy before transfusion")
-local compat_toxin = t.blood(compat_player).toxin or 0
+local compat_toxin = t.circulation(compat_player).toxin or 0
 illness_actions.inject_into_body(medic, compat_player)
 assert(body_illness(compat_player), "compatible infected blood infects the compatible recipient")
-assert((t.blood(compat_player).toxin or 0) <= compat_toxin + 1e-9, "compatible infected blood causes no toxin")
+assert((t.circulation(compat_player).toxin or 0) <= compat_toxin + 1e-9, "compatible infected blood causes no toxin")
 
 illness_actions.set_syringe(medic, "draw")
 illness_actions.draw_from_body(medic, donor_player)
 illness_actions.set_syringe(medic, "inject")
 assert(not body_illness(incompat_player), "the incompatible recipient is healthy before transfusion")
-local incompat_toxin = t.blood(incompat_player).toxin or 0
+local incompat_toxin = t.circulation(incompat_player).toxin or 0
 local incompat_type = types[incompat_player]
 illness_actions.inject_into_body(medic, incompat_player)
 assert(body_illness(incompat_player), "incompatible infected blood still infects the recipient")
 assert(illness_actions.blood_type(incompat_player) == incompat_type, "the incompatible host keeps its own type")
 assert(
-    (t.blood(incompat_player).toxin or 0) > incompat_toxin + 0.001,
+    (t.circulation(incompat_player).toxin or 0) > incompat_toxin + 0.001,
     "the incompatible transfusion also causes toxin"
 )

@@ -109,7 +109,7 @@ function blood_harmony.on_life(ev: MobLifePayload): ()
     if state == nil or not state.animate then
         return
     end
-    local blood, normal = state.blood, state.blood_normal
+    local blood, normal = state.fluid, state.fluid_normal
     if blood == nil or normal == nil or normal <= 0 then
         return
     end

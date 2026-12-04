@@ -11,7 +11,7 @@ Tg-cited values follow `../lunatic/docs/PORTING.md`. The pack’s capacity formu
 |---|---|
 | `equipment` | `id`, `uniform`, `suit` (`seals`), `eyewear` (label `Eyes`), `belt`, `back` (`quick_store`), `mask` (`breathes`) |
 | `pools` | `brute`/`burn` — attachment storage, ports `impact`/`heat`; `oxy`/`tox` — owner storage, ports `oxygen_loss`/`toxin_load` (carbon.dm:424-433; _bodyparts.dm:780-803) |
-| `properties` | `health` = `health_fraction`, `damage` = `damage_fraction`, `oxy`/`tox` = `{ pool = … }`, `blood` = `blood_fraction` |
+| `properties` | `health` = `health_fraction`, `damage` = `damage_fraction`, `oxy`/`tox` = `{ pool = … }`, `blood` = `fluid_fraction` |
 | `capacity_roles` | `consciousness moving manipulation sight hearing speech breathing blood metabolism`, each bound to the same-meaning native port |
 | `readouts` | `brute burn oxy tox` off pools; `pressure`/`temperature` (suffix `C`)/`tank` off the telemetry ports |
 | `status_displays` | `medhud` off `health`: RoundHealth's 20 steps, `dead` or `undone` forces step 20 and lights `huddead` (else `hudhealthy`); audience `revealed` (the `health_hud` glasses) and `ghosts` (data_huds.dm:107-186) |
@@ -40,7 +40,7 @@ and unfrozen (tg's soft crit, carbon.dm:682-683); `dead`, `undone` freeze it.
 
 **Parts** (declaration order is the ZONE order):
 
-| Slot | `hit_weight` | `max` / `coeff` | `bleed_scale` | Notes |
+| Slot | `hit_weight` | `max` / `coeff` | `leak_scale` | Notes |
 |---|---|---|---|---|
 | `head` | 1 | 200 / 1 | 0.5 | `vital`, target key 8 |
 | `chest` | 1 | 200 / 1 | 1 | `vital`, target key 5 |
