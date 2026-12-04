@@ -96,9 +96,7 @@ if sim ~= nil then
         return true
     end)
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
-        local clicked, target = ev.claim, ev.claim
-        local _x, _y, _choice = x, y, choice
+        local self, user, clicked = ev.subject, ev.actor, ev.claim
         if clicked == nil or clicked.entity == nil then
             return ignition.act(self, user, ev)
         end

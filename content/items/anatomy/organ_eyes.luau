@@ -41,7 +41,7 @@ if sim ~= nil then
         "body.threshold.done",
         { kind = "react", route = "threshold" },
         function(ev)
-            local organ, body, edge = ev.part, ev.body, ev.edge
+            local body, edge = ev.body, ev.edge
             if edge == "high" then
                 sim.message.send({
                     recipient = body,

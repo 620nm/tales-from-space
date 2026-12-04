@@ -11,7 +11,7 @@ if sim ~= nil then
         "interaction.use",
         { kind = "replace", route = "interact" },
         function(ev)
-            local self, user, x, y = ev.subject, ev.actor, ev.at.x, ev.at.y
+            local self, user = ev.subject, ev.actor
             if sim.is_powered(self) then
                 sim.message.send({
                     recipient = user,

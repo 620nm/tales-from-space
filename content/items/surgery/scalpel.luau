@@ -22,10 +22,8 @@ if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
-        local self, user = ev.implement, ev.actor
-        local target, victim, item = ev.target, ev.target, ev.target
+        local user = ev.actor
         local info = { surgery_refusal = ev.refusal }
-        local _self, _victim = self, victim
         if not info or not info.surgery_refusal then
             return { replaced = false }
         end

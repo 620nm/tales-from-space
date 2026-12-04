@@ -198,9 +198,7 @@ if sim ~= nil then
         return true
     end)
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
-        local clicked, target = ev.claim, ev.claim
-        local _x, _y, _choice = x, y, choice
+        local self, user, x, y, target = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.claim
         -- A click that named a loose ITEM is not a deal: that is the
         -- pickup, or a card being fed back in through items/card.luau.
         -- Falling through rather than eating it keeps a deck from being

@@ -40,7 +40,7 @@ if sim ~= nil then
         "interaction.use",
         { kind = "replace", route = "interact" },
         function(ev)
-            local self, user, x, y = ev.subject, ev.actor, ev.at.x, ev.at.y
+            local self, user = ev.subject, ev.actor
             if not sim.is_powered(self) then
                 return { refused = "lunatic/tfs:fixtures.pipe_dispenser.the_dispenser_is_dark_and" }
             end
@@ -67,10 +67,7 @@ if sim ~= nil then
         })
     end)
     script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
-        local self, user = ev.implement, ev.actor
-        local target, victim, item = ev.target, ev.target, ev.target
-        local info = { surgery_refusal = ev.refusal }
-        local _self, _victim = self, victim
+        local self, user, item = ev.implement, ev.actor, ev.target
         local id = item.prototype
         if not id or not sim.stocks(self, id) then
             return { replaced = false } -- not ours; let the click mean whatever else it means

@@ -97,7 +97,7 @@ if sim ~= nil then
         return true
     end)
     script_definition:handle("throw.land.done", { kind = "react", route = "land" }, function(ev)
-        local self, user, x, y = ev.entity, ev.thrower, ev.at.x, ev.at.y
+        local self, user = ev.entity, ev.thrower
         local result = math.random(1, SIDES)
         sim.sound.play({ sound = "dice_roll", at = ev.at })
         sim.appearance.set_state({ entity = self, state = tostring(result) })

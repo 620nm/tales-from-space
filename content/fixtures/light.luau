@@ -253,7 +253,7 @@ if sim ~= nil then
         "interaction.use",
         { kind = "replace", route = "interact" },
         function(ev)
-            local self, user, x, y = ev.subject, ev.actor, ev.at.x, ev.at.y
+            local self, user = ev.subject, ev.actor
             local l = sim.light.read(self)
             if l == nil then
                 return true
@@ -289,10 +289,7 @@ if sim ~= nil then
         end
     )
     script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
-        local self, user = ev.implement, ev.actor
-        local target, victim, item = ev.target, ev.target, ev.target
-        local info = { surgery_refusal = ev.refusal }
-        local _self, _victim = self, victim
+        local self, user, target = ev.implement, ev.actor, ev.target
         local l = sim.light.read(self)
         if l == nil then
             return true

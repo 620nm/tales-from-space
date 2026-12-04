@@ -153,9 +153,7 @@ if sim ~= nil then
         end
     )
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
-        local clicked, target = ev.claim, ev.claim
-        local _x, _y, _choice = x, y, choice
+        local self, user, target = ev.subject, ev.actor, ev.claim
         -- Only a deck takes a card back. Anything else -- the deck of
         -- somebody's lunch, the floor, a crewman -- is not this handler's
         -- business, and returning without an effect lets the click fall

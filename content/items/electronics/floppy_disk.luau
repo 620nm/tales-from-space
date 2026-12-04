@@ -141,7 +141,7 @@ if sim ~= nil then
 			return "placeless:" .. string.format("%.9f", sim.random_for("strange_disk/placeless", self))
 		end
 		local extent = sim.map_extent(center)
-		if extent.width == 0 or extent.height == 0 then
+		if extent == nil or extent.width == 0 or extent.height == 0 then
 			return "empty-map:" .. tostring(center.z)
 		end
 		local samples = { "map", tostring(extent.width), tostring(extent.height), "level", tostring(center.z) }

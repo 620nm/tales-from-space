@@ -126,7 +126,7 @@ if sim ~= nil then
         return true
     end)
     script_definition:handle("move.bump", { kind = "replace", route = "bump" }, function(ev)
-        local self, user = ev.target, ev.mover
+        local user = ev.mover
         sim.message.send({
             recipient = user,
             message = sim.msg(

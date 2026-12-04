@@ -146,7 +146,6 @@ if sim ~= nil then
         "matter.rupture.done",
         { kind = "react", route = "rupture" },
         function(ev)
-            local self, user, x, y = ev.owner, ev.actor, ev.at.x, ev.at.y
             sim.sound.play({ sound = "spray", at = ev.at })
         end
     )

@@ -28,10 +28,7 @@ if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
-        local self, user = ev.implement, ev.actor
-        local target, victim, item = ev.target, ev.target, ev.target
-        local info = { surgery_refusal = ev.refusal }
-        local _self, _victim = self, victim
+        local user, target = ev.actor, ev.target
         -- Where the swinger is pointing on the doll (tg's
         -- `zone_selected`). `aim`, not `part`: a swung toolbox TRIES
         -- for the part and mostly gets it, at the `aim` odds
