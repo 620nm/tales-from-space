@@ -19,7 +19,7 @@ return {
     wirecutter = { asset = "wirecutter" },
     ratchet = { asset = "ratchet" },
     part_swap = { asset = "part_swap" },
-    -- Teardown and breakage; `smash` is every machine's `sounds.teardown`.
+    -- Disassembly and breakage; `smash` is every machine disassembly step's sound.
     smash = { asset = "smash" },
     glass_break = { asset = "glass_break" },
     -- Vendors' and docks' `sounds.dispense`.

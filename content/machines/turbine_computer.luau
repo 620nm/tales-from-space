@@ -13,6 +13,8 @@
 -- (code/game/machinery/computer/buildandrepair.dm:18,92); this pack has one
 -- frame grammar, so the glass rides the board (items/electronics/
 -- machine_board.luau) as the programming terminal's does.
+local assembly = require("@lib/assembly")
+
 return {
     id = "turbine_computer",
     entity_class = "installed",
@@ -35,7 +37,6 @@ return {
             held = { fact = "held.present", value = "false" },
         },
     },
-    sounds = { teardown = "smash" },
     occupancy = { "machine" },
     corded = true,
     -- Its own interface, the rotor's answer: joined to the same hub as a
@@ -44,11 +45,7 @@ return {
     -- tg's two generic rungs (`default_deconstruction_screwdriver`,
     -- _machinery.dm:1049; `default_deconstruction_crowbar`, :912), both
     -- instant; the frame stands up holding the board (the engine's
-    -- docs/CONSTRUCTION.md).
-    teardown = {
-        open = "screwdriver",
-        remove = "crowbar",
-        into = "machine_frame",
-        state = "boarded",
-    },
+    -- docs/construction/parts.md).
+    states = assembly.MACHINE_STATES,
+    transitions = assembly.machine_disassembly("machine_frame", "boarded"),
 }

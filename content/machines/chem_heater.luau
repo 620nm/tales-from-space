@@ -24,6 +24,8 @@
 -- 0.4, because tg multiplies by the RATING (1/2/3/4) while this pack's
 -- efficiencies climb more gently. Two thirds of the way up tg's range
 -- for the last rung of the ladder is the trade that ladder is tuned for.
+local assembly = require("@lib/assembly")
+
 return {
     id = "chem_heater",
     entity_class = "installed",
@@ -37,7 +39,7 @@ return {
     -- script (fixtures/chem_heater.luau).
     script = "chem_heater",
     ui = { modules = { "thermostat_dock", "parts" } },
-    sounds = { toggle = "click", teardown = "smash" },
+    sounds = { toggle = "click" },
     examine = {
         flavor = "A hotplate with a dial and a cradle for one vessel. It "
             .. "holds a temperature steadier than any hand over a flame.",
@@ -55,13 +57,9 @@ return {
     -- from, in the state that holds a board and its parts -- so the
     -- board and everything in the sockets come back out of the frame's
     -- own crowbar, at the tiers that are actually fitted
-    -- (docs/CONSTRUCTION.md, "machine teardown").
-    teardown = {
-        open = "screwdriver",
-        remove = "crowbar",
-        into = "machine_frame",
-        state = "boarded",
-    },
+    -- (docs/construction/parts.md).
+    states = assembly.MACHINE_STATES,
+    transitions = assembly.machine_disassembly("machine_frame", "boarded"),
     seats = { dock = { shows = true }, parts = { layout = "list", cap = 1 } },
     chem = {
         seat = "dock",

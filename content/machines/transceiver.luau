@@ -18,6 +18,7 @@
 -- spirit: one rack in a chain of six specialized ones there, the whole
 -- chain here, because this pack models signal as DISTANCE and not as
 -- subspace plumbing.
+local assembly = require("@lib/assembly")
 local media_drive = require("@lib/media_drive")
 
 return {
@@ -39,7 +40,6 @@ return {
         states = { "transceiver_on" },
     },
     ui = { modules = { "link", "parts", "files", "editor" } },
-    sounds = { teardown = "smash" },
     -- What signs this rack up for the four relay stages: every powered,
     -- unsuspended one of these is walked once per `;` line
     -- (docs/content-schema/radio.md).
@@ -70,13 +70,9 @@ return {
     -- The two generic rungs every finished machine has: a screwdriver
     -- opens the panel, a crowbar pries it apart, and what is left
     -- standing is the frame it was screwed together from, holding the
-    -- board and everything in the sockets (docs/CONSTRUCTION.md).
-    teardown = {
-        open = "screwdriver",
-        remove = "crowbar",
-        into = "machine_frame",
-        state = "boarded",
-    },
+    -- board and everything in the sockets (docs/construction/parts.md).
+    states = assembly.MACHINE_STATES,
+    transitions = assembly.machine_disassembly("machine_frame", "boarded"),
     -- The department issues: the same tower with its first key already
     -- cut. Placement beats variant beats prototype, so a map may still
     -- reseat the socket (docs/content-schema/variants.md). The words are
