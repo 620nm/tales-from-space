@@ -504,7 +504,8 @@ assert(t.structure_at(4, 4) == nil, "public deconstruction destroys the occupied
 assert(tile_has_body(4, 4, gs), "holder destruction dumps its occupant onto the live tile")
 local dump_rows = t.ledger_rows("container_dumped")
 assert(#dump_rows == dump_baseline + 1, "occupied destruction writes one container dump")
-assert(dump_rows[#dump_rows].bodies == 1, "the destruction dump names exactly one body")
+local dumped = (dump_rows[#dump_rows] :: any).moved_ids :: { number }
+assert(#dumped == 1, "the destruction dump names exactly its one occupant")
 assert(#t.script_errors() == 0, "occupied destruction recovery has no script errors")
 
 -- The closing handler takes only items and bodies (`Handle.kind`): a stand on
