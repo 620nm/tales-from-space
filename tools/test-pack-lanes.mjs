@@ -20,9 +20,9 @@ const reported = new Set();
 for (const line of gate.split("\n")) {
   if (/^\s*#/.test(line)) continue;
   const call =
-    line.match(/^\s*(?:elif\s+|if\s+)?run\s+([a-z][a-z0-9-]*)\s/) ??
+    line.match(/^\s*(?:elif\s+|if\s+)?(?:spawn\s+)?run\s+([a-z][a-z0-9-]*)\s/) ??
     line.match(/\)\s*run\s+([a-z][a-z0-9-]*)\s/) ??
-    line.match(/^\s*gated\s+"[^"]*"\s+([a-z][a-z0-9-]*)\s/) ??
+    line.match(/^\s*(?:spawn\s+)?gated\s+"[^"]*"\s+([a-z][a-z0-9-]*)\s/) ??
     line.match(/^\s*(?:blocked|skip|lane_skip)\s+([a-z][a-z0-9-]*)\s/);
   if (call) reported.add(call[1]);
 }
