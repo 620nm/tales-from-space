@@ -116,8 +116,8 @@ local function members(host: Handle)
                     mac = state.mac,
                     kind = kind,
                     class = state.class,
-                    x = obj.tile.x,
-                    y = obj.tile.y,
+                    x = assert(obj.tile).x,
+                    y = assert(obj.tile).y,
                     door = door,
                     vent = vent,
                     air = air,
@@ -181,11 +181,15 @@ local function status(host: Handle, value: string, voice: Voice?): ()
     if line == nil or (voice and voice.said[value]) then
         return
     end
+    local at = if voice then voice.at else host.tile
+    if at == nil then
+        return
+    end
     if voice then
         voice.said[value] = true
     end
     sim.message.broadcast({
-        at = if voice then voice.at else host.tile,
+        at = at,
         radius = 5,
         message = sim.msg(line, {}),
     })
@@ -651,7 +655,8 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
         end
         event.id, event.success = p.id :: string, p.success
     end
-    local voice = if event.kind == "button" then { at = sender.tile, said = said } else nil
+    local sender_at = sender.tile
+    local voice = if event.kind == "button" and sender_at ~= nil then { at = sender_at, said = said } else nil
     local accepted = controller.run(ev.self, event, voice)
     if event.kind == "button" and accepted then
         local seen = (ev.self.vars["controller_request"] :: { [string]: number }?) or {}
@@ -801,9 +806,10 @@ function controller.latch(ev: LatchSetDonePayload): ()
     if not device_queue.settle(ev.subject, "latch", ev.latch, ev.request_id) then
         return
     end
-    if ev.success and ev.latch == "bolted" then
+    local at = ev.subject.tile
+    if ev.success and ev.latch == "bolted" and at ~= nil then
         sim.sound.play({
-            at = ev.subject.tile,
+            at = at,
             sound = ev.on and "airlock_bolts_down" or "airlock_bolts_up",
         })
     end
@@ -819,7 +825,10 @@ function controller.pressure(ev: AtmosPressureTargetDonePayload): ()
     )
 end
 function controller.button(ev: InteractionUsePayload): ()
-    sim.sound.play({ at = ev.subject.tile, sound = "click" })
+    local at = ev.subject.tile
+    if at ~= nil then
+        sim.sound.play({ at = at, sound = "click" })
+    end
     -- Every press takes a number; hosts dedupe per sender, so a hostless one costs nothing.
     local sequence = ((sim.var("mod", "button_sequence") :: number?) or 0) + 1
     sim.script_var.set({ scope = "mod", key = "button_sequence", value = sequence })

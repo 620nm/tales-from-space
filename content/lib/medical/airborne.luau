@@ -17,10 +17,6 @@ local function inventory_rows(body: Handle): { AirborneInventoryRow }
     return sim.inventory(body, { nested = false }) :: any
 end
 
-local function read_tile(body: Handle): TileAddress
-    return body.tile
-end
-
 local function wears_breath_mask(body: Handle): boolean
     for _, inventory_item in ipairs(inventory_rows(body)) do
         local item = inventory_item.item
@@ -111,7 +107,10 @@ local function has_working_lungs(body: Handle): boolean
     return lungs ~= nil and lungs ~= false and lungs.ok == true
 end
 
-local function within_spread_range(origin: TileAddress, target: TileAddress): boolean
+local function within_spread_range(origin: TileAddress, target: TileAddress?): boolean
+    if target == nil then
+        return false
+    end
     local dx = math.abs(origin.absolute_x - target.absolute_x)
     local dy = math.abs(origin.absolute_y - target.absolute_y)
     return math.max(dx, dy) <= SPREAD_RANGE
@@ -155,9 +154,9 @@ function airborne.on_life(ev: MobLifePayload): ()
         return
     end
 
-    -- A live unplaced body can lack a tile; Handle.tile raises in that case.
-    local tile_ok, source_tile = pcall(read_tile, source)
-    if not tile_ok or source_tile == nil then
+    -- A live unplaced body has no tile.
+    local source_tile = source.tile
+    if source_tile == nil then
         return
     end
 

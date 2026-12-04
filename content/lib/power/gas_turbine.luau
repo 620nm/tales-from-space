@@ -165,7 +165,10 @@ local function prototype_of(thing: Handle): string?
     return thing.base or thing.prototype
 end
 
-local function beside(tile: TileAddress, facing: string, sign: number): TileAddress?
+local function beside(tile: TileAddress?, facing: string, sign: number): TileAddress?
+    if tile == nil then
+        return nil
+    end
     local step = STEP[facing]
     return ignition.tile_beside(tile, step[1] * sign, step[2] * sign)
 end

@@ -137,7 +137,7 @@ if sim ~= nil then
         end
         sim.entity.spawn({
             definition = request.definition,
-            at = self.tile,
+            at = assert(self.tile),
             initial = if request.contents ~= nil then { contents = request.contents } else nil,
         })
         sim.message.send({ recipient = user, message = sim.msg(request.message, {}) })

@@ -78,8 +78,8 @@ function blast.apply(at: TileAddress, size: BlastSize?): ()
     local bands = size or GRENADE
     local radius = if size ~= nil then size.light * math.sqrt(2) + REACH_SLACK else RADIUS
     for _, target in ipairs(sim.query.range(at, radius, {})) do
-        if sim.body.read(target) ~= nil then
-            local tile = target.tile
+        local tile = target.tile
+        if tile ~= nil and sim.body.read(target) ~= nil then
             local distance = math.max(math.abs(tile.x - at.x), math.abs(tile.y - at.y))
             local amounts = band(bands, distance)
             if amounts ~= nil and sim.query.crossing(at, tile, CROSSING) then

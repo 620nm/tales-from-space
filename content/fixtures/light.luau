@@ -211,7 +211,10 @@ if sim ~= nil then
         sim.set_light(fitting, { status = "ok", color = TUBE_COLOR })
         relight(fitting, TUBE_COLOR)
         if refit.replacer then
-            sim.sound.play({ sound = "click", at = fitting.tile })
+            local at = fitting.tile
+            if at ~= nil then
+                sim.sound.play({ sound = "click", at = at })
+            end
             sim.message.send({
                 recipient = refit.user,
                 message = sim.msg("lunatic/tfs:fixtures.light.you_replace_the_light_tube", {}),

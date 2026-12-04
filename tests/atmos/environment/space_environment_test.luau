@@ -12,8 +12,7 @@
 -- forty seeds, and `space_environment_filters_test.luau` asserts that map
 -- preferences filter the roster.
 --
--- `t.environment()` is the same table `sim.environment()` hands content,
--- so a mod asking where it is gets exactly what is checked here.
+-- `t.environment()` reads back the environment the round selected.
 local space_environment = require("@helpers/space_environment")
 
 local TCMB = 2.7

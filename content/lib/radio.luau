@@ -230,17 +230,13 @@ function radio.deliver(ev: SpeechRadioPayload): { listeners: { SpeechListenerRow
         -- A LIVING listener may have no tile at all: a body shut in
         -- a closet keeps its radio and loses its coordinates
         -- (t.bodies_at's "no tile" case). A signal model has one
-        -- honest answer for someone standing nowhere -- not heard --
-        -- and the read is guarded per row, so an odd carrier costs
-        -- that one row and never the transmission.
-        local ok, tile = pcall(function()
-            return row.who.tile
-        end)
+        -- honest answer for someone standing nowhere: not heard.
+        local tile = row.who.tile
         -- An unheard row still has to answer with a string, so it keeps
         -- the one it was offered: the row is muted, not rewritten.
         local band = bands[row.channel]
         local heard, text = false, row.text
-        if ok and tile ~= nil and band ~= nil then
+        if tile ~= nil and band ~= nil then
             local reach, f = nearest(band, tile.x, tile.y)
             if reach ~= nil and f <= 1 then
                 heard = true

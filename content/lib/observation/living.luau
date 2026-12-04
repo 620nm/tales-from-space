@@ -40,10 +40,7 @@ local function write_trip(mind: Mind, phase: Phase, body: EntityRef, id: number?
     return trip
 end
 local function direct_tile(body: Handle): TileAddress?
-    local placed, tile = pcall(function()
-        return body.tile
-    end)
-    return if placed then tile else nil
+    return body.tile
 end
 local function live(body: Handle): boolean
     local read = sim.body.read(body)

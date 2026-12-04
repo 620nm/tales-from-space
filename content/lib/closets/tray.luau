@@ -25,6 +25,9 @@ function tray.tile(container: Handle): TileAddress?
 		return nil
 	end
 	local at = container.tile
+	if at == nil then
+		return nil
+	end
 	return sim.map_tile(at, at.x + step.x, at.y + step.y, at.z)
 end
 
@@ -37,7 +40,7 @@ function tray.slide_out(ev: ContainerOpenDonePayload): ()
 	if ev.outcome ~= "completed" or family == nil or family.tray == nil then
 		return
 	end
-	for _, candidate in ipairs(sim.query.range(container.tile, 0, {})) do
+	for _, candidate in ipairs(sim.query.range(assert(container.tile), 0, {})) do
 		if candidate ~= container
 			and data.family_of(candidate.prototype) == nil
 			and (candidate.kind == "item" or sim.body.read(candidate) ~= nil)

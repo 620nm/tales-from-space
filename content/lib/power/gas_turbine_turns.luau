@@ -77,11 +77,15 @@ local function zero(rotor: Handle): ()
 end
 gas_turbine_turns.zero = zero
 
-type Placeholders = { [string]: UnsafeMarkup | boolean | number | string }
+type Placeholders = { [string]: boolean | number | string }
 
 local function shout(rotor: Handle, key: string, values: Placeholders): ()
+    local at = rotor.tile
+    if at == nil then
+        return
+    end
     sim.message.broadcast({
-        at = rotor.tile,
+        at = at,
         radius = FAILURE_RADIUS,
         message = sim.msg(record_lib.MESSAGE .. key, values),
     })
@@ -96,7 +100,10 @@ local function alarm(rotor: Handle, integrity: number): ()
         channel = ALARM_CHANNEL,
         text = sim.msg(record_lib.MESSAGE .. "damage_alarm", { integrity = percent }),
     })
-    sim.sound.play({ sound = ALARM_SOUND, at = rotor.tile })
+    local at = rotor.tile
+    if at ~= nil then
+        sim.sound.play({ sound = ALARM_SOUND, at = at })
+    end
 end
 
 -- Sleeps to the next pass's `phase` tick after `epoch`, so the three
@@ -138,8 +145,11 @@ local function wear(rotor: Handle, record: RunRecord, intake_k: number, max_k: n
     local size = failure_blast(record.rpm)
     halt(rotor, record)
     shout(rotor, "failed", {})
-    blast.apply(rotor.tile, size)
-    blast.cast(rotor.tile, size)
+    local at = rotor.tile
+    if at ~= nil then
+        blast.apply(at, size)
+        blast.cast(at, size)
+    end
     return false
 end
 

@@ -9,7 +9,7 @@ local BLOOD_MOLES_PER_CL = 0.025
 local LOW_BLOOD_FRACTION = 0.85
 local CRITICAL_BLOOD_FRACTION = 0.70
 
-type MessageArgs = { [string]: string | number | boolean | UnsafeMarkup }
+type MessageArgs = { [string]: string | number | boolean }
 
 local function send_line(user: Handle, suffix: string, args: MessageArgs): ()
     sim.message.send({
@@ -19,7 +19,10 @@ local function send_line(user: Handle, suffix: string, args: MessageArgs): ()
 end
 
 local function play_scan_sound(user: Handle): ()
-    sim.sound.play({ sound = "health_analyzer_scan", at = user.tile })
+    local at = user.tile
+    if at ~= nil then
+        sim.sound.play({ sound = "health_analyzer_scan", at = at })
+    end
 end
 
 local function rounded(value: number): number
@@ -143,7 +146,7 @@ local function in_body_reach(user: Handle, target: Handle): boolean
     -- This adds syringe's Chebyshev one-tile bound and rejects other planes
     -- (content/items/vessels/syringe.luau:310-324).
     local from, to = user.tile, target.tile
-    return from.z == to.z and math.abs(from.x - to.x) <= 1 and math.abs(from.y - to.y) <= 1
+    return from ~= nil and to ~= nil and from.z == to.z and math.abs(from.x - to.x) <= 1 and math.abs(from.y - to.y) <= 1
 end
 
 local vessel_selector: action_rules.Selector = {

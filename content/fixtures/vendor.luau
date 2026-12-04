@@ -56,7 +56,7 @@ if sim ~= nil then
         end
         sim.entity.spawn({
             definition = "bottle",
-            at = returned.vendor.tile,
+            at = assert(returned.vendor.tile),
             initial = {
                 contents = { { substance = "water", mol = SERVE_MOL } },
                 temperature_k = CHILLED_K,

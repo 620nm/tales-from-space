@@ -145,7 +145,7 @@ end
 local function flight_at(at: TileAddress): Handle?
     for _, candidate in ipairs(sim.query.range(at, 0, { prototype = "stairs" })) do
         local tile = candidate.tile
-        if candidate.alive and tile.x == at.x and tile.y == at.y and tile.z == at.z then
+        if candidate.alive and tile ~= nil and tile.x == at.x and tile.y == at.y and tile.z == at.z then
             return candidate
         end
     end

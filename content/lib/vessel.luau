@@ -57,7 +57,7 @@ export type SoakSpec = {
     seconds: number?,
     pinned_solids: { [string]: boolean }?,
 }
-type Line = { key: string, args: { [string]: string | number | boolean | UnsafeMarkup } }
+type Line = { key: string, args: { [string]: string | number | boolean } }
 export type GestureResult = boolean | { replaced: boolean }
 
 local vessel = {}
@@ -701,7 +701,8 @@ function vessel.attach(spec: Spec): Definition
             end
 
             -- 3. Your own tile: a swig.
-            if spec.sip ~= nil and at.x == user.tile.x and at.y == user.tile.y then
+            local own = user.tile
+            if spec.sip ~= nil and own ~= nil and at.x == own.x and at.y == own.y then
                 if dregs(spec, self, user) then
                     return true
                 end
