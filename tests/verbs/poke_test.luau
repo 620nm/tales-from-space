@@ -1,10 +1,9 @@
 -- An empty hand at a crewman pokes them.
 --
--- The engine's poke answers a swing nothing claimed only for a pack that
--- declares it (`interactions.poke`, content/capabilities.luau): this one
--- does, standing in for tg's help-intent touch on another mob
--- (code/_onclick/click.dm, the unarmed branch). The sentence and its
--- `poked` row are the whole contract.
+-- The human body plan's `attack.swing` handler (`content/bodies/human.luau`)
+-- answers a swing nothing else claims, standing in for tg's help-intent touch
+-- on another mob (code/_onclick/click.dm, the unarmed branch). The sentence
+-- and its `lunatic/tfs:poked` row are the whole contract.
 
 local ARENA = [==[(
     name: "corridor",
@@ -35,9 +34,9 @@ if t.hands(poker).held ~= nil then
 end
 assert(t.hands(poker).held == nil, "the poker's working hand is empty")
 t.messages(poker)
-local before = #t.ledger_rows("poked")
+local before = #t.ledger_rows("lunatic/tfs:poked")
 
 t.click(poker, 2, 1, t.body_target(poker, crewman))
 t.run_ticks(2)
 assert(said(poker, "You poke"), "the empty hand pokes the crewman it named")
-assert(#t.ledger_rows("poked") == before + 1, "and the poke is on the record")
+assert(#t.ledger_rows("lunatic/tfs:poked") == before + 1, "and the poke is on the record")

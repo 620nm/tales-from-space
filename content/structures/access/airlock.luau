@@ -65,6 +65,37 @@ return {
         { id = "emergency", waives_access = true, waives_cycle_link = true },
     },
     script = "airlock",
+    actions = {
+        {
+            id = "open",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:action.open",
+            target = {
+                all = {
+                    { fact = "target.door_open", value = "false" },
+                    {
+                        any = {
+                            { fact = "target.door_powered", value = "true" },
+                            { fact = "held.present", value = "false" },
+                        },
+                    },
+                },
+            },
+        },
+        {
+            id = "close",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:action.close",
+            target = {
+                all = {
+                    { fact = "target.door_open", value = "true" },
+                    { fact = "target.door_powered", value = "true" },
+                },
+            },
+        },
+    },
     link = { device_link_interface = true, role = "endpoint", class = "atmos" },
     category = "power",
     paints = {

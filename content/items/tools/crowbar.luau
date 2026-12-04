@@ -3,10 +3,10 @@ local action_rules = require("@lib/action_rules")
 
 -- The classic, both jobs: pry a floor tile off its plating (instant,
 -- tile refunded — the subfloor shows), and force open a dead airlock
--- ("pass" hands powered or bolted doors back to the native access-checked
--- toggle). A forced open asks no access question, and the engine refuses it
--- while a holding latch is on; the bolt pre-check below is this tool's, as
--- tg's try_to_crowbar refuses bolts itself.
+-- (powered doors are handled at the receiver step by `fixtures/airlock.luau`,
+-- while dead doors fall through here). A forced open asks no access question,
+-- and the engine refuses it while a holding latch is on; the bolt pre-check
+-- below is this tool's, as tg's try_to_crowbar refuses bolts itself.
 local content = {
     id = "crowbar",
     entity_class = "carried",

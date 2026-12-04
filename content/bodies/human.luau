@@ -795,6 +795,23 @@ if sim ~= nil then
         end
     )
     script_definition:handle("interaction.drag", { kind = "replace", route = "drag" }, body_drag.on_drag)
+    script_definition:handle(
+        "attack.swing",
+        { kind = "replace", route = "attack" },
+        function(ev: AttackSwingPayload)
+            sim.message.send({
+                recipient = ev.actor,
+                message = sim.msg("lunatic/tfs:bodies.human.poke", {
+                    target = ev.target.name or "",
+                }),
+            })
+            sim.ledger.record({
+                kind = "lunatic/tfs:poked",
+                fields = { target = ev.target },
+            })
+            return true
+        end
+    )
     script_definition:handle("climb.done", { kind = "react" }, climbing.on_done)
     -- The body's carried access; a body plan added later binds the same handler.
     script_definition:handle("access.derive", { kind = "transform" }, actor_access.derive)

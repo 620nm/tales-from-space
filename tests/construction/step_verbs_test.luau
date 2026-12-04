@@ -3,7 +3,7 @@ local ui_controls = require("@helpers/ui_controls")
 
 -- A step with no name of its own reads the pack's verb for its tool or slot
 -- (`interactions.verbs`, content/capabilities.luau), never "Interact", and
--- so do the native clicks that open, close and place.
+-- so does the native click that places.
 
 bench.world(
     '(5, 6, "player_spawn"), (5, 5, "machine_frame", "wired"), (6, 5, "table")',

@@ -1,8 +1,7 @@
 -- TfS exposes the body-shaped client grammar: hands and equipment, jobs,
 -- pulling and throwing, vitals, life state and respawn. Body plans alone do
 -- not imply this; another pack may use the same native substrate only for
--- non-player actors and leave this declaration absent. `poke` keeps the
--- engine's poke for an empty-handed click on a crewman nothing else claims.
+-- non-player actors and leave this declaration absent.
 -- The simulation runs at tg's own 20 Hz: TICKLAG 0.5 deciseconds
 -- (tgstation/config/config.txt:268-273) mirrors an fps default of 20
 -- (tgstation/code/controllers/configuration/entries/general.dm:216-247).
@@ -13,7 +12,6 @@ local tile_geometry = require("@lib/tile_geometry")
 return {
     interactions = {
         body = true,
-        poke = true,
         -- What a construction step nobody named is called. `{item}` is what
         -- the step takes.
         verbs = {
@@ -27,8 +25,6 @@ return {
             material = ui_label.pack("lunatic/tfs:ui.verb.material"),
             part = ui_label.pack("lunatic/tfs:ui.verb.part"),
             board = ui_label.pack("lunatic/tfs:ui.verb.board"),
-            open = ui_label.pack("lunatic/tfs:action.open"),
-            close = ui_label.pack("lunatic/tfs:action.close"),
             place = ui_label.pack("lunatic/tfs:ui.verb.place"),
             panel = ui_label.pack("lunatic/tfs:ui.affordance.view_interface"),
         },

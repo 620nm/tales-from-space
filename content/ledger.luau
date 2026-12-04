@@ -38,6 +38,10 @@ return {
         ["lunatic/tfs:joined_job"] = {
             fields = { body = "body", mind = "mind?", job = "text" },
         },
+        -- A crewman poking another body (bodies/human.luau).
+        ["lunatic/tfs:poked"] = {
+            fields = { target = "entity" },
+        },
     },
     streams = {
         audit = { scope = "round", select = { groups = { "all" } } },

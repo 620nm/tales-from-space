@@ -101,15 +101,23 @@ assert(assert(t.structure_at(6, 1)).id == "airlock.engineering", "the variant th
 local door = assert(t.door_at(6, 1))
 assert(door.powered and not door.open and not door.latches.bolted, "powered, shut, unbolted")
 
--- ---- by hand: refused ----------------------------------------------------
-t.click(crew, 6, 1, assert(t.target_at(crew, 6, 1)))
-t.run_ticks(4)
-assert(not assert(t.door_at(6, 1)).open, "an empty-handed crewman does not get it open")
+-- ---- by bump & click: refused --------------------------------------------
+t.move(crew, "east")
+t.run_ticks(5)
+assert(not assert(t.door_at(6, 1)).open, "bumping refuses an empty-handed crewman")
 local denied = t.ledger_rows("door_denied")
 assert(#denied == 1, "and the refusal is on the record: " .. #denied)
 assert(
     ui_controls.array(denied[1].at)[1] == 6 and ui_controls.array(denied[1].at)[2] == 1,
     "at the leaf's own tile"
+)
+local _ = t.messages(crew)
+t.click(crew, 6, 1, assert(t.target_at(crew, 6, 1)))
+t.run_ticks(4)
+assert(not assert(t.door_at(6, 1)).open, "clicking refuses an empty-handed crewman too")
+assert(
+    table.concat(t.messages(crew), "\n"):find("Access denied.", 1, true) ~= nil,
+    "and says so"
 )
 assert(#t.ledger_rows("script_error") == 0, "answering a hand is not a fault")
 

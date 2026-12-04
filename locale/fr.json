@@ -91,6 +91,8 @@
   "lunatic/tfs:module.parts.tier": "rang {tier} · {efficiency}",
   "engine.door.refused": "Accès refusé.",
   "engine.door.unpowered": "Les moteurs du sas sont morts.",
+  "lunatic/tfs:entity.airlock.access_denied": "Accès refusé.",
+  "lunatic/tfs:entity.airlock.unpowered": "Les moteurs du sas sont morts.",
   "lunatic/tfs:module.vent.supply_line": "conduite d'arrivée",
   "lunatic/tfs:module.vent.hold_at": "maintenir à",
   "lunatic/tfs:module.vent.feed_under": "alimenter sous",
