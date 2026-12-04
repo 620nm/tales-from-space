@@ -146,7 +146,7 @@ t.run_ticks(2)
 t.click(q, 3, 2, assert(t.target_at(q, 3, 2, "manual_valve")))
 t.run_seconds(2)
 assert(assert(t.structure_at(3, 2)).state == "open", "the valve opened")
-t.fault(5, 1, t.now() + 4)
+assert(t.set_composition(5, 1, "bare"), "the deck opens to space")
 t.run_seconds(80)
 assert(t.is_breached(5, 1), "the room opened to space")
 assert(

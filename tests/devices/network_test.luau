@@ -17,6 +17,7 @@
 -- A document's words are labels: `{id=…}` for one the engine names,
 -- `{text=…}` for one content wrote (docs/tgui/labels.md).
 local laptop = require("@helpers/laptop")
+local power = require("@helpers/power")
 local ui_controls = require("@helpers/ui_controls")
 
 local word = ui_controls.word
@@ -419,8 +420,8 @@ assert(
     "on the air while the breaker is in"
 )
 
-t.outage()
-t.run_seconds(3.0) -- a power pass plus the suspension pass behind it
+power.cut({ { 1, 2 } }, { { 2, 2 } })
+t.run_seconds(2.0) -- a power pass plus the suspension pass behind it
 panel = ui_controls.record(assert(t.ui(p), "the device panel is open"))
 assert(panel ~= nil, "the panel keeps reporting")
 assert(

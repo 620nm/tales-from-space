@@ -1,4 +1,5 @@
 local conduit_matter = require("@helpers/conduit_matter")
+local vessel = require("@helpers/vessel")
 -- What a bottle of gas does when you open it, and the way a station
 -- operator can watch nothing happen instead.
 --
@@ -105,7 +106,7 @@ t.world(
 t.tick()
 
 -- ---- the bottle that was filled with a gas ----
-assert(assert(t.canister_pressure(1, 1)) > 0.0, "bay A's bottle is charged")
+assert(assert(vessel.canister_pressure(1, 1)) > 0.0, "bay A's bottle is charged")
 
 t.run_seconds(20)
 

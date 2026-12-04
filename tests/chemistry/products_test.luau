@@ -1,3 +1,4 @@
+local power = require("@helpers/power")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The packager's bounded product buttons are the bridge from chemistry's
@@ -202,8 +203,7 @@ take(10, 2, "beaker")
 walk("west", 5)
 dock()
 local outage_before = amount(outage_source, "polymer_resin")
-t.outage()
-t.run_ticks(3)
+power.cut({ { 1, 1 } }, { { 2, 1 } })
 action("mold_plastic_sheet")
 assert(t.count_items("plastic_sheet") == 1, "an unpowered packager prints no sheet")
 assert(amount(outage_source, "polymer_resin") == outage_before, "power loss does not consume the batch")

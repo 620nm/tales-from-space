@@ -309,7 +309,7 @@ t.tick()
 
 -- 4a. Shut dewar above 1200 kPa (below 3000 kPa) vents headspace gas through
 -- its relief valve without losing its liquid water slug or taking damage.
-local p_start = assert(t.canister_pressure(1, 1))
+local p_start = assert(t.vessel_at(1, 1, "dewar")).pressure_kpa
 assert(p_start > 1700.0 and p_start < 2000.0, "headspace starts above 1200 kPa relief: " .. p_start)
 local n2_start = dewar_gas_n2(1, 1)
 local water_start = dewar_liquid_water(1, 1)
@@ -317,7 +317,7 @@ local room_p_start = assert(t.room_pressure(1, 1))
 
 t.run_seconds(10)
 
-local p_relieved = assert(t.canister_pressure(1, 1))
+local p_relieved = assert(t.vessel_at(1, 1, "dewar")).pressure_kpa
 assert(p_relieved < p_start - 300.0, "relief valve vented headspace pressure down: " .. p_start .. " -> " .. p_relieved)
 assert(dewar_gas_n2(1, 1) < n2_start - 100.0, "dispersed N2 gas left through the relief valve")
 assert(assert(t.room_pressure(1, 1)) > room_p_start + 10.0, "vented headspace gas raised room pressure")
@@ -337,7 +337,10 @@ assert(can_setpoint.field == "release_kpa" and can_setpoint.unit == "kPa", "ordi
 ui_controls.set(q, "release_kpa", 400)
 ui_controls.toggle(q, "open")
 t.run_seconds(3)
-assert(assert(t.canister_pressure(3, 1)) < 4000.0, "ordinary gas canister still releases gas through its regulator")
+assert(
+    assert(t.vessel_at(3, 1, "canister")).pressure_kpa < 4000.0,
+    "ordinary gas canister still releases gas through its regulator"
+)
 t.ui_close(q)
 t.tick()
 

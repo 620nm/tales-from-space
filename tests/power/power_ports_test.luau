@@ -1,4 +1,5 @@
 local conduit_channels = require("@helpers/conduit_channels")
+local power = require("@helpers/power")
 
 -- Three lines, and a panel with a port on each of them.
 --
@@ -137,13 +138,13 @@ near(
 )
 
 -- ---------------------------------------------------------------
--- THE STATION BREAKER. An outage is every port at zero and every pool
--- dark -- including the spare main, which is no more privileged than
--- the other two.
+-- NO SUPPLY, EMPTY CELL. With the generator gone and the panel's cell
+-- drained, every port is at zero and every pool dark -- including the
+-- spare main, which is no more privileged than the other two.
 -- ---------------------------------------------------------------
-t.outage()
-t.run_seconds(3)
-assert(t.ledger_has("PowerOutage"), "the trip is on the record")
+power.cut({ { 1, 1 } }, { { 4, 1 } })
+t.run_seconds(2)
+assert(t.ledger_has("SegmentDeenergized"), "the power loss is on the record")
 
 local dead = assert(t.ports_at(4, 1, "power"))
 assert(not dead.energized, "the panel's pool is dark")

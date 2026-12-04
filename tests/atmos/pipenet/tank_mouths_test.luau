@@ -1,6 +1,7 @@
 local clock = require("@helpers/clock")
 local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
+local vessel = require("@helpers/vessel")
 
 -- Four mouths, four pipelines, one reservoir.
 --
@@ -120,15 +121,15 @@ end
 -- coincidences -- it is that every holder sits at the same MOLAR
 -- DENSITY, four different volumes notwithstanding.
 -- ---------------------------------------------------------------
-local start_moles = total(assert(t.tank_gas(4, 4)))
+local start_moles = total(assert(vessel.tank_moles(4, 4)))
 for _, run in ipairs(runs) do
     start_moles = start_moles + total(assert(conduit_matter.gas(run.x, run.y)))
 end
 t.run_ticks(clock.deadline_ticks(0.5)) -- one atmos pass
 
-local density = total(assert(t.tank_gas(4, 4))) / TANK_M3
-local holder_kpa = assert(t.tank_pressure(4, 4))
-local pooled = total(assert(t.tank_gas(4, 4)))
+local density = total(assert(vessel.tank_moles(4, 4))) / TANK_M3
+local holder_kpa = assert(vessel.tank_pressure(4, 4))
+local pooled = total(assert(vessel.tank_moles(4, 4)))
 for _, run in ipairs(runs) do
     local x, y, volume, side = run.x, run.y, run.volume, run.side
     near(
@@ -159,7 +160,7 @@ near(
 local function oxygen_fraction(mix: { [string]: number })
     return mix.o2 / total(mix)
 end
-local blend = oxygen_fraction(assert(t.tank_gas(4, 4)))
+local blend = oxygen_fraction(assert(vessel.tank_moles(4, 4)))
 assert(blend > 0.9, "overwhelmingly the vessel's oxygen, by weight: " .. blend)
 for _, run in ipairs(runs) do
     near(
@@ -216,8 +217,8 @@ near(
 
 -- The other three are still the same body of gas as the vessel.
 t.run_seconds(2)
-local bound_kpa = assert(t.tank_pressure(4, 4))
-local bound_moles = total(assert(t.tank_gas(4, 4)))
+local bound_kpa = assert(vessel.tank_pressure(4, 4))
+local bound_moles = total(assert(vessel.tank_moles(4, 4)))
 for _, run in ipairs({ runs[2], runs[3], runs[4] }) do
     near(
         assert(conduit_matter.pressure(run.x, run.y)),
@@ -266,7 +267,7 @@ near(
 
 -- The three that answered are still one pressure with the vessel, and
 -- it is a HIGHER one than before: same moles, same volumes, more heat.
-local hot_kpa = assert(t.tank_pressure(4, 4))
+local hot_kpa = assert(vessel.tank_pressure(4, 4))
 assert(hot_kpa > bound_kpa, "the bound family rose together: " .. hot_kpa .. " kPa")
 for _, run in ipairs({ runs[2], runs[3], runs[4] }) do
     near(
@@ -284,7 +285,7 @@ assert(
 -- And the pool the three still share is the pool they shared before the
 -- heat, to the mole: what went through the mouths was joules.
 near(
-    total(assert(t.tank_gas(4, 4)))
+    total(assert(vessel.tank_moles(4, 4)))
         + total(assert(conduit_matter.gas(4, 5)))
         + total(assert(conduit_matter.gas(5, 4)))
         + total(assert(conduit_matter.gas(3, 4))),

@@ -116,7 +116,7 @@ local R = 8.314
 local water_kpa = s.gas * R * settled.temp_k / (settled.headspace_l / 1000.0) / 1000.0
 assert(water_kpa >= 1.0 and water_kpa <= 10.0, "vapor pressure, not a pressure: " .. water_kpa)
 near(
-    t.canister_pressure(2, 1),
+    assert(t.vessel_at(2, 1, "canister")).pressure_kpa,
     settled.pressure_kpa,
     1e-6,
     "the gauge on the bottle and the reading in the panel are one number"

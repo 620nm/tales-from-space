@@ -1,5 +1,6 @@
 local ui_controls = require("@helpers/ui_controls")
 local atmos_cell = require("@helpers/atmos_cell")
+local vessel = require("@helpers/vessel")
 
 -- The canister's control window: the first machine to wear the
 -- generic settings panel, driven the way a player drives it.
@@ -54,7 +55,7 @@ t.tick()
 -- A settled room at one atmosphere, and a full bottle beside it.
 t.run_seconds(5)
 local room_start = assert(t.room_pressure(1, 1))
-local can_start = assert(t.canister_pressure(2, 2))
+local can_start = assert(vessel.canister_pressure(2, 2))
 assert(room_start > 90.0, "the room starts breathable: " .. room_start)
 assert(can_start > 4000.0, "and the canister starts full: " .. can_start)
 
@@ -128,7 +129,7 @@ assert(
 -- at 2569.4.
 t.run_seconds(3)
 local room_up = assert(t.room_pressure(1, 1))
-local can_down = assert(t.canister_pressure(2, 2))
+local can_down = assert(vessel.canister_pressure(2, 2))
 assert(room_up > 200.0, "the room came up with the regulator: " .. room_up)
 assert(
     can_down < can_start - 50.0,
@@ -149,7 +150,7 @@ assert(
 -- The room evens out what three seconds poured onto the bottle's tile
 -- before anything is held against the valve.
 t.run_seconds(10)
-local held = assert(t.canister_pressure(2, 2))
+local held = assert(vessel.canister_pressure(2, 2))
 local room_held = assert(t.room_pressure(1, 1))
 -- ...and, while it is shut, wind the regulator all the way to its
 -- maximum (tg's "max" word, the same one the panel's button sends). A
@@ -158,8 +159,8 @@ local room_held = assert(t.room_pressure(1, 1))
 ui_controls.set(p, "release_kpa", "max")
 t.run_seconds(30)
 assert(
-    math.abs(assert(t.canister_pressure(2, 2)) - held) < 1.0,
-    "a shut valve moves nothing: " .. held .. " -> " .. assert(t.canister_pressure(2, 2))
+    math.abs(assert(vessel.canister_pressure(2, 2)) - held) < 1.0,
+    "a shut valve moves nothing: " .. held .. " -> " .. assert(vessel.canister_pressure(2, 2))
 )
 assert(
     math.abs(assert(t.room_pressure(1, 1)) - room_held) < 1.0,
@@ -175,7 +176,7 @@ assert(
 -- holds on 3 m3 cells only.
 ui_controls.toggle(p, "open")
 t.run_seconds(20)
-local can_end = assert(t.canister_pressure(2, 2))
+local can_end = assert(vessel.canister_pressure(2, 2))
 local room_end = assert(t.room_pressure(1, 1))
 assert(
     can_end < 0.5 * held,

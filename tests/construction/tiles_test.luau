@@ -187,9 +187,9 @@ t.tick()
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "floor_tile"))) -- the tiles are underfoot
 t.run_ticks(2)
 assert(t.hands(p).held == "floor_tile", "a stack of tiles in hand")
-t.fault(1, 1, t.now() + 1) -- the hull fails next door
+assert(t.set_composition(1, 1, "bare"), "the deck opens to space")
 t.run_seconds(2.0) -- a couple of atmos ticks of venting
-assert(t.is_breached(1, 1), "the fault breached the corner")
+assert(t.is_breached(1, 1), "the breach opened the corner")
 
 t.messages(p)
 t.click_tile(p, 1, 1, -14, 14) -- start laying deck over the vacuum

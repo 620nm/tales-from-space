@@ -138,7 +138,7 @@ local canister = t.vessel(assert(t.target_at(p, 5, 2)))
 assert(canister ~= nil, "a canister has an inside")
 near(
     canister.pressure_kpa,
-    assert(t.canister_pressure(5, 2)),
+    assert(t.vessel_at(5, 2, "canister")).pressure_kpa,
     1e-12,
     "one gauge, whichever way you ask for it"
 )

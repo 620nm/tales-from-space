@@ -1,4 +1,5 @@
 local laptop = require("@helpers/laptop")
+local power = require("@helpers/power")
 local ui_controls = require("@helpers/ui_controls")
 
 -- THE AIR ALARM: one wall box that a room's plumbing answers to.
@@ -446,11 +447,11 @@ assert(
     "and the comms box beside it draws standby: " .. tostring(assert(t.structure_at(9, 1)).sprite)
 )
 
--- Pull the breaker. Both boxes hang on cords off the one socket in the
+-- Drop the supply. Both boxes hang on cords off the one socket in the
 -- middle of the room, so both go dark together -- and they go dark by
 -- two different pictures, because each names its own art.
-t.outage()
-t.run_seconds(4)
+power.cut({ { 14, 3 } }, { { 13, 3 } })
+t.run_seconds(2)
 assert(
     assert(t.structure_at(6, 1)).sprite == "air_alarm_n",
     "a dead cord is tg's no-lamp face: " .. tostring(assert(t.structure_at(6, 1)).sprite)

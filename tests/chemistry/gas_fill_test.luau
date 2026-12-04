@@ -90,7 +90,7 @@ local can = t.target_at(p, 2, 2)
 assert(can ~= nil, "a canister stands on the deck")
 assert(t.charge_vessel(2, 2, "o2", 2000.0), "and it takes a charge")
 t.tick()
-near(assert(t.canister_pressure(2, 2)), 2000.0, 1.0, "twenty atmospheres of oxygen")
+near(assert(t.vessel_at(2, 2, "canister")).pressure_kpa, 2000.0, 1.0, "twenty atmospheres of oxygen")
 
 local jar = assert(t.target_at(p, 1, 1, "bottle"), "the target is visible")
 t.click(p, 1, 1, jar)

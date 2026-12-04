@@ -1,5 +1,6 @@
 local composition = require("@helpers/composition")
 local atmos_cell = require("@helpers/atmos_cell")
+local vessel = require("@helpers/vessel")
 
 local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
@@ -154,9 +155,9 @@ local east = assert(conduit_matter.pressure(7, 1))
 assert(math.abs(west - east) < 0.01, "one painted run is one pipenet: " .. west .. " vs " .. east)
 
 -- And the bottle is paying for the vent at the far end of it.
-local opening = assert(t.canister_pressure(1, 1))
+local opening = assert(vessel.canister_pressure(1, 1))
 t.run_seconds(DRAIN_S)
-local spent = opening - assert(t.canister_pressure(1, 1))
+local spent = opening - assert(vessel.canister_pressure(1, 1))
 assert(spent > 100.0, "the canister feeds the line: " .. spent .. " kPa spent")
 
 -- ---- the dial ----
@@ -225,9 +226,9 @@ assert(starved < 10.0, "and the vent's half emptied into space: " .. starved)
 -- The bookkeeping half of the same fact: with nowhere left to send it,
 -- the canister has stopped spending. (Measured after the near half has
 -- filled, so what is left is the flat line and not the filling.)
-local settled = assert(t.canister_pressure(1, 1))
+local settled = assert(vessel.canister_pressure(1, 1))
 t.run_seconds(10)
-local trickle = settled - assert(t.canister_pressure(1, 1))
+local trickle = settled - assert(vessel.canister_pressure(1, 1))
 assert(trickle < 2.0, "a severed main draws nothing: " .. trickle .. " kPa")
 
 -- ---- and paints it back ----
@@ -263,9 +264,9 @@ assert(
     "one line again: " .. rejoined_west .. " vs " .. rejoined_east
 )
 
-local resumed = assert(t.canister_pressure(1, 1))
+local resumed = assert(vessel.canister_pressure(1, 1))
 t.run_seconds(DRAIN_S)
-local paying = resumed - assert(t.canister_pressure(1, 1))
+local paying = resumed - assert(vessel.canister_pressure(1, 1))
 assert(paying > 100.0, "and the bottle is paying for the hole again: " .. paying)
 
 -- Two acts, two rows. The record can name who cut the main and who put

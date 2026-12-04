@@ -1,3 +1,4 @@
+local power = require("@helpers/power")
 local ui_controls = require("@helpers/ui_controls")
 
 -- Good Clean Fun: the rec-room shelf, and what comes off it.
@@ -272,8 +273,7 @@ assert(t.ui(crew) ~= nil, "beside it, with power, the shelf opens")
 t.ui_close(crew)
 t.tick()
 
-t.outage()
-t.run_ticks(5)
+power.cut({ { 5, 2 } }, { { 1, 2 } })
 t.click(crew, 2, 1, assert(t.target_at(crew, 2, 1)))
 t.tick()
 assert(t.ui(crew) == nil, "with the mains gone the shelf stays shut")

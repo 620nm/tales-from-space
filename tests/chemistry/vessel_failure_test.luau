@@ -19,6 +19,7 @@
 -- (tg's `canister_break`).
 -- ---------------------------------------------------------------
 local ui_controls = require("@helpers/ui_controls")
+local vessel = require("@helpers/vessel")
 
 t.world(
     [==[(
@@ -56,7 +57,7 @@ t.tick()
 t.run_seconds(5)
 
 local room_start = assert(t.room_pressure(1, 2))
-assert(assert(t.canister_pressure(2, 2)) > 4000.0, "the bottle starts full")
+assert(assert(vessel.canister_pressure(2, 2)) > 4000.0, "the bottle starts full")
 
 -- Shut the valve first, through the panel, the way a crewman shuts
 -- one: a loose canister with its valve open is pointed at the room and
@@ -85,8 +86,8 @@ local rupture_rows = t.ledger_rows("pressure_ruptured")
 assert(#rupture_rows == 1, "the canister should rupture exactly once")
 assert(rupture_rows[1].fragment == false, "a canister rupture must not create a fragment")
 assert(
-    assert(t.canister_pressure(2, 2)) < 1.0,
-    "and the canister is empty: " .. assert(t.canister_pressure(2, 2))
+    assert(vessel.canister_pressure(2, 2)) < 1.0,
+    "and the canister is empty: " .. assert(vessel.canister_pressure(2, 2))
 )
 assert(
     assert(t.room_pressure(1, 2)) > room_start,
@@ -164,7 +165,7 @@ for y = 1, 3 do
     end
 end
 assert(shell_x ~= nil and shell_y ~= nil, "the broken shell is still in the room")
-local shell_kpa = assert(t.canister_pressure(shell_x, shell_y), "still a canister where it came to rest")
+local shell_kpa = assert(vessel.canister_pressure(shell_x, shell_y), "still a canister where it came to rest")
 assert(shell_kpa < 1.0, "and still empty: " .. shell_kpa)
 local since = assert(t.examine(p, shell_x, shell_y, broken_target), "still a thing you can look at")
 assert(
@@ -219,8 +220,8 @@ assert(
 -- ...and past it, the same tank is visibly working.
 assert(t.charge_vessel(2, 2, "n2", 20000.0), "topped up over the sticker")
 assert(
-    assert(t.tank_pressure(2, 2)) > 46000.0,
-    "past tg's max_pressure: " .. assert(t.tank_pressure(2, 2))
+    assert(vessel.tank_pressure(2, 2)) > 46000.0,
+    "past tg's max_pressure: " .. assert(vessel.tank_pressure(2, 2))
 )
 t.run_seconds(5)
 
@@ -228,7 +229,7 @@ local damage = t.ledger_rows("pressure_damaged")
 assert(#damage > 0, "the record shows it taking damage")
 local amount = ui_controls.number(damage[1].amount)
 assert(math.abs(amount - 0.1) < 1e-4, "at tg's flat 0.1 a pass: " .. tostring(damage[1].amount))
-assert(t.tank_pressure(2, 2) ~= nil, "and it is still standing -- 800 integrity is most of a shift")
+assert(vessel.tank_pressure(2, 2) ~= nil, "and it is still standing -- 800 integrity is most of a shift")
 local strained = assert(t.examine(q, 2, 2, t.target_at(q, 2, 2)))
 assert(
     table.concat(strained.lines, " | "):find("strain"),

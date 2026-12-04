@@ -1,5 +1,6 @@
 local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
+local vessel = require("@helpers/vessel")
 
 local ui_controls = require("@helpers/ui_controls")
 
@@ -161,7 +162,7 @@ assert(
 -- And the bottles paid the same price, which is where a leak into the
 -- room would have to have come from.
 assert(
-    math.abs(assert(t.canister_pressure(1, 1)) - assert(t.canister_pressure(1, 3))) < 1e-9,
+    math.abs(assert(vessel.canister_pressure(1, 1)) - assert(vessel.canister_pressure(1, 3))) < 1e-9,
     "the two bottles are equally spent"
 )
 

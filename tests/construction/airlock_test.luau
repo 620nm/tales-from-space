@@ -1,5 +1,6 @@
 local clock = require("@helpers/clock")
 local composition = require("@helpers/composition")
+local power = require("@helpers/power")
 
 -- The EVA vestibule: two airlocks with three tiles of plating between
 -- them, so the way out to space is a chamber you empty rather than a
@@ -163,7 +164,7 @@ assert(assert(t.door_at(7, 2)).open, "the outer airlock opened")
 -- stays open, the inner one stays shut, and the chamber finishes
 -- emptying with nobody's hand on it. The claim: this end vents, that
 -- end does not.
-t.outage()
+power.cut({ { 4, 3 } }, { { 4, 1 } })
 t.run_seconds(120)
 
 assert(
@@ -200,7 +201,7 @@ assert(assert(t.door_at(7, 2)).open, "and the outer one opens anyway")
 -- rather than a spec poking the sim. (The crewman standing in it will
 -- be dragged out by the wind long before it settles, which is rather
 -- the point of the assertion.)
-t.outage()
+power.cut({ { 4, 3 } }, { { 4, 1 } })
 t.run_seconds(120)
 assert(
     assert(t.door_at(5, 2)).open and assert(t.door_at(7, 2)).open,
@@ -250,7 +251,7 @@ assert(
 -- Now do exactly what vented the station in the control run: leave the
 -- outer door open, with the breaker pulled so nothing can tidy up after
 -- us, and watch the chamber empty on its own.
-t.outage()
+power.cut({ { 4, 3 } }, { { 4, 1 } })
 t.run_seconds(120)
 
 assert(

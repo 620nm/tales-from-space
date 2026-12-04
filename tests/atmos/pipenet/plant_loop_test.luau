@@ -1,4 +1,5 @@
 local conduit_matter = require("@helpers/conduit_matter")
+local vessel = require("@helpers/vessel")
 -- Two legs of a station's air plant, composed on one small fixture.
 -- Supply: stores -> mixer -> supply main -> vent -> ward. Capture:
 -- ward -> scrubber -> layer-2 waste main -> layer adapter -> CO2
@@ -46,13 +47,13 @@ local function net_of(at: { x: number, y: number }, channel: string, which: stri
 end
 
 local function co2_tank_holds(which: string): number
-    local held = t.tank_gas(CO2_TANK.x, CO2_TANK.y)
+    local held = vessel.tank_moles(CO2_TANK.x, CO2_TANK.y)
     return (held and held[which]) or 0.0
 end
 
 local function stores(): number
-    local n2 = t.tank_gas(N2_TANK.x, N2_TANK.y)
-    local o2 = t.tank_gas(O2_TANK.x, O2_TANK.y)
+    local n2 = vessel.tank_moles(N2_TANK.x, N2_TANK.y)
+    local o2 = vessel.tank_moles(O2_TANK.x, O2_TANK.y)
     return ((n2 and n2.n2) or 0.0) + ((o2 and o2.o2) or 0.0)
 end
 

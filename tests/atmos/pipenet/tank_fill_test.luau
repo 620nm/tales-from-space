@@ -1,4 +1,5 @@
 local ui_controls = require("@helpers/ui_controls")
+local vessel = require("@helpers/vessel")
 
 -- What a map puts IN a stationary tank, to the mole.
 --
@@ -166,7 +167,7 @@ local authored = {
 for _, entry in ipairs(authored) do
     local x, y, gas, kpa = entry.x, entry.y, entry.gas, entry.kpa
     local where = gas .. " at " .. kpa .. " kPa"
-    local held = assert(t.tank_gas(x, y))
+    local held = assert(vessel.tank_moles(x, y))
     assert(held, where .. ": a vessel stands there")
 
     -- ONE key, and it is the one the map named. A fill deposits a
@@ -184,7 +185,7 @@ for _, entry in ipairs(authored) do
     -- a part in a trillion is a generous allowance.
     local want = filled_moles(kpa)
     near(held[gas], want, want * 1e-12, where .. " is the ideal gas law in moles")
-    near(assert(t.tank_pressure(x, y)), kpa, kpa * 1e-12, where .. " reads back its own pressure")
+    near(assert(vessel.tank_pressure(x, y)), kpa, kpa * 1e-12, where .. " reads back its own pressure")
 end
 
 -- The two gases are not the same gas at a different number: at these
@@ -193,7 +194,7 @@ end
 -- what "a mole is a mole whatever the gas" means and is the reason a
 -- fill can be authored in kPa at all.
 near(
-    assert(t.tank_gas(6, 1)).n2 / assert(t.tank_gas(2, 1)).o2,
+    assert(vessel.tank_moles(6, 1)).n2 / assert(vessel.tank_moles(2, 1)).o2,
     34500.0 / 23000.0,
     1e-12,
     "moles scale with the authored pressure, not with the substance"
@@ -218,7 +219,7 @@ assert(
 -- the rating, on the nose: tg's own `starting_pressure_percent = 0.5`.
 near(
     ui_controls.number(half.gauge),
-    assert(t.tank_pressure(2, 1)) / RATED_KPA * 100.0,
+    assert(vessel.tank_pressure(2, 1)) / RATED_KPA * 100.0,
     1e-9,
     "the gauge is the pressure against the rating"
 )
@@ -232,7 +233,7 @@ local gas_row = named(half_gas, "oxygen")
 assert(gas_row, "a row for the substance that is in there, by its own name")
 near(
     ui_controls.number(gas_row.moles),
-    assert(t.tank_gas(2, 1)).o2,
+    assert(vessel.tank_moles(2, 1)).o2,
     1e-6,
     "carrying the moles the vessel holds"
 )
@@ -279,7 +280,7 @@ assert(
     over and over.document == "modules" and over.presentation == "modules",
     "the over-filled vessel opens its document too"
 )
-assert(assert(t.tank_pressure(10, 1)) > RATED_KPA * 1.3, "it is a third past its rating")
+assert(assert(vessel.tank_pressure(10, 1)) > RATED_KPA * 1.3, "it is a third past its rating")
 near(
     ui_controls.number(over.gauge),
     100.0,
@@ -358,12 +359,12 @@ for _, shape in ipairs(shapes) do
     -- lands in it -- named or not, the picture and the plumbing agree.
     assert(standing.state == "anchored", form .. " is anchored: " .. tostring(standing.state))
 
-    local held = assert(t.tank_gas(x, y))
+    local held = assert(vessel.tank_moles(x, y))
     if fill then
         local gas, kpa = fill.gas, fill.kpa
         local want = filled_moles(kpa)
         near(held[gas], want, want * 1e-12, form .. " carries its fill")
-        near(assert(t.tank_pressure(x, y)), kpa, kpa * 1e-12, form .. " at the authored pressure")
+        near(assert(vessel.tank_pressure(x, y)), kpa, kpa * 1e-12, form .. " at the authored pressure")
     else
         local keys = 0
         for _ in pairs(held) do
@@ -371,8 +372,8 @@ for _, shape in ipairs(shapes) do
         end
         assert(keys == 0, form .. " brings no gas of its own, and brought " .. keys)
         assert(
-            assert(t.tank_pressure(x, y)) == 0.0,
-            form .. " reads empty: " .. assert(t.tank_pressure(x, y))
+            assert(vessel.tank_pressure(x, y)) == 0.0,
+            form .. " reads empty: " .. assert(vessel.tank_pressure(x, y))
         )
     end
 end

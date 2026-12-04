@@ -1,3 +1,5 @@
+local power = require("@helpers/power")
+
 -- What a radio line actually reaches, in tiles.
 --
 -- The engine's own delivery is station-wide; this pack's `speech.radio`
@@ -154,8 +156,8 @@ assert(#t.messages(l_out) == 0, "one tile past the circle there is nothing at al
 --    (sim.is_powered gates the roster), and nobody here stands inside
 --    LOCAL_RADIUS of the speaker.
 -- ---------------------------------------------------------------
-t.outage()
-t.run_seconds(3.0) -- a power pass plus the suspension pass behind it
+power.cut({ { 1, 2 } }, { { 2, 2 } })
+t.run_seconds(2.0) -- a power pass plus the suspension pass behind it
 drain_all()
 t.say(speaker, ";say again, say again")
 t.run_ticks(2)

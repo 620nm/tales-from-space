@@ -1,6 +1,7 @@
 local clock = require("@helpers/clock")
 local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
+local vessel = require("@helpers/vessel")
 
 -- A reservoir with the books open.
 --
@@ -95,9 +96,9 @@ local p = t.join()
 t.tick()
 
 local RUN_M3 = 3.0 * PIPE_M3 + PORT_M3
-local tank_0 = total(assert(t.tank_gas(2, 1)))
+local tank_0 = total(assert(vessel.tank_moles(2, 1)))
 local run_0 = total(assert(conduit_matter.gas(3, 1)))
-near(assert(t.tank_pressure(2, 1)), 9000.0, 0.01, "the vessel as authored")
+near(assert(vessel.tank_pressure(2, 1)), 9000.0, 0.01, "the vessel as authored")
 near(assert(conduit_matter.pressure(3, 1)), 101.325, 0.01, "the run at one atmosphere")
 
 local settled_kpa = pressure_of(tank_0 + run_0, TANK_M3 + RUN_M3, T20C)
@@ -107,7 +108,7 @@ local settled_kpa = pressure_of(tank_0 + run_0, TANK_M3 + RUN_M3, T20C)
 -- working towards a setpoint, it is a room with steel walls.
 t.run_ticks(clock.deadline_ticks(0.5))
 near(
-    assert(t.tank_pressure(2, 1)),
+    assert(vessel.tank_pressure(2, 1)),
     settled_kpa,
     settled_kpa * 1e-9,
     "one pass lands the vessel on the volume-weighted pressure"
@@ -116,7 +117,7 @@ near(assert(conduit_matter.pressure(3, 1)), settled_kpa, settled_kpa * 1e-9, "an
 
 -- What the run gained is what the vessel lost: a transfer, not two
 -- agreeable gauges.
-local tank_1 = total(assert(t.tank_gas(2, 1)))
+local tank_1 = total(assert(vessel.tank_moles(2, 1)))
 local run_1 = total(assert(conduit_matter.gas(3, 1)))
 near(tank_1 + run_1, tank_0 + run_0, (tank_0 + run_0) * 1e-12, "not a mole minted")
 near(
@@ -137,8 +138,8 @@ near(
 
 -- And it stays there. Nothing oscillates, nothing creeps.
 t.run_seconds(20)
-near(assert(t.tank_pressure(2, 1)), settled_kpa, settled_kpa * 1e-9, "settled is settled")
-near(total(assert(t.tank_gas(2, 1))), tank_1, 1e-9, "the vessel's book unmoved 20 s on")
+near(assert(vessel.tank_pressure(2, 1)), settled_kpa, settled_kpa * 1e-9, "settled is settled")
+near(total(assert(vessel.tank_moles(2, 1))), tank_1, 1e-9, "the vessel's book unmoved 20 s on")
 
 -- ---------------------------------------------------------------
 -- HEAT TRAVELS WITH THE GAS, AND ONLY WITH THE GAS.
@@ -150,7 +151,7 @@ near(total(assert(t.tank_gas(2, 1))), tank_1, 1e-9, "the vessel's book unmoved 2
 -- yet, so the gradient is `conduit_matter.heat`: precondition scaffolding with
 -- `t.set_health`'s standing, never an assertion.)
 -- ---------------------------------------------------------------
-local vessel_n = total(assert(t.tank_gas(2, 1)))
+local vessel_n = total(assert(vessel.tank_moles(2, 1)))
 local run_n = total(assert(conduit_matter.gas(3, 1)))
 local rest_k = assert(conduit_matter.temperature(3, 1))
 -- One molar energy line, e(T) = cv*T + b, taken off the world rather
@@ -174,7 +175,7 @@ t.run_seconds(5)
 
 local hot_k = assert(conduit_matter.temperature(3, 1))
 local energy_1 = assert(conduit_matter.energy(3, 1))
-    + total(assert(t.tank_gas(2, 1))) * molar_energy(hot_k)
+    + total(assert(vessel.tank_moles(2, 1))) * molar_energy(hot_k)
 near(
     energy_1,
     energy_0 + INJECTED,
@@ -194,7 +195,7 @@ near(window_k(p), hot_k, 1e-6, "and the vessel came with it -- one body of gas, 
 -- at one density, so what crossed the mouth was energy on parcels that
 -- came straight back.
 near(
-    total(assert(t.tank_gas(2, 1))),
+    total(assert(vessel.tank_moles(2, 1))),
     vessel_n,
     vessel_n * 1e-12,
     "the vessel's moles are untouched"
@@ -240,15 +241,15 @@ t.tick()
 
 -- Two lengths, and a mouth from each vessel folded in.
 local SHARED_M3 = 2.0 * PIPE_M3 + 2.0 * PORT_M3
-local o2_0 = assert(t.tank_gas(2, 1)).o2 + assert(conduit_matter.gas(3, 1)).o2
-local n2_0 = assert(t.tank_gas(5, 1)).n2 + assert(conduit_matter.gas(3, 1)).n2
-assert(assert(t.tank_gas(2, 1)).n2 == nil, "the oxygen vessel starts pure")
-assert(assert(t.tank_gas(5, 1)).o2 == nil, "and so does the nitrogen one")
+local o2_0 = assert(vessel.tank_moles(2, 1)).o2 + assert(conduit_matter.gas(3, 1)).o2
+local n2_0 = assert(vessel.tank_moles(5, 1)).n2 + assert(conduit_matter.gas(3, 1)).n2
+assert(assert(vessel.tank_moles(2, 1)).n2 == nil, "the oxygen vessel starts pure")
+assert(assert(vessel.tank_moles(5, 1)).o2 == nil, "and so does the nitrogen one")
 
 t.run_seconds(60)
 
 local left, right, between =
-    assert(t.tank_gas(2, 1)), assert(t.tank_gas(5, 1)), assert(conduit_matter.gas(3, 1))
+    assert(vessel.tank_moles(2, 1)), assert(vessel.tank_moles(5, 1)), assert(conduit_matter.gas(3, 1))
 local function oxygen_fraction(mix: { [string]: number })
     return mix.o2 / (mix.o2 + mix.n2)
 end
@@ -269,8 +270,8 @@ near(left.o2 + right.o2 + between.o2, o2_0, o2_0 * 1e-12, "the oxygen book")
 near(left.n2 + right.n2 + between.n2, n2_0, n2_0 * 1e-12, "the nitrogen book")
 
 local shared_kpa = pressure_of(o2_0 + n2_0, 2.0 * TANK_M3 + SHARED_M3, T20C)
-near(assert(t.tank_pressure(2, 1)), shared_kpa, shared_kpa * 1e-9, "one pressure, both vessels")
-near(assert(t.tank_pressure(5, 1)), shared_kpa, shared_kpa * 1e-9, "and the run between them")
+near(assert(vessel.tank_pressure(2, 1)), shared_kpa, shared_kpa * 1e-9, "one pressure, both vessels")
+near(assert(vessel.tank_pressure(5, 1)), shared_kpa, shared_kpa * 1e-9, "and the run between them")
 near(assert(conduit_matter.pressure(3, 1)), shared_kpa, shared_kpa * 1e-9, "on the same number")
 
 -- ---------------------------------------------------------------
@@ -313,12 +314,12 @@ t.tick()
 local MAIN_M3 = 10.0 * PIPE_M3 + PORT_M3
 local main_0 = total(assert(conduit_matter.gas(2, 1)))
 local drained_kpa = pressure_of(main_0, MAIN_M3 + TANK_M3, T20C)
-assert(assert(t.tank_pressure(12, 1)) == 0.0, "the vessel opens the shift empty")
-assert(total(assert(t.tank_gas(12, 1))) == 0.0, "with nothing in its book at all")
+assert(assert(vessel.tank_pressure(12, 1)) == 0.0, "the vessel opens the shift empty")
+assert(total(assert(vessel.tank_moles(12, 1))) == 0.0, "with nothing in its book at all")
 t.run_ticks(clock.deadline_ticks(0.5))
 
 local main_1 = total(assert(conduit_matter.gas(2, 1)))
-local vessel_1 = total(assert(t.tank_gas(12, 1)))
+local vessel_1 = total(assert(vessel.tank_moles(12, 1)))
 assert(vessel_1 > 0.0, "the vessel filled from the main")
 near(
     main_0 - main_1,
@@ -328,7 +329,7 @@ near(
 )
 near(main_1 + vessel_1, main_0, main_0 * 1e-12, "with the book balancing")
 near(
-    assert(t.tank_pressure(12, 1)),
+    assert(vessel.tank_pressure(12, 1)),
     drained_kpa,
     drained_kpa * 1e-9,
     "and both settle on the volume-weighted pressure, from below"
@@ -379,7 +380,7 @@ local function room_nitrogen()
     return sum
 end
 
-local held = assert(t.tank_gas(3, 2)).n2
+local held = assert(vessel.tank_moles(3, 2)).n2
 local room_0 = room_nitrogen()
 assert(held > 3000.0, "a vessel with real weight in it: " .. held .. " mol")
 t.click(w, 2, 2, assert(t.target_at(w, 2, 2, "welder")))
@@ -389,7 +390,7 @@ t.tick()
 t.click(w, 3, 2, assert(t.target_at(w, 3, 2)))
 t.run_seconds(4.5)
 
-assert(t.tank_pressure(3, 2) == nil, "the vessel is gone")
+assert(vessel.tank_pressure(3, 2) == nil, "the vessel is gone")
 near(
     room_nitrogen() - room_0,
     held,

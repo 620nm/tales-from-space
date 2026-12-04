@@ -1,5 +1,6 @@
 local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
+local vessel = require("@helpers/vessel")
 
 -- The stationary pressure tank: what a map put in one, where it goes,
 -- and what the glass in its side says about it.
@@ -103,7 +104,7 @@ end
 -- What the map authored is what stands there, before a single atmos
 -- pass has had a chance to move it.
 -- ---------------------------------------------------------------
-local filled = assert(t.tank_pressure(3, 2), "a tank stands where the map placed one")
+local filled = assert(vessel.tank_pressure(3, 2), "a tank stands where the map placed one")
 assert(
     math.abs(filled - 23000.0) < 50.0,
     "filled to the authored pressure by the ideal gas law: " .. filled
@@ -164,7 +165,7 @@ assert(
     "overwhelmingly the tank's gas, not the air it started with"
 )
 
-local settled = assert(t.tank_pressure(3, 2))
+local settled = assert(vessel.tank_pressure(3, 2))
 local pipe_kpa = assert(conduit_matter.pressure(5, 2))
 assert(settled < filled - 500.0, "the tank is what paid for it: " .. filled .. " -> " .. settled)
 -- One body of gas, split by volume, means one PRESSURE. tg equalizes

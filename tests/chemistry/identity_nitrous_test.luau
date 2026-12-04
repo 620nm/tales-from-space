@@ -330,7 +330,7 @@ assert(bottle.contents.n2o ~= nil, "the canister is holding `n2o`")
 assert(bottle.contents.n2o.gas ~= nil, "the canister holds nitrous gas")
 assert(bottle.contents.n2o.gas > 1000.0, "and a lot of it: " .. bottle.contents.n2o.gas .. " mol")
 near(
-    assert(t.canister_pressure(5, 1)),
+    assert(t.vessel_at(5, 1, "canister")).pressure_kpa,
     bottle.pressure_kpa,
     1e-9,
     "the tile's gauge and the vessel reading are one number"

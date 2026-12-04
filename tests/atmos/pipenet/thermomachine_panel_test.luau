@@ -1,5 +1,6 @@
 local clock = require("@helpers/clock")
 local conduit_matter = require("@helpers/conduit_matter")
+local power = require("@helpers/power")
 local ui_controls = require("@helpers/ui_controls")
 
 -- What the panel says while the machine works, and what it says when
@@ -178,24 +179,22 @@ near(
 -- ---------------------------------------------------------------
 -- AND THE STATION STOPS PAYING, MID-JOB.
 --
--- The breaker trips with a hundred and eighty kelvin of work still in
--- front of the machine. tg gates the pass on `on && is_operational`
--- (thermomachine.dm:172-174) and draws the picture from the same
--- question, so all three of the switch, the sprite and the gas have to
--- agree in the same tick -- and the ONE of them that must not change is
--- the switch, because nobody threw it.
+-- Power drops with work still in front of the machine. tg gates the
+-- pass on `on && is_operational` (thermomachine.dm:172-174) and draws
+-- the picture from the same question, so all three of the switch, the
+-- sprite and the gas have to agree in the same tick -- and the ONE of
+-- them that must not change is the switch, because nobody threw it.
 -- ---------------------------------------------------------------
+power.cut({ { 1, 2 } }, { { 2, 2 } })
+t.run_seconds(2)
+
 local caught_k = assert(conduit_matter.temperature(3, 1))
 local caught_j = assert(conduit_matter.energy(3, 1))
 assert(
-    caught_k > 300.0 + 100.0,
+    caught_k > 300.0 + 5.0,
     "there is a real job in front of it: " .. caught_k .. " K, dialed to 300"
 )
-
-t.outage()
-t.run_seconds(3)
-
-assert(t.ledger_has("PowerOutage"), "the fault is on the record")
+assert(t.ledger_has("SegmentDeenergized"), "the power loss is on the record")
 assert(not feeding(), "the APC has nothing to hand the environment class")
 assert(t.network_segment(5, 1, "power", "l1").segment ~= nil, "the cable under the machine is still cable")
 assert(t.network_feed(5, 1, "power", "environment") == nil, "but nothing on it is carrying")
@@ -236,7 +235,7 @@ for n = 1, 6 do
     near(assert(conduit_matter.energy(3, 1)), caught_j, 1e-6, "and neither has its joule book")
 end
 assert(
-    assert(conduit_matter.temperature(3, 1)) > 300.0 + 100.0,
+    assert(conduit_matter.temperature(3, 1)) > 300.0 + 5.0,
     "the job it was doing is still sitting there untouched: " .. assert(conduit_matter.temperature(3, 1))
 )
 

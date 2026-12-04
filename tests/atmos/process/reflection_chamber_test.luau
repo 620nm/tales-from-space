@@ -139,7 +139,7 @@ assert(
     assert(t.vessel_at(2, 2, "reflection_chamber")).temp_k <= stopped_temp + 0.5,
     "a disengaged chamber stops adding heat"
 )
-local tank_p = assert(t.tank_pressure(2, 2))
+local tank_p = assert(t.vessel_at(2, 2, "reflection_chamber")).pressure_kpa
 assert(math.abs(assert(conduit_matter.pressure(1, 2, "l3")) - tank_p) < 5.0, "west l3 equalizes pressure")
 assert(math.abs(assert(conduit_matter.pressure(3, 2, "l3")) - tank_p) < 5.0, "east l3 equalizes pressure")
 assert((assert(conduit_matter.gas(1, 2, "l3"))["uf6"] or 0) > 2.0, "west l3 receives uf6")
@@ -398,7 +398,10 @@ click_structure(p_rupture, 2, 2, "manual_valve")
 t.run_seconds(3.0)
 assert((assert(conduit_matter.gas(3, 2, "l3"))["co2"] or 0) > 5.0, "opened valve feeds co2 into west pipe")
 assert((assert(conduit_matter.gas(5, 2, "l3"))["co2"] or 0) == 0, "ruptured chamber no longer bridges west pipe to east pipe")
-assert(assert(t.tank_pressure(4, 2)) == 0, "ruptured chamber shell does not refill from attached pipes")
+assert(
+    assert(t.vessel_at(4, 2, "reflection_chamber")).pressure_kpa == 0,
+    "ruptured chamber shell does not refill from attached pipes"
+)
 
 -- ---------------------------------------------------------------------------
 -- 5. One chamber: a thermal band is live condition, never a placed variant

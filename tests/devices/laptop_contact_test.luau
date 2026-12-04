@@ -1,3 +1,4 @@
+local power = require("@helpers/power")
 local ui_controls = require("@helpers/ui_controls")
 local ui_files = require("@helpers/ui_files")
 local record, rows, text = ui_controls.record, ui_controls.rows, ui_controls.text
@@ -428,6 +429,6 @@ assert(t.ui(p, "programming") == nil, "switching the laptop off revokes contact"
 t.use_self(p)
 t.run_ticks(2)
 contact()
-t.outage()
+power.cut({ { 4, 2 } }, { { 2, 2 } })
 t.run_seconds(1.0) -- the pane republishes on the window cadence
 assert(t.ui(p, "programming") == nil, "target power loss revokes contact")
