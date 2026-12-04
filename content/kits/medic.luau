@@ -3,5 +3,5 @@ local role = roles.get("medic")
 
 return {
     id = role.id,
-    outfit = role.kit,
+    initial_contents = role.kit,
 }

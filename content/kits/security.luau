@@ -5,5 +5,5 @@ local role = roles.get("security")
 
 return {
     id = role.id,
-    outfit = role.kit,
+    initial_contents = role.kit,
 }

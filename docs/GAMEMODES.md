@@ -99,7 +99,7 @@ which `modlist.toml` approves (the engine's `docs/rounds/lifecycle.md`).
 
 ## Free Build's gear
 
-Nobody claims a crew role in `free_build`, so `rules.outfit = "engineer"` names
+Nobody claims a crew role in `free_build`, so `rules.kit = "engineer"` names
 `content/kits/engineer.luau` and issues the Station Engineer kit — jumpsuit, ID,
 stocked toolbelt, metal and tiles — to every body that spawns, with no role
 claim on the Mind. Both modes declare `rules.body = "human"`; without a plan on
@@ -125,7 +125,7 @@ still uses its ordinary mode.
 
 Posted rounds bypass preparation and begin `playing` at once. Both modes answer
 `round.playtest_assign` via `content/lib/rounds/playtest_entry.luau`: `free_build`
-assigns a generated crew name and relies on `rules.outfit = "engineer"`, while
+assigns a generated crew name and relies on `rules.kit = "engineer"`, while
 `space_station` assigns `{ name, kit = "assistant", tag = "assistant" }` so
 mode-routed `player.join.done` records `lunatic/tfs:joined_job` (`admission_record.luau`).
 

@@ -1,7 +1,7 @@
 -- Free Build: connect and you are already standing in the station with
 -- the tools to build one. Nobody picks a job in the sandbox, so the
 -- mode issues the Station Engineer's outfit instead
--- (`rules.outfit = "engineer"` in content/gamemodes/free_build.luau) —
+-- (`rules.kit = "engineer"` in content/gamemodes/free_build.luau) —
 -- the GEAR, not the role: no slot is taken and no crew manifest
 -- changes. A body that spawns bare has to walk to a vendor before it
 -- can do the one thing the mode exists for.
