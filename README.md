@@ -92,13 +92,17 @@ GATE_LANDING=1 sh tools/check.sh # everything: the lander's run
 VERBOSE=1 sh tools/check.sh luau # stream every lane's output live
 ```
 
-A run naming no lane is the lander's full gate and refuses (exit 2) without
-`GATE_LANDING=1` (`CI` or `GATE_PROBE` set exempts it). While building, name
-the lanes covering the change, or run strict Luau and focused specs directly
+A run selecting every lane (naming none, or selectors that match them all)
+is the lander's full gate and refuses (exit 2) without `GATE_LANDING=1`
+(`CI` or `GATE_PROBE` set exempts it). While building, name the lanes
+covering the change, or run strict Luau and focused specs directly
 (§Specs). `GATE_FAIL_FAST` defaults to 1 (0 under `GATE_LANDING=1`; an
-explicit value wins): after the first `FAIL` no further lane starts, each
-reads `omit` and the verdict lists it under `OMITTED, SO UNVERIFIED`; lanes
-already in flight finish, and `specs` takes no new file (`test --fail-fast`).
+explicit value wins): after the first `FAIL` no further lane starts and, on
+Linux, every lane in flight has its process tree stopped; each reads `omit`
+and the verdict lists it under `OMITTED, SO UNVERIFIED` (the engine's
+`docs/gates.md`). Elsewhere lanes in flight finish, and `specs` takes no new
+file (`test --fail-fast`). An interrupted run stops every lane's process
+tree before it releases its locks.
 
 Lanes run concurrently where nothing orders them: the six lints beside
 `build` and `bake`; then `content`, `hints`, `maps`, `lint-assets`,
@@ -107,8 +111,8 @@ for `roster`) side by side. From `ui-fixture-drift` on, lanes run one at a
 time in table order, the live browser lanes last. `VERBOSE=1` runs every lane
 one at a time. Lanes run the engine binaries `build` produced
 (`lunatic-server`, `lunatic-gateway` and `xtask` in one cargo selection,
-so their dependency features match) straight from the engine's
-`target/debug`; a run that did not select `build` builds that same
+so their dependency features match) straight from the engine's cargo
+target directory (`cargo metadata`); a run that did not select `build` builds that same
 selection first.
 
 Quiet is the default: a green lane prints one `ok` line and a failing one its

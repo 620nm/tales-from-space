@@ -49,18 +49,22 @@
 # throttle it inherited. The wait is bounded by GATE_WAIT seconds
 # (default 240, 0 = forever); past it the run exits 75 as BUSY.
 #
-# THE FULL RUN IS THE LANDER'S. With no lane named, the run refuses
-# (exit 2) unless GATE_LANDING=1 (or CI / GATE_PROBE is set); a builder
-# names lanes. GATE_FAIL_FAST (default 1; 0 under GATE_LANDING=1): after
-# the first FAIL no lane starts, each reads `omit` and the verdict names it
-# OMITTED, SO UNVERIFIED (the engine's docs/gates.md). Lanes in flight
-# finish, and specs stop taking new files (`test --fail-fast`).
+# THE FULL RUN IS THE LANDER'S. A run selecting every lane (none named,
+# or selectors that match them all) refuses (exit 2) unless GATE_LANDING=1
+# (or CI / GATE_PROBE is set); a builder names lanes. GATE_FAIL_FAST
+# (default 1; 0 under GATE_LANDING=1): after the first FAIL no lane
+# starts and, on Linux, every lane in flight has its process tree stopped;
+# each reads `omit` and the verdict names it OMITTED, SO UNVERIFIED (the
+# engine's docs/gates.md). Elsewhere a lane in flight finishes, and specs
+# stop taking new files (`test --fail-fast`). An interrupted run stops
+# every lane's process tree before it releases its locks.
 #
 # CONCURRENT LANES. The six pre-build lints run beside build and bake;
 # after bake, content, hints, maps, lint-assets, roster then placeable,
-# and pack-ui-build then pack-node run side by side. Everything from
-# ui-fixture-drift on runs one at a time, in order. VERBOSE=1 runs all
-# of it one at a time, so the streamed output stays readable. Once
+# and pack-ui-build then pack-node run side by side, each spawned command
+# writing its own bookkeeping files, merged when it is joined. Everything
+# from ui-fixture-drift on runs one at a time, in order. VERBOSE=1 runs
+# all of it one at a time, so the streamed output stays readable. Once
 # `build` passed, lanes invoke the built engine binaries directly.
 set -e
 cd "$(dirname "$0")/.."
@@ -122,11 +126,19 @@ for selector in $ONLY; do
   fi
 done
 
-# A full run is the lander's: one per landing batch on the merged tip.
-# Builders name the lanes their change touches.
-if [ -z "$ONLY" ] && [ "${GATE_LANDING:-0}" != 1 ] && [ -z "${GATE_PROBE:-}" ] &&
+# A full run is the lander's: one per landing batch on the merged tip,
+# however its selection is spelled (`sh tools/check.sh e` selects every
+# lane too). Builders name the lanes their change touches.
+SELECTS_ALL=1
+for lane in $PACK_LANES; do
+  want "$lane" || { SELECTS_ALL=0; break; }
+done
+SELECTION=${ONLY:-all lanes}
+[ "$SELECTS_ALL" = 1 ] && SELECTION="all lanes"
+if [ "$SELECTS_ALL" = 1 ] && [ "${GATE_LANDING:-0}" != 1 ] && [ -z "${GATE_PROBE:-}" ] &&
   [ -z "${CI:-}" ]; then
   {
+    [ -z "$ONLY" ] || echo "'$ONLY' selects every lane"
     echo "a full pack gate is the lander's: GATE_LANDING=1 sh tools/check.sh"
     echo "  while building, run only the lanes your change touches: sh tools/check.sh <lane>..."
     echo "  lanes: $PACK_LANES"
@@ -177,6 +189,29 @@ unset LUNATIC_PACK_WEB
 # run left behind.
 alive() { kill -0 "$1" 2>/dev/null; }
 
+# Lanes in flight can be stopped where their process trees can be listed:
+# Linux, as the engine's tools/gate/bookkeeping.sh (`gate_kill_tree`).
+STOPS_INFLIGHT=0
+if [ "$(uname -s 2>/dev/null)" = Linux ] && ps -eo pid=,ppid= > /dev/null 2>&1; then
+  STOPS_INFLIGHT=1
+fi
+# kill_tree PID... -- TERM each PID and every descendant, from one `ps`
+# snapshot; TREE_PIDS names them all.
+kill_tree() {
+  TREE_PIDS=$(ps -eo pid=,ppid= 2>/dev/null | awk -v roots="$*" '
+    { kids[$2] = kids[$2] " " $1 }
+    END {
+      queue = roots
+      while (queue != "") {
+        n = split(queue, at, " "); queue = ""
+        for (i = 1; i <= n; i++) { out = out " " at[i]; queue = queue kids[at[i]] }
+      }
+      print out
+    }')
+  [ -z "$TREE_PIDS" ] || kill -TERM $TREE_PIDS 2>/dev/null
+  return 0
+}
+
 read_lock_owner() {
   lock_pid= lock_started= lock_lanes=
   [ -f "$LOCK/owner" ] || return 1
@@ -186,7 +221,7 @@ read_lock_owner() {
 
 take_lock() {
   mkdir "$LOCK" 2>/dev/null || return 1
-  printf '%s\n%s\n%s\n' "$$" "$(date '+%Y-%m-%d %H:%M:%S')" "${ONLY:-all lanes}" \
+  printf '%s\n%s\n%s\n' "$$" "$(date '+%Y-%m-%d %H:%M:%S')" "$SELECTION" \
     > "$LOCK/owner"
   LOCK_HELD=1
 }
@@ -247,31 +282,109 @@ else
   carry_green() { :; }
   carry_seal() { :; }
 fi
-# spawn COMMAND... -- run it in the background (inline under VERBOSE=1);
-# join_spawned waits for every spawned command. A spawned lane reports
-# through this run's files, never its exit status or variables.
+# spawn COMMAND... -- run it in the background (inline under VERBOSE=1),
+# its pid in SPAWN_PID. A spawned command reports through bookkeeping
+# files of its own (spawn.N/), never its exit status or variables, and
+# writes spawn.N/done once COMMAND returns.
 SPAWNED=
+SPAWN_DIRS=
+SPAWN_PID=
+SPAWN_COUNT=0
 spawn() {
+  SPAWN_PID=
   if [ "$VERBOSE" = 1 ]; then
     "$@"
     return 0
   fi
-  (trap - EXIT INT TERM; LOCK_HELD=0 MACHINE_LOCK_HELD=0; "$@") &
-  SPAWNED="$SPAWNED $!"
+  SPAWN_COUNT=$((SPAWN_COUNT + 1))
+  sp_dir=$RUN_DIR/spawn.$SPAWN_COUNT
+  mkdir -p "$sp_dir"
+  case $1 in
+    run) printf '%s\n' "$2" ;;
+    gated) printf '%s\n' "$3" ;;
+    *) printf '%s\n' "$1" ;;
+  esac > "$sp_dir/label"
+  (
+    trap - EXIT INT TERM
+    LOCK_HELD=0 MACHINE_LOCK_HELD=0
+    FAILED=$sp_dir/failed BLOCKED=$sp_dir/blocked OMITTED=$sp_dir/omitted
+    RAN=$sp_dir/ran SKIPPED=$sp_dir/skipped KEPT=$sp_dir/kept
+    CARRY_GREEN=$sp_dir/green RUN_LOG=$sp_dir/run.log
+    for sp_file in "$FAILED" "$BLOCKED" "$OMITTED" "$RAN" "$SKIPPED" "$KEPT"; do
+      : > "$sp_file"
+    done
+    "$@"
+    : > "$sp_dir/done"
+  ) &
+  SPAWN_PID=$!
+  SPAWNED="$SPAWNED $SPAWN_PID"
+  SPAWN_DIRS="$SPAWN_DIRS $sp_dir"
 }
+# merge_spawned -- every spawned command's bookkeeping, appended to this
+# run's own files in spawn order.
+merge_spawned() {
+  for ms_dir in $SPAWN_DIRS; do
+    for ms_pair in "run.log:$RUN_LOG" "failed:$FAILED" "blocked:$BLOCKED" \
+      "omitted:$OMITTED" "ran:$RAN" "skipped:$SKIPPED" "kept:${KEPT:-}" \
+      "green:${CARRY_GREEN:-}"; do
+      ms_to=${ms_pair#*:}
+      [ -n "$ms_to" ] && [ -s "$ms_dir/${ms_pair%%:*}" ] || continue
+      cat "$ms_dir/${ms_pair%%:*}" >> "$ms_to"
+    done
+  done
+  SPAWN_DIRS=
+}
+# join_spawned -- wait for every spawned command and merge its files. One
+# that exited without its done marker (killed, or `exit` in a lane
+# function) FAILs as spawned-LABEL: its lanes may never have reported.
 join_spawned() {
   for pid in $SPAWNED; do wait "$pid"; done
   SPAWNED=
+  js_dirs=$SPAWN_DIRS
+  merge_spawned
+  for js_dir in $js_dirs; do
+    [ -f "$js_dir/done" ] && continue
+    js_name=spawned-$(cat "$js_dir/label")
+    status_line 'FAIL  %-22s %8s  (exited before it finished reporting)\n' "$js_name" -
+    {
+      run_log_stamp "$js_name"
+      echo "the spawned command for $(cat "$js_dir/label") exited without its done marker:"
+      echo "killed, or an \`exit\` in a lane function; its status lines above are all it reported"
+    } > "$LOGS/$js_name.log"
+    lane_failed "$js_name" 1
+  done
 }
-# An interrupted run stops what it spawned (best effort: a lane's own
-# child finishes its command and is not waited for).
+# spawn_stop -- an interrupted run stops what it spawned and every lane in
+# flight. On Linux it TERMs their whole process trees and waits (at most
+# 5 s) for them to exit, so nothing outlives the locks; elsewhere it TERMs
+# the spawned subshells only.
 spawn_stop() {
-  [ -z "$SPAWNED" ] || kill $SPAWNED 2>/dev/null
+  if [ "$STOPS_INFLIGHT" != 1 ]; then
+    [ -z "$SPAWNED" ] || kill $SPAWNED 2>/dev/null
+    return 0
+  fi
+  ss_roots=$SPAWNED
+  for ss_file in "${RUN_DIR:-/nonexistent}"/inflight.*; do
+    [ -f "$ss_file" ] && ss_roots="$ss_roots $(cat "$ss_file" 2>/dev/null)"
+  done
+  [ -n "$(printf '%s' "$ss_roots" | tr -d ' \n')" ] || return 0
+  kill_tree $ss_roots
+  for ss_pid in $ss_roots; do wait "$ss_pid" 2>/dev/null; done
+  ss_tries=0
+  while [ "$ss_tries" -lt 50 ]; do
+    ss_live=
+    for ss_pid in $TREE_PIDS; do
+      alive "$ss_pid" && { ss_live=1; break; }
+    done
+    [ -n "$ss_live" ] || break
+    sleep 0.1
+    ss_tries=$((ss_tries + 1))
+  done
   return 0
 }
 trap release_lock EXIT
-trap 'spawn_stop; run_log_interrupted SIGINT; carry_seal; release_lock; exit 130' INT
-trap 'spawn_stop; run_log_interrupted SIGTERM; carry_seal; release_lock; exit 143' TERM
+trap 'spawn_stop; merge_spawned; run_log_interrupted SIGINT; carry_seal; release_lock; exit 130' INT
+trap 'spawn_stop; merge_spawned; run_log_interrupted SIGTERM; carry_seal; release_lock; exit 143' TERM
 
 # See ONE PER MACHINE above. An engine older than the lock has none to
 # take; the run says so and goes ahead, since the lock guards the box's
@@ -279,9 +392,9 @@ trap 'spawn_stop; run_log_interrupted SIGTERM; carry_seal; release_lock; exit 14
 if [ -f "$ENGINE/tools/gate/machine-lock.sh" ]; then
   . "$ENGINE/tools/gate/machine-lock.sh"
   trap 'machine_lock_release; release_lock' EXIT
-  trap 'spawn_stop; run_log_interrupted SIGINT; machine_lock_release; carry_seal; release_lock; exit 130' INT
-  trap 'spawn_stop; run_log_interrupted SIGTERM; machine_lock_release; carry_seal; release_lock; exit 143' TERM
-  machine_lock_acquire "pack gate in $PACK (engine $ENGINE): ${ONLY:-all lanes}"
+  trap 'spawn_stop; merge_spawned; run_log_interrupted SIGINT; machine_lock_release; carry_seal; release_lock; exit 130' INT
+  trap 'spawn_stop; merge_spawned; run_log_interrupted SIGTERM; machine_lock_release; carry_seal; release_lock; exit 143' TERM
+  machine_lock_acquire "pack gate in $PACK (engine $ENGINE): $SELECTION"
   gate_full_width
 else
   echo "note  $ENGINE has no tools/gate/machine-lock.sh: no machine gate lock taken"
@@ -290,7 +403,7 @@ fi
 # See THE LOG FOLDER above. Taken once the machine lock is held, so a
 # queued run records the tree it actually checks, not the one it queued
 # on. It sets LOGS and RUN_LOG.
-run_log_open "${ONLY:-all lanes}"
+run_log_open "$SELECTION"
 
 # The verdict counts THIS run's failures out of THIS run's files, so
 # nothing reaching into a shared $GATE can turn a red run green by
@@ -353,27 +466,33 @@ run() {
   carry_kept "$name" && return 0
   stopped "$name" && return 1
   start=$(now_ms)
+  run_skipped=$SKIPPED
   SKIPPED=$RUN_DIR/skipped.$name
   : > "$SKIPPED"
   rm -f "$RUN_DIR/lane-skip.$name"
   if [ "$VERBOSE" = 1 ]; then
     printf '\n== %s ==\n' "$name"
-    "$@"
+    run_exec "$name" "$@"
     rc=$?
   else
-    { run_log_stamp "$name"; "$@"; } > "$LOGS/$name.log" 2>&1
+    { run_log_stamp "$name"; run_exec "$name" "$@"; } > "$LOGS/$name.log" 2>&1
     rc=$?
   fi
-  SKIPPED=$RUN_DIR/skipped
-  cat "$SKIPPED.$name" >> "$SKIPPED"
+  SKIPPED=$run_skipped
   elapsed=$(took "$(( $(now_ms) - start ))")
+  # Stopped in flight (or failing once stopped): unverified, never red.
+  if [ "$rc" -ne 0 ] && [ "$STOPS_INFLIGHT" = 1 ] && [ -f "$STOP" ]; then
+    omit "$name" "$elapsed"
+    return "$rc"
+  fi
+  cat "$RUN_DIR/skipped.$name" >> "$SKIPPED"
   if [ "$rc" -eq 0 ] && [ -f "$RUN_DIR/lane-skip.$name" ]; then
     status_line 'skip  %-22s %8s  (%s)\n' "$name" "$elapsed" \
       "$(cat "$RUN_DIR/lane-skip.$name")"
   elif [ "$rc" -eq 0 ]; then
     status_line 'ok    %-22s %8s\n' "$name" "$elapsed"
     printf '%s\n' "$name" >> "$RAN"
-    carry_green "$name" "$SKIPPED.$name"
+    carry_green "$name" "$RUN_DIR/skipped.$name"
   else
     status_line 'FAIL  %-22s %8s\n' "$name" "$elapsed"
     lane_failed "$name" "$rc"
@@ -381,22 +500,57 @@ run() {
   return "$rc"
 }
 
+# run_exec NAME COMMAND... -- the lane's own command. Where lanes in
+# flight can be stopped it runs as a child registered in inflight.NAME,
+# for lane_failed and an interrupt to stop.
+run_exec() {
+  re_name=$1
+  shift
+  if [ "$STOPS_INFLIGHT" != 1 ]; then
+    "$@"
+    return
+  fi
+  "$@" &
+  re_pid=$!
+  printf '%s\n' "$re_pid" > "$RUN_DIR/inflight.$re_name"
+  # A stop written between run's check and the registration above.
+  [ -f "$STOP" ] && kill_tree "$re_pid"
+  wait "$re_pid"
+  re_rc=$?
+  rm -f "$RUN_DIR/inflight.$re_name"
+  return "$re_rc"
+}
+
 # lane_failed NAME RC -- NAME is red. Under fail fast the first failure
 # (never an inconclusive 75) writes `stop`; `mkdir` claims it atomically
-# and the rename publishes it whole.
+# and the rename publishes it whole. Then every lane in flight has its
+# process tree stopped where that is possible (STOPS_INFLIGHT).
 lane_failed() {
   printf '%s\n' "$1" >> "$FAILED"
   [ "$GATE_FAIL_FAST" = 1 ] && [ "$2" != 75 ] || return 0
   mkdir "$STOP.claim" 2>/dev/null || return 0
   printf '%s\n' "$1" > "$STOP.new" && mv "$STOP.new" "$STOP"
+  [ "$STOPS_INFLIGHT" = 1 ] || return 0
+  for lf_file in "$RUN_DIR"/inflight.*; do
+    [ -f "$lf_file" ] || continue
+    lf_pid=$(cat "$lf_file" 2>/dev/null)
+    [ -z "$lf_pid" ] || kill_tree "$lf_pid"
+  done
+  return 0
+}
+
+# omit NAME ELAPSED -- fail fast stopped this run before NAME reached a
+# verdict: it is unverified, never red.
+omit() {
+  status_line 'omit  %-22s %8s  (stopped after %s failed)\n' "$1" "$2" "$(cat "$STOP")"
+  printf '%s\n' "$1" >> "$OMITTED"
 }
 
 # stopped NAME -- true, with an `omit` line, once fail fast stopped this
-# run: NAME is not started, and it is unverified, never red.
+# run: NAME is not started.
 stopped() {
   [ -f "$STOP" ] || return 1
-  status_line 'omit  %-22s %8s  (stopped after %s failed)\n' "$1" - "$(cat "$STOP")"
-  printf '%s\n' "$1" >> "$OMITTED"
+  omit "$1" -
 }
 
 # skip NAME REASON PHRASE -- this lane cannot run here. It prints like a
@@ -465,24 +619,38 @@ engine_built() {
   [ "$ENGINE_BUILT" = 1 ] ||
     engine_cargo build -q --manifest-path "$ENGINE/Cargo.toml" $ENGINE_PACKAGES
 }
+# engine_target -- ENGINE_TARGET, the engine's target directory as cargo
+# resolves it from its environment and configuration (`cargo metadata`),
+# read once in the main shell before any lane runs a binary.
+ENGINE_TARGET=
+engine_target() {
+  [ -z "$ENGINE_TARGET" ] || return 0
+  ENGINE_TARGET=$(engine_cargo metadata --no-deps --format-version 1 | node -e '
+    let s = "";
+    process.stdin.on("data", (d) => (s += d)).on("end", () =>
+      process.stdout.write(JSON.parse(s).target_directory ?? ""));') || ENGINE_TARGET=
+  [ -n "$ENGINE_TARGET" ] && return 0
+  echo "cargo metadata named no target directory for $ENGINE" >&2
+  return 1
+}
 # engine_bin NAME -- the path of the built binary NAME.
 engine_bin() {
-  case ${CARGO_TARGET_DIR:-} in
-    '') eb_dir=$ENGINE/target ;;
-    /* | [A-Za-z]:*) eb_dir=$CARGO_TARGET_DIR ;;
-    *) eb_dir=$ENGINE/$CARGO_TARGET_DIR ;;
-  esac
-  eb_bin=$eb_dir/debug/$1
+  engine_target || return 1
+  eb_bin=$ENGINE_TARGET/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}debug/$1
   [ -f "$eb_bin.exe" ] && eb_bin=$eb_bin.exe
   printf '%s\n' "$eb_bin"
 }
 # The binaries invoked directly from the engine checkout, as `cargo run`
 # would: concurrent lanes never wait on cargo's target-directory lock.
 server() {
-  engine_built && (cd "$ENGINE" && "$(engine_bin lunatic-server)" "$@")
+  engine_built || return $?
+  sv_bin=$(engine_bin lunatic-server) || return 1
+  (cd "$ENGINE" && "$sv_bin" "$@")
 }
 xtask() {
-  engine_built && (cd "$ENGINE" && "$(engine_bin xtask)" "$@")
+  engine_built || return $?
+  xt_bin=$(engine_bin xtask) || return 1
+  (cd "$ENGINE" && "$xt_bin" "$@")
 }
 
 # ---------------------------------------------------------------- lanes
@@ -658,9 +826,10 @@ map_fixture_check() {
 # verdict, and an engine without the flag runs in path order. Under fail
 # fast the run takes no new spec after the first failure (`--fail-fast`).
 #
-# spec_takes FLAG -- whether that engine's `test` subcommand parses FLAG.
+# spec_takes FLAG -- whether that engine's `test` subcommand parses FLAG,
+# read from the file that parses its arguments.
 spec_takes() {
-  grep -rqF -- "\"$1\"" "$ENGINE/crates/lunatic-server/src" 2>/dev/null
+  grep -qF -- "\"$1\"" "$ENGINE/crates/lunatic-server/src/server_subcommands.rs" 2>/dev/null
 }
 spec_fixture_check() {
   report=$GATE/spec-results.json
@@ -804,9 +973,10 @@ recorded_generated_check() {
 ui_fixture_drift_check() {
   recorded_generated_check || return $?
   engine_built || return $?
+  drift_server=$(engine_bin lunatic-server) || return 1
   xtask ui-fixture "$PACK" --manifest --check \
     --out-dir "$PACK/ui/fixture-cases/generated" --web "$PACK_WEB" \
-    --server "$(engine_bin lunatic-server)" || return $?
+    --server "$drift_server" || return $?
   rm -rf "$GATE/ui-fixture-drift-shots"
   engine_cargo run -q --manifest-path "$ENGINE/Cargo.toml" -p lunatic-gui \
     --features shots --bin ui_shot -- \
@@ -838,6 +1008,11 @@ run build build_check || BUILD="build failed"
 # `run` is also true for a lane it did not run: only a build THIS run
 # executed lets the lanes skip cargo.
 grep -qx build "$RAN" && ENGINE_BUILT=1
+# Read here, once, so no lane's subshell asks cargo again.
+for reader in bake content hints maps lint-assets roster pack-ui-build specs \
+  ui-fixture-drift; do
+  want "$reader" && { engine_target; break; }
+done
 
 # The bake this run's content lanes read. A filtered run that did not
 # select `bake` may legitimately reuse the last one -- that is the fast
@@ -880,12 +1055,14 @@ join_spawned
 # The roster document is promised to its readers only once THIS run has
 # written it: a reader handed the path must never be handed a file an
 # earlier run left behind. `roster.done` tells the interface chain the
-# roster lane has settled, whatever its outcome.
+# roster lane has settled, whatever its outcome; `roster.ok` that THIS
+# run wrote the roster document.
 roster_chain() {
   if want roster; then
     if [ -n "$BAKE" ]; then
       blocked roster "$BAKE"
     elif run roster roster_check; then
+      : > "$RUN_DIR/roster.ok"
       export LUNATIC_ROSTER=$ROSTER
     else
       ROSTER_FAILED="roster failed"
@@ -918,26 +1095,38 @@ ui_built_reason() {
 }
 # Pack Node checks use the engine SDK, the baked art, and the served
 # roster, so they wait for the roster lane: LUNATIC_PACK_WEB and
-# LUNATIC_ROSTER are set only when this run produced those inputs.
+# LUNATIC_ROSTER are set only when this run produced those inputs. The
+# wait ends when the roster chain (ROSTER_PID) is gone, settled or not.
 ui_chain() {
   gated "$BAKE" pack-ui-build pack_ui_build_check
-  until [ -f "$RUN_DIR/roster.done" ]; do sleep 1; done
-  grep -qx roster "$RAN" && export LUNATIC_ROSTER=$ROSTER
-  gated "$(ui_built_reason)" pack-node node "$PACK/tools/test.mjs" "$ENGINE"
+  roster_lost=
+  until [ -f "$RUN_DIR/roster.done" ]; do
+    if [ -z "$ROSTER_PID" ] || ! alive "$ROSTER_PID"; then
+      [ -f "$RUN_DIR/roster.done" ] ||
+        roster_lost="the roster chain exited before the roster lane settled"
+      break
+    fi
+    sleep 1
+  done
+  [ -f "$RUN_DIR/roster.ok" ] && export LUNATIC_ROSTER=$ROSTER
+  pack_node_reason=$(ui_built_reason)
+  [ -n "$pack_node_reason" ] || pack_node_reason=$roster_lost
+  gated "$pack_node_reason" pack-node node "$PACK/tools/test.mjs" "$ENGINE"
 }
 
 # Content, every map, the sprite names and both chains, side by side, all
 # read back out of this pack's own bake. `hints` fails a click a player
 # cannot see coming.
-rm -f "$RUN_DIR/roster.done"
+rm -f "$RUN_DIR/roster.done" "$RUN_DIR/roster.ok"
 spawn gated "$BAKE" content server test "$PACK" --load-only --web "$PACK_WEB"
 spawn gated "$BAKE" hints server hints --strict "$PACK"
 spawn gated "$BAKE" maps map_fixture_check
 spawn gated "$BAKE" lint-assets server lint-assets "$PACK" --web "$PACK_WEB"
 spawn roster_chain
+ROSTER_PID=$SPAWN_PID
 spawn ui_chain
 join_spawned
-grep -qx roster "$RAN" && export LUNATIC_ROSTER=$ROSTER
+[ -f "$RUN_DIR/roster.ok" ] && export LUNATIC_ROSTER=$ROSTER
 UI_BUILT=$(ui_built_reason)
 
 if want ui-fixture-drift && [ -n "$UI_BUILT" ]; then
@@ -1064,7 +1253,7 @@ fi
 # Kept lanes are named apart from the ones this run executed.
 ran_list=$(tr '\n' ' ' < "$RAN" | sed 's/ $//')
 kept_list=$(tr '\n' ' ' < "$KEPT" | sed 's/ $//')
-if [ -n "$ONLY" ]; then
+if [ "$SELECTS_ALL" != 1 ]; then
   banner="SELECTED PACK GATES GREEN: $ran_list"
   [ -n "$kept_list" ] && banner="$banner${ran_list:+; }kept: $kept_list"
 else

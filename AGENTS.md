@@ -87,11 +87,11 @@ fixtures). `README.md` §The gate lists every lane and what it proves. The full
 run (`GATE_LANDING=1 sh tools/check.sh`) is once per landing batch on the
 merged tip, by whoever merges runtime or content changes; failing lanes rerun
 by name until fixed, then the full gate once more keeps every lane already
-green on unchanged inputs. Without `GATE_LANDING=1` it refuses. The engine's own
-`tools/check.sh` is the other subject and asserts nothing about this pack, so
-a green engine gate is not evidence here; the boundary between the two, and
-what each proves, is the engine's `docs/gates.md`. The gate writes only this
-repository's gitignored `target/`, never the engine's served root.
+green on unchanged inputs. Without `GATE_LANDING=1` any run selecting every
+lane refuses. The engine's own `tools/check.sh` is the other subject and
+asserts nothing about this pack, so a green engine gate is not evidence here;
+the boundary between the two, and what each proves, is the engine's
+`docs/gates.md`. The gate writes only this repository's gitignored `target/`.
 
 ## Code Organization
 
