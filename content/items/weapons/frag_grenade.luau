@@ -113,7 +113,7 @@ if sim ~= nil then
     })
     sim.handle("lunatic/tfs:volley_settled", { kind = "react" }, function(ev)
         bloodshed.note_blast(ev.from)
-        sim.volley_residue_deposit(ev.at.x, ev.at.y, ev.fragments)
+        sim.volley.deposit_residue({ at = ev.at, fragments = ev.fragments })
     end)
 
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)

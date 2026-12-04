@@ -49,9 +49,9 @@ if sim ~= nil then
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor
-        local dial = assert(sim.mode(self))
+        local dial = assert(sim.mode.read(self))
         local next_index = (dial.index + 1) % dial.count
-        sim.set_mode(self, next_index)
+        sim.mode.set({ entity = self, mode = next_index })
         sim.message.send({
             recipient = user,
             message = sim.msg("lunatic/tfs:lib.pipe.layer_set", {
@@ -61,12 +61,12 @@ if sim ~= nil then
         return true
     end)
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
+        local self, user, at, x, y, choice = ev.subject, ev.actor, ev.at, ev.at.x, ev.at.y, ev.choice
         local _x, _y, _choice = x, y, choice
         -- Asked first, so every covered tile answers the same way and
         -- the reply is not a probe for what is already buried. Open
         -- deck, not "plating": the map decides per tile.
-        local channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
+        local channel = "l" .. tostring(assert(sim.mode.read(self)).index + 1)
         if not sim.conduit_installable(x, y, "pipe", channel, "standard") then
             return { replaced = false }
         end
@@ -82,12 +82,20 @@ if sim ~= nil then
                 })
                 return true
             end
-            channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
+            channel = "l" .. tostring(assert(sim.mode.read(self)).index + 1)
             if not sim.conduit_installable(x, y, "pipe", channel, "standard") then
                 return true
             end
-            sim.place_conduit(x, y, "pipe", channel, "standard", 15, nil, self, 1)
-            sim.sound.play({ sound = "ratchet", at = ev.at })
+            sim.conduit.place({
+                at = at,
+                conduit = "pipe",
+                channel = channel,
+                kind = "standard",
+                facing = 15,
+                material = self,
+                count = 1,
+            })
+            sim.sound.play({ sound = "ratchet", at = at })
         end)
         return true
     end)

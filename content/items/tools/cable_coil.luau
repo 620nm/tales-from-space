@@ -70,17 +70,13 @@ content.actions = { action_rules.primary("lay_cable", action_rules.exposed_deck(
 table.insert(content.actions, action_rules.self_use("set_layer"))
 
 if sim ~= nil then
-    -- The tile-address spelling of `sim.place_conduit`, named so the
-    -- checker need not pick between its two overloads.
-    local place_at: (TileAddress, string, string, string, number, string?, Handle?, number?) -> nil =
-        sim.place_conduit
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor
-        local dial = assert(sim.mode(self))
+        local dial = assert(sim.mode.read(self))
         local next_index = assert(NEXT_SETTING[dial.index])
-        sim.set_mode(self, next_index)
+        sim.mode.set({ entity = self, mode = next_index })
         sim.message.send({
             recipient = user,
             message = sim.msg("lunatic/tfs:items.cable_coil.set", {
@@ -92,7 +88,7 @@ if sim ~= nil then
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
         local self, user, at, choice = ev.subject, ev.actor, ev.at, ev.choice
         local _choice = choice
-        local line = LINES[assert(sim.mode(self)).index + 1]
+        local line = LINES[assert(sim.mode.read(self)).index + 1]
         if not sim.conduit_installable(at, "power", line.channel, line.kind) then
             return { replaced = false }
         end
@@ -112,7 +108,7 @@ if sim ~= nil then
             -- engineer may have cabled this very tile. The dial is asked
             -- again too -- a do_after is a whole second, and nothing stops
             -- you turning it mid-job.
-            line = LINES[assert(sim.mode(self)).index + 1]
+            line = LINES[assert(sim.mode.read(self)).index + 1]
             if not sim.conduit_installable(at, "power", line.channel, line.kind) then
                 sim.message.send({
                     recipient = user,
@@ -122,7 +118,15 @@ if sim ~= nil then
                 })
                 return true
             end
-            place_at(at, "power", line.channel, line.kind, 15, nil, self, 1)
+            sim.conduit.place({
+                at = at,
+                conduit = "power",
+                channel = line.channel,
+                kind = line.kind,
+                facing = 15,
+                material = self,
+                count = 1,
+            })
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.cable_coil.laid", {

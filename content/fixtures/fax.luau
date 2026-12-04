@@ -108,8 +108,8 @@ if sim ~= nil then
         if source == nil then
             return {}
         end
-        local ok, document = pcall(sim.documents.read, source, 0)
-        if not ok or document == nil then
+        local document = sim.documents.read(source, 0)
+        if document == nil then
             return {}
         end
         return writing.fragments(document)
@@ -333,8 +333,8 @@ if sim ~= nil then
         if source == nil then
             return "no_sheet"
         end
-        local readable, document = pcall(sim.documents.read, source, 0)
-        if not readable or document == nil then
+        local document = sim.documents.read(source, 0)
+        if document == nil then
             return "unreadable"
         end
         if #document.body > service.max_payload then

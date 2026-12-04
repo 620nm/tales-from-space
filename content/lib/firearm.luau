@@ -88,14 +88,14 @@ function firearm.fire(subject: Handle, actor: Handle, primary: Handle?): ()
         tell(actor, "lunatic/tfs:lib.firearm.clicked_empty")
         return
     end
-    local ok, found = pcall(sim.aimed_attack.targets, {
+    local found = sim.aimed_attack.targets({
         source = subject,
         primary = primary,
         reach = RANGE,
         radius = 0,
     })
     local listed = false
-    if ok and type(found) == "table" then
+    if found ~= nil then
         for _, candidate in ipairs(found) do
             if candidate == primary then
                 listed = true

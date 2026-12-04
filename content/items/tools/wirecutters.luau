@@ -49,14 +49,14 @@ if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local user, x, y, choice = ev.actor, ev.at.x, ev.at.y, ev.choice
+        local user, at, x, y, choice = ev.actor, ev.at, ev.at.x, ev.at.y, ev.choice
         local target = ev.claim
         local _x, _y, _choice = x, y, choice
         if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
         local instance = target.instance
-        local conduit = sim.conduit(x, y, instance)
+        local conduit = sim.conduit.read(x, y, instance)
         if conduit == nil or conduit.conduit ~= "power" or not sim.conduit_accessible(x, y, instance) then
             return { replaced = false }
         end
@@ -77,8 +77,12 @@ if sim ~= nil then
             if not sim.conduit_accessible(x, y, instance) then
                 return true
             end
-            sim.sound.play({ sound = "wirecutter", at = ev.at })
-            sim.remove_conduit(x, y, instance, "cable_coil")
+            sim.sound.play({ sound = "wirecutter", at = at })
+            sim.conduit.remove({
+                at = at,
+                instance = instance,
+                return_item = "cable_coil",
+            })
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.wirecutters.the_cable_parts_with_a", {}),

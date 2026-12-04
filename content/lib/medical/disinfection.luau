@@ -25,7 +25,6 @@ type RegistryPage = {
 }
 type RetiredEntry = { entry: RegistryEntry, clocks: { [number]: ContactClock } }
 type LiquidSample = { amount_by_name: { [string]: number }, total_ml: number }
-type RiderRow = { id: string, fields: { [any]: any }, pending: boolean? }
 type RiderStatus = "missing" | "pending" | "invalid" | "ready"
 
 local PAGE_CAPACITY = 32
@@ -491,12 +490,12 @@ local function entry_for(holder: Handle): RegistryEntry?
 end
 
 local function read_rider(holder: Handle): (RiderStatus, { number }?)
-    local rows = sim.riders(holder) :: { RiderRow }?
+    local rows = sim.riders(holder)
     if rows == nil then
         return "missing", nil
     end
 
-    local found: RiderRow? = nil
+    local found: RiderEntry? = nil
     for _, row in ipairs(rows) do
         if row.id == "contagion" then
             if found ~= nil then
@@ -636,11 +635,11 @@ local function apply_cures(
     end
 
     if #remaining == 0 then
-        sim.clear_rider(holder, "contagion")
+        sim.rider.clear({ owner = holder, rider = "contagion" })
         return
     end
 
-    sim.set_rider(holder, "contagion", { illnesses = remaining })
+    sim.rider.set({ owner = holder, rider = "contagion", fields = { illnesses = remaining } })
 end
 
 local function sample_entry(

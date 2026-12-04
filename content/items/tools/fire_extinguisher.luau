@@ -104,8 +104,8 @@ if sim ~= nil then
 
     definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self = ev.subject
-        local next_mode = (assert(sim.mode(self)).index + 1) % 2
-        sim.set_mode(self, next_mode)
+        local next_mode = (assert(sim.mode.read(self)).index + 1) % 2
+        sim.mode.set({ entity = self, mode = next_mode })
         sim.appearance.set_state({
             entity = self,
             state = if next_mode == READY then "ready" else "safe",
@@ -126,7 +126,7 @@ if sim ~= nil then
         local self, user, at = ev.subject, ev.actor, ev.at
         local clicked = ev.claim
         local user_at = user.tile
-        if assert(sim.mode(self)).index == SAFE
+        if assert(sim.mode.read(self)).index == SAFE
             and math.max(math.abs(at.x - user_at.x), math.abs(at.y - user_at.y)) <= 1
             and clicked ~= nil
             and clicked.entity ~= nil
@@ -155,7 +155,7 @@ if sim ~= nil then
                 return true
             end
         end
-        if assert(sim.mode(self)).index == SAFE then
+        if assert(sim.mode.read(self)).index == SAFE then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.fire_extinguisher.safety", {}),

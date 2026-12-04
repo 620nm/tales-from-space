@@ -161,12 +161,12 @@ if sim ~= nil then
         if clicked ~= nil and clicked.entity ~= nil then
             return { replaced = false }
         end
-        local decal = DECALS[assert(sim.dial(self, "decal")).index + 1]
+        local decal = DECALS[assert(sim.dial.read(self, "decal")).index + 1]
         local paint = if decal.colored
-            then PAINTS[assert(sim.dial(self, "paint")).index + 1].id
+            then PAINTS[assert(sim.dial.read(self, "paint")).index + 1].id
             else nil
         local facing = if decal.facing
-            then FACING_LETTERS[assert(sim.dial(self, "facing")).index + 1]
+            then FACING_LETTERS[assert(sim.dial.read(self, "facing")).index + 1]
             else nil
         -- One authority on whether this lands: the engine's own
         -- compile-and-probe. The handler never second-guesses it.
@@ -181,7 +181,12 @@ if sim ~= nil then
             sim.message.send({ recipient = user, message = sim.msg(key, {}) })
             return true
         end
-        sim.place_decal(x, y, decal.id, paint, facing)
+        sim.decal.place({
+            at = ev.at,
+            decal = decal.id,
+            color = paint,
+            facing = facing,
+        })
         -- tg plays `spray2.ogg` at volume 50 out of `use_paint`
         -- (airlock_painter.dm:52-55); this roster carries no per-clip
         -- gain, so the volume is NOT PORTED.

@@ -109,10 +109,7 @@ local function next_generation(key: string): number
 end
 
 local function alive(handle: Handle): boolean
-    local ok, value = pcall(function()
-        return handle.alive
-    end)
-    return ok and value == true
+    return handle.alive == true
 end
 
 local function snapshot_pending_actor_attempts(actor: Handle): { PendingActorEntry }
@@ -135,25 +132,15 @@ local function snapshot_pending_actor_attempts(actor: Handle): { PendingActorEnt
 end
 
 local function own_tile(handle: Handle): TileAddress?
-    local ok, value = pcall(function()
-        return handle.tile
-    end)
-    if ok then
-        return value
-    end
-    return nil
+    return handle.tile
 end
 
 local function body_exists(handle: Handle): boolean
-    local ok, body = pcall(sim.body.read, handle)
-    return ok and body ~= nil
+    return sim.body.read(handle) ~= nil
 end
 
 local function instance_alive(instance: MapInstance): boolean
-    local ok, value = pcall(function()
-        return instance.alive
-    end)
-    return ok and value == true
+    return instance.alive == true
 end
 
 local function same_plane(left: TileAddress, right: TileAddress): boolean
@@ -166,10 +153,7 @@ local function adjacent(left: TileAddress, right: TileAddress): boolean
 end
 
 local function visible(actor: Handle, target: Handle): boolean
-    local ok, result = pcall(function()
-        return sim.query.crossing(actor, target, "sight")
-    end)
-    return ok and result == true
+    return sim.query.crossing(actor, target, "sight") == true
 end
 
 local function actor_can_attach(actor: Handle, drip: Handle, patient: Handle): boolean
@@ -189,13 +173,10 @@ local function actor_can_attach(actor: Handle, drip: Handle, patient: Handle): b
 end
 
 local function read_var(drip: Handle, key: string): unknown
-    local ok, value = pcall(function()
-        return drip.vars[key]
-    end)
-    if ok then
-        return value
+    if not drip.alive then
+        return nil
     end
-    return nil
+    return drip.vars[key]
 end
 
 local function write_var(drip: Handle, key: string, value: unknown): ()
@@ -378,10 +359,7 @@ local function docked_is(drip: Handle, vessel: Handle): boolean
     if not alive(drip) or not alive(vessel) then
         return false
     end
-    local ok, installed = pcall(function()
-        return drip:docked()
-    end)
-    return ok and installed == vessel
+    return drip:docked() == vessel
 end
 
 local function valid_attach(attempt: AttachAttempt): boolean
@@ -507,12 +485,15 @@ local function attempt_attach(record: Lifecycle, attempt: AttachAttempt): ()
 end
 
 local function choose_rip_part(patient: Handle): string?
-    local parts_ok, parts = pcall(sim.parts, patient)
-    if not parts_ok or parts == nil then
+    local parts = sim.parts(patient)
+    if parts == nil then
         return nil
     end
-    local left = parts.l_arm ~= nil and parts.l_arm.present == true
-    local right = parts.r_arm ~= nil and parts.r_arm.present == true
+    local l_arm = parts.l_arm
+    local r_arm = parts.r_arm
+    local chest = parts.chest
+    local left = l_arm ~= nil and l_arm.present == true
+    local right = r_arm ~= nil and r_arm.present == true
     if left and right then
         rip_draw_sequence += 1
         local draw_key = "lunatic/tfs:iv_drip/rip/" .. tostring(rip_draw_sequence)
@@ -525,7 +506,7 @@ local function choose_rip_part(patient: Handle): string?
         return "l_arm"
     elseif right then
         return "r_arm"
-    elseif parts.chest ~= nil and parts.chest.present == true then
+    elseif chest ~= nil and chest.present == true then
         return "chest"
     end
     return nil

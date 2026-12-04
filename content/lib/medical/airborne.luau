@@ -95,16 +95,13 @@ local function protection_allows_catch(
     return true
 end
 
-type OrganSocket = { ok: boolean }
-type SocketMap = { [string]: OrganSocket | false }
-
 local function has_working_lungs(body: Handle): boolean
-    local sockets = sim.sockets(body) :: SocketMap?
+    local sockets = sim.sockets(body)
     if sockets == nil then
         return false
     end
     local lungs = sockets.lungs
-    return lungs ~= nil and lungs ~= false and lungs.ok == true
+    return lungs ~= nil and lungs.ok == true
 end
 
 local function within_spread_range(origin: TileAddress, target: TileAddress?): boolean

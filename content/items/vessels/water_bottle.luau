@@ -46,9 +46,9 @@ if sim ~= nil then
     local d = vessel.attach(vessel_spec)
     d:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         if assert(sim.matter_read(ev.subject)).sealed then
-            sim.unseal(ev.subject)
+            sim.vessel.unseal({ entity = ev.subject })
         else
-            sim.seal(ev.subject)
+            sim.vessel.seal({ entity = ev.subject })
         end
         return true
     end)

@@ -38,14 +38,14 @@ local SETTLED: { [string]: boolean } = {
 -- One attempt after `waited` seconds: resume, or start over when resuming
 -- can never work or a reservation outlasted its wait.
 local function attempt(participant: Player, resumable: Mind?, waited: number): string?
-    local refusal = sim.control.attach_mind(participant, resumable)
+    local refusal = sim.control.attach_mind({ player = participant, mind = resumable })
     if refusal == nil or resumable == nil or TEMPORARY[refusal] or SETTLED[refusal] then
         return refusal
     end
     if RESERVED[refusal] and waited < RESERVATION_WAIT_SECONDS then
         return refusal
     end
-    return sim.control.attach_mind(participant, nil)
+    return sim.control.attach_mind({ player = participant, mind = nil })
 end
 
 local function holds(refusal: string?): boolean

@@ -48,8 +48,8 @@ table.insert(content.actions, action_rules.self_use("set_spray_mode"))
 if sim ~= nil then
     local d = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     d:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
-        local next_mode = (assert(sim.mode(ev.subject)).index + 1) % 2
-        sim.set_mode(ev.subject, next_mode)
+        local next_mode = (assert(sim.mode.read(ev.subject)).index + 1) % 2
+        sim.mode.set({ entity = ev.subject, mode = next_mode })
         sim.message.send({
             recipient = ev.actor,
             message = sim.msg(
@@ -68,7 +68,7 @@ if sim ~= nil then
         sim.matter.spray({
             from = ev.subject,
             target = target,
-            mode = assert(sim.mode(ev.subject)).index == STREAM and "stream" or "spray",
+            mode = assert(sim.mode.read(ev.subject)).index == STREAM and "stream" or "spray",
         })
         return true
     end)

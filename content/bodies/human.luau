@@ -849,7 +849,7 @@ if sim ~= nil then
             -- `undone`, and `undone` is in STOP above. The parts may then be
             -- healed to full and this body stays exactly as dead as it was.
             --
-            -- `sim.fail_component` and not `sim.wear_component`: the amount a
+            -- `sim.component.fail` and not `sim.component.wear`: the amount a
             -- handler may claim in one event is capped, and "the heart has
             -- stopped" is not an amount (docs/LUAU-API.md §8.1). A body
             -- with no heart in it is already dead of the missing organ, so
@@ -861,13 +861,16 @@ if sim ~= nil then
             -- a failed organ is already at its maximum, so a second pass
             -- moves nothing and fires no further edge.
             if ev.edge == "dead" and dead then
-                sim.fail_component(body, { tag = "heart" })
+                sim.component.fail({ host = body, selector = { tag = "heart" } })
             end
-            sim.set_body_facts(body, {
-                lens = if stop then "departed" else false,
-                animate = not stop,
-                controllable = not stop,
-                label = stop and "Dead" or (hold and "Critical" or ""),
+            sim.body.set_facts({
+                entity = body,
+                facts = {
+                    lens = if stop then "departed" else false,
+                    animate = not stop,
+                    controllable = not stop,
+                    label = stop and "Dead" or (hold and "Critical" or ""),
+                },
             })
             -- ...and then the crewman is told, once per crossing.
             if ev.edge == "dead" or ev.edge == "undone" then

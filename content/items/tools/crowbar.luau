@@ -50,7 +50,7 @@ if sim ~= nil then
         -- legacy choice slot. nil is turf; a door record means this
         -- exact authoritative door was named, never rediscovered from
         -- an otherwise target-less tile click.
-        local door = nil
+        local door: DoorState? = nil
         if target ~= nil and target.kind == "door" then
             door = sim.door.at(x, y)
         end

@@ -118,7 +118,7 @@ local function wound_zone(target: Handle): string?
     local best = ""
     local worst = -1
     for zone, row in pairs(parts) do
-        local brute = row.brute
+        local brute = row.pools.brute
         if type(zone) == "string" and type(brute) == "number" and brute > 0 then
             if brute > worst or (brute == worst and zone < best) then
                 best = zone
@@ -145,7 +145,7 @@ function bloodshed.shed(target: Handle, brute: number, audible: boolean, animate
     local zone = wound_zone(target)
     if animate and zone ~= nil then
         local stacks = math.max(1, math.floor(brute / BRUTE_PER_STACK + 0.5))
-        sim.leak(target, zone, "blood", stacks)
+        sim.body.leak({ entity = target, zone = zone, reservoir = "blood", stacks = stacks })
     end
     if not audible then
         return
@@ -173,7 +173,7 @@ function bloodshed.shed(target: Handle, brute: number, audible: boolean, animate
             end
         end
     end
-    sim.place_decal(at.x, at.y, "blood", "blood", facing)
+    sim.decal.place({ at = at, decal = "blood", color = "blood", facing = facing })
 end
 
 -- The receipt subscriber. `applied` is the whole-body pool map the

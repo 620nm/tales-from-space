@@ -93,7 +93,13 @@ end
 -- down where they land off the settle signals. The blast area wears
 -- its own cloudy dirt instead (ground below), never shards.
 function blast.burst(at: TileAddress): ()
-    sim.volley_discharge(at.x, at.y, VOLLEY_RADIUS, VOLLEY_DAMAGE, residue_kinds.pellets_per_volley, CROSSING)
+    sim.volley.discharge({
+        at = at,
+        radius = VOLLEY_RADIUS,
+        damage = VOLLEY_DAMAGE,
+        fragments = residue_kinds.pellets_per_volley,
+        crossing = CROSSING,
+    })
 end
 
 -- The fallout, grounded where the blast went off: one blast's worth
@@ -109,7 +115,12 @@ function blast.ground(at: TileAddress): ()
     for dy = -1, 1 do
         for dx = -1, 1 do
             local share = if dx == 0 and dy == 0 then center_share else RING_SHARE
-            sim.volley_fallout_deposit(at.x + dx, at.y + dy, share)
+            local target = if dx == 0 and dy == 0
+                then at
+                else sim.map_tile(at, at.x + dx, at.y + dy, at.z)
+            if target ~= nil then
+                sim.volley.deposit_fallout({ at = target, fragments = share })
+            end
         end
     end
 end

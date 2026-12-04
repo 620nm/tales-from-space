@@ -7,12 +7,6 @@ contagion.KIND = "contagion"
 
 export type FluidExposure = (body: Handle, indices: { number }) -> ()
 
-type RiderRead = {
-    id: string,
-    fields: { [any]: any },
-    pending: boolean?,
-}
-
 local function canonical_indices(indices: { number }): { number }
     local seen: { [number]: boolean } = {}
     local canonical: { number } = {}
@@ -34,14 +28,14 @@ local function canonical_indices(indices: { number }): { number }
     return canonical
 end
 
-local function rider_rows(owner: Handle): { RiderRead }?
+local function rider_rows(owner: Handle): { RiderEntry }?
     if not owner.alive then
         return nil
     end
-    return sim.riders(owner) :: { RiderRead }?
+    return sim.riders(owner)
 end
 
-local function row_indices(row: RiderRead): { number }
+local function row_indices(row: RiderEntry): { number }
     local raw = row.fields.illnesses
     if typeof(raw) ~= "table" then
         error("contagion rider has no illness reference set")
@@ -61,7 +55,7 @@ local function same_indices(left: { number }, right: { number }): boolean
     return true
 end
 
-local function settled_matches(rows: { RiderRead }?, desired: { number }): boolean
+local function settled_matches(rows: { RiderEntry }?, desired: { number }): boolean
     if rows == nil then
         return false
     end
@@ -80,7 +74,7 @@ local function settled_matches(rows: { RiderRead }?, desired: { number }): boole
     return count == 1
 end
 
-local function has_rider(rows: { RiderRead }?): boolean
+local function has_rider(rows: { RiderEntry }?): boolean
     if rows == nil then
         return false
     end
@@ -123,7 +117,7 @@ function contagion.replace_indices(owner: Handle, indices: { number }): ()
     local rows = rider_rows(owner)
     if #desired == 0 then
         if has_rider(rows) then
-            sim.clear_rider(owner, contagion.KIND)
+            sim.rider.clear({ owner = owner, rider = contagion.KIND })
         end
         return
     end
@@ -134,7 +128,7 @@ function contagion.replace_indices(owner: Handle, indices: { number }): ()
     if settled_matches(rows, desired) then
         return
     end
-    sim.set_rider(owner, contagion.KIND, { illnesses = desired })
+    sim.rider.set({ owner = owner, rider = contagion.KIND, fields = { illnesses = desired } })
 end
 
 function contagion.seed_vessel(vessel: Handle, ids: { string }): ()

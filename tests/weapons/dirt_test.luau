@@ -7,11 +7,11 @@ local ui_controls = require("@helpers/ui_controls")
 -- shards where the pellets came down. The ash half is minted on the
 -- blast tile, rests solid, and is not something a mop lifts. The
 -- cloudy half rides the fallout verb at detonate time
--- (`sim.volley_fallout_deposit` per floor tile, seven on the center
+-- (`sim.volley.deposit_fallout` per floor tile, seven on the center
 -- and one on each ring tile, walls refused); the shard half rides the
--- landing verb off the settle signals (`sim.volley_residue_deposit`
+-- landing verb off the settle signals (`sim.volley.deposit_residue`
 -- per landing, none where a pellet struck). Every mop stroke sweeps
--- its tile's every kind clean (`sim.volley_residue_clear`). All three
+-- its tile's every kind clean (`sim.volley.clear_residue`). All three
 -- halves are asserted here -- the ash by matter and mint, the dirt by
 -- ledger rows and by sight -- with tools/test-residue-tiers.mjs
 -- pinning the file's own numbers beside them.

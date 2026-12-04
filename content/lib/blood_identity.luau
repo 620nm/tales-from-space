@@ -170,12 +170,12 @@ function blood_identity.stamp(body: Handle): ()
         return
     end
     local drawn = sim.random_keyed("blood_identity.stamp", draw_key(body))
-    sim.set_rider(body, blood_identity.KIND, { type = blood_identity.pick(drawn) })
+    sim.rider.set({ owner = body, rider = blood_identity.KIND, fields = { type = blood_identity.pick(drawn) } })
 end
 
 -- Caller supplies a blood-bearing vessel and a 0-based index from 0 to 7.
 function blood_identity.stamp_vessel(vessel: Handle, index: number): ()
-    sim.set_rider(vessel, blood_identity.KIND, { type = index })
+    sim.rider.set({ owner = vessel, rider = blood_identity.KIND, fields = { type = index } })
 end
 
 -- THE ONE MEET DISPATCHER. Receiver wins, settled explicitly: the
@@ -191,8 +191,7 @@ function blood_identity.on_meet(ev: MatterRiderMeetPayload): ()
     end
     local settled: number? = nil
     local first: number? = nil
-    local ordered: { any } = entries :: { any }
-    for _, entry in ipairs(ordered) do
+    for _, entry in ipairs(entries) do
         if entry.id == blood_identity.KIND then
             local found = entry.fields and entry.fields.type
             if typeof(found) == "number" then
@@ -209,7 +208,7 @@ function blood_identity.on_meet(ev: MatterRiderMeetPayload): ()
     if keep == nil then
         return
     end
-    sim.set_rider(ev.holder, blood_identity.KIND, { type = keep })
+    sim.rider.set({ owner = ev.holder, rider = blood_identity.KIND, fields = { type = keep } })
 end
 
 -- File `issuer`'s note for an injection it just issued: the body it is

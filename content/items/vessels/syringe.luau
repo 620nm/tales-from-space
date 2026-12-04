@@ -204,9 +204,9 @@ if sim ~= nil then
     -- radial layer menu.
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor
-        local dial = assert(sim.mode(self))
+        local dial = assert(sim.mode.read(self))
         local next_index = (dial.index + 1) % dial.count
-        sim.set_mode(self, next_index)
+        sim.mode.set({ entity = self, mode = next_index })
         if next_index == DRAW then
             sim.message.send({
                 recipient = user,
@@ -233,7 +233,7 @@ if sim ~= nil then
             if tostring(clicked.entity) ~= tostring(user) then
                 return { replaced = false } -- other patients use the delayed attack route
             end
-            local mode = assert(sim.mode(self)).index
+            local mode = assert(sim.mode.read(self)).index
             if not stroke(self, user, clicked.entity, mode, true) then
                 return true
             end
@@ -253,7 +253,7 @@ if sim ~= nil then
         if sim.matter_read(clicked.entity) == nil then
             return { replaced = false } -- not something that holds anything
         end
-        local mode = assert(sim.mode(self)).index
+        local mode = assert(sim.mode.read(self)).index
         if not stroke(self, user, clicked.entity, mode, false) then
             return true
         end
@@ -284,7 +284,7 @@ if sim ~= nil then
         if victim == nil or sim.body.read(victim) == nil then
             return { replaced = false } -- not a body; let the click mean something else
         end
-        local mode = assert(sim.mode(self)).index
+        local mode = assert(sim.mode.read(self)).index
         -- Yourself is immediate, which is the whole of tg's condition
         -- (`if(living_target != user)`, syringes.dm:77,122).
         if victim == user then

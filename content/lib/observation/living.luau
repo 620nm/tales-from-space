@@ -75,7 +75,10 @@ local function discard_if_empty(observer: Handle?): ()
 end
 local function retire(mind: Mind, observer: Handle): ()
     mind.vars[living_observe.STATE] = nil
-    sim.set_body_facts(observer, { animate = false, controllable = false, label = "Dead" })
+    sim.body.set_facts({
+        entity = observer,
+        facts = { animate = false, controllable = false, label = "Dead" },
+    })
     local player = mind.player
     if player ~= nil then
         ui.close_participant({ participant = player, channel = CHANNEL })
@@ -163,7 +166,7 @@ local function return_to_prior(mind: Mind, observer: Handle, render: Render): ()
         return
     end
     write_trip(mind, "returning", trip.body, trip.id)
-    if not sim.control.seat(mind, prior) then
+    if not sim.control.seat({ mind = mind, entity = prior }) then
         write_trip(mind, "active", prior:ref(), trip.id)
         render(player, "return", "return_refused", false)
         return
@@ -207,7 +210,7 @@ local function recover_bad_seat(
     if mind.player == nil then
         return
     end
-    if source.mind ~= nil or not live(source) or not sim.control.seat(mind, source) then
+    if source.mind ~= nil or not live(source) or not sim.control.seat({ mind = mind, entity = source }) then
         retire(mind, observer)
         return
     end
@@ -269,7 +272,7 @@ function living_observe.on_spawned(ev: EntitySpawnDonePayload, is_staff: StaffCh
         refuse(request, source, mind, observer, is_staff, render)
         return
     end
-    sim.set_body_facts(observer, { controllable = false })
+    sim.body.set_facts({ entity = observer, facts = { controllable = false } })
     sim.spawn_task(observer, function()
         sim.sleep(1 / sim.tick_hz())
         local current_player = mind.player
@@ -295,7 +298,7 @@ function living_observe.on_spawned(ev: EntitySpawnDonePayload, is_staff: StaffCh
             refuse(request, source, mind, observer, is_staff, render)
             return
         end
-        if not sim.control.seat(mind, observer) then
+        if not sim.control.seat({ mind = mind, entity = observer }) then
             refuse(request, source, mind, observer, is_staff, render)
             return
         end

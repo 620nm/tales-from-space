@@ -28,7 +28,7 @@ function handler.on_second(sim: any): ()
 
     if active_observer ~= current_observer then
         if current_observer ~= nil and conceal_cleared then
-            sim.set_body_facts(current_observer, { concealed = true })
+            sim.body.set_facts({ entity = current_observer, facts = { concealed = true } })
         end
         current_observer = active_observer
         conceal_cleared = false
@@ -39,7 +39,7 @@ function handler.on_second(sim: any): ()
 
     local should_clear = marked_actor ~= nil
     if should_clear ~= conceal_cleared then
-        sim.set_body_facts(active_observer, { concealed = not should_clear })
+        sim.body.set_facts({ entity = active_observer, facts = { concealed = not should_clear } })
         conceal_cleared = should_clear
     end
 end

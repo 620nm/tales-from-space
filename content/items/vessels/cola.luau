@@ -30,7 +30,7 @@ local content = {
     -- can strain against its own lid, and what ferments inside one has
     -- nowhere to go -- which is the whole of why a forgotten cola is
     -- interesting (docs/BENCH.md 2). Opening one for good is
-    -- `sim.unseal`, and nothing here does it yet.
+    -- `sim.vessel.unseal`, and nothing here does it yet.
     sealed = true,
 }
 

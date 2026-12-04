@@ -33,7 +33,7 @@ function observe.install(behavior: Definition): ()
         local body = ev.participant.body
         local read = if body ~= nil then sim.body.read(body) else nil
         if body ~= nil and read ~= nil and read.plan == observe.PLAN then
-            sim.set_body_facts(body, { acts = ev.action == "allow" })
+            sim.body.set_facts({ entity = body, facts = { acts = ev.action == "allow" } })
         end
     end)
 end

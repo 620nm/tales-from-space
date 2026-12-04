@@ -120,7 +120,7 @@ local function relight(
     if base == nil or base_power == nil or base_range == nil then
         -- The first word to a fitting nobody has spoken to yet: what it
         -- is burning NOW is the tube, because nothing has replaced it.
-        local l = sim.light(self)
+        local l = sim.light.read(self)
         base = base or (l and l.color)
         base_power = base_power or (l and l.power)
         base_range = base_range or (l and l.range)
@@ -138,9 +138,10 @@ local function relight(
         sync_picture(self, "ok", feed.source ~= "none")
     end
     if source == "store" then
-        sim.set_light(self, {
+        sim.light.set({
+            entity = self,
             color = ON_STORE.color,
-            range = base_range and base_range * ON_STORE.range_mul,
+            range = if base_range ~= nil then base_range * ON_STORE.range_mul else nil,
             power = math.max(ON_STORE.power_min, ON_STORE.power_mul * (level or 1)),
         })
         return
@@ -150,7 +151,8 @@ local function relight(
     -- about it. A shattered tube under a standing flag stays shattered
     -- and stays dark.
     local worst = netmsg.winner(flags)
-    sim.set_light(self, {
+    sim.light.set({
+        entity = self,
         color = worst and worst.color or base,
         range = base_range,
         power = worst and worst.power or base_power,
@@ -226,8 +228,8 @@ if sim ~= nil then
         -- The tube is the new base, and a fitting refitted under a
         -- standing flag comes back burning that flag rather than
         -- fluorescent white for a pass.
-        local l = sim.light(fitting)
-        sim.set_light(fitting, { enabled = true, color = TUBE_COLOR })
+        local l = sim.light.read(fitting)
+        sim.light.set({ entity = fitting, enabled = true, color = TUBE_COLOR })
         relight(fitting, TUBE_COLOR, nil, nil, nil, "ok")
         sync_picture(fitting, "ok", l ~= nil and l.lit)
         if refit.replacer then
@@ -252,7 +254,7 @@ if sim ~= nil then
         { kind = "replace", route = "interact" },
         function(ev)
             local self, user, x, y = ev.subject, ev.actor, ev.at.x, ev.at.y
-            local l = sim.light(self)
+            local l = sim.light.read(self)
             if l == nil then
                 return true
             end
@@ -291,7 +293,7 @@ if sim ~= nil then
         local target, victim, item = ev.target, ev.target, ev.target
         local info = { surgery_refusal = ev.refusal }
         local _self, _victim = self, victim
-        local l = sim.light(self)
+        local l = sim.light.read(self)
         if l == nil then
             return true
         end
@@ -378,7 +380,7 @@ if sim ~= nil then
             level = v.level,
             socket = "broken",
         }
-        sim.set_light(self, { enabled = false })
+        sim.light.set({ entity = self, enabled = false })
         sync_picture(self, "broken", l.lit)
         sim.sound.play({ sound = "glass_break", at = self.tile })
         -- Only a tube that was on sparks when it breaks (tg light.dm:690-702).

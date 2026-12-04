@@ -31,17 +31,13 @@ content.actions = { action_rules.primary("lay_pipe", action_rules.exposed_deck("
 table.insert(content.actions, action_rules.self_use("set_layer"))
 
 if sim ~= nil then
-    -- The tile-address spelling of `sim.place_conduit`, named so the
-    -- checker need not pick between its two overloads.
-    local place_at: (TileAddress, string, string, string, number, string?, Handle?, number?) -> nil =
-        sim.place_conduit
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor
-        local dial = assert(sim.mode(self))
+        local dial = assert(sim.mode.read(self))
         local next_index = (dial.index + 1) % dial.count
-        sim.set_mode(self, next_index)
+        sim.mode.set({ entity = self, mode = next_index })
         sim.message.send({
             recipient = user,
             message = sim.msg("lunatic/tfs:lib.pipe.layer_set", { layer = next_index + 1 }),
@@ -50,7 +46,7 @@ if sim ~= nil then
     end)
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
         local self, user, at = ev.subject, ev.actor, ev.at
-        local channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
+        local channel = "l" .. tostring(assert(sim.mode.read(self)).index + 1)
         if not sim.conduit_installable(at, "pipe", channel, "adapter") then
             return { replaced = false }
         end
@@ -66,11 +62,19 @@ if sim ~= nil then
                 })
                 return true
             end
-            channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
+            channel = "l" .. tostring(assert(sim.mode.read(self)).index + 1)
             if not sim.conduit_installable(at, "pipe", channel, "adapter") then
                 return true
             end
-            place_at(at, "pipe", channel, "adapter", 15, nil, self, 1)
+            sim.conduit.place({
+                at = at,
+                conduit = "pipe",
+                channel = channel,
+                kind = "adapter",
+                facing = 15,
+                material = self,
+                count = 1,
+            })
             sim.sound.play({ sound = "ratchet", at = at })
         end)
         return true

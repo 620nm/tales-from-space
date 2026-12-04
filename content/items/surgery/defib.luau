@@ -69,10 +69,16 @@ local function refusal(patient: Handle): Message?
             return sim.msg("lunatic/tfs:items.defib.too_severe", {})
         end
     end
-    local heart, brain = nil, nil
+    local heart: Handle?, brain: Handle? = nil, nil
     for _, part in pairs(assert(sim.parts(patient))) do
-        heart = heart or (part.organs and part.organs.heart or nil)
-        brain = brain or (part.organs and part.organs.brain or nil)
+        local found_heart = part.organs.heart
+        if found_heart then
+            heart = heart or found_heart
+        end
+        local found_brain = part.organs.brain
+        if found_brain then
+            brain = brain or found_brain
+        end
     end
     if not heart then
         return sim.msg("lunatic/tfs:items.defib.no_heart", {}) -- DEFIB_FAIL_NO_HEART
@@ -150,8 +156,13 @@ if sim ~= nil then
             -- the engine's own `viability` says so on this write and the
             -- plan's handler says the word.
             for _, part in pairs(assert(sim.parts(patient))) do
-                if part.organs and part.organs.heart then
-                    sim.mend_component(patient, "heart", assert(sim.organ(part.organs.heart)).max)
+                local found_heart = part.organs.heart
+                if found_heart then
+                    sim.component.mend({
+                        host = patient,
+                        selector = "heart",
+                        amount = assert(sim.organ(found_heart)).max,
+                    })
                 end
             end
             sim.sound.play({ sound = "defib_success", at = user.tile })

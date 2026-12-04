@@ -35,7 +35,7 @@ local rpd_shelf = require("@lib/rpd_shelf")
 --   (pipes/paint.rs). The LAYER dial, by contrast, reaches everything
 --   this shelf dispenses: tg programs the fitting it is about to wrench
 --   down (RPD.dm:569) and every `/obj/item/pipe` carries a
---   `piping_layer`, so the optional fitting mode on `sim.fit` carries
+--   `piping_layer`, so the optional fitting mode on `sim.structure.fit` carries
 --   the dial's position onto the part. Only the socket and the layer
 --   adapter are deaf to it, and both for reasons the engine owns.
 
@@ -62,15 +62,15 @@ local CHANNELS = { "l1", "l2", "l3", "l4", "l5" }
 local BUILD, DESTROY, COPY = 0, 1, 2
 
 local function recipe_of(self: Handle): Recipe
-    return RECIPES[assert(sim.dial(self, "recipe")).index + 1]
+    return RECIPES[assert(sim.dial.read(self, "recipe")).index + 1]
 end
 
 local function channel_of(self: Handle): string
-    return CHANNELS[assert(sim.dial(self, "layer")).index + 1]
+    return CHANNELS[assert(sim.dial.read(self, "layer")).index + 1]
 end
 
 local function paint_of(self: Handle)
-    return COLORS[assert(sim.dial(self, "paint")).index + 1]
+    return COLORS[assert(sim.dial.read(self, "paint")).index + 1]
 end
 
 -- Pipe is subfloor infrastructure: you lay it where the deck is open
@@ -112,7 +112,14 @@ local function lay_run(
             return
         end
         local paint = if recipe.paints ~= false then paint_of(self).name else nil
-        sim.place_conduit(x, y, "pipe", channel, kind, 15, paint)
+        sim.conduit.place({
+            at = at,
+            conduit = "pipe",
+            channel = channel,
+            kind = kind,
+            facing = 15,
+            paint = paint,
+        })
         sim.sound.play({ sound = "ratchet", at = at })
     end)
 end
@@ -274,10 +281,10 @@ if sim ~= nil then
         label = "lunatic/tfs:ui.actions.rpd",
     }, open_interface)
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
+        local self, user, at, x, y, choice = ev.subject, ev.actor, ev.at, ev.at.x, ev.at.y, ev.choice
         local target = ev.claim
         local _x, _y, _choice = x, y, choice
-        local mode = assert(sim.dial(self, "mode")).index
+        local mode = assert(sim.dial.read(self, "mode")).index
         local loose_item = nil
         if target and target.kind == "item" then
             loose_item = target.entity.prototype
@@ -316,16 +323,16 @@ if sim ~= nil then
             if target == nil or target.kind ~= "conduit" then
                 return { replaced = false }
             end
-            local conduit = sim.conduit(x, y, target.instance)
+            local conduit = sim.conduit.read(x, y, target.instance)
             if conduit == nil or conduit.conduit ~= "pipe" then
                 return { replaced = false }
             end
             for index, channel in ipairs(CHANNELS) do
                 if channel == conduit.channel then
-                    sim.set_dial(self, "layer", index - 1)
+                    sim.dial.set({ entity = self, key = "layer", index = index - 1 })
                     for c, color in ipairs(COLORS) do
                         if color.name == conduit.paint then
-                            sim.set_dial(self, "paint", c - 1)
+                            sim.dial.set({ entity = self, key = "paint", index = c - 1 })
                             sim.message.send({
                                 recipient = user,
                                 message = sim.msg("lunatic/tfs:items.rpd.copied", {
@@ -389,12 +396,12 @@ if sim ~= nil then
             -- of its own (tg's PIPING_DEFAULT_LAYER_ONLY). Their
             -- fittings wear no dial, so asking for one would be a
             -- refusal rather than a setting.
-            local fitting_mode = nil
+            local fitting_mode: number? = nil
             if not recipe.fixed_layer then
-                fitting_mode = assert(sim.dial(self, "layer")).index
+                fitting_mode = assert(sim.dial.read(self, "layer")).index
             end
-            sim.fit(x, y, structure, fitting_mode)
-            sim.sound.play({ sound = "ratchet", at = ev.at })
+            sim.structure.fit({ at = at, structure = structure, mode = fitting_mode })
+            sim.sound.play({ sound = "ratchet", at = at })
         end)
         return true
     end)

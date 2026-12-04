@@ -80,14 +80,14 @@ if sim ~= nil then
         local self, user = ev.subject, ev.actor
         local lit = self.state == "lit"
         if lit then
-            sim.set_flame(self, false)
+            sim.flame.set({ entity = self, on = false })
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.burner.you_snuff_the_burner_out", {}),
             })
             return true
         end
-        sim.set_flame(self, true)
+        sim.flame.set({ entity = self, on = true })
         ignition.tend_flame(self)
         sim.message.send({
             recipient = user,
@@ -112,7 +112,7 @@ if sim ~= nil then
             })
             return true
         end
-        sim.expose_heat(self, clicked.entity)
+        sim.vessel.expose_heat({ source = self, target = clicked.entity })
         sim.message.send({
             recipient = user,
             message = sim.msg("lunatic/tfs:items.burner.you_warm_it_over_the", {}),

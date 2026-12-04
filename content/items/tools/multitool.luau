@@ -54,7 +54,7 @@ if sim ~= nil then
         if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
-        local conduit = sim.conduit(x, y, target.instance)
+        local conduit = sim.conduit.read(x, y, target.instance)
         if conduit == nil or conduit.conduit ~= "power" or not sim.conduit_accessible(x, y, target.instance) then
             return { replaced = false }
         end

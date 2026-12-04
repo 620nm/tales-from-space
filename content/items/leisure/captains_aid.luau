@@ -18,7 +18,7 @@ local physical_profiles = require("@lib/physical_profiles")
 -- rest of that ruling.
 --
 -- THE DIAL IS THE ENGINE'S, NOT THIS FILE'S. `modes = 5` mints an
--- anonymous five-position selector per instance and `sim.set_mode`
+-- anonymous five-position selector per instance and `sim.mode.set`
 -- turns it; a number the prototype never declared is refused natively,
 -- so the wrap below cannot walk off the end even if this handler is
 -- wrong. tg keeps the same state in `current_mode` and does its own
@@ -74,12 +74,12 @@ if sim ~= nil then
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor
-        local dial = assert(sim.mode(self))
+        local dial = assert(sim.mode.read(self))
         -- `dial.count` is what the ENGINE minted from `modes`, not
         -- `#DIRECTIONS`: reading the count back means the wrap is
         -- computed against the dial that actually exists.
         local next_index = (dial.index + 1) % dial.count
-        sim.set_mode(self, next_index)
+        sim.mode.set({ entity = self, mode = next_index })
         local direction = DIRECTIONS[next_index + 1]
         sim.appearance.set_state({ entity = self, state = direction })
         sim.sound.play({ sound = "switch_click", at = user.tile })

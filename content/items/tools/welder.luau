@@ -90,7 +90,7 @@ if sim ~= nil then
         local self: Handle = ev.subject
         local user: Handle = ev.actor
         if self.state == "lit" then
-            sim.set_flame(self, false)
+            sim.flame.set({ entity = self, on = false })
             sim.sound.play({ sound = "welder_deactivate", at = ev.at })
             sim.message.send({
                 recipient = user,
@@ -107,7 +107,7 @@ if sim ~= nil then
                 })
                 return true
             end
-            sim.set_flame(self, true)
+            sim.flame.set({ entity = self, on = true })
             ignition.tend_flame(self)
             sim.sound.play({ sound = "welder_activate", at = ev.at })
             sim.message.send({

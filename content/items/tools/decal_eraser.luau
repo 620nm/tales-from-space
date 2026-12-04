@@ -62,7 +62,7 @@ if sim ~= nil then
             })
             return true
         end
-        sim.remove_decal(x, y, newest)
+        sim.decal.remove({ at = ev.at, instance = newest })
         -- The same hiss the painter makes, because it is the same
         -- nozzle with solvent in it (airlock_painter.dm:52-55).
         sim.sound.play({ sound = "paint_spray", at = ev.at })

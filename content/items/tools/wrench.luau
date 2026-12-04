@@ -69,7 +69,7 @@ if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local user, x, y, choice = ev.actor, ev.at.x, ev.at.y, ev.choice
+        local user, at, x, y, choice = ev.actor, ev.at, ev.at.x, ev.at.y, ev.choice
         local target = ev.claim
         local _x, _y, _choice = x, y, choice
         if target ~= nil and target.kind == "item" then
@@ -81,7 +81,7 @@ if sim ~= nil then
             if px ~= x or py ~= y then
                 return { replaced = false }
             end
-            local mode = sim.mode(pipe)
+            local mode = sim.mode.read(pipe)
             if mode == nil then
                 return { replaced = false }
             end
@@ -115,7 +115,7 @@ if sim ~= nil then
                 if px ~= x or py ~= y then
                     return true
                 end
-                mode = sim.mode(pipe)
+                mode = sim.mode.read(pipe)
                 if mode == nil then
                     return true
                 end
@@ -123,12 +123,20 @@ if sim ~= nil then
                 if not sim.conduit_installable(x, y, "pipe", channel, "standard") then
                     return true
                 end
-                sim.place_conduit(x, y, "pipe", channel, "standard", 15, nil, pipe, 1)
+                sim.conduit.place({
+                    at = at,
+                    conduit = "pipe",
+                    channel = channel,
+                    kind = "standard",
+                    facing = 15,
+                    material = pipe,
+                    count = 1,
+                })
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.wrench.you_fasten_the_pipe", {}),
                 })
-                sim.sound.play({ sound = "ratchet", at = ev.at })
+                sim.sound.play({ sound = "ratchet", at = at })
             end)
             return true
         end
@@ -136,7 +144,7 @@ if sim ~= nil then
             return { replaced = false }
         end
         local instance = target.instance
-        local conduit = sim.conduit(x, y, instance)
+        local conduit = sim.conduit.read(x, y, instance)
         if conduit == nil or conduit.conduit ~= "pipe" or not sim.conduit_accessible(x, y, instance) then
             return { replaced = false }
         end
@@ -159,8 +167,12 @@ if sim ~= nil then
             if not sim.conduit_accessible(x, y, instance) then
                 return true
             end
-            sim.sound.play({ sound = "ratchet", at = ev.at })
-            sim.remove_conduit(x, y, instance, returned_item)
+            sim.sound.play({ sound = "ratchet", at = at })
+            sim.conduit.remove({
+                at = at,
+                instance = instance,
+                return_item = returned_item,
+            })
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.wrench.the_pipe_comes_free", {}),

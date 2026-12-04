@@ -57,11 +57,7 @@ local function read(paper: Handle?): DocumentView?
     if sim == nil or paper == nil then
         return nil
     end
-    local ok, document = pcall(sim.documents.read, paper, writing.file_uid)
-    if not ok or document == nil then
-        return nil
-    end
-    return document
+    return sim.documents.read(paper, writing.file_uid)
 end
 
 function writing.fragments(document: DocumentView): { Fragment }

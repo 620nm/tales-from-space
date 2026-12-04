@@ -54,7 +54,7 @@ local function compatible_donor_names(receiver: number): string
     return names
 end
 
-local function report_body(user: Handle, target: Handle, state: { [any]: any }): ()
+local function report_body(user: Handle, target: Handle, state: BodyRead): ()
     send_line(user, "results", { subject = subject_name(target) })
 
     local animate: boolean? = state.animate
@@ -71,10 +71,10 @@ local function report_body(user: Handle, target: Handle, state: { [any]: any }):
     end
 
     -- tg: code/game/objects/items/devices/scanners/health_analyzer.dm:151-163 and :230-245.
-    local brute: number? = state.brute
-    local burn: number? = state.burn
-    local tox: number? = state.tox
-    local oxy: number? = state.oxy
+    local brute: number? = state.pools.brute
+    local burn: number? = state.pools.burn
+    local tox: number? = state.pools.tox
+    local oxy: number? = state.pools.oxy
     send_line(user, "damage", {
         brute = math.ceil(brute or 0),
         burn = math.ceil(burn or 0),

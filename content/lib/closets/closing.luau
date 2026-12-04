@@ -76,7 +76,7 @@ end
 -- Tg's `horizontal && density` (`closets.dm:501,583`): a standing body is
 -- dense, a lying one is not. A rider on an open crate stands on its tile and
 -- counts (`crates.dm:118-121`, `climbable.dm:110-129`).
-local function standing_in_horizontal(container: Handle, readout: { [any]: any }): boolean
+local function standing_in_horizontal(container: Handle, readout: BodyRead): boolean
 	local family = data.family_of(container.prototype)
 	return family ~= nil and family.horizontal and readout.posture ~= "lying"
 end
@@ -136,7 +136,7 @@ end
 -- known size or one over `max_body_size`, stay out. A standing mob on the
 -- tray's tile goes in, as tg's tray `close()` takes any living mob that is
 -- not incorporeal (`morgue.dm:157-167`).
-local function body_taken(container: Handle, readout: { [any]: any }, on_tray: boolean): boolean
+local function body_taken(container: Handle, readout: BodyRead, on_tray: boolean): boolean
 	local size = readout.containment_size
 	return size ~= nil
 		and size <= data.max_body_size

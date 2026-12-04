@@ -11,10 +11,8 @@ local function refuse(actor: Handle): ()
 end
 
 function iv_drag.on_drag(ev: InteractionDragPayload): { replaced: boolean }
-    local ok, vessel = pcall(function()
-        return ev.subject:docked()
-    end)
-    if not ok or vessel == nil then
+    local vessel = ev.subject:docked()
+    if vessel == nil then
         refuse(ev.actor)
         return { replaced = false }
     end

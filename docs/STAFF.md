@@ -64,9 +64,9 @@ screen actions are refused, while the participant observe panel remains usable
 for the return trip.
 
 For an event, the pack can show a concealed observer to chosen players by
-using `sim.set_body_facts` to give only their bodies a granted lens that sees
+using `sim.body.set_facts` to give only their bodies a granted lens that sees
 concealed bodies; restoring each plan lens withdraws those views. Clearing the
-observer's `concealed` fact with `sim.set_body_facts` shows it to every player
+observer's `concealed` fact with `sim.body.set_facts` shows it to every player
 in range; restoring that fact withdraws those views. The gate exercises both
 reversible routes in copied spec packs through [the selected-viewer spec](../tests/fixtures/observer-lens/selected_viewer.luau)
 and [the concealment spec](../tests/fixtures/observer-lens/clear_concealed.luau).

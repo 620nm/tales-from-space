@@ -160,8 +160,7 @@ end
 
 -- Nil past the map's edge or for a stale address.
 function ignition.tile_beside(center: TileAddress, dx: number, dy: number): TileAddress?
-    local ok, at = pcall(sim.map_tile, center, center.x + dx, center.y + dy, center.z)
-    return if ok then at else nil
+    return sim.map_tile(center, center.x + dx, center.y + dy, center.z)
 end
 
 local function cell_key(at: TileAddress): string
@@ -239,10 +238,8 @@ local function ensure_tending(at: TileAddress, anchored: boolean): Tending
             if rows == nil or table.find(rows, row) == nil then
                 return
             end
-            local ok, reading = pcall(function(): MatterRead?
-                return sim.matter_read(at.matter)
-            end)
-            if not ok or reading == nil then
+            local reading = sim.matter_read(at.matter)
+            if reading == nil then
                 stop_tending(row)
                 return
             end
@@ -327,7 +324,7 @@ function ignition.detonates(rule: string): boolean
 end
 
 -- A lit item tends the tile it is at once a second while it burns. Call
--- beside each `sim.set_flame(self, true)`; the task ends with the flame.
+-- beside each `sim.flame.set({ entity = self, on = true })`; the task ends with the flame.
 function ignition.tend_flame(self: Handle): ()
     local tend_ticks = sim.ticks(TEND_SECONDS)
     local stamp = self.vars[TENDED_VAR]

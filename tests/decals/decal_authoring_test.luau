@@ -80,7 +80,7 @@ assert(table.concat(arrow.sprites, "+") == "decal_mark_arrow_e", "and picks the 
 
 -- ---- the other half: a crewman has no such freedom ----
 --
--- `free.play = false`, so a raw color reaching `sim.place_decal` is
+-- `free.play = false`, so a raw color reaching `sim.decal.place` is
 -- refused where the placement compiles. Nothing in this pack can put
 -- one there: the painter's Paint dial is the palette and only the
 -- palette, with no custom entry and no color wheel beside it, which is

@@ -88,7 +88,7 @@ end
 
 -- Handle.tile is an entity's own Position and errors when it has none
 -- (the engine's `crates/lunatic-server/src/script/handle_methods/obj_methods.rs:add_obj_place_fields`).
-local function live_body(connection: FlowConnection): { [any]: any }?
+local function live_body(connection: FlowConnection): BodyRead?
     if not connection.current() then
         return nil
     end
@@ -142,7 +142,7 @@ end
 local function stroke(
     connection: FlowConnection,
     context: FlowContext,
-    body: { [any]: any },
+    body: BodyRead,
     mode: Mode,
     rate: number,
     headspace_l: number

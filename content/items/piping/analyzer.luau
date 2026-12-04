@@ -256,7 +256,7 @@ if sim ~= nil then
         -- pixels of one pipe out of five reads that one and no other,
         -- named by its layer.
         if target and target.kind == "conduit" then
-            local conduit = sim.conduit(ev.at.x, ev.at.y, target.instance)
+            local conduit = sim.conduit.read(ev.at.x, ev.at.y, target.instance)
             if conduit and conduit.conduit == "pipe" then
                 local pipe = sim.matter_read(ev.at:conduit(target.instance))
                 if pipe then

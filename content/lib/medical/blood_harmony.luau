@@ -82,7 +82,7 @@ end
 -- has blacked out keeps paying past that line once half its blood is gone.
 local function pay_for_missing_blood(
     body: Handle,
-    state: { [any]: any },
+    state: BodyRead,
     blood: number,
     normal: number,
     seconds: number
@@ -91,8 +91,8 @@ local function pay_for_missing_blood(
     if target <= 0 then
         return
     end
-    -- `sim.body.read` flattens the declared pools onto the row.
-    local oxy: number = state.oxy or 0
+    -- `sim.body.read` nests the declared pools under `.pools`.
+    local oxy: number = state.pools.oxy or 0
     if oxy < target or (target >= OXYLOSS_PASSOUT_THRESHOLD and not state.conscious) then
         local per_second = math.floor(OXY_PER_MISSING_MOLE * (normal - blood) / OXY_QUANTUM + 0.5)
             * OXY_QUANTUM

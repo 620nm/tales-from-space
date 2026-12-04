@@ -16,8 +16,7 @@ export type InfectionSnapshot = {
 type InfectionRecord = illness_course.InfectionRecord
 type IllnessDefinition = illnesses.IllnessDefinition
 type ResistanceMap = { [string]: boolean }
-type OrganSocket = { ok: boolean }
-type SocketMap = { [string]: OrganSocket | false }
+type SocketMap = { [string]: SocketRead }
 
 local INFECTIONS_KEY = "lunatic/tfs:illnesses"
 local RESISTANCE_KEY = "lunatic/tfs:illness_resistance"
@@ -68,7 +67,7 @@ local function synchronize_blood(body: Handle, records: { InfectionRecord }, sta
 end
 
 local function sockets_for(body: Handle): SocketMap?
-    return sim.sockets(body) :: SocketMap?
+    return sim.sockets(body)
 end
 
 local function has_required_organs(sockets: SocketMap?, definition: IllnessDefinition): boolean
@@ -77,7 +76,7 @@ local function has_required_organs(sockets: SocketMap?, definition: IllnessDefin
     end
     for _, id in ipairs(definition.required_organs) do
         local socket = sockets[id]
-        if socket == nil or socket == false or not socket.ok then
+        if socket == nil or not socket.ok then
             return false
         end
     end
@@ -147,12 +146,13 @@ function host_illness.expose(body: Handle, indices: { number }, route: ExposureR
     local can_accept = sockets ~= nil
     if route == "fluid" then
         local heart = sockets and sockets.heart
+        local fluid = state.fluid
         can_accept = can_accept
             and heart ~= nil
-            and heart ~= false
             and heart.ok
-            and valid_number(state.fluid)
-            and state.fluid > 0
+            and fluid ~= nil
+            and valid_number(fluid)
+            and fluid > 0
     elseif route ~= "airborne" then
         can_accept = false
     end

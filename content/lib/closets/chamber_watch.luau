@@ -67,7 +67,7 @@ local function set_preserved(body: Handle, held: boolean): ()
 	if body.alive ~= true then
 		return
 	end
-	local sockets = sim.sockets(body) :: { [string]: any }?
+	local sockets = sim.sockets(body)
 	if sockets == nil then
 		return
 	end
@@ -77,7 +77,12 @@ local function set_preserved(body: Handle, held: boolean): ()
 	end
 	table.sort(ids)
 	for _, id in ipairs(ids) do
-		sim.set_component_condition(body, id, preserved_organ.condition, held)
+		sim.component.set_condition({
+			host = body,
+			selector = id,
+			condition = preserved_organ.condition,
+			held = held,
+		})
 	end
 end
 

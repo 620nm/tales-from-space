@@ -66,13 +66,13 @@ if sim ~= nil then
         if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
-        local conduit = sim.conduit(x, y, target.instance)
+        local conduit = sim.conduit.read(x, y, target.instance)
         if conduit == nil or conduit.conduit ~= "pipe" then
             return { replaced = false }
         end
         for index, channel in ipairs(CHANNELS) do
             if conduit.channel == channel then
-                sim.set_mode(self, index - 1)
+                sim.mode.set({ entity = self, mode = index - 1 })
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.pipe_meter.layer", { layer = index }),
@@ -84,9 +84,9 @@ if sim ~= nil then
     end)
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor
-        local dial = assert(sim.mode(self))
+        local dial = assert(sim.mode.read(self))
         local next_index = (dial.index + 1) % dial.count
-        sim.set_mode(self, next_index)
+        sim.mode.set({ entity = self, mode = next_index })
         sim.message.send({
             recipient = user,
             message = sim.msg("lunatic/tfs:items.pipe_meter.layer", { layer = next_index + 1 }),

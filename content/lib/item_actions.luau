@@ -67,7 +67,7 @@ local function attach(definition: Definition, spec: Spec, use: (InteractionActPa
 end
 
 local function internals(ev: ActorSubject): boolean
-    sim.toggle_internals(ev.actor, ev.subject)
+    sim.body.toggle_internals({ entity = ev.actor, tank = ev.subject })
     ui.open({ viewer = ev.actor, owner = ev.subject })
     return true
 end

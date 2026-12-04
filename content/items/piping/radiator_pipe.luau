@@ -54,7 +54,7 @@ if sim ~= nil then
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor
-        local layer = assert(sim.mode(self)).index + 1
+        local layer = assert(sim.mode.read(self)).index + 1
         -- 2 -> 3 -> 4 -> 2. Ordinary pipe wraps 1..5; this wraps the
         -- three tg drew art for, so the dial never stops somewhere the
         -- wrench would refuse.
@@ -65,7 +65,7 @@ if sim ~= nil then
                 break
             end
         end
-        sim.set_mode(self, next_layer - 1)
+        sim.mode.set({ entity = self, mode = next_layer - 1 })
         sim.message.send({
             recipient = user,
             message = sim.msg("lunatic/tfs:lib.pipe.layer_set", { layer = next_layer }),
@@ -73,9 +73,9 @@ if sim ~= nil then
         return true
     end)
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
+        local self, user, at, x, y, choice = ev.subject, ev.actor, ev.at, ev.at.x, ev.at.y, ev.choice
         local _x, _y, _choice = x, y, choice
-        local channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
+        local channel = "l" .. tostring(assert(sim.mode.read(self)).index + 1)
         if not sim.conduit_installable(x, y, "pipe", channel, "radiator_pipe") then
             return { replaced = false }
         end
@@ -91,12 +91,20 @@ if sim ~= nil then
                 })
                 return true
             end
-            channel = "l" .. tostring(assert(sim.mode(self)).index + 1)
+            channel = "l" .. tostring(assert(sim.mode.read(self)).index + 1)
             if not sim.conduit_installable(x, y, "pipe", channel, "radiator_pipe") then
                 return true
             end
-            sim.place_conduit(x, y, "pipe", channel, "radiator_pipe", 15, nil, self, 1)
-            sim.sound.play({ sound = "ratchet", at = ev.at })
+            sim.conduit.place({
+                at = at,
+                conduit = "pipe",
+                channel = channel,
+                kind = "radiator_pipe",
+                facing = 15,
+                material = self,
+                count = 1,
+            })
+            sim.sound.play({ sound = "ratchet", at = at })
         end)
         return true
     end)

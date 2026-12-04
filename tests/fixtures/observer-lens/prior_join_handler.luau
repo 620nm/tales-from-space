@@ -35,7 +35,7 @@ function handler.on_second(sim: any): ()
             for _, candidate in ipairs(sim.query.range(marker.tile, 0, {})) do
                 local cand_read = sim.body.read(candidate)
                 if cand_read ~= nil and cand_read.plan == "human" and candidate.mind == nil then
-                    if sim.control.seat(mind, candidate) then
+                    if sim.control.seat({ mind = mind, entity = candidate }) then
                         seated = true
                     end
                     return

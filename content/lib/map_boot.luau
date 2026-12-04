@@ -56,8 +56,8 @@ local function remembered_landing(map_selector: string, wanted_tag: string): Til
     if coordinate == nil then
         return nil
     end
-    local ok, at = pcall(sim.map_tile, map_selector, coordinate.x, coordinate.y, coordinate.z)
-    if ok and at ~= nil and landing_has_tag(at, wanted_tag) then
+    local at = sim.map_tile(map_selector, coordinate.x, coordinate.y, coordinate.z)
+    if at ~= nil and landing_has_tag(at, wanted_tag) then
         return at
     end
     return nil
@@ -68,8 +68,8 @@ local function find_seam_landing(map_selector: string, wanted_tag: string): Tile
     if known ~= nil then
         return known
     end
-    local ok_ext, extent = pcall(sim.map_extent, map_selector)
-    if not ok_ext then
+    local extent = sim.map_extent(map_selector)
+    if extent == nil then
         return nil
     end
     for z = extent.lowest, extent.lowest + extent.depth - 1 do

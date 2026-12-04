@@ -26,10 +26,10 @@ function handler.on_second(sim: any): ()
         return
     end
     if current_viewer ~= nil then
-        sim.set_body_facts(current_viewer, { lens = false })
+        sim.body.set_facts({ entity = current_viewer, facts = { lens = false } })
     end
     if marked_viewer ~= nil then
-        sim.set_body_facts(marked_viewer, { lens = "drift" })
+        sim.body.set_facts({ entity = marked_viewer, facts = { lens = "drift" } })
     end
     current_viewer = marked_viewer
 end

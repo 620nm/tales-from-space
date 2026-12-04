@@ -28,8 +28,8 @@ if sim ~= nil then
         if source == nil then
             return {}
         end
-        local ok, document = pcall(sim.documents.read, source, 0)
-        if not ok or document == nil then
+        local document = sim.documents.read(source, 0)
+        if document == nil then
             return {}
         end
         return writing.fragments(document)
@@ -157,8 +157,8 @@ if sim ~= nil then
                 update(machine, ev.actor)
                 return true
             end
-            local readable, snapshot = pcall(sim.documents.read, source, 0)
-            if not readable or snapshot == nil then
+            local snapshot = sim.documents.read(source, 0)
+            if snapshot == nil then
                 machine.vars.photocopier_failed = true
                 machine.vars.photocopier_reason = "unreadable_source"
                 update(machine, ev.actor)

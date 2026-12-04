@@ -98,7 +98,7 @@ local function living_join(player: Player, is_staff: boolean): boolean
             if trip ~= nil and trip.phase ~= "offered" then trip.id else nil
         )
         if read.controllable then
-            sim.set_body_facts(body, { controllable = false })
+            sim.body.set_facts({ entity = body, facts = { controllable = false } })
         end
         if phase == "returning" then
             ghost_offer(player, "none", "living_waiting", true)
@@ -311,7 +311,7 @@ local function come_back(player: Player): ()
     local channel = if ghosting(mind) then GHOST else CHANNEL
     local prior = mind.prior
     local again: Offer = if channel == GHOST then "none" else "return"
-    if prior == nil or not sim.control.seat(mind, prior) then
+    if prior == nil or not sim.control.seat({ mind = mind, entity = prior }) then
         offer_on(channel, player, again, "stranded", false)
         return
     end
@@ -381,7 +381,7 @@ function observe.on_spawned(ev: EntitySpawnDonePayload): ()
         and ev.outcome == "completed"
         and mind ~= nil
         and player ~= nil
-        and sim.control.seat(mind, observer)
+        and sim.control.seat({ mind = mind, entity = observer })
     then
         -- Mind.prior now owns the return target; discard the spawn latch.
         mind.vars[observe.LEFT] = nil
@@ -485,11 +485,14 @@ end
 -- observer becomes a dead body, so its rider is any dead player of the
 -- mode (its lens, its respawn offer), with no panel left to act on.
 local function retire(player: Player, observer: Handle): ()
-    sim.set_body_facts(observer, {
-        lens = "retired",
-        animate = false,
-        controllable = false,
-        label = "Dead",
+    sim.body.set_facts({
+        entity = observer,
+        facts = {
+            lens = "retired",
+            animate = false,
+            controllable = false,
+            label = "Dead",
+        },
     })
     ui.close_participant({ participant = player, channel = CHANNEL })
 end
@@ -587,7 +590,7 @@ local function living_second(mind: Mind, is_staff: boolean, wide_observer: boole
             ghost_offer(player, "return", nil, true)
         end
         if read.controllable then
-            sim.set_body_facts(body, { controllable = false })
+            sim.body.set_facts({ entity = body, facts = { controllable = false } })
         end
         return
     end

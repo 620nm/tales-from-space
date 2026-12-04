@@ -58,9 +58,9 @@ if sim ~= nil then
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor
-        local dial = assert(sim.mode(self))
+        local dial = assert(sim.mode.read(self))
         local next_index = (dial.index + 1) % dial.count
-        sim.set_mode(self, next_index)
+        sim.mode.set({ entity = self, mode = next_index })
         sim.message.send({
             recipient = user,
             message = sim.msg("lunatic/tfs:items.pipe_painter.set", {
@@ -76,7 +76,7 @@ if sim ~= nil then
         if target == nil or target.kind ~= "conduit" then
             return { replaced = false }
         end
-        local conduit = sim.conduit(x, y, target.instance)
+        local conduit = sim.conduit.read(x, y, target.instance)
         if conduit == nil or conduit.conduit ~= "pipe" or not sim.conduit_accessible(x, y, target.instance) then
             return { replaced = false }
         end
@@ -87,8 +87,8 @@ if sim ~= nil then
             })
             return true
         end
-        local paint = COLORS[assert(sim.mode(self)).index + 1]
-        sim.paint_conduit(x, y, target.instance, paint.name)
+        local paint = COLORS[assert(sim.mode.read(self)).index + 1]
+        sim.conduit.paint({ at = ev.at, instance = target.instance, paint = paint.name })
         sim.sound.play({ sound = "click", at = ev.at })
         sim.message.send({
             recipient = user,

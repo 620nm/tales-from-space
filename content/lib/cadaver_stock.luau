@@ -115,8 +115,11 @@ local function on_spawned(ev: EntitySpawnDonePayload): ()
     strike(body)
     -- tg's `death()`: the blows alone need not kill, so the heart is stopped,
     -- the latch that keeps a corpse dead (`bodies/human.luau`).
-    sim.fail_component(body, { tag = "heart" })
-    sim.set_body_facts(body, { animate = false, settled = true, controllable = false, name = name })
+    sim.component.fail({ host = body, selector = { tag = "heart" } })
+    sim.body.set_facts({
+        entity = body,
+        facts = { animate = false, settled = true, controllable = false, name = name },
+    })
     chamber_watch.start(chamber)
 end
 

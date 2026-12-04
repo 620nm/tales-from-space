@@ -19,9 +19,12 @@ if sim ~= nil then
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     behavior:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local hovering = sim.var(ev.actor, enabled) ~= true
-        sim.set_body_facts(ev.actor, {
-            aloft = hovering,
-            crossing = if hovering then "fly" else "walk",
+        sim.body.set_facts({
+            entity = ev.actor,
+            facts = {
+                aloft = hovering,
+                crossing = if hovering then "fly" else "walk",
+            },
         })
         sim.script_var.set({ scope = ev.actor, key = enabled, value = hovering })
         return true

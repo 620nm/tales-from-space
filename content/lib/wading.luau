@@ -248,7 +248,12 @@ local function swim_pass(body: Handle, depth: number): ()
     sim.damage.apply({ target = body, amounts = { oxy = swim.oxy_per_s * swim.interval_s } })
     -- A missed breath is the breathing role reading 0 (bodies/human.luau).
     if sim.random_for(LOSE_BREATH_PURPOSE, body) < swim.lose_breath_chance then
-        sim.capacity_mod(body, swim.breath_capacity, 0, swim.lost_breaths * swim.breath_period_s)
+        sim.body.mod_capacity({
+            entity = body,
+            capacity = swim.breath_capacity,
+            mult = 0,
+            seconds = swim.lost_breaths * swim.breath_period_s,
+        })
     end
 end
 
