@@ -68,7 +68,7 @@ t.world(
         'a': (composition: (components: [(component: "station_base")])),
     },
     blends: {
-        "charged_line": (rows: [("n2", 1750.0)], temperature_k: 293.15, amount: total),
+        "charged_line": (rows: [("n2", 12500.0)], temperature_k: 293.15, amount: per_m3),
     },
     levels: [
         (

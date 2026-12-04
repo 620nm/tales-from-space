@@ -290,7 +290,7 @@ t.run_ticks(2)
 t.click(q, 12, 2, assert(t.target_at(q, 12, 2, "welder"))) -- the welder, underfoot
 t.use_self(q)
 t.tick()
-assert(t.set_composition(12, 1, "bare"), "the deck opens to space")
+assert(t.set_composition(12, 1, "bare", nil, "space"), "the deck opens to space")
 t.run_seconds(6)
 assert(t.is_breached(12, 1), "the deck opened the closet")
 local emptied = assert(t.room_pressure(12, 3))
@@ -476,7 +476,7 @@ assert(assert(conduit_matter.pressure(3, 2)) > 90.0, "both mains are handed over
 assert(assert(conduit_matter.pressure(4, 2)) > 90.0)
 
 -- Open the room to space. The vented main drains through its hole.
-assert(t.set_composition(1, 1, "bare"), "the deck opens to space")
+assert(t.set_composition(1, 1, "bare", nil, "space"), "the deck opens to space")
 t.run_seconds(6)
 assert(t.is_breached(1, 1), "the room is open to space")
 t.run_seconds(40)
@@ -528,7 +528,7 @@ t.world(
 )
 t.join()
 t.tick()
-assert(t.set_composition(1, 1, "bare"), "the deck opens to space")
+assert(t.set_composition(1, 1, "bare", nil, "space"), "the deck opens to space")
 t.run_seconds(6)
 t.run_seconds(40)
 assert(

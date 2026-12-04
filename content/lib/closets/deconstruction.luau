@@ -198,7 +198,7 @@ local function attach(
         if before_despawn ~= nil then
             before_despawn(target, at)
         end
-        sim.entity.despawn({ entity = target })
+        sim.entity.despawn({ entity = target, contents = "release" })
         return true
     end
 

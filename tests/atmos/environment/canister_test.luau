@@ -142,7 +142,7 @@ t.tick()
 -- many times as fast as over 1 m3 cells (331 against 110 kPa/s,
 -- measured) into the same 25 kPa standoff. The hole stays open for a
 -- CELL_VOLUME_M3-th of the time, which is the same gas.
-assert(t.set_composition(2, 1, "bare"), "the deck opens to space")
+assert(t.set_composition(2, 1, "bare", nil, "space"), "the deck opens to space")
 t.run_seconds(10 / atmos_cell.CELL_VOLUME_M3)
 assert(t.is_breached(2, 1), "the breach opened the room")
 local emptied = assert(t.room_pressure(2, 2))
@@ -323,7 +323,7 @@ assert(assert(t.room_pressure(2, 2)) > 90.0, "and the crew room starts breathabl
 -- a mapper cannot author a room mid-decompression.) From here the
 -- second vent is releasing into a vacuum that never fills, so the
 -- canister empties itself into space one lungful per pass.
-assert(t.set_composition(10, 2, "bare"), "the deck opens to space")
+assert(t.set_composition(10, 2, "bare", nil, "space"), "the deck opens to space")
 t.run_seconds(300)
 local left = assert(vessel.canister_pressure(22, 2))
 assert(assert(left) < 100.0, "the canister blew itself empty: " .. left)
@@ -340,7 +340,7 @@ t.click(q, 2, 2, assert(t.target_at(q, 2, 2, "welder")))
 t.run_ticks(2)
 t.use_self(q)
 t.tick()
-assert(t.set_composition(2, 1, "bare"), "the deck opens to space")
+assert(t.set_composition(2, 1, "bare", nil, "space"), "the deck opens to space")
 t.run_seconds(8)
 assert(t.is_breached(2, 1), "the crew room opened")
 t.click_tile(q, 2, 1)

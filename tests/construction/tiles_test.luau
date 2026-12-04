@@ -187,7 +187,7 @@ t.tick()
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "floor_tile"))) -- the tiles are underfoot
 t.run_ticks(2)
 assert(t.hands(p).held == "floor_tile", "a stack of tiles in hand")
-assert(t.set_composition(1, 1, "bare"), "the deck opens to space")
+assert(t.set_composition(1, 1, "bare", nil, "space"), "the deck opens to space")
 t.run_seconds(2.0) -- a couple of atmos ticks of venting
 assert(t.is_breached(1, 1), "the breach opened the corner")
 

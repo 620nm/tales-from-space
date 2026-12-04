@@ -151,7 +151,7 @@ local held = moles(assert(conduit_matter.pressure(2, 2)), west_m3)
     + moles(assert(conduit_matter.pressure(5, 2)), east_m3)
 
 -- Open the hull. Whatever is on the west main goes out with the room.
-assert(t.set_composition(1, 1, "bare"), "the deck opens to space")
+assert(t.set_composition(1, 1, "bare", nil, "space"), "the deck opens to space")
 t.run_seconds(40)
 assert(t.is_breached(1, 1), "the deck opened the room")
 

@@ -141,7 +141,7 @@ function closet.attach(proto_id: string, opts: Options)
 			return
 		end
 		fixture_external_removal = { at = destination, prototype = prototype }
-		sim.entity.despawn({ entity = target })
+		sim.entity.despawn({ entity = target, contents = "release" })
 	end
 
 	behavior:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)
