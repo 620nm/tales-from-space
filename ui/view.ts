@@ -163,16 +163,17 @@ export interface Choice {
   text: string;
 }
 
-/** A closed list of choices; a change answers with the chosen value,
- *  and a press naming this id in `submitValues` carries it too. */
+/** A closed list of choices named by `label`; a change answers with the
+ *  chosen value, and a press naming this id in `submitValues` carries it too. */
 export function select(
   id: string,
   value: string,
   choices: Choice[],
   callback: (value: string, e: UiEvent) => Command | undefined,
-  opts: Box & { disabled?: boolean } = {},
+  opts: Box & { label: string; disabled?: boolean },
 ): UiNode {
   return Dropdown(id, value, choices.map((choice) => ({ value: choice.value, text: choice.text })), {
+    label: opts.label,
     event: bind(id, (e) => callback(e.value ?? "", e)),
     ...(opts.cls ? { cls: opts.cls } : {}),
     ...(opts.style ? { style: opts.style } : {}),

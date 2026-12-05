@@ -158,6 +158,7 @@ export const REVIEW_GIB = tfs("ui.staff.review_gib");
 export const ECONOMY_TITLE = tfs("ui.staff.economy_title");
 export const ECONOMY_SOURCE_DB = tfs("ui.staff.economy_source_db");
 export const ECONOMY_SELECTOR = tfs("ui.staff.economy_selector");
+export const ECONOMY_SUBJECT_KIND = tfs("ui.staff.economy_subject_kind");
 export const ECONOMY_ITEM = tfs("ui.staff.economy_item");
 export const ECONOMY_LOT = tfs("ui.staff.economy_lot");
 export const ECONOMY_BALANCE = tfs("ui.staff.economy_balance");

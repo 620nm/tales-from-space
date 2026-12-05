@@ -37,11 +37,11 @@ export function copierBody(id: string, doc: DocumentIdentity, state: CopierState
       select(`${id}/count`, String(count), Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), text: String(i + 1) })), (value) => {
         const next = Number(value);
         return Number.isInteger(next) ? scriptAction(doc, countAction, String(Math.max(1, Math.min(10, next)))) : undefined;
-      }, { disabled: !active || busy, cls: ["copier-count"] }),
+      }, { label: S.tfs("ui.copier.count_label"), disabled: !active || busy, cls: ["copier-count"] }),
       select(`${id}/mode`, mode, [
         { value: "bw", text: S.tfs("ui.copier.bw") },
         { value: "color", text: S.tfs("ui.copier.color") },
-      ], (value) => scriptAction(doc, modeAction, value === "color" ? "color" : "bw"), { disabled: !active || busy, cls: ["copier-mode"] }),
+      ], (value) => scriptAction(doc, modeAction, value === "color" ? "color" : "bw"), { label: S.tfs("ui.copier.mode_label"), disabled: !active || busy, cls: ["copier-mode"] }),
       press(`${id}/copy`, S.tfs("ui.copier.copy"), scriptAction(doc, copyAction), {
         variant: "primary", disabled: !active || busy || !original.length || !supplied,
       }),
