@@ -15,7 +15,7 @@ if sim ~= nil then
     item:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local actor = ev.actor
         assert(airborne.bio_protection(actor) == 50, "worn breath mask supplies BIO 50")
-        assert(actor.vars[BIO_PROTECTION_VAR] == nil, "protection stays on its worn item")
+        assert(sim.field.get(actor, BIO_PROTECTION_VAR) == nil, "protection stays on its worn item")
         assert(airborne.body_source_is_blocked(actor), "the actual masked body cannot emit")
         assert(airborne.source_is_blocked(true, false), "a mask blocks source emission")
         assert(airborne.source_is_blocked(false, true), "internals block source emission")
@@ -23,24 +23,26 @@ if sim ~= nil then
 
         local synthetic_inventory = {
             {
-                item = { vars = { [BIO_PROTECTION_VAR] = 40 } },
+                item = { bio = 40 },
                 location = { kind = "worn", equipment_slot = "head" },
             },
             {
-                item = { vars = { [BIO_PROTECTION_VAR] = 50 } },
+                item = { bio = 50 },
                 location = { kind = "worn", equipment_slot = "mask" },
             },
             {
-                item = { vars = { [BIO_PROTECTION_VAR] = 95 } },
+                item = { bio = 95 },
                 location = { kind = "worn", equipment_slot = "suit" },
             },
             {
-                item = { vars = { [BIO_PROTECTION_VAR] = 100 } },
+                item = { bio = 100 },
                 location = { kind = "hand" },
             },
         }
         assert(
-            airborne.bio_protection_from_inventory(synthetic_inventory :: any) == 90,
+            airborne.bio_protection_from_inventory(synthetic_inventory :: any, function(entry)
+                return entry.bio
+            end) == 90,
             "BIO sums worn head and mask only"
         )
 

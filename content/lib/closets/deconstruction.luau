@@ -16,7 +16,7 @@ export type Request = (
 ) -> boolean
 
 type Ticket = {
-    token: string,
+    serial: number,
     target: Handle,
     root_proto: string,
     prototype: string,
@@ -27,24 +27,17 @@ type Ticket = {
     on_completed: (() -> ())?,
 }
 
-local TICKET_KEY = "deconstruction_ticket"
 local TICKET_DEFINITION = "lunatic/tfs:deconstruction_ticket"
-local TICKET_IDLE = "idle"
 
 local ticket: Ticket? = nil
 local request_serial = 0
 local processing_receipt = false
-local ticket_var_declared = false
+local ticket_field_declared = false
 local receipt_handler_installed = false
 
 local function in_prototype_family(prototype: string, root_proto: string): boolean
     return prototype == root_proto
         or string.sub(prototype, 1, #root_proto + 1) == root_proto .. "."
-end
-
-local function clear_committed_ticket(): ()
-    ticket = nil
-    sim.script_var.set({ scope = "mod", key = TICKET_KEY, value = TICKET_IDLE })
 end
 
 local function on_despawn_done(ev: EntityDespawnDonePayload): ()
@@ -57,11 +50,20 @@ local function on_despawn_done(ev: EntityDespawnDonePayload): ()
         return
     end
 
-    if sim.var("mod", TICKET_KEY) ~= active_ticket.token then
-        -- A staged error can leave Lua scratch behind after its effects roll back.
-        -- Only the committed token can authorize this receipt.
-        ticket = nil
+    if ev.token ~= active_ticket.serial then
+        if active_ticket.target.alive
+            and sim.field.get(active_ticket.target, TICKET_DEFINITION) ~= active_ticket.serial
+        then
+            -- A staged error can leave Lua scratch behind after its effects roll back.
+            -- Only the committed serial on the target can authorize this receipt.
+            ticket = nil
+        end
         return
+    end
+
+    ticket = nil
+    if active_ticket.target.alive then
+        sim.field.clear({ entity = active_ticket.target, key = TICKET_DEFINITION })
     end
 
     local at = ev.at
@@ -76,7 +78,6 @@ local function on_despawn_done(ev: EntityDespawnDonePayload): ()
     local salvage_authorized = ev.result == "done"
         and ev.reason == nil
         and not active_ticket.target.alive
-    clear_committed_ticket()
     if not salvage_authorized then
         return
     end
@@ -103,16 +104,20 @@ local function on_despawn_done(ev: EntityDespawnDonePayload): ()
 end
 
 local function ensure_runtime_bindings(): ()
-    if not ticket_var_declared then
-        sim.define("script_var", TICKET_DEFINITION, {
+    if not ticket_field_declared then
+        sim.define("entity_field", TICKET_DEFINITION, {
+            schema = "int",
             replicate = "server",
-            private = true,
         })
-        ticket_var_declared = true
+        ticket_field_declared = true
     end
 
     if not receipt_handler_installed then
         sim.handle("entity.despawn.done", { kind = "react" }, on_despawn_done)
+        sim.handle("round.bootstrap", { kind = "react" }, function()
+            ticket = nil
+            processing_receipt = false
+        end)
         receipt_handler_installed = true
     end
 end
@@ -153,20 +158,16 @@ local function attach(
             return false
         end
 
-        local committed_ticket = sim.var("mod", TICKET_KEY)
-        if committed_ticket ~= nil and committed_ticket ~= TICKET_IDLE then
-            local active_ticket = ticket
-            if active_ticket == nil
-                or active_ticket.token ~= committed_ticket
-                or active_ticket.target.alive
+        local active_ticket = ticket
+        if active_ticket ~= nil then
+            if active_ticket.target.alive
+                and sim.field.get(active_ticket.target, TICKET_DEFINITION) == active_ticket.serial
             then
                 return false
             end
-            clear_committed_ticket()
+            ticket = nil
         end
 
-        -- This also drops scratch left by an occurrence whose effects rolled back.
-        ticket = nil
         if not target.alive then
             return false
         end
@@ -181,9 +182,9 @@ local function attach(
             return false
         end
         request_serial += 1
-        local token = tostring(target) .. ":" .. tostring(request_serial)
+        local serial = request_serial
         ticket = {
-            token = token,
+            serial = serial,
             target = target,
             root_proto = root_proto,
             prototype = prototype,
@@ -194,11 +195,11 @@ local function attach(
             on_completed = on_completed,
         }
 
-        sim.script_var.set({ scope = "mod", key = TICKET_KEY, value = token })
+        sim.field.set({ entity = target, key = TICKET_DEFINITION, value = serial })
         if before_despawn ~= nil then
             before_despawn(target, at)
         end
-        sim.entity.despawn({ entity = target, contents = "release" })
+        sim.entity.despawn({ entity = target, contents = "release", token = serial })
         return true
     end
 

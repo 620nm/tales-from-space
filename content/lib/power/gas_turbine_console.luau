@@ -77,7 +77,7 @@ local function slot(console: Handle): Watch
 end
 
 local function selected(console: Handle): string?
-    local target = console.vars[gas_turbine_console.TARGET]
+    local target = sim.field.get(console, gas_turbine_console.TARGET)
     return if type(target) == "string" and target ~= "" then target else nil
 end
 
@@ -338,7 +338,11 @@ function gas_turbine_console.act(ev: InteractionActPayload): boolean | { replace
         local wanted = ev.value
         for _, row in ipairs(candidates(console)) do
             if row.mac == wanted then
-                console.vars[gas_turbine_console.TARGET] = wanted
+                sim.field.set({
+                    entity = console,
+                    key = gas_turbine_console.TARGET,
+                    value = wanted,
+                })
                 local watch = slot(console)
                 watch.status, watch.status_mac = nil, nil
                 watch.pending_actor, watch.pending_op = nil, nil

@@ -22,9 +22,6 @@ local content = {
 
 if sim ~= nil then
     local observe = require("@lib/observation/observe")
-    sim.define("script_var", observe.LEFT, { replicate = "server", private = true })
-    sim.define("script_var", observe.WAITING, { replicate = "server", private = true })
-    sim.define("script_var", observe.GHOST_TRIPS, { replicate = "server", private = true })
     sim.define("tag", observe.BODY_TAG, {})
     sim.define("tag", observe.TRACKED_TAG, {})
     local cleanup_sweep = sim.define("sweep", observe.CLEANUP_SWEEP, {

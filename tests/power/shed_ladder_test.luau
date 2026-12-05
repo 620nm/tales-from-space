@@ -87,7 +87,7 @@ local function delivering(): { [string]: boolean }
 end
 
 local function alarmed(): boolean
-    return assert(t.structure_at(2, 1)).vars[ALARM] == true
+    return assert(t.structure_at(2, 1)).fields[ALARM] == true
 end
 
 -- What the panel's gates say, class by class, against what the ladder

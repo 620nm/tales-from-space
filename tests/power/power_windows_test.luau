@@ -124,7 +124,7 @@ for _, class in ipairs({ "equipment", "lighting", "environment" }) do
     assert(word(readout(apc, class).section) == "gates.gates", class .. " is a gated class")
     assert(word(readout(apc, class).value) == "gates.class.fed", "a fed panel sheds nothing")
 end
-assert(assert(t.structure_at(1, 2)).vars["lunatic/tfs:power_alarm"] == nil, "and calls no alarm")
+assert(assert(t.structure_at(1, 2)).fields["lunatic/tfs:power_alarm"] == nil, "and calls no alarm")
 assert(#ui_controls.rows(apc.setpoints) == 0, "an APC has no dial: the ladder is the pack's")
 
 -- The master breaker is the one switch over the three classes that the

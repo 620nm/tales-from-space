@@ -87,6 +87,7 @@ native_edges = [
     "link.service",
     "resources.transfer",
     "documents.operation",
+    "entity_field.command",
     "bookkeeping.damage",
 ]
 

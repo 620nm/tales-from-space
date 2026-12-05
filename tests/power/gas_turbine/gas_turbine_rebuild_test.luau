@@ -97,7 +97,7 @@ end
 -- The mapped line stands linked, and a bare-hand check says so.
 take(1, 2, "screwdriver")
 swap()
-assert(rotor().vars[LINKED] == true, "the mapped line is linked")
+assert(rotor().fields[LINKED] == true, "the mapped line is linked")
 click(3, 2, "core_rotor", 0.2)
 assert(said(LINE_WHOLE), "the check finds the first rotor's line whole")
 
@@ -141,7 +141,7 @@ walk({ "north" }, 4, 2)
 take(4, 3, "screwdriver")
 click(3, 2, "machine_frame", 4.5)
 assert(rotor().id == "core_rotor", "the frame becomes a rotor again")
-assert(rotor().vars[LINKED] == true, "a built rotor standing up onto a whole line links it")
+assert(rotor().fields[LINKED] == true, "a built rotor standing up onto a whole line links it")
 
 -- And the new rotor answers a check as the old one did.
 swap()

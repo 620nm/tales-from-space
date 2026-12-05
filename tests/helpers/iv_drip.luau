@@ -109,7 +109,7 @@ end
 
 function iv_drip.attach(actor: number, stand_x: number, stand_y: number, patient: number): ()
     local stand = assert(t.structure_at(stand_x, stand_y), "attach finds the IV stand")
-    local before_writes = t.ledger_rows("var_set")
+    local before_writes = t.ledger_rows("entity_field_set")
     local last_write = if #before_writes > 0 then before_writes[#before_writes].seq else 0
     local started = assert(
         iv_drip.drag_to_patient(actor, stand_x, stand_y, patient),
@@ -134,7 +134,7 @@ function iv_drip.attach(actor: number, stand_x: number, stand_y: number, patient
                 break
             end
         end
-        for _, row in ipairs(t.ledger_rows("var_set")) do
+        for _, row in ipairs(t.ledger_rows("entity_field_set")) do
             if
                 row.seq > last_write
                 and row.entity == stand.entity

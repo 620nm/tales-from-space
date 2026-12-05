@@ -13,12 +13,17 @@ local content = {
     id = "transceiver",
 }
 
+local LOOK = "lunatic/tfs:transceiver_look"
+
 if sim ~= nil then
     -- Which face the tower shows while powered. The prototype's sprite
-    -- table names this var and bounds its values; the engine draws the
+    -- table names this field and bounds its values; the engine draws the
     -- dark base by itself whenever the cord dies, so this is only ever
     -- "keyed" or nothing (docs/content-schema/appearance.md).
-    sim.define("script_var", "lunatic/tfs:transceiver_look", { replicate = "sight" })
+    sim.define("entity_field", LOOK, {
+        schema = { kind = "enum", values = { "transceiver_on" } },
+        replicate = "sight",
+    })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     -- A disk into the drive; anything else goes on to the handlers below
@@ -45,7 +50,11 @@ if sim ~= nil then
     -- (fixtures/chem_heater.luau, the same seam).
     script_definition:handle("parts.refresh.done", { kind = "react", route = "parts" }, function(ev)
         local keyed = radio.keyed_words(ev.subject) ~= nil
-        ev.subject.vars["transceiver_look"] = if keyed then "transceiver_on" else nil
+        if keyed then
+            sim.field.set({ entity = ev.subject, key = LOOK, value = "transceiver_on" })
+        else
+            sim.field.clear({ entity = ev.subject, key = LOOK })
+        end
     end)
 
     -- All four stages. Each is a transform because each writes

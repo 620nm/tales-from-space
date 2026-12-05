@@ -34,17 +34,21 @@ local content = {
 }
 
 if sim ~= nil then
-    sim.define("script_var", AIRBORNE_ELAPSED_SECONDS_VAR, {
+    sim.define("entity_field", AIRBORNE_ELAPSED_SECONDS_VAR, {
+        schema = "float",
         replicate = "server",
-        private = true,
     })
-    sim.define("script_var", BIO_PROTECTION_VAR, {
+    sim.define("entity_field", BIO_PROTECTION_VAR, {
+        schema = "int",
         replicate = "server",
-        private = true,
     })
     sim.handle("entity.initialize.done", { kind = "react" }, function(ev: EntityInitializeDonePayload)
         if ev.result == "done" and ev.entity.prototype == content.id then
-            ev.entity.vars[BIO_PROTECTION_VAR] = BIO_PROTECTION
+            sim.field.set({
+                entity = ev.entity,
+                key = BIO_PROTECTION_VAR,
+                value = BIO_PROTECTION,
+            })
         end
     end)
 end

@@ -246,7 +246,7 @@ t.run_seconds(2)
 local dark = assert(t.store_at(7, 1))
 assert(assert(dark.delivering).environment == false, "the breaker took the environment class down")
 assert(
-    assert(t.structure_at(7, 1)).vars["lunatic/tfs:power_alarm"] == true,
+    assert(t.structure_at(7, 1)).fields["lunatic/tfs:power_alarm"] == true,
     "and the APC is calling it"
 )
 

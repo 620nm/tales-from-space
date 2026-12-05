@@ -10,7 +10,9 @@ local writing = require("@lib/writing")
 -- This file keeps no document body in vars.
 -- tg code/modules/paperwork/fax.dm:222-237, :294-351, :406-428.
 local content = { id = "fax" }
-local BUSY = "fax_busy"
+local NAME_FIELD = "lunatic/tfs:fax_name"
+local ADVERTISED_FIELD = "lunatic/tfs:fax_advertised"
+local BUSY = "lunatic/tfs:fax_busy"
 local REPLY_TIMEOUT_TIMER = "lunatic/tfs:fax_reply_timeout"
 type ViewerState = { page: number, target: string?, confirming: boolean? }
 type Pending = {
@@ -63,23 +65,27 @@ local function reply_token(subject: Handle, correlation: LinkReplyToken?, payloa
 end
 
 if sim ~= nil then
-    sim.define("script_var", "lunatic/tfs:fax_name", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:fax_advertised", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:fax_busy", { replicate = "server" })
+    sim.define("entity_field", NAME_FIELD, { schema = "str", replicate = "server" })
+    sim.define("entity_field", ADVERTISED_FIELD, { schema = "bool", replicate = "server" })
+    sim.define("entity_field", BUSY, { schema = "float", replicate = "server" })
     local reply_timeout_timer =
         sim.define("timer", REPLY_TIMEOUT_TIMER, { scope = "entity", payload_schema = "seq:int" })
     local function advertise(machine: Handle)
-        if machine.vars.fax_advertised == nil then
-            machine.vars.fax_advertised = true
+        local advertised = sim.field.get(machine, ADVERTISED_FIELD)
+        if advertised == nil then
+            advertised = true
+            sim.field.set({ entity = machine, key = ADVERTISED_FIELD, value = true })
         end
-        if machine.vars.fax_name == nil then
-            machine.vars.fax_name = machine.name
+        local name = sim.field.get(machine, NAME_FIELD)
+        if name == nil then
+            name = machine.name
+            sim.field.set({ entity = machine, key = NAME_FIELD, value = name })
         end
-        if machine.vars.fax_advertised == false or sim.link_state(machine) == nil then
+        if advertised == false or sim.link_state(machine) == nil then
             return
         end
         for _, id in ipairs({ service.print, service.send }) do
-            sim.link.advertise({ subject = machine, service = id, name = machine.vars.fax_name })
+            sim.link.advertise({ subject = machine, service = id, name = name })
         end
     end
     local function resource(machine: Handle, id: string)
@@ -193,11 +199,11 @@ if sim ~= nil then
         end
         return {
             kind = "fax",
-            name = machine.vars.fax_name or machine.name,
+            name = sim.field.get(machine, NAME_FIELD) or machine.name,
             powered = sim.is_powered(machine),
             address = state and state.mac,
             device_link = state and state.parent,
-            advertised = machine.vars.fax_advertised == true,
+            advertised = sim.field.get(machine, ADVERTISED_FIELD) == true,
             loadedpaper = loaded(machine),
             paper = resource(machine, "paper"),
             toner = resource(machine, "toner"),
@@ -559,7 +565,7 @@ if sim ~= nil then
         if ev.action == "name" then
             local name = type(ev.value) == "string" and ev.value:match("^%s*(.-)%s*$")
             if name and #name > 0 and #name <= 64 and not name:find("%c") then
-                machine.vars.fax_name = name
+                sim.field.set({ entity = machine, key = NAME_FIELD, value = name })
                 advertise(machine)
             end
             update(machine, ev.actor)
@@ -567,11 +573,11 @@ if sim ~= nil then
         end
         if ev.action == "advertise" then
             if ev.value == "on" then
-                machine.vars.fax_advertised = true
+                sim.field.set({ entity = machine, key = ADVERTISED_FIELD, value = true })
                 advertise(machine)
             elseif ev.value == "off" then
                 sim.link.advertise({ subject = machine, service = nil })
-                machine.vars.fax_advertised = false
+                sim.field.set({ entity = machine, key = ADVERTISED_FIELD, value = false })
             end
             update(machine, ev.actor)
             return true

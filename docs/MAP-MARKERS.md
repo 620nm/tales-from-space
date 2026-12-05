@@ -36,10 +36,8 @@ ineligible and an unknown role matches no spawn the modes supply — the
 style is the typo warning.
 
 The Space Station mode supplies the default role `crew`; Free Build supplies
-`builder`. A mode or another pack policy may store a role on the Mind's
-`spawn_role` ScriptVar before selecting a point. The current marker policy
-therefore supports both job filters and pack-owned role filters without
-putting game vocabulary in the engine.
+`builder`. The current marker policy therefore supports both job filters and
+pack-owned role filters without putting game vocabulary in the engine.
 
 For example, a medical bay can use `jobs = "medic"` and `weight = 99`, while
 a bar seat can leave `jobs` empty and use `weight = 1`. The relative weights
@@ -82,7 +80,7 @@ adding an automatic encounter schedule to the map format.
 
 The marker structures name their own script behavior and receive the ordinary
 `entity.initialize.done` completion anchor. The handler runs once after the map
-placement's properties have seeded the marker vars. A custom marker may use
+placement's properties have seeded the marker entity fields. A custom marker may use
 `sim.entity.spawn` at `ev.entity.tile` and
 `sim.entity.despawn({ entity = ev.entity })` to replace itself with generated
 contents. Initialization effects are buffered and bounded by the engine's

@@ -10,7 +10,7 @@ owns the paper, pen, crayon, and machine vocabulary.
 Ordinary file create, save, rename, and delete operations refuse that store.
 The writing helper is the only player path that appends. It snapshots the
 implement's color, font family, and author on each fragment; it never puts a
-document body or remote reference in ScriptVars.
+document body or remote reference in entity fields.
 
 The four-color pen cycles black, red, green, and blue. It has unlimited uses
 and writes in `patrick-hand`. A crayon box contains one physical crayon for
@@ -38,14 +38,14 @@ batch: a powered machine holding enough of both. If the batch cannot be fully
 resourced, nothing is consumed. A failure after work begins keeps the
 completed prefix and its charges. A page takes 4 s. The source sheet stays in
 the scanner until the operator ejects it manually; the queue locks the slot
-for the whole batch and its busy var refuses every competing action. A player
+for the whole batch and its busy field refuses every competing action. A player
 leaving the area does not cancel an accepted job. If the power fails mid-batch
 the next page finds the copier dark: the job stops, the slot opens and the
 panel shows the failure, with the finished pages kept and charged.
 
-A machine's busy var holds the sim second its job is due to end. A task the
-host kills without cleanup (fuel, watchdog, quarantine) leaves the var and the
-slot lock behind; a var more than one second past its deadline is stale, so the
+A machine's busy field holds the sim second its job is due to end. A task the
+host kills without cleanup (fuel, watchdog, quarantine) leaves the field and the
+slot lock behind; a field more than one second past its deadline is stale, so the
 machine reads idle, and the next job, insert or eject clears it and opens the
 slot. A task that raises is caught, cleaned up after, and recorded as a
 `lunatic/tfs:print_job_failed` row (`content/ledger.luau`) naming the machine

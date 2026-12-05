@@ -28,7 +28,13 @@ local TUBE_COLOR = "#F3FFFA"
 -- :536-538; COLOR_VIVID_RED, colors.dm:64).
 local ON_STORE = { color = "#FF3232", range_mul = 0.25, power_mul = 0.75, power_min = 0.5 }
 
-type LightFlags = { [string]: { [string]: boolean? }? }
+local LIGHT_FLAGS_FIELD = "lunatic/tfs:light_flags"
+
+type LightFlags = {
+    deadly: { string }?,
+    unbreathable: { string }?,
+    low_power: { string }?,
+}
 -- A tube on its way into a fitting: the fitting, the hand that fed it,
 -- and whether it came out of a replacer.
 type LightRefit = { fitting: Handle, user: Handle, replacer: boolean }
@@ -91,7 +97,7 @@ local content = {
 -- nobody handed in carried over, so a flag arriving, a tube being
 -- fitted and a source edge never drop one another's state.
 local function socket_of(self: Handle): LightSocketState
-    local v: LightState? = self.vars["light_flags"]
+    local v: LightState? = sim.field.get(self, LIGHT_FLAGS_FIELD)
     return (v and v.socket) or "ok"
 end
 
@@ -108,11 +114,11 @@ local function relight(
     feed: LightFeed?,
     socket: LightSocketState?
 )
-    local v: LightState = self.vars["light_flags"] or {}
+    local v: LightState = sim.field.get(self, LIGHT_FLAGS_FIELD) or {}
     base = base or v.base
     base_power = base_power or v.base_power
     local base_range = v.base_range
-    flags = flags or v.flags or {}
+    local current_flags: LightFlags = flags or v.flags or ({} :: LightFlags)
     local source = if feed then feed.source else v.source
     local level = if feed then feed.level else v.level
     local next_socket: LightSocketState? = socket or v.socket
@@ -124,15 +130,20 @@ local function relight(
         base_power = base_power or (l and l.power)
         base_range = base_range or (l and l.range)
     end
-    self.vars["light_flags"] = {
-        base = base,
-        base_power = base_power,
-        base_range = base_range,
-        flags = flags,
-        source = source,
-        level = level,
-        socket = next_socket,
-    }
+    local stored_flags: LightFlags? = if next(current_flags :: any) ~= nil then current_flags else nil
+    sim.field.set({
+        entity = self,
+        key = LIGHT_FLAGS_FIELD,
+        value = {
+            base = base,
+            base_power = base_power,
+            base_range = base_range,
+            flags = stored_flags,
+            source = source,
+            level = level,
+            socket = next_socket,
+        },
+    })
     if feed ~= nil and (next_socket or "ok") == "ok" then
         sync_picture(self, "ok", feed.source ~= "none")
     end
@@ -149,7 +160,7 @@ local function relight(
     -- socket is the fitting's own business and a flag has no opinion
     -- about it. A shattered tube under a standing flag stays shattered
     -- and stays dark.
-    local worst = netmsg.winner(flags)
+    local worst = netmsg.winner(current_flags)
     sim.light.set({
         entity = self,
         color = worst and worst.color or base,
@@ -163,7 +174,39 @@ if sim ~= nil then
     -- nothing draws it, the color it comes to is already on the wire
     -- as light, and the round record is where somebody asking why
     -- Medical was red goes looking.
-    sim.define("script_var", "lunatic/tfs:light_flags", { replicate = "server" })
+    local emitter_list = {
+        kind = "list",
+        optional = true,
+        item = { kind = "str", max_bytes = 64 },
+        max_len = 64,
+    }
+    sim.define("entity_field", LIGHT_FLAGS_FIELD, {
+        schema = {
+            kind = "record",
+            fields = {
+                base = { kind = "str", optional = true, max_bytes = 32 },
+                base_power = "float?",
+                base_range = "float?",
+                flags = {
+                    kind = "record",
+                    optional = true,
+                    fields = {
+                        deadly = emitter_list,
+                        unbreathable = emitter_list,
+                        low_power = emitter_list,
+                    },
+                },
+                source = { kind = "enum", optional = true, values = { "grid", "store", "none" } },
+                level = "float?",
+                socket = {
+                    kind = "enum",
+                    optional = true,
+                    values = { "ok", "empty", "broken", "burned" },
+                },
+            },
+        },
+        replicate = "server",
+    })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
@@ -186,21 +229,29 @@ if sim ~= nil then
             return
         end
         local self = ev.self
-        local v: LightState = self.vars["light_flags"] or {}
-        local flags: LightFlags = v.flags or {}
+        local v: LightState = sim.field.get(self, LIGHT_FLAGS_FIELD) or {}
+        local raw_flags: LightFlags = v.flags or {}
+        local flags: LightFlags = {
+            deadly = if raw_flags.deadly then table.clone(raw_flags.deadly) else nil,
+            unbreathable = if raw_flags.unbreathable then table.clone(raw_flags.unbreathable) else nil,
+            low_power = if raw_flags.low_power then table.clone(raw_flags.low_power) else nil,
+        }
         local name: string = ev.payload.flag
-        local held: { [string]: boolean? } = flags[name] or {}
+        local held: { string } = (flags :: any)[name] or {}
+        local idx = table.find(held, ev.from)
         local on = ev.payload.op == "set"
-        if (held[ev.from] == true) == on then
+        if (idx ~= nil) == on then
             -- A repeat of what this sender already said. It relights
             -- nothing and writes nothing.
             return
         end
-        -- `nil` rather than `false` throughout: a row is the set of
-        -- addresses holding a flag, and an address that let go needs no
-        -- entry saying so -- nor does a row nobody is holding.
-        held[ev.from] = on or nil
-        flags[name] = if next(held) ~= nil then held else nil
+        if on then
+            table.insert(held, ev.from)
+            ;(flags :: any)[name] = held
+        elseif idx ~= nil then
+            table.remove(held, idx)
+            ;(flags :: any)[name] = if #held > 0 then held else nil
+        end
         relight(self, v.base, flags, v.base_power)
     end)
 
@@ -371,16 +422,20 @@ if sim ~= nil then
             })
             return true
         end
-        local v: LightState = self.vars["light_flags"] or {}
-        self.vars["light_flags"] = {
-            base = v.base,
-            base_power = v.base_power,
-            base_range = v.base_range,
-            flags = v.flags,
-            source = v.source,
-            level = v.level,
-            socket = "broken",
-        }
+        local v: LightState = sim.field.get(self, LIGHT_FLAGS_FIELD) or {}
+        sim.field.set({
+            entity = self,
+            key = LIGHT_FLAGS_FIELD,
+            value = {
+                base = v.base,
+                base_power = v.base_power,
+                base_range = v.base_range,
+                flags = v.flags,
+                source = v.source,
+                level = v.level,
+                socket = "broken",
+            },
+        })
         sim.light.set({ entity = self, enabled = false })
         sync_picture(self, "broken", l.lit)
         sim.sound.play({ sound = "glass_break", at = self.tile })

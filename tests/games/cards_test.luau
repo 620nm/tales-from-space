@@ -37,7 +37,7 @@ end
 -- The claim under test is not "clicking a deck produces a card". It is
 -- that a deck is a DECK -- fifty-four distinct cards, dealt without
 -- repeats, in an order fixed by a shuffle nobody can see, out of a
--- string the engine stores and cannot read (`sim.set_var`/`sim.var`,
+-- string the engine stores and cannot read (`sim.field.set`/`sim.field.get`,
 -- docs/LUAU-API.md). Every earlier per-instance fact in this pack is a
 -- number the prototype enumerated; this one is not, and the way to
 -- prove the difference is to deal the whole deck and count.
@@ -83,26 +83,26 @@ t.tick()
 -- ---- out of the box, full -------------------------------------------
 local boxed = assert(t.item_at(2, 1, "card_deck"))
 assert(boxed ~= nil, "the deck is on the table")
--- THE DECK'S LOOK IS A REPLICATED SCRIPT VAR, not an engine state, so
+-- THE DECK'S LOOK IS A REPLICATED ENTITY FIELD, not an engine state, so
 -- what a spec can assert on this side of the wire is the row a viewer
 -- would be handed: the key the prototype declared, the roster it may
 -- name, and what replication is projecting for this deck right now.
--- The swap itself happens in the client's own atlas
--- (`Ent::repaint_from_var`), which is why `sprite` below stays the base
+-- The swap itself happens in the client's own atlas,
+-- which is why `sprite` below stays the base
 -- the entity stream carries.
 assert(
-    boxed.var == "lunatic/tfs:picture",
-    "the deck hangs its picture on the mod's own key: " .. tostring(boxed.var)
+    boxed.field == "lunatic/tfs:picture",
+    "the deck hangs its picture on the mod's own key: " .. tostring(boxed.field)
 )
 local DECLARED: { [string]: boolean } = {}
-local var_states = assert(boxed.var_states, "the deck declares its picture roster")
-for _, cell in ipairs(var_states) do
+local field_states = assert(boxed.field_states, "the deck declares its picture roster")
+for _, cell in ipairs(field_states) do
     DECLARED[cell] = true
 end
-assert(#var_states == 4, "four thicknesses are declared, got " .. #var_states)
+assert(#field_states == 4, "four thicknesses are declared, got " .. #field_states)
 assert(
-    boxed.var_state == nil,
-    "an unopened deck has had nothing written: " .. tostring(boxed.var_state)
+    boxed.field_state == nil,
+    "an unopened deck has had nothing written: " .. tostring(boxed.field_state)
 )
 assert(
     boxed.sprite == "card_deck_full",
@@ -157,13 +157,13 @@ assert(table.concat(t.sounds(p), " "):find("card_flip", 1, true), "and is heard"
 -- The deck's own bookkeeping is on the record. String values are retained
 -- as bounded length/hash summaries so a diagnostic row cannot duplicate a
 -- complete sprite-body payload.
-local wrote = t.ledger_rows("VarSet")
+local wrote = t.ledger_rows("EntityFieldSet")
 assert(#wrote >= 2, "the order and the picture beside it are two ledger rows")
 assert(
     wrote[#wrote - 1].key == "lunatic/tfs:order",
     "naming the key: " .. tostring(wrote[#wrote - 1].key)
 )
--- The picture is a script var too, so it is on the record exactly like
+-- The picture is an entity field too, so it is on the record exactly like
 -- the order is -- and it is a REPLICATED one, which is the whole
 -- difference: the row above stays on the server, this one is handed to
 -- everyone who can see the deck.
@@ -172,9 +172,8 @@ assert(
     "and the repaint rides the same ledger: " .. tostring(wrote[#wrote].key)
 )
 assert(
-    wrote[#wrote].value
-        == "<string 14 bytes sha256=70e7e9b71d630ba138aacb67d2e77b308f98121e4ab51cafa3942200f534997f>",
-    "fifty-three left still looks full by its bounded value: " .. tostring(wrote[#wrote].value)
+    wrote[#wrote].value == "enum#0",
+    "fifty-three left still looks full (card_deck_full, enum#0): " .. tostring(wrote[#wrote].value)
 )
 
 -- ---- turning it over --------------------------------------------------
@@ -247,16 +246,16 @@ assert(
 )
 local back = assert(t.item_at(1, 1, "card_deck"))
 assert(
-    back.var_state == "card_deck_full",
-    "a deck with all fifty-four back in it is drawn full again: " .. tostring(back.var_state)
+    back.field_state == "card_deck_full",
+    "a deck with all fifty-four back in it is drawn full again: " .. tostring(back.field_state)
 )
-assert(DECLARED[back.var_state], "and it is one of the pictures the prototype declared")
+assert(DECLARED[back.field_state], "and it is one of the pictures the prototype declared")
 
 -- ---- deal the whole thing ---------------------------------------------
 -- The assertion this whole file exists for. Fifty-four deals produce
 -- fifty-four DIFFERENT cards, which is only possible if the deck
 -- remembered what it had already given out -- and the memory is a
--- string in `ScriptVars`, because a shuffle is not a number the
+-- string in an entity field, because a shuffle is not a number the
 -- prototype could have enumerated.
 from_beside(p, function()
     t.click(p, 1, 1, assert(t.target_at(p, 1, 1, "card_deck")))
@@ -279,7 +278,7 @@ for deal = 1, 54 do
     )
     local wanted = FLIPS[deal]
     if wanted ~= nil then
-        -- Read it off the floor, where a viewer would see it: the var
+        -- Read it off the floor, where a viewer would see it: the field
         -- has to be projected for the deck as it stands in the world,
         -- not merely stored on it.
         t.drop(p)
@@ -287,12 +286,12 @@ for deal = 1, 54 do
         local mid = assert(t.item_at(1, 1, "card_deck"))
         assert(mid ~= nil, "the deck is at the dealer's feet")
         assert(
-            mid.var_state == wanted,
-            "after " .. deal .. " deals the row names " .. wanted .. ": " .. tostring(mid.var_state)
+            mid.field_state == wanted,
+            "after " .. deal .. " deals the row names " .. wanted .. ": " .. tostring(mid.field_state)
         )
         assert(
-            DECLARED[assert(mid.var_state)],
-            "and it is a picture the prototype declared: " .. tostring(mid.var_state)
+            DECLARED[assert(mid.field_state)],
+            "and it is a picture the prototype declared: " .. tostring(mid.field_state)
         )
         assert(
             mid.sprite == "card_deck_full",
@@ -315,10 +314,10 @@ t.tick()
 local emptied = t.item_at(1, 2, "card_deck")
 assert(emptied ~= nil, "the deck is at the dealer's feet")
 assert(
-    emptied.var_state == "card_deck_empty",
-    "and it is drawn empty: " .. tostring(emptied.var_state)
+    emptied.field_state == "card_deck_empty",
+    "and it is drawn empty: " .. tostring(emptied.field_state)
 )
-assert(DECLARED[emptied.var_state], "which is a picture the prototype declared")
+assert(DECLARED[emptied.field_state], "which is a picture the prototype declared")
 t.move(p, "north")
 t.run_ticks(5)
 
@@ -368,8 +367,8 @@ end
 -- Found by RUNNING it, not by the assertions above: the return handler
 -- refused only a deck nobody had dealt from, so a deck dealt from ONCE
 -- took cards forever. Deal from one deck, feed the card to another, and
--- the second grows past fifty-four -- and since the order is a script
--- var with a length cap, an unbounded deck eventually meets a refused
+-- the second grows past fifty-four -- and since the order is an entity
+-- field with a length cap, an unbounded deck eventually meets a refused
 -- write with the card already spent by its `:consume()`. Cards would
 -- quietly stop existing.
 --

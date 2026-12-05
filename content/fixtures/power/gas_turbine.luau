@@ -24,8 +24,11 @@ if sim ~= nil then
     for _, key in ipairs(gas_turbine_console.message_keys()) do
         sim.define("message", key, { placeholders = {} })
     end
-    sim.define("script_var", gas_turbine.LINKED, { replicate = "sight" })
-    sim.define("script_var", gas_turbine_console.TARGET, { replicate = "server" })
+    sim.define("entity_field", gas_turbine.LINKED, { schema = "bool", replicate = "sight" })
+    sim.define("entity_field", gas_turbine_console.TARGET, {
+        schema = { kind = "str", max_bytes = 64 },
+        replicate = "server",
+    })
     sim.define("tag", gas_turbine_console.WATCH_TAG, {})
     local refresh_sweep = sim.define("sweep", gas_turbine_console.REFRESH_SWEEP, {
         tag = gas_turbine_console.WATCH_TAG,
@@ -37,8 +40,30 @@ if sim ~= nil then
     for _, row in ipairs(gas_turbine_run.messages()) do
         sim.define("message", row.key, { placeholders = row.placeholders })
     end
-    sim.define("script_var", gas_turbine_run.RUN, { replicate = "server" })
-    sim.define("script_var", gas_turbine.STARTS_RUNNING, { replicate = "server" })
+    sim.define("entity_field", gas_turbine_run.RUN, {
+        schema = {
+            kind = "record",
+            fields = {
+                active = "bool",
+                run = "int",
+                rpm = "float",
+                power_w = "float",
+                damage = "float",
+                intake = "float",
+                alarm_tick = "int",
+                epoch = "int",
+                beat = "int",
+                compressor_work = "float",
+                compressor_kpa = "float",
+                turbine_work = "float",
+            },
+        },
+        replicate = "server",
+    })
+    sim.define("entity_field", gas_turbine.STARTS_RUNNING, {
+        schema = "bool",
+        replicate = "server",
+    })
     for _, id in ipairs(gas_turbine.SECTIONS) do
         local behavior = sim.define("behavior", "lunatic/tfs:" .. id, { prototype = id })
         behavior:handle(

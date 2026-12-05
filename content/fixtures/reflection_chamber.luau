@@ -6,8 +6,14 @@ if sim ~= nil then
     for _, key in ipairs(reflection_chamber.message_keys()) do
         sim.define("message", key, { placeholders = {} })
     end
-    sim.define("script_var", "lunatic/tfs:reflection_watching", { replicate = "server" })
-    sim.define("script_var", reflection_chamber.ENABLED_VAR, { replicate = "sight" })
+    sim.define("entity_field", reflection_chamber.WATCH_VAR, {
+        schema = "bool",
+        replicate = "server",
+    })
+    sim.define("entity_field", reflection_chamber.ENABLED_VAR, {
+        schema = "bool",
+        replicate = "sight",
+    })
     local behavior =
         sim.define("behavior", "lunatic/tfs:reflection_chamber", { prototype = "reflection_chamber" })
     behavior:handle(

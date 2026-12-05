@@ -38,14 +38,26 @@ t.world(
 local p = t.join()
 t.tick()
 
-local function tallies(key)
+local function tallies(key: string): { { read actor: { read kind: string }, read fields: { [string]: unknown } } }
     local rows = {}
-    for _, row in t.ledger_rows("VarSet") do
-        if row.key == "lunatic/tfs:" .. key then
-            table.insert(rows, row)
+    for _, row in ipairs(t.ledger_rows("lunatic/tfs:fire_count")) do
+        local fields = row.fields :: { [string]: unknown }
+        if fields.kind == key then
+            table.insert(rows, { actor = row.actor, fields = fields })
         end
     end
     return rows
+end
+
+local function count_of(fields: { [string]: unknown }): number?
+    local raw = fields.count
+    if type(raw) == "number" then
+        return raw
+    end
+    if type(raw) == "string" then
+        return tonumber(raw)
+    end
+    return nil
 end
 
 assert(#tallies("fires_lit") == 0, "nothing has burned yet")
@@ -55,7 +67,7 @@ t.run_seconds(1)
 assert(#t.ledger_rows("IgnitionAt") == 1, "the room caught fire once")
 local lit = tallies("fires_lit")
 assert(#lit == 1, ("the round record counted one fire, got %d"):format(#lit))
-assert(lit[1].value == "1", "the first fire is the first: " .. tostring(lit[1].value))
+assert(count_of(lit[1].fields) == 1, "the first fire is the first: " .. tostring(lit[1].fields.count))
 assert(lit[1].actor.kind == "script", "the content file owns the count")
 
 -- A fire that keeps burning is not a second fire: the anchor is an
@@ -74,4 +86,4 @@ t.run_seconds(1)
 assert(#t.ledger_rows("ExtinguishedAt") == 1, "the spray put it out")
 local out = tallies("fires_out")
 assert(#out == 1, ("one fire went out on the record, got %d"):format(#out))
-assert(out[1].value == "1", "and it is the first: " .. tostring(out[1].value))
+assert(count_of(out[1].fields) == 1, "and it is the first: " .. tostring(out[1].fields.count))

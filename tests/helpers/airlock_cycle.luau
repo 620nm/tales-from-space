@@ -90,8 +90,8 @@ function cycle.until_door(
     for _, row in ipairs(t.ledger_rows("script_error")) do
         table.insert(debug, "script=" .. tostring(row.file) .. ":" .. tostring(row.why))
     end
-    for _, row in ipairs(t.ledger_rows("script_var_refused")) do
-        table.insert(debug, "var=" .. tostring(row.why))
+    for _, row in ipairs(t.ledger_rows("script_effect_refused")) do
+        table.insert(debug, "effect=" .. tostring(row.effect) .. ":" .. tostring(row.why))
     end
     local runs = t.ledger_rows("disl_run")
     table.insert(debug, "runs=" .. tostring(#runs) .. " since=" .. tostring(since))

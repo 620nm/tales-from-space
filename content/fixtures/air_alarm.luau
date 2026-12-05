@@ -87,11 +87,22 @@ local function derive(self)
     return out
 end
 
+local ALARM_FLAGS_FIELD = "lunatic/tfs:alarm_flags"
+
 if sim ~= nil then
     -- Two bools and a repair bit: what this box last put on the wire.
-    -- Bounded by construction rather than by a roster's length, which
-    -- is the other reason not to keep one (docs/luau-api/script-vars.md).
-    sim.define("script_var", "lunatic/tfs:alarm_flags", { replicate = "server" })
+    -- Bounded by construction rather than by a roster's length.
+    sim.define("entity_field", ALARM_FLAGS_FIELD, {
+        schema = {
+            kind = "record",
+            fields = {
+                deadly = "bool?",
+                unbreathable = "bool?",
+                dirty = "bool?",
+            },
+        },
+        replicate = "server",
+    })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     -- A disk into the drive; anything else goes on to the handlers below
@@ -141,7 +152,7 @@ if sim ~= nil then
         -- looking is done below, where a sender cannot lie about
         -- anybody but itself.
         local self = ev.self
-        local last = self.vars["alarm_flags"] or {}
+        local last = sim.field.get(self, ALARM_FLAGS_FIELD) or {}
         local now = derive(self)
         local again = last.dirty == true
         local unsent = false
@@ -156,8 +167,11 @@ if sim ~= nil then
                 unsent = unsent or refused ~= nil
             end
         end
-        self.vars["alarm_flags"] =
-            { deadly = now.deadly, unbreathable = now.unbreathable, dirty = unsent or nil }
+        sim.field.set({
+            entity = self,
+            key = ALARM_FLAGS_FIELD,
+            value = { deadly = now.deadly, unbreathable = now.unbreathable, dirty = unsent or nil },
+        })
     end)
 
     -- AN EMISSION NOBODY GOT is the one case a difference cannot be
@@ -181,9 +195,16 @@ if sim ~= nil then
         if ev.result == "done" then
             return
         end
-        local v = ev.self.vars["alarm_flags"] or {}
-        v.dirty = true
-        ev.self.vars["alarm_flags"] = v
+        local v = sim.field.get(ev.self, ALARM_FLAGS_FIELD) or {}
+        sim.field.set({
+            entity = ev.self,
+            key = ALARM_FLAGS_FIELD,
+            value = {
+                deadly = v.deadly,
+                unbreathable = v.unbreathable,
+                dirty = true,
+            },
+        })
     end)
 
     script_definition:handle(

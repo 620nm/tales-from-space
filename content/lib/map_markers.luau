@@ -83,8 +83,13 @@ local function matches(tokens: { string }?, value: unknown): boolean
     return false
 end
 
+local WEIGHT_FIELD = "lunatic/tfs:marker_weight"
+local JOBS_FIELD = "lunatic/tfs:marker_jobs"
+local ROLES_FIELD = "lunatic/tfs:marker_roles"
+local FALLBACK_FIELD = "lunatic/tfs:marker_fallback"
+
 local function weight(marker: Handle): number
-    local value = marker.vars["marker_weight"]
+    local value = sim.field.get(marker, WEIGHT_FIELD)
     if value == nil then
         value = 1
     end
@@ -135,7 +140,7 @@ end
 -- Whether the mapper marked this spawn as the general fallback:
 -- the point a joiner lands on when nothing better fits.
 function map_markers.is_fallback(marker: Handle): boolean
-    return marker.vars["marker_fallback"] == true
+    return sim.field.get(marker, FALLBACK_FIELD) == true
 end
 
 -- Asks that answered empty this round, by player key: the joiner
@@ -199,15 +204,12 @@ local function tile_clear(tile: TileAddress): boolean
 end
 
 local function pick_player_spawn(
-    mind: Mind?,
+    _mind: Mind?,
     job: string?,
     default_role: string,
     skip_blocked: boolean
 ): TileAddress?
     local role: unknown = default_role
-    if mind ~= nil then
-        role = mind.vars["spawn_role"] or default_role
-    end
     local category = if type(job) == "string" then JOB_CATEGORY[job] else nil
     local join = sim.join_instance()
     local best: { Candidate } = {}
@@ -225,8 +227,8 @@ local function pick_player_spawn(
         if map_markers.is_fallback(marker) then
             table.insert(fallbacks, { tile = at, weight = marker_weight })
         end
-        local marker_jobs = parse_filter(marker.vars["marker_jobs"] or "", JOB_TOKENS)
-        local marker_roles = parse_filter(marker.vars["marker_roles"] or "")
+        local marker_jobs = parse_filter(sim.field.get(marker, JOBS_FIELD) or "", JOB_TOKENS)
+        local marker_roles = parse_filter(sim.field.get(marker, ROLES_FIELD) or "")
         if marker_jobs == nil or marker_roles == nil then
             continue
         end

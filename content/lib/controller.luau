@@ -164,6 +164,13 @@ local function address(s: unknown): boolean
         and s:match("^%x%x%-%x%x%-%x%x%-%x%x%-%x%x%-%x%x$") ~= nil
 end
 
+local BUTTON_SEQUENCE_FIELD = "lunatic/tfs:button_sequence"
+local CONTROLLER_REQUEST_FIELD = "lunatic/tfs:controller_request"
+local CONTROLLER_STATUS_FIELD = "lunatic/tfs:controller_status"
+local CONTROLLER_TIMER_FIELD = "lunatic/tfs:controller_timer"
+
+type SeenRequest = { mac: string, seq: number }
+
 -- The statuses a room hears. A button event's `voice` repeats one to every
 -- press, said at the pressed button's tile, once per packet (`said`).
 local STATUS_LINES: { [string]: string } = {
@@ -174,10 +181,10 @@ local STATUS_LINES: { [string]: string } = {
 }
 local function status(host: Handle, value: string, voice: Voice?): ()
     local line = STATUS_LINES[value]
-    if host.vars["controller_status"] == value and not (voice and line) then
+    if sim.field.get(host, CONTROLLER_STATUS_FIELD) == value and not (voice and line) then
         return
     end
-    host.vars["controller_status"] = value
+    sim.field.set({ entity = host, key = CONTROLLER_STATUS_FIELD, value = value })
     if line == nil or (voice and voice.said[value]) then
         return
     end
@@ -207,7 +214,7 @@ local function fail(host: Handle, handles: { [string]: Handle }, why: string, vo
         device_queue.send(host, { kind = "device.commands", commands = commands })
     end
     status(host, why, voice)
-    host.vars["controller_timer"] = nil
+    sim.field.clear({ entity = host, key = CONTROLLER_TIMER_FIELD })
     local key = tostring(host)
     if timers[key] then
         timers[key].task:cancel()
@@ -398,17 +405,21 @@ local function schedule(host: Handle, timer: (Timer | false)?): ()
         timers[key] = nil
     end
     if timer == false then
-        host.vars["controller_timer"] = nil
+        sim.field.clear({ entity = host, key = CONTROLLER_TIMER_FIELD })
         return
     end
     local due = sim.tick() + deadline_ticks(timer.seconds)
-    host.vars["controller_timer"] = { id = timer.id, due = due }
+    sim.field.set({
+        entity = host,
+        key = CONTROLLER_TIMER_FIELD,
+        value = { id = timer.id, due = due },
+    })
     local task = sim.spawn_task(host, function()
         sim.sleep(sim.seconds(math.max(1, due - sim.tick())))
         timers[key] = nil
-        local current = host.vars["controller_timer"] :: { id: string, due: number }?
+        local current = sim.field.get(host, CONTROLLER_TIMER_FIELD) :: { id: string, due: number }?
         if current and current.id == timer.id and current.due == due then
-            host.vars["controller_timer"] = nil
+            sim.field.clear({ entity = host, key = CONTROLLER_TIMER_FIELD })
             controller.run(host, { kind = "timeout", id = current.id })
         end
     end)
@@ -467,6 +478,16 @@ function controller.run(host: Handle, event: Event, voice: Voice?): boolean
                 pending.active = command
             end
             pending_services[key] = pending
+        elseif command.op == "vent" and not command.on then
+            local clean: VentCommand = {
+                op = "vent" :: "vent",
+                mac = command.mac,
+                id = command.id,
+                on = false :: false,
+                target = nil :: unknown,
+                direction = nil :: unknown,
+            }
+            table.insert(device_commands, clean)
         else
             table.insert(device_commands, command)
         end
@@ -627,9 +648,16 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
         then
             return
         end
-        local seen = (ev.self.vars["controller_request"] :: { [string]: number }?) or {}
+        local seen = (sim.field.get(ev.self, CONTROLLER_REQUEST_FIELD) :: { SeenRequest }?) or {}
+        local last_seq = 0
+        for _, entry in ipairs(seen) do
+            if entry.mac == ev.from then
+                last_seq = entry.seq
+                break
+            end
+        end
         local sequence = p.sequence :: number
-        if sequence <= (seen[ev.from] or 0) then
+        if sequence <= last_seq then
             return
         end
         event.sequence = sequence
@@ -659,14 +687,23 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
     local voice = if event.kind == "button" and sender_at ~= nil then { at = sender_at, said = said } else nil
     local accepted = controller.run(ev.self, event, voice)
     if event.kind == "button" and accepted then
-        local seen = (ev.self.vars["controller_request"] :: { [string]: number }?) or {}
-        for mac in pairs(seen) do
-            if handles[mac] == nil then
-                seen[mac] = nil
+        local seen = (sim.field.get(ev.self, CONTROLLER_REQUEST_FIELD) :: { SeenRequest }?) or {}
+        local updated: { SeenRequest } = {}
+        local replaced = false
+        for _, entry in ipairs(seen) do
+            if handles[entry.mac] ~= nil then
+                if entry.mac == ev.from then
+                    table.insert(updated, { mac = ev.from, seq = event.sequence :: number })
+                    replaced = true
+                else
+                    table.insert(updated, entry)
+                end
             end
         end
-        seen[ev.from] = event.sequence
-        ev.self.vars["controller_request"] = seen
+        if not replaced then
+            table.insert(updated, { mac = ev.from, seq = event.sequence :: number })
+        end
+        sim.field.set({ entity = ev.self, key = CONTROLLER_REQUEST_FIELD, value = updated })
     end
 end
 
@@ -829,9 +866,10 @@ function controller.button(ev: InteractionUsePayload): ()
     if at ~= nil then
         sim.sound.play({ at = at, sound = "click" })
     end
-    -- Every press takes a number; hosts dedupe per sender, so a hostless one costs nothing.
-    local sequence = ((sim.var("mod", "button_sequence") :: number?) or 0) + 1
-    sim.script_var.set({ scope = "mod", key = "button_sequence", value = sequence })
+    -- Every press takes a number on the button; hosts dedupe per sender.
+    local button = ev.subject
+    local sequence = ((sim.field.get(button, BUTTON_SEQUENCE_FIELD) :: number?) or 0) + 1
+    sim.field.set({ entity = button, key = BUTTON_SEQUENCE_FIELD, value = sequence })
     -- Nothing joined above, or cut off: no host will ever hear this press.
     local state = sim.link_state(ev.subject)
     if state == nil or state.suspended or state.parent == nil then

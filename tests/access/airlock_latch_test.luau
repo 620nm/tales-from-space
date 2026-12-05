@@ -154,8 +154,8 @@ assert(unlocked, "the ID unlocks the crate through a latch switch")
 local heard = t.sounds(keeper)
 assert(table.find(heard, "closet_unlock") ~= nil, "the crate answers its own switch")
 -- A controller that took the crate's completion would queue it for a guest:
--- the queue is the crate's `device_outbox` var, written on the crate alone.
-for _, row in ipairs(t.ledger_rows("var_set")) do
+-- the queue is the crate's `device_outbox` entity field, written on the crate alone.
+for _, row in ipairs(t.ledger_rows("entity_field_set")) do
     assert(
         not tostring(row.key):find("device_outbox", 1, true),
         "the airlock's controller queued nothing for the crate's completion"

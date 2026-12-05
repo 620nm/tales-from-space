@@ -5,7 +5,7 @@
 -- `crew` screen seats a fresh body (R9), dresses kits and rows `joined_job`
 -- once, honors draft names vs generated names (§2.1), absorbs a 5 s flood on a
 -- full role without starving `clock.second` or burning tick fuel (R8), closes
--- joins on `round.end`, and keeps crew ScriptVars server-only (C11).
+-- joins on `round.end`, and keeps crew internal state server-only (C11).
 local MAP = [==[(
     name: "crew screen bay",
     legend: {
@@ -141,18 +141,23 @@ assert(not pcall(function()
 end), "seated UI hides late-join buttons")
 assert(#t.ledger_rows("BodySpawned") == bodies_before_seated_press, "seated press spawns no body")
 
--- Cohort admission committed `lunatic/tfs:role` in `round.start` BEFORE `MindSeated`
--- or `player.join.done` (`lunatic/tfs:joined_job`) ran, closing the M2 gap.
-local role_var_row = nil
-for _, row in ipairs(t.ledger_rows("VarSet")) do
-    if row.key == "lunatic/tfs:role" then
-        role_var_row = row
+-- Cohort admission committed the captain claim in `round.start` BEFORE
+-- `player.join.done` (`lunatic/tfs:joined_job`) ran, closing the M2 gap.
+local round_start_row: SpecLedgerRow? = nil
+for _, row in ipairs(t.ledger_rows("ScriptProvenance")) do
+    local provenance = as_dict(row.provenance)
+    local hops = if provenance ~= nil and type(provenance.hops) == "table"
+        then provenance.hops :: { unknown }
+        else nil
+    local first_hop = if hops ~= nil then as_dict(hops[1]) else nil
+    if first_hop ~= nil and first_hop.boundary == "round.start" then
+        round_start_row = row
         break
     end
 end
 local joined_job_row = assert(t.ledger_rows("lunatic/tfs:joined_job")[1], "joined_job row present")
 assert(
-    role_var_row ~= nil and joined_job_row.cause ~= nil and role_var_row.seq < joined_job_row.cause,
+    round_start_row ~= nil and joined_job_row.cause ~= nil and round_start_row.seq < joined_job_row.cause,
     "cohort role claim commits in round.start before player.join.done runs (M2)"
 )
 assert(role_taken(joiner, "captain") == 1, "cohort admission increments captain taken count")
@@ -276,12 +281,12 @@ step(named, "south")
 -- `tests/fixtures/observer-lens/prior_join_refusal.luau`).
 local join_board_mod = t.content_module("crew/join_board") :: any
 assert(
-    join_board_mod.join_refusal({ body = nil, mind = { prior = {}, vars = {} } }, true, "assistant")
+    join_board_mod.join_refusal({ key = "mock_prior", body = nil, mind = { prior = {} } }, true, "assistant")
         == "already_playing",
     "L-A: living prior body on a bodiless Mind refuses join with already_playing"
 )
 assert(
-    join_board_mod.join_refusal({ body = nil, mind = { prior = nil, vars = {} } }, true, "assistant") == nil,
+    join_board_mod.join_refusal({ key = "mock_free", body = nil, mind = { prior = nil } }, true, "assistant") == nil,
     "L-A: bodiless Mind with no prior body passes join_refusal"
 )
 
@@ -336,7 +341,7 @@ assert(#t.ledger_rows("LimitReached") == limits_before, "5 s flood triggers no L
 assert(#t.script_errors() == 0, "5 s flood triggers no script fault or VM kill")
 assert(note_key(joiner) == "lunatic/tfs:ui.crew.cooldown", "clock.second still runs and flushes the cooldown note")
 
--- C11: server-only ScriptVars never leak into client-disclosed UI trees.
+-- C11: server-only crew state never leaks into client-disclosed UI trees.
 local function contains_secret(value: unknown): boolean
     if type(value) == "string" then
         return string.find(value, "join_pending", 1, true) ~= nil
@@ -359,7 +364,8 @@ for _, session in ipairs({ captain, joiner, medic_a, c1, c2 }) do
 end
 
 -- `round.end` sets `round_over`, retiring participant documents and stopping `join_board.on_second`
--- cleanly without `ScriptError` or `ScriptVarRefused` rows during grace.
+-- cleanly without `ScriptError` or `ScriptEffectRefused` rows during grace.
+local refused_before_end = #t.ledger_rows("ScriptEffectRefused")
 assert(t.set_composition(1, 1, "floor"), "reopen marker before shift end")
 for _ = 1, 12 do
     t.run_seconds(300)
@@ -371,4 +377,7 @@ assert(not pcall(function()
     t.ui_press(joiner, "job/assistant")
 end), "grace UI exposes no late-join button")
 assert(#t.script_errors() == 0, "zero script errors across shift and grace")
-assert(#t.ledger_rows("ScriptVarRefused") == 0, "zero ScriptVar writes past round_over")
+assert(
+    #t.ledger_rows("ScriptEffectRefused") == refused_before_end,
+    "zero refused script effects across round_over and grace"
+)

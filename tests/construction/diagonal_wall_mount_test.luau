@@ -10,7 +10,7 @@ local ui_controls = require("@helpers/ui_controls")
 
 local function sequence_rows()
     local count = 0
-    for _, row in ipairs(t.ledger_rows("var_set")) do
+    for _, row in ipairs(t.ledger_rows("entity_field_set")) do
         if tostring(row.key):find("button_sequence", 1, true) then
             count += 1
         end

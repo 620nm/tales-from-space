@@ -12,7 +12,7 @@ return {
     category = "map markers",
     placement = {
         weight = {
-            var = "lunatic/tfs:marker_weight",
+            field = "lunatic/tfs:marker_weight",
             kind = "number",
             default = 1,
             min = 0,

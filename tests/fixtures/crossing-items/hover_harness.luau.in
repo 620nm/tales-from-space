@@ -15,10 +15,10 @@ content.actions = { action_rules.self_use("toggle_hover") }
 
 if sim ~= nil then
     local enabled = "lunatic/tfs:hover_harness_enabled"
-    sim.define("script_var", enabled, { replicate = "server", private = true })
+    sim.define("entity_field", enabled, { schema = "bool", replicate = "server", read = "owner" })
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     behavior:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
-        local hovering = sim.var(ev.actor, enabled) ~= true
+        local hovering = sim.field.get(ev.actor, enabled) ~= true
         sim.body.set_facts({
             entity = ev.actor,
             facts = {
@@ -26,7 +26,7 @@ if sim ~= nil then
                 crossing = if hovering then "fly" else "walk",
             },
         })
-        sim.script_var.set({ scope = ev.actor, key = enabled, value = hovering })
+        sim.field.set({ entity = ev.actor, key = enabled, value = hovering })
         return true
     end)
 end

@@ -273,7 +273,11 @@ end
 -- Checks the line and remembers the answer; an actor hears a refusal.
 local function link(core: Handle, actor: Handle?): boolean
     local refusal = gas_turbine.inspect(core)
-    core.vars[gas_turbine.LINKED] = if refusal == nil then true else nil
+    if refusal == nil then
+        sim.field.set({ entity = core, key = gas_turbine.LINKED, value = true })
+    else
+        sim.field.clear({ entity = core, key = gas_turbine.LINKED })
+    end
     if refusal ~= nil and actor ~= nil then
         send(actor, refusal)
     end
@@ -284,7 +288,7 @@ end
 -- pass (turbine.dm:626). A section gone without its panel opening first (a
 -- blast, a staff delete) leaves the flag stale, which this read clears.
 function gas_turbine.connected(core: Handle): boolean
-    return core.vars[gas_turbine.LINKED] == true and link(core, nil)
+    return sim.field.get(core, gas_turbine.LINKED) == true and link(core, nil)
 end
 
 -- The rotors a section can belong to: itself, or one a step away.
@@ -306,7 +310,7 @@ end
 -- :302-307, :355-360, :575-586): every linked rotor beside a section asks again.
 local function recheck_around(section: Handle): ()
     if prototype_of(section) == gas_turbine.CORE then
-        section.vars[gas_turbine.LINKED] = nil
+        sim.field.clear({ entity = section, key = gas_turbine.LINKED })
         return
     end
     for _, core in ipairs(cores_around(section)) do
@@ -367,7 +371,7 @@ end
 -- never an effect.
 function gas_turbine.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
     local lines = table.clone(ev.lines)
-    if ev.subject.vars[gas_turbine.LINKED] ~= true then
+    if sim.field.get(ev.subject, gas_turbine.LINKED) ~= true then
         table.insert(lines, { key = "turbine_unlinked", message = sim.msg(UNLINKED, {}) })
     end
     return { lines = lines }

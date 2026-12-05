@@ -36,7 +36,7 @@ return {
     -- "on" here means keyed, and dark means dark.
     sprite = {
         base = "transceiver_off",
-        var = "lunatic/tfs:transceiver_look",
+        field = "lunatic/tfs:transceiver_look",
         states = { "transceiver_on" },
     },
     ui = { modules = { "link", "parts", "files", "editor" } },

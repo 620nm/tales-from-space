@@ -180,7 +180,7 @@ if sim ~= nil then
         -- The deck's own bookkeeping, read and written from here. A
         -- card knows which card it is; the deck knows how many it has
         -- and in what order; and neither has to carry the other's list.
-        local order = deck.vars["order"]
+        local order = sim.field.get(deck, "lunatic/tfs:order")
         -- tg refuses an insert past `card_limit` and returns null rather
         -- than growing the list (`insert`, cards.dm:76-77). Two cases
         -- reach that here and both must be caught: a deck nobody has

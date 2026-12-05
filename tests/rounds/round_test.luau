@@ -113,7 +113,7 @@ assert(requests[1].grace_seconds == 30, "30 seconds of requested grace")
 -- disabled for the rest of the shift, so "announced once" and "ended
 -- once" are also what a CRASHED handler looks like.
 assert(#t.ledger_rows("ScriptError") == 0, "the shift handler never threw")
-assert(#t.ledger_rows("ScriptVarRefused") == 0, "and never wrote past the end of the round")
+assert(#t.ledger_rows("ScriptEffectRefused") == 0, "and no script effect was refused past the end of the round")
 
 -- A crewman the pack calls dead may leave the body behind. The corpse
 -- stays aboard; the session goes back to the board as somebody new and
@@ -219,4 +219,4 @@ assert(
     "Free Build ends on the clock every other mode keeps"
 )
 assert(#t.ledger_rows("ScriptError") == 0, "and gets there without throwing")
-assert(#t.ledger_rows("ScriptVarRefused") == 0, "or writing past the end of the round")
+assert(#t.ledger_rows("ScriptEffectRefused") == 0, "or refusing script effects past the end of the round")

@@ -12,7 +12,7 @@ return {
     category = "map markers",
     placement = {
         weight = {
-            var = "lunatic/tfs:marker_weight",
+            field = "lunatic/tfs:marker_weight",
             kind = "number",
             default = 1,
             min = 0,
@@ -21,7 +21,7 @@ return {
             label = "lunatic/tfs:editor.player_spawn.weight",
         },
         jobs = {
-            var = "lunatic/tfs:marker_jobs",
+            field = "lunatic/tfs:marker_jobs",
             kind = "words",
             default = "",
             label = "lunatic/tfs:editor.player_spawn.jobs",
@@ -38,14 +38,14 @@ return {
             },
         },
         roles = {
-            var = "lunatic/tfs:marker_roles",
+            field = "lunatic/tfs:marker_roles",
             kind = "words",
             default = "",
             label = "lunatic/tfs:editor.player_spawn.roles",
             options = { "antagonist", "builder", "crew" },
         },
         fallback = {
-            var = "lunatic/tfs:marker_fallback",
+            field = "lunatic/tfs:marker_fallback",
             kind = "flag",
             default = false,
             label = "lunatic/tfs:editor.player_spawn.fallback",

@@ -9,7 +9,7 @@ local QUAD_W_PER_MOL2 = 25.0
 local CRITICAL_K = 600.0
 local OVERHEATED_K = 1100.0
 local SUPERCRITICAL_K = 1800.0
-local WATCH_VAR = "reflection_watching"
+local WATCH_VAR = "lunatic/tfs:reflection_watching"
 -- The chamber's switch position. The prototype's `engaged` placement flag
 -- writes this same var, so a map can place a chamber already running
 -- without making a thermal band a placed variant.
@@ -70,7 +70,7 @@ local function uf6_moles(reading: MatterRead): number
 end
 
 function reflection_chamber.enabled(chamber: Handle): boolean
-    return sim.var(chamber, ENABLED_VAR) == true
+    return sim.field.get(chamber, ENABLED_VAR) == true
 end
 
 -- The switch in the chamber's tank window: engage or disengage the
@@ -81,7 +81,7 @@ function reflection_chamber.toggle_power(ev: InteractionActPayload): boolean | {
     end
     local chamber = ev.subject
     local engaged = not reflection_chamber.enabled(chamber)
-    sim.script_var.set({ scope = chamber, key = ENABLED_VAR, value = engaged })
+    sim.field.set({ entity = chamber, key = ENABLED_VAR, value = engaged })
     if not engaged and OPERATIONAL_STATES[chamber.state or ""] then
         sim.appearance.set_state({ entity = chamber, state = "standby" })
     end
@@ -109,7 +109,7 @@ local function step_chamber(chamber: Handle, add_heat: boolean): boolean
     end
     local state = chamber.state
     if state == "broken" or state == "destroyed" then
-        sim.script_var.set({ scope = chamber, key = WATCH_VAR, value = false })
+        sim.field.set({ entity = chamber, key = WATCH_VAR, value = false })
         return false
     end
     if state == "open" then
@@ -137,11 +137,11 @@ function reflection_chamber.ensure_watch(chamber: Handle): ()
     if
         not chamber.alive
         or chamber.prototype ~= "reflection_chamber"
-        or sim.var(chamber, WATCH_VAR) == true
+        or sim.field.get(chamber, WATCH_VAR) == true
     then
         return
     end
-    sim.script_var.set({ scope = chamber, key = WATCH_VAR, value = true })
+    sim.field.set({ entity = chamber, key = WATCH_VAR, value = true })
     sim.spawn_task(chamber, function()
         sim.sleep(sim.seconds(1))
         if not step_chamber(chamber, false) then

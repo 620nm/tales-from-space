@@ -26,17 +26,17 @@ local function valid_number(value: any): boolean
 end
 
 local function read_infections(body: Handle): { InfectionRecord }
-    return illness_course.copy_records(sim.var(body, INFECTIONS_KEY))
+    return illness_course.copy_records(sim.field.get(body, INFECTIONS_KEY))
 end
 
 local function copy_resistance(body: Handle): ResistanceMap
-    local raw: any = sim.var(body, RESISTANCE_KEY)
+    local raw: any = sim.field.get(body, RESISTANCE_KEY)
     local resistance: ResistanceMap = {}
     if typeof(raw) ~= "table" then
         return resistance
     end
-    for id, immune in pairs(raw) do
-        if typeof(id) == "string" and immune == true then
+    for _, id in ipairs(raw) do
+        if typeof(id) == "string" then
             resistance[id] = true
         end
     end
@@ -44,11 +44,18 @@ local function copy_resistance(body: Handle): ResistanceMap
 end
 
 local function write_infections(body: Handle, records: { InfectionRecord }): ()
-    sim.script_var.set({ scope = body, key = INFECTIONS_KEY, value = records })
+    sim.field.set({ entity = body, key = INFECTIONS_KEY, value = records })
 end
 
 local function write_resistance(body: Handle, resistance: ResistanceMap): ()
-    sim.script_var.set({ scope = body, key = RESISTANCE_KEY, value = resistance })
+    local list: { string } = {}
+    for id, immune in pairs(resistance) do
+        if immune == true then
+            table.insert(list, id)
+        end
+    end
+    table.sort(list)
+    sim.field.set({ entity = body, key = RESISTANCE_KEY, value = list })
 end
 
 local function active_indices(records: { InfectionRecord }, state: any): { number }
@@ -121,8 +128,8 @@ function host_illness.resistant(body: Handle, id: string): boolean
     if not body.alive then
         return false
     end
-    local resistance: any = sim.var(body, RESISTANCE_KEY)
-    return typeof(resistance) == "table" and resistance[id] == true
+    local resistance: any = sim.field.get(body, RESISTANCE_KEY)
+    return typeof(resistance) == "table" and table.find(resistance, id) ~= nil
 end
 
 function host_illness.expose(body: Handle, indices: { number }, route: ExposureRoute): ()
@@ -195,8 +202,32 @@ function host_illness.expose(body: Handle, indices: { number }, route: ExposureR
 end
 
 function host_illness.attach(): ()
-    sim.define("script_var", INFECTIONS_KEY, { replicate = "server", private = true })
-    sim.define("script_var", RESISTANCE_KEY, { replicate = "server", private = true })
+    sim.define("entity_field", INFECTIONS_KEY, {
+        schema = {
+            kind = "list",
+            max_len = 32,
+            item = {
+                kind = "record",
+                fields = {
+                    id = { kind = "str", max_bytes = 64 },
+                    index = "int",
+                    stage = "int",
+                    half_stage = "bool",
+                    stage_peaked = "bool",
+                    peaked_cycles = "float",
+                },
+            },
+        },
+        replicate = "server",
+    })
+    sim.define("entity_field", RESISTANCE_KEY, {
+        schema = {
+            kind = "list",
+            max_len = 64,
+            item = { kind = "str", max_bytes = 64 },
+        },
+        replicate = "server",
+    })
 end
 
 function host_illness.on_life(ev: MobLifePayload): ()

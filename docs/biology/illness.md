@@ -21,8 +21,8 @@ resistant or otherwise rejected exposure can leave a subset or an empty rider
 `content/lib/medical/host_illness.luau:160-195`).
 
 Active infection state lives in the body's private server-only
-`lunatic/tfs:illnesses` variable; resistance lives in the separate private
-server-only `lunatic/tfs:illness_resistance` variable. Neither belongs to the
+`lunatic/tfs:illnesses` entity field; resistance lives in the separate private
+server-only `lunatic/tfs:illness_resistance` entity field. Neither belongs to the
 Mind. `host_illness.snapshot` returns a fresh, sorted copy for reporting
 (`content/lib/medical/host_illness.luau:22-23,29-31,102-119,197-200`,
 `content/lib/medical/illness_course.luau:58-113`).
@@ -132,15 +132,15 @@ the engine's `docs/luau-api/queries.md:109-117`).
 
 Both source emission protections are hard blocks. Internals reads the current
 native breath-supply fact on the directly carried tank inventory row; it does
-not mirror the UI's supply presentation onto a script variable, so a dropped or
+not mirror the UI's supply presentation onto an entity field, so a dropped or
 stowed tank cannot protect its former carrier
 (`content/lib/medical/airborne.luau:body_source_is_blocked,uses_internals`; the engine's
 `docs/luau-api/queries.md`).
 
-At the target, the pack reads the `lunatic/tfs:biology.bio_protection` script
-var only from worn head and mask slots, sums those declared BIO points, and caps
-the total at 100. The current pack initializes the var on its breath mask;
-future head-slot gear can declare the same var (`content/items/gear/breath_mask.luau:entity.initialize.done`). Other worn slots and carried
+At the target, the pack reads the `lunatic/tfs:biology.bio_protection` entity
+field only from worn head and mask slots, sums those declared BIO points, and caps
+the total at 100. The current pack initializes the field on its breath mask;
+future head-slot gear can declare the same field (`content/items/gear/breath_mask.luau:entity.initialize.done`). Other worn slots and carried
 items do not contribute. The catch gate tests active internals first at 75%,
 then BIO points, matching tg's carbon override followed by the parent check
 (`content/lib/medical/airborne.luau:bio_protection_from_inventory,protection_allows_catch,airborne.on_life`,
@@ -150,7 +150,7 @@ then BIO points, matching tg's carbon override followed by the parent check
 `code/modules/clothing/masks/breath.dm:19-20`), so it blocks about half of
 otherwise eligible catches. The current pack defines no medical-mask item;
 tg's medical mask is 90 BIO (`code/modules/clothing/masks/breath.dm:49-50`),
-which future pack data can declare on the same var. Active internals leaves
+which future pack data can declare on the same field. Active internals leaves
 about one quarter of otherwise eligible catches. With neither protection, the
 protection gates always pass. Deterministic roll-stub assertions exercise the
 production gate through `content/fixtures/bio_protection.luau`, driven by

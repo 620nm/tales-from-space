@@ -68,9 +68,16 @@ end
 
 if sim ~= nil then
     local behavior = sim.define("behavior", "lunatic/tfs:paper", { prototype = content.id })
-    sim.define("script_var", "lunatic/tfs:" .. paper_plane.HEADING_X_VAR, { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:" .. paper_plane.HEADING_Y_VAR, { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:" .. paper_plane.SURFED_VAR, { replicate = "server" })
+    sim.define("entity_field", paper_plane.HEADING_X_VAR, { schema = "int", replicate = "server" })
+    sim.define("entity_field", paper_plane.HEADING_Y_VAR, { schema = "int", replicate = "server" })
+    sim.define("entity_field", paper_plane.SURFED_VAR, {
+        schema = {
+            kind = "list",
+            max_len = 64,
+            item = { kind = "str", max_bytes = 64 },
+        },
+        replicate = "server",
+    })
 
     -- The append is an effect, so refresh only after native admission. A
     -- failed append leaves the browser's draft intact and reports refusal.

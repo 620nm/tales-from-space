@@ -95,7 +95,7 @@ end
 -- record keeps a digest of each value, not the value, so a spec counts.
 local function flag_writes(): number
     local wrote = 0
-    for _, row in ipairs(t.ledger_rows("VarSet")) do
+    for _, row in ipairs(t.ledger_rows("EntityFieldSet")) do
         if row.key == LIGHT_FLAGS then
             wrote += 1
         end

@@ -79,7 +79,7 @@ local function click(x: number, y: number, id: string, seconds: number)
 end
 
 local function linked_at(y: number): boolean
-    return assert(t.structure_at(3, y)).vars[LINKED] == true
+    return assert(t.structure_at(3, y)).fields[LINKED] == true
 end
 
 local function linked(): boolean

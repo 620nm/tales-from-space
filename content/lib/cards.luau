@@ -119,13 +119,17 @@ function cards.slide_in(returned: CardReturn): ()
     if not deck.alive then
         return
     end
-    local order = deck.vars["order"]
+    local order = sim.field.get(deck, "lunatic/tfs:order")
     if order == nil then
         return
     end
     local restored = order == "" and returned.key or (returned.key .. "," .. order)
-    deck.vars["order"] = restored
-    deck.vars["picture"] = cards.picture(cards.count(restored))
+    sim.field.set({ entity = deck, key = "lunatic/tfs:order", value = restored })
+    sim.field.set({
+        entity = deck,
+        key = "lunatic/tfs:picture",
+        value = cards.picture(cards.count(restored)),
+    })
     sim.sound.play({ sound = "card_flip", at = returned.at })
     sim.message.send({
         recipient = returned.user,

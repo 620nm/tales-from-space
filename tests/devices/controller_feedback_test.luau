@@ -24,10 +24,10 @@ end
 local function once(lines: { string }, text: string)
     return count(lines, text) == 1
 end
--- Ledgered script-var writes whose key contains `fragment`.
+-- Ledgered entity-field writes whose key contains `fragment`.
 local function rows_like(fragment: string)
     local n = 0
-    for _, row in ipairs(t.ledger_rows("var_set")) do
+    for _, row in ipairs(t.ledger_rows("entity_field_set")) do
         if tostring(row.key):find(fragment, 1, true) then
             n += 1
         end

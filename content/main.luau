@@ -78,15 +78,22 @@ end
 -- `reactions/` say what burns and the physics says when -- this only
 -- keeps the count the end of a shift wants to read. A count of what the
 -- whole station did belongs to the round, not to any one thing on it.
-sim.define("script_var", "lunatic/tfs:fires_lit", { replicate = "server" })
-sim.define("script_var", "lunatic/tfs:fires_out", { replicate = "server" })
-sim.define("script_var", "lunatic/tfs:marker_weight", { replicate = "server" })
-sim.define("script_var", "lunatic/tfs:marker_jobs", { replicate = "server" })
-sim.define("script_var", "lunatic/tfs:marker_roles", { replicate = "server" })
-sim.define("script_var", "lunatic/tfs:marker_fallback", { replicate = "server" })
-sim.define("script_var", "lunatic/tfs:spawn_role", { replicate = "server" })
-sim.define("script_var", "lunatic/tfs:role", { replicate = "server" })
-sim.define("script_var", "lunatic/tfs:join_pending", { replicate = "server" })
+sim.define("entity_field", "lunatic/tfs:marker_weight", {
+    schema = "float",
+    replicate = "server",
+})
+sim.define("entity_field", "lunatic/tfs:marker_jobs", {
+    schema = { kind = "str", max_bytes = 1024 },
+    replicate = "server",
+})
+sim.define("entity_field", "lunatic/tfs:marker_roles", {
+    schema = { kind = "str", max_bytes = 1024 },
+    replicate = "server",
+})
+sim.define("entity_field", "lunatic/tfs:marker_fallback", {
+    schema = "bool",
+    replicate = "server",
+})
 
 -- A participant resumes their Mind, waits out a refusal that can clear,
 -- or starts over on a fresh one (`lib/crew/mind_resume.luau`).
@@ -94,12 +101,20 @@ local mind_resume_timer = sim.define("timer", mind_resume.RETRY_TIMER, { scope =
 sim.handle("participant.mind_needed", { kind = "react" }, mind_resume.handle)
 mind_resume_timer:handle("timer.fire", { kind = "react" }, mind_resume.on_timer_fire)
 
-local function tally(key)
+local fire_counts: { [string]: number } = { fires_lit = 0, fires_out = 0 }
+
+sim.handle("round.bootstrap", { kind = "react" }, function()
+    fire_counts.fires_lit = 0
+    fire_counts.fires_out = 0
+end)
+
+local function tally(key: string)
     return function(_ev)
-        sim.script_var.set({
-            scope = "round",
-            key = key,
-            value = (sim.var("round", key) or 0) + 1,
+        local count = (fire_counts[key] or 0) + 1
+        fire_counts[key] = count
+        sim.ledger.record({
+            kind = "lunatic/tfs:fire_count",
+            fields = { kind = key, count = count },
         })
     end
 end

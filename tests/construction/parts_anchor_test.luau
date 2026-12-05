@@ -79,7 +79,7 @@ end
 -- row here IS the handler having run (fixtures/chem_heater.luau).
 local function elements(machine: SpecObservedTarget)
     local out = {}
-    for _, row in ipairs(t.ledger_rows("VarSet")) do
+    for _, row in ipairs(t.ledger_rows("EntityFieldSet")) do
         if
             row.key == "lunatic/tfs:element"
             and t.same_target(ui_controls.number(row.entity), machine)
@@ -90,13 +90,10 @@ local function elements(machine: SpecObservedTarget)
     return out
 end
 
--- Ledger strings are intentionally hashed by the bounded diagnostic
--- projection (script/value_summary.rs); compare the two typed values by
--- their stable summaries rather than expecting the private text back.
-local EXPOSED =
-    "<string 7 bytes sha256=91562eb1c6671d2be439d3dbd30696fa54986432b4866e60dcdaaec90999d177>"
-local SHIELDED =
-    "<string 8 bytes sha256=55f7054b32f91745b67dfff303b0412fa038441e728999ee76b9c448301f2ca7>"
+-- Ledger enum values project by variant index (`script_host/value_summary.rs`,
+-- `fixtures/chem_heater.luau`: `{ "shielded", "exposed" }`).
+local SHIELDED = "enum#0"
+local EXPOSED = "enum#1"
 
 -- Two sealed benches and a generator in its own closet -- the closet
 -- because a running generator is a heat source and the west bench is
@@ -348,7 +345,7 @@ assert(
 )
 
 -- ...and answered what it answered before, which the record shows by
--- keeping no second row: an unchanged var is not a mutation, so the
+-- keeping no second row: an unchanged entity field is not a mutation, so the
 -- one bounded "exposed" value written at boot is still the only one.
 local asked = elements(plain_cold)
 assert(

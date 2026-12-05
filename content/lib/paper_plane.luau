@@ -24,12 +24,12 @@ paper_plane.PAPER_ID = "paper"
 paper_plane.FLAT_STATE = "flat"
 paper_plane.FOLDED_STATE = "folded"
 paper_plane.ONFIRE_STATE = "onfire"
--- Script vars holding the heading a plane surfed off with (0, 0 = none).
-paper_plane.HEADING_X_VAR = "plane_heading_x"
-paper_plane.HEADING_Y_VAR = "plane_heading_y"
--- Script var listing the holes ("x:y:z", plane-absolute) this plane has
+-- Entity fields holding the heading a plane surfed off with (0, 0 = none).
+paper_plane.HEADING_X_VAR = "lunatic/tfs:plane_heading_x"
+paper_plane.HEADING_Y_VAR = "lunatic/tfs:plane_heading_y"
+-- Entity field listing the holes ("x:y:z", plane-absolute) this plane has
 -- surfed since it last rested from a throw, drop or support loss.
-paper_plane.SURFED_VAR = "plane_surfed"
+paper_plane.SURFED_VAR = "lunatic/tfs:plane_surfed"
 
 -- Tiles a falling plane glides per level it would drop.
 local GLIDE_PER_LEVEL = 2
@@ -81,8 +81,8 @@ local function heading(facts: FallFacts): TileStep?
         end
         return dominant_step(dx, dy)
     elseif facts.cause == "slide" then
-        local vars = facts.entity.vars
-        local dx, dy = vars[paper_plane.HEADING_X_VAR], vars[paper_plane.HEADING_Y_VAR]
+        local dx = sim.field.get(facts.entity, paper_plane.HEADING_X_VAR)
+        local dy = sim.field.get(facts.entity, paper_plane.HEADING_Y_VAR)
         if type(dx) ~= "number" or type(dy) ~= "number" then
             return nil
         end
@@ -136,7 +136,7 @@ local function hole_key(at: TileAddress): string
 end
 
 local function has_surfed(item: Handle, at: TileAddress): boolean
-    local surfed = item.vars[paper_plane.SURFED_VAR]
+    local surfed = sim.field.get(item, paper_plane.SURFED_VAR)
     if type(surfed) ~= "table" then
         return false
     end
@@ -151,7 +151,7 @@ end
 
 -- A throw, drop or support loss starts a fresh surf; a slide extends it.
 local function mark_surfed(item: Handle, at: TileAddress, cause: MotionCause): ()
-    local held = item.vars[paper_plane.SURFED_VAR]
+    local held = sim.field.get(item, paper_plane.SURFED_VAR)
     local surfed: { string } = {}
     if cause == "slide" and type(held) == "table" then
         for _, key in ipairs(held) do
@@ -161,7 +161,7 @@ local function mark_surfed(item: Handle, at: TileAddress, cause: MotionCause): (
         end
     end
     table.insert(surfed, hole_key(at))
-    item.vars[paper_plane.SURFED_VAR] = surfed
+    sim.field.set({ entity = item, key = paper_plane.SURFED_VAR, value = surfed })
 end
 
 -- A folded plane over rising warm air stays aloft instead of falling, but a
@@ -183,18 +183,20 @@ local function say(at: TileAddress, key: string): ()
 end
 
 local function set_heading(item: Handle, x: number, y: number): ()
-    local vars = item.vars
-    if vars[paper_plane.HEADING_X_VAR] ~= x or vars[paper_plane.HEADING_Y_VAR] ~= y then
-        vars[paper_plane.HEADING_X_VAR] = x
-        vars[paper_plane.HEADING_Y_VAR] = y
+    if
+        sim.field.get(item, paper_plane.HEADING_X_VAR) ~= x
+        or sim.field.get(item, paper_plane.HEADING_Y_VAR) ~= y
+    then
+        sim.field.set({ entity = item, key = paper_plane.HEADING_X_VAR, value = x })
+        sim.field.set({ entity = item, key = paper_plane.HEADING_Y_VAR, value = y })
     end
 end
 
 -- Forget the heading and the holes surfed: a plane picked up starts over.
 function paper_plane.forget(item: Handle): ()
     set_heading(item, 0, 0)
-    if item.vars[paper_plane.SURFED_VAR] ~= nil then
-        item.vars[paper_plane.SURFED_VAR] = nil
+    if sim.field.has(item, paper_plane.SURFED_VAR) then
+        sim.field.clear({ entity = item, key = paper_plane.SURFED_VAR })
     end
 end
 

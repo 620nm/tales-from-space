@@ -18,7 +18,6 @@ local content = {
 if sim ~= nil then
     local living_observe = require("@lib/observation/living")
     local observe = require("@lib/observation/observe")
-    sim.define("script_var", living_observe.STATE, { replicate = "server", private = true })
     local step_timer = sim.define("timer", living_observe.STEP_TIMER, { scope = "entity" })
     step_timer:handle("timer.fire", { kind = "react" }, living_observe.on_timer_fire)
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })

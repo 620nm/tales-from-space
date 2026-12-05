@@ -58,7 +58,7 @@ return {
     -- docs/content-schema/placement.md; lib/power/gas_turbine_run.luau).
     placement = {
         running = {
-            var = gas_turbine.STARTS_RUNNING,
+            field = gas_turbine.STARTS_RUNNING,
             kind = "flag",
             default = false,
             label = "lunatic/tfs:editor.core_rotor.running",

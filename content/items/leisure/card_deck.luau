@@ -12,8 +12,8 @@ local cards = require("@lib/cards")
 -- inside a thing nobody can see, minted at roundstart on every table on
 -- the station, to model a fact that is one string.
 --
--- SO THE DECK IS A STRING. `sim.set_var`/`sim.var` (docs/LUAU-API.md,
--- script vars) keep one key on this item: `order`, the faces still in
+-- SO THE DECK IS A STRING. `sim.field.set`/`sim.field.get` (docs/LUAU-API.md,
+-- entity fields) keep one key on this item: `order`, the faces still in
 -- it, top first, comma separated. The engine stores it, bounds it,
 -- drops it with the deck and ledgers every change, and cannot read a
 -- word of it. That is the whole of what a shuffle needs, and this file
@@ -80,11 +80,14 @@ local function shuffled()
     return table.concat(order, ",")
 end
 
+local ORDER_FIELD = "lunatic/tfs:order"
+local PICTURE_FIELD = "lunatic/tfs:picture"
+
 -- The deck's order, generating it if this is the first time anybody has
--- touched it. `nil` from sim.var means "nothing has been written here",
+-- touched it. `nil` from sim.field.get means "nothing has been written here",
 -- which for a deck means "still in the box".
 local function order_of(self: Handle): string
-    local order = self.vars["order"]
+    local order = sim.field.get(self, ORDER_FIELD)
     if order == nil then
         return shuffled()
     end
@@ -112,7 +115,7 @@ local content = {
     -- each one exists. docs/CONTENT-SCHEMA.md §1.3.
     sprite = {
         base = "card_deck_full",
-        var = "lunatic/tfs:picture",
+        field = "lunatic/tfs:picture",
         states = { "card_deck_full", "card_deck_half", "card_deck_low", "card_deck_empty" },
     },
     -- A click that NAMES a card is the deck's business rather than a
@@ -143,13 +146,22 @@ content.actions = {
 table.insert(content.actions, action_rules.self_use("shuffle"))
 
 if sim ~= nil then
-    sim.define("script_var", "lunatic/tfs:order", { replicate = "server" })
+    sim.define("entity_field", ORDER_FIELD, {
+        schema = { kind = "str", max_bytes = 2048 },
+        replicate = "server",
+    })
     -- The one key that is NOT the mod's private business: a picture is
     -- for whoever is looking at it, so it replicates to every session
     -- that can see the thing and to nobody else. The engine still reads
     -- nothing out of it -- it checks the string against the roster
     -- above and hands it to the viewers.
-    sim.define("script_var", "lunatic/tfs:picture", { replicate = "sight" })
+    sim.define("entity_field", PICTURE_FIELD, {
+        schema = {
+            kind = "enum",
+            values = { "card_deck_full", "card_deck_half", "card_deck_low", "card_deck_empty" },
+        },
+        replicate = "sight",
+    })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     -- A card fed in from the deck's side joins the order only once it is
@@ -196,7 +208,7 @@ if sim ~= nil then
             local j = math.random(1, i)
             held[i], held[j] = held[j], held[i]
         end
-        self.vars["order"] = table.concat(held, ",")
+        sim.field.set({ entity = self, key = ORDER_FIELD, value = table.concat(held, ",") })
         sim.sound.play({ sound = "card_shuffle", at = user.tile })
         sim.message.send({
             recipient = user,
@@ -239,7 +251,7 @@ if sim ~= nil then
             -- nobody has dealt from is already whole (`nil` order), and
             -- an unbounded order would eventually meet a refused write
             -- with the card already eaten.
-            local order = self.vars["order"]
+            local order = sim.field.get(self, ORDER_FIELD)
             if order == nil or cards.count(order) >= #cards.FACES then
                 sim.message.send({
                     recipient = user,
@@ -287,12 +299,10 @@ if sim ~= nil then
             return true
         end
         -- The top card is the first entry, and the rest of the string
-        -- is the rest of the deck. One read, one write, no round trip:
-        -- `sim.var` is a query and `sim.set_var` is an effect, so a
-        -- handler that wrote and then read would get the old value back.
+        -- is the rest of the deck. One read, one write, no round trip.
         local top, rest = order:match("^([^,]+),?(.*)$")
         assert(top and rest, "nonempty deck order must name a card")
-        self.vars["order"] = rest
+        sim.field.set({ entity = self, key = ORDER_FIELD, value = rest })
         -- Face DOWN, which is how tg deals unless the dealer says
         -- otherwise (deck.dm:146-161, and `insert` forces it on the way
         -- in). The card that lands is a particular card and nobody can
@@ -321,7 +331,11 @@ if sim ~= nil then
                 offset = target ~= nil and ev.click_offset or nil,
             },
         })
-        self.vars["picture"] = cards.picture(cards.count(rest))
+        sim.field.set({
+            entity = self,
+            key = PICTURE_FIELD,
+            value = cards.picture(cards.count(rest)),
+        })
         sim.sound.play({ sound = "card_flip", at = ev.at })
         sim.message.send({
             recipient = user,

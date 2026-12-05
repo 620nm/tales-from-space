@@ -8,8 +8,7 @@ local join_board = {}
 
 join_board.CHANNEL = "crew"
 join_board.ACTION = "join"
-join_board.ROLE_VAR = "lunatic/tfs:role"
-join_board.PENDING_VAR = "lunatic/tfs:join_pending"
+local ROLE_CLAIMED_KIND = "lunatic/tfs:role_claimed"
 
 local COOLDOWN_SECONDS = 0.5
 local JOIN_INPUT_MAX = 64
@@ -25,6 +24,8 @@ local PLACE_REFUSALS: { [string]: boolean } = {
     reserved = true,
 }
 
+type MindRoleEntry = { mind: Mind, role: string }
+
 local active = false
 local round_playing = false
 local participants: { [string]: boolean } = {}
@@ -34,6 +35,41 @@ local cooldown_drops: { [string]: number } = {}
 local last_action_tick: { [string]: number } = {}
 local last_counts: { [string]: number }? = nil
 local cohort_claims: { [string]: string } = {}
+local mind_roles: { MindRoleEntry } = {}
+local mind_pending: { MindRoleEntry } = {}
+
+local function find_mind_role(entries: { MindRoleEntry }, mind: Mind): string?
+    for _, entry in ipairs(entries) do
+        if entry.mind == mind then
+            return entry.role
+        end
+    end
+    return nil
+end
+
+local function set_mind_role(entries: { MindRoleEntry }, mind: Mind, role: string?): ()
+    for index, entry in ipairs(entries) do
+        if entry.mind == mind then
+            if role == nil then
+                table.remove(entries, index)
+            else
+                entry.role = role
+            end
+            return
+        end
+    end
+    if role ~= nil then
+        table.insert(entries, { mind = mind, role = role })
+    end
+end
+
+function join_board.role_of(mind: Mind): string?
+    return find_mind_role(mind_roles, mind)
+end
+
+function join_board.set_role(mind: Mind, role_id: string?): ()
+    set_mind_role(mind_roles, mind, role_id)
+end
 
 local function is_playing(): boolean
     return round_playing
@@ -58,9 +94,10 @@ local function current_counts(): { [string]: number }
         counts[spec.id] = 0
     end
     local counted: { [string]: boolean } = {}
-    for _, mind in ipairs(sim.query.minds({ var = join_board.PENDING_VAR, current = true })) do
-        local id = mind.vars[join_board.PENDING_VAR]
-        if type(id) == "string" and counts[id] ~= nil then
+    local minds = sim.query.minds({ current = true })
+    for _, mind in ipairs(minds) do
+        local id = find_mind_role(mind_pending, mind)
+        if id ~= nil and counts[id] ~= nil then
             counts[id] += 1
             local player = mind.player
             if player ~= nil then
@@ -68,11 +105,11 @@ local function current_counts(): { [string]: number }
             end
         end
     end
-    for _, mind in ipairs(sim.query.minds({ var = join_board.ROLE_VAR, current = true })) do
+    for _, mind in ipairs(minds) do
         local player = mind.player
         if (player == nil or not counted[player.key]) and mind_has_body(mind) then
-            local id = mind.vars[join_board.ROLE_VAR]
-            if type(id) == "string" and counts[id] ~= nil then
+            local id = find_mind_role(mind_roles, mind)
+            if id ~= nil and counts[id] ~= nil then
                 counts[id] += 1
             end
         end
@@ -170,6 +207,19 @@ local function on_participant_join(ev: ParticipantJoinDonePayload): ()
     send_screen(player, counts, true)
 end
 
+local function on_round_bootstrap(): ()
+    round_playing = false
+    last_counts = nil
+    table.clear(participants)
+    table.clear(notes)
+    table.clear(replies)
+    table.clear(cooldown_drops)
+    table.clear(last_action_tick)
+    table.clear(cohort_claims)
+    table.clear(mind_roles)
+    table.clear(mind_pending)
+end
+
 local function on_round_start(): ()
     round_playing = true
     table.clear(last_action_tick)
@@ -182,7 +232,11 @@ local function on_round_start(): ()
             end
             local role_id = cohort_claims[player.key]
             if role_id ~= nil and mind_has_body(mind) then
-                mind.vars[join_board.ROLE_VAR] = role_id
+                set_mind_role(mind_roles, mind, role_id)
+                sim.ledger.record({
+                    kind = ROLE_CLAIMED_KIND,
+                    fields = { mind = mind, job = role_id },
+                })
                 if counts[role_id] ~= nil then
                     counts[role_id] += 1
                 end
@@ -196,6 +250,8 @@ end
 function join_board.on_round_end(): ()
     round_playing = false
     table.clear(cohort_claims)
+    table.clear(mind_roles)
+    table.clear(mind_pending)
 end
 
 -- Pure R8 steps 1-5 refusal check ahead of world and Mind roster queries.
@@ -217,7 +273,7 @@ function join_board.join_refusal(player: Player, playing: boolean, value: unknow
     if mind.prior ~= nil then
         return "already_playing"
     end
-    if mind.vars[join_board.PENDING_VAR] ~= nil then
+    if find_mind_role(mind_pending, mind) ~= nil then
         return "joining"
     end
     return nil
@@ -267,8 +323,8 @@ local function on_action(ev: UiActionPayload): ()
     end
     local draft = player.draft
     local chosen_name = if draft ~= nil and #draft.name > 0 then draft.name else nil
-    mind.vars[join_board.ROLE_VAR] = nil
-    mind.vars[join_board.PENDING_VAR] = role_id
+    set_mind_role(mind_roles, mind, nil)
+    set_mind_role(mind_pending, mind, role_id)
     sim.body.spawn({
         plan = "human",
         kit = role_id,
@@ -283,11 +339,11 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
     if seat == nil then
         return
     end
-    local role_id = seat.vars[join_board.PENDING_VAR]
+    local role_id = find_mind_role(mind_pending, seat)
     if role_id == nil then
         return
     end
-    seat.vars[join_board.PENDING_VAR] = nil
+    set_mind_role(mind_pending, seat, nil)
     local player = seat.player
     local body = ev.entity
     if ev.result ~= "done" or body == nil then
@@ -300,8 +356,12 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
         end
         return
     end
-    seat.vars[join_board.ROLE_VAR] = role_id
-    local spec = if type(role_id) == "string" then roles.by_id[role_id] else nil
+    set_mind_role(mind_roles, seat, role_id)
+    sim.ledger.record({
+        kind = ROLE_CLAIMED_KIND,
+        fields = { mind = seat, job = role_id },
+    })
+    local spec = roles.by_id[role_id]
     if spec ~= nil then
         sim.ledger.record({
             kind = "lunatic/tfs:joined_job",
@@ -322,9 +382,13 @@ function join_board.on_second(_ev: ClockSecondPayload): ()
     if not is_playing() then
         return
     end
-    for _, mind in ipairs(sim.query.minds({ var = join_board.ROLE_VAR, current = true })) do
-        if mind.vars[join_board.PENDING_VAR] == nil and not mind_has_body(mind) then
-            mind.vars[join_board.ROLE_VAR] = nil
+    for _, mind in ipairs(sim.query.minds({ current = true })) do
+        if
+            find_mind_role(mind_roles, mind) ~= nil
+            and find_mind_role(mind_pending, mind) == nil
+            and not mind_has_body(mind)
+        then
+            set_mind_role(mind_roles, mind, nil)
         end
     end
     local counts: { [string]: number }? = nil
@@ -352,6 +416,7 @@ end
 
 function join_board.install(behavior: Definition): ()
     active = true
+    behavior:handle("round.bootstrap", { kind = "react" }, on_round_bootstrap)
     behavior:handle("participant.join.done", { kind = "react" }, on_participant_join)
     behavior:handle("round.start", { kind = "react" }, on_round_start)
     behavior:handle("ui.action", { kind = "react" }, on_action)

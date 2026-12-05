@@ -1,6 +1,5 @@
 local living_observe = {}
 living_observe.PLAN = "room_observer"
-living_observe.STATE = "lunatic/tfs:living_observe_state"
 living_observe.TRACKED_TAG = "lunatic/tfs:tracked_observer"
 living_observe.STEP_TIMER = "lunatic/tfs:living_observe_step"
 local CHANNEL = "ghost"
@@ -41,13 +40,17 @@ type PendingStep =
         trip_id: number,
         render: Render,
     }
+type MindTrip = { mind: Mind, trip: Trip }
 local requests: { Request } = {}
 living_observe.requests = requests
 local pending_steps: { [string]: PendingStep } = {}
+local trips: { MindTrip } = {}
 local next_id = 0
 local function reset(): ()
     table.clear(requests)
     table.clear(pending_steps)
+    table.clear(trips)
+    next_id = 0
 end
 local function schedule_step(observer: Handle, step: PendingStep): ()
     pending_steps[tostring(observer)] = step
@@ -58,25 +61,33 @@ local function schedule_step(observer: Handle, step: PendingStep): ()
     })
 end
 local function read_trip(mind: Mind): Trip?
-    local value = mind.vars[living_observe.STATE]
-    if type(value) ~= "table" then
-        return nil
+    for _, entry in ipairs(trips) do
+        if entry.mind == mind then
+            return entry.trip
+        end
     end
-    local trip = value :: any
-    if type(trip.id) ~= "number"
-        or trip.body == nil
-        or (trip.phase ~= "offered" and trip.phase ~= "pending" and trip.phase ~= "active" and trip.phase ~= "returning")
-    then
-        return nil
+    return nil
+end
+local function clear_trip(mind: Mind): ()
+    for index, entry in ipairs(trips) do
+        if entry.mind == mind then
+            table.remove(trips, index)
+            return
+        end
     end
-    return trip :: Trip
 end
 local function write_trip(mind: Mind, phase: Phase, body: EntityRef, id: number?): Trip
     if id == nil then
         next_id += 1
     end
     local trip: Trip = { id = id or next_id, phase = phase, body = body }
-    mind.vars[living_observe.STATE] = trip
+    for _, entry in ipairs(trips) do
+        if entry.mind == mind then
+            entry.trip = trip
+            return trip
+        end
+    end
+    table.insert(trips, { mind = mind, trip = trip })
     return trip
 end
 local function direct_tile(body: Handle): TileAddress?
@@ -111,7 +122,7 @@ local function discard_if_empty(observer: Handle?): ()
     if observer ~= nil and observer.mind == nil then sim.entity.despawn({ entity = observer }) end
 end
 local function retire(mind: Mind, observer: Handle): ()
-    mind.vars[living_observe.STATE] = nil
+    clear_trip(mind)
     sim.body.set_facts({
         entity = observer,
         facts = { animate = false, controllable = false, label = "Dead" },
@@ -142,10 +153,10 @@ local function refuse(
         return
     end
     if source ~= nil and rides(mind, source) and live(source) and not is_staff(player) then
-        mind.vars[living_observe.STATE] = nil
+        clear_trip(mind)
         render(player, "leave", "refused", false)
     else
-        mind.vars[living_observe.STATE] = nil
+        clear_trip(mind)
         ui.close_participant({ participant = player, channel = CHANNEL })
     end
 end
@@ -359,7 +370,7 @@ function living_observe.on_timer_fire(ev: TimerFirePayload): ()
             and mind.prior == nil and observer.mind == nil
         then
             if step.is_staff(player) then
-                mind.vars[living_observe.STATE] = nil
+                clear_trip(mind)
                 ui.close_participant({ participant = player, channel = CHANNEL })
             else
                 write_trip(mind, "offered", request.body, request.id)
@@ -370,7 +381,7 @@ function living_observe.on_timer_fire(ev: TimerFirePayload): ()
             retire(mind, observer)
         else
             discard_if_empty(observer)
-            mind.vars[living_observe.STATE] = nil
+            clear_trip(mind)
         end
     elseif step.kind == "confirm_return" then
         local mind, prior = step.mind, step.prior
@@ -402,6 +413,7 @@ end
 living_observe.reset = reset
 living_observe.read_trip = read_trip
 living_observe.write_trip = write_trip
+living_observe.clear_trip = clear_trip
 living_observe.live = live
 living_observe.rides = rides
 living_observe.direct_tile = direct_tile

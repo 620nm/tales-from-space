@@ -82,5 +82,5 @@ for _, case in ipairs(cases) do
         table.find(heard, "The compressor, rotor and outlet lock into one line.") == nil,
         "and links nothing"
     )
-    assert(assert(t.structure_at(case.x, 1)).vars[LINKED] == nil, "nor remembers a link")
+    assert(assert(t.structure_at(case.x, 1)).fields[LINKED] == nil, "nor remembers a link")
 end

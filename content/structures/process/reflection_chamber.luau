@@ -43,7 +43,7 @@ return {
     -- band as a variant; the band stays a live condition of its charge.
     placement = {
         engaged = {
-            var = reflection_chamber.ENABLED_VAR,
+            field = reflection_chamber.ENABLED_VAR,
             kind = "flag",
             default = false,
             label = "lunatic/tfs:editor.reflection_chamber.engaged",

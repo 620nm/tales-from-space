@@ -101,8 +101,8 @@
                 // atlas display coordinates use +y down. Negating tg's
                 // -4/-11 keeps the second row below the first.
                 lines: [
-                    (var: "lunatic/tfs:display_line1", x: 1, y: 4, width: 22),
-                    (var: "lunatic/tfs:display_line2", x: 1, y: 11, width: 22),
+                    (field: "lunatic/tfs:display_line1", x: 1, y: 4, width: 22),
+                    (field: "lunatic/tfs:display_line2", x: 1, y: 11, width: 22),
                 ],
                 marquee: Some((
                     pixels_per_second: 25,

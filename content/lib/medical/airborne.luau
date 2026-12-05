@@ -57,14 +57,22 @@ local function body_source_is_blocked(body: Handle): boolean
     return source_is_blocked(wears_breath_mask(body), uses_internals(body))
 end
 
-local function bio_protection_from_inventory(inventory: { AirborneInventoryRow }): number
+local function default_bio_reader(item: Handle): unknown
+    return sim.field.get(item, BIO_PROTECTION_VAR)
+end
+
+local function bio_protection_from_inventory(
+    inventory: { AirborneInventoryRow },
+    read_bio: ((any) -> unknown)?
+): number
+    local reader = read_bio or default_bio_reader
     local protection = 0
     for _, inventory_item in ipairs(inventory) do
         local location = inventory_item.location
         if location.kind == "worn"
             and (location.equipment_slot == "head" or location.equipment_slot == "mask")
         then
-            local item_protection = inventory_item.item.vars[BIO_PROTECTION_VAR]
+            local item_protection = reader(inventory_item.item)
             if type(item_protection) == "number" then
                 protection += item_protection
             end
@@ -127,12 +135,15 @@ airborne.uses_internals = uses_internals
 -- Range plus the native gas crossing approximates shared air; it does not model atmos or FOV.
 function airborne.on_life(ev: MobLifePayload): ()
     local source = ev.entity
-    local previous_elapsed = source.vars[AIRBORNE_ELAPSED_SECONDS_VAR]
+    local previous_elapsed = sim.field.get(source, AIRBORNE_ELAPSED_SECONDS_VAR)
     local elapsed_seconds = if type(previous_elapsed) == "number" then previous_elapsed else 0
     local accumulated_seconds = elapsed_seconds + ev.elapsed_seconds
     local breaths_due = math.floor(accumulated_seconds / BREATH_INTERVAL_SECONDS)
-    source.vars[AIRBORNE_ELAPSED_SECONDS_VAR] =
-        accumulated_seconds - breaths_due * BREATH_INTERVAL_SECONDS
+    sim.field.set({
+        entity = source,
+        key = AIRBORNE_ELAPSED_SECONDS_VAR,
+        value = accumulated_seconds - breaths_due * BREATH_INTERVAL_SECONDS,
+    })
     if breaths_due == 0 then
         return
     end

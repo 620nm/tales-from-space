@@ -92,7 +92,7 @@ local function wanted(charge_j: number, percent: number): { [string]: boolean }
 end
 
 if sim ~= nil then
-    sim.define("script_var", ALARM, { replicate = "sight" })
+    sim.define("entity_field", ALARM, { schema = "bool", replicate = "sight" })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
@@ -132,11 +132,11 @@ if sim ~= nil then
         -- A tripped network delivers nothing whatever the cell holds,
         -- so the panel calls that too, and keeps calling it until the
         -- breaker is back and the cell is above the clear line.
-        local alarmed = ev.subject.vars[ALARM] == true
+        local alarmed = sim.field.get(ev.subject, ALARM) == true
         if not alarmed and (ev.tripped or percent < FIRST_SHED) then
-            ev.subject.vars[ALARM] = true
+            sim.field.set({ entity = ev.subject, key = ALARM, value = true })
         elseif alarmed and not ev.tripped and percent > ALARM_CLEAR_ABOVE then
-            ev.subject.vars[ALARM] = nil
+            sim.field.clear({ entity = ev.subject, key = ALARM })
         end
     end)
 

@@ -38,6 +38,18 @@ return {
         ["lunatic/tfs:joined_job"] = {
             fields = { body = "body", mind = "mind?", job = "text" },
         },
+        -- A Mind's crew role claim committed on the join board (cohort claim in
+        -- `round.start` or late-join seat in `entity.spawn.done`;
+        -- lib/crew/join_board.luau).
+        ["lunatic/tfs:role_claimed"] = {
+            fields = { mind = "mind", job = "text" },
+        },
+        -- The shift's running fire tally when a tile catches fire or goes out:
+        -- `kind` is `"fires_lit"` or `"fires_out"` and `count` is the round
+        -- total (content/main.luau).
+        ["lunatic/tfs:fire_count"] = {
+            fields = { kind = "text", count = "int" },
+        },
         -- A crewman poking another body (bodies/human.luau).
         ["lunatic/tfs:poked"] = {
             fields = { target = "entity" },

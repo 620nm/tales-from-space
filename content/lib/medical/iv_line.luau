@@ -51,9 +51,9 @@ type PendingActorEntry = {
 type PendingActorBucket = { [string]: AttachAttempt }
 type PendingActorIndex = { [string]: PendingActorBucket }
 
-local MODE_VAR = "iv_mode"
-local RATE_VAR = "iv_rate"
-local CONNECTED_VAR = "iv_connected"
+local MODE_VAR = "lunatic/tfs:iv_mode"
+local RATE_VAR = "lunatic/tfs:iv_rate"
+local CONNECTED_VAR = "lunatic/tfs:iv_connected"
 -- Pack room radius follows content/lib/controller.luau:186-190, not tg hearing.
 local ROOM_MESSAGE_RADIUS = 5
 
@@ -172,19 +172,19 @@ local function actor_can_attach(actor: Handle, drip: Handle, patient: Handle): b
         and visible(actor, patient)
 end
 
-local function read_var(drip: Handle, key: string): unknown
+local function read_field(drip: Handle, key: string): unknown
     if not drip.alive then
         return nil
     end
-    return drip.vars[key]
+    return sim.field.get(drip, key)
 end
 
-local function write_var(drip: Handle, key: string, value: unknown): ()
+local function write_field(drip: Handle, key: string, value: unknown): ()
     if not alive(drip) then
         return
     end
     pcall(function()
-        drip.vars[key] = value
+        sim.field.set({ entity = drip, key = key, value = value })
     end)
 end
 
@@ -197,11 +197,11 @@ local function bounded_rate(value: unknown, fallback: number): number
 end
 
 local function current_mode(drip: Handle): Mode
-    return if read_var(drip, MODE_VAR) == "draw" then "draw" else "inject"
+    return if read_field(drip, MODE_VAR) == "draw" then "draw" else "inject"
 end
 
 local function current_rate(drip: Handle): number
-    return bounded_rate(read_var(drip, RATE_VAR), 5)
+    return bounded_rate(read_field(drip, RATE_VAR), 5)
 end
 
 local function message(key: string): Message
@@ -228,7 +228,7 @@ local function mode_state(drip: Handle): ModeState
     local mode = current_mode(drip)
     local rate = current_rate(drip)
     local record = lifecycles[opaque_key(drip)]
-    local connected = record ~= nil and record.active ~= nil and read_var(drip, CONNECTED_VAR) == true
+    local connected = record ~= nil and record.active ~= nil and read_field(drip, CONNECTED_VAR) == true
     local state: string
     if connected and rate > 0 then
         state = if mode == "inject" then "iv_drip_injecting" else "iv_drip_donating"
@@ -245,7 +245,7 @@ local function refresh_appearance(drip: Handle): ()
 end
 
 local function set_connected(drip: Handle, connected: boolean): ()
-    write_var(drip, CONNECTED_VAR, connected)
+    write_field(drip, CONNECTED_VAR, connected)
     refresh_appearance(drip)
 end
 
@@ -626,13 +626,13 @@ end
 
 function iv_line.set_mode(drip: Handle, mode: Mode): ()
     if mode == "inject" or mode == "draw" then
-        write_var(drip, MODE_VAR, mode)
+        write_field(drip, MODE_VAR, mode)
         refresh_appearance(drip)
     end
 end
 
 function iv_line.set_rate(drip: Handle, rate: number): ()
-    write_var(drip, RATE_VAR, bounded_rate(rate, 5))
+    write_field(drip, RATE_VAR, bounded_rate(rate, 5))
     refresh_appearance(drip)
 end
 
@@ -738,9 +738,12 @@ function iv_line.attach(): ()
     if handlers_attached then
         return
     end
-    sim.define("script_var", "lunatic/tfs:iv_mode", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:iv_rate", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:iv_connected", { replicate = "server" })
+    sim.define("entity_field", MODE_VAR, {
+        schema = { kind = "enum", values = { "inject", "draw" } },
+        replicate = "server",
+    })
+    sim.define("entity_field", RATE_VAR, { schema = "float", replicate = "server" })
+    sim.define("entity_field", CONNECTED_VAR, { schema = "bool", replicate = "server" })
     for _, key in ipairs(MESSAGE_KEYS) do
         sim.define("message", key, { placeholders = {} })
     end

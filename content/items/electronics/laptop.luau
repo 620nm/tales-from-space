@@ -86,13 +86,13 @@ local content = {
     -- the engine's own `media` row.
     placement = {
         open = {
-            var = "lunatic/tfs:laptop_open",
+            field = "lunatic/tfs:laptop_open",
             kind = "flag",
             default = false,
             label = "lunatic/tfs:editor.laptop.open",
         },
         powered = {
-            var = "lunatic/tfs:laptop_powered",
+            field = "lunatic/tfs:laptop_powered",
             kind = "flag",
             default = false,
             label = "lunatic/tfs:editor.laptop.powered",
@@ -180,10 +180,17 @@ content.actions = {
     ),
 }
 
+local WALLPAPER_FIELD = "lunatic/tfs:laptop_wallpaper"
+local POWERED_FIELD = "lunatic/tfs:laptop_powered"
+local OPEN_FIELD = "lunatic/tfs:laptop_open"
+
 if sim ~= nil then
-    sim.define("script_var", "lunatic/tfs:laptop_wallpaper", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:laptop_powered", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:laptop_open", { replicate = "server" })
+    sim.define("entity_field", WALLPAPER_FIELD, {
+        schema = { kind = "enum", values = WALLPAPERS },
+        replicate = "server",
+    })
+    sim.define("entity_field", POWERED_FIELD, { schema = "bool", replicate = "server" })
+    sim.define("entity_field", OPEN_FIELD, { schema = "bool", replicate = "server" })
     local behavior = sim.define("behavior", "lunatic/tfs:laptop", { prototype = "laptop" })
 
     local function sound(asset: string, at: TileAddress)
@@ -195,7 +202,7 @@ if sim ~= nil then
         local cartridge = self:item_slot("media") ~= nil
         local view = {
             kind = "desktop",
-            wallpaper = self.vars.laptop_wallpaper,
+            wallpaper = sim.field.get(self, WALLPAPER_FIELD),
             powered = powered,
             card = card,
             cartridge = cartridge,
@@ -216,7 +223,7 @@ if sim ~= nil then
     end
 
     local function close(self: Handle)
-        self.vars.laptop_open = false
+        sim.field.set({ entity = self, key = OPEN_FIELD, value = false })
         sim.appearance.set_state({ entity = self, state = "closed" })
         ui.close_all({ owner = self })
     end
@@ -224,13 +231,13 @@ if sim ~= nil then
     -- The lid alone: a laptop that kept its charge comes up lit, an
     -- unpowered one shows a dark screen until the power button.
     local function raise(self: Handle)
-        self.vars.laptop_open = true
-        local powered = self.vars.laptop_powered == true
+        sim.field.set({ entity = self, key = OPEN_FIELD, value = true })
+        local powered = sim.field.get(self, POWERED_FIELD) == true
         sim.appearance.set_state({ entity = self, state = if powered then "on" else "off" })
     end
 
     local function switch(self: Handle, powered: boolean, at: TileAddress)
-        self.vars.laptop_powered = powered
+        sim.field.set({ entity = self, key = POWERED_FIELD, value = powered })
         sim.appearance.set_state({ entity = self, state = if powered then "on" else "off" })
         sound(if powered then "computer_start" else "computer_end", at)
         refresh(self, powered)
@@ -239,7 +246,7 @@ if sim ~= nil then
     -- The screen: the file workspace composes only while the machine is
     -- running, so an unpowered desktop opens without native disclosure.
     local function view_interface(self: Handle, user: Handle)
-        local powered = self.vars.laptop_powered == true
+        local powered = sim.field.get(self, POWERED_FIELD) == true
         local view, actions = document(self, powered)
         ui.open({
             viewer = user,
@@ -255,8 +262,8 @@ if sim ~= nil then
     behavior:handle("entity.initialize.done", { kind = "react" }, function(ev)
         local self = ev.entity
         local index = 1 + math.floor(sim.random_for("wallpaper", self) * #WALLPAPERS)
-        self.vars.laptop_wallpaper = WALLPAPERS[index]
-        if self.vars.laptop_open == true then
+        sim.field.set({ entity = self, key = WALLPAPER_FIELD, value = WALLPAPERS[index] })
+        if sim.field.get(self, OPEN_FIELD) == true then
             raise(self)
         end
         for _, slot in ipairs({ "media", "card" }) do
@@ -280,7 +287,7 @@ if sim ~= nil then
             end
         elseif self.state == "closed" then
             raise(self)
-        elseif self.vars.laptop_powered ~= true then
+        elseif sim.field.get(self, POWERED_FIELD) ~= true then
             switch(self, true, ev.at)
         else
             view_interface(self, ev.actor)
@@ -315,7 +322,7 @@ if sim ~= nil then
             on = ev.subject:item_slot(ev.slot) ~= nil,
         })
         if ev.subject.state ~= "closed" then
-            refresh(ev.subject, ev.subject.vars.laptop_powered == true)
+            refresh(ev.subject, sim.field.get(ev.subject, POWERED_FIELD) == true)
         end
     end)
 
@@ -324,7 +331,7 @@ if sim ~= nil then
         if self.state == "closed" then
             return "lunatic/tfs:entity.laptop.lid_closed"
         end
-        if self.vars.laptop_powered ~= true then
+        if sim.field.get(self, POWERED_FIELD) ~= true then
             return "lunatic/tfs:entity.laptop.powered_off"
         end
         return nil
@@ -362,7 +369,7 @@ if sim ~= nil then
             -- The laptop titles the window; the workspace bar names the target.
             view = {
                 kind = "programming",
-                wallpaper = self.vars.laptop_wallpaper,
+                wallpaper = sim.field.get(self, WALLPAPER_FIELD),
                 tool = { name = self.name, sprite = content.state_sprites[self.state] },
             },
             actions = {},
@@ -391,7 +398,7 @@ if sim ~= nil then
         if ev.action == "close" then
             close(self)
         elseif ev.action == "power" then
-            switch(self, self.vars.laptop_powered ~= true, ev.at)
+            switch(self, sim.field.get(self, POWERED_FIELD) ~= true, ev.at)
         elseif ev.action == "eject_id" then
             sim.item_slot.eject({ subject = self, slot = "card" })
         elseif ev.action == "eject_cartridge" then

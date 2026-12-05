@@ -22,7 +22,7 @@ local printing = {
 
 export type PrintRefusal = "busy" | "offline" | "insufficient_supplies"
 
--- `busy_key` is the fixture's declared script var: the sim second the job is
+-- `busy_key` is the fixture's declared entity field: the sim second the job is
 -- due to end, from acceptance until the job settles. `slot` stays locked
 -- against insert and eject until then. `stopped` hears why a job ended before
 -- its last page. `began_tick` is the tick its clock started, the acceptance
@@ -123,21 +123,21 @@ function printing.live(deadline: unknown, now: number): boolean
 end
 
 function printing.busy(machine: Handle, busy_key: string): boolean
-    return printing.live(machine.vars[busy_key], sim.seconds(sim.tick()))
+    return printing.live(sim.field.get(machine, busy_key), sim.seconds(sim.tick()))
 end
 
 local function unlock(machine: Handle, slot: string)
     sim.item_slot.lock({ entity = machine, slot = slot, locked = false })
 end
 
--- Clears what a job the host killed left behind: a stale busy var and, when
+-- Clears what a job the host killed left behind: a stale busy field and, when
 -- given, its slot lock. A live job, or no job, is left alone. Returns whether
 -- it cleared anything; unlocking an open slot is harmless.
 function printing.recover(machine: Handle, busy_key: string, slot: string?): boolean
-    if machine.vars[busy_key] == nil or printing.busy(machine, busy_key) then
+    if sim.field.get(machine, busy_key) == nil or printing.busy(machine, busy_key) then
         return false
     end
-    machine.vars[busy_key] = nil
+    sim.field.clear({ entity = machine, key = busy_key })
     if slot ~= nil then
         unlock(machine, slot)
     end
@@ -183,7 +183,7 @@ local function enqueue(
             return false
         end
     end
-    machine.vars[busy_key] = sim.seconds(deadline)
+    sim.field.set({ entity = machine, key = busy_key, value = sim.seconds(deadline) })
     sim.spawn_task(machine, function()
         local ok, stop = pcall(body, started)
         if slot ~= nil then
@@ -192,7 +192,7 @@ local function enqueue(
                 sim.item_slot.eject({ subject = machine, slot = slot })
             end
         end
-        machine.vars[busy_key] = nil
+        sim.field.clear({ entity = machine, key = busy_key })
         -- What follows is best effort: a raise here would discard the cleanup
         -- above along with it.
         if not ok then

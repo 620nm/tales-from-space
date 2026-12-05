@@ -21,13 +21,136 @@ local content = {
 }
 
 if sim ~= nil then
-    sim.define("script_var", "lunatic/tfs:button_sequence", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:controller_request", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:device_outbox", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:device_sending", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:device_orders", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:controller_status", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:controller_timer", { replicate = "server" })
+    sim.define("entity_field", "lunatic/tfs:button_sequence", {
+        schema = "int",
+        replicate = "server",
+    })
+    sim.define("entity_field", "lunatic/tfs:controller_request", {
+        schema = {
+            kind = "list",
+            max_len = 64,
+            item = {
+                kind = "record",
+                fields = {
+                    mac = { kind = "str", max_bytes = 32 },
+                    seq = "int",
+                },
+            },
+        },
+        replicate = "server",
+    })
+    sim.define("entity_field", "lunatic/tfs:device_outbox", {
+        schema = {
+            kind = "list",
+            max_len = 4,
+            item = {
+                kind = "record",
+                fields = {
+                    kind = {
+                        kind = "enum",
+                        values = { "device.commands", "buttons", "completions" },
+                    },
+                    commands = {
+                        kind = "list",
+                        optional = true,
+                        max_len = 64,
+                        item = {
+                            kind = "record",
+                            fields = {
+                                op = {
+                                    kind = "enum",
+                                    values = {
+                                        "open",
+                                        "close",
+                                        "bolt",
+                                        "emergency",
+                                        "vent",
+                                        "watch",
+                                    },
+                                },
+                                mac = { kind = "str", max_bytes = 32 },
+                                id = { kind = "str", max_bytes = 64 },
+                                bolted = "bool?",
+                                emergency = "bool?",
+                                on = "bool?",
+                                target = "float?",
+                                direction = {
+                                    kind = "enum",
+                                    optional = true,
+                                    values = { "fill", "drain" },
+                                },
+                                comparison = {
+                                    kind = "enum",
+                                    optional = true,
+                                    values = { "at_least", "below" },
+                                },
+                                seconds = "float?",
+                            },
+                        },
+                    },
+                    events = {
+                        kind = "list",
+                        optional = true,
+                        max_len = 16,
+                        item = {
+                            kind = "record",
+                            fields = {
+                                kind = {
+                                    kind = "enum",
+                                    values = { "button", "door", "pressure" },
+                                },
+                                sequence = "int?",
+                                engineering = "bool?",
+                                id = { kind = "str", optional = true, max_bytes = 64 },
+                                operation = {
+                                    kind = "enum",
+                                    optional = true,
+                                    values = { "open", "close", "set_bolted", "set_emergency" },
+                                },
+                                success = "bool?",
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        replicate = "server",
+    })
+    sim.define("entity_field", "lunatic/tfs:device_sending", {
+        schema = "bool",
+        replicate = "server",
+    })
+    sim.define("entity_field", "lunatic/tfs:device_orders", {
+        schema = {
+            kind = "list",
+            max_len = 128,
+            item = {
+                kind = "record",
+                fields = {
+                    key = { kind = "str", max_bytes = 128 },
+                    count = "int",
+                },
+            },
+        },
+        replicate = "server",
+    })
+    sim.define("entity_field", "lunatic/tfs:controller_status", {
+        schema = {
+            kind = "enum",
+            values = { "idle", "working", "denied", "fault", "failsafe", "unprogrammed" },
+        },
+        replicate = "server",
+    })
+    sim.define("entity_field", "lunatic/tfs:controller_timer", {
+        schema = {
+            kind = "record",
+            fields = {
+                id = { kind = "str", max_bytes = 64 },
+                due = "int",
+            },
+        },
+        replicate = "server",
+    })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     media_drive.attach(script_definition)

@@ -150,7 +150,7 @@ end
 -- the line, and a task keeps its spawner's anchor, the rotor's tile, whose
 -- 3x3 reaches both ends.
 local function mapped_start(rotor: Handle): ()
-    if not rotor.alive or rotor.vars[gas_turbine.STARTS_RUNNING] ~= true then
+    if not rotor.alive or sim.field.get(rotor, gas_turbine.STARTS_RUNNING) ~= true then
         return
     end
     local record = record_lib.read(rotor)
@@ -173,7 +173,7 @@ function gas_turbine_run.on_section_initialized(ev: EntityInitializeDonePayload)
     if not rotor.alive or (rotor.base or rotor.prototype) ~= gas_turbine.CORE then
         return
     end
-    if rotor.vars[gas_turbine.STARTS_RUNNING] ~= true then
+    if sim.field.get(rotor, gas_turbine.STARTS_RUNNING) ~= true then
         return
     end
     local record = record_lib.read(rotor)

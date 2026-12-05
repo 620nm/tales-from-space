@@ -7,14 +7,21 @@ local writing = require("@lib/writing")
 -- vocabulary into it.
 -- tg code/modules/paperwork/photocopier.dm:281-379, :386-464, :548-619.
 local content = { id = "photocopier" }
-local BUSY = "photocopier_busy"
+local COUNT_FIELD = "lunatic/tfs:photocopier_count"
+local COLOR_FIELD = "lunatic/tfs:photocopier_color"
+local FAILED_FIELD = "lunatic/tfs:photocopier_failed"
+local REASON_FIELD = "lunatic/tfs:photocopier_reason"
+local BUSY = "lunatic/tfs:photocopier_busy"
 
 if sim ~= nil then
-    sim.define("script_var", "lunatic/tfs:photocopier_count", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:photocopier_color", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:photocopier_failed", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:photocopier_reason", { replicate = "server" })
-    sim.define("script_var", "lunatic/tfs:photocopier_busy", { replicate = "server" })
+    sim.define("entity_field", COUNT_FIELD, { schema = "int", replicate = "server" })
+    sim.define("entity_field", COLOR_FIELD, {
+        schema = { kind = "enum", values = { "bw", "color" } },
+        replicate = "server",
+    })
+    sim.define("entity_field", FAILED_FIELD, { schema = "bool", replicate = "server" })
+    sim.define("entity_field", REASON_FIELD, { schema = "str", replicate = "server" })
+    sim.define("entity_field", BUSY, { schema = "float", replicate = "server" })
     local function resource(machine: Handle, id: string): number
         for _, row in ipairs(sim.resources.read(machine)) do
             if row.id == id then
@@ -40,13 +47,13 @@ if sim ~= nil then
             name = machine.name,
             powered = sim.is_powered(machine),
             original = preview(machine),
-            count = machine.vars.photocopier_count or 1,
-            mode = machine.vars.photocopier_color or "bw",
+            count = sim.field.get(machine, COUNT_FIELD) or 1,
+            mode = sim.field.get(machine, COLOR_FIELD) or "bw",
             busy = printing.busy(machine, BUSY),
             paper = resource(machine, "paper"),
             toner = resource(machine, "toner"),
-            failed = machine.vars.photocopier_failed == true,
-            reason = machine.vars.photocopier_reason,
+            failed = sim.field.get(machine, FAILED_FIELD) == true,
+            reason = sim.field.get(machine, REASON_FIELD),
         }
     end
     local function open(machine: Handle, viewer: Handle)
@@ -94,8 +101,8 @@ if sim ~= nil then
     -- A job that ends before its last page (power lost, stock gone, a raise
     -- in the task) leaves its reason on the panel.
     local function stopped(machine: Handle, reason: string)
-        machine.vars.photocopier_failed = true
-        machine.vars.photocopier_reason = reason
+        sim.field.set({ entity = machine, key = FAILED_FIELD, value = true })
+        sim.field.set({ entity = machine, key = REASON_FIELD, value = reason })
         update_all(machine)
     end
     local behavior = sim.define("behavior", "lunatic/tfs:photocopier", { prototype = content.id })
@@ -136,7 +143,7 @@ if sim ~= nil then
         if ev.action == "set_count" then
             local count = tonumber(ev.value)
             if count and count % 1 == 0 and count >= 1 and count <= printing.max_copies then
-                machine.vars.photocopier_count = count
+                sim.field.set({ entity = machine, key = COUNT_FIELD, value = count })
             end
             update(machine, ev.actor)
             return true
@@ -144,7 +151,7 @@ if sim ~= nil then
         if ev.action == "set_color" then
             local mode = ev.value
             if mode == "bw" or mode == "color" then
-                machine.vars.photocopier_color = mode
+                sim.field.set({ entity = machine, key = COLOR_FIELD, value = mode })
             end
             update(machine, ev.actor)
             return true
@@ -152,19 +159,19 @@ if sim ~= nil then
         if ev.action == "copy" then
             local source = machine:item_slot("media")
             if source == nil then
-                machine.vars.photocopier_failed = true
-                machine.vars.photocopier_reason = "no_source"
+                sim.field.set({ entity = machine, key = FAILED_FIELD, value = true })
+                sim.field.set({ entity = machine, key = REASON_FIELD, value = "no_source" })
                 update(machine, ev.actor)
                 return true
             end
             local snapshot = sim.documents.read(source, 0)
             if snapshot == nil then
-                machine.vars.photocopier_failed = true
-                machine.vars.photocopier_reason = "unreadable_source"
+                sim.field.set({ entity = machine, key = FAILED_FIELD, value = true })
+                sim.field.set({ entity = machine, key = REASON_FIELD, value = "unreadable_source" })
                 update(machine, ev.actor)
                 return true
             end
-            local count = machine.vars.photocopier_count or 1
+            local count = sim.field.get(machine, COUNT_FIELD) or 1
             if
                 type(count) ~= "number"
                 or count % 1 ~= 0
@@ -173,11 +180,11 @@ if sim ~= nil then
             then
                 return true
             end
-            machine.vars.photocopier_failed = nil
-            machine.vars.photocopier_reason = nil
+            sim.field.clear({ entity = machine, key = FAILED_FIELD })
+            sim.field.clear({ entity = machine, key = REASON_FIELD })
             local document_source: DocumentFileSource =
                 { store = source, uid = 0, expected_revision = snapshot.revision }
-            local color: DocumentColor = if machine.vars.photocopier_color == "color"
+            local color: DocumentColor = if sim.field.get(machine, COLOR_FIELD) == "color"
                 then "preserve"
                 else "monochrome"
             local refusal = printing.start(machine, {
@@ -191,8 +198,8 @@ if sim ~= nil then
                 stopped = stopped,
             })
             if refusal ~= nil then
-                machine.vars.photocopier_failed = true
-                machine.vars.photocopier_reason = refusal
+                sim.field.set({ entity = machine, key = FAILED_FIELD, value = true })
+                sim.field.set({ entity = machine, key = REASON_FIELD, value = refusal })
             end
             update(machine, ev.actor)
             return true
@@ -210,11 +217,15 @@ if sim ~= nil then
     -- keeps the panel honest through a late failure on any page of a batch.
     behavior:handle("documents.materialize.done", { kind = "react" }, function(ev)
         if ev.result == "done" then
-            ev.self.vars.photocopier_failed = nil
-            ev.self.vars.photocopier_reason = nil
+            sim.field.clear({ entity = ev.self, key = FAILED_FIELD })
+            sim.field.clear({ entity = ev.self, key = REASON_FIELD })
         else
-            ev.self.vars.photocopier_failed = true
-            ev.self.vars.photocopier_reason = ev.reason or "operation_failed"
+            sim.field.set({ entity = ev.self, key = FAILED_FIELD, value = true })
+            sim.field.set({
+                entity = ev.self,
+                key = REASON_FIELD,
+                value = ev.reason or "operation_failed",
+            })
         end
         update_all(ev.self)
     end)

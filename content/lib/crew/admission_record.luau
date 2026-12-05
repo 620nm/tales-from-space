@@ -10,8 +10,8 @@ function admission_record.record(body: Handle, mind: Mind?, role_id: string): ()
     if roles.by_id[role_id] == nil then
         return
     end
-    if mind ~= nil and mind.vars[join_board.ROLE_VAR] ~= role_id then
-        mind.vars[join_board.ROLE_VAR] = role_id
+    if mind ~= nil and join_board.role_of(mind) ~= role_id then
+        join_board.set_role(mind, role_id)
     end
     sim.ledger.record({
         kind = "lunatic/tfs:joined_job",

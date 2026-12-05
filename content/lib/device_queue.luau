@@ -1,18 +1,24 @@
 -- One paced sender per address, bounded independently of guest work.
 export type Packet = { kind: string, events: { unknown }?, commands: unknown }
+type OrderEntry = { key: string, count: number }
+
+local OUTBOX_FIELD = "lunatic/tfs:device_outbox"
+local SENDING_FIELD = "lunatic/tfs:device_sending"
+local ORDERS_FIELD = "lunatic/tfs:device_orders"
+
 local device_queue = {}
 function device_queue.clear(device: Handle): ()
-    device.vars["device_outbox"] = nil
+    sim.field.clear({ entity = device, key = OUTBOX_FIELD })
 end
 -- A completion reaches every listener, so a device acts on one only when it
 -- issued that order itself (docs/construction/scripted-doors.md): `expect`
 -- records an order after its command is issued, `settle` consumes one. An
 -- order is its family, its operation (a door verb or latch name) and its
 -- request id; identical orders count, so each completion settles once.
--- The book is one entity var, so its encoded size (each key's bytes plus 8
--- per count) stays under the 4096-byte value ceiling with margin
--- (the engine's docs/luau-api/script-vars.md §Bounds, `MAX_VALUE_LEN`).
+-- The book is one entity field, so its encoded size (each key's bytes plus 8
+-- per count) stays bounded with margin.
 local MAX_ORDER_BOOK_BYTES = 3072
+local MAX_ORDER_ENTRIES = 128
 local ORDER_COUNT_BYTES = 8
 local function order_key(family: string, operation: string, request_id: string): string
     return family .. "/" .. operation .. "/" .. request_id
@@ -23,23 +29,31 @@ function device_queue.expect(
     operation: string,
     request_id: string
 ): ()
-    local orders: { [string]: number } = (device.vars["device_orders"] :: { [string]: number }?) or {}
+    local orders: { OrderEntry } = (sim.field.get(device, ORDERS_FIELD) :: { OrderEntry }?) or {}
     local key = order_key(family, operation, request_id)
     local bytes = #key + ORDER_COUNT_BYTES
-    local count = 0
-    for held, _ in orders do
-        bytes += #held + ORDER_COUNT_BYTES
-        count += 1
+    local count = #orders
+    local found_index: number? = nil
+    for index, entry in ipairs(orders) do
+        bytes += #entry.key + ORDER_COUNT_BYTES
+        if entry.key == key then
+            found_index = index
+        end
     end
-    if bytes > MAX_ORDER_BOOK_BYTES then
+    if bytes > MAX_ORDER_BOOK_BYTES or (found_index == nil and count >= MAX_ORDER_ENTRIES) then
         sim.ledger.record({
             kind = "lunatic/tfs:device_orders_dropped",
             fields = { device = device, dropped = count },
         })
         orders = {}
+        found_index = nil
     end
-    orders[key] = (orders[key] or 0) + 1
-    device.vars["device_orders"] = orders
+    if found_index ~= nil then
+        orders[found_index] = { key = key, count = orders[found_index].count + 1 }
+    else
+        table.insert(orders, { key = key, count = 1 })
+    end
+    sim.field.set({ entity = device, key = ORDERS_FIELD, value = orders })
 end
 function device_queue.settle(
     device: Handle,
@@ -47,35 +61,49 @@ function device_queue.settle(
     operation: string,
     request_id: string
 ): boolean
-    local orders = device.vars["device_orders"] :: { [string]: number }?
-    local key = order_key(family, operation, request_id)
-    local held = if orders == nil then nil else orders[key]
-    if orders == nil or held == nil then
+    local orders = sim.field.get(device, ORDERS_FIELD) :: { OrderEntry }?
+    if orders == nil then
         return false
     end
-    orders[key] = if held > 1 then held - 1 else nil
-    device.vars["device_orders"] = orders
+    local key = order_key(family, operation, request_id)
+    local found_index: number? = nil
+    for index, entry in ipairs(orders) do
+        if entry.key == key then
+            found_index = index
+            break
+        end
+    end
+    if found_index == nil then
+        return false
+    end
+    local held = orders[found_index].count
+    if held > 1 then
+        orders[found_index] = { key = key, count = held - 1 }
+    else
+        table.remove(orders, found_index)
+    end
+    sim.field.set({ entity = device, key = ORDERS_FIELD, value = orders })
     return true
 end
 function device_queue.send(device: Handle, payload: Packet): boolean
-    local queue = (device.vars["device_outbox"] :: { Packet }?) or {}
+    local queue = (sim.field.get(device, OUTBOX_FIELD) :: { Packet }?) or {}
     if #queue >= 4 then
         return false
     end
     table.insert(queue, payload)
-    device.vars["device_outbox"] = queue
-    if device.vars["device_sending"] then
+    sim.field.set({ entity = device, key = OUTBOX_FIELD, value = queue })
+    if sim.field.get(device, SENDING_FIELD) == true then
         return true
     end
-    device.vars["device_sending"] = true
+    sim.field.set({ entity = device, key = SENDING_FIELD, value = true })
     sim.spawn_task(device, function()
         while device.alive do
-            local pending = (device.vars["device_outbox"] :: { Packet }?) or {}
+            local pending = (sim.field.get(device, OUTBOX_FIELD) :: { Packet }?) or {}
             if #pending == 0 then
                 break
             end
             local first = table.remove(pending, 1)
-            device.vars["device_outbox"] = pending
+            sim.field.set({ entity = device, key = OUTBOX_FIELD, value = pending })
             if first then
                 sim.link.emit({ subject = device, payload = first })
             end
@@ -83,20 +111,20 @@ function device_queue.send(device: Handle, payload: Packet): boolean
             sim.sleep(0.3)
         end
         if device.alive then
-            device.vars["device_sending"] = nil
+            sim.field.clear({ entity = device, key = SENDING_FIELD })
         end
     end)
     return true
 end
 local function batch(device: Handle, kind: string, event: unknown): boolean
-    local queue = (device.vars["device_outbox"] :: { Packet }?) or {}
+    local queue = (sim.field.get(device, OUTBOX_FIELD) :: { Packet }?) or {}
     for _, packet in ipairs(queue) do
         if packet.kind == kind and packet.events then
             if #packet.events >= 16 then
                 return false
             end
             table.insert(packet.events, event)
-            device.vars["device_outbox"] = queue
+            sim.field.set({ entity = device, key = OUTBOX_FIELD, value = queue })
             return true
         end
     end

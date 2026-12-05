@@ -52,7 +52,7 @@ local FIELDS = {
 }
 
 function gas_turbine_record.read(rotor: Handle): RunRecord
-    local stored = rotor.vars[gas_turbine_record.RUN]
+    local stored = sim.field.get(rotor, gas_turbine_record.RUN)
     if type(stored) ~= "table" then
         stored = {}
     end
@@ -78,7 +78,7 @@ function gas_turbine_record.save(rotor: Handle, record: RunRecord): ()
     for _, field in ipairs(FIELDS) do
         stored[field] = fields[field]
     end
-    rotor.vars[gas_turbine_record.RUN] = stored
+    sim.field.set({ entity = rotor, key = gas_turbine_record.RUN, value = stored })
 end
 
 -- An active run whose rotor stopped checking in: its turns are gone (a
@@ -106,7 +106,7 @@ end
 -- Whether the rotor's line is linked and still whole, read without writing;
 -- `gas_turbine.connected` clears a stale flag once it is found broken.
 function gas_turbine_record.linked(rotor: Handle): boolean
-    return rotor.vars[gas_turbine.LINKED] == true and gas_turbine.inspect(rotor) == nil
+    return sim.field.get(rotor, gas_turbine.LINKED) == true and gas_turbine.inspect(rotor) == nil
 end
 
 local function part_of(section: Handle): PartSlotView?

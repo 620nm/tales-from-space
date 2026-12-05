@@ -46,8 +46,8 @@ readable and staff operations affect real entities. See [UI workflow](UI.md).
 Staff whose account holds `engine.staff.control` get an observe panel
 in both modes (`content/lib/observation/observe.luau`). Leaving spawns an `observer`
 body (`content/bodies/observer.luau`) on their tile and moves their own
-Mind into it; returning moves it back and removes the observer. Name, job,
-memory and vars stay with the Mind throughout (the engine's
+Mind into it; returning moves it back and removes the observer. Name, job and
+memory stay with the Mind throughout (the engine's
 `docs/control/seat.md`). The body left behind stands where it was.
 
 The observer's `drift` lens sees concealed bodies through walls, while its

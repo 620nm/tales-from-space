@@ -49,8 +49,10 @@ local content = {
 
 content.actions = { action_rules.self_use("arm_grenade") }
 
+local ARMED_FIELD = "lunatic/tfs:armed"
+
 if sim ~= nil then
-    sim.define("script_var", "lunatic/tfs:armed", { replicate = "server" })
+    sim.define("entity_field", ARMED_FIELD, { schema = "bool", replicate = "server" })
 
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
@@ -118,14 +120,14 @@ if sim ~= nil then
 
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor
-        if self.vars["armed"] then
+        if sim.field.get(self, ARMED_FIELD) == true then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.frag_grenade.already_primed", {}),
             })
             return true
         end
-        self.vars["armed"] = true
+        sim.field.set({ entity = self, key = ARMED_FIELD, value = true })
         sim.appearance.set_state({ entity = self, state = "armed" })
         sim.sound.play({ sound = "grenade_arm", at = user.tile })
         sim.message.send({

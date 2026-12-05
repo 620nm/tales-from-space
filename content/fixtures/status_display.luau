@@ -10,9 +10,18 @@ local content = {
     id = "status_display",
 }
 
+local LINE1 = "lunatic/tfs:display_line1"
+local LINE2 = "lunatic/tfs:display_line2"
+
 if sim ~= nil then
-    sim.define("script_var", "lunatic/tfs:display_line1", { replicate = "sight" })
-    sim.define("script_var", "lunatic/tfs:display_line2", { replicate = "sight" })
+    sim.define("entity_field", LINE1, {
+        schema = { kind = "str", max_bytes = 64 },
+        replicate = "sight",
+    })
+    sim.define("entity_field", LINE2, {
+        schema = { kind = "str", max_bytes = 64 },
+        replicate = "sight",
+    })
 
     local behavior =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
@@ -37,7 +46,7 @@ if sim ~= nil then
             if text == nil then
                 return true
             end
-            display.vars.display_line1 = text
+            sim.field.set({ entity = display, key = LINE1, value = text })
             return true
         end
         if ev.action == "line2" then
@@ -45,12 +54,12 @@ if sim ~= nil then
             if text == nil then
                 return true
             end
-            display.vars.display_line2 = text
+            sim.field.set({ entity = display, key = LINE2, value = text })
             return true
         end
         if ev.action == "clear" then
-            display.vars.display_line1 = nil
-            display.vars.display_line2 = nil
+            sim.field.clear({ entity = display, key = LINE1 })
+            sim.field.clear({ entity = display, key = LINE2 })
             return true
         end
         return { replaced = false }

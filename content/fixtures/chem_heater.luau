@@ -42,12 +42,17 @@ local function shielded(slots: { { read kind: string, read tier: number } }): bo
     return found
 end
 
+local ELEMENT_FIELD = "lunatic/tfs:element"
+
 if sim ~= nil then
     -- Which way the last refresh went, in one word. The handler itself is
     -- a transform and may not write; this is the fact a panel, an
     -- examine line or an admin reading the round record wants, and the
     -- `.done` half is the half allowed to keep it.
-    sim.define("script_var", "lunatic/tfs:element", { replicate = "server" })
+    sim.define("entity_field", ELEMENT_FIELD, {
+        schema = { kind = "enum", values = { "shielded", "exposed" } },
+        replicate = "server",
+    })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
@@ -68,7 +73,11 @@ if sim ~= nil then
     -- which is the settled answer rather than the one being proposed.
     script_definition:handle("parts.refresh.done", { kind = "react", route = "parts" }, function(ev)
         local settled = ev.subject.components or {}
-        ev.subject.vars["element"] = if shielded(settled) then "shielded" else "exposed"
+        sim.field.set({
+            entity = ev.subject,
+            key = ELEMENT_FIELD,
+            value = if shielded(settled) then "shielded" else "exposed",
+        })
     end)
 end
 
