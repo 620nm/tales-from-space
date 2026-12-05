@@ -4,6 +4,13 @@ export type PropertyPrimitive = null | string | number | boolean;
 export type PropertyOption = PropertyPrimitive | { value: PropertyPrimitive; label: string };
 export type PropertyType = "string" | "integer" | "number" | "boolean" | "enum" | "text" | "json" | "reference";
 
+/** A property's control name: its label, or its path when the label is
+ *  blank after trimming or holds a control character (refused as a name). */
+export function propertyLabel(property: { path: string; label?: string }): string {
+  const label = property.label;
+  return label && label.trim() && !/\p{Cc}/u.test(label) ? label : property.path;
+}
+
 export interface PropertyChoice {
   value: string;
   text: string;

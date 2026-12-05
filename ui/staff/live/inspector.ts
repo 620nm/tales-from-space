@@ -10,7 +10,7 @@ import * as S from "../strings";
 import { refKey } from "../../refs";
 import { rememberReviewTarget } from "./review";
 import { liveState } from "./state";
-import { propertyDraftJson, propertyOptionChoices, propertyOptionDraft } from "../shared/property-values";
+import { propertyDraftJson, propertyLabel, propertyOptionChoices, propertyOptionDraft } from "../shared/property-values";
 
 export function liveInspector(session: StaffSession, entity: StaffEntity | null): UiNode {
   const state = liveState(session);
@@ -314,7 +314,7 @@ function propertyField(id: string, session: StaffSession, target: StaffEntity, p
   const inferredBoolean = property.type === undefined && typeof property.value === "boolean";
   const selectControl = property.type === "boolean" || inferredBoolean
     || (property.type === "enum" && property.options?.length);
-  const fieldLabel = property.label ?? property.path;
+  const fieldLabel = propertyLabel(property);
   let control: UiNode;
   if (property.type === "boolean" || inferredBoolean) {
     control = selectNode(id, draft, [{ value: "false", text: S.FALSE }, { value: "true", text: S.TRUE }], callback, fieldLabel, !editable);
