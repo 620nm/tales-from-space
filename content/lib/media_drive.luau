@@ -47,7 +47,8 @@ function media_drive.hand_holding(actor: Handle, item: Handle): string?
     return nil
 end
 
--- The first empty hand seat on a controllable body, trying `preferred` first.
+-- The first empty hand seat on a controllable body: the active hand, then
+-- `preferred`, then the rest in seat order.
 function media_drive.free_hand(actor: Handle, preferred: string?): string?
     local body = sim.body.read(actor)
     if
@@ -58,14 +59,21 @@ function media_drive.free_hand(actor: Handle, preferred: string?): string?
     then
         return nil
     end
-    if
-        (preferred == "left_grasper" or preferred == "right_grasper")
-        and sim.seat.contents(actor, preferred)[1] == nil
-    then
-        return preferred
+    -- `sim.inventory` carries the zero-based active hand beside its rows.
+    local listing: any = sim.inventory(actor, { nested = false })
+    local order: { string } = {}
+    local active = HAND_SEATS[(tonumber(listing.active_hand) or 0) + 1]
+    if active ~= nil then
+        table.insert(order, active)
+    end
+    if preferred ~= nil and (preferred == "left_grasper" or preferred == "right_grasper") then
+        table.insert(order, preferred)
     end
     for _, seat in ipairs(HAND_SEATS) do
-        if seat ~= preferred and sim.seat.contents(actor, seat)[1] == nil then
+        table.insert(order, seat)
+    end
+    for _, seat in ipairs(order) do
+        if sim.seat.contents(actor, seat)[1] == nil then
             return seat
         end
     end
