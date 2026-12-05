@@ -5,7 +5,7 @@
 -- (`code/__DEFINES/machines.dm:156`), and `set_messages` uppercases both
 -- before showing them (`code/game/machinery/status_display.dm:98-113`).
 --
--- The two values are sight-replicated ScriptVars: content owns what the
+-- The two values are sight-replicated entity fields: content owns what the
 -- board says, while the atlas display declaration owns how those words
 -- become bounded, scrolling pixels. An empty pair is the blank mode.
 return {
