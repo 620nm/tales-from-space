@@ -232,3 +232,21 @@ t.drop(p)
 t.run_ticks(1)
 data = script_data(ui_controls.state(p, "copier"))
 assert(data.toner == 30, "a toner cartridge restores copier stock")
+
+-- Eject lands the docked source in the ACTIVE hand when both are empty,
+-- even when the active hand is not the first one (lib/media_drive.luau).
+local hands = t.hands(p)
+assert(hands[1] == nil and hands[2] == nil, "both hands are empty")
+if t.hands(p).active ~= 2 then
+    t.swap_hands(p)
+    t.run_ticks(1)
+end
+assert(t.hands(p).active == 2, "the second hand is active")
+if not t.ui(p, "copier") then
+    t.click(p, 4, 1, assert(t.target_at(p, 4, 1, "photocopier")))
+    t.run_ticks(2)
+end
+t.ui_press(p, control(p, "copier", "/eject"))
+t.run_ticks(2)
+assert(t.hands(p).held == "paper", "the ejected source lands in the active hand")
+assert(t.hands(p)[1] == nil, "the inactive first hand stays empty")
