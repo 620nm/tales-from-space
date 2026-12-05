@@ -91,9 +91,8 @@ if sim ~= nil then
 
     behavior:handle("round.spawn", { kind = "transform", route = "lifecycle" }, spawn_player)
     behavior:handle("map.validate", { kind = "transform", route = "lifecycle" }, map_markers.validate_map)
-    behavior:handle("clock.second", { kind = "react" }, function(ev)
-        shift.on_second(shift_rules, ev)
-        observe.on_second(ev)
+    behavior:handle("round.start", { kind = "react" }, function()
+        shift.on_start(shift_rules)
     end)
 
     behavior:handle("round.end", { kind = "react" }, function()

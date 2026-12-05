@@ -27,6 +27,9 @@ local PENDING_SECONDS = 5
 -- identifier, never a handle: it is re-proved against the live hub on
 -- every use (lib/power/gas_turbine_service.luau).
 gas_turbine_console.TARGET = "lunatic/tfs:turbine_target"
+gas_turbine_console.WATCH_TAG = "lunatic/tfs:turbine_console_watched"
+gas_turbine_console.REFRESH_SWEEP = "lunatic/tfs:turbine_console_refresh"
+gas_turbine_console.REFRESH_SECONDS = REFRESH_SECONDS
 
 local MESSAGE = "lunatic/tfs:lib.gas_turbine_console."
 
@@ -48,7 +51,6 @@ end
 type Watch = {
     console: Handle,
     readers: { [string]: Handle },
-    beat: number,
     status: gas_turbine_service.Status?,
     status_mac: string?,
     pending_op: string?,
@@ -57,9 +59,6 @@ type Watch = {
     status_pending_since: number,
 }
 local watches: { [string]: Watch } = {}
--- A watch whose task missed this many refreshes was canceled outright
--- (the engine's docs/luau-api/runtime.md) and is started afresh.
-local STALE_REFRESHES = 2
 
 local function slot(console: Handle): Watch
     local key = tostring(console)
@@ -68,7 +67,6 @@ local function slot(console: Handle): Watch
         local created: Watch = {
             console = console,
             readers = {},
-            beat = 0,
             pending_since = 0,
             status_pending_since = 0,
         }
@@ -187,33 +185,34 @@ local function prune(watch: Watch): boolean
     return any
 end
 
--- One refresh task per console with a reader near it; it ends when the
--- console goes or the last reader walks away, and a dead one is replaced.
+-- Tag every console with a nearby reader for the 2 s refresh sweep;
+-- `on_sweep_page` removes the tag once the last reader walks away.
 local function watch(console: Handle, reader: Handle): ()
     local current = slot(console)
     current.readers[tostring(reader)] = reader
-    if sim.tick() - current.beat <= STALE_REFRESHES * sim.ticks(REFRESH_SECONDS) and current.beat > 0 then
+    sim.tag.add({ entity = console, tag = gas_turbine_console.WATCH_TAG })
+end
+
+-- Paged 2 s sweep of watched consoles: prune readers out of reach, then
+-- re-poll status or redraw unlinked candidates.
+function gas_turbine_console.on_sweep_page(ev: SweepPagePayload): ()
+    if ev.sweep ~= gas_turbine_console.REFRESH_SWEEP then
         return
     end
-    current.beat = sim.tick()
-    local key = tostring(console)
-    sim.spawn_task(console, function()
-        while true do
-            sim.sleep(REFRESH_SECONDS)
-            current.beat = sim.tick()
-            if not console.alive or not prune(current) then
-                break
-            end
-            if selected(console) ~= nil then
-                request(console, "status")
-            else
-                refresh(console)
-            end
-        end
-        if watches[key] == current then
+    for _, console in ipairs(ev.entities) do
+        local key = tostring(console)
+        local current = watches[key]
+        if not console.alive then
             watches[key] = nil
+        elseif current == nil or not prune(current) then
+            watches[key] = nil
+            sim.tag.remove({ entity = console, tag = gas_turbine_console.WATCH_TAG })
+        elseif selected(console) ~= nil then
+            request(console, "status")
+        else
+            refresh(console)
         end
-    end)
+    end
 end
 
 local function open(console: Handle, reader: Handle): ()

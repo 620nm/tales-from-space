@@ -57,6 +57,8 @@ native_edges = [
     "procedure.operate",
     "lifecycle.mob",
     "lifecycle.clock",
+    "lifecycle.timer",
+    "lifecycle.sweep",
     "lifecycle.round_start",
     "lifecycle.round_end",
     "lifecycle.round_allocate",

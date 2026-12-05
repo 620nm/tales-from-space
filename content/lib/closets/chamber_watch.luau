@@ -13,20 +13,22 @@ local data = require("@lib/closets/data")
 local preserved_organ = require("@lib/medical/preserved_organ")
 
 local chamber_watch = {}
+chamber_watch.WATCH_TIMER = "lunatic/tfs:cadaver_chamber_watch"
+chamber_watch.PRUNE_TIMER = "lunatic/tfs:cadaver_chamber_prune"
 
 local ALERT_SOUND = "cadaver_alert"
 -- tg's once a minute (`morgue.dm:241,281-283`).
 local ALARM_SECONDS = 60.0
 local PASS_SECONDS = 1.0
+local PRUNE_SECONDS = 5.0
 
 type ChamberWatch = {
+	key: string,
 	chamber: Handle,
 	-- The bodies whose organs this watch holds.
 	held: { Handle },
 	-- Survives the door, as tg's `next_beep` does: a cycled door beeps no faster.
 	next_alarm_tick: number,
-	-- A close starts a fresh task; a task of an older generation stops.
-	generation: number,
 }
 
 type ChamberContents = {
@@ -35,7 +37,7 @@ type ChamberContents = {
 	dead: { Handle },
 }
 
-local watches: { ChamberWatch } = {}
+local watches: { [string]: ChamberWatch } = {}
 
 local function contains(list: { Handle }, wanted: Handle): boolean
 	for _, entry in ipairs(list) do
@@ -116,15 +118,14 @@ local function lamp_for(reading: ChamberContents, powered: boolean): string
 end
 
 local function forget(watch: ChamberWatch): ()
-	local index = table.find(watches, watch)
-	if index ~= nil then
-		table.remove(watches, index)
+	if watches[watch.key] == watch then
+		watches[watch.key] = nil
 	end
 end
 
--- One look at the chamber. False ends the task: nothing held survives a chamber
--- that opened or was destroyed, and an empty one has nothing to watch. Only
--- destruction forgets the record, which carries the alarm's cooldown.
+-- One look at the chamber. False ends the watch: nothing held survives a
+-- chamber that opened or was destroyed, and an empty one has nothing to watch.
+-- Only destruction forgets the record, which carries the alarm's cooldown.
 local function pass(watch: ChamberWatch): boolean
 	local chamber = watch.chamber
 	if chamber.alive ~= true then
@@ -153,28 +154,104 @@ local function pass(watch: ChamberWatch): boolean
 end
 
 local function watch_of(chamber: Handle): ChamberWatch
-	for _, watch in ipairs(watches) do
-		if watch.chamber == chamber then
-			return watch
-		end
+	local key = tostring(chamber)
+	local existing = watches[key]
+	if existing ~= nil then
+		return existing
 	end
-	local watch: ChamberWatch = { chamber = chamber, held = {}, next_alarm_tick = 0, generation = 0 }
-	table.insert(watches, watch)
+	local watch: ChamberWatch = {
+		key = key,
+		chamber = chamber,
+		held = {},
+		next_alarm_tick = 0,
+	}
+	watches[key] = watch
 	return watch
 end
 
--- Round-scoped so a destroyed chamber still releases what it held. The task
--- keeps the close's tile as its anchor, which is what lets the alarm sound with
--- nobody near it.
-function chamber_watch.start(chamber: Handle): ()
-	local watch = watch_of(chamber)
-	watch.generation += 1
-	local generation = watch.generation
-	sim.spawn_task("round", function()
-		while watch.generation == generation and pass(watch) do
-			sim.sleep(PASS_SECONDS)
+local function schedule_prune(): ()
+	if next(watches) == nil then
+		return
+	end
+	if sim.timer.remaining({ scope = "round", id = chamber_watch.PRUNE_TIMER }) == nil then
+		sim.timer.schedule({
+			id = chamber_watch.PRUNE_TIMER,
+			scope = "round",
+			delay_seconds = PRUNE_SECONDS,
+		})
+	end
+end
+
+local function prune_dead(): ()
+	local dead: { string } = {}
+	for key, watch in pairs(watches) do
+		if watch.chamber.alive ~= true then
+			table.insert(dead, key)
 		end
-	end)
+	end
+	table.sort(dead)
+	for _, key in ipairs(dead) do
+		local watch = watches[key]
+		if watch ~= nil then
+			hold_exactly(watch, {})
+			forget(watch)
+		end
+	end
+	if next(watches) ~= nil then
+		sim.timer.schedule({
+			id = chamber_watch.PRUNE_TIMER,
+			scope = "round",
+			delay_seconds = PRUNE_SECONDS,
+		})
+	end
+end
+
+-- Entity-scoped timer on the chamber (so `sound.play` inherits the chamber's
+-- live anchor tile): first pass lands one tick after close or stock spawn
+-- (once buffered close/body facts commit), then every PASS_SECONDS while shut
+-- and occupied. Re-closing atomically replaces any pending timer. A separate
+-- round-scoped PRUNE_TIMER releases preserved organs and forgets watches for
+-- natively destroyed chambers (where `entity.despawn.done` never fires).
+function chamber_watch.start(chamber: Handle): ()
+	if chamber.alive ~= true then
+		return
+	end
+	watch_of(chamber)
+	sim.timer.schedule({
+		id = chamber_watch.WATCH_TIMER,
+		scope = chamber,
+		delay_seconds = sim.seconds(1),
+	})
+	schedule_prune()
+end
+
+function chamber_watch.on_timer_fire(ev: TimerFirePayload): ()
+	if ev.timer == chamber_watch.PRUNE_TIMER then
+		prune_dead()
+		return
+	end
+	if ev.timer ~= chamber_watch.WATCH_TIMER then
+		return
+	end
+	local chamber = ev.scope_entity
+	if chamber == nil then
+		return
+	end
+	local watch = watches[tostring(chamber)]
+	if watch == nil then
+		return
+	end
+	if pass(watch) then
+		sim.timer.schedule({
+			id = chamber_watch.WATCH_TIMER,
+			scope = chamber,
+			delay_seconds = PASS_SECONDS,
+		})
+	end
+end
+
+function chamber_watch.on_despawn(_ev: EntityDespawnDonePayload): ()
+	prune_dead()
 end
 
 return chamber_watch

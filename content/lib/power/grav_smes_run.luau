@@ -26,6 +26,7 @@ local SHUTDOWN = "shutdown"
 local MESSAGE = "lunatic/tfs:lib.grav_smes_run."
 
 grav_smes_run.STATUSES = { "charging", "discharging", "fault", "unpowered" }
+grav_smes_run.RAMP_TIMER = "lunatic/tfs:grav_smes_ramp"
 
 -- tg's gravity generator draws BASE_MACHINE_ACTIVE_CONSUMPTION * 3
 -- (gravitygenerator.dm:120); the base is BASE_MACHINE_IDLE_CONSUMPTION
@@ -130,12 +131,11 @@ local function spin_down(body: Handle): ()
     end
     sim.gravity_source.set({ subject = body, on = false })
     set_state(body, SHUTDOWN)
-    sim.spawn_task(body, function()
-        sim.sleep(RAMP_SECONDS)
-        if body.alive and body.state == SHUTDOWN then
-            set_state(body, grav_smes_run.settled(body, STANDBY))
-        end
-    end)
+    sim.timer.schedule({
+        id = grav_smes_run.RAMP_TIMER,
+        scope = body,
+        delay_seconds = RAMP_SECONDS,
+    })
 end
 
 function grav_smes_run.start(body: Handle, actor: Handle?): ()
@@ -154,12 +154,26 @@ function grav_smes_run.start(body: Handle, actor: Handle?): ()
     end
     sim.gravity_source.set({ subject = body, on = true })
     set_state(body, STARTUP)
-    sim.spawn_task(body, function()
-        sim.sleep(RAMP_SECONDS)
-        if body.alive and body.state == STARTUP then
-            set_state(body, grav_smes_run.settled(body, ACTIVE))
-        end
-    end)
+    sim.timer.schedule({
+        id = grav_smes_run.RAMP_TIMER,
+        scope = body,
+        delay_seconds = RAMP_SECONDS,
+    })
+end
+
+function grav_smes_run.on_timer_fire(ev: TimerFirePayload): ()
+    if ev.timer ~= grav_smes_run.RAMP_TIMER then
+        return
+    end
+    local body = ev.scope_entity
+    if body == nil or not body.alive then
+        return
+    end
+    if body.state == SHUTDOWN then
+        set_state(body, grav_smes_run.settled(body, STANDBY))
+    elseif body.state == STARTUP then
+        set_state(body, grav_smes_run.settled(body, ACTIVE))
+    end
 end
 
 function grav_smes_run.stop(body: Handle, actor: Handle?): ()

@@ -1,4 +1,4 @@
--- Wrap the observer sweep in the copied test pack only.
+-- Attach the test-only observer probes to the copied pack's mode behavior.
 local handlers = {}
 
 function handlers.attach(
@@ -8,12 +8,14 @@ function handlers.attach(
     clear_concealed: any,
     prior_join: any
 ): ()
-    local production_on_second = observe.on_second
-    function observe.on_second(ev: any): ()
-        production_on_second(ev)
-        selected_viewer.on_second(sim)
-        clear_concealed.on_second(sim)
-        prior_join.on_second(sim)
+    local production_install = observe.install
+    function observe.install(behavior: any): ()
+        production_install(behavior)
+        behavior:handle("clock.second", { kind = "react" }, function()
+            selected_viewer.on_second(sim)
+            clear_concealed.on_second(sim)
+            prior_join.on_second(sim)
+        end)
     end
 end
 

@@ -756,6 +756,8 @@ if sim ~= nil then
     local cadaver_stock = require("@lib/cadaver_stock")
     local join_board = require("@lib/crew/join_board")
     host_illness.attach()
+    local swim_timer = sim.define("timer", wading.SWIM_TIMER, { scope = "entity" })
+    swim_timer:handle("timer.fire", { kind = "react" }, wading.on_timer_fire)
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     -- A spawn answers the spawned plan: cadaver_stock dresses chamber corpses and join_board settles crew claims.

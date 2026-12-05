@@ -45,7 +45,10 @@ The trusted content sandbox exposes a whitelist, not the full Luau library:
 - `math.random` uses the owner's round-seeded stream and rejects draws
   during definition. `math.randomseed` exists but always errors.
 - Yield through `sim.sleep` / `sim.do_after` only inside a host task;
-  durations are integer ticks, from 1 through 60 seconds' worth of ticks.
+  `sim.sleep` accepts 1 tick through 60 s and `sim.do_after` accepts up to
+  300 s by default. Longer delays use declared timers (`sim.define("timer", ...)`
+  + `sim.timer.schedule` + `timer.fire`), and periodic entity scans use
+  declared tags and paged sweeps (`sim.define("tag" | "sweep", ...)` + `sweep.page`).
 
 Sandbox sources (paths relative to the engine checkout):
 `crates/lunatic-script-host/src/idl_generated.rs:18` (globals),

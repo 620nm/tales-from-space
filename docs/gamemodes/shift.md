@@ -20,11 +20,13 @@ refreshes is a sandbox nobody can reset, and an exception would be a second
 answer to when a round ends.
 
 **Each `warnings` entry is seconds of shift REMAINING**, so `600` announces ten
-minutes out. `shift.on_second` counts `clock.second`, announces at each mark,
-and calls `sim.round.finish({ grace_seconds })` on exactly the second
-`shift_minutes` is up — exactly one second, because the clock keeps publishing
-through the finalization grace and every later second would otherwise ask
-again. `shift.on_end` says the closing line on `round.end`.
+minutes out. On `round.start`, `shift.on_start` schedules round-scoped long
+timers (`lunatic/tfs:shift_warning_timer` keyed per warning mark and
+`lunatic/tfs:shift_end` for the closing deadline). `content/main.luau` declares
+those timers and routes `timer.fire` to `shift.on_timer_fire`, which announces
+each warning mark once and calls `sim.round.finish({ grace_seconds })` at the
+closing deadline. `shift.on_end` cancels any unspent shift timers on `round.end`
+(so an early end announces no warning during grace) and says the closing line.
 
 `shift.validate` runs at definition time under the script host, so a bad number
 is a `--load-only` failure rather than a shift that quietly never ends. It
@@ -45,7 +47,8 @@ placeholders (`docs/WORDS.md`): `lunatic/tfs:shift_warning`,
 `lunatic/tfs:shift_final_minute` and `lunatic/tfs:shift_over`. "In one minute"
 is its own key rather than a plural with a one in it.
 
-`mod.toml` selects `lifecycle.clock` and `lifecycle.round_end` in
-`native_edges` for these handlers. `space_station` also refreshes its `crew`
-participant screen on `round.start` (`content/lib/crew/join_board.luau`), while
-`free_build` installs no join board.
+`mod.toml` selects `lifecycle.timer` and `lifecycle.round_end` in
+`native_edges` for these handlers (`lifecycle.clock` remains selected for
+`space_station`'s job board and IV lifecycle). `space_station` also refreshes
+its `crew` participant screen on `round.start` (`content/lib/crew/join_board.luau`),
+while `free_build` installs no join board.

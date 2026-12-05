@@ -15,6 +15,10 @@ local tray = require("@lib/closets/tray")
 local content = { id = "cadaver_chamber" }
 
 if sim ~= nil then
+    local watch_timer = sim.define("timer", chamber_watch.WATCH_TIMER, { scope = "entity" })
+    watch_timer:handle("timer.fire", { kind = "react" }, chamber_watch.on_timer_fire)
+    local prune_timer = sim.define("timer", chamber_watch.PRUNE_TIMER, { scope = "round" })
+    prune_timer:handle("timer.fire", { kind = "react" }, chamber_watch.on_timer_fire)
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     -- The engine's `acts` gate rejects world clicks before this fixture handler.
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)
@@ -60,6 +64,7 @@ if sim ~= nil then
         closing.on_closed(ev)
         chamber_watch.start(ev.self)
     end)
+    behavior:handle("entity.despawn.done", { kind = "react" }, chamber_watch.on_despawn)
 end
 
 return content

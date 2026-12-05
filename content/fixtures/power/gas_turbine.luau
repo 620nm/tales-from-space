@@ -26,6 +26,14 @@ if sim ~= nil then
     end
     sim.define("script_var", gas_turbine.LINKED, { replicate = "sight" })
     sim.define("script_var", gas_turbine_console.TARGET, { replicate = "server" })
+    sim.define("tag", gas_turbine_console.WATCH_TAG, {})
+    local refresh_sweep = sim.define("sweep", gas_turbine_console.REFRESH_SWEEP, {
+        tag = gas_turbine_console.WATCH_TAG,
+        period_seconds = gas_turbine_console.REFRESH_SECONDS,
+        page_size = 16,
+        max_pages_per_tick = 2,
+    })
+    refresh_sweep:handle("sweep.page", { kind = "react" }, gas_turbine_console.on_sweep_page)
     for _, row in ipairs(gas_turbine_run.messages()) do
         sim.define("message", row.key, { placeholders = row.placeholders })
     end

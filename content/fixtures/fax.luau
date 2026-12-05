@@ -11,6 +11,7 @@ local writing = require("@lib/writing")
 -- tg code/modules/paperwork/fax.dm:222-237, :294-351, :406-428.
 local content = { id = "fax" }
 local BUSY = "fax_busy"
+local REPLY_TIMEOUT_TIMER = "lunatic/tfs:fax_reply_timeout"
 type ViewerState = { page: number, target: string?, confirming: boolean? }
 type Pending = {
     actor: Handle?,
@@ -19,12 +20,14 @@ type Pending = {
     correlation: unknown,
     expires: number,
     exchange: string?,
+    reply_seq: number?,
 }
 type DirectoryRow = { id: string, address: string, name: string, online: boolean }
 local viewer_state: { [string]: ViewerState } = {}
 local viewers: { [string]: { [string]: Handle } } = {}
 local viewer_machines: { [string]: Handle } = {}
 local machines: { [string]: Handle } = {}
+local next_reply_seq = 0
 -- One job owns each endpoint. This map retains only the private reply/actor
 -- context needed when the job settles; the queue retains nothing of the
 -- source, and the slot lock holds the sheet itself.
@@ -63,6 +66,8 @@ if sim ~= nil then
     sim.define("script_var", "lunatic/tfs:fax_name", { replicate = "server" })
     sim.define("script_var", "lunatic/tfs:fax_advertised", { replicate = "server" })
     sim.define("script_var", "lunatic/tfs:fax_busy", { replicate = "server" })
+    local reply_timeout_timer =
+        sim.define("timer", REPLY_TIMEOUT_TIMER, { scope = "entity", payload_schema = "seq:int" })
     local function advertise(machine: Handle)
         if machine.vars.fax_advertised == nil then
             machine.vars.fax_advertised = true
@@ -263,6 +268,9 @@ if sim ~= nil then
             return
         end
         pending[key] = nil
+        if machine.alive then
+            sim.timer.cancel({ scope = machine, id = REPLY_TIMEOUT_TIMER })
+        end
         local message = if succeeded then request.success else service.failed
         reply_token(machine, request.token, { kind = message, correlation = request.correlation })
         if request.actor ~= nil then
@@ -284,17 +292,35 @@ if sim ~= nil then
     -- the send when none does, so a lost reply cannot leave the request open.
     local function scanned(machine: Handle)
         local request = pending[tostring(machine)]
-        if request ~= nil then
-            sim.spawn_task(machine, function()
-                sim.sleep(service.max_reply_seconds)
-                if pending[tostring(machine)] == request then
-                    settle(machine, false)
-                    refresh(machine)
-                end
-            end)
+        if request ~= nil and machine.alive then
+            next_reply_seq += 1
+            request.reply_seq = next_reply_seq
+            sim.timer.schedule({
+                id = REPLY_TIMEOUT_TIMER,
+                scope = machine,
+                delay_seconds = service.max_reply_seconds,
+                payload = { seq = next_reply_seq },
+            })
         end
         refresh(machine)
     end
+
+    reply_timeout_timer:handle("timer.fire", { kind = "react" }, function(ev: TimerFirePayload)
+        if ev.timer ~= REPLY_TIMEOUT_TIMER then
+            return
+        end
+        local machine = ev.scope_entity
+        local payload = ev.payload
+        local seq = if type(payload) == "table" then (payload :: { seq: unknown }).seq else nil
+        if machine == nil or not machine.alive or type(seq) ~= "number" then
+            return
+        end
+        local request = pending[tostring(machine)]
+        if request ~= nil and request.reply_seq == seq then
+            settle(machine, false)
+            refresh(machine)
+        end
+    end)
 
     local function start_local_print(ev: LinkServiceDeliveryPayload, text: string)
         if occupied(ev.self) then

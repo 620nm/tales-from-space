@@ -1,21 +1,61 @@
 local living_observe = {}
 living_observe.PLAN = "room_observer"
 living_observe.STATE = "lunatic/tfs:living_observe_state"
-living_observe.TRACKED = "lunatic/tfs:living_observe_tracked"
+living_observe.TRACKED_TAG = "lunatic/tfs:tracked_observer"
+living_observe.STEP_TIMER = "lunatic/tfs:living_observe_step"
 local CHANNEL = "ghost"
 export type Render = (player: Player, choice: "leave" | "return" | "none", status: string?, opening: boolean) -> ()
 export type StaffCheck = (player: Player) -> boolean
 export type Phase = "offered" | "pending" | "active" | "returning"
 export type Trip = { id: number, phase: Phase, body: EntityRef }
 export type Request = { id: number, body: EntityRef, at: TileAddress }
+type PendingStep =
+    | {
+        kind: "seat",
+        request: Request,
+        source: Handle,
+        mind: Mind,
+        is_staff: StaffCheck,
+        render: Render,
+    }
+    | {
+        kind: "confirm_seat",
+        request: Request,
+        source: Handle,
+        mind: Mind,
+        is_staff: StaffCheck,
+        render: Render,
+    }
+    | {
+        kind: "confirm_recover",
+        request: Request,
+        source: Handle,
+        mind: Mind,
+        is_staff: StaffCheck,
+        render: Render,
+    }
+    | {
+        kind: "confirm_return",
+        mind: Mind,
+        prior: Handle,
+        trip_id: number,
+        render: Render,
+    }
 local requests: { Request } = {}
 living_observe.requests = requests
+local pending_steps: { [string]: PendingStep } = {}
 local next_id = 0
-local function prepare_round(): ()
-    if sim.var("mod", living_observe.TRACKED) == nil then
-        table.clear(requests)
-        sim.script_var.set({ scope = "mod", key = living_observe.TRACKED, value = {} })
-    end
+local function reset(): ()
+    table.clear(requests)
+    table.clear(pending_steps)
+end
+local function schedule_step(observer: Handle, step: PendingStep): ()
+    pending_steps[tostring(observer)] = step
+    sim.timer.schedule({
+        id = living_observe.STEP_TIMER,
+        scope = observer,
+        delay_seconds = sim.seconds(1),
+    })
 end
 local function read_trip(mind: Mind): Trip?
     local value = mind.vars[living_observe.STATE]
@@ -64,11 +104,8 @@ local function rides(mind: Mind, body: Handle): boolean
     local player = mind.player
     return player ~= nil and body.mind == mind and player.mind == mind and player.body == body
 end
-local function tracked(): { any } return (sim.var("mod", living_observe.TRACKED) :: { any }?) or {} end
 local function track(observer: Handle): ()
-    local list = tracked()
-    table.insert(list, observer:ref())
-    sim.script_var.set({ scope = "mod", key = living_observe.TRACKED, value = list })
+    sim.tag.add({ entity = observer, tag = living_observe.TRACKED_TAG })
 end
 local function discard_if_empty(observer: Handle?): ()
     if observer ~= nil and observer.mind == nil then sim.entity.despawn({ entity = observer }) end
@@ -172,32 +209,13 @@ local function return_to_prior(mind: Mind, observer: Handle, render: Render): ()
         return
     end
     render(player, "none", "living_waiting", false)
-    sim.spawn_task(observer, function()
-        sim.sleep(1 / sim.tick_hz())
-        local current = mind.player
-        if current ~= nil
-            and prior.mind == mind
-            and current.mind == mind
-            and current.body == prior
-            and mind.prior == nil
-            and observer.mind == nil
-        then
-            write_trip(mind, "offered", prior:ref())
-            sim.entity.despawn({ entity = observer })
-            render(current, "leave", "living", false)
-        elseif observer.mind == mind then
-            if retire_if_prior_lost(mind, observer) then
-                return
-            end
-            local current_prior = mind.prior
-            if current_prior ~= nil and prior_is_living(current_prior) then
-                write_trip(mind, "active", current_prior:ref(), trip.id)
-            end
-            if current ~= nil then
-                render(current, "return", "return_refused", false)
-            end
-        end
-    end)
+    schedule_step(observer, {
+        kind = "confirm_return",
+        mind = mind,
+        prior = prior,
+        trip_id = trip.id,
+        render = render,
+    })
 end
 local function recover_bad_seat(
     request: Request,
@@ -214,33 +232,16 @@ local function recover_bad_seat(
         retire(mind, observer)
         return
     end
-    sim.spawn_task(observer, function()
-        sim.sleep(1 / sim.tick_hz())
-        local player = mind.player
-        if player == nil then
-            return
-        end
-        if source.mind == mind and player.mind == mind and player.body == source
-            and mind.prior == nil and observer.mind == nil
-        then
-            if is_staff(player) then
-                mind.vars[living_observe.STATE] = nil
-                ui.close_participant({ participant = player, channel = CHANNEL })
-            else
-                write_trip(mind, "offered", request.body, request.id)
-                render(player, "leave", "refused", false)
-            end
-            sim.entity.despawn({ entity = observer })
-        elseif observer.mind == mind then
-            retire(mind, observer)
-        else
-            discard_if_empty(observer)
-            mind.vars[living_observe.STATE] = nil
-        end
-    end)
+    schedule_step(observer, {
+        kind = "confirm_recover",
+        request = request,
+        source = source,
+        mind = mind,
+        is_staff = is_staff,
+        render = render,
+    })
 end
 function living_observe.on_spawned(ev: EntitySpawnDonePayload, is_staff: StaffCheck, render: Render): ()
-    prepare_round()
     local request = table.remove(requests, 1)
     local observer = ev.entity
     if request == nil then
@@ -273,8 +274,31 @@ function living_observe.on_spawned(ev: EntitySpawnDonePayload, is_staff: StaffCh
         return
     end
     sim.body.set_facts({ entity = observer, facts = { controllable = false } })
-    sim.spawn_task(observer, function()
-        sim.sleep(1 / sim.tick_hz())
+    schedule_step(observer, {
+        kind = "seat",
+        request = request,
+        source = source,
+        mind = mind,
+        is_staff = is_staff,
+        render = render,
+    })
+end
+function living_observe.on_timer_fire(ev: TimerFirePayload): ()
+    if ev.timer ~= living_observe.STEP_TIMER then
+        return
+    end
+    local observer = ev.scope_entity
+    if observer == nil then
+        return
+    end
+    local key = tostring(observer)
+    local step = pending_steps[key]
+    if step == nil then
+        return
+    end
+    pending_steps[key] = nil
+    if step.kind == "seat" then
+        local mind, source, request = step.mind, step.source, step.request
         local current_player = mind.player
         local current_read = sim.body.read(observer)
         local current_source_read = sim.body.read(source)
@@ -283,7 +307,7 @@ function living_observe.on_spawned(ev: EntitySpawnDonePayload, is_staff: StaffCh
             and source.mind == mind
             and current_player.mind == mind
             and current_player.body == source
-            and not is_staff(current_player)
+            and not step.is_staff(current_player)
             and current_source_read ~= nil
             and current_source_read.animate
             and current_source_read.controllable
@@ -295,32 +319,87 @@ function living_observe.on_spawned(ev: EntitySpawnDonePayload, is_staff: StaffCh
             and not current_read.controllable
             and direct_tile(observer) == request.at
         if not ready then
-            refuse(request, source, mind, observer, is_staff, render)
+            refuse(request, source, mind, observer, step.is_staff, step.render)
             return
         end
         if not sim.control.seat({ mind = mind, entity = observer }) then
-            refuse(request, source, mind, observer, is_staff, render)
+            refuse(request, source, mind, observer, step.is_staff, step.render)
             return
         end
-        sim.spawn_task(observer, function()
-            sim.sleep(1 / sim.tick_hz())
-            if is_seated(request, source, mind, observer, is_staff) then
-                write_trip(mind, "active", source:ref(), request.id)
-                track(observer)
-                local player = mind.player
-                if player ~= nil then
-                    render(player, "return", nil, false)
-                end
-            elseif observer.mind == mind then
-                track(observer)
-                recover_bad_seat(request, source, mind, observer, is_staff, render)
-            else
-                refuse(request, source, mind, observer, is_staff, render)
+        schedule_step(observer, {
+            kind = "confirm_seat",
+            request = request,
+            source = source,
+            mind = mind,
+            is_staff = step.is_staff,
+            render = step.render,
+        })
+    elseif step.kind == "confirm_seat" then
+        local mind, source, request = step.mind, step.source, step.request
+        if is_seated(request, source, mind, observer, step.is_staff) then
+            write_trip(mind, "active", source:ref(), request.id)
+            track(observer)
+            local player = mind.player
+            if player ~= nil then
+                step.render(player, "return", nil, false)
             end
-        end)
-    end)
+        elseif observer.mind == mind then
+            track(observer)
+            recover_bad_seat(request, source, mind, observer, step.is_staff, step.render)
+        else
+            refuse(request, source, mind, observer, step.is_staff, step.render)
+        end
+    elseif step.kind == "confirm_recover" then
+        local mind, source, request = step.mind, step.source, step.request
+        local player = mind.player
+        if player == nil then
+            return
+        end
+        if source.mind == mind and player.mind == mind and player.body == source
+            and mind.prior == nil and observer.mind == nil
+        then
+            if step.is_staff(player) then
+                mind.vars[living_observe.STATE] = nil
+                ui.close_participant({ participant = player, channel = CHANNEL })
+            else
+                write_trip(mind, "offered", request.body, request.id)
+                step.render(player, "leave", "refused", false)
+            end
+            sim.entity.despawn({ entity = observer })
+        elseif observer.mind == mind then
+            retire(mind, observer)
+        else
+            discard_if_empty(observer)
+            mind.vars[living_observe.STATE] = nil
+        end
+    elseif step.kind == "confirm_return" then
+        local mind, prior = step.mind, step.prior
+        local current = mind.player
+        if current ~= nil
+            and prior.mind == mind
+            and current.mind == mind
+            and current.body == prior
+            and mind.prior == nil
+            and observer.mind == nil
+        then
+            write_trip(mind, "offered", prior:ref())
+            sim.entity.despawn({ entity = observer })
+            step.render(current, "leave", "living", false)
+        elseif observer.mind == mind then
+            if retire_if_prior_lost(mind, observer) then
+                return
+            end
+            local current_prior = mind.prior
+            if current_prior ~= nil and prior_is_living(current_prior) then
+                write_trip(mind, "active", current_prior:ref(), step.trip_id)
+            end
+            if current ~= nil then
+                step.render(current, "return", "return_refused", false)
+            end
+        end
+    end
 end
-living_observe.prepare_round = prepare_round
+living_observe.reset = reset
 living_observe.read_trip = read_trip
 living_observe.write_trip = write_trip
 living_observe.live = live

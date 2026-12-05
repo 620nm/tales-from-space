@@ -4,6 +4,8 @@ local disinfection = require("@lib/medical/disinfection")
 local fall = require("@lib/fall")
 local ignition = require("@lib/ignition")
 local matter_examine = require("@lib/matter_examine")
+local mind_resume = require("@lib/crew/mind_resume")
+local shift = require("@lib/shift")
 
 sim.define("message", "lunatic/tfs:main.examine.cold", { placeholders = {} })
 sim.define("message", "lunatic/tfs:main.examine.warm", { placeholders = {} })
@@ -79,7 +81,9 @@ sim.define("script_var", "lunatic/tfs:join_pending", { replicate = "server" })
 
 -- A participant resumes their Mind, waits out a refusal that can clear,
 -- or starts over on a fresh one (`lib/crew/mind_resume.luau`).
-sim.handle("participant.mind_needed", { kind = "react" }, require("@lib/crew/mind_resume").handle)
+local mind_resume_timer = sim.define("timer", mind_resume.RETRY_TIMER, { scope = "player" })
+sim.handle("participant.mind_needed", { kind = "react" }, mind_resume.handle)
+mind_resume_timer:handle("timer.fire", { kind = "react" }, mind_resume.on_timer_fire)
 
 local function tally(key)
     return function(_ev)
@@ -97,7 +101,8 @@ sim.handle("matter.extinguished.done", { kind = "react" }, tally("fires_out"))
 -- What lights a tile (`content/lib/ignition.luau`): a fire tends and
 -- spreads from the edge that lit it, and a cut power run sparks, whoever
 -- cut it. Unscoped for the same reason as the tallies above.
-sim.define("script_var", "lunatic/tfs:flame_tended", { replicate = "server" })
+local flame_timer = sim.define("timer", ignition.FLAME_TIMER, { scope = "entity" })
+flame_timer:handle("timer.fire", { kind = "react" }, ignition.on_timer_fire)
 sim.handle("matter.ignition.done", { kind = "react" }, ignition.on_ignited)
 -- A detonating rule's onset is also a blast on its tile (`lib/blast.luau`):
 -- the hurt, then what the room sees and the hotspots round it.
@@ -132,19 +137,18 @@ sim.handle("examine.lines", { kind = "transform" }, examine_matter)
 sim.handle("motion.land.done", { kind = "react", route = "land" }, fall.on_land)
 sim.define("message", "lunatic/tfs:lib.fall.landed", { placeholders = { "item" } })
 sim.define("message", "lunatic/tfs:lib.fall.down_stairs", { placeholders = {} })
-sim.event("lunatic/tfs:disinfection.chunk", {
-    family = "notification",
-    payload = { page = "number" },
+sim.define("tag", disinfection.TAG_ID, {})
+local disinfection_sweep = sim.define("sweep", disinfection.SWEEP_ID, {
+    tag = disinfection.TAG_ID,
+    period_seconds = disinfection.SWEEP_PERIOD_SECONDS,
+    page_size = disinfection.SWEEP_PAGE_SIZE,
+    max_pages_per_tick = disinfection.SWEEP_MAX_PAGES_PER_TICK,
 })
-sim.handle("lunatic/tfs:disinfection.chunk", { kind = "react" }, disinfection.on_chunk)
-sim.handle("clock.second", { kind = "react" }, disinfection.on_second)
+disinfection_sweep:handle("sweep.page", { kind = "react" }, disinfection.on_sweep_page)
 
--- The shift clock's own words. `content/lib/shift.luau` is the policy
--- and every `gamemodes/` file declares the numbers; what lives here is
--- what the pack DECLARES rather than what it decides. The shift keeps
--- no state of its own: the elapsed second it is handed is the whole
--- input, and round-scoped state would stop being legal at exactly the
--- moment finalization starts reading it.
+-- The shift clock's own words and round-scoped timers. `content/lib/shift.luau`
+-- is the policy and every `gamemodes/` file declares the numbers; what lives
+-- here is what the pack DECLARES rather than what it decides.
 --
 -- Each line is one finished sentence with its values passed in, never a
 -- fragment another site frames (docs/LOCALIZATION.md §5). The last
@@ -155,3 +159,11 @@ sim.handle("clock.second", { kind = "react" }, disinfection.on_second)
 sim.define("message", "lunatic/tfs:shift_warning", { placeholders = { "minutes" } })
 sim.define("message", "lunatic/tfs:shift_final_minute", { placeholders = {} })
 sim.define("message", "lunatic/tfs:shift_over", { placeholders = {} })
+local shift_warning_timer = sim.define("timer", shift.WARNING_TIMER, {
+    scope = "round",
+    keyed = true,
+    payload_schema = "minutes:int",
+})
+local shift_end_timer = sim.define("timer", shift.END_TIMER, { scope = "round" })
+shift_warning_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
+shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)

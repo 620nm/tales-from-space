@@ -5,6 +5,7 @@
 -- refusal that cannot clear starts them over on a fresh Mind.
 
 local mind_resume = {}
+mind_resume.RETRY_TIMER = "lunatic/tfs:mind_resume_retry"
 
 -- The first retry delay, doubled after each refused retry up to the cap.
 local RETRY_SECONDS = 1
@@ -52,8 +53,9 @@ local function holds(refusal: string?): boolean
     return refusal ~= nil and (TEMPORARY[refusal] == true or RESERVED[refusal] == true)
 end
 
--- Each waiting player's one retry loop, by `Player.key`: a later
--- occurrence restarts the running loop's wait instead of starting another.
+-- Each waiting player's retry backoff state, by `Player.key`: a later
+-- occurrence restarts the player-scoped timer instead of starting another,
+-- and disconnect cancels the timer automatically.
 type Retry = { resumable: Mind?, delay: number, waited: number }
 local retries: { [string]: Retry } = {}
 
@@ -62,26 +64,41 @@ function mind_resume.handle(ev: ParticipantMindNeededPayload): ()
     local key = participant.key
     if not holds(attempt(participant, resumable, 0)) then
         retries[key] = nil
+        sim.timer.cancel({ scope = participant, id = mind_resume.RETRY_TIMER })
         return
     end
-    local running = retries[key]
-    if running then
-        running.resumable, running.delay, running.waited = resumable, RETRY_SECONDS, 0
+    retries[key] = { resumable = resumable, delay = RETRY_SECONDS, waited = 0 }
+    sim.timer.schedule({
+        id = mind_resume.RETRY_TIMER,
+        scope = participant,
+        delay_seconds = RETRY_SECONDS,
+    })
+end
+
+function mind_resume.on_timer_fire(ev: TimerFirePayload): ()
+    if ev.timer ~= mind_resume.RETRY_TIMER then
         return
     end
-    local retry: Retry = { resumable = resumable, delay = RETRY_SECONDS, waited = 0 }
-    retries[key] = retry
-    sim.spawn_task("round", function()
-        repeat
-            sim.sleep(retry.delay)
-            if retries[key] ~= retry then
-                return
-            end
-            retry.waited += retry.delay
-            retry.delay = math.min(retry.delay * 2, RETRY_CAP_SECONDS)
-        until not holds(attempt(participant, retry.resumable, retry.waited))
+    local participant = ev.scope_player
+    if participant == nil then
+        return
+    end
+    local key = participant.key
+    local retry = retries[key]
+    if retry == nil then
+        return
+    end
+    retry.waited += retry.delay
+    retry.delay = math.min(retry.delay * 2, RETRY_CAP_SECONDS)
+    if holds(attempt(participant, retry.resumable, retry.waited)) then
+        sim.timer.schedule({
+            id = mind_resume.RETRY_TIMER,
+            scope = participant,
+            delay_seconds = retry.delay,
+        })
+    else
         retries[key] = nil
-    end)
+    end
 end
 
 return mind_resume

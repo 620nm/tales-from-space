@@ -73,8 +73,6 @@ local TEND_SECONDS = 1
 local STALE_SPREADS = 3
 -- A latched cell that has not lit within this many spreads loses the latch.
 local QUIET_SPREADS = 3
--- A tool's tending stamp older than this many tends died with its task.
-local STALE_TENDS = 3
 -- tg effects_sparks.dm:8-13,20-21,44: light 1.5 / 2, lives 2 s.
 local SPARK_STRENGTH = 2
 local SPARK_SECONDS = 0.35
@@ -84,8 +82,9 @@ local GLOW_SECONDS = 2
 
 local LATCH_COLUMN = "alight"
 local LATCH_ON = 0.5
-local TENDED_VAR = "flame_tended"
 local LIT_STATE = "lit"
+
+ignition.FLAME_TIMER = "lunatic/tfs:flame_tend"
 
 ignition.IGNITE_K = IGNITE_K
 ignition.SPARK_K = SPARK_K
@@ -329,28 +328,39 @@ function ignition.detonates(rule: string): boolean
 end
 
 -- A lit item tends the tile it is at once a second while it burns. Call
--- beside each `sim.flame.set({ entity = self, on = true })`; the task ends with the flame.
+-- beside each `sim.flame.set({ entity = self, on = true })`; the entity-scoped
+-- timer stops rescheduling once the flame goes out and cancels on despawn.
 function ignition.tend_flame(self: Handle): ()
-    local tend_ticks = sim.ticks(TEND_SECONDS)
-    local stamp = self.vars[TENDED_VAR]
-    if type(stamp) == "number" and sim.tick() - stamp <= tend_ticks * STALE_TENDS then
+    if not self.alive then
         return
     end
-    self.vars[TENDED_VAR] = sim.tick()
-    sim.spawn_task(self, function()
-        sim.sleep(TEND_SECONDS)
-        while self.alive and self.state == LIT_STATE do
-            local site = self.site
-            if site ~= nil then
-                ignition.expose(site, FLAME_K)
-            end
-            self.vars[TENDED_VAR] = sim.tick()
-            sim.sleep(TEND_SECONDS)
-        end
-        if self.alive then
-            self.vars[TENDED_VAR] = nil
-        end
-    end)
+    if sim.timer.remaining({ scope = self, id = ignition.FLAME_TIMER }) ~= nil then
+        return
+    end
+    sim.timer.schedule({
+        id = ignition.FLAME_TIMER,
+        scope = self,
+        delay_seconds = TEND_SECONDS,
+    })
+end
+
+function ignition.on_timer_fire(ev: TimerFirePayload): ()
+    if ev.timer ~= ignition.FLAME_TIMER then
+        return
+    end
+    local self = ev.scope_entity
+    if self == nil or not self.alive or self.state ~= LIT_STATE then
+        return
+    end
+    local site = self.site
+    if site ~= nil then
+        ignition.expose(site, FLAME_K)
+    end
+    sim.timer.schedule({
+        id = ignition.FLAME_TIMER,
+        scope = self,
+        delay_seconds = TEND_SECONDS,
+    })
 end
 
 return ignition

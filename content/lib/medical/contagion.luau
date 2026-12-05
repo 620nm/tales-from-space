@@ -199,7 +199,7 @@ function contagion.attach(expose_fluid: FluidExposure): ()
     definition:handle("matter.rider.meet", { kind = "react" }, function(ev: MatterRiderMeetPayload): ()
         on_meet(expose_fluid, ev)
     end)
-    definition:handle("matter.rider.cleared", { kind = "observe" }, on_cleared)
+    definition:handle("matter.rider.cleared", { kind = "react" }, on_cleared)
 end
 
 return contagion

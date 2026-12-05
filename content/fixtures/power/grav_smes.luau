@@ -12,6 +12,8 @@ if sim ~= nil then
     for _, key in ipairs(grav_smes_run.message_keys()) do
         sim.define("message", key, { placeholders = {} })
     end
+    local ramp_timer = sim.define("timer", grav_smes_run.RAMP_TIMER, { scope = "entity" })
+    ramp_timer:handle("timer.fire", { kind = "react" }, grav_smes_run.on_timer_fire)
     local definition = sim.define("behavior", "lunatic/tfs:grav_smes", { prototype = content.id })
     definition:handle("interaction.act", { kind = "replace", route = "act" }, grav_smes_run.act)
     definition:handle("entity.initialize.done", { kind = "react" }, grav_smes_run.on_initialize)

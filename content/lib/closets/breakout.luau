@@ -19,8 +19,6 @@ type BreakoutOperation = {
 	request_ids: { string },
 }
 
--- The longest single `do_after` (docs/luau-api/runtime.md); longer waits chain.
-local MAX_WAIT_SECONDS = 60.0
 -- A task that outlives its wait by this much is presumed dead.
 local BREAKOUT_SLACK_SECONDS = 5.0
 -- Pack judgment, not tg's shake numbers (`closets.dm:97,99,1129`). tg shakes
@@ -140,19 +138,10 @@ local function unfit_reason(operation: BreakoutOperation): string?
 	return nil
 end
 
--- Waits out `total_ticks` inside the holder in `do_after` segments of at
--- most the 60 s ceiling; any interruption ends the breakout.
-local function wait_inside(operation: BreakoutOperation, total_ticks: number): boolean
-	local segment_cap = sim.ticks(MAX_WAIT_SECONDS)
-	local remaining = total_ticks
-	while remaining > 0 do
-		local segment = math.min(remaining, segment_cap)
-		if sim.do_after(operation.body, sim.seconds(segment), { inside = operation.holder }) ~= "ok" then
-			return false
-		end
-		remaining -= segment
-	end
-	return true
+-- Waits out `data.breakout_seconds` inside the holder in one `do_after`; any
+-- interruption ends the breakout.
+local function wait_inside(operation: BreakoutOperation): boolean
+	return sim.do_after(operation.body, data.breakout_seconds, { inside = operation.holder }) == "ok"
 end
 
 -- Sleeps a tick at a time until `done()` holds or the confirmation window
@@ -284,15 +273,15 @@ local function bust_open(operation: BreakoutOperation): ()
 	announce_breakout(operation, at)
 end
 
-local function run_breakout(operation: BreakoutOperation, total_ticks: number): ()
-	-- The push committed before this task started: the first segment needs
+local function run_breakout(operation: BreakoutOperation): ()
+	-- The push committed before this task started: the wait needs
 	-- a body still shut in and able.
 	local unfit = unfit_reason(operation)
 	if unfit ~= nil then
 		lapse_breakout(operation, unfit)
 		return
 	end
-	if not wait_inside(operation, total_ticks) then
+	if not wait_inside(operation) then
 		tell_breakout_failed(operation)
 		return
 	end
@@ -325,7 +314,7 @@ local function begin_breakout(body: Handle, holder: Handle): ()
 		request_ids = {},
 	}
 	operation.task = sim.spawn_task(body, function()
-		local completed, failure = pcall(run_breakout, operation, total_ticks)
+		local completed, failure = pcall(run_breakout, operation)
 		remove_breakout(operation)
 		if not completed then
 			error(failure, 0)

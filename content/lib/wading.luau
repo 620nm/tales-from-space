@@ -20,6 +20,7 @@ export type WadingBand = {
 }
 
 local wading = {}
+wading.SWIM_TIMER = "lunatic/tfs:wading_swim"
 
 -- Deepest first. tg's water turf has `slowdown = 1` (water.dm:9), one
 -- decisecond on a step off it (living_movement.dm:83-90); deep water adds
@@ -164,39 +165,9 @@ function wading.on_cross(ev: MoveCrossPayload): { [string]: any }
     return { move_cost = { add = band.step_add_s * wading.viscosity_scale(ev.liquid_viscosity_mpa_s) } }
 end
 
-type Swimmer = { body: Handle, generation: number, due_tick: number }
-
--- Ephemeral: a lost entry only means the next step or life pass restarts it.
-local swimmers: { Swimmer } = {}
-
-local function swimmer_of(body: Handle): Swimmer?
-    local found: Swimmer? = nil
-    for index = #swimmers, 1, -1 do
-        local swimmer = swimmers[index]
-        if not swimmer.body.alive then
-            swimmer.generation += 1
-            table.remove(swimmers, index)
-        elseif swimmer.body == body then
-            found = swimmer
-        end
-    end
-    return found
-end
-
-local function forget(swimmer: Swimmer): ()
-    for index, held in ipairs(swimmers) do
-        if held == swimmer then
-            table.remove(swimmers, index)
-            return
-        end
-    end
-end
-
 local function stop_swim(body: Handle): ()
-    local swimmer = swimmer_of(body)
-    if swimmer ~= nil then
-        swimmer.generation += 1
-        forget(swimmer)
+    if body.alive then
+        sim.timer.cancel({ scope = body, id = wading.SWIM_TIMER })
     end
 end
 
@@ -261,41 +232,34 @@ end
 -- already runs (dip_in, swimming_tile.dm:46-63,76-101); leaving cancels it
 -- immediately so re-entering starts a fresh interval.
 local function start_swim(body: Handle): ()
-    local now = sim.tick()
-    local swimmer = swimmer_of(body)
-    if swimmer ~= nil and now <= swimmer.due_tick then
+    if sim.timer.remaining({ scope = body, id = wading.SWIM_TIMER }) ~= nil then
         return
     end
-    if swimmer == nil then
-        swimmer = { body = body, generation = 0, due_tick = 0 }
-        table.insert(swimmers, swimmer)
+    sim.timer.schedule({
+        id = wading.SWIM_TIMER,
+        scope = body,
+        delay_seconds = wading.SWIM.interval_s,
+    })
+end
+
+function wading.on_timer_fire(ev: TimerFirePayload): ()
+    if ev.timer ~= wading.SWIM_TIMER then
+        return
     end
-    local held = swimmer :: Swimmer
-    held.generation += 1
-    local generation = held.generation
-    local interval = sim.ticks(wading.SWIM.interval_s)
-    held.due_tick = now + interval + 1
-    sim.spawn_task(body, function()
-        while held.generation == generation do
-            sim.sleep(wading.SWIM.interval_s)
-            -- A step that restarted or canceled the pass while this one slept owns it now.
-            if held.generation ~= generation then
-                break
-            end
-            if not body.alive then
-                break
-            end
-            local depth = swim_depth_for(body, standing_tile(body))
-            if depth == nil then
-                break
-            end
-            held.due_tick = sim.tick() + interval
-            swim_pass(body, depth)
-        end
-        if held.generation == generation then
-            forget(held)
-        end
-    end)
+    local body = ev.scope_entity
+    if body == nil or not body.alive then
+        return
+    end
+    local depth = swim_depth_for(body, standing_tile(body))
+    if depth == nil then
+        return
+    end
+    swim_pass(body, depth)
+    sim.timer.schedule({
+        id = wading.SWIM_TIMER,
+        scope = body,
+        delay_seconds = wading.SWIM.interval_s,
+    })
 end
 
 local function sync_swim(body: Handle): ()

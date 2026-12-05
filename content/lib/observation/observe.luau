@@ -25,8 +25,17 @@ observe.LEFT = "lunatic/tfs:observe_left"
 -- Mod scope: bodies left behind whose observer has not answered yet, in
 -- request order; spawns answer in the order they were asked.
 observe.WAITING = "lunatic/tfs:observe_waiting"
--- Mod scope: observers this library spawned; the sweep removes them empty.
-observe.TRACKED = "lunatic/tfs:observe_spent"
+-- Static tag on observer body prototypes (`bodies/observer.luau`, `bodies/room_observer.luau`).
+observe.BODY_TAG = "lunatic/tfs:observer_body"
+-- Dynamic tag added once an observer is seated; swept to despawn empty observers.
+observe.TRACKED_TAG = "lunatic/tfs:tracked_observer"
+observe.CLEANUP_SWEEP = "lunatic/tfs:observer_cleanup"
+-- Round-scoped policy timer (ghost offers, living observation, revocation) and
+-- entity-scoped 1-tick confirmation timer after a return seat request.
+observe.POLICY_TIMER = "lunatic/tfs:observe_policy"
+observe.RETURN_TIMER = "lunatic/tfs:observe_return_confirm"
+-- Seconds between observer policy and empty-observer cleanup passes.
+observe.SWEEP_SECONDS = 2
 -- Mod scope: ghost trips, `{ round = n, players = { [key] = { spent, state } } }`;
 -- a player's state is "offered" while a dead body may leave, "out" on a trip.
 observe.GHOST_TRIPS = "lunatic/tfs:ghost_trips"
@@ -34,9 +43,17 @@ observe.GHOST_TRIPS = "lunatic/tfs:ghost_trips"
 observe.GHOST_LIMITS = { per_player = 2, per_round = 24 }
 local GHOST = "ghost"
 local wide_positions: { TileAddress } = {}
+local round_ended = false
 
 -- Which press the document offers: out, back, or none while on the way.
 type Offer = "leave" | "return" | "none"
+
+type PendingReturn = {
+    mind: Mind,
+    channel: string,
+    again: Offer,
+}
+local pending_returns: { [string]: PendingReturn } = {}
 
 local function may(player: Player): boolean
     return sim.access.account(player, REALM):has(RULE)
@@ -77,7 +94,6 @@ local function ghost_offer(player: Player, choice: Offer, status: string?, openi
 end
 
 local function living_join(player: Player, is_staff: boolean): boolean
-    living_observe.prepare_round()
     local body, mind = player.body, player.mind
     if body == nil or mind == nil then
         return false
@@ -130,7 +146,6 @@ local function living_join(player: Player, is_staff: boolean): boolean
 end
 
 local function living_action(player: Player, action: string, is_staff: boolean): boolean
-    living_observe.prepare_round()
     local body, mind = player.body, player.mind
     if body == nil or mind == nil then
         return false
@@ -234,10 +249,6 @@ local function spawn_wide(body: Handle, at: TileAddress): ()
     sim.body.spawn({ plan = observe.PLAN, at = at })
 end
 
-local function tracked(): { any }
-    return (sim.var("mod", observe.TRACKED) :: { any }?) or {}
-end
-
 -- What the document offers once a trip is over: the way out to those who
 -- may take it, nothing (closed) to those who may not.
 local function settle(player: Player, status: string?): ()
@@ -316,27 +327,16 @@ local function come_back(player: Player): ()
         return
     end
     -- Keep the way back offered until the observer is confirmed empty.
-    sim.spawn_task(observer, function()
-        sim.sleep(1 / sim.tick_hz())
-        local current = mind.player
-        if observer.mind ~= nil then
-            -- Refused when the batch applied: still observing.
-            if current ~= nil then
-                offer_on(channel, current, again, "stranded", false)
-            end
-            return
-        end
-        sim.entity.despawn({ entity = observer })
-        if current == nil then
-            return
-        end
-        if channel == GHOST then
-            set_ghost(current, nil, false)
-            ui.close_participant({ participant = current, channel = GHOST })
-        else
-            settle(current, nil)
-        end
-    end)
+    pending_returns[tostring(observer)] = {
+        mind = mind,
+        channel = channel,
+        again = again,
+    }
+    sim.timer.schedule({
+        id = observe.RETURN_TIMER,
+        scope = observer,
+        delay_seconds = sim.seconds(1),
+    })
 end
 
 -- The observer plan's spawn answer: seat the Mind that asked first, or
@@ -385,9 +385,7 @@ function observe.on_spawned(ev: EntitySpawnDonePayload): ()
     then
         -- Mind.prior now owns the return target; discard the spawn latch.
         mind.vars[observe.LEFT] = nil
-        local list = tracked()
-        table.insert(list, observer:ref())
-        sim.script_var.set({ scope = "mod", key = observe.TRACKED, value = list })
+        sim.tag.add({ entity = observer, tag = observe.TRACKED_TAG })
         if ghost then
             offer_on(GHOST, player, "none", "waiting", false)
         else
@@ -497,41 +495,6 @@ local function retire(player: Player, observer: Handle): ()
     ui.close_participant({ participant = player, channel = CHANNEL })
 end
 
--- Remove observers this library spawned once nobody rides them.
-local function clear_unridden(list: { any }): ()
-    if #list == 0 then
-        return
-    end
-    local kept = {}
-    for _, ref in list do
-        local observer = sim.resolve(ref)
-        if observer ~= nil and observer.mind == nil then
-            sim.entity.despawn({ entity = observer })
-        elseif observer ~= nil then
-            table.insert(kept, ref)
-        end
-    end
-    if #kept ~= #list then
-        sim.script_var.set({ scope = "mod", key = observe.TRACKED, value = kept })
-    end
-end
-
-local function clear_living_unridden(): ()
-    local list = (sim.var("mod", living_observe.TRACKED) :: { any }?) or {}
-    local kept: { any } = {}
-    for _, ref in list do
-        local observer = sim.resolve(ref)
-        if observer ~= nil and observer.mind == nil then
-            sim.entity.despawn({ entity = observer })
-        elseif observer ~= nil then
-            table.insert(kept, ref)
-        end
-    end
-    if #kept ~= #list then
-        sim.script_var.set({ scope = "mod", key = living_observe.TRACKED, value = kept })
-    end
-end
-
 -- Offer the ghost panel to a player without Control whose body lies dead,
 -- while trips remain; withdraw it once the trip or the dead body is over.
 local function offer_ghost(player: Player, mind: Mind): ()
@@ -558,7 +521,6 @@ local function offer_ghost(player: Player, mind: Mind): ()
 end
 
 local function living_second(mind: Mind, is_staff: boolean, wide_observer: boolean): ()
-    living_observe.prepare_round()
     if wide_observer then
         return
     end
@@ -618,23 +580,56 @@ local function living_second(mind: Mind, is_staff: boolean, wide_observer: boole
     end
 end
 
--- Seconds between observer cleanup passes.
-local SWEEP_SECONDS = 2
+-- Paged sweep of seated observers: remove any observer once nobody rides it.
+function observe.on_observer_sweep(ev: SweepPagePayload): ()
+    if ev.sweep ~= observe.CLEANUP_SWEEP or round_ended then
+        return
+    end
+    for _, observer in ipairs(ev.entities) do
+        if observer.alive and observer.mind == nil and pending_returns[tostring(observer)] == nil then
+            sim.entity.despawn({ entity = observer })
+        end
+    end
+end
 
--- A mode's `clock.second`: unauthorized riders go home or stop; empty
--- observers this library spawned are removed.
-function observe.on_second(ev: ClockSecondPayload): ()
-    if math.floor(ev.elapsed_seconds) % SWEEP_SECONDS ~= 0 then
+local function confirm_return(observer: Handle): ()
+    local key = tostring(observer)
+    local pending = pending_returns[key]
+    if pending == nil then
         return
     end
-    -- Past `round.end` the round's vars are closed and its seconds still
-    -- tick: the first read says so, and there is nothing left to sweep.
-    local open, list = pcall(tracked)
-    if not open then
+    pending_returns[key] = nil
+    local current = pending.mind.player
+    if observer.mind ~= nil then
+        -- Refused when the batch applied: still observing.
+        if current ~= nil then
+            offer_on(pending.channel, current, pending.again, "stranded", false)
+        end
         return
     end
-    local living_open = pcall(clear_living_unridden)
-    if not living_open then
+    sim.entity.despawn({ entity = observer })
+    if current == nil then
+        return
+    end
+    if pending.channel == GHOST then
+        set_ghost(current, nil, false)
+        ui.close_participant({ participant = current, channel = GHOST })
+    else
+        settle(current, nil)
+    end
+end
+
+-- Periodic mind-policy pass (ghost offers, living observation, revocation) and
+-- 1-tick return-seat confirmation.
+function observe.on_timer_fire(ev: TimerFirePayload): ()
+    if ev.timer == observe.RETURN_TIMER then
+        local observer = ev.scope_entity
+        if observer ~= nil then
+            confirm_return(observer)
+        end
+        return
+    end
+    if ev.timer ~= observe.POLICY_TIMER or round_ended then
         return
     end
     for _, mind in sim.query.minds({ current = true }) do
@@ -658,10 +653,36 @@ function observe.on_second(ev: ClockSecondPayload): ()
             end
         end
     end
-    clear_unridden(list)
+    sim.timer.schedule({
+        id = observe.POLICY_TIMER,
+        scope = "round",
+        delay_seconds = observe.SWEEP_SECONDS,
+    })
+end
+
+local function on_round_start(): ()
+    round_ended = false
+    table.clear(wide_positions)
+    table.clear(pending_returns)
+    living_observe.reset()
+    sim.timer.schedule({
+        id = observe.POLICY_TIMER,
+        scope = "round",
+        delay_seconds = observe.SWEEP_SECONDS,
+    })
+end
+
+local function on_round_end(): ()
+    round_ended = true
+    table.clear(wide_positions)
+    table.clear(pending_returns)
+    living_observe.reset()
+    sim.timer.cancel({ scope = "round", id = observe.POLICY_TIMER })
 end
 
 function observe.install(behavior: Definition): ()
+    behavior:handle("round.start", { kind = "react" }, on_round_start)
+    behavior:handle("round.end", { kind = "react" }, on_round_end)
     behavior:handle("participant.join.done", { kind = "react" }, on_join)
     behavior:handle("ui.action", { kind = "react" }, on_action)
 end

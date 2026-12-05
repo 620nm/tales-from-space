@@ -1,21 +1,23 @@
 -- WHEN A SHIFT ENDS, in one place.
 --
--- The engine knows no round length. It publishes `clock.second` once a
--- second of sim time -- through the finalization grace as well -- and
--- replaces the world only after content has said `sim.round.finish`.
--- The hour is this pack's opinion, and it is the same opinion under
--- every mode, so it lives here rather than once per `gamemodes/` file.
+-- The engine knows no round length. On `round.start`, the active mode
+-- schedules round-scoped long timers for its warning marks and its closing
+-- deadline, and replaces the world only after content has said
+-- `sim.round.finish`. The hour is this pack's opinion, and it is the same
+-- opinion under every mode, so it lives here rather than once per
+-- `gamemodes/` file.
 --
--- A mode declares the numbers in `rules.shift` and binds the two
--- handlers to `clock.second` and `round.end`. Everything else -- what
--- counts as a legal declaration, which second a warning goes out on,
--- and which sentence it is -- is below.
+-- A mode declares the numbers in `rules.shift` and binds `shift.on_start` and
+-- `shift.on_end` to `round.start` and `round.end`; `content/main.luau`
+-- declares the round-scoped timers and binds `shift.on_timer_fire` to
+-- `timer.fire`. Everything else -- what counts as a legal declaration, when
+-- each warning goes out, and which sentence it is -- is below.
 --
 -- NOTHING HERE MAY RAISE. A handler that throws is disabled for the
 -- rest of the shift, so one runtime error before the last second would
--- be a round that never ends. The arithmetic is over numbers
--- `validate` already accepted, and no call below reads round-scoped
--- state -- which stops being legal the moment `round.end` returns.
+-- be a round that never ends. The arithmetic is over numbers `validate`
+-- already accepted, and no call below reads round-scoped vars -- which stop
+-- being legal the moment `round.end` returns.
 
 export type Rules = {
     shift_minutes: number,
@@ -35,6 +37,12 @@ local WARNING = "lunatic/tfs:shift_warning"
 local FINAL_MINUTE = "lunatic/tfs:shift_final_minute"
 local OVER = "lunatic/tfs:shift_over"
 
+local WARNING_TIMER = "lunatic/tfs:shift_warning_timer"
+local END_TIMER = "lunatic/tfs:shift_end"
+
+shift.WARNING_TIMER = WARNING_TIMER
+shift.END_TIMER = END_TIMER
+
 local MINUTE = 60
 local MAX_MINUTES = 1440
 -- The engine's own ceiling on a round-end grace, refused here rather
@@ -42,6 +50,10 @@ local MAX_MINUTES = 1440
 -- without being told (`crates/lunatic-script-host/src/effect/request_payloads.rs`,
 -- `MAX_ROUND_END_GRACE_SECS`).
 local MAX_GRACE = 120
+
+-- Pure mode rules of the active round, set on `round.start` and cleared on
+-- `round.end`. Holds no round handles or mutable world state.
+local active_rules: Rules? = nil
 
 local function fail(mode: string, detail: string): never
     error("gamemodes/" .. mode .. " rules.shift: " .. detail)
@@ -70,7 +82,7 @@ function shift.validate(mode: string, rules: Rules): ()
     if type(rules.warnings) ~= "table" then
         fail(mode, "warnings must be a list of seconds-remaining marks")
     end
-    -- `on_second` walks the marks with `ipairs`, which stops at the
+    -- `on_start` walks the marks with `ipairs`, which stops at the
     -- first hole and never sees a named key. Counting `pairs` against
     -- the length is what makes a mark that would silently never fire a
     -- load failure instead.
@@ -111,36 +123,72 @@ function shift.announce(rules: Rules, message: Message | string): ()
     })
 end
 
--- One second of sim time. The clock keeps publishing through the
--- finalization grace, so this runs on seconds past the end of the
--- shift too: `remaining` goes negative there, matches no mark, and the
--- second passes without a word. Asking to finish on EXACTLY one second
--- is what keeps those seconds from asking again.
-function shift.on_second(rules: Rules, ev: ClockSecondPayload): ()
-    local remaining = rules.shift_minutes * MINUTE - ev.elapsed_seconds
-    if remaining == 0 then
-        sim.round.finish({ grace_seconds = rules.grace_seconds })
-        return
-    end
+-- Schedules the shift's warning marks and closing deadline on `round.start`.
+function shift.on_start(rules: Rules): ()
+    active_rules = rules
+    local total = rules.shift_minutes * MINUTE
     for _, mark in ipairs(rules.warnings) do
-        if remaining == mark then
-            -- "in one minute" is its own sentence, not a plural with a
-            -- one in it (docs/LOCALIZATION.md §5).
-            if mark == MINUTE then
-                shift.announce(rules, sim.msg(FINAL_MINUTE, {}))
-            else
-                shift.announce(rules, sim.msg(WARNING, { minutes = mark // MINUTE }))
-            end
-        end
+        sim.timer.schedule({
+            id = WARNING_TIMER,
+            scope = "round",
+            delay_seconds = total - mark,
+            key = tostring(mark),
+            payload = { minutes = mark // MINUTE },
+        })
+    end
+    sim.timer.schedule({
+        id = END_TIMER,
+        scope = "round",
+        delay_seconds = total,
+    })
+end
+
+-- Seconds remaining until the shift's closing timer fires, or nil once over.
+function shift.remaining_seconds(): number?
+    return sim.timer.remaining({ scope = "round", id = END_TIMER })
+end
+
+-- Cancels every pending shift timer for `rules`.
+function shift.cancel(rules: Rules): ()
+    sim.timer.cancel({ scope = "round", id = END_TIMER })
+    for _, mark in ipairs(rules.warnings) do
+        sim.timer.cancel({ scope = "round", id = WARNING_TIMER, key = tostring(mark) })
     end
 end
 
--- The round entered finalization. The world still ticks through the
--- grace, so this is the last line the crew hears rather than the last
--- thing that happens. It is also the last moment round-scoped state is
--- legal, which is why the shift keeps none: the engine marks the round
--- over as soon as this returns.
+-- Fires each warning mark once and asks the engine to finish the round once
+-- at the shift's end.
+function shift.on_timer_fire(ev: TimerFirePayload): ()
+    local rules = active_rules
+    if rules == nil then
+        return
+    end
+    if ev.timer == END_TIMER then
+        sim.round.finish({ grace_seconds = rules.grace_seconds })
+        return
+    end
+    if ev.timer ~= WARNING_TIMER then
+        return
+    end
+    local payload = ev.payload
+    local minutes = if type(payload) == "table" then (payload :: { minutes: unknown }).minutes else nil
+    if type(minutes) ~= "number" then
+        return
+    end
+    -- "in one minute" is its own sentence, not a plural with a
+    -- one in it (docs/LOCALIZATION.md §5).
+    if minutes == 1 then
+        shift.announce(rules, sim.msg(FINAL_MINUTE, {}))
+    else
+        shift.announce(rules, sim.msg(WARNING, { minutes = minutes }))
+    end
+end
+
+-- The round entered finalization. Cancel any unspent shift timers so an early
+-- end announces no warning during grace, then deliver the closing line.
 function shift.on_end(rules: Rules): ()
+    shift.cancel(rules)
+    active_rules = nil
     shift.announce(rules, sim.msg(OVER, {}))
 end
 

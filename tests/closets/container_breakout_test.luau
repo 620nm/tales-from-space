@@ -111,7 +111,7 @@ do
         "the bust-open is the occupant's own open"
     )
     assert(#t.ledger_rows(LAPSED) == 0, "nothing lapsed")
-    assert(#t.ledger_rows("DoAfterStarted") == waits + 2, "the 120 s wait parks two 60 s segments")
+    assert(#t.ledger_rows("DoAfterStarted") == waits + 1, "the 120 s wait parks one 120 s do_after")
     assert(#t.ledger_rows("DoAfterInterrupted") == 0, "nothing interrupted the wait")
     assert(#t.script_errors() == 0, "the breakout raises no script error")
 

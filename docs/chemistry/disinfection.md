@@ -31,30 +31,27 @@ one. Agents combine additively; an agent absent from the rule adds nothing.
 
 ## Sampled contact
 
-The contagion arrival path enrolls a known infected container and samples it
-immediately. A completed global clock.second event emits bounded notifications
-for the live registry pages. Each page holds at most 32 registrations, and one
-clock event attempts at most 16 page notifications. The handler samples the
-current native tick, including liquid changes that carry no rider, such as
-disinfectant added after contamination. Thus both addition orders reach the
-same rule without a native composition-change tracker.
+The contagion arrival path tags a known infected container with
+`lunatic/tfs:contagion_infected` and samples it immediately. A declared paged
+sweep (`lunatic/tfs:disinfection`, `period_seconds = 1`, `page_size = 32`,
+`max_pages_per_tick = 4`) emits `sweep.page` over live tagged containers in
+stable spawn order (`content/main.luau` defines the tag and sweep and binds
+`disinfection.on_sweep_page`). The handler samples the current native tick,
+including liquid changes that carry no rider, such as disinfectant added after
+contamination. Thus both addition orders reach the same rule without a native
+composition-change tracker.
 
-Pages keep insertion order and use bounded adjacent-page compaction while more
-than 16 pages remain. A page pair moves at most 32 registrations per clock
-event. With stable membership and at most 512 registrations over N nonempty
-pages, compaction reaches 16 or fewer pages within at most 2N completed clock
-events; a 33-page registry with one registration per page takes 17 events.
-Sparse registries can therefore take multiple events to fit within the
-dispatch limit. Queue refusal or a dropped notification leaves registrations
-eligible for later attempts. Repacking does not guarantee a sample every second
-or progress under native queue overload. A missed observation longer than one
-page revisit (`maximum_sample_gap_ticks`) starts a fresh contact interval.
+When a container's contagion clears, the handler removes the tag and drops its
+per-illness contact clocks; despawned containers leave the tag index
+automatically. Under heavy population, a pass spans multiple ticks bounded by
+`page_size` and `max_pages_per_tick`. `disinfection` reads `sim.sweep.stats` to
+size the allowed gap between samples (`max_sample_gap_ticks`) to one full sweep
+pass plus one period and a tick.
 
 Each illness has its own contact clock. Qualifying samples must span at least
 10 seconds by default. An observed below-dose sample resets that illness's
-clock. A gap longer than one page revisit between qualifying samples, one
-second plus a tick while the registry fits one dispatch, also starts a fresh
-interval. The rule measures sampled contact and makes no claim
+clock. A gap longer than `max_sample_gap_ticks` between qualifying samples also
+starts a fresh interval. The rule measures sampled contact and makes no claim
 about uninterrupted contact between subsecond changes.
 
 The sweep acts on the holder handle without a player actor or a floor-tile
