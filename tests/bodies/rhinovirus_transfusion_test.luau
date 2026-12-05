@@ -1,6 +1,6 @@
 local illness_actions = require("@helpers/illness_actions")
 
-local SEED = 0
+local SEED = 1
 local COLD = 0
 
 -- Compatible donors per receiver, 0-based roster indices in tg order

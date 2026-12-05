@@ -6,7 +6,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- rider").
 --
 -- One ward, three crew, a syringe and three beakers: the donor is O-,
--- the receiver is A+, and the medic operates. Seed 3 deals exactly
+-- the receiver is A+, and the medic operates. Seed 327 deals exactly
 -- that trio off tg's weights, and the precondition pins all three
 -- types, so an engine that rerolls its draws fails here loudly rather
 -- than halfway through a leg.
@@ -25,7 +25,7 @@ local ui_controls = require("@helpers/ui_controls")
 --   4. Blood drawn back out of blood+water clears `blood_identity` as
 --      carrier-gone: the emptied mix is riderless, the receiving
 --      beaker keeps the type, nothing met.
-local SEED = 3
+local SEED = 327
 -- Roster indices (content/rosters/blood_types.luau, tg's weights order).
 local O_MINUS, A_PLUS = 0, 3
 local NORMAL = 14.0 -- 560 u x 0.025 mol/u = 14 mol (code/__DEFINES/mobs.dm:20).

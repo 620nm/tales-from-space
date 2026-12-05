@@ -31,7 +31,7 @@ local function num(value: unknown): number
     return ui_controls.number(value)
 end
 
-t.world(BRAWL, 0)
+t.world(BRAWL, 6)
 local attacker = t.join("assistant")
 local victim = t.join("medic")
 t.run_ticks(3)

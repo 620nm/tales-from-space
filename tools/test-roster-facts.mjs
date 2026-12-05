@@ -29,17 +29,17 @@ if (failure) test("the roster document is readable", () => { throw failure; });
 const skip = unavailable || (failure ? "the roster document could not be read" : false);
 const fact = (name, assertion) => test(name, { skip }, assertion);
 
-const HUMAN_CAPACITY_BINDINGS = new Map([
-  ["consciousness", "consciousness"],
-  ["moving", "movement"],
-  ["manipulation", "manipulation"],
-  ["sight", "vision"],
-  ["hearing", "hearing"],
-  ["speech", "speech"],
-  ["breathing", "breathing"],
-  ["blood", "circulation"],
-  ["metabolism", "metabolism"],
-]);
+const HUMAN_CAPACITY_ROLES = [
+  "consciousness",
+  "moving",
+  "manipulation",
+  "sight",
+  "hearing",
+  "speech",
+  "breathing",
+  "blood",
+  "metabolism",
+];
 
 function assertPackManifest(packRoster) {
   assert.deepEqual(packRoster.manifest, {
@@ -56,10 +56,9 @@ function assertHumanBody(packRoster) {
   const human = (packRoster.bodies ?? []).find((body) => body.id === "human");
   assert(human, "the roster serves the human body plan");
   const capacities = human.capacities ?? [];
-  for (const [role, port] of HUMAN_CAPACITY_BINDINGS) {
+  for (const role of HUMAN_CAPACITY_ROLES) {
     const matches = capacities.filter((capacity) => capacity.role === role);
-    assert.equal(matches.length, 1, `human binds native capacity role ${role} exactly once`);
-    assert.equal(matches[0].port, port, `human binds ${role} to native port ${port}`);
+    assert.equal(matches.length, 1, `human binds declared capacity role ${role} exactly once`);
   }
   const lethal = capacities.filter((capacity) => capacity.lethal === true).map((capacity) => capacity.id).sort();
   assert.deepEqual(lethal, ["brain"], "brain is the human body's sole lethal capacity");
@@ -151,10 +150,9 @@ function assertConstructionGraph(packRoster) {
 }
 
 function representativeRoster() {
-  const capacities = [...HUMAN_CAPACITY_BINDINGS].map(([role, port]) => ({
+  const capacities = HUMAN_CAPACITY_ROLES.map((role) => ({
     id: role,
     role,
-    port,
     lethal: false,
   }));
   capacities.push({ id: "brain", lethal: true });
@@ -208,10 +206,12 @@ test("roster policy catches a wrong manifest identity", () => {
   assert.throws(() => assertPackManifest(fixture), /identity|lunatic\/tfs/);
 });
 
-test("roster policy catches a wrong native role binding", () => {
+test("roster policy catches a missing declared role binding", () => {
   const fixture = copyRoster();
-  fixture.bodies[0].capacities.find((capacity) => capacity.role === "moving").port = "vision";
-  assert.throws(() => assertHumanBody(fixture), /moving|movement/);
+  fixture.bodies[0].capacities = fixture.bodies[0].capacities.filter(
+    (capacity) => capacity.role !== "moving",
+  );
+  assert.throws(() => assertHumanBody(fixture), /moving/);
 });
 
 test("roster policy catches a changed lethal capacity", () => {
@@ -265,7 +265,7 @@ fact("the roster manifest identifies this pack independently of the editor decla
   assertPackManifest(roster);
 });
 
-fact("the human body binds every native role and has a lethal capacity", () => {
+fact("the human body binds every declared role and has a lethal capacity", () => {
   assertHumanBody(roster);
 });
 

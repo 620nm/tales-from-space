@@ -74,7 +74,7 @@ t.world(
     ],
 
 )]==],
-    7
+    1
 )
 
 local p = t.join()

@@ -161,14 +161,23 @@ assert(assert(t.body(r)).conscious, "forty is survivable and you stay awake")
 assert(assert(t.body(r)).animate and assert(t.body(r)).controllable)
 
 t.set_health(r, { oxy = 60 })
-assert(not assert(t.body(r)).conscious, "past fifty you are out cold")
+local faint = assert(t.body(r))
+assert(not faint.conscious, "past fifty you are out cold")
 assert(
-    assert(t.body(r)).animate and assert(t.body(r)).controllable,
-    "but NO declared line was crossed — a faint is not a crit (§3.4), and \
-     the pack was never asked about this one"
+    faint.animate and faint.controllable,
+    "a faint is not a crit or death (§3.4): life facts stay up"
 )
-assert(#assert(t.body(r)).thresholds == 0, "nothing is latched")
-assert(assert(t.body(r)).posture == "lying", "and you are on the deck")
+assert(faint.label == "", "and no life-line label is set")
+local faint_lines = table.concat(faint.thresholds, ",")
+assert(
+    faint_lines == "deaf,mute,no_grip",
+    "sensory and grip capacity lines latch while unconscious: " .. faint_lines
+)
+assert(
+    not faint.hearing and not faint.speech and not faint.grasping,
+    "hearing, speech and grasping flip false while unconscious"
+)
+assert(faint.posture == "lying", "and you are on the deck")
 assert(
     math.abs(assert(t.capacity(r, "sight"))) < 0.01,
     "an unconscious body sees nothing (awake_only)"
@@ -181,8 +190,14 @@ assert(
 
 -- Coming back up is the same rule read the other way.
 t.set_health(r, { oxy = 10 })
-assert(assert(t.body(r)).conscious, "and you come round when it clears")
-assert(assert(t.body(r)).posture == "standing", "and get up by yourself")
+local awake = assert(t.body(r))
+assert(awake.conscious, "and you come round when it clears")
+assert(awake.posture == "standing", "and get up by yourself")
+assert(#awake.thresholds == 0, "sensory and grip lines clear on recovery")
+assert(
+    awake.hearing and awake.speech and awake.grasping,
+    "hearing, speech and grasping recover to true"
+)
 
 -- ---------------------------------------------------------------
 -- WHICH ORGAN A CREWMAN CAN LOSE AND STILL BE ALIVE.

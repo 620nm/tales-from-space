@@ -144,7 +144,8 @@ end
 assert_at(FLIGHT.x, FLIGHT.y, "the body fell onto the flight")
 assert_moves(6, "fall", "the second fall")
 assert(tumble_heard:find(DOWN_STAIRS, 1, true), "the sleeper falls down the stairs")
-assert(before - t.health(p).health >= 4, "the tumble bruises")
+-- rand(4, 8) brute times at least the 0.75 limb coeff yields >= 3 health loss.
+assert(before - t.health(p).health >= 3, "the tumble bruises")
 
 -- 6a. The tumble rolls the body away from the foot (stairs.dm:353): a step
 -- west every 0.4 s for 1 s; the crate at (1, 2) stops the second.

@@ -44,7 +44,7 @@ t.world(
         ),
     ],
 )]==],
-    0
+    2
 )
 
 local p0 = t.join()

@@ -184,6 +184,9 @@ return {
     -- than ported: a good breath heals 5 oxy, and hard vacuum costs 20 a
     -- breath on unprotected skin (crit in about 40 s).
     breathing = {
+        capacity_role = "breathing",
+        deprivation_pool = "oxy",
+        toxic_pool = "tox",
         breath_volume_l = 1.99,
         breathable_min_kpa = 16,
         suffocation_damage = 3,

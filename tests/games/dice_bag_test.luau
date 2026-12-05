@@ -198,8 +198,18 @@ local function move_aside(id: string)
     t.move(p, "west")
     t.run_ticks(5)
 end
-for _, id in ipairs({ "d6", "d8", "d10", "d12", "d20" }) do
-    move_aside(id)
+local remaining = { "d6", "d8", "d10", "d12", "d20" }
+while #remaining > 0 do
+    local moved = false
+    for index, id in ipairs(remaining) do
+        if t.target_at(p, 1, 1, id) ~= nil then
+            move_aside(id)
+            table.remove(remaining, index)
+            moved = true
+            break
+        end
+    end
+    assert(moved, "one of the remaining dice is visible to move aside: " .. table.concat(remaining, ", "))
 end
 
 -- ---- the d4 says nothing, and that absence is the port -----------------

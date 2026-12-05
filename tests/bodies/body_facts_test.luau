@@ -117,9 +117,17 @@ local out = assert(t.body(r))
 assert(not out.conscious, "past fifty they are out cold")
 assert(
     out.controllable and out.animate,
-    "but no declared line was crossed, so the pack was never asked"
+    "no life line crossed, so animate and controllable stay up"
 )
-assert(#out.thresholds == 0, "and nothing is latched")
+local faint_lines = table.concat(out.thresholds, ",")
+assert(
+    faint_lines == "deaf,mute,no_grip",
+    "only sensory and grip capacity lines latch: " .. faint_lines
+)
+assert(
+    not out.hearing and not out.speech and not out.grasping,
+    "sensory and grip facts flip false while unconscious"
+)
 assert(out.label == "", "and nothing calls them anything")
 
 -- Breathing is the `breathing` role, and a plain knockout does not touch
@@ -128,6 +136,12 @@ local before = ui_controls.number(t.health(r).oxy)
 t.run_seconds(60)
 local after = ui_controls.number(t.health(r).oxy)
 assert(after < before, "a faint in good air recovers its breaths: " .. before .. " -> " .. after)
-assert(assert(t.body(r)).animate, "and never suffocates to death")
-assert(assert(t.body(r)).conscious, "and comes round on its own")
-assert(assert(t.body(r)).posture == "standing", "and gets up")
+local recovered = assert(t.body(r))
+assert(recovered.animate, "and never suffocates to death")
+assert(recovered.conscious, "and comes round on its own")
+assert(recovered.posture == "standing", "and gets up")
+assert(#recovered.thresholds == 0, "sensory and grip lines clear")
+assert(
+    recovered.hearing and recovered.speech and recovered.grasping,
+    "sensory and grip facts recover"
+)

@@ -1,7 +1,7 @@
 local iv_drip = require("@helpers/iv_drip")
 local clock = require("@helpers/clock")
 
-local SEED = 3
+local SEED = 327
 local O_MINUS, A_PLUS = 0, 3
 local NORMAL = 14
 

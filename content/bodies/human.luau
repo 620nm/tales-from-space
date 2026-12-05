@@ -85,6 +85,10 @@ local content = {
         -- at zero, a `vital` part or organ gone or failed, blood past
         -- `dead_below`. Losing the head is dying of it.
         { id = "undone", port = "viability", at_most = 0 },
+        -- Sensory and grip gates driven by capacities into body facts.
+        { id = "deaf", capacity = "hearing", at_most = 0 },
+        { id = "mute", capacity = "speech", at_most = 0 },
+        { id = "no_grip", capacity = "manipulation", at_most = 0 },
     },
     -- The line that holds a body down and still lets it crawl. The engine
     -- derives that from the latch, so a body healed back over `crit` is
@@ -468,10 +472,6 @@ local content = {
         },
     },
 
-    -- The three sentences the engine used to say for itself. They are
-    -- content now, and a species whose members do not black out simply
-    -- does not write the line.
-
     -- What a crewman LOOKS like: the channels a spawn rolls over and the
     -- draw stack composed from them (the engine's docs/LOOKS.md). The
     -- engine picks rows and multiplies colors; every word below is this
@@ -763,18 +763,9 @@ local content = {
     },
 }
 
--- What the lines MEAN. This is the whole of being alive in Tales from
--- Space, and it is a handful of lines because the engine holds exactly
--- two facts about a body: whether it is frozen, and whether its own
--- processes still run (docs/BIOLOGY.md §3.4). Only a STOP freezes and
--- stops them. `crit` writes neither: `incapacitated_while` above holds
--- the body down and crawling, and HOLD only names it for the label and
--- the crewman's message.
---
--- Settled from the SET of crossed thresholds and not from the one edge
--- that woke the handler: a crewman healed back over the `dead` line with
--- their heart still out has cleared one and not the other, and reading
--- the set is what keeps them on the deck.
+-- What the lines MEAN (docs/BIOLOGY.md §3.4). Settled from the full set of
+-- crossed thresholds: only STOP freezes and stops the body; HOLD names soft
+-- crit while `incapacitated_while` holds it down.
 local STOP = { dead = true, undone = true }
 local HOLD = { crit = true }
 
@@ -919,6 +910,7 @@ if sim ~= nil then
         function(ev)
             local body = ev.body
             local stop, hold, dead = false, false, false
+            local deaf, mute, no_grip = false, false, false
             local snapshot = sim.body.read(body)
             if snapshot == nil then
                 return
@@ -932,32 +924,33 @@ if sim ~= nil then
                 end
                 if id == "dead" then
                     dead = true
+                elseif id == "deaf" then
+                    deaf = true
+                elseif id == "mute" then
+                    mute = true
+                elseif id == "no_grip" then
+                    no_grip = true
                 end
             end
-            -- DYING STOPS THE HEART, and that is the whole latch.
-            --
-            -- Without it, death is a line the numbers are on one side of,
-            -- so tending a corpse's bruises walks it back over and stands
-            -- it up -- no operation, no defibrillator, no decision. With
-            -- it, crossing the line drives the heart to `max_health`, where
-            -- it is FAILING and never heals on its own (_organ.dm:296-299);
-            -- `vital` on content/items/organ_heart.luau turns that into
-            -- `undone`, and `undone` is in STOP above. The parts may then be
-            -- healed to full and this body stays exactly as dead as it was.
-            --
-            -- `sim.component.fail` and not `sim.component.wear`: the amount a
-            -- handler may claim in one event is capped, and "the heart has
-            -- stopped" is not an amount (docs/LUAU-API.md §8.1). A body
-            -- with no heart in it is already dead of the missing organ, so
-            -- the selector finding nothing is the right no-op.
-            --
-            -- Only on the DOWNWARD crossing, and only while the line is
-            -- still crossed: clearing `dead` must not re-stop a heart
-            -- somebody has just restarted. Re-entry is harmless anyway --
-            -- a failed organ is already at its maximum, so a second pass
-            -- moves nothing and fires no further edge.
+            -- Crossing `dead` fails the heart (_organ.dm:296-299), latching
+            -- `undone` via its `vital` flag so healing wounds alone never
+            -- revives a corpse; only on downward crossing.
             if ev.edge == "dead" and dead then
                 sim.component.fail({ host = body, selector = { tag = "heart" } })
+            end
+            local drop_edge = ev.edge == "no_grip"
+                or ev.edge == "crit"
+                or ev.edge == "dead"
+                or ev.edge == "undone"
+            if (stop or hold or no_grip) and drop_edge then
+                local at = body.tile
+                if at ~= nil then
+                    for _, row in ipairs(sim.inventory(body, { nested = false })) do
+                        if row.location.kind == "hand" then
+                            sim.entity.transfer({ entity = row.item, to = at, reason = "drop" })
+                        end
+                    end
+                end
             end
             sim.body.set_facts({
                 entity = body,
@@ -965,13 +958,19 @@ if sim ~= nil then
                     lens = if stop then "departed" else false,
                     animate = not stop,
                     controllable = not stop,
+                    hearing = not deaf,
+                    speech = not mute,
+                    grasping = not no_grip,
                     label = stop and "Dead" or (hold and "Critical" or ""),
                 },
             })
             if (stop or hold or not snapshot.conscious) and body.pulling ~= nil then
                 sim.pull.release({ puller = body })
             end
-            -- ...and then the crewman is told, once per crossing.
+            -- ...and then the crewman is told, once per life-line crossing.
+            local recover_edge = ev.edge == "crit_clear"
+                or ev.edge == "dead_clear"
+                or ev.edge == "undone_clear"
             if ev.edge == "dead" or ev.edge == "undone" then
                 sim.message.send({
                     recipient = body,
@@ -982,7 +981,7 @@ if sim ~= nil then
                     recipient = body,
                     message = sim.msg("lunatic/tfs:bodies.human.you_black_out", {}),
                 })
-            elseif not stop and not hold then
+            elseif recover_edge and not stop and not hold then
                 sim.message.send({
                     recipient = body,
                     message = sim.msg("lunatic/tfs:bodies.human.you_come_to", {}),

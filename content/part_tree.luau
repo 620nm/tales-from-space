@@ -24,23 +24,24 @@ return {
         { id = "mask", label = "Mask", breathes = true },
     },
 
-    -- TfS names the derived capacities; `port` only opts one into a
-    -- native per-tick/security consumer. tg separates these same consumers
-    -- across movement, senses and carbon life code rather than declaring a
-    -- universal body vocabulary
+    -- TfS names the derived capacities; `port` opts only the three
+    -- engine-scaled roles into native consumers. tg separates these same
+    -- consumers across movement, senses and carbon life code rather than
+    -- declaring a universal body vocabulary
     -- (code/modules/mob/mob_helpers.dm:37-85;
     -- code/modules/mob/living/carbon/carbon.dm:675-692).
     capacity_roles = {
         { id = "consciousness", port = "consciousness" },
-        { id = "moving", port = "movement" },
-        { id = "manipulation", port = "manipulation" },
-        { id = "sight", port = "vision" },
-        { id = "hearing", port = "hearing" },
-        { id = "speech", port = "speech" },
-        { id = "breathing", port = "breathing" },
-        { id = "blood", port = "circulation" },
-        { id = "metabolism", port = "metabolism" },
+        { id = "moving", port = "movement_scale" },
+        { id = "manipulation" },
+        { id = "sight", port = "sight_scale" },
+        { id = "hearing" },
+        { id = "speech" },
+        { id = "breathing" },
+        { id = "blood" },
+        { id = "metabolism" },
     },
+    circulation_rate_role = "metabolism",
 
     -- Formula names are content ids. Sources are engine bookkeeping ports;
     -- tg's carbon health update sums brute, burn, toxin and oxygen loss at
@@ -124,16 +125,15 @@ return {
         },
     },
 
-    -- Pool ids and placement belong to TfS. Native ports say only which
-    -- engine mechanism may add a value. tg keeps brute/burn on bodyparts
+    -- Pool ids and placement belong to TfS. tg keeps brute/burn on bodyparts
     -- (`receive_damage`, code/modules/surgery/bodyparts/_bodyparts.dm:780-803)
     -- and oxygen/toxin loss on the mob (`updatehealth`,
     -- code/modules/mob/living/carbon/carbon.dm:424-433).
     pools = {
-        { id = "brute", label = "Brute", storage = "attachment", port = "impact" },
-        { id = "burn", label = "Burn", storage = "attachment", port = "heat" },
-        { id = "oxy", label = "Oxygen loss", storage = "owner", port = "oxygen_loss" },
-        { id = "tox", label = "Toxin load", storage = "owner", port = "toxin_load" },
+        { id = "brute", label = "Brute", storage = "attachment" },
+        { id = "burn", label = "Burn", storage = "attachment" },
+        { id = "oxy", label = "Oxygen loss", storage = "owner" },
+        { id = "tox", label = "Toxin load", storage = "owner" },
     },
     -- get_random_valid_zone uses 80% for aimed/default melee and +10 while
     -- lying (code/_onclick/item_attack.dm:321-326). Thrown and volley

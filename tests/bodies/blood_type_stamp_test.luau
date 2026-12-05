@@ -1,4 +1,4 @@
-local SEED = 3
+local SEED = 327
 local O_MINUS, A_PLUS = 0, 3
 local BLOOD_REPORTS = {
     { name = "O-", donors = "O-" },
@@ -98,8 +98,8 @@ for index, row in ipairs(stamps) do
     dealt[row.owner] = assert(row_type(row), "each rider row records its type")
 end
 assert(dealt[body_name(2, 1)] == A_PLUS, "the final medic Mind name draws A+")
-assert(dealt[body_name(1, 1)] == O_MINUS, "the seed-3 donor Mind name draws O-")
-assert(dealt[body_name(3, 1)] == A_PLUS, "the seed-3 receiver Mind name draws A+")
+assert(dealt[body_name(1, 1)] == O_MINUS, "the donor Mind name draws O-")
+assert(dealt[body_name(3, 1)] == A_PLUS, "the receiver Mind name draws A+")
 
 -- Joined bodies become observable on the first second; their spawn stamps
 -- already precede the first and repeated mob.life passes.
@@ -108,8 +108,8 @@ local medic_body = assert(t.body_target(medic, medic), "the published medic can 
 local donor_body = assert(t.body_target(donor, donor), "the published donor can observe their own body")
 local receiver_body = assert(t.body_target(receiver, receiver), "the published receiver can observe their own body")
 assert(rider_type(medic_body) == A_PLUS, "the published medic remains A+")
-assert(rider_type(donor_body) == O_MINUS, "the published seed-3 donor remains O-")
-assert(rider_type(receiver_body) == A_PLUS, "the published seed-3 receiver remains A+")
+assert(rider_type(donor_body) == O_MINUS, "the published donor remains O-")
+assert(rider_type(receiver_body) == A_PLUS, "the published receiver remains A+")
 t.run_seconds(3)
 assert(#identity_sets() == #stamps, "repeated mob.life passes add no spawn duplicates")
 assert(#t.script_errors() == 0, "spawn stamps and repeated life passes run cleanly")
