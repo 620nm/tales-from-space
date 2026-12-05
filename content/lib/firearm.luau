@@ -146,7 +146,10 @@ function firearm.reload(weapon: Handle, actor: Handle): ()
         if rounds ~= nil then
             for _, round in ipairs(row.item.contents or {}) do
                 if rounds[round.prototype or ""] == true and have + fed < MAG_ROUNDS then
-                    sim.item.refill({ item = weapon, amount = 1, source = round })
+                    sim.store.exchange({
+                        consume = { item = round, contents = "refuse" },
+                        charges = { item = weapon, amount = 1 },
+                    })
                     fed += 1
                 end
             end

@@ -83,12 +83,13 @@ if sim ~= nil then
         refresh(ev.from)
         refresh(ev.to)
     end)
+    sim.handle("store.exchange.done", { kind = "react" }, function(ev)
+        refresh(ev.store)
+    end)
     local function draw(ev)
-        sim.resources.materialize({
-            source = ev.subject,
-            resource = "paper",
-            prototype = "paper",
-            require_blank = true,
+        sim.store.exchange({
+            spend = { store = ev.subject, resource = "paper", amount = 1 },
+            mint = { prototype = "paper", require_blank = true },
         })
         return true
     end
@@ -99,11 +100,14 @@ if sim ~= nil then
         if item == nil or (item.base or item.prototype) ~= "paper" then
             return { replaced = false }
         end
-        sim.resources.reclaim({
-            item = item,
-            target = ev.subject,
-            resource = "paper",
-            require_blank = true,
+        sim.store.exchange({
+            consume = {
+                item = item,
+                require_blank = true,
+                require_held = true,
+                contents = "refuse",
+            },
+            credit = { store = ev.subject, resource = "paper", amount = 1 },
         })
         return true
     end)

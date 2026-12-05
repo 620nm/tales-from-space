@@ -34,7 +34,6 @@ local content = {
         -- Zero leaves the cadence to the aimed attack's own cooldown:
         -- an empty trigger pull must not eat the next shot's window.
         cooldown_seconds = 0,
-        launch_interval_seconds = 0,
         sound = "smg_shot",
         crossing = "shot",
     },

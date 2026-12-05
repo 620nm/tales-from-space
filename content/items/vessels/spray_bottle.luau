@@ -2,6 +2,8 @@ local action_rules = require("@lib/action_rules")
 local physical_profiles = require("@lib/physical_profiles")
 
 local SPRAY, STREAM = 0, 1
+-- tg 50 u through the 0.025 mol/u bridge (spray.dm:52-60).
+local REFILL_MOL = 1.25
 local content = {
     id = "spray_bottle",
     entity_class = "carried",
@@ -33,13 +35,23 @@ local content = {
         -- tg chemspray pass_flags = PASSTABLE | PASSGRILLE (chemspray.dm:5).
         crossing = "spray",
         range = 5,
-        -- tg spray.dm:78 CLICK_CD_RANGE * 2: the claim window and the
-        -- least wait between parcel launches.
+        -- tg spray.dm:78 CLICK_CD_RANGE * 2: the claim window.
         cooldown_seconds = 0.8,
-        launch_interval_seconds = 0.8,
         effect = "spray_puff",
         sound = "spray",
+    },
+    matter_launch = {
+        range = 5,
+        -- tg 5 u through the 0.025 mol/u bridge (spray.dm:14).
+        dose = { moles = 0.125, exact = true },
+        particles = 1,
+        cooldown_seconds = 0.8,
         recoil_per_kg = 100,
+        deposit = "per_tile",
+        modes = {
+            spray = {},
+            stream = { range = 1, deposit = "end_only" },
+        },
     },
 }
 content.actions = { action_rules.primary("spray", true) }
@@ -61,13 +73,39 @@ if sim ~= nil then
         return true
     end)
     d:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local target = ev.at
-        if ev.claim ~= nil and ev.claim.entity ~= nil then
-            target = ev.claim.entity
+        local target_entity = if ev.claim ~= nil then ev.claim.entity else nil
+        local user_at = ev.actor.tile
+        -- Refill from an adjacent unsealed vessel instead of spraying it
+        -- (tg spray.dm:52-60); sealed vessels and living bodies are sprayed at.
+        if
+            target_entity ~= nil
+            and target_entity ~= ev.subject
+            and sim.body.read(target_entity) == nil
+            and user_at ~= nil
+            and user_at.instance == ev.at.instance
+            and user_at.z == ev.at.z
+            and math.max(math.abs(ev.at.x - user_at.x), math.abs(ev.at.y - user_at.y)) <= 1
+        then
+            local source = sim.matter_read(target_entity)
+            if source ~= nil and not source.sealed then
+                local condensed = 0
+                for _, entry in pairs(source.contents) do
+                    condensed += (entry.liquid or 0) + (entry.solid or 0)
+                end
+                if condensed > 0 then
+                    sim.matter.transfer({
+                        from = target_entity,
+                        to = ev.subject,
+                        amount = REFILL_MOL,
+                        phases = { "liquid", "solid" },
+                    })
+                end
+                return true
+            end
         end
-        sim.matter.spray({
+        sim.matter.launch({
             from = ev.subject,
-            target = target,
+            target = ev.at,
             mode = assert(sim.mode.read(ev.subject)).index == STREAM and "stream" or "spray",
         })
         return true

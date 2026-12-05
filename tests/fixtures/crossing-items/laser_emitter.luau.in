@@ -21,7 +21,6 @@ local content = {
         effect = "muzzle_bullet",
         visual_layer = "effects",
         cooldown_seconds = 0,
-        launch_interval_seconds = 0,
         sound = "defib_zap",
         crossing = "beam",
     },

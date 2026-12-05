@@ -60,25 +60,29 @@ local content = {
         message = "lunatic/tfs:items.fire_extinguisher.pressure_leak",
     },
     -- The native ranged path owns sight, range, cooldown and parcel motion;
-    -- pressure_discharge adds phase-aware CO2 transfer and recoil.
+    -- matter_launch adds phase-aware CO2 transfer and recoil.
     ranged_use = {
         visual_layer = "effects",
         -- tg water particle pass_flags (effects_water.dm:6), compositions.luau.
         crossing = "extinguisher_spray",
         range = 5,
-        -- tg spray.dm:78 CLICK_CD_RANGE * 2: the claim window and the
-        -- least wait between parcel launches.
+        -- tg spray.dm:78 CLICK_CD_RANGE * 2: the claim window.
         cooldown_seconds = 0.8,
-        launch_interval_seconds = 0.8,
         effect = "spray_puff",
         sound = "spray",
-        recoil_per_kg = 100,
     },
-    pressure_discharge = {
-        mass_kg = 0.2,
-        cooldown_seconds = 1.2,
+    matter_launch = {
+        range = 5,
+        dose = { mass_kg = 0.2, phases = { "liquid", "gas" } },
         particles = 5,
+        cooldown_seconds = 1.2,
         recoil_per_kg = 100,
+        require_sealed = true,
+        require_pressure_head = true,
+        deposit = "per_tile",
+        modes = {
+            discharge = {},
+        },
     },
 }
 
@@ -162,11 +166,7 @@ if sim ~= nil then
             })
             return true
         end
-        local target = at
-        if clicked ~= nil and clicked.entity ~= nil then
-            target = clicked.entity
-        end
-        sim.matter.discharge({ from = self, target = target })
+        sim.matter.launch({ from = self, target = at, mode = "discharge" })
         return true
     end)
 
