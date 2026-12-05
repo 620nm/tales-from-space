@@ -28,6 +28,11 @@ return {
         ["lunatic/tfs:closet_breakout_lapsed"] = {
             fields = { container = "entity", body = "body", reason = "text" },
         },
+        -- A shift timer the engine refused to arm, by refusal word
+        -- (lib/shift.luau).
+        ["lunatic/tfs:shift_timer_refused"] = {
+            fields = { timer = "text", key = "text?", reason = "text" },
+        },
         -- A round that did not start: no host map named, or the install of
         -- the named one was refused (lib/map_boot.luau).
         ["lunatic/tfs:map_boot_failed"] = {

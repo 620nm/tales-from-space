@@ -32,6 +32,9 @@ data.entrant_seconds = 1.0
 
 -- Tg's `breakout_time = 1200` deciseconds (`closets.dm:47`).
 data.breakout_seconds = 120
+-- The longest single `do_after` every operator config accepts: the engine's
+-- do_after ceiling floor (its docs/scripting/engine-floors.md).
+data.breakout_segment_seconds = 60
 -- How long an order's completion may take before the order counts as lost.
 data.confirm_seconds = 1.0
 

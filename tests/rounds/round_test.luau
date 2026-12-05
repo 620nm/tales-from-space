@@ -114,6 +114,7 @@ assert(requests[1].grace_seconds == 30, "30 seconds of requested grace")
 -- once" are also what a CRASHED handler looks like.
 assert(#t.ledger_rows("ScriptError") == 0, "the shift handler never threw")
 assert(#t.ledger_rows("ScriptEffectRefused") == 0, "and no script effect was refused past the end of the round")
+assert(#t.ledger_rows("lunatic/tfs:shift_timer_refused") == 0, "every shift timer was armed")
 
 -- A crewman the pack calls dead may leave the body behind. The corpse
 -- stays aboard; the session goes back to the board as somebody new and
