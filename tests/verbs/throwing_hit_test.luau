@@ -3,7 +3,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- Thrown impacts handled by pack policy (`content/lib/impact.luau`):
 -- damaging throws apply brute at 65% aim_chance and message both victim
 -- and thrower; zero-force throws deal no damage yet still message both
--- sides (tg `living_defense.dm:278-280`); and `if_seen_at` suppresses
+-- sides (tg `living_defense.dm:278-280`); and `seen_at` suppresses
 -- the thrower's hit line when the impact lands out of their sight.
 local CORRIDOR = [==[(
     name: "throwing alley",
@@ -74,7 +74,7 @@ assert(
 assert(said(victim, "You're hit by the d6!"), "victim still hears a zero-force hit")
 assert(said(thrower, "The d6 hits "), "thrower still hears a visible zero-force hit")
 
--- ---- out-of-sight impact: `if_seen_at` suppresses thrower's line ----
+-- ---- out-of-sight impact: `seen_at` suppresses thrower's line ----
 local LONG_CORRIDOR = [==[(
     name: "long alley",
     legend: {

@@ -129,7 +129,7 @@ local function handle_throw(ev: AttackHitPayload): ()
                 thing = thing,
                 target = target_name,
             }),
-            if_seen_at = ev.at,
+            seen_at = ev.at,
         })
     end
 end
