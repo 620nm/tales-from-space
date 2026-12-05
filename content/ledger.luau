@@ -42,6 +42,11 @@ return {
         ["lunatic/tfs:poked"] = {
             fields = { target = "entity" },
         },
+        -- A device starting or stopping a strange disk's looping song
+        -- (lib/file_readers/strange_disk.luau).
+        ["lunatic/tfs:strange_disk_audio"] = {
+            fields = { device = "entity", playing = "bool", notes = "int?" },
+        },
     },
     streams = {
         audit = { scope = "round", select = { groups = { "all" } } },

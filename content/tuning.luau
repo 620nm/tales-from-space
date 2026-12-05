@@ -69,15 +69,6 @@ return {
     -- warning arrives too late to walk out on. Engine default: 85.
     safe_pressure_kpa = 85.0,
 
-    -- How long it takes to lay a dragged body out on a surface it can
-    -- rest on, such as an operating table. The whole of that
-    -- gesture's feel: raise it and a surgeon works for their
-    -- patient, drop it and a body on a table is a click. It is a wait
-    -- the victim can walk out of, which is the point. Engine default:
-    -- 2.0, tg's own number for putting somebody somewhere
-    -- (code/modules/recycling/disposal/bin.dm:225).
-    lay_body_secs = 2.0,
-
     -- The two bands a vent or a scrubber sorts the air on its own tile
     -- into, once an atmos pass, and reports over the network when it
     -- crosses one (docs/atmos/hazard-sensing.md). DEADLY is air nobody

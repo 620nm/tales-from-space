@@ -3,6 +3,7 @@ local bloodshed = require("@lib/bloodshed")
 local disinfection = require("@lib/medical/disinfection")
 local fall = require("@lib/fall")
 local ignition = require("@lib/ignition")
+local impact = require("@lib/impact")
 local matter_examine = require("@lib/matter_examine")
 local mind_resume = require("@lib/crew/mind_resume")
 local shift = require("@lib/shift")
@@ -30,6 +31,14 @@ sim.define("message", "lunatic/tfs:lib.analyzer_pathogens.rhinovirus_vessel", {
 sim.define("message", "lunatic/tfs:lib.analyzer_pathogens.none", { placeholders = {} })
 sim.define("message", "lunatic/tfs:lib.body_drag.hide_start", { placeholders = {} })
 sim.define("message", "lunatic/tfs:lib.body_drag.stuff_start", { placeholders = {} })
+sim.define("message", "lunatic/tfs:lib.lay_body.start", { placeholders = { "body", "onto" } })
+sim.define("message", "lunatic/tfs:lib.lay_body.start_target", { placeholders = { "who", "onto" } })
+sim.define("message", "lunatic/tfs:lib.lay_body.done", { placeholders = { "body", "onto" } })
+sim.define("message", "lunatic/tfs:lib.lay_body.done_target", { placeholders = { "who", "onto" } })
+sim.define("message", "lunatic/tfs:lib.lay_body.busy", { placeholders = {} })
+sim.define("message", "lunatic/tfs:lib.lay_body.no_room", { placeholders = {} })
+sim.define("message", "lunatic/tfs:lib.thrown_hit.victim", { placeholders = { "thing" } })
+sim.define("message", "lunatic/tfs:lib.thrown_hit.thrower", { placeholders = { "thing", "target" } })
 sim.define("message", "lunatic/tfs:lib.climbing.start", { placeholders = {} })
 sim.define("message", "lunatic/tfs:lib.climbing.completed", { placeholders = {} })
 sim.define("message", "lunatic/tfs:lib.climbing.completed_step", { placeholders = {} })
@@ -125,6 +134,11 @@ end)
 -- the same reason the fire tallies above live here rather than on a
 -- thing that burns.
 sim.handle("damage.resolved.done", { kind = "react" }, bloodshed.on_wound)
+
+-- Thrown hits, volley pellets, and physical-contact impact damage live in
+-- pack policy (`content/lib/impact.luau`).
+sim.handle("attack.hit", { kind = "replace" }, impact.on_attack_hit)
+sim.handle("motion.contact.done", { kind = "react" }, impact.on_contact_done)
 
 -- Every body and item over an open hole falls, as in tg (`content/lib/fall.luau`
 -- cites it). Unscoped on purpose: the engine counts transformers across

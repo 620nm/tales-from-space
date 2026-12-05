@@ -1,0 +1,202 @@
+-- Thrown, volley, and physical-contact impact policy (tg
+-- `code/modules/mob/living/living_defense.dm:263-280`,
+-- `code/modules/mob/mob_helpers.dm:66-72`).
+local impact = {}
+
+-- tg `get_random_valid_zone` uses 65% for thrown hits
+-- (`code/modules/mob/living/living_defense.dm:263-264`).
+local THROWN_AIM_CHANCE = 65
+local VOLLEY_LEAK_STACKS = 1.0
+local VOLLEY_ORGAN_CHANCE = 0.70
+local VOLLEY_ORGAN_WEAR_SCALE = 0.5
+local DEFAULT_ZONE = "chest"
+local PART_WEIGHTS: { [string]: number } = {
+    head = 1,
+    chest = 1,
+}
+
+local hit_seq = 0
+
+local function next_hit_key(target: Handle, at: TileAddress): string
+    hit_seq += 1
+    local raw = string.format(
+        "%s_%d_%d_%d_%d_%d",
+        tostring(target),
+        at.x,
+        at.y,
+        at.z,
+        sim.tick(),
+        hit_seq
+    )
+    local tail = raw:lower():gsub("[^a-z0-9_./-]", "_"):sub(1, 100)
+    return "lunatic/tfs:impact/" .. tail
+end
+
+local function pick_blood_zone(target: Handle, key: string): string?
+    local parts = sim.parts(target)
+    if parts == nil then
+        return nil
+    end
+    local present: { string } = {}
+    local has_default = false
+    for zone, part in pairs(parts) do
+        if part.present then
+            table.insert(present, zone)
+            if zone == DEFAULT_ZONE then
+                has_default = true
+            end
+        end
+    end
+    if #present == 0 then
+        return nil
+    end
+    table.sort(present)
+    if
+        has_default
+        and sim.random_keyed("impact.volley.zone_default", key) * 100 < THROWN_AIM_CHANCE
+    then
+        return DEFAULT_ZONE
+    end
+    local total = 0
+    for _, zone in ipairs(present) do
+        total += PART_WEIGHTS[zone] or 4
+    end
+    local roll = sim.random_keyed("impact.volley.zone_pick", key) * total
+    local acc = 0
+    for _, zone in ipairs(present) do
+        acc += PART_WEIGHTS[zone] or 4
+        if roll < acc then
+            return zone
+        end
+    end
+    return present[#present]
+end
+
+local function wear_random_organ(target: Handle, amount: number, key: string): ()
+    local sockets = sim.sockets(target)
+    if sockets == nil then
+        return
+    end
+    local seated: { string } = {}
+    for id, row in pairs(sockets) do
+        if row.seated ~= false then
+            table.insert(seated, id)
+        end
+    end
+    if #seated == 0 then
+        return
+    end
+    if sim.random_keyed("impact.volley.organ_chance", key) >= VOLLEY_ORGAN_CHANCE then
+        return
+    end
+    table.sort(seated)
+    local index = math.min(
+        #seated,
+        math.floor(sim.random_keyed("impact.volley.organ_pick", key) * #seated) + 1
+    )
+    sim.component.wear({
+        host = target,
+        selector = seated[index],
+        amount = amount * VOLLEY_ORGAN_WEAR_SCALE,
+    })
+end
+
+local function handle_throw(ev: AttackHitPayload): ()
+    local target = ev.target
+    if target.alive ~= true or sim.body.read(target) == nil then
+        return
+    end
+    if ev.amount > 0 then
+        sim.damage.apply({
+            target = target,
+            amounts = { brute = ev.amount },
+            aim_chance = THROWN_AIM_CHANCE,
+        })
+    end
+    local thing = if ev.implement ~= nil and ev.implement.name ~= nil
+        then ev.implement.name
+        else "something"
+    -- tg reports a thrown hit even when force is zero (`living_defense.dm:278-280`).
+    sim.message.send({
+        recipient = target,
+        message = sim.msg("lunatic/tfs:lib.thrown_hit.victim", { thing = thing }),
+    })
+    if ev.actor ~= nil and ev.actor.alive == true and ev.actor ~= target then
+        local target_name = target.name or "someone"
+        sim.message.send({
+            recipient = ev.actor,
+            message = sim.msg("lunatic/tfs:lib.thrown_hit.thrower", {
+                thing = thing,
+                target = target_name,
+            }),
+            if_seen_at = ev.at,
+        })
+    end
+end
+
+local function handle_volley(ev: AttackHitPayload): ()
+    local target = ev.target
+    if target.alive ~= true then
+        return
+    end
+    local body = sim.body.read(target)
+    if body == nil then
+        return
+    end
+    if ev.amount > 0 then
+        sim.damage.apply({
+            target = target,
+            amounts = { brute = ev.amount },
+            aim_chance = THROWN_AIM_CHANCE,
+        })
+    end
+    local key = next_hit_key(target, ev.at)
+    if body.fluid ~= nil then
+        local zone = pick_blood_zone(target, key)
+        if zone ~= nil then
+            sim.body.leak({
+                entity = target,
+                zone = zone,
+                reservoir = "blood",
+                stacks = VOLLEY_LEAK_STACKS,
+            })
+        end
+    end
+    if ev.amount > 0 then
+        wear_random_organ(target, ev.amount, key)
+    end
+end
+
+function impact.on_attack_hit(ev: AttackHitPayload): { replaced: boolean }
+    if ev.canceled then
+        return { replaced = false }
+    end
+    if ev.source == "throw" then
+        handle_throw(ev)
+        return { replaced = true }
+    end
+    if ev.source == "volley" then
+        handle_volley(ev)
+        return { replaced = true }
+    end
+    return { replaced = false }
+end
+
+function impact.on_contact_done(ev: MotionContactDonePayload): ()
+    local target = ev.target
+    if
+        target == nil
+        or target.alive ~= true
+        or ev.energy <= 0
+        or ev.result ~= "done"
+        or sim.body.read(target) == nil
+    then
+        return
+    end
+    sim.damage.apply({
+        target = target,
+        amounts = { brute = ev.energy },
+    })
+end
+
+return impact

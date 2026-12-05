@@ -2,7 +2,8 @@
 -- places. The engine knows only the generic `container` mechanism; all
 -- names, pictures, sounds, and possible interiors live here.
 --
--- tg's base closet is dense, carries a drag slowdown of 1.5, holds 30
+-- tg's base closet is dense, carries a drag slowdown of 1.5 deciseconds
+-- (0.15 s), holds 30
 -- things, and names its open/close clips in the same declaration
 -- (`code/game/objects/structures/crates_lockers/closets.dm:7-16,
 -- 43-59`). Its `open()` dumps the inside onto the turf, natively here;
@@ -42,7 +43,8 @@ return {
     state_sprites = { open = "locker_open" },
     actions = closet_rows.actions(),
     loose = true,
-    drag_slowdown = 1.5,
+    -- tg's `drag_slowdown = 1.5` deciseconds (`closets.dm:15`), expressed in seconds.
+    drag_slowdown = 0.15,
     seats = {
         contents = {
             layout = "list",

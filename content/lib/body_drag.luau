@@ -4,6 +4,39 @@ local closing = require("@lib/closets/closing")
 
 local body_drag = {}
 
+-- tg's timed placement delay (code/modules/recycling/disposal/bin.dm:225).
+local LAY_BODY_SECS = 2.0
+local LAY_SURFACES: { [string]: boolean } = {
+    optable = true,
+}
+
+type LayAttempt = {
+    serial: number,
+    expires_tick: number,
+}
+
+type PendingLay = {
+    request: RequestId,
+    actor: Handle,
+    body: Handle,
+    onto: Handle,
+    dest: TileAddress,
+}
+
+local next_lay_serial = 0
+local laying_actors: { [string]: LayAttempt } = {}
+local pending_lays: { PendingLay } = {}
+
+local function same_tile(left: TileAddress?, right: TileAddress?): boolean
+    if left == nil or right == nil then
+        return false
+    end
+    return left.instance == right.instance
+        and left.x == right.x
+        and left.y == right.y
+        and left.z == right.z
+end
+
 local function adjacent(left: Handle, right: Handle): boolean
     local left_tile = left.tile
     local right_tile = right.tile
@@ -24,8 +57,206 @@ local function actor_ready(actor: Handle): boolean
     return body ~= nil and body.controllable == true
 end
 
+local function lay_actor_ready(actor: Handle): boolean
+    if actor.alive ~= true then
+        return false
+    end
+    local body = sim.body.read(actor)
+    if body == nil or body.plan == "observer" or body.plan == "room_observer" then
+        return false
+    end
+    if not body.controllable or not body.animate or not body.conscious then
+        return false
+    end
+    for _, id in ipairs(body.thresholds) do
+        if id == "dead" or id == "undone" or id == "crit" then
+            return false
+        end
+    end
+    return true
+end
+
+local function is_colliding_body(entity: Handle): boolean
+    if entity.alive ~= true then
+        return false
+    end
+    local body = sim.body.read(entity)
+    if body == nil then
+        return false
+    end
+    return body.plan ~= "observer" and body.plan ~= "room_observer"
+end
+
+-- Check both native walkability/animate occupancy and corpses, since
+-- `tile_state.body_occupied` only checks animate bodies.
+local function lay_blocked(dest: TileAddress, body: Handle): boolean
+    local state = sim.tile_state(dest, body)
+    if state == nil or not state.walkable or state.body_occupied then
+        return true
+    end
+    for _, other in ipairs(sim.query.range(dest, 0, {})) do
+        if other ~= body and same_tile(other.tile, dest) and is_colliding_body(other) then
+            return true
+        end
+    end
+    return false
+end
+
+local function finish_lay(actor: Handle, body: Handle, onto: Handle): ()
+    local facts: BodyFacts = { resting = true }
+    local facing = onto.facing
+    if facing ~= nil then
+        facts.facing = facing
+    end
+    sim.body.set_facts({ entity = body, facts = facts })
+    if body.pulled_by ~= nil then
+        sim.pull.release({ target = body })
+    end
+    local body_name = body.name or "someone"
+    local onto_name = onto.name or "surface"
+    if actor.alive == true then
+        sim.message.send({
+            recipient = actor,
+            message = sim.msg("lunatic/tfs:lib.lay_body.done", {
+                body = body_name,
+                onto = onto_name,
+            }),
+        })
+    end
+    if body ~= actor then
+        local actor_name = actor.name or "someone"
+        sim.message.send({
+            recipient = body,
+            message = sim.msg("lunatic/tfs:lib.lay_body.done_target", {
+                who = actor_name,
+                onto = onto_name,
+            }),
+        })
+    end
+end
+
+local function begin_lay(ev: InteractionDragPayload): boolean
+    local actor = ev.actor
+    local body = ev.subject
+    local onto = ev.target
+    if not lay_actor_ready(actor) or not is_colliding_body(body) or onto.alive ~= true then
+        return false
+    end
+    local body_tile = body.tile
+    local dest = onto.tile
+    if body_tile == nil or dest == nil then
+        return false
+    end
+
+    local actor_key = tostring(actor)
+    local now = sim.tick()
+    local existing = laying_actors[actor_key]
+    if existing ~= nil and existing.expires_tick > now then
+        sim.message.send({
+            recipient = actor,
+            message = sim.msg("lunatic/tfs:lib.lay_body.busy", {}),
+        })
+        return true
+    end
+
+    local already_there = same_tile(body_tile, dest)
+    if not already_there and lay_blocked(dest, body) then
+        sim.message.send({
+            recipient = actor,
+            message = sim.msg("lunatic/tfs:lib.lay_body.no_room", {}),
+        })
+        return true
+    end
+
+    next_lay_serial += 1
+    local serial = next_lay_serial
+    laying_actors[actor_key] = {
+        serial = serial,
+        expires_tick = now + sim.ticks(LAY_BODY_SECS) + sim.tick_hz(),
+    }
+
+    local spawned = pcall(function()
+        sim.spawn_task(actor, function()
+            local outcome = sim.do_after(actor, LAY_BODY_SECS, {
+                subject = body,
+                target_stationary = true,
+            })
+            local active = laying_actors[actor_key]
+            if active ~= nil and active.serial == serial then
+                laying_actors[actor_key] = nil
+            end
+            if outcome ~= "ok" then
+                return
+            end
+            if not lay_actor_ready(actor) or not is_colliding_body(body) or onto.alive ~= true then
+                return
+            end
+            local live_onto_tile = onto.tile
+            local live_body_tile = body.tile
+            if
+                live_onto_tile == nil
+                or live_body_tile == nil
+                or not same_tile(live_onto_tile, dest)
+            then
+                return
+            end
+            local on_dest = same_tile(live_body_tile, dest)
+            if not on_dest and lay_blocked(dest, body) then
+                return
+            end
+            if on_dest then
+                finish_lay(actor, body, onto)
+                return
+            end
+            local request: RequestId? = nil
+            local issued = pcall(function()
+                request = sim.entity.transfer({ entity = body, to = dest })
+            end)
+            if not issued or request == nil then
+                return
+            end
+            table.insert(pending_lays, {
+                request = request,
+                actor = actor,
+                body = body,
+                onto = onto,
+                dest = dest,
+            })
+        end)
+    end)
+    if not spawned then
+        local active = laying_actors[actor_key]
+        if active ~= nil and active.serial == serial then
+            laying_actors[actor_key] = nil
+        end
+        return false
+    end
+
+    local body_name = body.name or "someone"
+    local onto_name = onto.name or "surface"
+    sim.message.send({
+        recipient = actor,
+        message = sim.msg("lunatic/tfs:lib.lay_body.start", {
+            body = body_name,
+            onto = onto_name,
+        }),
+    })
+    if body ~= actor then
+        local actor_name = actor.name or "someone"
+        sim.message.send({
+            recipient = body,
+            message = sim.msg("lunatic/tfs:lib.lay_body.start_target", {
+                who = actor_name,
+                onto = onto_name,
+            }),
+        })
+    end
+    return true
+end
+
 local function entry_context_ready(actor: Handle, body: Handle, receiver: Handle): boolean
-    if not actor_ready(actor)
+    if
+        not actor_ready(actor)
         or body.alive ~= true
         or receiver.alive ~= true
         or receiver.state ~= "open"
@@ -89,16 +320,44 @@ function body_drag.on_drag(ev: InteractionDragPayload): { replaced: boolean }
         return { replaced = false }
     end
 
+    if LAY_SURFACES[prototype] then
+        return { replaced = begin_lay(ev) }
+    end
     if receiver.state == "open" and closet_data.family_of(prototype) ~= nil then
         return { replaced = begin_entry(ev) }
     end
-    if receiver.state == "closed"
+    if
+        receiver.state == "closed"
         and climbing.supports(receiver)
         and ev.actor == ev.subject
     then
         return { replaced = climbing.begin(ev.actor, receiver) }
     end
     return { replaced = false }
+end
+
+function body_drag.on_transfer_done(ev: EntityTransferDonePayload): ()
+    local matched: PendingLay? = nil
+    for index = #pending_lays, 1, -1 do
+        local entry = pending_lays[index]
+        if entry.request == ev.request then
+            matched = entry
+            table.remove(pending_lays, index)
+            break
+        end
+    end
+    if matched == nil or ev.result ~= "done" then
+        return
+    end
+    local body = matched.body
+    local onto = matched.onto
+    if body.alive ~= true or onto.alive ~= true then
+        return
+    end
+    if not same_tile(onto.tile, matched.dest) or not same_tile(body.tile, matched.dest) then
+        return
+    end
+    finish_lay(matched.actor, body, onto)
 end
 
 return body_drag

@@ -16,6 +16,7 @@ native_edges = [
     "movement.brace",
     "movement.cross",
     "movement.climb",
+    "motion.contact",
     "motion.entity_location",
     "structure.change",
     "interaction.use",
@@ -40,6 +41,7 @@ native_edges = [
     "lifecycle.participant_line",
     "ui.action",
     "attack.swing",
+    "attack.hit",
     "entity.pull",
     "throw.land",
     "motion.land",
@@ -64,6 +66,7 @@ native_edges = [
     "lifecycle.round_allocate",
     "lifecycle.round_bootstrap",
     "maps.lifecycle",
+    "maps.entity_transfer",
     "parts.refresh",
     "component.command",
     "speech.radio",
@@ -89,6 +92,12 @@ native_edges = [
 
 [paths]
 content = "content"
+
+[movement]
+topology = "four"
+
+[movement.shove]
+directions = "four"
 
 # tg's 15x15 world view (tgstation code/world.dm:15), radius 7; the
 # engine's `docs/sim/view-radius.md` owns what derives from it.

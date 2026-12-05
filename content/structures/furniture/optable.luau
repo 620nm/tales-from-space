@@ -10,9 +10,9 @@
 --     operating table never joins a row of tables, so it wears one
 --     picture chosen by nothing.
 --   * `can_buckle` with `buckle_lying = 90` (:907-908): a mob dropped
---     on it goes horizontal. Here that is `body_surface = true` and
---     nothing else -- drag a body onto it with the mouse and it comes
---     to rest lying there (the engine's drag seam, docs/NETCODE.md).
+--     on it goes horizontal. Here `content/lib/body_drag.luau` owns
+--     that drag: drag a body onto it with the mouse and, after the
+--     two-second wait, it comes to rest lying there.
 --     tg additionally STRAPS the patient down; this pack does not, so a
 --     patient who wants up simply gets up, which is the rule the
 --     surgery guard already plays by.
@@ -39,7 +39,6 @@ return {
     sprite = "optable",
     occupancy = {},
     surface = true,
-    body_surface = true,
     surgery_surface = 1.0,
     examine = {
         flavor = "A padded slab with a drain channel around its rim. "

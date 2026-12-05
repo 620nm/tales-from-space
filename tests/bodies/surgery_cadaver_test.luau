@@ -109,8 +109,8 @@ end
 
 -- ---- onto the table ---------------------------------------------------
 local optable = assert(t.target_at(surgeon, 3, 2, "optable"))
--- Laying a body out TAKES TIME now (`lay_body_secs`,
--- content/tuning.luau), so this waits the do_after out.
+-- Laying a body out takes two seconds (`content/lib/body_drag.luau`),
+-- so this waits the do_after out.
 t.drag(surgeon, 5, 1, assert(t.target_at(surgeon, 5, 1, "name:" .. corpse_name)), 3, 2, optable)
 t.run_ticks(clock.deadline_ticks(2.0) + 2)
 assert(on_table() ~= nil, "the cadaver is on the table")

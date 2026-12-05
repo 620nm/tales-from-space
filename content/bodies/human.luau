@@ -798,6 +798,11 @@ if sim ~= nil then
     )
     script_definition:handle("interaction.drag", { kind = "replace", route = "drag" }, body_drag.on_drag)
     script_definition:handle(
+        "entity.transfer.done",
+        { kind = "react", issued_by_me = true },
+        body_drag.on_transfer_done
+    )
+    script_definition:handle(
         "attack.swing",
         { kind = "replace", route = "attack" },
         function(ev: AttackSwingPayload)
@@ -824,6 +829,39 @@ if sim ~= nil then
             blood_identity.stamp(ev.body)
         end
     )
+    -- Whether a body is awake and able to hold or start a tow. Physical
+    -- pull breaks remain native; incapacitation policy lives here.
+    local function can_pull(actor: Handle): boolean
+        if actor.alive ~= true then
+            return false
+        end
+        local snapshot = sim.body.read(actor)
+        if snapshot == nil then
+            return false
+        end
+        if snapshot.plan == "observer" or snapshot.plan == "room_observer" then
+            return false
+        end
+        if not snapshot.controllable or not snapshot.animate or not snapshot.conscious then
+            return false
+        end
+        for _, id in ipairs(snapshot.thresholds) do
+            if STOP[id] or HOLD[id] then
+                return false
+            end
+        end
+        return true
+    end
+
+    -- Incapacitated, unconscious, dead, and observer bodies cannot take hold
+    -- of a tow. Global because `entity.pull` routes on the target prototype.
+    sim.handle("entity.pull", { kind = "veto" }, function(ev: EntityPullPayload): { canceled: boolean }
+        if ev.canceled then
+            return { canceled = true }
+        end
+        return { canceled = not can_pull(ev.actor) }
+    end)
+
     -- The body's own blood: topped up, drained to normal and paid for in
     -- oxygen once a metabolism pass, only while the body is animate.
     script_definition:handle(
@@ -834,6 +872,9 @@ if sim ~= nil then
             host_illness.on_life(ev)
             airborne.on_life(ev)
             wading.on_life(ev)
+            if ev.entity.pulling ~= nil and not can_pull(ev.entity) then
+                sim.pull.release({ puller = ev.entity })
+            end
         end
     )
     script_definition:handle(
@@ -891,6 +932,9 @@ if sim ~= nil then
                     label = stop and "Dead" or (hold and "Critical" or ""),
                 },
             })
+            if (stop or hold or not snapshot.conscious) and body.pulling ~= nil then
+                sim.pull.release({ puller = body })
+            end
             -- ...and then the crewman is told, once per crossing.
             if ev.edge == "dead" or ev.edge == "undone" then
                 sim.message.send({
