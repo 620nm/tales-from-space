@@ -9,6 +9,9 @@ dead_chat.line_routing = {
     burst = 5,
     refill_seconds = 1,
     max_told = 256,
+    -- The line grammar: a leading `;` keys the radio, `#` whispers.
+    radio_prefix = ";",
+    whisper_prefix = "#",
 }
 
 -- A rider is dead when its character body is: `Mind.animate` reads the
