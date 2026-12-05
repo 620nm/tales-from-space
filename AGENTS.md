@@ -39,9 +39,9 @@ the same change, with no compatibility aliases, shims or backports.
 
 ## Where to work
 
-- The two fixed-name entrypoints are both optional and load in order:
-  `content/audiences.luau` declares named delivery rosters, then
-  `content/main.luau` makes every other top-level declaration. Files such as
+- The three optional fixed-name entrypoints load in order: `content/audiences.luau`
+  (delivery rosters), `content/visual_effects.luau` (visual effects), then
+  `content/main.luau` (every other top-level declaration). Files such as
   `capabilities.luau`, `part_tree.luau`, `compositions.luau`, and `tuning.luau`
   establish pack-wide policy; roster directories under `content/` declare the
   game's prototypes and handlers.

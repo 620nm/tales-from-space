@@ -16,7 +16,7 @@ another sandbox (see [scripting/controllers.md](scripting/controllers.md)).
   dependencies. Specs use `@helpers` from `tests/.luaurc`, for example
   `local ui_controls = require("@helpers/ui_controls")`.
 
-Prototype files and shared libraries return tables. The two optional
+Prototype files and shared libraries return tables. The three optional
 entrypoints and spec scripts are exceptions; they need not return tables.
 Prototype evaluation has imports but no `sim`; register roster behavior
 under `if sim ~= nil then`, using `sim.define(...)` and the resulting
@@ -25,10 +25,11 @@ by rosters. Library initialization cannot call `sim.define`; a function
 such as `vessel.attach` may call it later from roster registration.
 
 Behavior loading: optional `content/audiences.luau` (delivery rosters),
-then optional `content/main.luau` (other top-level declarations), then
-remaining libraries, then roster files in deterministic path order within
-each roster. Explicit imports may evaluate libraries earlier. Libraries
-are evaluated once per environment; runtime imports read cached tables.
+optional `content/visual_effects.luau` (visual effects), then optional
+`content/main.luau` (other top-level declarations), then remaining
+libraries, then roster files in deterministic path order within each
+roster. Explicit imports may evaluate libraries earlier. Libraries are
+evaluated once per environment; runtime imports read cached tables.
 See the engine's `docs/luau-api/loading.md:30` and
 `crates/lunatic-script-host/src/loader.rs:304`.
 

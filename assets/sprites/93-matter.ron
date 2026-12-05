@@ -41,7 +41,7 @@
         ("matter_amorphous_large", Dmi("@effects", "big_molten", 0)),
 
         // `icons/effects/dirt_misc.dmi`, a short-lived dust puff for
-        // `sim.visual.spawn`; not a persistent matter profile.
+        // `sim.visual.emit` sprite layers (also used as the smallest solid powder rung).
         ("matter_dust", Dmi("@dirt", "dust", 0)),
 
         // `icons/turf/floors.dmi`, tg's two river tiles: eight frames

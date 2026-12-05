@@ -12,7 +12,7 @@ This standalone repository is loaded by the lunatic engine through
 
 | Directory        | Contents |
 | ---------------- | -------- |
-| `content/`       | The mod itself: the two optional fixed-name entrypoints (`audiences.luau` for delivery rosters, then `main.luau` for other top-level declarations), `capabilities.luau`, `part_tree.luau`, `lib/` (shared tables the rosters read), pack rosters (`items/`, `kits/`, `bodies/`, `gamemodes/`, `fixtures/`, `substances/`, `reactions/`, `air/`) whose `.luau` files return prototype data and register behavior through explicit `Definition:handle` calls, plus `tuning.luau` feel knobs. |
+| `content/`       | The mod itself: the three optional fixed-name entrypoints (`audiences.luau` for delivery rosters, `visual_effects.luau` for visual effects, then `main.luau` for other top-level declarations), `capabilities.luau`, `part_tree.luau`, `lib/` (shared tables the rosters read), pack rosters (`items/`, `kits/`, `bodies/`, `gamemodes/`, `fixtures/`, `substances/`, `reactions/`, `air/`) whose `.luau` files return prototype data and register behavior through explicit `Definition:handle` calls, plus `tuning.luau` feel knobs. |
 | `ui/`           | Restricted TypeScript/TSX gameplay presentation and semantic bindings, delivered separately from client wasm. |
 | `editor/`       | Versioned pack/mode editor palettes, schemas, declarative previews and composed native tools. |
 | `maps/`          | Shipped RON maps: `closet_cut_test.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |

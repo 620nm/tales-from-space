@@ -64,7 +64,7 @@ From bottom (drawn first) to top (drawn last):
 9. `large_object` — Girders, canisters, tanks.
 10. `lying_mob` -> `standing_mob` -> `overhead_entities`.
 11. `gas_haze` — Atmospheric visible gases + `wind_streak` overlay.
-12. `effects` — Transient sprite effects (`sim.visual.spawn`, e.g., `blast_fire`, `spray_puff`) and procedural `scene_fx` (`field`, `plume`, `shimmer`, `sparks`, `ring`, `arc`, `flash`, `glow`, `flicker_glow`).
+12. `effects` — Transient sprite effects (`sim.visual.emit` with `kind = "sprite"` layers in [`content/visual_effects.luau`](../../content/visual_effects.luau), e.g., `blast_fire`, and ranged-use `spray_puff`) and procedural `scene_fx` layers (`field`, `plume`, `shimmer`, `sparks`, `ring`, `arc`, `flash`, `glow`, `flicker_glow`).
 
 ### 1.4 Importer Arms Available in `assets/sprites/*.ron` (the engine's `docs/assets/importers.md`)
 - **DMI single/animated**: `Dmi("@sheet", "state", dir)`, `DmiAnim("@sheet", "state", dir)` (looping), `DmiAnimOnce("@sheet", "state", dir)` (one-shot), `DmiRewind("@sheet", "state", dir)` (ping-pong loop), `DmiFrame("@sheet", "state", dir, frame)`.

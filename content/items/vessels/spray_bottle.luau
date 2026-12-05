@@ -98,6 +98,7 @@ if sim ~= nil then
                         to = ev.subject,
                         amount = REFILL_MOL,
                         phases = { "liquid", "solid" },
+                        reason = "refill",
                     })
                 end
                 return true
@@ -107,6 +108,7 @@ if sim ~= nil then
             from = ev.subject,
             target = ev.at,
             mode = assert(sim.mode.read(ev.subject)).index == STREAM and "stream" or "spray",
+            reason = "spray",
         })
         return true
     end)

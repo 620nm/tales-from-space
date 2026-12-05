@@ -125,29 +125,16 @@ function blast.ground(at: TileAddress): ()
     end
 end
 
--- The visuals' ceilings: the engine's own clamps (docs/luau-api/effects.md),
--- except the jolt, which the pack keeps well under the 32 px ceiling.
-local FLASH_MAX = 1
-local RING_MAX = 8
-local SPARKS_MAX = 64
-local SHAKE_MAX = 24
-local GLOW_MAX = 4
+local BLAST_EFFECT = "lunatic/tfs:blast"
 
--- The part the room sees. Strengths and durations are the choreography:
--- flash peaks first and shortest, the ring and sparks follow, shake and
--- glow decay together. The jolt is the pack's own feel. A sized blast
--- scales every strength by its `light` reach, up to the ceilings. The
--- fire is the sheet's nine-frame explosion played once, on the blast
--- tile and nowhere else: one blast, one cloud.
+-- The part the room sees: the `lunatic/tfs:blast` visual effect
+-- (content/visual_effects.luau — flash, ring, sparks, shake, glow and the
+-- nine-frame explosion sprite on the blast tile), scaled by a sized blast's
+-- `light` reach up to each layer's native ceiling, plus the explosion sound.
 function blast.cast(at: TileAddress, size: BlastSize?): ()
     bloodshed.note_blast(at)
     local scale = if size ~= nil then math.max(size.light, 1) else 1
-    sim.visual.flash({ at = at, strength = math.min(0.7 * scale, FLASH_MAX), duration = 0.25 })
-    sim.visual.ring({ at = at, strength = math.min(1.5 * scale, RING_MAX), duration = 0.4 })
-    sim.visual.sparks({ at = at, strength = math.min(14 * scale, SPARKS_MAX), duration = 0.5 })
-    sim.visual.shake({ at = at, strength = math.min(8 * scale, SHAKE_MAX), duration = 0.6 })
-    sim.visual.glow({ at = at, strength = math.min(2 * scale, GLOW_MAX), duration = 0.6 })
-    sim.visual.spawn({ visual_layer = "effects", at = at, sprite = "blast_fire", duration = 1.0 })
+    sim.visual.emit({ effect = BLAST_EFFECT, at = at, scale = scale })
     sim.sound.play({ sound = "explosion", at = at })
     -- A hotspot per flame tile (tg explosions.dm:703-704) at the spark's heat.
     ignition.expose(at, ignition.SPARK_K)

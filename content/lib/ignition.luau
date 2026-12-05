@@ -73,12 +73,8 @@ local TEND_SECONDS = 1
 local STALE_SPREADS = 3
 -- A latched cell that has not lit within this many spreads loses the latch.
 local QUIET_SPREADS = 3
--- tg effects_sparks.dm:8-13,20-21,44: light 1.5 / 2, lives 2 s.
-local SPARK_STRENGTH = 2
-local SPARK_SECONDS = 0.35
-local GLOW_STRENGTH = 2
-local GLOW_RANGE = 1.5
-local GLOW_SECONDS = 2
+-- Declared in `content/visual_effects.luau` (tg effects_sparks.dm:8-13,20-21,44).
+local IGNITION_EFFECT = "lunatic/tfs:ignition"
 
 local LATCH_COLUMN = "alight"
 local LATCH_ON = 0.5
@@ -280,13 +276,7 @@ function ignition.expose(at: TileAddress, heat_k: number): boolean
 end
 
 function ignition.spark(at: TileAddress): ()
-    sim.visual.sparks({ at = at, strength = SPARK_STRENGTH, duration = SPARK_SECONDS })
-    sim.visual.glow({
-        at = at,
-        strength = GLOW_STRENGTH,
-        range = GLOW_RANGE,
-        duration = GLOW_SECONDS,
-    })
+    sim.visual.emit({ effect = IGNITION_EFFECT, at = at })
     ignition.expose(at, SPARK_K)
 end
 

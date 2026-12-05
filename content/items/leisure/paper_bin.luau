@@ -90,6 +90,7 @@ if sim ~= nil then
         sim.store.exchange({
             spend = { store = ev.subject, resource = "paper", amount = 1 },
             mint = { prototype = "paper", require_blank = true },
+            reason = "draw",
         })
         return true
     end
@@ -108,6 +109,7 @@ if sim ~= nil then
                 contents = "refuse",
             },
             credit = { store = ev.subject, resource = "paper", amount = 1 },
+            reason = "return",
         })
         return true
     end)

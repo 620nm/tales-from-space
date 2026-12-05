@@ -25,9 +25,8 @@ local BREAKOUT_SLACK_SECONDS = 5.0
 -- throughout the wait (`closets.dm:1107,1124-1136`); this pack cues the start
 -- (onlooker lines) and shakes once at the bust-open, silent in between. tg's
 -- bust-open opens without effects (`closets.dm:1146`); the native open plays
--- its sound here.
-local BREAKOUT_SHAKE_STRENGTH = 4
-local BREAKOUT_SHAKE_SECONDS = 0.5
+-- its sound here. Declared in `content/visual_effects.luau`.
+local BREAKOUT_SHAKE_EFFECT = "lunatic/tfs:closet_breakout_shake"
 local BREAKOUT_ONLOOKER_RADIUS = 7
 local active_breakouts: { BreakoutOperation } = {}
 
@@ -174,7 +173,7 @@ end
 local function announce_breakout(operation: BreakoutOperation, at: TileAddress): ()
 	local body = operation.body
 	local holder = operation.holder
-	sim.visual.shake({ at = at, strength = BREAKOUT_SHAKE_STRENGTH, duration = BREAKOUT_SHAKE_SECONDS })
+	sim.visual.emit({ effect = BREAKOUT_SHAKE_EFFECT, at = at })
 	local subject = holder_label(holder)
 	actor_context.send_message(body, "lunatic/tfs:lib.closets.break_out_self", subject)
 	local name = body.name

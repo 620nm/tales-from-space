@@ -1,0 +1,36 @@
+-- Declared visual effects (the engine's docs/luau-api/effects.md).
+-- Loaded before `content/main.luau` so handlers can emit them by id
+-- through `sim.visual.emit`.
+
+-- Detonation choreography (`content/lib/blast.luau`): flash peaks first and
+-- shortest, ring and sparks follow, shake and glow decay together, and the
+-- nine-frame explosion sprite plays once on the blast tile. Sized blasts
+-- scale each layer up to its native ceiling.
+sim.define("visual_effect", "lunatic/tfs:blast", {
+    layers = {
+        { kind = "flash", strength = 0.7, duration = 0.25 },
+        { kind = "ring", strength = 1.5, duration = 0.4 },
+        { kind = "sparks", strength = 14, duration = 0.5 },
+        { kind = "shake", strength = 8, duration = 0.6 },
+        { kind = "glow", strength = 2, range = 4, duration = 0.6 },
+        { kind = "sprite", visual_layer = "effects", sprite = "blast_fire", duration = 1.0 },
+    },
+})
+
+-- Electrical spark and brief glow (`content/lib/ignition.luau`;
+-- tg effects_sparks.dm:8-13,20-21,44: light 1.5 / 2, lives 2 s).
+sim.define("visual_effect", "lunatic/tfs:ignition", {
+    layers = {
+        { kind = "sparks", strength = 2, duration = 0.35 },
+        { kind = "glow", strength = 2, range = 1.5, duration = 2.0 },
+    },
+})
+
+-- Single jolt when a shut-in occupant busts out of a sealed closet
+-- (`content/lib/closets/breakout.luau`; pack judgment, not tg's
+-- `closets.dm:97,99,1129`).
+sim.define("visual_effect", "lunatic/tfs:closet_breakout_shake", {
+    layers = {
+        { kind = "shake", strength = 4, duration = 0.5 },
+    },
+})
