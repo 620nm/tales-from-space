@@ -191,10 +191,10 @@ this shape is content's is `../lunatic/docs/surgery/as-built.md`.
 
 ## Looks
 
-`human.luau`'s `looks` block draws six part cells in `layers` order
-(`chest head l_arm r_arm l_leg r_leg`), `face = "head"`, physiques `m`/`f`,
-16 skin tones, and tg's hair and facial-hair rosters. Each roster LEADS
-with tg's own default row, because the engine takes the FIRST row as
-`Look::default_for` and does not guess. The pack ships no undergarments, so
-a crewman is bare under the jumpsuit; tg draws them always
-(human_update_icons.dm:668-700).
+`human.luau`'s `looks` block declares `PlanAppearance` channels (`physique`,
+`skin_tone`, `hair_color`, `facial_hair_color` inheriting `hair_color`,
+two-slot `eye_color`, `hair`, and `physique`-filtered `facial_hair`), a tg
+`roll_order`, skin-tinted `parts`, and a bottom-up `stack` (six parts plus
+head-hosted `eyes`, `facial_hair`, and `hair`). Every channel leads with tg's
+default entry, which `BodyAppearance::default_for` takes without guessing.
+Scripts use `sim.appearance.read` / `sim.appearance.set`; specs read `t.appearance`.

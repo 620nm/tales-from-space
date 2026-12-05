@@ -26,6 +26,24 @@ local WARD = [==[(
     ],
 )]==]
 
+local function channel_text(value: unknown, label: string): string
+    assert(type(value) == "string", label .. ": " .. tostring(value))
+    return value
+end
+
+local function channel_colors(value: unknown, label: string): { string }
+    assert(type(value) == "table", label .. ": " .. tostring(value))
+    local out: { string } = {}
+    for index, entry in ipairs(value :: { unknown }) do
+        assert(
+            type(entry) == "string",
+            label .. "[" .. tostring(index) .. "]: " .. tostring(entry)
+        )
+        out[index] = entry
+    end
+    return out
+end
+
 -- ---------------------------------------------------------------
 -- The roll is the seed's.
 -- ---------------------------------------------------------------
@@ -33,37 +51,40 @@ t.world(WARD, 0)
 local p = t.join()
 t.tick()
 
-local look = t.look(p)
+local look = t.appearance(p)
 assert(look ~= nil, "a plan that declares `looks` mints one on every body")
+local physique = channel_text(look.physique, "a physique this file named")
+assert(physique == "m" or physique == "f", "a physique this file named: " .. physique)
+local skin_tone = channel_text(look.skin_tone, "a skin tone this file named")
+assert(#skin_tone > 0, "a skin tone this file named")
+local hair = channel_text(look.hair, "a hairstyle, `bald` included")
+local facial_hair = channel_text(look.facial_hair, "and a beard, `shaved` included")
+local hair_color = channel_text(look.hair_color, "colors are hexes")
+assert(hair_color:match("^#%x%x%x%x%x%x$") ~= nil, "colors are hexes: " .. hair_color)
 assert(
-    look.physique == "m" or look.physique == "f",
-    "a physique this file named: " .. tostring(look.physique)
-)
-assert(look.skin_tone ~= nil and #look.skin_tone > 0, "a skin tone this file named")
-assert(look.hair ~= nil, "a hairstyle, `bald` included")
-assert(look.facial_hair ~= nil, "and a beard, `shaved` included")
-assert(look.hair_color:match("^#%x%x%x%x%x%x$") ~= nil, "colors are hexes: " .. look.hair_color)
-assert(
-    look.facial_hair_color == look.hair_color,
+    channel_text(look.facial_hair_color, "facial hair color") == hair_color,
     "the beard takes the hair's color, as tg's randomizer does"
 )
-assert(look.eye_color == look.eye_color_right, "and one roll colors both eyes")
+local eye_color = channel_colors(look.eye_color, "eye colors")
+assert(#eye_color == 2, "two eye colors are rolled")
+assert(eye_color[1]:match("^#%x%x%x%x%x%x$") ~= nil, "eye colors are hexes: " .. eye_color[1])
+assert(eye_color[1] == eye_color[2], "and one roll colors both eyes")
 -- A body that is not `m` can only be shaved: every beard in the roster
--- names `gender = "m"` because tg's base facial datum is MALE.
-if look.physique ~= "m" then
-    assert(look.facial_hair == "shaved", "no beard is eligible for a body that is not `m`")
+-- names `when = "m"` because tg's base facial datum is MALE.
+if physique ~= "m" then
+    assert(facial_hair == "shaved", "no beard is eligible for a body that is not `m`")
 end
 
 -- The SAME seed replays the same face...
 t.world(WARD, 0)
 local again = t.join()
 t.tick()
-local twice = assert(t.look(again))
+local twice = assert(t.appearance(again))
 assert(
-    twice.physique == look.physique
-        and twice.skin_tone == look.skin_tone
-        and twice.hair == look.hair
-        and twice.hair_color == look.hair_color,
+    twice.physique == physique
+        and twice.skin_tone == skin_tone
+        and twice.hair == hair
+        and twice.hair_color == hair_color,
     "the same seed rolls the same crewman"
 )
 
@@ -72,13 +93,15 @@ assert(
 t.world(WARD, 99)
 local other = t.join()
 t.tick()
-local elsewhere = assert(t.look(other))
-local same = elsewhere.physique == look.physique
-    and elsewhere.skin_tone == look.skin_tone
-    and elsewhere.hair == look.hair
-    and elsewhere.facial_hair == look.facial_hair
-    and elsewhere.hair_color == look.hair_color
-    and elsewhere.eye_color == look.eye_color
+local elsewhere = assert(t.appearance(other))
+local elsewhere_eyes = channel_colors(elsewhere.eye_color, "other seed eye colors")
+local same = elsewhere.physique == physique
+    and elsewhere.skin_tone == skin_tone
+    and elsewhere.hair == hair
+    and elsewhere.facial_hair == facial_hair
+    and elsewhere.hair_color == hair_color
+    and elsewhere_eyes[1] == eye_color[1]
+    and elsewhere_eyes[2] == eye_color[2]
 assert(not same, "another seed rolls another crewman")
 
 -- ---------------------------------------------------------------
@@ -92,7 +115,13 @@ local watcher = t.join()
 t.tick()
 t.run_ticks(2)
 
-local mine = assert(t.look(subject))
+local mine = assert(t.appearance(subject))
+local mine_physique = channel_text(mine.physique, "subject physique")
+local mine_eyes = channel_colors(mine.eye_color, "subject eye colors")
+local mine_facial_hair = channel_text(mine.facial_hair, "this body declares facial hair")
+local mine_facial_hair_color = channel_text(mine.facial_hair_color, "subject facial hair color")
+local mine_hair = channel_text(mine.hair, "this body declares hair")
+local mine_hair_color = channel_text(mine.hair_color, "subject hair color")
 local seen = t.seen(watcher, subject)
 assert(seen.posture == "standing", "the crewman is on his feet")
 
@@ -103,10 +132,10 @@ for index, layer in ipairs(seen.layers) do
 end
 
 assert(
-    names[1] == "body_chest_" .. mine.physique,
+    names[1] == "body_chest_" .. mine_physique,
     "the chest is the bottom layer, because the plan declares that slot first: " .. names[1]
 )
-assert(names[2] == "body_head_" .. mine.physique, "then the head")
+assert(names[2] == "body_head_" .. mine_physique, "then the head")
 assert(
     names[3] == "body_l_arm" and names[4] == "body_r_arm",
     "then the arms, which are not dimorphic"
@@ -120,21 +149,20 @@ for index = 1, 6 do
 end
 
 assert(names[7] == "eye_l" and names[8] == "eye_r", "the two eyes sit over the body")
-assert(seen.layers[7].color == mine.eye_color, "left eye in the color that was rolled")
-assert(seen.layers[8].color == mine.eye_color_right, "and the right in its own")
+assert(seen.layers[7].color == mine_eyes[1], "left eye in the color that was rolled")
+assert(seen.layers[8].color == mine_eyes[2], "and the right in its own")
 
 -- A roster's "none" row emits no layer; verify the rolled traits rather
 -- than assuming a particular face survives unrelated random draws.
 local next_layer = 9
-assert(mine.facial_hair ~= nil and mine.hair ~= nil, "this body declares both hair slots")
-if mine.facial_hair ~= "shaved" then
-    assert(names[next_layer] == "facial_" .. mine.facial_hair, "the beard over the eyes")
-    assert(seen.layers[next_layer].color == mine.facial_hair_color, "the rolled beard color")
+if mine_facial_hair ~= "shaved" then
+    assert(names[next_layer] == "facial_" .. mine_facial_hair, "the beard over the eyes")
+    assert(seen.layers[next_layer].color == mine_facial_hair_color, "the rolled beard color")
     next_layer += 1
 end
-if mine.hair ~= "bald" then
-    assert(names[next_layer] == "hair_" .. mine.hair, "the hair on top of the body")
-    assert(seen.layers[next_layer].color == mine.hair_color, "the rolled hair color")
+if mine_hair ~= "bald" then
+    assert(names[next_layer] == "hair_" .. mine_hair, "the hair on top of the body")
+    assert(seen.layers[next_layer].color == mine_hair_color, "the rolled hair color")
     next_layer += 1
 end
 assert(names[next_layer] == "worn_uniform_gray", "the uniform over the body")
