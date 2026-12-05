@@ -185,16 +185,17 @@ export function propertyField(id: string, session: StaffSession, target: StaffEn
   const draftKey = `${refKey(target.ref)}:${property.path}`;
   const draft = local.drafts[draftKey] ?? value;
   const callback = (next: string): Json | undefined => { local.drafts[draftKey] = next; return undefined; };
+  const label = property.label ?? property.path;
   let control: UiNode;
   if (property.type === "boolean" || typeof property.value === "boolean") {
-    control = select(id, draft, [{ value: "false", text: S.FALSE }, { value: "true", text: S.TRUE }], callback, { cls: ["staff-property-control"], disabled: property.editable === false });
+    control = select(id, draft, [{ value: "false", text: S.FALSE }, { value: "true", text: S.TRUE }], callback, { label, cls: ["staff-property-control"], disabled: property.editable === false });
   } else if (property.type === "enum" && property.options?.length) {
-    control = select(id, draft, property.options.map((option) => ({ value: option, text: option })), callback, { cls: ["staff-property-control"], disabled: property.editable === false });
+    control = select(id, draft, property.options.map((option) => ({ value: option, text: option })), callback, { label, cls: ["staff-property-control"], disabled: property.editable === false });
   } else {
     control = entry(id, draft, callback, { cls: ["staff-property-control"], disabled: property.editable === false });
   }
   const children: UiNode[] = [
-    Field(`${id}/label`, property.label ?? property.path, control),
+    Field(`${id}/label`, label, control),
     property.unit ? text(`${id}/unit`, property.unit, ["staff-unit"]) : text(`${id}/current`, `${S.CURRENT} · ${value || "—"}`, ["staff-current"]),
   ];
   if (property.editable === false) children.push(text(`${id}/reason`, property.reason ?? S.READ_ONLY, ["staff-muted"]));

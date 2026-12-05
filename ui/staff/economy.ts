@@ -170,7 +170,7 @@ function economySelector(session: StaffSession): UiNode {
       invalidateEconomyPage();
       draft.after = null;
       return undefined;
-    }, { cls: ["staff-economy-field"] }),
+    }, { label: S.ECONOMY_SUBJECT_KIND, cls: ["staff-economy-field"] }),
     entry("staff/economy/subject", draft.subject, (value) => { draft.subject = value; invalidateEconomyPage(); draft.after = null; return undefined; }, { label: S.ECONOMY_VALUE, cls: ["staff-economy-field"] }),
   ];
   if (draft.subjectKind === "player_time") {

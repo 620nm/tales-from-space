@@ -66,7 +66,7 @@ export function spawnDrawer(session: StaffSession, target: StaffEntity | null): 
         state.spawnPrototype = "";
         state.spawnProperties = "{}";
         return catalogRequest(session, state, value, state.catalog.search, null);
-      }, { cls: ["staff-property-control"] })),
+      }, { label: S.KIND, cls: ["staff-property-control"] })),
       Stack("staff/live/spawn/search-row", [
         entry("staff/live/spawn/search", state.catalog.draftSearch, (value) => { retainActiveDraft(state); return catalogRequest(session, state, kind, value, null); }, { label: S.SEARCH, submitOnly: true, cls: ["staff-catalog-search"] }),
         press("staff/live/spawn/search/submit", S.SEARCH, (event) => { retainActiveDraft(state); return catalogRequest(session, state, kind, event.value ?? state.catalog.draftSearch, null); }, { submit: "staff/live/spawn/search", variant: "primary" }),
@@ -81,7 +81,7 @@ export function spawnDrawer(session: StaffSession, target: StaffEntity | null): 
         rememberSpawnPropertyDraft(state, catalogEntryKey(next.row), state.spawnProperties, catalogEntryKey(next.row));
       }
       return undefined;
-    }, { cls: ["staff-property-control"], disabled: !prototypes.length })),
+    }, { label: S.PROTOTYPE, cls: ["staff-property-control"], disabled: !prototypes.length })),
     state.catalog.pending
       ? textNode("staff/live/spawn/catalog/loading", S.CATALOG_LOADING, "staff-muted")
       : state.catalog.error
@@ -131,17 +131,18 @@ function spawnProperty(id: string, property: SpawnProperty, state: ReturnType<ty
     if (option) rememberSpawnPropertyDraft(state, catalogEntryKey(option.row), state.spawnProperties, catalogEntryKey(option.row));
     return undefined;
   };
+  const label = property.label ?? property.path;
   let control: UiNode;
   const unavailableEnum = property.type === "enum" && !property.options?.length;
   if ((property.type === "enum" || property.type === "json") && property.options?.length) {
-    control = select(id, current, propertyOptionChoices(property.options), callback, { cls: ["staff-property-control"], disabled: property.editable === false });
+    control = select(id, current, propertyOptionChoices(property.options), callback, { label, cls: ["staff-property-control"], disabled: property.editable === false });
   } else if (property.type === "boolean") {
-    control = select(id, current, [{ value: "false", text: S.FALSE }, { value: "true", text: S.TRUE }], callback, { cls: ["staff-property-control"], disabled: property.editable === false });
+    control = select(id, current, [{ value: "false", text: S.FALSE }, { value: "true", text: S.TRUE }], callback, { label, cls: ["staff-property-control"], disabled: property.editable === false });
   } else {
     control = entry(id, current, callback, { cls: ["staff-property-control"], disabled: property.editable === false || unavailableEnum });
   }
   return Stack(`${id}/field`, [
-    Field(`${id}/label`, property.label ?? property.path, control),
+    Field(`${id}/label`, label, control),
     property.unit ? textNode(`${id}/unit`, property.unit, "staff-unit") : null,
     property.editable === false || unavailableEnum ? textNode(`${id}/reason`, property.reason ?? S.READ_ONLY, "staff-muted") : null,
   ].filter(Boolean) as UiNode[], { cls: ["staff-property"], gap: 3 });

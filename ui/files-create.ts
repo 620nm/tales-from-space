@@ -46,10 +46,10 @@ export function createFileDialog(id: string, doc: DocumentIdentity, store: Store
       text(`${key}/caption`, S.tfs("ui.files.create_caption"), ["hint"]),
       Stack(`${key}/name`, [
         { ...entry(stem, dialog.stem, () => undefined, { submitOnly: true, revision: 0 }), label: S.tfs("ui.files.filename") },
-        { ...select(ext, dialog.ext, exts.map((value) => ({ value, text: S.extension(value) })), (value) => {
+        select(ext, dialog.ext, exts.map((value) => ({ value, text: S.extension(value) })), (value) => {
           if (exts.includes(value)) openCreateDialog(dialogKey(id, side), value);
           return undefined;
-        }, { disabled: !active }), label: S.tfs("ui.files.filetype") },
+        }, { label: S.tfs("ui.files.filetype"), disabled: !active }),
       ], { gap: 4, align: "center" }),
     ],
     actions: [

@@ -82,7 +82,7 @@ function composer(view: GameplayView, mode: ChatPanelOptions["mode"]): UiNode[] 
       ], (value) => {
         if (value === "local" || value === "ooc") composeChannel = value;
         return undefined;
-      }, { cls: ["chat-channel"] }),
+      }, { label: S.tfs("ui.comms.channel_label"), cls: ["chat-channel"] }),
     ] : []),
     text("composer-label", ooc ? S.tfs("ui.comms.compose_ooc") : S.CHAT_SAY, ["composer-label"]),
     entry("chat", "", send, {

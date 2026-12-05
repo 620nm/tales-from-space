@@ -314,16 +314,17 @@ function propertyField(id: string, session: StaffSession, target: StaffEntity, p
   const inferredBoolean = property.type === undefined && typeof property.value === "boolean";
   const selectControl = property.type === "boolean" || inferredBoolean
     || (property.type === "enum" && property.options?.length);
+  const fieldLabel = property.label ?? property.path;
   let control: UiNode;
   if (property.type === "boolean" || inferredBoolean) {
-    control = selectNode(id, draft, [{ value: "false", text: S.FALSE }, { value: "true", text: S.TRUE }], callback, !editable);
+    control = selectNode(id, draft, [{ value: "false", text: S.FALSE }, { value: "true", text: S.TRUE }], callback, fieldLabel, !editable);
   } else if (property.type === "enum" && property.options?.length) {
-    control = selectNode(id, draft, propertyOptionChoices(property.options), callback, !editable);
+    control = selectNode(id, draft, propertyOptionChoices(property.options), callback, fieldLabel, !editable);
   } else {
     control = entry(id, draft, callback, { cls: ["staff-property-control"], disabled: !editable });
   }
   const children: UiNode[] = [
-    Field(`${id}/label`, property.label ?? property.path, control),
+    Field(`${id}/label`, fieldLabel, control),
     property.unit ? textNode(`${id}/unit`, property.unit, "staff-unit") : textNode(`${id}/current`, `${S.CURRENT} · ${value || label(undefined)}`, "staff-current"),
   ];
   if (!editable) children.push(textNode(`${id}/reason`, property.reason ?? S.READ_ONLY, "staff-muted"));
@@ -350,9 +351,10 @@ function selectNode(
   value: string,
   choices: { value: string; text: unknown }[],
   callback: (value: string) => Json | undefined,
+  label: string,
   disabled: boolean,
 ): UiNode {
-  return select(id, value, choices, callback, { cls: ["staff-property-control"], disabled });
+  return select(id, value, choices, callback, { label, cls: ["staff-property-control"], disabled });
 }
 
 function jsonValue(value: string, property: StaffProperty): string | undefined {

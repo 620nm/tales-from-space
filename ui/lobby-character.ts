@@ -217,13 +217,13 @@ function characterEditor(view: LobbyView): UiNode {
         if (!value || ranked.has(value)) return undefined;
         return changeDraft(view, (current) =>
           withChoices(current.name, [...rankedOf(current), value], fallbackOf(current)));
-      }, { disabled: !editable || followOnLocked(view), cls: ["lobby-add-select"] }),
+      }, { label: S.tfs("ui.lobby.rank_add"), disabled: !editable || followOnLocked(view), cls: ["lobby-add-select"] }),
     ], { cls: ["lobby-field"] }),
     text("preparation/fallback-title", S.tfs("ui.lobby.preparation.fallback"), ["lobby-section-title"]),
     row("preparation/fallback-row", [
       select("preparation/fallback", fallbackValue, fallbackChoices, (value) =>
         changeDraft(view, (current) => withChoices(current.name, rankedOf(current), value !== "__lobby__")),
-      { disabled: !editable || followOnLocked(view), cls: ["lobby-fallback-select"] }),
+      { label: S.tfs("ui.lobby.preparation.fallback"), disabled: !editable || followOnLocked(view), cls: ["lobby-fallback-select"] }),
     ], { cls: ["lobby-field"] }),
     issueNotice(view),
     preparationPending(view)
