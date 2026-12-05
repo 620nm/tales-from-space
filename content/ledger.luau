@@ -50,6 +50,11 @@ return {
         ["lunatic/tfs:fire_count"] = {
             fields = { kind = "text", count = "int" },
         },
+        -- A hand refused opening an airlock by click: the leaf and the
+        -- clicking actor (fixtures/airlock.luau).
+        ["lunatic/tfs:door_denied"] = {
+            fields = { door = "entity", actor = "entity" },
+        },
         -- A crewman poking another body (bodies/human.luau).
         ["lunatic/tfs:poked"] = {
             fields = { target = "entity" },
