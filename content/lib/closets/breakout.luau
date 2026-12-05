@@ -137,10 +137,19 @@ local function unfit_reason(operation: BreakoutOperation): string?
 	return nil
 end
 
--- Waits out `data.breakout_seconds` inside the holder in one `do_after`; any
--- interruption ends the breakout.
+-- Waits out `data.breakout_seconds` inside the holder as back-to-back
+-- `do_after` segments no longer than `data.breakout_segment_seconds`, a wait
+-- every supported operator ceiling accepts; any interruption ends the breakout.
 local function wait_inside(operation: BreakoutOperation): boolean
-	return sim.do_after(operation.body, data.breakout_seconds, { inside = operation.holder }) == "ok"
+	local left = data.breakout_seconds
+	while left > 0 do
+		local step = math.min(left, data.breakout_segment_seconds)
+		if sim.do_after(operation.body, step, { inside = operation.holder }) ~= "ok" then
+			return false
+		end
+		left -= step
+	end
+	return true
 end
 
 -- Sleeps a tick at a time until `done()` holds or the confirmation window

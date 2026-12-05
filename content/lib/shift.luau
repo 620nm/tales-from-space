@@ -55,6 +55,15 @@ local MAX_GRACE = 120
 -- `round.end`. Holds no round handles or mutable world state.
 local active_rules: Rules? = nil
 
+-- Seconds each armed shift timer still has to wait after its current segment,
+-- by `slot`: an operator's timer ceiling (`--script-limits`) can be shorter
+-- than the shift, so a long wait is armed as a chain of accepted segments.
+local left_after: { [string]: number } = {}
+
+local function slot(timer: string, key: string?): string
+    return timer .. "/" .. (key or "")
+end
+
 local function fail(mode: string, detail: string): never
     error("gamemodes/" .. mode .. " rules.shift: " .. detail)
 end
@@ -123,33 +132,69 @@ function shift.announce(rules: Rules, message: Message | string): ()
     })
 end
 
+-- Arms a wait of `seconds` through `schedule`, halving a delay refused as
+-- `bad_delay` until one is accepted. Answers the seconds still to wait once
+-- the armed segment fires, or nil and the refusal word.
+function shift.arm(schedule: (number) -> string?, seconds: number): (number?, string?)
+    local step = seconds
+    while true do
+        local refusal = schedule(step)
+        if refusal == nil then
+            return seconds - step, nil
+        end
+        if refusal ~= "bad_delay" or step <= 1 then
+            return nil, refusal
+        end
+        step = math.max(1, step // 2)
+    end
+end
+
+-- Arms one shift timer for `seconds`; a refusal is a ledger row, never a raise.
+local function arm_timer(timer: string, key: string?, payload: { minutes: number }?, seconds: number): boolean
+    local rest, refusal = shift.arm(function(step: number): string?
+        return sim.timer.schedule({
+            id = timer,
+            scope = "round",
+            delay_seconds = step,
+            key = key,
+            payload = payload,
+        })
+    end, seconds)
+    if rest == nil then
+        left_after[slot(timer, key)] = nil
+        sim.ledger.record({
+            kind = "lunatic/tfs:shift_timer_refused",
+            fields = { timer = timer, key = key, reason = refusal or "unknown" },
+        })
+        return false
+    end
+    left_after[slot(timer, key)] = rest
+    return true
+end
+
 -- Schedules the shift's warning marks and closing deadline on `round.start`.
 function shift.on_start(rules: Rules): ()
     active_rules = rules
+    left_after = {}
     local total = rules.shift_minutes * MINUTE
+    arm_timer(END_TIMER, nil, nil, total)
     for _, mark in ipairs(rules.warnings) do
-        sim.timer.schedule({
-            id = WARNING_TIMER,
-            scope = "round",
-            delay_seconds = total - mark,
-            key = tostring(mark),
-            payload = { minutes = mark // MINUTE },
-        })
+        arm_timer(WARNING_TIMER, tostring(mark), { minutes = mark // MINUTE }, total - mark)
     end
-    sim.timer.schedule({
-        id = END_TIMER,
-        scope = "round",
-        delay_seconds = total,
-    })
 end
 
 -- Seconds remaining until the shift's closing timer fires, or nil once over.
 function shift.remaining_seconds(): number?
-    return sim.timer.remaining({ scope = "round", id = END_TIMER })
+    local segment = sim.timer.remaining({ scope = "round", id = END_TIMER })
+    if segment == nil then
+        return nil
+    end
+    return segment + (left_after[slot(END_TIMER, nil)] or 0)
 end
 
 -- Cancels every pending shift timer for `rules`.
 function shift.cancel(rules: Rules): ()
+    left_after = {}
     sim.timer.cancel({ scope = "round", id = END_TIMER })
     for _, mark in ipairs(rules.warnings) do
         sim.timer.cancel({ scope = "round", id = WARNING_TIMER, key = tostring(mark) })
@@ -163,6 +208,16 @@ function shift.on_timer_fire(ev: TimerFirePayload): ()
     if rules == nil then
         return
     end
+    -- A segment of a longer wait re-arms the rest; if that is refused the
+    -- mark fires now rather than never.
+    local rest = left_after[slot(ev.timer, ev.key)]
+    if rest ~= nil and rest > 0 then
+        local payload = if ev.timer == WARNING_TIMER then ev.payload else nil
+        if arm_timer(ev.timer, ev.key, payload, rest) then
+            return
+        end
+    end
+    left_after[slot(ev.timer, ev.key)] = nil
     if ev.timer == END_TIMER then
         sim.round.finish({ grace_seconds = rules.grace_seconds })
         return
