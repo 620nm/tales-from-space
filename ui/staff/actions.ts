@@ -8,6 +8,7 @@ import { createCaseRequest, openCaseRequest, openedCaseRef, resetStaffFlows } fr
 import { freezeReference as freezeActionReference, localButton, nativePress, recordsRequest, resetActionScope, staffRequest } from "./shared/actions";
 import { identityCard } from "./shared/identity-card";
 import * as S from "./strings";
+import { propertyLabel } from "./shared/property-values";
 
 export interface StaffLocalState {
   workspace: "live" | "cases" | "economy";
@@ -185,7 +186,7 @@ export function propertyField(id: string, session: StaffSession, target: StaffEn
   const draftKey = `${refKey(target.ref)}:${property.path}`;
   const draft = local.drafts[draftKey] ?? value;
   const callback = (next: string): Json | undefined => { local.drafts[draftKey] = next; return undefined; };
-  const label = property.label ?? property.path;
+  const label = propertyLabel(property);
   let control: UiNode;
   if (property.type === "boolean" || typeof property.value === "boolean") {
     control = select(id, draft, [{ value: "false", text: S.FALSE }, { value: "true", text: S.TRUE }], callback, { label, cls: ["staff-property-control"], disabled: property.editable === false });

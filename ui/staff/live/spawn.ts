@@ -3,7 +3,7 @@ import { Card, Field, Stack } from "@lunatic/ui";
 import { localButton, staffRequest } from "../shared/actions";
 import type { StaffCatalogEntry, StaffEntity, StaffProperty, StaffSession } from "../model";
 import { staffTile } from "../model";
-import { nullablePropertyOptions, parsePropertyOption, propertyDraftValue, propertyOptionChoices, propertyOptionDraft, propertyOptionValue, type PropertyOption } from "../shared/property-values";
+import { nullablePropertyOptions, parsePropertyOption, propertyDraftValue, propertyLabel, propertyOptionChoices, propertyOptionDraft, propertyOptionValue, type PropertyOption } from "../shared/property-values";
 import { entry, press, select, text } from "../../view";
 import * as S from "../strings";
 import { currentSpawnPropertyDraftKey, liveState, rememberSpawnPropertyDraft, type SpawnKind } from "./state";
@@ -131,7 +131,7 @@ function spawnProperty(id: string, property: SpawnProperty, state: ReturnType<ty
     if (option) rememberSpawnPropertyDraft(state, catalogEntryKey(option.row), state.spawnProperties, catalogEntryKey(option.row));
     return undefined;
   };
-  const label = property.label ?? property.path;
+  const label = propertyLabel(property);
   let control: UiNode;
   const unavailableEnum = property.type === "enum" && !property.options?.length;
   if ((property.type === "enum" || property.type === "json") && property.options?.length) {
