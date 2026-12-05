@@ -119,6 +119,11 @@ assert(
     table.concat(t.messages(crew), "\n"):find("Access denied.", 1, true) ~= nil,
     "and says so"
 )
+local click_denied = t.ledger_rows("lunatic/tfs:door_denied")
+assert(#click_denied == 1, "the clicked refusal is on the record too: " .. #click_denied)
+local click_fields = ui_controls.record(click_denied[1].fields)
+assert(type(click_fields.door) == "number", "naming the leaf")
+assert(type(click_fields.actor) == "number", "and the hand that clicked")
 assert(#t.ledger_rows("script_error") == 0, "answering a hand is not a fault")
 
 -- ---- install policy on the host ------------------------------------------

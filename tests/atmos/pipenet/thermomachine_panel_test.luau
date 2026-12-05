@@ -186,15 +186,34 @@ near(
 -- agree in the same tick -- and the ONE of them that must not change is
 -- the switch, because nobody threw it.
 -- ---------------------------------------------------------------
-power.cut({ { 1, 2 } }, { { 2, 2 } })
+assert(not t.ledger_has("SegmentDeenergized"), "nothing has lost power yet")
+power.remove({ { 1, 2 } }, { { 2, 2 } })
 
+-- Tick by tick up to the electrical pass that records the loss: until
+-- then the unit runs; on that tick its picture is already stopped.
+local bound = 2 * 2 * t.tick_hz()
+local ticks = 0
+while not t.ledger_has("SegmentDeenergized") do
+    assert(assert(t.structure_at(5, 1)).state == "running", "running until the pass that cuts it")
+    ticks += 1
+    assert(ticks <= bound, "an electrical pass records the loss")
+    t.tick()
+end
+assert(
+    assert(t.structure_at(5, 1)).state == "off",
+    "drawn stopped on the very tick the loss is recorded"
+)
 local caught_k = assert(conduit_matter.temperature(3, 1))
 local caught_j = assert(conduit_matter.energy(3, 1))
 assert(
     caught_k > 300.0 + 100.0,
     "there is a real job in front of it: " .. caught_k .. " K, dialed to 300"
 )
-assert(t.ledger_has("SegmentDeenergized"), "the power loss is on the record")
+-- The adjacent tick: matter runs before power, so this is the first
+-- matter phase that sees the loss, and it moves nothing.
+t.tick()
+near(assert(conduit_matter.temperature(3, 1)), caught_k, 1e-9, "the next tick moves no heat")
+near(assert(conduit_matter.energy(3, 1)), caught_j, 1e-6, "nor any joule")
 assert(not feeding(), "the APC has nothing to hand the environment class")
 assert(t.network_segment(5, 1, "power", "l1").segment ~= nil, "the cable under the machine is still cable")
 assert(t.network_feed(5, 1, "power", "environment") == nil, "but nothing on it is carrying")

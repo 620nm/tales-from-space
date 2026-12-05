@@ -51,7 +51,8 @@ Reference: `code/controllers/subsystem/ticker.dm:44,134` and `job.dm:557`.
 ## Dead chat
 
 Both modes share `content/lib/rounds/dead_chat.luau` and `rules.line_routing`.
-The `Dead` channel has burst 5, a 1 s refill and a 256-listener cap. Dead chat
+The `Dead` channel has burst 5, a 1 s refill and a 256-listener cap. A leading
+`;` keys the radio and `#` whispers. Dead chat
 checks the seated Mind's prior body when present, otherwise its current body;
 only a readable body with `animate = false` qualifies (a missing or unreadable
 body fails closed; a living prior stays out of Dead chat while observing, and a
