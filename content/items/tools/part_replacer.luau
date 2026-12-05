@@ -61,6 +61,10 @@ if sim ~= nil then
         if not sockets then
             return { replaced = false } -- nothing this one is built out of
         end
+        local machine_tile = claim.entity.tile
+        if machine_tile == nil or not sim.entity.in_reach(ev.actor, claim.entity) then
+            return { replaced = false }
+        end
         local bag: { Handle } = ev.subject.contents or {}
         -- One part fits one socket: a bag holding a single better laser
         -- upgrades the first laser socket and not both of them.
@@ -80,13 +84,15 @@ if sim ~= nil then
                 end
             end
             if best then
-                -- Only an accepted swap spends the part and counts as fitted.
-                local refused =
-                    sim.component.swap({ subject = claim.entity, slot = index, part = bag[best] })
-                if refused == nil then
-                    spent[best] = true
-                    fitted += 1
-                end
+                sim.entity.transfer({
+                    entity = bag[best],
+                    to = { holder = claim.entity, seat = "parts", index = index - 1 },
+                    displace_to = { holder = ev.subject, seat = "storage" },
+                    fallback_to = machine_tile,
+                    reason = "part_swap",
+                })
+                spent[best] = true
+                fitted += 1
             end
         end
         -- And then ask the machine what it is worth, whether or not a

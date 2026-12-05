@@ -11,15 +11,10 @@ local blood_identity = require("@lib/blood_identity")
 -- Two gestures, and they are the same transfer with the ends swapped
 -- (docs/LUAU-API.md 8.2). What you pointed at may be a vessel or a
 -- crewman, because a bloodstream is a vessel like any other
--- (docs/BENCH.md 2), so there is no second code path for blood -- but
--- there ARE two WORDS, because pushing a dose through a needle into
--- somebody is not the same thing to have done as filling a beaker. The
--- inject direction is `sim.matter.inject` into a body and
--- `sim.matter.pour` into a vessel; the row on the record says which,
--- and an admin reading a shift back can tell them apart. Drawing is
--- the generic `sim.matter.transfer` in both directions: a syringe
--- SUCKS, which is not one of the five gestures and is not pretending
--- to be.
+-- (docs/BENCH.md 2), so there is no second code path for blood: pushing
+-- into a body routes through `channel = "circulation"` with `reason = "inject"`,
+-- pushing into a vessel overflows onto the deck with `reason = "pour"`,
+-- and drawing uses the generic `sim.matter.transfer` without a reason.
 --
 -- WHICH WAY ROUND is a per-instance dial rather than a second mouse
 -- button. tg splits the directions across primary and secondary click
@@ -70,10 +65,8 @@ local content = {
     -- nothing condenses into it; what is drawn stays drawn until it is
     -- pushed somewhere.
     sealed = true,
-    -- A needle is a sharp thing, and `sim.matter.inject` will not push
-    -- a dose through anything that is not one (docs/LUAU-API.md 8.2).
-    -- It carries no force, so no operation whose implement filter asks
-    -- for one admits it (docs/SURGERY.md 6.2).
+    -- A needle is a sharp thing. It carries no force, so no operation
+    -- whose implement filter asks for one admits it (docs/SURGERY.md 6.2).
     sharp = "pointy",
     modes = 2,
     mode = DRAW,
@@ -140,6 +133,9 @@ if sim ~= nil then
     -- was pointed at is a crewman. Answers false with the refusal
     -- already spoken.
     local function stroke(self, user, other, mode, into_body)
+        if sim.custody.holder(self) ~= user then
+            return false
+        end
         if mode == DRAW then
             if (free_l(self) or 0) <= 1e-9 then
                 sim.message.send({
@@ -155,13 +151,12 @@ if sim ~= nil then
                 })
                 return false
             end
-            sim.matter.transfer({
+            return sim.matter.transfer({
                 from = other,
                 to = self,
                 amount = STROKE,
                 phases = { "liquid", "solid" },
-            })
-            return true
+            }) == nil
         end
         assert(mode == INJECT, "the dial has two positions")
         if (moles_in(self) or 0) < 1e-9 then
@@ -179,23 +174,28 @@ if sim ~= nil then
             return false
         end
         if into_body then
-            -- Through the needle, which is this syringe: `by` is what
-            -- the engine checks for a declared sharpness. An incompatible
-            -- blood-type pair rides on `token` to `matter.inject.done`.
-            sim.matter.inject({
+            -- An incompatible blood-type pair rides on `token` to
+            -- `matter.transfer.done`.
+            return sim.matter.transfer({
                 from = self,
-                into = other,
-                by = self,
+                to = other,
                 amount = STROKE,
+                channel = "circulation",
+                reason = "inject",
                 token = blood_identity.transfusion_token(
                     blood_identity.type_of(self),
                     blood_identity.type_of(other)
                 ),
-            })
+            }) == nil
         else
-            sim.matter.pour({ from = self, to = other, amount = STROKE })
+            return sim.matter.transfer({
+                from = self,
+                to = other,
+                amount = STROKE,
+                overflow = "spill",
+                reason = "pour",
+            }) == nil
         end
-        return true
     end
 
     -- Activating it in hand turns the dial round: tg's two mouse
@@ -341,12 +341,13 @@ if sim ~= nil then
             -- The guard watched the TILE this started on; the patient
             -- walks. Revalidate against where they are NOW, and that
             -- they are still a body at all.
+            if not self.alive or not user.alive or sim.custody.holder(self) ~= user then
+                return true
+            end
             if sim.body.read(victim) == nil then
                 return true
             end
-            local ux, uy = user.tile.x, user.tile.y
-            local vx, vy = victim.tile.x, victim.tile.y
-            if math.abs(ux - vx) > 1 or math.abs(uy - vy) > 1 then
+            if not sim.entity.in_reach(user, victim, user) then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.they_are_out_of_reach", {}),
@@ -380,13 +381,13 @@ if sim ~= nil then
         return true
     end)
 
-    -- The needle's answer: every injection this barrel issued lands
-    -- here with its target, moved moles, and incompatible blood-type token.
+    -- The needle's answer: every incompatible body injection this barrel
+    -- issued lands here with its target, moved moles, and blood-type token.
     script_definition:handle(
-        "matter.inject.done",
+        "matter.transfer.done",
         { kind = "react", issued_by_me = true },
-        function(ev: MatterInjectDonePayload)
-            if ev.result ~= "done" then
+        function(ev: MatterTransferDonePayload)
+            if ev.result ~= "done" or ev.token == nil then
                 return
             end
             blood_identity.settle_transfusion(ev.to, ev.moved, ev.token)

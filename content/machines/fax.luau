@@ -16,7 +16,10 @@ return {
     sprite = "fax",
     occupancy = { "machine" },
     corded = true,
-    seats = { drive = { accepts = { tags = { "paper" } } }, parts = { layout = "list", cap = 1 } },
+    seats = {
+        drive = { accepts = { tags = { "paper" } }, lockable = true },
+        parts = { layout = "list", cap = 1 },
+    },
     drive = { seat = "drive" },
     resources = {
         paper = { capacity = 30, initial = 30 },

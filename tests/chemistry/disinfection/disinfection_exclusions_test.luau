@@ -219,10 +219,12 @@ local function total_moles(vessel: SpecMatterVessel, name: string): number
     return (row.solid or 0) + (row.liquid or 0) + (row.gas or 0)
 end
 
-local function latest_ledger_seq(event: string): number
+local function latest_ledger_seq(event: string, reason: string?): number
     local latest = 0
     for _, row in ipairs(t.ledger_rows(event)) do
-        latest = math.max(latest, row.seq)
+        if reason == nil or row.reason == reason then
+            latest = math.max(latest, row.seq)
+        end
     end
     return latest
 end
@@ -314,10 +316,11 @@ local function injected_moles_since(
 ): number
     local count = 0
     local total = 0
-    for _, row in ipairs(t.ledger_rows("injected")) do
+    for _, row in ipairs(t.ledger_rows("matter_moved")) do
         local pos = row.pos
         if row.seq > after_seq and row.actor.kind == "script"
-            and row.target == owner and pos ~= nil and pos[1] == x and pos[2] == y
+            and row.reason == "inject" and row.to == owner
+            and pos ~= nil and pos[1] == x and pos[2] == y
         then
             assert(type(row.moles) == "number" and row.moles > 0, "native injection records positive moved moles")
             count += 1
@@ -331,14 +334,15 @@ end
 local function injected_target_since(after_seq: number, x: number, y: number): string
     local count = 0
     local owner: string? = nil
-    for _, row in ipairs(t.ledger_rows("injected")) do
+    for _, row in ipairs(t.ledger_rows("matter_moved")) do
         local pos = row.pos
         if row.seq > after_seq and row.actor.kind == "script"
+            and row.reason == "inject"
             and pos ~= nil and pos[1] == x and pos[2] == y
         then
-            assert(type(row.target) == "string" and #row.target > 0, "native injection names its actual body target")
+            assert(type(row.to) == "string" and #row.to > 0, "native injection names its actual body target")
             assert(type(row.moles) == "number" and row.moles > 0, "native culture injection records positive moved moles")
-            owner = row.target
+            owner = row.to
             count += 1
         end
     end
@@ -350,7 +354,7 @@ local function inject_syringe_into_engineer(target: SpecObservedTarget, name: st
     actions.flip_syringe(medic)
     go(4, 1)
     local syringe_before = total_moles(vessel_at(target), name)
-    local injection_seq = latest_ledger_seq("injected")
+    local injection_seq = latest_ledger_seq("matter_moved", "inject")
     actions.inject_into_body(medic, engineer)
     local syringe_after = total_moles(vessel_at(target), name)
     local moved = injected_moles_since(injection_seq, owner, 3, 1)
@@ -399,16 +403,17 @@ local function pour_culture(
     go(target_x, 1)
     local destination = target_at(target_x, 2, target_id)
     local arrivals_before = contagion_arrivals_at(target_x, 2)
-    local pour_seq = latest_ledger_seq("poured")
+    local pour_seq = latest_ledger_seq("matter_moved", "pour")
     t.click(medic, target_x, 2, destination)
     t.run_ticks(2)
     assert(contagion_arrivals_at(target_x, 2) > arrivals_before, "a real culture pour records native arrival")
     assert(actions.has_illness(destination, ILLNESS), "the poured destination actually carries contagion")
     local owner: string? = nil
     local owner_rows = 0
-    for _, row in ipairs(t.ledger_rows("poured")) do
+    for _, row in ipairs(t.ledger_rows("matter_moved")) do
         local pos = row.pos
-        if row.seq > pour_seq and row.actor.kind == "script" and pos ~= nil
+        if row.seq > pour_seq and row.actor.kind == "script"
+            and row.reason == "pour" and pos ~= nil
             and pos[1] == target_x and pos[2] == 2
         then
             assert(type(row.to) == "string" and #row.to > 0, "native pour receipt names its actual destination owner")
@@ -432,7 +437,7 @@ actions.draw_from_vessel(medic, 6, 2, infection_source)
 assert(actions.has_illness(culture_syringe, ILLNESS), "the real culture draw makes the syringe infectious")
 actions.flip_syringe(medic)
 go(4, 1)
-local infection_injected_seq = latest_ledger_seq("injected")
+local infection_injected_seq = latest_ledger_seq("matter_moved", "inject")
 actions.inject_into_body(medic, engineer)
 local engineer_owner = injected_target_since(infection_injected_seq, engineer_x, engineer_y)
 assert(actions.has_illness(t.body_target(medic, engineer), ILLNESS), "the engineer is infected through a real culture-syringe injection")

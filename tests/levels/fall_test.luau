@@ -10,10 +10,18 @@
 -- Not covered: an item DROPPED onto a hole (cause `drop`). A hand drop lands
 -- on the player's own tile and a body cannot stand, or join, on an Open tile,
 -- so no player action reaches it; the engine's fixture tests own that path.
-local ui_controls = require("@helpers/ui_controls")
-
 local UPPER = 1
 local LOWER = 0
+
+local function spill_rows(): { SpecLedgerRow }
+    local found: { SpecLedgerRow } = {}
+    for _, row in ipairs(t.ledger_rows("matter_moved")) do
+        if row.reason == "spill" then
+            table.insert(found, row)
+        end
+    end
+    return found
+end
 
 t.world(
     [==[(
@@ -101,13 +109,16 @@ assert(#t.ledger_rows("fall_stayed") == 0, "this pack never answers stay")
 
 -- 4. Spilled: the open salt beaker at (4, 1) is dug out from under too; its
 -- fall's `motion.fall.done` tips the salt out on the tile it lands on.
-assert(#t.ledger_rows("spilled") == 0, "nothing has spilled yet")
+assert(#spill_rows() == 0, "nothing has spilled yet")
 assert(t.set_composition(4, 1, "bare", UPPER), "the bare preset digs the plating out")
 t.run_seconds(3)
 
 falls = t.ledger_rows("level_changed")
 assert(#falls == 4 and falls[4].via == "fall", "the dug tile drops the beaker, got " .. #falls .. " rows")
-local spilled = t.ledger_rows("spilled")
+local spilled = spill_rows()
 assert(#spilled == 1, "the fallen beaker spilled once, got " .. #spilled)
-local at = ui_controls.array(spilled[1].at)
-assert(at[1] == 4 and at[2] == 1, "the salt spilled under the dug tile")
+local pos = assert(spilled[1].pos, "the spill names the landing tile")
+assert(
+    pos[1] == 4 and pos[2] == 1 and pos[3] == LOWER and spilled[1].to == "(4, 1)",
+    "the salt spilled under the dug tile"
+)

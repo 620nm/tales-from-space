@@ -59,11 +59,22 @@ assert(
     )
 )
 
-local spilled = t.ledger_rows("spilled")
+local function spill_rows(): { SpecLedgerRow }
+    local found: { SpecLedgerRow } = {}
+    for _, row in ipairs(t.ledger_rows("matter_moved")) do
+        if row.reason == "spill" then
+            table.insert(found, row)
+        end
+    end
+    return found
+end
+
+local spilled = spill_rows()
 assert(#spilled == 1, ("one impact spill, got %d"):format(#spilled))
 assert(math.abs(ui_controls.number(spilled[1].moles) - 0.80) < 1e-9, "the whole charge moved")
+local spill_pos = assert(spilled[1].pos, "the spill records its landing tile")
 assert(
-    ui_controls.array(spilled[1].at)[1] == 9 and ui_controls.array(spilled[1].at)[2] == 1,
+    spill_pos[1] == 9 and spill_pos[2] == 1 and spilled[1].to == "(9, 1)",
     "the spill is on the landing tile before the wall"
 )
 
@@ -90,4 +101,4 @@ assert(
     sealed ~= nil and sealed.sealed and sealed.moles > 0.12,
     "a sealed vessel keeps its charge when thrown"
 )
-assert(#t.ledger_rows("spilled") == 1, "the sealed landing adds no spill to the ledger")
+assert(#spill_rows() == 1, "the sealed landing adds no spill to the ledger")

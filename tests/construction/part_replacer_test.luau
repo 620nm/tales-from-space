@@ -196,24 +196,41 @@ assert(
 -- ---------------------------------------------------------------
 -- THREE: ONE CLICK, AND THE SOCKET IS SOMEBODY ELSE'S PART.
 -- ---------------------------------------------------------------
+local function part_swaps(): { SpecLedgerRow }
+    local found: { SpecLedgerRow } = {}
+    for _, r in ipairs(t.ledger_rows("entity_transferred")) do
+        if r.reason == "part_swap" then
+            table.insert(found, r)
+        end
+    end
+    return found
+end
+
 t.swap_hands(p)
 assert(t.hands(p).held == "part_replacer", "the exchanger comes back out")
 local _ = t.messages(p)
-t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
+local chamber = assert(t.target_at(p, 2, 1))
+t.click(p, 2, 1, chamber)
 t.run_ticks(2)
 assert(
     table.concat(t.messages(p), " | "):find("swap out 1", 1, true) ~= nil,
     "the tool says what it did: " .. table.concat(t.messages(p), " | ")
 )
 
-local swaps = t.ledger_rows("part_swapped")
+local swaps = part_swaps()
 assert(#swaps == 1, "one socket changed, so one row: " .. #swaps)
 assert(
-    swaps[1].slot == 1,
-    "and it names the socket, counting from one: " .. tostring(swaps[1].slot)
+    swaps[1].to_seat == "parts",
+    "and it names the parts seat: " .. tostring(swaps[1].to_seat)
 )
-assert(swaps[1].from == "micro_laser", "what came out: " .. tostring(swaps[1].from))
-assert(swaps[1].to == "micro_laser.tier3", "and what went in: " .. tostring(swaps[1].to))
+assert(
+    t.same_target(ui_controls.number(swaps[1].to_holder), chamber),
+    "and the chamber whose socket took the upgrade"
+)
+assert(
+    swaps[1].name == "ultra-high-power micro-laser",
+    "and what went in: " .. tostring(swaps[1].name)
+)
 
 -- What came out went back into the bag it came out of, which is what
 -- makes one pass leave a tech carrying what they set out with.
@@ -245,7 +262,7 @@ t.swap_hands(p)
 local _ = t.messages(p)
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.run_ticks(2)
-assert(#t.ledger_rows("part_swapped") == 1, "still one swap on the record")
+assert(#part_swaps() == 1, "still one swap on the record")
 assert(
     table.concat(t.messages(p), " | "):find("any better", 1, true) ~= nil,
     "and the refusal is the tool's own line"

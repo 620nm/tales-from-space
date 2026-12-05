@@ -1,5 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local media_drive = require("@lib/media_drive")
 
 -- Lid, power and cartridge gestures: tg laptop.dm:68-105 (a closed lid
 -- answers self-use with the lid alone), computer.dm:564 (the power
@@ -193,13 +194,35 @@ if sim ~= nil then
     sim.define("entity_field", OPEN_FIELD, { schema = "bool", replicate = "server" })
     local behavior = sim.define("behavior", "lunatic/tfs:laptop", { prototype = "laptop" })
 
+    local SLOT_TO_SEAT: { { slot: string, seat: string, reason: string } } = {
+        { slot = "card", seat = "card", reason = "card_insert" },
+        { slot = "media", seat = "drive", reason = "media_insert" },
+    }
+    -- Last hand an actor inserted from, used to break ties when both hands are
+    -- empty on eject since Luau has no active-grasper read.
+    local last_hand: { [string]: string } = {}
+
     local function sound(asset: string, at: TileAddress)
         sim.sound.play({ sound = asset, at = at })
     end
 
+    local function site_of(entity: Handle): TileAddress?
+        local cur: Handle? = entity
+        for _ = 1, 8 do
+            if cur == nil then
+                return nil
+            end
+            if cur.tile ~= nil then
+                return cur.tile
+            end
+            cur = sim.custody.holder(cur)
+        end
+        return nil
+    end
+
     local function document(self: Handle, powered: boolean)
-        local card = self:item_slot("card") ~= nil
-        local cartridge = self:item_slot("media") ~= nil
+        local card = sim.seat.contents(self, "card")[1] ~= nil
+        local cartridge = sim.seat.contents(self, "drive")[1] ~= nil
         local view = {
             kind = "desktop",
             wallpaper = sim.field.get(self, WALLPAPER_FIELD),
@@ -266,9 +289,16 @@ if sim ~= nil then
         if sim.field.get(self, OPEN_FIELD) == true then
             raise(self)
         end
-        for _, slot in ipairs({ "media", "card" }) do
-            sim.hints.set_flag({ entity = self, flag = slot, on = self:item_slot(slot) ~= nil })
-        end
+        sim.hints.set_flag({
+            entity = self,
+            flag = "media",
+            on = sim.seat.contents(self, "drive")[1] ~= nil,
+        })
+        sim.hints.set_flag({
+            entity = self,
+            flag = "card",
+            on = sim.seat.contents(self, "card")[1] ~= nil,
+        })
     end)
 
     behavior:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
@@ -278,13 +308,23 @@ if sim ~= nil then
                 close(self)
             end
         elseif ev.gesture == "shift_ctrl_primary" then
-            if self:item_slot("media") ~= nil then
-                sim.item_slot.eject({ subject = self, slot = "media" })
-            end
+            media_drive.eject(
+                self,
+                "drive",
+                ev.actor,
+                ev.at,
+                last_hand[tostring(ev.actor)],
+                "media_eject"
+            )
         elseif ev.gesture == "shift_ctrl_secondary" then
-            if self:item_slot("card") ~= nil then
-                sim.item_slot.eject({ subject = self, slot = "card" })
-            end
+            media_drive.eject(
+                self,
+                "card",
+                ev.actor,
+                ev.at,
+                last_hand[tostring(ev.actor)],
+                "card_eject"
+            )
         elseif self.state == "closed" then
             raise(self)
         elseif sim.field.get(self, POWERED_FIELD) ~= true then
@@ -300,29 +340,86 @@ if sim ~= nil then
         if held == nil then
             return { replaced = false }
         end
-        for _, slot in ipairs({ "card", "media" }) do
-            if self:item_slot_accepts(slot, held) then
-                sim.item_slot.insert({ subject = self, item = held, slot = slot })
+        for _, entry in ipairs(SLOT_TO_SEAT) do
+            if self:item_slot_accepts(entry.slot, held) then
+                local hand = media_drive.hand_holding(ev.actor, held)
+                if hand ~= nil then
+                    last_hand[tostring(ev.actor)] = hand
+                end
+                local landing = self.tile or ev.actor.tile or ev.at
+                if hand ~= nil then
+                    sim.entity.transfer({
+                        entity = held,
+                        to = { holder = self, seat = entry.seat },
+                        displace_to = { holder = ev.actor, seat = hand },
+                        fallback_to = landing,
+                        reason = entry.reason,
+                    })
+                else
+                    sim.entity.transfer({
+                        entity = held,
+                        to = { holder = self, seat = entry.seat },
+                        displace_to = landing,
+                        reason = entry.reason,
+                    })
+                end
                 return true
             end
         end
         return true
     end)
 
-    behavior:handle("item_slot.changed.done", { kind = "react" }, function(ev)
+    local function sync_seat(machine: Handle, seat: string): ()
+        if not machine.alive or machine.prototype ~= "laptop" then
+            return
+        end
+        local flag = if seat == "card" then "card" elseif seat == "drive" then "media" else nil
+        if flag == nil then
+            return
+        end
+        -- The eject rows are offered off what is in the seats, so the
+        -- flags follow every insertion and every ejection.
+        sim.hints.set_flag({
+            entity = machine,
+            flag = flag,
+            on = sim.seat.contents(machine, seat)[1] ~= nil,
+        })
+        if machine.state ~= "closed" then
+            refresh(machine, sim.field.get(machine, POWERED_FIELD) == true)
+        end
+    end
+
+    sim.handle("entity.transfer.done", { kind = "react" }, function(ev)
         if ev.result ~= "done" then
             return
         end
-        sound(if ev.slot == "card" then "terminal_insert_disc" else "card_slide", ev.at)
-        -- The eject rows are offered off what is in the slots, so the
-        -- flags follow every insertion and every ejection.
-        sim.hints.set_flag({
-            entity = ev.subject,
-            flag = if ev.slot == "card" then "card" else "media",
-            on = ev.subject:item_slot(ev.slot) ~= nil,
-        })
-        if ev.subject.state ~= "closed" then
-            refresh(ev.subject, sim.field.get(ev.subject, POWERED_FIELD) == true)
+        local function on_seat(machine: Handle?, seat: string?): ()
+            if
+                machine == nil
+                or machine.prototype ~= "laptop"
+                or (seat ~= "card" and seat ~= "drive")
+            then
+                return
+            end
+            local at = site_of(machine) or ev.to or ev.from
+            if at ~= nil then
+                sound(if seat == "card" then "terminal_insert_disc" else "card_slide", at)
+            end
+            sync_seat(machine, seat)
+        end
+        on_seat(ev.holder, ev.seat)
+        on_seat(ev.from_holder, ev.from_seat)
+    end)
+
+    -- Native Files panel eject leaves `drive` without a script transfer command.
+    sim.handle("entity.location.changed", { kind = "react" }, function(ev)
+        local holder, seat = ev.from_holder, ev.from_seat
+        if
+            holder ~= nil
+            and holder.prototype == "laptop"
+            and (seat == "drive" or seat == "card")
+        then
+            sync_seat(holder, seat)
         end
     end)
 
@@ -400,9 +497,23 @@ if sim ~= nil then
         elseif ev.action == "power" then
             switch(self, sim.field.get(self, POWERED_FIELD) ~= true, ev.at)
         elseif ev.action == "eject_id" then
-            sim.item_slot.eject({ subject = self, slot = "card" })
+            media_drive.eject(
+                self,
+                "card",
+                ev.actor,
+                ev.at,
+                last_hand[tostring(ev.actor)],
+                "card_eject"
+            )
         elseif ev.action == "eject_cartridge" then
-            sim.item_slot.eject({ subject = self, slot = "media" })
+            media_drive.eject(
+                self,
+                "drive",
+                ev.actor,
+                ev.at,
+                last_hand[tostring(ev.actor)],
+                "media_eject"
+            )
         else
             return { replaced = false }
         end

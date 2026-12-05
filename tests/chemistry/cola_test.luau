@@ -211,7 +211,12 @@ for round = 1, 6 do
     -- ever asks for rows it expects none of has proved nothing at all.
     -- This asks in the same spelling for a row that must be there, and
     -- counts it.
-    local drank = #t.ledger_rows("Drank")
+    local drank = 0
+    for _, row in ipairs(t.ledger_rows("MatterMoved")) do
+        if row.reason == "drink" then
+            drank += 1
+        end
+    end
     assert(drank == round, ("round %d: %d swigs on the record"):format(round, drank))
     local trip_rows = #t.ledger_rows("Healed")
     assert(trip_rows > worked, ("round %d: the body worked before the next swig"):format(round))

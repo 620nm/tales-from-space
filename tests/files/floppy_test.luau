@@ -135,7 +135,8 @@ t.run_seconds(3) -- the electrical pass is 0.5 Hz; let one land
 -- who has never seen the panel.
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "floppy_disk")))
 t.run_ticks(2)
-t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "programming_terminal")))
+local terminal = assert(t.target_at(p, 3, 1, "programming_terminal"))
+t.click(p, 3, 1, terminal)
 t.tick()
 
 local function audit_rows(kind: string): { ui_controls.Record }
@@ -150,19 +151,28 @@ local function audit_rows(kind: string): { ui_controls.Record }
     end
     return found
 end
-local inserted = audit_rows("media_inserted")
+local function media_insert_rows(): { SpecLedgerRow }
+    local found: { SpecLedgerRow } = {}
+    for _, row in ipairs(t.ledger_rows("entity_transferred")) do
+        if row.reason == "media_insert" then
+            table.insert(found, row)
+        end
+    end
+    return found
+end
+local inserted = media_insert_rows()
 assert(#inserted == 1, "fitting a disk is a row of its own: " .. #inserted)
 assert(
-    inserted[1].item == "floppy disk",
-    "the row names the medium: " .. tostring(inserted[1].item)
+    inserted[1].name == "floppy disk",
+    "the row names the medium: " .. tostring(inserted[1].name)
 )
 assert(
-    inserted[1].machine == "programming terminal",
-    "and the machine: " .. tostring(inserted[1].machine)
+    inserted[1].to_seat == "drive",
+    "and the drive seat: " .. tostring(inserted[1].to_seat)
 )
 assert(
-    type(inserted[1].owner) == "string" and #text(inserted[1].owner) == 32,
-    "the media row carries the disk store identity"
+    t.same_target(number(inserted[1].to_holder), terminal),
+    "and the machine it entered"
 )
 
 -- ---- a full slot refuses the second disk -----------------------------
@@ -177,7 +187,7 @@ assert(
     said(p, "There is already"),
     "an occupied drive says so: " .. table.concat(t.messages(p), " | ")
 )
-assert(#audit_rows("media_inserted") == 1, "and nothing was fitted twice")
+assert(#media_insert_rows() == 1, "and nothing was fitted twice")
 t.drop(p)
 t.run_ticks(2)
 
@@ -440,8 +450,11 @@ assert(
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "programming_terminal")))
 t.tick()
 local docked_hands = t.hands(p)
+local inserted_after = media_insert_rows()
 assert(
-    #audit_rows("media_inserted") == 2
+    #inserted_after == 2
+        and inserted_after[2].to_seat == "drive"
+        and inserted_after[2].name == "strange disk"
         and docked_hands[1] == nil
         and docked_hands[2] == nil,
     "the strange disk docks before the files panel opens: hands="
@@ -449,7 +462,7 @@ assert(
         .. "/"
         .. tostring(docked_hands[2])
         .. " inserts="
-        .. #audit_rows("media_inserted")
+        .. #inserted_after
 )
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "programming_terminal")))
 t.tick()

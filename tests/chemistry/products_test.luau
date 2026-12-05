@@ -139,12 +139,18 @@ walk("east", 3)
 local pellet_receiver = assert(t.target_at(p, 8, 2, "beaker"))
 take(8, 2, "beaker")
 local receiver_after_pour = (assert(t.contents(pellet_receiver)).polymer_resin or 0)
+local pours = 0
+for _, row in ipairs(t.ledger_rows("matter_moved")) do
+    if row.reason == "pour" then
+        pours += 1
+    end
+end
 assert(
     receiver_after_pour > 0.09,
     ("the pellet doses resin into the beaker (pellet=%g receiver=%g pours=%d)"):format(
         pellet_before_pour,
         receiver_after_pour,
-        #t.ledger_rows("poured")
+        pours
     )
 )
 

@@ -94,14 +94,52 @@ function wheeled_tub.actions(spec: Spec): { action_rules.Action }
     return actions
 end
 
+local SUPPORT_COMPONENTS = {
+    "station_base",
+    "catwalk",
+    "lattice",
+    "glass_floor",
+    "reinforced_glass_floor",
+    "lead_glass_floor",
+    "reinforced_lead_glass_floor",
+}
+
+local function can_dump_at(at: TileAddress): boolean
+    local state = sim.tile_state(at)
+    if state == nil then
+        return false
+    end
+    local solid = sim.solid_at(at, "walk")
+    if solid == nil or solid.blocking then
+        return false
+    end
+    if sim.has_component(at, "wall") or sim.has_component(at, "reinforced_wall") then
+        return false
+    end
+    if state.walkable or sim.turf.material_at(at) ~= nil then
+        return true
+    end
+    for _, component in ipairs(SUPPORT_COMPONENTS) do
+        if sim.has_component(at, component) then
+            return true
+        end
+    end
+    return false
+end
+
 function wheeled_tub.attach(spec: Spec): Definition
     local definition = sim.define("behavior", "lunatic/tfs:" .. spec.id, { prototype = spec.id })
 
-    -- Who asked for each command, in issue order, for its completion to answer.
-    local dumps: { { tub: Handle, user: Handle } } = {}
-    local pours: { Handle } = {}
+    type PendingTransfer = {
+        kind: "dump" | "pour",
+        user: Handle,
+    }
+    -- Token-keyed pending commands so `matter.transfer.done` discriminates
+    -- crowbar dumps from vessel pours.
+    local next_transfer_id = 0
+    local pending_transfers: { [number]: PendingTransfer } = {}
 
-    local function dump(tub: Handle, user: Handle): ()
+    local function dump(tub: Handle, user: Handle, crowbar: Handle): ()
         if condensed_moles(tub) < MINIMUM_MOL then
             say(user, "lunatic/tfs:lib.wheeled_tub.empty", spec.noun)
             return
@@ -109,38 +147,61 @@ function wheeled_tub.attach(spec: Spec): Definition
         say(user, "lunatic/tfs:lib.wheeled_tub.dumping", spec.noun)
         local start = tub.tile
         sim.spawn_task(user, function()
-            if sim.do_after(user, assert(spec.dump_seconds), { stationary = true }) ~= "ok" or not tub.alive then
+            if
+                sim.do_after(user, assert(spec.dump_seconds), { stationary = true }) ~= "ok"
+                or not tub.alive
+                or not user.alive
+                or not crowbar.alive
+                or sim.custody.holder(crowbar) ~= user
+            then
                 return
             end
             local at = tub.tile
-            if at == nil or start == nil or at.x ~= start.x or at.y ~= start.y then
+            if at == nil or start == nil or at ~= start then
                 say(user, "lunatic/tfs:lib.wheeled_tub.rolled_away", spec.noun)
                 return
             end
-            if sim.matter.spill({ from = tub, at = at }) == nil then
-                table.insert(dumps, { tub = tub, user = user })
+            if not sim.entity.in_reach(user, tub) or not can_dump_at(at) then
+                return
+            end
+            next_transfer_id += 1
+            local id = next_transfer_id
+            if
+                sim.matter.transfer({
+                    from = tub,
+                    to = at.matter,
+                    amount = "all",
+                    reason = "spill",
+                    token = id,
+                }) == nil
+            then
+                pending_transfers[id] = { kind = "dump", user = user }
             end
         end)
     end
 
-    definition:handle("matter.spill.done", { kind = "react" }, function(ev)
-        for index, asked in ipairs(dumps) do
-            if asked.tub == ev.from then
-                table.remove(dumps, index)
-                local key = if ev.moved > 0 then "dumped" else "dump_nothing"
-                say(asked.user, "lunatic/tfs:lib.wheeled_tub." .. key, spec.noun)
+    definition:handle(
+        "matter.transfer.done",
+        { kind = "react", issued_by_me = true },
+        function(ev: MatterTransferDonePayload)
+            local id = ev.token
+            if type(id) ~= "number" then
                 return
             end
+            local asked = pending_transfers[id]
+            pending_transfers[id] = nil
+            if asked == nil then
+                return
+            end
+            if asked.kind == "dump" then
+                local key = if ev.moved > 0 then "dumped" else "dump_nothing"
+                say(asked.user, "lunatic/tfs:lib.wheeled_tub." .. key, spec.noun)
+            else
+                local key = if ev.spilled > 0 then "overflow" else "poured"
+                say(asked.user, "lunatic/tfs:lib.wheeled_tub." .. key, spec.noun)
+            end
         end
-    end)
-
-    definition:handle("matter.pour.done", { kind = "react" }, function(ev)
-        local user = table.remove(pours, 1)
-        if user ~= nil then
-            local key = if ev.spilled > 0 then "overflow" else "poured"
-            say(user, "lunatic/tfs:lib.wheeled_tub." .. key, spec.noun)
-        end
-    end)
+    )
 
     definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         if ev.gesture ~= "secondary" then
@@ -154,7 +215,7 @@ function wheeled_tub.attach(spec: Spec): Definition
             if spec.dump_seconds == nil then
                 return { replaced = false }
             end
-            dump(tub, user)
+            dump(tub, user, held)
             return true
         end
         local source = sim.matter_read(held)
@@ -170,9 +231,20 @@ function wheeled_tub.attach(spec: Spec): Definition
             return true
         end
         sim.sound.play({ sound = "slosh", at = ev.at })
-        -- `pour`: what will not fit runs onto the deck under the tub.
-        if sim.matter.pour({ from = held, to = tub, amount = "all" }) == nil then
-            table.insert(pours, user)
+        -- Overflow runs onto the deck under the tub.
+        next_transfer_id += 1
+        local id = next_transfer_id
+        if
+            sim.matter.transfer({
+                from = held,
+                to = tub,
+                amount = "all",
+                overflow = "spill",
+                reason = "pour",
+                token = id,
+            }) == nil
+        then
+            pending_transfers[id] = { kind = "pour", user = user }
         end
         return true
     end)

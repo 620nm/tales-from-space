@@ -118,8 +118,10 @@ local function ledger_mark(): number
 end
 
 local function no_new_poured(mark: number, label: string)
-    for _, row in ipairs(t.ledger_rows("Poured")) do
-        assert(row.seq <= mark, label .. " records no new Poured row")
+    for _, row in ipairs(t.ledger_rows("matter_moved")) do
+        if row.reason == "pour" then
+            assert(row.seq <= mark, label .. " records no new pour MatterMoved row")
+        end
     end
 end
 
@@ -143,7 +145,7 @@ local function assert_one_pour_since(
     local poured: SpecLedgerRow? = nil
     local played: SpecLedgerRow? = nil
     for _, row in ipairs(rows) do
-        if row.event == "poured" then
+        if row.event == "matter_moved" and row.reason == "pour" then
             pour_count += 1
             poured = row
         elseif row.event == "played" then
@@ -151,7 +153,7 @@ local function assert_one_pour_since(
             played = row
         end
     end
-    assert(pour_count == 1, label .. " records exactly one Poured row")
+    assert(pour_count == 1, label .. " records exactly one pour MatterMoved row")
     assert(played_count == 1, label .. " records exactly one Played row")
 
     local played_row = assert(played, label .. " has its player gesture")
@@ -171,7 +173,10 @@ local function assert_one_pour_since(
     )
 
     local poured_row = assert(poured, label .. " has its native pour")
-    assert(poured_row.event == "poured", label .. " records the Poured event")
+    assert(
+        poured_row.event == "matter_moved" and poured_row.reason == "pour",
+        label .. " records the pour MatterMoved event"
+    )
     assert(
         typeof(poured_row.from) == "string" and poured_row.from == expected_from,
         label .. " names the actual source"

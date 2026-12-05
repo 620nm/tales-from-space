@@ -125,7 +125,12 @@ assert(
     assert(t.vessel(bottle)).moles < 1e-6,
     "the bottle is empty now: " .. assert(t.vessel(bottle)).moles
 )
-local rows = t.ledger_rows("spilled")
+local rows: { SpecLedgerRow } = {}
+for _, row in ipairs(t.ledger_rows("matter_moved")) do
+    if row.reason == "spill" then
+        table.insert(rows, row)
+    end
+end
 assert(#rows == 1, "one spill on the record, got " .. #rows)
 local landed = tile_iodine(2, 1)
 assert(

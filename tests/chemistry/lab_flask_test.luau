@@ -69,7 +69,17 @@ assert(
     string.find(table.concat(t.messages(p), " "), "Open the vessel before pouring.", 1, true) ~= nil,
     "a sealed pour explains how to open the flask"
 )
-assert(#t.ledger_rows("Poured") == 0, "a refused pour is absent from the ledger")
+local function pour_count(): number
+    local count = 0
+    for _, row in ipairs(t.ledger_rows("matter_moved")) do
+        if row.reason == "pour" then
+            count += 1
+        end
+    end
+    return count
+end
+
+assert(pour_count() == 0, "a refused pour is absent from the ledger")
 
 -- The flask's self action opens the valve. Its next pour moves the liquid
 -- into the adjacent beaker while the gas charge remains in the headspace.
@@ -81,7 +91,7 @@ t.tick()
 assert(phase(beaker, "water", "liquid") > 0.19, "the open flask pours its water")
 assert(phase(flask, "water", "liquid") < 1e-9, "the poured water leaves the flask")
 assert(math.abs(phase(flask, "n2", "gas") - 0.10) < 1e-9, "pouring preserves the gas charge")
-assert(#t.ledger_rows("Poured") == 1, "the accepted pour is on the ledger")
+assert(pour_count() == 1, "the accepted pour is on the ledger")
 
 t.use_self(p)
 t.tick()

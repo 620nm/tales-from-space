@@ -67,11 +67,22 @@ assert(
     ("the air is unchanged: %g -> %g"):format(gas_before, gas_after)
 )
 
-local rows = t.ledger_rows("spilled")
+local function spill_rows(): { SpecLedgerRow }
+    local found: { SpecLedgerRow } = {}
+    for _, row in ipairs(t.ledger_rows("matter_moved")) do
+        if row.reason == "spill" then
+            table.insert(found, row)
+        end
+    end
+    return found
+end
+
+local rows = spill_rows()
 assert(#rows == 1, ("one spill on the record, got %d"):format(#rows))
 assert(math.abs(ui_controls.number(rows[1].moles) - 0.35) < 1e-9, "the row names the whole beaker")
+local spill_pos = assert(rows[1].pos, "the spill records its landing tile")
 assert(
-    ui_controls.array(rows[1].at)[1] == 2 and ui_controls.array(rows[1].at)[2] == 1,
+    spill_pos[1] == 2 and spill_pos[2] == 1 and rows[1].to == "(2, 1)",
     "and the tile it landed on"
 )
 assert(rows[1].actor.kind == "script", "attributed to the file that asked")
@@ -80,7 +91,7 @@ assert(rows[1].actor.kind == "script", "attributed to the file that asked")
 -- and writes no second row.
 t.click_tile(p, 2, 1)
 t.tick()
-assert(#t.ledger_rows("spilled") == 1, "the empty beaker spilled nothing")
+assert(#spill_rows() == 1, "the empty beaker spilled nothing")
 
 -- ---------------------------------------------------------------
 -- AND THEN IT DRIES.

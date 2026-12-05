@@ -76,11 +76,21 @@ assert(
     "the water specimen report remains private"
 )
 
-local drank_before = #t.ledger_rows("drank")
+local function drink_count(): number
+    local count = 0
+    for _, row in ipairs(t.ledger_rows("matter_moved")) do
+        if row.reason == "drink" then
+            count += 1
+        end
+    end
+    return count
+end
+
+local drank_before = drink_count()
 illness_actions.take(water_drinker, 3, 2, "beaker.water")
 local drinker_x, drinker_y = t.pos(water_drinker)
 composition.click_deck(water_drinker, drinker_x, drinker_y)
 t.run_ticks(2)
-assert(#t.ledger_rows("drank") == drank_before + 1, "the player performs one real drink action")
+assert(drink_count() == drank_before + 1, "the player performs one real drink action")
 assert(body_illness(water_drinker), "drinking the contaminated water mixture infects a distinct host")
 assert(not body_illness(medic), "the medic remains healthy during the water route")

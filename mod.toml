@@ -23,7 +23,6 @@ native_edges = [
     "interaction.drag",
     "interaction.container",
     "interaction.act",
-    "item_slot.command",
     "item.command",
     "inventory.presentation",
     "lifecycle.entity_initialize",

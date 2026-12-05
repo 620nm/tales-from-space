@@ -104,7 +104,18 @@ if sim ~= nil then
             })
             return true
         end
-        if sim.matter.drink({ from = self, who = user }) ~= nil then
+        if sim.custody.holder(self) ~= user then
+            return true
+        end
+        if
+            sim.matter.transfer({
+                from = self,
+                to = user,
+                amount = "all",
+                channel = "circulation",
+                reason = "drink",
+            }) ~= nil
+        then
             return true -- refused: nothing swallowed, the pill stays whole
         end
         next_swallow_id += 1

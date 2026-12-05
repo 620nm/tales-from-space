@@ -264,7 +264,10 @@ function closet.attach(proto_id: string, opts: Options)
 		-- thing inside (tg's open closet takes it onto its turf) are ours.
 		if target.state == data.open_state then
 			if implement ~= nil then
-				sim.item.place({ item = implement, onto = target })
+				local landing = target.tile
+				if landing ~= nil then
+					sim.entity.transfer({ entity = implement, to = landing, reason = "place" })
+				end
 			else
 				closing.tell_refusal(actor, target, true)
 				sim.container.close({ container = target })
@@ -283,7 +286,7 @@ function closet.attach(proto_id: string, opts: Options)
 	behavior:handle("container.resist", { kind = "replace", route = "interact" }, breakout.on_resist)
 	behavior:handle("container.open.done", { kind = "react" }, open_refusal.tell)
 	behavior:handle("container.closing", { kind = "veto", route = "interact" }, closing.veto)
-	behavior:handle("container.closing", { kind = "replace", route = "interact" }, closing.gather)
+	behavior:handle("container.closing", { kind = "transform", route = "interact" }, closing.gather)
 	behavior:handle("container.close.done", { kind = "react" }, closing.on_closed)
 end
 

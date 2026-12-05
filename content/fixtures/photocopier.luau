@@ -31,7 +31,7 @@ if sim ~= nil then
         return 0
     end
     local function preview(machine: Handle)
-        local source = machine:item_slot("media")
+        local source = sim.seat.contents(machine, "drive")[1]
         if source == nil then
             return {}
         end
@@ -157,7 +157,7 @@ if sim ~= nil then
             return true
         end
         if ev.action == "copy" then
-            local source = machine:item_slot("media")
+            local source = sim.seat.contents(machine, "drive")[1]
             if source == nil then
                 sim.field.set({ entity = machine, key = FAILED_FIELD, value = true })
                 sim.field.set({ entity = machine, key = REASON_FIELD, value = "no_source" })
@@ -194,7 +194,7 @@ if sim ~= nil then
                 color = color,
                 pages = count,
                 seconds = printing.copy_seconds,
-                slot = "media",
+                seat = "drive",
                 stopped = stopped,
             })
             if refusal ~= nil then
@@ -205,8 +205,10 @@ if sim ~= nil then
             return true
         end
         if ev.action == "eject" then
-            printing.recover(machine, BUSY, "media")
-            sim.item_slot.eject({ subject = machine, slot = "media" })
+            printing.recover(machine, BUSY, "drive")
+            if not printing.busy(machine, BUSY) then
+                media_drive.eject(machine, "drive", ev.actor, machine.tile)
+            end
             update(machine, ev.actor)
             return true
         end
@@ -230,16 +232,30 @@ if sim ~= nil then
         update_all(ev.self)
     end)
 
-    -- Slot and stock commands commit after the interaction handler returns.
-    -- These global edges refresh every open panel from committed native state.
-    local function refresh_machine(machine)
-        if machine == nil or machine.prototype ~= content.id then
+    -- Drive and stock commands commit after the interaction handler returns.
+    -- These global edges refresh every open panel from committed native state,
+    -- including native Files panel ejects via `entity.location.changed`.
+    local function refresh_machine(machine: Handle?)
+        if machine == nil or not machine.alive or machine.prototype ~= content.id then
             return
         end
         update_all(machine)
     end
-    sim.handle("item_slot.changed.done", { kind = "react" }, function(ev)
-        refresh_machine(ev.subject)
+    sim.handle("entity.transfer.done", { kind = "react" }, function(ev)
+        if ev.result ~= "done" then
+            return
+        end
+        if ev.seat == "drive" then
+            refresh_machine(ev.holder)
+        end
+        if ev.from_seat == "drive" then
+            refresh_machine(ev.from_holder)
+        end
+    end)
+    sim.handle("entity.location.changed", { kind = "react" }, function(ev)
+        if ev.from_seat == "drive" then
+            refresh_machine(ev.from_holder)
+        end
     end)
     sim.handle("resources.transfer.done", { kind = "react" }, function(ev)
         refresh_machine(ev.from)

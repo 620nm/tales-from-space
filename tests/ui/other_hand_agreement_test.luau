@@ -1,5 +1,3 @@
-local ui_controls = require("@helpers/ui_controls")
-
 -- The hover card's `other` row and the use-other-hand key agree: where the
 -- active item's card offers `other/insert_disk`, the key inserts the disk;
 -- where it offers no `other` row, the key reports a dead end. A floppy and a
@@ -71,10 +69,10 @@ local function assert_insert_row(why: string)
     assert(rows[1].available, why .. ": available")
 end
 
-local function media_count(kind)
+local function media_count(reason: string, seat: string?): number
     local count = 0
-    for _, row in ipairs(t.ledger_rows()) do
-        if row.audit and ui_controls.record(row.audit).audit == kind then
+    for _, row in ipairs(t.ledger_rows("entity_transferred")) do
+        if row.reason == reason and (seat == nil or row.to_seat == seat) then
             count += 1
         end
     end
@@ -102,13 +100,13 @@ t.swap_hands(p)
 step()
 take("floppy_disk")
 assert_insert_row("floppy active, laptop other")
-local inserted = media_count("media_inserted")
+local inserted = media_count("media_insert", "drive")
 assert(not use_other(), "floppy active: the key is not a dead end")
 assert(
     t.hands(p).held == nil and t.hands(p)[laptop_hand + 1] == "laptop",
     "floppy active: the key inserted the disk the row named"
 )
-assert(media_count("media_inserted") == inserted + 1, "forward insertion is recorded")
+assert(media_count("media_insert", "drive") == inserted + 1, "forward insertion is recorded")
 
 t.use_item_site(p, held_laptop, "shift_ctrl_primary")
 step()
@@ -128,7 +126,7 @@ assert(
     t.hands(p).held == "laptop" and t.hands(p)[disk_hand + 1] == nil,
     "laptop active: the key inserted the other hand's disk"
 )
-assert(media_count("media_inserted") == inserted + 2, "reverse insertion is recorded")
+assert(media_count("media_insert", "drive") == inserted + 2, "reverse insertion is recorded")
 
 -- ---- laptop and a crowbar: no combination --------------------------------
 t.swap_hands(p)

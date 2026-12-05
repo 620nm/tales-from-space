@@ -184,27 +184,60 @@ end
 
 local total = vessel.moles
 
--- THE FOUR TRANSFERS, each behind one call. They are one line apiece on
--- purpose: the engine is growing a verb per gesture over the generic
--- `sim.matter.transfer`, and when it lands each of these becomes that
--- verb without a roster file noticing.
+-- THE FOUR TRANSFERS, each behind one call over `sim.matter.transfer`.
 -- Each returns the command's refusal word, nil when accepted.
-local function do_pour(self: Handle, target: Handle, amount: number | "all"): MatterVerbRefusal?
-    -- A pour's overflow is the deck under the far vessel (docs/LUAU-API.md 8.2).
-    return sim.matter.pour({ from = self, to = target, amount = amount })
+local function do_pour(self: Handle, target: Handle, amount: number | "all"): MatterRefusal?
+    -- A pour's overflow is the deck under the far vessel.
+    return sim.matter.transfer({
+        from = self,
+        to = target,
+        amount = amount,
+        overflow = "spill",
+        reason = "pour",
+    })
 end
 
-local function do_sip(self: Handle, drinker: Handle, amount: number): MatterVerbRefusal?
-    return sim.matter.drink({ from = self, who = drinker, amount = amount })
+local function do_sip(self: Handle, drinker: Handle, amount: number): MatterRefusal?
+    if sim.custody.holder(self) ~= drinker then
+        return "out_of_reach"
+    end
+    return sim.matter.transfer({
+        from = self,
+        to = drinker,
+        amount = amount,
+        channel = "circulation",
+        reason = "drink",
+    })
 end
 
-local function do_spill(self: Handle): MatterVerbRefusal?
-    -- No `at`: a spill names the tile the gesture is happening on.
-    return sim.matter.spill({ from = self })
+local function do_spill(self: Handle, at: TileAddress): MatterRefusal?
+    return sim.matter.transfer({
+        from = self,
+        to = at.matter,
+        amount = "all",
+        reason = "spill",
+    })
 end
 
-local function do_charge(self: Handle, source: Handle, amount: number): MatterVerbRefusal?
-    return sim.matter.fill({ from = source, to = self, amount = amount })
+local function do_charge(self: Handle, source: Handle, amount: number): MatterRefusal?
+    return sim.matter.transfer({
+        from = source,
+        to = self,
+        amount = amount,
+        phases = { "gas" },
+        reason = "fill",
+    })
+end
+
+local function can_spill_at(at: TileAddress): boolean
+    if sim.has_component(at, "wall") or sim.has_component(at, "reinforced_wall") then
+        return false
+    end
+    if plated(at) then
+        return true
+    end
+    local state = sim.tile_state(at)
+    return state ~= nil and state.walkable
 end
 
 -- CHARGING OFF THE LINE, which is a pour with the ends swapped and a
@@ -522,7 +555,7 @@ local function begin_soak(
         if index ~= nil then
             table.remove(stroking, index)
         end
-        if outcome == "ok" and self.alive then
+        if outcome == "ok" and self.alive and user.alive and sim.custody.holder(self) == user then
             soak(spec, phases, self, user, at, lines)
         end
     end)
@@ -753,7 +786,7 @@ function vessel.attach(spec: Spec): Definition
             if dregs(spec, self, user) then
                 return true
             end
-            if do_spill(self) == nil then
+            if do_spill(self, at) == nil then
                 sim.message.send({ recipient = user, message = said(if ground then spill_ground_line else spill_line) })
             end
             return true
@@ -761,16 +794,20 @@ function vessel.attach(spec: Spec): Definition
     )
 
     -- A thrown open vessel tips itself out wherever it comes to rest, and
-    -- one that falls down a hole tips out where it lands. The native verb
+    -- one that falls down a hole tips out where it lands. The transfer
     -- moves all and only condensed phases, conserves energy with them,
-    -- validates the standable landing tile, and writes the attributed
-    -- `Spilled` row. Every landing is an impact for this purpose; sealing
-    -- is the content-visible way to prevent it.
+    -- and lands on a standable tile. Every landing is an impact for this
+    -- purpose; sealing is the content-visible way to prevent it.
     if spec.spill ~= nil then
         local function tip_out(entity: Handle, at: TileAddress): ()
             local reading = sim.matter_read(entity)
-            if reading ~= nil and not reading.sealed then
-                sim.matter.spill({ from = entity, at = at })
+            if reading ~= nil and not reading.sealed and can_spill_at(at) then
+                sim.matter.transfer({
+                    from = entity,
+                    to = at.matter,
+                    amount = "all",
+                    reason = "spill",
+                })
             end
         end
         definition:handle(

@@ -15,9 +15,19 @@ local function new_do_after_start(actor: number, starts_before: number): SpecLed
     return nil
 end
 
-local function latest_sequence(event: string): number
+local function matter_rows(reason: string?): { SpecLedgerRow }
+    local found: { SpecLedgerRow } = {}
+    for _, row in ipairs(t.ledger_rows("matter_moved")) do
+        if row.reason == reason then
+            table.insert(found, row)
+        end
+    end
+    return found
+end
+
+local function latest_matter_sequence(reason: string?): number
     local latest = 0
-    for _, row in ipairs(t.ledger_rows(event)) do
+    for _, row in ipairs(matter_rows(reason)) do
         latest = math.max(latest, row.seq)
     end
     return latest
@@ -34,7 +44,7 @@ end
 local function effect_after_do_after(
     started: number,
     effect_seq_before: number,
-    effect_event: string,
+    effect_reason: string?,
     name: string
 ): SpecLedgerRow
     local function result(): (string?, SpecLedgerRow?)
@@ -43,7 +53,7 @@ local function effect_after_do_after(
                 return "interrupted", nil
             end
         end
-        local effects = t.ledger_rows(effect_event)
+        local effects = matter_rows(effect_reason)
         for _, provenance in ipairs(t.ledger_rows("script_provenance")) do
             if provenance.cause == started then
                 for _, effect in ipairs(effects) do
@@ -127,25 +137,25 @@ function actions.flip_syringe(actor: number): ()
 end
 
 function actions.draw_from_vessel(actor: number, x: number, y: number, vessel: SpecObservedTarget): ()
-    local transfers_before = #t.ledger_rows("matter_moved")
+    local transfers_before = #matter_rows(nil)
     t.click(actor, x, y, vessel)
     t.run_ticks(2)
     assert(
-        #t.ledger_rows("matter_moved") > transfers_before,
+        #matter_rows(nil) > transfers_before,
         "draw_from_vessel records the syringe's matter transfer"
     )
 end
 
 local function body_needle(name: string, actor: number, patient: number): ()
     local x, y = t.pos(patient)
-    local effect_event = if name == "inject_into_body" then "injected" else "matter_moved"
-    local effects_before = #t.ledger_rows(effect_event)
-    local effect_seq_before = latest_sequence(effect_event)
+    local effect_reason: string? = if name == "inject_into_body" then "inject" else nil
+    local effects_before = #matter_rows(effect_reason)
+    local effect_seq_before = latest_matter_sequence(effect_reason)
     local starts_before = #t.ledger_rows("do_after_started")
     t.click(actor, x, y, t.body_target(actor, patient))
     t.run_ticks(2)
     if actor == patient then
-        local effects = t.ledger_rows(effect_event)
+        local effects = matter_rows(effect_reason)
         assert(
             #effects > effects_before,
             name .. " records the immediate self-target syringe effect"
@@ -156,7 +166,7 @@ local function body_needle(name: string, actor: number, patient: number): ()
         new_do_after_start(actor, starts_before),
         name .. " starts its three-second do_after"
     )
-    effect_after_do_after(started.seq, effect_seq_before, effect_event, name)
+    effect_after_do_after(started.seq, effect_seq_before, effect_reason, name)
 end
 
 function actions.draw_from_body(actor: number, patient: number): ()

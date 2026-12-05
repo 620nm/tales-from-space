@@ -149,19 +149,20 @@ end
 -- gather (`closets.dm:56,525-529,563`); a mob over the mob count is
 -- skipped alone (`closets.dm:587-591`). Structures and machines stay out,
 -- as tg skips anchored things. The pending entrant is admitted first,
--- wherever it stands beside the container, and the entry is spent.
+-- wherever it stands beside the container; `veto` or `on_closed` spends
+-- the entry so `veto` still sees it after this `transform` runs.
 function closing.gather(ev: ContainerClosingPayload)
 	local container: Handle = ev.subject
 	local entrant = pending_entrant(container, ev.actor)
-	forget_entrant(container)
 	-- Distance is this handler's rule: an entry outlives a refused close
 	-- by up to a second, so judge where the body stands at this close,
 	-- not where the drag left it.
 	if entrant ~= nil and not actor_context.adjacent(entrant, container) then
 		entrant = nil
 	end
+	local take: { Handle } = {}
 	if entrant ~= nil then
-		sim.container.insert({ container = container, entity = entrant })
+		table.insert(take, entrant)
 	end
 	local total = if entrant ~= nil then 1 else 0
 	local bodies = total
@@ -181,25 +182,22 @@ function closing.gather(ev: ContainerClosingPayload)
 				local readout = sim.body.read(candidate)
 				if readout ~= nil then
 					if bodies < data.body_capacity and body_taken(container, readout, place.on_tray) then
-						sim.container.insert({ container = container, entity = candidate })
+						table.insert(take, candidate)
 						bodies += 1
 						total += 1
 					end
 				elseif candidate.kind == "item" then
-					sim.container.insert({ container = container, entity = candidate })
+					table.insert(take, candidate)
 					total += 1
 				end
 			end
 		end
 	end
-	return { replaced = true }
+	return { take = take }
 end
 
--- A committed close spends any entry its gather did not.
+-- Any settled close spends the pending entry (including obstructed closes).
 function closing.on_closed(ev: ContainerCloseDonePayload)
-	if ev.result ~= "done" then
-		return
-	end
 	forget_entrant(ev.self)
 end
 

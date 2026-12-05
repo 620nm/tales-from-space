@@ -6,13 +6,12 @@ local ui_controls = require("@helpers/ui_controls")
 -- milliliters of shell against milliliters of liquid and never a count
 -- of moles.
 --
--- What happens to the share that would not fit is the POUR's, and it is
--- the reason `sim.matter.pour` is a word of its own rather than an
--- argument to `sim.matter.transfer` (docs/LUAU-API.md 8.2): tipping a
--- jug into a full glass runs down the outside of it. The source gives
--- up the whole gesture and the deck under the far vessel takes the
--- rest, as its own `spilled` row. A generic transfer would have kept
--- it; a pour is not a generic transfer.
+-- What happens to the share that would not fit is the pour's overflow
+-- policy (`overflow = "spill"`, `reason = "pour"` on `sim.matter.transfer`):
+-- tipping a jug into a full glass runs down the outside of it. The source
+-- gives up the whole gesture, the poured share lands as `matter_moved`
+-- (`reason = "pour"`), and the deck under the far vessel takes the rest as
+-- its own `spilled` row.
 t.world(
     [==[(
     name: "chem bench",
@@ -146,7 +145,12 @@ near(total(b), 0.35 + FIT, 1e-4, "still exactly full")
 close(total(e), 0.35, "nothing left the source")
 -- Two pours happened and two are on the record; a refusal is not a
 -- transfer and writes no row.
-local rows = t.ledger_rows("poured")
+local rows: { SpecLedgerRow } = {}
+for _, row in ipairs(t.ledger_rows("matter_moved")) do
+    if row.reason == "pour" then
+        table.insert(rows, row)
+    end
+end
 assert(#rows == 2, ("two pours are on the record, got %d"):format(#rows))
 close(ui_controls.number(rows[1].moles), 0.25, "the first row names what moved")
 near(ui_controls.number(rows[2].moles), FIT, 1e-4, "and the second names the trimmed amount")

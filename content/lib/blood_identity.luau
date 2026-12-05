@@ -218,10 +218,10 @@ function blood_identity.transfusion_token(
     return { donor = donor, receiver = receiver }
 end
 
--- Answer a transfusion completion (`matter.inject.done` or
--- `matter.transfer.done`): an incompatible transfusion that moved blood
--- into a live body answers with tg's toxin at half the volume
--- (blood.dm:406-410). Riderless or compatible transfers carry no token.
+-- Answer a transfusion completion (`matter.transfer.done`): an incompatible
+-- transfusion that moved blood into a live body answers with tg's toxin at
+-- half the volume (blood.dm:406-410). Riderless or compatible transfers
+-- carry no token.
 function blood_identity.settle_transfusion(
     target: Handle?,
     moved: number?,

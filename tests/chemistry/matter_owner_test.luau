@@ -8,13 +8,12 @@ local ui_controls = require("@helpers/ui_controls")
 -- is named.
 --
 -- What makes this worth a spec rather than a comment is the second
--- claim underneath it: the three gestures are three WORDS above that
--- primitive (`sim.matter.pour`, `.drink`, `.spill` —
--- docs/LUAU-API.md 8.2), and each word carries its own overflow policy,
--- its own extra reach and its own row. So the round ledger still gets
--- `poured`, `drank` and `spilled`, and it gets them because the file
--- said which gesture it was making rather than because the engine
--- guessed from the pair of owners.
+-- claim underneath it: the three gestures call `sim.matter.transfer`
+-- with explicit `reason` tags (`"pour"`, `"drink"`, `"spill"`), and
+-- each carries its own channel/overflow policy. So the round ledger
+-- records `matter_moved` rows with `"pour"`, `"drink"` and `"spill"`
+-- because the file said which gesture it was making rather than because
+-- the engine guessed from the pair of owners.
 --
 -- The third gesture is the one that had no general form before: the far
 -- end of a transfer is the ROOM over a tile (`sim.cell(x, y)`), which
@@ -80,19 +79,28 @@ t.tick()
 close(total(empty), 0.25, "a transfer into a vessel moves what it says")
 close(total(full), 0.10, "and the source is down by exactly that")
 
-local poured = t.ledger_rows("poured")
+local function matter_rows(reason: string): { SpecLedgerRow }
+    local found: { SpecLedgerRow } = {}
+    for _, row in ipairs(t.ledger_rows("matter_moved")) do
+        if row.reason == reason then
+            table.insert(found, row)
+        end
+    end
+    return found
+end
+
+local poured = matter_rows("pour")
 assert(#poured == 1, ("one pour on the record, got %d"):format(#poured))
 close(ui_controls.number(poured[1].moles), 0.25, "the row names what moved")
 assert(poured[1].actor.kind == "script", "attributed to the file that asked")
 
 -- ---- owner: a body's blood --------------------------------------------
 -- The same call with the far end named as a MOB: liquid out of a held
--- vessel into a bloodstream is drinking, and the ledger says so without
--- the content file ever spelling the word.
+-- vessel into a bloodstream is drinking, tagged by the caller's reason.
 composition.click_deck(p, 2, 1)
 t.tick()
 close(total(full), 0.05, "a swig takes 0.05 mol")
-local drank = t.ledger_rows("drank")
+local drank = matter_rows("drink")
 assert(#drank == 1, ("one swig on the record, got %d"):format(#drank))
 close(ui_controls.number(drank[1].moles), 0.05, "and the row names the mouthful")
 
@@ -110,11 +118,14 @@ t.click_tile(p, 2, 2)
 t.tick()
 close(total(full), 0, "the beaker is empty")
 
-local spilled = t.ledger_rows("spilled")
+local spilled = matter_rows("spill")
 assert(#spilled == 1, ("one spill on the record, got %d"):format(#spilled))
 close(ui_controls.number(spilled[1].moles), 0.05, "the row names the remainder")
-local spill_tile = ui_controls.array(spilled[1].at)
-assert(spill_tile[1] == 2 and spill_tile[2] == 2, "and the tile it landed on")
+local spill_tile = assert(spilled[1].pos, "the spill records its landing tile")
+assert(
+    spill_tile[1] == 2 and spill_tile[2] == 2 and spilled[1].to == "(2, 2)",
+    "and the tile it landed on"
+)
 
 -- Nothing gasified on the way down: what a transfer deposits in a cell
 -- arrives in the phase it left in.
@@ -135,4 +146,4 @@ t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "beaker")))
 t.tick()
 t.click_tile(p, 2, 2)
 t.tick()
-assert(#t.ledger_rows("spilled") == 1, "the empty beaker spilled nothing")
+assert(#matter_rows("spill") == 1, "the empty beaker spilled nothing")

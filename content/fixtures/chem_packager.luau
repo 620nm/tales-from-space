@@ -200,19 +200,33 @@ if sim ~= nil then
             ),
         })
         sim.spawn_task(user, function()
+            local function extruder_stopped(): boolean
+                sim.message.send({
+                    recipient = user,
+                    message = sim.msg(
+                        "lunatic/tfs:fixtures.chem_packager.the_extruder_stops",
+                        {}
+                    ),
+                })
+                return true
+            end
             for _ = 1, PILLS do
-                sim.entity.spawn({ definition = "pill", at = self.tile })
+                local spawn_tile = if self.alive then self.tile else nil
+                if
+                    spawn_tile == nil
+                    or not vessel.alive
+                    or sim.custody.holder(vessel) ~= self
+                then
+                    return extruder_stopped()
+                end
+                sim.entity.spawn({ definition = "pill", at = spawn_tile })
                 -- tg's `printing_speed = 0.75 SECONDS`
                 -- (chem_master.dm:32).
                 if sim.do_after(user, 0.75, {}) == "interrupted" then
-                    sim.message.send({
-                        recipient = user,
-                        message = sim.msg(
-                            "lunatic/tfs:fixtures.chem_packager.the_extruder_stops",
-                            {}
-                        ),
-                    })
-                    return true
+                    return extruder_stopped()
+                end
+                if not self.alive then
+                    return extruder_stopped()
                 end
                 if not sim.is_powered(self) then
                     sim.message.send({
@@ -224,22 +238,30 @@ if sim ~= nil then
                     })
                     return true
                 end
-                local blank = blank_at(self.tile)
+                local tile = self.tile
+                if tile == nil or not vessel.alive or sim.custody.holder(vessel) ~= self then
+                    return extruder_stopped()
+                end
+                local blank = blank_at(tile)
                 if blank == nil then
                     return true
                 end
-                if sim.matter.pour({ from = vessel, to = blank, amount = share }) ~= nil then
-                    sim.message.send({
-                        recipient = user,
-                        message = sim.msg(
-                            "lunatic/tfs:fixtures.chem_packager.the_extruder_stops",
-                            {}
-                        ),
-                    })
-                    return true
+                if
+                    sim.matter.transfer({
+                        from = vessel,
+                        to = blank,
+                        amount = share,
+                        overflow = "spill",
+                        reason = "pour",
+                    }) ~= nil
+                then
+                    return extruder_stopped()
                 end
             end
-            sim.sound.play({ sound = "vend", at = self.tile })
+            local done_tile = self.tile
+            if done_tile ~= nil then
+                sim.sound.play({ sound = "vend", at = done_tile })
+            end
             sim.message.send({
                 recipient = user,
                 message = sim.msg(

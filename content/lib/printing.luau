@@ -1,3 +1,5 @@
+local media_drive = require("@lib/media_drive")
+
 -- The print queue shared by the copier and the fax. A machine runs its own
 -- task: it sleeps out a page's run time, then lands the page with one atomic
 -- documents.materialize (the engine's docs/luau-api/documents.md). Durations
@@ -8,7 +10,7 @@
 -- A machine's busy var holds the sim second its job is due to end. A task the
 -- host kills (fuel, watchdog, quarantine) cannot clean up after itself, so a
 -- var still set a grace past its deadline is stale: `busy` ignores it and the
--- next `start`, `scan` or `recover` clears it and opens the slot again.
+-- next `start`, `scan` or `recover` clears it and opens the seat again.
 local printing = {
     paper = "paper",
     toner = "toner",
@@ -23,7 +25,7 @@ local printing = {
 export type PrintRefusal = "busy" | "offline" | "insufficient_supplies"
 
 -- `busy_key` is the fixture's declared entity field: the sim second the job is
--- due to end, from acceptance until the job settles. `slot` stays locked
+-- due to end, from acceptance until the job settles. `seat` stays locked
 -- against insert and eject until then. `stopped` hears why a job ended before
 -- its last page. `began_tick` is the tick its clock started, the acceptance
 -- tick when omitted.
@@ -34,17 +36,17 @@ export type PrintJob = {
     color: DocumentColor,
     pages: number,
     seconds: number,
-    slot: string?,
+    seat: string?,
     began_tick: number?,
     stopped: ((machine: Handle, reason: string) -> ())?,
 }
 
--- A sheet held in `slot` for `seconds`, then ejected onto the machine's tile
+-- A sheet held in `seat` for `seconds`, then ejected onto the machine's tile
 -- whatever happened meanwhile. `finished` hears a scan that ran its course.
 export type ScanJob = {
     busy_key: string,
     seconds: number,
-    slot: string,
+    seat: string,
     finished: ((machine: Handle) -> ())?,
     stopped: ((machine: Handle, reason: string) -> ())?,
 }
@@ -126,20 +128,20 @@ function printing.busy(machine: Handle, busy_key: string): boolean
     return printing.live(sim.field.get(machine, busy_key), sim.seconds(sim.tick()))
 end
 
-local function unlock(machine: Handle, slot: string)
-    sim.item_slot.lock({ entity = machine, slot = slot, locked = false })
+local function unlock(machine: Handle, seat: string)
+    sim.seat.lock({ entity = machine, seat = seat, locked = false })
 end
 
 -- Clears what a job the host killed left behind: a stale busy field and, when
--- given, its slot lock. A live job, or no job, is left alone. Returns whether
--- it cleared anything; unlocking an open slot is harmless.
-function printing.recover(machine: Handle, busy_key: string, slot: string?): boolean
+-- given, its seat lock. A live job, or no job, is left alone. Returns whether
+-- it cleared anything; unlocking an open seat is harmless.
+function printing.recover(machine: Handle, busy_key: string, seat: string?): boolean
     if sim.field.get(machine, busy_key) == nil or printing.busy(machine, busy_key) then
         return false
     end
     sim.field.clear({ entity = machine, key = busy_key })
-    if slot ~= nil then
-        unlock(machine, slot)
+    if seat ~= nil then
+        unlock(machine, seat)
     end
     return true
 end
@@ -161,35 +163,35 @@ local function sleep_until(due: number)
     sim.sleep(sim.seconds(math.max(1, due - sim.tick())))
 end
 
--- Marks `machine` busy until `deadline` (a tick), holds `slot`, and spawns the
+-- Marks `machine` busy until `deadline` (a tick), holds `seat`, and spawns the
 -- task that runs `body`. The body is pcalled and the cleanup is unconditional:
 -- a raise would otherwise discard the buffered unlock, and a task ending never
--- releases a slot lock on its own. `body` returns the reason it stopped early,
--- or nil. `ended` hears how the job ended. False when the slot lock is refused
+-- releases a seat lock on its own. `body` returns the reason it stopped early,
+-- or nil. `ended` hears how the job ended. False when the seat lock is refused
 -- (another holds it): nothing starts.
 local function enqueue(
     machine: Handle,
     busy_key: string,
-    slot: string?,
+    seat: string?,
     eject: boolean,
     started: number,
     deadline: number,
     body: (started: number) -> string?,
     ended: (reason: string?) -> ()
 ): boolean
-    printing.recover(machine, busy_key, slot)
-    if slot ~= nil then
-        if sim.item_slot.lock({ entity = machine, slot = slot, locked = true }) ~= nil then
+    printing.recover(machine, busy_key, seat)
+    if seat ~= nil then
+        if sim.seat.lock({ entity = machine, seat = seat, locked = true }) ~= nil then
             return false
         end
     end
     sim.field.set({ entity = machine, key = busy_key, value = sim.seconds(deadline) })
     sim.spawn_task(machine, function()
         local ok, stop = pcall(body, started)
-        if slot ~= nil then
-            unlock(machine, slot)
+        if seat ~= nil then
+            unlock(machine, seat)
             if eject then
-                sim.item_slot.eject({ subject = machine, slot = slot })
+                media_drive.eject(machine, seat, nil, machine.tile)
             end
         end
         sim.field.clear({ entity = machine, key = busy_key })
@@ -239,7 +241,7 @@ function printing.start(machine: Handle, job: PrintJob): PrintRefusal?
     end
     local started = job.began_tick or sim.tick()
     local deadline = started + job.pages * sim.ticks(job.seconds)
-    local enqueued = enqueue(machine, job.busy_key, job.slot, false, started, deadline, function()
+    local enqueued = enqueue(machine, job.busy_key, job.seat, false, started, deadline, function()
         return land_pages(machine, job, started)
     end, function(stop)
         if stop ~= nil and job.stopped ~= nil then
@@ -259,7 +261,7 @@ function printing.scan(machine: Handle, job: ScanJob): PrintRefusal?
     end
     local started = sim.tick()
     local deadline = started + sim.ticks(job.seconds)
-    local enqueued = enqueue(machine, job.busy_key, job.slot, true, started, deadline, function()
+    local enqueued = enqueue(machine, job.busy_key, job.seat, true, started, deadline, function()
         sleep_until(deadline)
         return if sim.is_powered(machine) then nil else "offline"
     end, function(stop)

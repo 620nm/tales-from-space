@@ -115,7 +115,7 @@ if sim ~= nil then
     end
 
     local function loaded(machine: Handle)
-        local source = machine:item_slot("media")
+        local source = sim.seat.contents(machine, "drive")[1]
         if source == nil then
             return {}
         end
@@ -361,7 +361,7 @@ if sim ~= nil then
         if occupied(machine) then
             return "busy"
         end
-        local source = machine:item_slot("media")
+        local source = sim.seat.contents(machine, "drive")[1]
         if source == nil then
             return "no_sheet"
         end
@@ -375,7 +375,7 @@ if sim ~= nil then
         local refusal = printing.scan(machine, {
             busy_key = BUSY,
             seconds = printing.fax_seconds,
-            slot = "media",
+            seat = "drive",
             finished = scanned,
             stopped = stopped,
         })
@@ -512,17 +512,30 @@ if sim ~= nil then
         end
     end)
 
-    -- Native slot and resource commands commit after their initiating action.
+    -- Native transfer and resource commands commit after their initiating action.
     -- Refreshing from those edges keeps loaded paper and stock truthful for
-    -- every viewer, including a refill or eject performed by another player.
+    -- every viewer, including a refill or native Files panel eject by another player.
     local function refresh_machine(machine: Handle?)
-        if machine == nil or machine.prototype ~= content.id then
+        if machine == nil or not machine.alive or machine.prototype ~= content.id then
             return
         end
         refresh(machine)
     end
-    sim.handle("item_slot.changed.done", { kind = "react" }, function(ev)
-        refresh_machine(ev.subject)
+    sim.handle("entity.transfer.done", { kind = "react" }, function(ev)
+        if ev.result ~= "done" then
+            return
+        end
+        if ev.seat == "drive" then
+            refresh_machine(ev.holder)
+        end
+        if ev.from_seat == "drive" then
+            refresh_machine(ev.from_holder)
+        end
+    end)
+    sim.handle("entity.location.changed", { kind = "react" }, function(ev)
+        if ev.from_seat == "drive" then
+            refresh_machine(ev.from_holder)
+        end
     end)
     sim.handle("resources.transfer.done", { kind = "react" }, function(ev)
         refresh_machine(ev.from)
@@ -614,18 +627,18 @@ if sim ~= nil then
             return true
         end
         if ev.action == "eject" then
-            printing.recover(machine, BUSY, "media")
+            printing.recover(machine, BUSY, "drive")
             if occupied(machine) then
                 return true
             end
-            sim.item_slot.eject({ subject = machine, slot = "media" })
+            media_drive.eject(machine, "drive", ev.actor, machine.tile)
             update(machine, ev.actor)
             return true
         end
         if ev.action ~= "send" then
             return { replaced = false }
         end
-        local source = machine:item_slot("media")
+        local source = sim.seat.contents(machine, "drive")[1]
         local selected = state_for(machine, ev.actor)
         local destination = selected.target
         if

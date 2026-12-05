@@ -331,13 +331,23 @@ t.click(west, 3, 2, assert(t.target_at(west, 3, 2, "part_replacer")))
 t.run_ticks(2)
 assert(t.hands(west).held == "part_replacer", "the exchanger is in hand, and empty")
 
-local swaps_before = #t.ledger_rows("part_swapped")
+local function part_swap_count(): number
+    local count = 0
+    for _, r in ipairs(t.ledger_rows("entity_transferred")) do
+        if r.reason == "part_swap" and r.to_seat == "parts" then
+            count += 1
+        end
+    end
+    return count
+end
+
+local swaps_before = part_swap_count()
 local spoke_before = chamber_spoke()
 local _ = t.messages(west)
 t.click(west, 2, 1, assert(t.target_at(west, 2, 1)))
 t.run_ticks(2)
 
-assert(#t.ledger_rows("part_swapped") == swaps_before, "an empty bag fits nothing")
+assert(part_swap_count() == swaps_before, "an empty bag fits nothing")
 assert(table.concat(t.messages(west), " | "):find("any better", 1, true) ~= nil, "and says so")
 assert(
     chamber_spoke() == spoke_before + 1,

@@ -95,5 +95,10 @@ t.tick()
 assert(total(empty) > before, ("the pour landed: %g -> %g"):format(before, total(empty)))
 assert(total(mixed) < 0.35, "and came out of the variant")
 
-local rows = t.ledger_rows("poured")
+local rows: { SpecLedgerRow } = {}
+for _, row in ipairs(t.ledger_rows("matter_moved")) do
+    if row.reason == "pour" then
+        table.insert(rows, row)
+    end
+end
 assert(#rows >= 1, "the pour is on the record like any other")

@@ -24,7 +24,10 @@ if sim ~= nil then
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)
         local chamber: Handle = ev.subject
         if chamber.state == data.open_state and ev.implement ~= nil then
-            sim.item.place({ item = ev.implement, onto = chamber })
+            local landing = chamber.tile
+            if landing ~= nil then
+                sim.entity.transfer({ entity = ev.implement, to = landing, reason = "place" })
+            end
             return true
         end
         if ev.gesture ~= "primary" or ev.implement ~= nil then
@@ -56,12 +59,12 @@ if sim ~= nil then
         open_refusal.tell(ev)
     end)
     behavior:handle("container.closing", { kind = "veto", route = "interact" }, closing.veto)
-    behavior:handle("container.closing", { kind = "replace", route = "interact" }, closing.gather)
+    behavior:handle("container.closing", { kind = "transform", route = "interact" }, closing.gather)
     behavior:handle("container.close.done", { kind = "react" }, function(ev: ContainerCloseDonePayload)
+        closing.on_closed(ev)
         if ev.result ~= "done" then
             return
         end
-        closing.on_closed(ev)
         chamber_watch.start(ev.self)
     end)
     behavior:handle("entity.despawn.done", { kind = "react" }, chamber_watch.on_despawn)

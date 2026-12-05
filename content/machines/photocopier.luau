@@ -16,7 +16,7 @@ return {
     sprite = "photocopier",
     occupancy = { "machine" },
     corded = true,
-    seats = { drive = { accepts = { tags = { "paper" } } } },
+    seats = { drive = { accepts = { tags = { "paper" } }, lockable = true } },
     drive = { seat = "drive" },
     resources = {
         paper = { capacity = 30, initial = 30 },

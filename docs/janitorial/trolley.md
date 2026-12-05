@@ -30,9 +30,9 @@ what a structure holds.
 | `janitor.dm:31-44` | Secondary wets a mop | adapted, reversed: secondary pours the mop or vessel in |
 | `janitor.dm:43` | Slosh sound | api: same sound |
 | `janitor.dm:48-51` | Water overlay | api: `fill_sprites` |
-| `janitor.dm:251-263` | Crowbar dumps after 5 s | luau: `dump_seconds = 5`, `sim.matter.spill`, reported from `matter.spill.done`; a user who walks or a tub that rolls stops it. The mop bucket dumps too, adapted: its mop cannot empty it here |
+| `janitor.dm:251-263` | Crowbar dumps after 5 s | luau: `dump_seconds = 5`, `sim.matter.transfer` onto `at.matter`, reported from `matter.transfer.done`; a user who walks or a tub that rolls stops it. The mop bucket dumps too, adapted: its mop cannot empty it here |
 | Not in tg | Sealed or gas-only source | luau: refused with a line |
-| Not in tg | Overflow | api: `sim.matter.pour` lands the excess on the deck; `matter.pour.done` tells the player |
+| Not in tg | Overflow | api: `sim.matter.transfer` with `overflow = "spill"` lands the excess on the deck; `matter.transfer.done` tells the player |
 | `spray.dm:43` | A spray bottle fills from the cart | omitted: primary stows the bottle and secondary pours it in; no gesture draws from a tub |
 
 ## Rack
