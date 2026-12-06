@@ -35,9 +35,12 @@ end
 -- tile steps one tile out the tray's way (tg's `forceMove(dump_turf)`,
 -- `morgue.dm:141-144`). Other closets stay, as `closing` never takes them.
 function tray.slide_out(ev: ContainerOpenDonePayload): ()
-	local container: Handle = ev.subject
+	local container = ev.subject
+	if ev.result ~= "done" or container == nil then
+		return
+	end
 	local family = data.family_of(container.prototype)
-	if ev.result ~= "done" or family == nil or family.tray == nil then
+	if family == nil or family.tray == nil then
 		return
 	end
 	for _, candidate in ipairs(sim.query.range(assert(container.tile), 0, {})) do
