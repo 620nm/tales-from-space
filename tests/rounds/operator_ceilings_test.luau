@@ -1,4 +1,4 @@
--- The game under the lowest ceilings an operator may set
+-- The game under low ceilings an operator may set
 -- (`t.use_script_limits`, keys as `--script-limits`): the shift's long
 -- timers re-arm in segments (lib/shift.luau `shift.arm`) and a closet
 -- breakout waits in segments (lib/closets/breakout.luau), so both still
@@ -33,6 +33,14 @@ do
     assert(#requests == 1 and requests[1].applied == true, "the shift ended once, at its hour")
     assert(#t.ledger_rows("lunatic/tfs:shift_timer_refused") == 0, "every shift timer was armed")
     assert(#t.ledger_rows("ScriptError") == 0, "the shift handler never threw")
+    local ends = 0
+    for _, row in t.ledger_rows("TimerScheduled") do
+        assert((row.delay_ms :: number) <= 300000, `every timer waits within the ceiling: {row.timer} {row.delay_ms} ms`)
+        if row.timer == "lunatic/tfs:shift_end" then
+            ends += 1
+        end
+    end
+    assert(ends >= 12, `the hour was armed as a chain of segments: {ends}`)
 end
 
 -- ---- a welded locker still gives way after its 120 s in 60 s waits ----
