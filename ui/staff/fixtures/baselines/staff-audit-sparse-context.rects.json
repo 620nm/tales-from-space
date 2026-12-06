@@ -213,7 +213,7 @@
       "x": 1057,
       "y": 412,
       "w": 314,
-      "h": 322
+      "h": 291
     },
     "lunatic/tfs/staff/live/intervene/destructive": {
       "x": 1064,
@@ -235,7 +235,7 @@
     },
     "lunatic/tfs/staff/live/intervene/reason/delete": {
       "x": 1064,
-      "y": 670,
+      "y": 639,
       "w": 300,
       "h": 26
     },
@@ -253,13 +253,7 @@
     },
     "lunatic/tfs/staff/live/intervene/reason/gib": {
       "x": 1064,
-      "y": 701,
-      "w": 300,
-      "h": 26
-    },
-    "lunatic/tfs/staff/live/intervene/reason/kill": {
-      "x": 1064,
-      "y": 639,
+      "y": 670,
       "w": 300,
       "h": 26
     },
@@ -301,37 +295,37 @@
     },
     "lunatic/tfs/staff/live/read/case": {
       "x": 1057,
-      "y": 939,
+      "y": 908,
       "w": 314,
       "h": 58
     },
     "lunatic/tfs/staff/live/read/case/create": {
       "x": 1057,
-      "y": 963,
+      "y": 932,
       "w": 314,
       "h": 34
     },
     "lunatic/tfs/staff/live/read/case/title": {
       "x": 1057,
-      "y": 939,
+      "y": 908,
       "w": 314,
       "h": 21
     },
     "lunatic/tfs/staff/live/read/no-profile": {
       "x": 1057,
-      "y": 748,
+      "y": 717,
       "w": 314,
       "h": 13
     },
     "lunatic/tfs/staff/live/read/properties": {
       "x": 1057,
-      "y": 783,
+      "y": 752,
       "w": 314,
       "h": 134
     },
     "lunatic/tfs/staff/live/read/properties/title": {
       "x": 1057,
-      "y": 783,
+      "y": 752,
       "w": 314,
       "h": 21
     },
@@ -373,97 +367,97 @@
     },
     "lunatic/tfs/staff/live/read/values": {
       "x": 1057,
-      "y": 807,
+      "y": 776,
       "w": 314,
       "h": 110
     },
     "lunatic/tfs/staff/live/read/values/0": {
       "x": 1057,
-      "y": 807,
+      "y": 776,
       "w": 314,
       "h": 22
     },
     "lunatic/tfs/staff/live/read/values/0/label": {
       "x": 1057,
-      "y": 810,
+      "y": 779,
       "w": 30.5625,
       "h": 15
     },
     "lunatic/tfs/staff/live/read/values/0/value": {
       "x": 1363.203125,
-      "y": 810,
+      "y": 779,
       "w": 7.796875,
       "h": 15
     },
     "lunatic/tfs/staff/live/read/values/1": {
       "x": 1057,
-      "y": 829,
+      "y": 798,
       "w": 314,
       "h": 22
     },
     "lunatic/tfs/staff/live/read/values/1/label": {
       "x": 1057,
-      "y": 832,
+      "y": 801,
       "w": 50.921875,
       "h": 15
     },
     "lunatic/tfs/staff/live/read/values/1/value": {
       "x": 1363.203125,
-      "y": 832,
+      "y": 801,
       "w": 7.796875,
       "h": 15
     },
     "lunatic/tfs/staff/live/read/values/2": {
       "x": 1057,
-      "y": 851,
+      "y": 820,
       "w": 314,
       "h": 22
     },
     "lunatic/tfs/staff/live/read/values/2/label": {
       "x": 1057,
-      "y": 854,
+      "y": 823,
       "w": 29.40625,
       "h": 15
     },
     "lunatic/tfs/staff/live/read/values/2/value": {
       "x": 1363.203125,
-      "y": 854,
+      "y": 823,
       "w": 7.796875,
       "h": 15
     },
     "lunatic/tfs/staff/live/read/values/3": {
       "x": 1057,
-      "y": 873,
+      "y": 842,
       "w": 314,
       "h": 22
     },
     "lunatic/tfs/staff/live/read/values/3/label": {
       "x": 1057,
-      "y": 876,
+      "y": 845,
       "w": 29.671875,
       "h": 15
     },
     "lunatic/tfs/staff/live/read/values/3/value": {
       "x": 1363.203125,
-      "y": 876,
+      "y": 845,
       "w": 7.796875,
       "h": 15
     },
     "lunatic/tfs/staff/live/read/values/4": {
       "x": 1057,
-      "y": 895,
+      "y": 864,
       "w": 314,
       "h": 22
     },
     "lunatic/tfs/staff/live/read/values/4/label": {
       "x": 1057,
-      "y": 898,
+      "y": 867,
       "w": 20.890625,
       "h": 15
     },
     "lunatic/tfs/staff/live/read/values/4/value": {
       "x": 1339.796875,
-      "y": 898,
+      "y": 867,
       "w": 31.203125,
       "h": 15
     },
@@ -474,21 +468,15 @@
       "h": 34
     },
     "lunatic/tfs/staff/live/review/delete": {
-      "x": 1113.34375,
+      "x": 1064,
       "y": 489,
       "w": 61.984375,
       "h": 34
     },
     "lunatic/tfs/staff/live/review/gib": {
-      "x": 1180.328125,
+      "x": 1130.984375,
       "y": 489,
       "w": 44.8125,
-      "h": 34
-    },
-    "lunatic/tfs/staff/live/review/kill": {
-      "x": 1064,
-      "y": 489,
-      "w": 44.34375,
       "h": 34
     },
     "lunatic/tfs/staff/live/spawn": {

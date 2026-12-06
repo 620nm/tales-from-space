@@ -59,6 +59,14 @@ export function staffRequest(session: StaffSession, action: StaffAction): Json {
   return command;
 }
 
+/** Run a pack staff action on one entity; its reply is matched by request id. */
+export function packActionRequest(session: StaffSession, action: string, target: string): Json {
+  const command = staffRequest(session, { kind: "pack_action", action, target });
+  const requestId = (command as { request?: { request_id?: string } }).request?.request_id;
+  liveState(session).packReply = requestId ? { requestId, action } : null;
+  return command;
+}
+
 /** Records requests stay JSON text because the engine owns their schema. */
 export function recordsRequest(op: string, fields: Record<string, Json> = {}): StaffAction {
   return { kind: "records", request: JSON.stringify({ op, ...fields }) };
@@ -95,6 +103,14 @@ function encodeAction(action: StaffAction): Record<string, Json> {
     case "records": return { Records: { request: String(action.request ?? "{}") } };
     case "round_control": return { RoundControl: { action: action.action ?? "" } };
     case "edit": return { Edit: { edit: encodeEdit((action.edit ?? {}) as StaffAction) } };
+    case "pack_action": return {
+      PackAction: {
+        action: String(action.action ?? ""),
+        target: action.target === undefined ? null : String(action.target),
+        at: null,
+        args: JSON.stringify(action.args ?? {}),
+      },
+    };
     default: return {};
   }
 }
@@ -106,7 +122,6 @@ function encodeEdit(edit: StaffAction): Record<string, Json> {
   if (kind === "move") return { Move: body };
   if (kind === "delete") return { Delete: body };
   if (kind === "restore") return { Restore: body };
-  if (kind === "kill") return { Kill: body };
   if (kind === "gib") return { Gib: body };
   if (kind === "duplicate") return { Duplicate: body };
   if (kind === "spawn") {

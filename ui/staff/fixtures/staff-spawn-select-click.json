@@ -50,7 +50,6 @@
                 "freeze",
                 "restore",
                 "drive",
-                "kill",
                 "delete",
                 "gib",
                 "move",

@@ -154,7 +154,7 @@ near(blood_of(donor), NORMAL, 1e-9, "and it stops exactly on the normal")
 -- A STOPPED BODY HEARS NO `mob.life`. Kill the donor, draw from the
 -- corpse, and the blood it is short stays short.
 -- ---------------------------------------------------------------
-assert(t.staff_kill(donor), "the donor dies")
+assert(t.staff_action(donor, "lunatic/tfs:body_kill", { target = t.body_id(donor) }).ok, "the donor dies")
 t.run_ticks(4)
 assert(not assert(t.body(donor)).animate, "and stops")
 t.use_self(medic)

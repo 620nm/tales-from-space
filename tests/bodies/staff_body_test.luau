@@ -52,9 +52,13 @@ for _, zone in ipairs({ "head", "chest", "pelvis", "l_arm", "r_arm", "l_leg", "r
 end
 assert(t.ledger_has("Revived", "Operator"), "restoration is audited")
 
--- Kill follows the human plan's vital organ rule and keeps the body in the
--- world, so staff can inspect the resulting corpse before gibbing it.
-assert(t.staff_kill(patient), "the human plan permits a staff kill")
+-- The pack's kill (`lib/staff_actions/body_kill.luau`) fails the vital
+-- organs and keeps the body in the world, so staff can inspect the
+-- resulting corpse before gibbing it.
+-- An undeclared action answers exactly as an unmet requirement does.
+local unknown = t.staff_action(patient, "lunatic/tfs:body_nothing", { target = t.body_id(patient) })
+assert(not unknown.ok and unknown.refused == "staff.not_authorized", "an unknown action is not authorized")
+assert(t.staff_action(patient, "lunatic/tfs:body_kill", { target = t.body_id(patient) }).ok, "a holder runs the pack's kill")
 assert(not assert(t.body(patient)).animate, "staff kill leaves a stopped corpse")
 assert(t.organ_damage(patient, "heart") == 100, "staff kill fails the vital heart")
 assert(t.staff_restore(patient), "the same body can be restored again")

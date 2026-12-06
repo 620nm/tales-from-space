@@ -100,7 +100,7 @@ test("cached authoritative identity role overrides ambient profile and card", ()
 test("property edits require the native property capability", () => {
   const view = cloneView();
   view.state.staff.payload.selected.payload.capabilities = [
-    "inspect", "freeze", "restore", "drive", "kill", "delete", "gib", "move", "duplicate",
+    "inspect", "freeze", "restore", "drive", "delete", "gib", "move", "duplicate",
   ];
   const session = readStaff(view);
   assert(session);
