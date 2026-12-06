@@ -58,7 +58,7 @@ for i = 1, #ROSTER do
     -- first one seven times walks the whole roster in storage order.
     -- This is the client's own storage-panel command, not a spec
     -- shortcut -- a spec opens a bag the way a player does.
-    t.take_held(p, 0)
+    t.take_held(p, 1)
     t.tick()
     t.swap_hands(p)
     local die = t.hands(p).held
@@ -76,7 +76,7 @@ assert(
 )
 
 local unavailable_ok, unavailable_error = pcall(function()
-    t.take_held(p, 0)
+    t.take_held(p, 1)
 end)
 assert(
     not unavailable_ok and tostring(unavailable_error):find("no observed item or slot", 1, true),
