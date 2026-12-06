@@ -276,7 +276,7 @@
             },
             "line_limit_kpa": {
               "kind": "reading",
-              "value": 5066.25
+              "value": 5066.3
             },
             "on": {
               "kind": "bool",
@@ -305,7 +305,7 @@
             },
             "tile_kpa": {
               "kind": "reading",
-              "value": 101.325
+              "value": 101.3
             },
             "whole_air": {
               "kind": "bool",

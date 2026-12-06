@@ -8,8 +8,9 @@
 --
 -- A machine an air alarm has taken over is driven there, not here, as
 -- the native panel rules (engine `sim/ui/settings.rs`
--- `may_configure_atmos`): every press is refused while `controller`
--- names an address.
+-- `may_configure_atmos`): this window refuses every press while
+-- `controller` names an address. The rule is this pack's; the engine
+-- writes a controlled machine if asked (lunatic docs/pack-ui/live-properties.md).
 local scrubber_panel = {}
 
 local LIVE = {
@@ -38,7 +39,11 @@ local ACTIONS: { [string]: number } = {
 }
 local CONTROLLED = "lunatic/tfs:ui.scrubber.controlled_elsewhere"
 
-type Row = { value: any }
+type Row = { value: any, min: number?, max: number?, options: { string }? }
+
+-- The prototypes' `sounds.toggle` and `sounds.adjust`, played only for a
+-- press that changes something the machine allows.
+local CLICK = "click"
 
 -- The tool both machines' own transitions name (`transitions` in
 -- structures/atmos/air_scrubber.luau and sump_pump.luau).
@@ -89,22 +94,31 @@ local function act(ev: any): any
     end
     local values: { [string]: any } = {}
     local action = ev.action :: string
+    local row = now[action] :: Row?
+    if row == nil then
+        return true
+    end
     local text = if type(ev.value) == "string" then ev.value else ""
+    local changes = true
     if action == "on" or action == "whole_air" then
-        values[action] = not (now[action] :: Row).value
+        values[action] = not row.value
     elseif action == "filter" then
-        values.filter = flipped((now.filter :: Row).value, text)
+        values.filter = flipped(row.value, text)
+        changes = table.find(row.options or {}, text) ~= nil
     elseif action == "service" then
         values.service = text
+        changes = text ~= row.value and table.find(row.options or {}, text) ~= nil
     else
         local number = tonumber(text)
         if number == nil then
             return true
         end
         values[action] = number
+        changes = number ~= row.value and number >= (row.min or number) and number <= (row.max or number)
     end
-    sim.property.set({ subject = ev.subject, values = values })
-    sim.sound.play({ sound = "click", at = ev.at })
+    if sim.property.set({ subject = ev.subject, values = values }) == nil and changes then
+        sim.sound.play({ sound = CLICK, at = ev.at })
+    end
     return true
 end
 

@@ -48,6 +48,10 @@ local function suffix(p: number, key: string, option: string?): string
     error("no press for " .. key)
 end
 
+-- An act carrying a value takes the socket's text turn; waiting this
+-- long after one lets the next land (lunatic docs/pack-ui/live-properties.md).
+local PACE_S = 0.6
+
 -- Press the switch, a reach factor or a roster button.
 function window.press(p: number, key: string, option: string?): ()
     -- The reach already set is drawn lit and takes no press.
@@ -56,6 +60,9 @@ function window.press(p: number, key: string, option: string?): ()
     end
     controls.press(p, suffix(p, key, option), nil, t.ui_document(p))
     t.tick()
+    if option ~= nil then
+        t.run_seconds(PACE_S)
+    end
 end
 
 -- Type `value` into a dial and send it.
@@ -64,6 +71,7 @@ function window.set(p: number, key: string, value: number): ()
     t.ui_edit(p, node.id, tostring(value))
     t.ui_press(p, node.id, "change")
     t.tick()
+    t.run_seconds(PACE_S)
 end
 
 return window
