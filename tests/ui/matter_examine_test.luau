@@ -193,7 +193,7 @@ t.world(
 )
 local q = t.join()
 t.tick()
-assert(t.charge_vessel(3, 1, "o2", 26 * 101.325), "the tank takes a charge past its leak pressure")
+assert(t.charge({ x = 3, y = 1 }, "o2", 26 * 101.325), "the tank takes a charge past its leak pressure")
 local leaking: SpecExamine? = nil
 for _ = 1, 60 do
     t.run_seconds(1)
