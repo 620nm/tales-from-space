@@ -61,12 +61,13 @@
 #
 # CONCURRENT LANES. The six pre-build lints run beside build and bake;
 # once bake and pack-ui-build finish, content, hints, maps, lint-assets,
-# roster then placeable, pack-node, ui-fixture-drift and specs run side
-# by side, each spawned command writing its own bookkeeping files, merged
-# when it is joined. From ui-shots on (GPU shots and live browser lanes),
-# lanes run one at a time, in order. VERBOSE=1 runs all of it one at a
-# time, so the streamed output stays readable. Once `build` passed, lanes
-# invoke the built engine binaries directly.
+# roster then placeable, pack-node, ui-fixture-drift (serialized by
+# target/ui-fixture.lock) and specs run side by side, each spawned
+# command writing its own bookkeeping files, merged when it is joined.
+# From ui-shots on, the remaining GPU shots and live browser lanes run
+# one at a time, in order. VERBOSE=1 runs all of it one at a time, so
+# the streamed output stays readable. Once `build` passed, lanes invoke
+# the built engine binaries directly.
 set -e
 cd "$(dirname "$0")/.."
 PACK=$PWD
@@ -401,8 +402,16 @@ merge_spawned() {
 # that exited without its done marker (killed, or `exit` in a lane
 # function) FAILs as spawned-LABEL: its lanes may never have reported.
 join_spawned() {
-  for pid in $SPAWNED; do wait "$pid"; done
-  SPAWNED=
+  if [ -n "$SPAWNED" ]; then
+    set -- $SPAWNED
+    SPAWNED=$*
+    while [ "$#" -gt 0 ]; do
+      pid=$1
+      shift
+      wait "$pid"
+      SPAWNED=$*
+    done
+  fi
   js_dirs=$SPAWN_DIRS
   merge_spawned
   for js_dir in $js_dirs; do

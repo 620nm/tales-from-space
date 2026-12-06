@@ -107,8 +107,9 @@ tree before it releases its locks.
 Lanes run concurrently where nothing orders them: the six lints beside
 `build` and `bake`; once `bake` and `pack-ui-build` finish, `content`,
 `hints`, `maps`, `lint-assets`, `roster` → `placeable`, `pack-node` (which
-waits for `roster`), `ui-fixture-drift` and `specs` side by side. From
-`ui-shots` on, GPU shots and live browser lanes run one at a time in table
+waits for `roster`), `ui-fixture-drift` (serialized by
+`target/ui-fixture.lock`) and `specs` run side by side. From `ui-shots` on,
+the remaining GPU shots and live browser lanes run one at a time in table
 order, the live browser lanes last. `VERBOSE=1` runs every lane one at a
 time. Lanes run the engine binaries `build` produced
 (`lunatic-server`, `lunatic-gateway` and `xtask` in one cargo selection,
