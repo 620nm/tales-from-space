@@ -14,12 +14,13 @@ local KEYS: { [string]: string } = {
 -- `container.open.done`: tell the actor of a refused open why, when the
 -- reason is one a player may hear.
 function open_refusal.tell(ev: ContainerOpenDonePayload): ()
-	if ev.result ~= "refused" or ev.reason == nil then
+	local actor = ev.actor
+	if ev.result ~= "refused" or ev.reason == nil or actor == nil then
 		return
 	end
 	local key = KEYS[ev.reason :: string]
 	if key ~= nil then
-		actor_context.send_message(ev.actor, key)
+		actor_context.send_message(actor, key)
 	end
 end
 
