@@ -34,7 +34,7 @@ return {
         half_extent = 0.35,
         public_contacts = true,
     },
-    seats = { dock = { shows = true } },
+    seats = { dock = { shows = true, accepts = { tags = { "vessel" } } } },
     chem = {
         seat = "dock",
         device = "slot",

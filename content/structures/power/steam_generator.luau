@@ -48,7 +48,7 @@ return {
             .. "water and gives the line back steam, and it is smug "
             .. "about it.",
     },
-    seats = { dock = { shows = true }, parts = { layout = "list", cap = 3 } },
+    seats = { dock = { shows = true, accepts = { tags = { "vessel" } } }, parts = { layout = "list", cap = 3 } },
     chem = {
         seat = "dock",
         device = "line_dock",

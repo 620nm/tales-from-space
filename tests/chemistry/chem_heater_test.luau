@@ -51,7 +51,7 @@ t.world(
                 "#######",
             ],
             structures: [(1, 1, "player_spawn"), (3, 1, "apc")],
-            items: [(1, 1, "beaker.libital")],
+            items: [(1, 1, "beaker.libital"), (1, 1, "oxygen_tank")],
             machines: [(2, 1, "chem_heater")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
@@ -102,6 +102,19 @@ near(
     "the dial opens at tg's 300 K"
 )
 t.ui_close(p)
+
+-- Only a vessel docks. A sealed tank is no vessel: the click passes it
+-- by and the tank stays in hand.
+local tank = assert(t.target_at(p, 1, 1, "oxygen_tank"))
+t.click(p, 1, 1, tank)
+t.tick()
+assert(t.hands(p).held == "oxygen_tank", "the tank is in hand")
+t.click(p, 2, 1, heater)
+t.run_ticks(2)
+assert(t.hands(p).held == "oxygen_tank", "the dock refuses a sealed tank")
+t.ui_close(p)
+t.drop(p)
+t.tick()
 
 local beaker = assert(t.target_at(p, 1, 1, "beaker.libital"))
 t.click(p, 1, 1, beaker)

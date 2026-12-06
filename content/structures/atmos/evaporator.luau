@@ -62,7 +62,7 @@ return {
             .. "pipe stub out of its back. Whatever boils in the glass "
             .. "leaves down the line.",
     },
-    seats = { dock = { shows = true }, parts = { layout = "list", cap = 3 } },
+    seats = { dock = { shows = true, accepts = { tags = { "vessel" } } }, parts = { layout = "list", cap = 3 } },
     chem = {
         seat = "dock",
         device = "line_dock",

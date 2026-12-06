@@ -19,7 +19,7 @@ return {
     },
     occupancy = { "machine" },
     corded = true,
-    seats = { dock = { shows = true } },
+    seats = { dock = { shows = true, accepts = { tags = { "vessel" } } } },
     chem = {
         seat = "dock",
         device = "slot",

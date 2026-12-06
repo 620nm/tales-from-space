@@ -99,6 +99,7 @@ if sim ~= nil then
         )
     end
 
+    definition:handle("entity.transfer.done", { kind = "react", issued_by_me = true }, dock.answer)
     definition:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)
         local drip, actor, implement = ev.subject, ev.actor, ev.implement
         if drip == nil or actor == nil or implement == nil then
