@@ -1969,6 +1969,7 @@
   "lunatic/tfs:main.examine.warm": "It is warm.",
   "lunatic/tfs:main.examine.hot": "It is hot.",
   "lunatic/tfs:main.examine.scalding": "It is scalding.",
+  "lunatic/tfs:main.examine.more": "…and {count} more.",
   "lunatic/tfs:main.examine.empty": "It is empty.",
   "lunatic/tfs:main.examine.docked_vessel": "A vessel is docked in it.",
   "lunatic/tfs:main.examine.straining": "It strains against its lid.",

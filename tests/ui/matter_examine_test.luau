@@ -16,12 +16,13 @@ local function index_of(look: SpecExamine, text: string): number?
     return nil
 end
 
+-- Warmth leads the contents, so no line cap can drop it.
 local function assert_warmth_after_contents(look: SpecExamine, warmth: string, name: string)
     local contents = index_of(look, "solid salt")
     local thermal = index_of(look, warmth)
     assert(contents ~= nil, name .. " shows its contents row")
     assert(thermal ~= nil, name .. " shows " .. warmth)
-    assert(contents < thermal, name .. " places warmth after the visible contents")
+    assert(thermal < contents, name .. " places warmth before the visible contents")
 end
 
 local function assert_silent(look: SpecExamine, name: string)
@@ -57,6 +58,7 @@ t.world(
         "fixture": (rows: [("salt:solid", 0.01)], temperature_k: 340.0, amount: total),
         "warm_puddle": (rows: [("water", 55.51), ("lube:liquid", 0.005)], temperature_k: 340.0, amount: total),
         "trace_puddle": (rows: [("water", 55.51), ("lube:liquid", 0.0049)], temperature_k: 340.0, amount: total),
+        "crowded": (rows: [("water", 1.0), ("ethanol:liquid", 0.9), ("acetone:liquid", 0.8), ("lube:liquid", 0.7), ("salt:solid", 0.6), ("copper:solid", 0.5), ("carbon:solid", 0.4), ("lye:solid", 0.3), ("aluminium:solid", 0.2), ("iron:solid", 0.1)], temperature_k: 340.0, amount: total),
     },
     levels: [
         (
@@ -84,6 +86,7 @@ t.world(
                 (5, 2, "beaker", { "blend": "trace" }),
                 (4, 3, "beaker", { "blend": "fixture" }),
                 (5, 4, "beaker"),
+                (1, 3, "beaker", { "blend": "crowded" }),
             ],
             painted: [(1, 4, "warm_puddle"), (4, 5, "trace_puddle")],
         ),
@@ -130,6 +133,19 @@ for _, case in ipairs(cases) do
     end
 end
 
+-- Ten substances: eight are named, the rest fold into one line, and the
+-- warmth still leads.
+local crowded = assert(t.target_at(p, 1, 3, "beaker"), "the crowded beaker is visible")
+local crowded_look = assert(t.examine(p, 1, 3, crowded), "the crowded beaker answers examine")
+local crowded_lines = table.concat(crowded_look.lines, " | ")
+local folded = index_of(crowded_look, "…and 2 more.")
+local warm = index_of(crowded_look, "It is warm.")
+assert(folded ~= nil, "the rest fold into one line: " .. crowded_lines)
+assert(warm ~= nil and warm < folded, "the warmth leads the contents: " .. crowded_lines)
+assert(index_of(crowded_look, "liquid water") ~= nil, "the most plentiful is named: " .. crowded_lines)
+assert(index_of(crowded_look, "solid iron") == nil, "the least is folded: " .. crowded_lines)
+assert(#t.script_errors() == 0, "an ordinary look drops no line")
+
 local trace = assert(t.target_at(p, 5, 2, "beaker"), "the trace beaker is visible")
 local trace_look = assert(t.examine(p, 5, 2, trace), "the trace beaker answers examine")
 assert(index_of(trace_look, "solid salt") == nil, "trace matter has no displayed row")
@@ -156,3 +172,37 @@ assert(t.hands(p).held == nil, "the heater accepts the vessel")
 local fixture_look = assert(t.examine(p, 3, 4, heater), "the fixture answers examine")
 assert_warmth_after_contents(fixture_look, "It is warm.", "docked vessel")
 assert(index_of(fixture_look, "A vessel is docked in it.") ~= nil, "the fixture names its docked vessel")
+
+-- A tank held past tg's leak pressure (30 atm, tanks.dm:366) loses
+-- integrity until it gives at half (tanks.dm:39): from then a look says
+-- it is leaking. Its shell is sealed, so nothing inside is named.
+t.world(
+    [==[(
+    name: "leaking tank",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [(
+        rows: ["#####", "#...#", "#####"],
+        structures: [(1, 1, "player_spawn")],
+        items: [(3, 1, "oxygen_tank")],
+    )],
+)]==],
+    0
+)
+local q = t.join()
+t.tick()
+assert(t.charge_vessel(3, 1, "o2", 26 * 101.325), "the tank takes a charge past its leak pressure")
+local leaking: SpecExamine? = nil
+for _ = 1, 60 do
+    t.run_seconds(1)
+    local tank = assert(t.target_at(q, 3, 1, "oxygen_tank"), "the tank stays on the deck")
+    local look = assert(t.examine(q, 3, 1, tank), "the tank answers examine")
+    if index_of(look, "It is leaking.") ~= nil then
+        leaking = look
+        break
+    end
+end
+local leak_look = assert(leaking, "an overpressured tank comes to say it is leaking")
+assert(index_of(leak_look, "of gaseous") == nil, "a sealed tank is never seen into")

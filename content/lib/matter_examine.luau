@@ -11,6 +11,13 @@ local MIN_MOL = 0.005
 -- of its own -- a stoppered beaker, a capped bottle -- says it strains
 -- against its lid. A sentence, not a promise: nothing breaks at it.
 local STRAIN_KPA = 150
+-- How many contents rows one list names before the rest fold into one
+-- "and N more" line, so a whole look stays inside the engine's 16 script
+-- lines with room for other handlers: one vessel, two (a vessel that
+-- holds matter with another docked in it), or a tile's two layers.
+local NAMED_ALONE = 8
+local NAMED_PAIRED = 3
+local NAMED_LAYER = 5
 
 local M = "lunatic/tfs:main.examine."
 -- A condensed row says the room it takes up; a gas or suspended one cannot.
@@ -33,6 +40,7 @@ function matter_examine.define()
     for _, key in { "cold", "warm", "hot", "scalding", "empty", "docked_vessel", "straining", "leaking", "broken" } do
         sim.define("message", M .. key, { placeholders = {} })
     end
+    sim.define("message", M .. "more", { placeholders = { "count" } })
     for _, key in { "holds.gas", "holds.suspended" } do
         sim.define("message", M .. key, { placeholders = AMOUNT_ROW })
     end
@@ -86,9 +94,16 @@ end
 
 -- Rows grouped by display name and state, at or over MIN_MOL, most first.
 -- `keep(entry, phase)` picks which (substance, state) amounts count.
+-- Substances are visited in id order, so a shared name's color is stable.
 local function rows(read: MatterRead, keep: (MatterPhases, Phase) -> boolean): { Row }
+    local ids: { string } = {}
+    for id in read.contents do
+        table.insert(ids, id)
+    end
+    table.sort(ids)
     local out: { Row } = {}
-    for _, entry in read.contents do
+    for _, id in ids do
+        local entry = read.contents[id]
         for _, phase in PHASES do
             local moles, ml = amount(entry, phase)
             if moles ~= nil and moles > 0 and keep(entry, phase) then
@@ -144,40 +159,61 @@ local function plain(key: string, line: string): ExamineLineRow
     return { key = key, message = sim.msg(M .. line, {}) }
 end
 
--- A vessel's lines under `prefix`: contents or empty, warmth, then its
--- condition. A shell sealed by construction is never seen into.
-local function vessel(lines: { ExamineLineRow }, prefix: string, read: MatterRead)
-    if not read.closed_shell then
-        local held = rows(read, function()
-            return true
-        end)
-        if #held == 0 then
-            table.insert(lines, plain(prefix .. ".1.00", "empty"))
-        else
-            for i, row in held do
-                table.insert(lines, said(string.format("%s.1.%02d", prefix, i), "holds." .. row.phase, row))
-            end
-            local feel = warmth(read.temp_k)
-            if feel ~= nil then
-                table.insert(lines, plain(prefix .. ".2", feel))
-            end
+-- `found` as lines `<prefix>.NN`, naming `named` and folding the rest.
+local function listed(
+    lines: { ExamineLineRow },
+    prefix: string,
+    found: { Row },
+    named: number,
+    line: (Row) -> string
+)
+    for i, row in found do
+        if i > named then
+            table.insert(lines, {
+                key = string.format("%s.%02d", prefix, i),
+                message = sim.msg(M .. "more", { count = #found - named }),
+            })
+            return
+        end
+        table.insert(lines, said(string.format("%s.%02d", prefix, i), line(row), row))
+    end
+end
+
+-- A vessel's lines under `prefix`: its condition and warmth first (keys
+-- `.0.*`, so no line cap reaches them), then its contents or that it is
+-- empty. A shell sealed by construction is never seen into.
+local function vessel(lines: { ExamineLineRow }, prefix: string, read: MatterRead, named: number)
+    local integrity = read.integrity
+    if read.sealed then
+        local straining = if integrity ~= nil
+            then read.pressure_kpa >= (integrity.strain_kpa or STRAIN_KPA)
+            else read.pressure_kpa > STRAIN_KPA
+        if straining and not (integrity ~= nil and integrity.broken) then
+            table.insert(lines, plain(prefix .. ".0.1", "straining"))
+        end
+        if integrity ~= nil and integrity.leaking then
+            table.insert(lines, plain(prefix .. ".0.2", "leaking"))
+        elseif integrity ~= nil and integrity.broken then
+            table.insert(lines, plain(prefix .. ".0.2", "broken"))
         end
     end
-    if not read.sealed then
+    if read.closed_shell then
         return
     end
-    local integrity = read.integrity
-    local straining = if integrity ~= nil
-        then read.pressure_kpa >= (integrity.strain_kpa or STRAIN_KPA)
-        else read.pressure_kpa > STRAIN_KPA
-    if straining and not (integrity ~= nil and integrity.broken) then
-        table.insert(lines, plain(prefix .. ".3", "straining"))
+    local held = rows(read, function()
+        return true
+    end)
+    if #held == 0 then
+        table.insert(lines, plain(prefix .. ".1.00", "empty"))
+        return
     end
-    if integrity ~= nil and integrity.leaking then
-        table.insert(lines, plain(prefix .. ".4", "leaking"))
-    elseif integrity ~= nil and integrity.broken then
-        table.insert(lines, plain(prefix .. ".5", "broken"))
+    local feel = warmth(read.temp_k)
+    if feel ~= nil then
+        table.insert(lines, plain(prefix .. ".0.3", feel))
     end
+    listed(lines, prefix .. ".1", held, named, function(row: Row): string
+        return "holds." .. row.phase
+    end)
 end
 
 -- What is lying on a tile, condensed phases only and only what its
@@ -186,37 +222,42 @@ local function lying(lines: { ExamineLineRow }, ev: ExamineLinesPayload, read: M
     local liquid = rows(read, function(entry, phase)
         return phase == "liquid" and entry.liquid_drawn == true
     end)
-    for i, row in liquid do
-        table.insert(lines, said(string.format("matter.t.1.%02d", i), if ev.bed then "bed.liquid" else "puddle", row))
-    end
+    listed(lines, "matter.t.1", liquid, NAMED_LAYER, function(): string
+        return if ev.bed then "bed.liquid" else "puddle"
+    end)
     local solid = rows(read, function(entry, phase)
         return phase == "solid" and entry.solid_drawn == true
     end)
     local place = if ev.bed then "bed.solid" elseif ev.ground_shown then "on_ground" else "deck"
-    for i, row in solid do
-        table.insert(lines, said(string.format("matter.t.2.%02d", i), place, row))
-    end
+    listed(lines, "matter.t.2", solid, NAMED_LAYER, function(): string
+        return place
+    end)
 end
 
 function matter_examine.append(ev: ExamineLinesPayload): { ExamineLineRow }
     local lines = table.clone(ev.lines)
     local subject = ev.subject
     if subject ~= nil then
-        -- A body reads as its circulation, which a look never names.
+        -- `matter_read` of a body is its circulation, which a look never
+        -- names (engine docs/luau-api/matter.md).
         if subject.kind == "body" then
             return lines
         end
         local read = sim.matter_read(subject)
-        if read ~= nil then
-            vessel(lines, "matter.a", read)
-        end
         -- Glass is glass: a vessel in a machine is as visible as one on the deck.
         local docked = subject:docked()
+        if docked ~= nil and docked.kind == "body" then
+            docked = nil
+        end
+        local held = if docked ~= nil then sim.matter_read(docked) else nil
+        local named = if read ~= nil and held ~= nil then NAMED_PAIRED else NAMED_ALONE
+        if read ~= nil then
+            vessel(lines, "matter.a", read, named)
+        end
         if docked ~= nil then
             table.insert(lines, plain("matter.b.0", "docked_vessel"))
-            local held = sim.matter_read(docked)
             if held ~= nil then
-                vessel(lines, "matter.b", held)
+                vessel(lines, "matter.b", held, named)
             end
         end
     elseif ev.at ~= nil then
