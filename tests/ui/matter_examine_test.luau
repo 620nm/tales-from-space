@@ -19,7 +19,7 @@ end
 local function assert_warmth_after_contents(look: SpecExamine, warmth: string, name: string)
     local contents = index_of(look, "solid salt")
     local thermal = index_of(look, warmth)
-    assert(contents ~= nil, name .. " shows its native contents row")
+    assert(contents ~= nil, name .. " shows its contents row")
     assert(thermal ~= nil, name .. " shows " .. warmth)
     assert(contents < thermal, name .. " places warmth after the visible contents")
 end
@@ -137,7 +137,7 @@ assert_silent(trace_look, "trace-only vessel")
 
 local empty = assert(t.target_at(p, 5, 4, "beaker"), "the empty beaker is visible")
 local empty_look = assert(t.examine(p, 5, 4, empty), "the empty beaker answers examine")
-assert(index_of(empty_look, "It is empty.") ~= nil, "the empty vessel keeps its native line")
+assert(index_of(empty_look, "It is empty.") ~= nil, "the empty vessel says it is empty")
 assert_silent(empty_look, "empty vessel")
 
 local fixture_item = assert(t.target_at(p, 4, 3, "beaker"), "the warm vessel is visible")
@@ -155,3 +155,4 @@ t.tick()
 assert(t.hands(p).held == nil, "the heater accepts the vessel")
 local fixture_look = assert(t.examine(p, 3, 4, heater), "the fixture answers examine")
 assert_warmth_after_contents(fixture_look, "It is warm.", "docked vessel")
+assert(index_of(fixture_look, "A vessel is docked in it.") ~= nil, "the fixture names its docked vessel")

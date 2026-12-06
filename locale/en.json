@@ -1967,5 +1967,19 @@
   "lunatic/tfs:main.examine.cold": "It is cold to the touch.",
   "lunatic/tfs:main.examine.warm": "It is warm.",
   "lunatic/tfs:main.examine.hot": "It is hot.",
-  "lunatic/tfs:main.examine.scalding": "It is scalding."
+  "lunatic/tfs:main.examine.scalding": "It is scalding.",
+  "lunatic/tfs:main.examine.empty": "It is empty.",
+  "lunatic/tfs:main.examine.docked_vessel": "A vessel is docked in it.",
+  "lunatic/tfs:main.examine.straining": "It strains against its lid.",
+  "lunatic/tfs:main.examine.leaking": "It is leaking.",
+  "lunatic/tfs:main.examine.broken": "It is broken.",
+  "lunatic/tfs:main.examine.holds.gas": "{amount} mol of gaseous {substance}.",
+  "lunatic/tfs:main.examine.holds.liquid": "{volume} · {amount} mol of liquid {substance}.",
+  "lunatic/tfs:main.examine.holds.solid": "{volume} · {amount} mol of solid {substance}.",
+  "lunatic/tfs:main.examine.holds.suspended": "{amount} mol of {substance} hanging in the air.",
+  "lunatic/tfs:main.examine.puddle": "A puddle: {volume} · {amount} mol of liquid {substance}.",
+  "lunatic/tfs:main.examine.deck": "On the deck: {volume} · {amount} mol of solid {substance}.",
+  "lunatic/tfs:main.examine.on_ground": "On the ground: {volume} · {amount} mol of solid {substance}.",
+  "lunatic/tfs:main.examine.bed.liquid": "Filling the ground here: {volume} · {amount} mol of liquid {substance}.",
+  "lunatic/tfs:main.examine.bed.solid": "Filling the ground here: {volume} · {amount} mol of solid {substance}."
 }

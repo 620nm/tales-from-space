@@ -8,13 +8,10 @@ local matter_examine = require("@lib/matter_examine")
 local mind_resume = require("@lib/crew/mind_resume")
 local shift = require("@lib/shift")
 
-sim.define("message", "lunatic/tfs:main.examine.cold", { placeholders = {} })
-sim.define("message", "lunatic/tfs:main.examine.warm", { placeholders = {} })
-sim.define("message", "lunatic/tfs:main.examine.hot", { placeholders = {} })
-sim.define("message", "lunatic/tfs:main.examine.scalding", { placeholders = {} })
+matter_examine.define()
 
 local function examine_matter(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
-    return { lines = matter_examine.append(ev.lines, ev.matter_temperatures_k) }
+    return { lines = matter_examine.append(ev) }
 end
 
 sim.define("message", "lunatic/tfs:lib.illness.sneeze", { placeholders = { "name" } })

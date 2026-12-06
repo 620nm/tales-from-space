@@ -167,12 +167,16 @@ end
 
 function reflection_chamber.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
     local lines = table.clone(ev.lines)
-    local key = STATUS_BY_STATE[ev.subject.state or "standby"]
+    local subject = ev.subject
+    if subject == nil then
+        return { lines = lines }
+    end
+    local key = STATUS_BY_STATE[subject.state or "standby"]
     if key ~= nil then
         table.insert(lines, { key = key, message = sim.msg(key, {}) })
     end
-    if ev.subject.state ~= "open" then
-        local switch = if reflection_chamber.enabled(ev.subject)
+    if subject.state ~= "open" then
+        local switch = if reflection_chamber.enabled(subject)
             then "lunatic/tfs:lib.reflection_chamber.status_on"
             else "lunatic/tfs:lib.reflection_chamber.status_off"
         table.insert(lines, { key = switch, message = sim.msg(switch, {}) })
