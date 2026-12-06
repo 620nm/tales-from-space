@@ -350,7 +350,7 @@ t.run_ticks(2)
 
 -- 4c. Extreme overpressure (> 3000 kPa overwhelming relief) ruptures the dewar
 -- into `broken` (`dewar_broken`) and dumps its liquid slug into the room.
-assert(t.charge_vessel(1, 1, "n2", 500000.0), "extreme overpressure charge applied to dewar")
+assert(t.charge({ x = 1, y = 1 }, "n2", 500000.0), "extreme overpressure charge applied to dewar")
 t.run_seconds(5)
 
 assert(#t.ledger_rows("pressure_ruptured") == 1, "dewar ruptured once under extreme overpressure")

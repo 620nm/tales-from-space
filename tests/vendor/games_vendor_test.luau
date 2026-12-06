@@ -123,7 +123,7 @@ assert(t.hands(p).held == "dice_bag", "the bag is in hand")
 -- way (sim/mint.rs). Seven dice, or the machine handed out a prop.
 local ROSTER = { "d4", "d6", "d8", "d10", "d12", "d20", "d00" }
 for i = 1, #ROSTER do
-    t.take_held(p, 0)
+    t.take_held(p, 1)
     t.tick()
     t.swap_hands(p)
     assert(

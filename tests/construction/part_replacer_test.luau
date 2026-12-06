@@ -132,7 +132,7 @@ assert(t.hands(p).held == nil, "putting one into the other empties the working h
 t.swap_hands(p)
 assert(t.hands(p).held == "part_replacer", "the bag is the thing still held")
 assert(
-    assert(t.examine_held_stored(p, 0)).title == "ultra-high-power micro-laser",
+    assert(t.examine_held_stored(p, 1)).title == "ultra-high-power micro-laser",
     "and it is what is in the bag"
 )
 
@@ -235,7 +235,7 @@ assert(
 -- What came out went back into the bag it came out of, which is what
 -- makes one pass leave a tech carrying what they set out with.
 assert(
-    assert(t.examine_held_stored(p, 0)).title == "micro-laser",
+    assert(t.examine_held_stored(p, 1)).title == "micro-laser",
     "the displaced part is in the bag now"
 )
 

@@ -459,7 +459,7 @@ assert(needle_lamp() == "meter_l0", "wearing the peg's own lamp: " .. needle_lam
 -- all at one temperature, so the share of a charge that ends up in the
 -- run is a constant. Measuring it once is what lets every rung below
 -- be aimed at a pressure rather than at a guess.
-assert(t.charge_vessel(1, 1, "o2", 20.0), "the bottle takes a charge")
+assert(t.charge({ x = 1, y = 1 }, "o2", 20.0), "the bottle takes a charge")
 t.run_seconds(1.5)
 local calibrated = assert(conduit_matter.pressure(2, 1))
 local share = (calibrated - pegged) / 20.0
@@ -489,7 +489,7 @@ local climbed = stop_of(needle_face())
 local low_faces: { [string]: boolean } = {}
 for _, rung in ipairs(ladder) do
     local standing = assert(conduit_matter.pressure(2, 1))
-    assert(t.charge_vessel(1, 1, "o2", (rung.kpa - standing) / share), "the bottle takes more")
+    assert(t.charge({ x = 1, y = 1 }, "o2", (rung.kpa - standing) / share), "the bottle takes more")
     t.run_seconds(1.5)
     local reached = assert(conduit_matter.pressure(2, 1))
     assert(
