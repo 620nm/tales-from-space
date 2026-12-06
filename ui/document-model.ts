@@ -118,6 +118,23 @@ export interface ScriptState {
   status?: number;
   data: Json;
   actions: { id: string; input: number }[];
+  /** Declared native properties the engine streams beside `data`, by key;
+   *  absent while the reader may not act (engine `docs/pack-ui/server.md`). */
+  live?: Record<string, LiveProperty>;
+}
+/** One streamed property: a switch, a bounded number, one option word, a
+ *  set of option words (with display names and group headings) or a
+ *  read-only reading. */
+export type LiveProperty =
+  | { kind: "bool"; value: boolean }
+  | { kind: "number"; value: number; min: number; max: number; step?: number | null; decimals?: number | null }
+  | { kind: "choice"; value: string; options: string[] }
+  | { kind: "key_set"; value: string[]; options: string[]; names: string[]; groups: (string | null)[] }
+  | { kind: "reading"; value: number | string | boolean | null };
+/** The scrubber window's view (content/lib/scrubber_panel.luau). */
+export interface ScrubberState {
+  kind: "scrubber";
+  liquid?: boolean;
 }
 /** The node a row is about, for a two-line card; `online` is null once
  *  the member is gone (engine `docs/tgui/device-panels.md`). */
