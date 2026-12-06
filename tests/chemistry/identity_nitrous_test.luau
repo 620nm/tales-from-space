@@ -126,7 +126,7 @@ assert(dispenser ~= nil and heater ~= nil and supply ~= nil and jar ~= nil, "the
 -- Twenty atmospheres of oxygen on the line: a quarter of what a supply
 -- bottle ships holding, and the only place the recipe's gas share can
 -- come from (docs/BENCH.md 4).
-assert(t.charge_vessel(2, 1, "o2", 2000.0), "the line is charged")
+assert(t.charge({ x = 2, y = 1 }, "o2", 2000.0), "the line is charged")
 t.run_seconds(2)
 
 t.click(chemist, 2, 3, jar)
