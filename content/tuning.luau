@@ -59,15 +59,6 @@ return {
     stir_mob_mps = 0.02,
     stir_throw_scale = 0.01,
 
-    -- The pressure (kPa) this station calls SAFE to stand in. It is a
-    -- number about legibility rather than about the body: a machine
-    -- emptying the tile it is bolted to wears its warning picture only
-    -- once that air has fallen below this, so an air scrubber turned
-    -- round in a full room looks like the ordinary machine it is being
-    -- used as, and a corridor going red means a corridor actually
-    -- emptying. Raise it and the station cries wolf; drop it and the
-    -- warning arrives too late to walk out on. Engine default: 85.
-    safe_pressure_kpa = 85.0,
 
     -- The two bands a vent or a scrubber sorts the air on its own tile
     -- into, once an atmos pass, and reports over the network when it
@@ -85,7 +76,8 @@ return {
     -- room full of something reads as lethal rather than merely foul.
     --
     -- The two pressures are the room the LUNGS need: 85 kPa is the same
-    -- number `safe_pressure_kpa` above is, and 16 kPa is the partial
+    -- number an air scrubber's warning line is
+    -- (content/structures/atmos/air_scrubber.luau), and 16 kPa is the partial
     -- pressure of everything a substance file flagged breathable. The
     -- engine spells no gas here, which is why raising the floor is a
     -- decision about the station rather than about oxygen.

@@ -88,7 +88,6 @@ systems, not to a canister or tank prototype.
 
 | key | value | what reads it |
 |---|---|---|
-| `safe_pressure_kpa` | 85.0 | the scrubber's purge picture, and the pressure half of the hazard bands |
 | `hazard` | bands table | what a powered vent or scrubber reports about its own tile |
 | `cord_range` | 6 | the power side |
 
