@@ -146,11 +146,48 @@ return {
         -- four cardinals) and 9 (the whole 3x3 ring, tg's widenet),
         -- each serviced tile billed at the idle draw.
         service = 1,
-        -- The share of the serviced cell's standard moles taken per
-        -- second: 9.62e-5. That is 0.002 mol per 0.5 s pass on a 1 m3
-        -- cell and 0.006 mol per pass on this pack's 3 m3 cell
-        -- (`simulation.tile`, content/capabilities.luau).
-        live_take_per_s = 9.62e-5,
+        -- THE WORK, as two draw rows out of the serviced tiles into the
+        -- waste main behind it (the engine's docs/atmos/in-line-machines.md).
+        -- Both stop at fifty atmospheres in the main, tg's
+        -- `ATMOS_PUMP_MAX_PRESSURE` (atmos_machinery.dm:26), and take
+        -- `rate_lps` liters' share of each tile a pass.
+        transfers = {
+            -- The named gases, each by its share of what the roster names
+            -- (vent_scrubber.dm:221-272, quadratic weighting), a trace
+            -- under 0.01 mol taken whole (`MINIMUM_MOLES_TO_SCRUB`,
+            -- vent_scrubber.dm:219). A take of 9.62e-5 of the tile's
+            -- standard moles a second holds its room live: 0.002 mol per
+            -- 0.5 s pass on a 1 m3 cell, 0.006 on this pack's 3 m3 cell
+            -- (`simulation.tile`, content/capabilities.luau).
+            {
+                stage = 20,
+                rule = "draw",
+                phase = "gas",
+                from = { tiles = "service" },
+                to = { port = "back", stop_kpa = 5066.25 },
+                amount = { cell_share = "rate_lps" },
+                substances = { roster = true, weight = "share", floor_mol = 0.01 },
+                keep_live_per_s = 9.62e-5,
+                full = "idle",
+            },
+            -- Whole air back down to the floor, while whole air is on or a
+            -- floor is set. Moving any with its own tile under 85 kPa, the
+            -- pressure this station calls SAFE to stand in, is the judged
+            -- emergency, the third picture: a scrubber turned round in a
+            -- full room looks ordinary, and a corridor going red is one
+            -- actually emptying. Raise it and the station cries wolf.
+            {
+                stage = 20,
+                rule = "draw",
+                phase = "gas",
+                from = { tiles = "service", floor_kpa = "target_kpa" },
+                to = { port = "back", stop_kpa = 5066.25 },
+                amount = { cell_share = "rate_lps" },
+                enabled_by = { "roster_all", "target_kpa" },
+                reversed_below_kpa = 85.0,
+                full = "idle",
+            },
+        },
     },
     build = {
         sound = "smash",
