@@ -2,6 +2,8 @@
 -- Pills split a docked solution into five doses; solid products extract
 -- measured, phase-pure batches while leaving liquid carriers behind.
 -- Pill timing follows tg chemistry/machinery/chem_master.dm:32,514,552-580.
+local dock = require("@lib/dock")
+
 local PILLS = 5
 local RESIN_PELLET_MOL = 0.1
 local PLASTIC_SHEET_MOL = 0.1
@@ -23,6 +25,7 @@ local content = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    dock.attach(script_definition)
 
     -- Everything that is actually IN a vessel, condensed phases only:
     -- what a pill can carry is a liquid or a powder, and a vapor over

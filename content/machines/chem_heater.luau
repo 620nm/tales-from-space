@@ -25,10 +25,12 @@
 -- efficiencies climb more gently. Two thirds of the way up tg's range
 -- for the last rung of the ladder is the trade that ladder is tuned for.
 local assembly = require("@lib/assembly")
+local dock = require("@lib/dock")
 
 return {
     id = "chem_heater",
     entity_class = "installed",
+    actions = { dock.action() },
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.chem_heater.name",

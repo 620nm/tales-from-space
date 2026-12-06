@@ -32,6 +32,8 @@ local content = {
     -- that a tube of something warm saturates its own headspace in one
     -- pass and then sits there.
     volume_ml = 30,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     fill_sprites = {
         { 1, "tube_fill_1" },
         { 20, "tube_fill_20" },

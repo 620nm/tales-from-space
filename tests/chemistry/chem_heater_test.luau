@@ -1,3 +1,4 @@
+local dock = require("@helpers/dock")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The reaction chamber, from the outside: put a beaker in it, dial a
@@ -112,7 +113,7 @@ t.click(p, 2, 1, heater)
 t.tick()
 assert(t.hands(p).held == nil, "clicking the chamber with it puts it IN")
 assert(t.contents(beaker) ~= nil, "the same entity, with the same contents")
-assert(t.ledger_has("Docked", "beaker"), "the dock is on the record")
+assert(#dock.rows("beaker") > 0, "the dock is on the record")
 
 -- ---------------------------------------------------------------
 -- SWITCHED OFF, IT IS FURNITURE.

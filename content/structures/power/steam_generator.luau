@@ -29,9 +29,13 @@
 -- (the gas leaves at the temperature it boiled at), so it lands on the
 -- thermostat instead -- 313.15 K, a machine set to make a room humid
 -- and warm rather than to boil a beaker dry.
+local dock = require("@lib/dock")
+
 return {
     id = "steam_generator",
     entity_class = "installed",
+    actions = { dock.action() },
+    script = "steam_generator",
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.steam_generator.name",

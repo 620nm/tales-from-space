@@ -10,6 +10,8 @@ local content = {
     name = "cryostasis beaker",
     sprite = "beaker_cryostasis",
     volume_ml = 50,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     reactive = false,
     acts_on_items = true,
 }

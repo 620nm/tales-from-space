@@ -17,6 +17,8 @@ local content = {
     -- is 5mol; at blood's 400g/mol and 1g/mL, that occupies 2,000mL
     -- (`content/substances/blood.luau:6-11,31-34`; engine `docs/chemistry/tg-bridge.md`).
     volume_ml = 2000,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     -- tg leaves the base container flags at NONE
     -- (`code/modules/reagents/reagent_containers.dm:18,73-79`).
     sealed = true,

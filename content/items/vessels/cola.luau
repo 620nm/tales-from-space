@@ -26,6 +26,8 @@ local content = {
     -- syrup. The shell is the whole of what it holds, and 30 u of cola
     -- rattles around in one the way a real can does.
     volume_ml = 330,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     -- A can is shut. It does not trade its headspace with the room, it
     -- can strain against its own lid, and what ferments inside one has
     -- nowhere to go -- which is the whole of why a forgotten cola is

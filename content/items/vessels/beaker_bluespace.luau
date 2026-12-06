@@ -10,6 +10,8 @@ local content = {
     name = "bluespace beaker",
     sprite = "beaker_bluespace",
     volume_ml = 300,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     acts_on_items = true,
 }
 local vessel_spec: vessel.Spec = {

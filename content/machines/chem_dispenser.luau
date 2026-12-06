@@ -100,10 +100,13 @@
 -- and one press of one size is enough machine for the bench this
 -- station has.
 local assembly = require("@lib/assembly")
+local dock = require("@lib/dock")
 
 return {
     id = "chem_dispenser",
     entity_class = "installed",
+    actions = { dock.action() },
+    script = "chem_dispenser",
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.chem_dispenser.name",
