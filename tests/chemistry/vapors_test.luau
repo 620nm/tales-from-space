@@ -32,6 +32,7 @@ local atmos_cell = require("@helpers/atmos_cell")
 -- at chlorine takes chlorine out of the room and leaves the air, which
 -- is a question about WHICH gas and therefore asserted in moles.
 local ui_controls = require("@helpers/ui_controls")
+local scrubber_window = require("@helpers/scrubber_window")
 
 t.world(
     [==[(
@@ -294,19 +295,16 @@ local before_n2 = room("n2")
 t.click(diver, 3, 1, assert(t.target_at(diver, 3, 1, scrubber)))
 t.tick()
 local roster: { [string]: boolean } = {}
-for _, sw in ipairs(ui_controls.rows(ui_controls.state(diver).toggles)) do
-    if sw.field == "filter" then
-        assert(
-            type(sw.option) == "string" and type(sw.on) == "boolean",
-            "a filter has a named switch"
-        )
-        roster[sw.option] = sw.on
-    end
+for _, key in ipairs(scrubber_window.row(diver, "filter").options) do
+    roster[key] = false
+end
+for _, key in ipairs(scrubber_window.value(diver, "filter")) do
+    roster[key] = true
 end
 assert(roster.chlorine == false, "chlorine is on the roster, and starts unselected")
 
-ui_controls.toggle(diver, "filter", "chlorine")
-ui_controls.toggle(diver, "on")
+scrubber_window.press(diver, "filter", "chlorine")
+scrubber_window.press(diver, "on")
 -- Five minutes. A scrubber only ever works the tile it stands on and
 -- the rest of the room refills that tile by ordinary diffusion between
 -- passes, so this is one mouth against six neighbors -- which is why

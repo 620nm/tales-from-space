@@ -2,6 +2,7 @@ local conduit_channels = require("@helpers/conduit_channels")
 local atmos_cell = require("@helpers/atmos_cell")
 
 local ui_controls = require("@helpers/ui_controls")
+local scrubber_window = require("@helpers/scrubber_window")
 
 -- The pictures a WORKED machine wears once it has settled.
 --
@@ -36,19 +37,6 @@ local ui_controls = require("@helpers/ui_controls")
 -- Every sprite name below comes from a TfS content file
 -- (`structures/air_scrubber.luau`, `filter.luau`, `mixer.luau`)
 -- and the engine has never heard of any of them.
-
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
-local function readout(p: number, label: string): string?
-    for _, r in ipairs(ui_controls.rows(ui_controls.state(p).readouts)) do
-        if word(r.label) == label then
-            return word(r.value)
-        end
-    end
-    return nil
-end
 
 local function toggle(p: number, field: string): ui_controls.Record
     for _, sw in ipairs(ui_controls.rows(ui_controls.state(p).toggles)) do
@@ -136,14 +124,14 @@ assert(t.ui(p), "a scrubber wears a panel")
 -- posture to show and stays exactly as dark as it was. Setting a
 -- machine up before you start it must not paint a purge warning on an
 -- occupied room.
-ui_controls.toggle(p, "whole_air")
+scrubber_window.press(p, "whole_air")
 t.run_ticks(2)
 local armed = assert(t.structure_at(2, 1))
-assert(toggle(p, "whole_air").on == true, "the dial moved")
+assert(scrubber_window.value(p, "whole_air") == true, "the dial moved")
 assert(armed.state == "off", "and the machine did not: " .. tostring(armed.state))
 assert(armed.sprite == "scrubber_off_e", "nor its picture: " .. tostring(armed.sprite))
 
-ui_controls.toggle(p, "whole_air")
+scrubber_window.press(p, "whole_air")
 t.run_ticks(2)
 
 -- ---- switched on: the everyday picture ----
@@ -154,9 +142,9 @@ t.run_ticks(2)
 -- clean air at one atmosphere satisfies at once -- and a machine that
 -- has ARRIVED is drawn idle now, which is the next scenario rather than
 -- this one.
-ui_controls.set(p, "floor_kpa", 0)
-ui_controls.toggle(p, "whole_air")
-ui_controls.toggle(p, "on")
+scrubber_window.set(p, "floor_kpa", 0)
+scrubber_window.press(p, "whole_air")
+scrubber_window.press(p, "on")
 t.run_seconds(1)
 local running = assert(t.structure_at(2, 1))
 assert(running.state == "scrubbing", "the fan is turning")
@@ -192,7 +180,7 @@ assert(drawn[3] == "pipe_cap_scrub_l2_8", "capped, on top: " .. tostring(drawn[3
 -- which a wide-open fan draws down well below the rest of the room.
 assert(assert(t.room_pressure(2, 1)) > 85.0, "the air at the grille is comfortable to start with")
 local emptying = assert(t.structure_at(2, 1))
-assert(toggle(p, "whole_air").on == true, "the panel says whole air")
+assert(scrubber_window.value(p, "whole_air") == true, "the panel says whole air")
 assert(
     emptying.sprite == "scrubber_on_e",
     "and the corridor is told nothing it does not need to know yet: " .. tostring(emptying.sprite)
@@ -234,7 +222,7 @@ assert(
 -- ...and back, because a warning you cannot clear is not a warning:
 -- narrow the roster to its named gases and the bulk draw -- the thing
 -- the warning was about -- stops with it.
-ui_controls.toggle(p, "whole_air")
+scrubber_window.press(p, "whole_air")
 t.run_seconds(1)
 local calm = assert(t.structure_at(2, 1))
 assert(
@@ -299,10 +287,10 @@ t.tick()
 local unplumbed = assert(t.target_at(lone, 2, 1, "air_scrubber"))
 t.click(lone, 2, 1, unplumbed)
 t.tick()
-assert(readout(lone, "room.supply") == "room.supply.fed", "the mains are behind it")
-ui_controls.toggle(lone, "on")
+assert(scrubber_window.value(lone, "powered") == true, "the mains are behind it")
+scrubber_window.press(lone, "on")
 t.run_seconds(1)
-assert(toggle(lone, "on").on == true, "the switch is thrown")
+assert(scrubber_window.value(lone, "on") == true, "the switch is thrown")
 local nothing = assert(t.structure_at(2, 1))
 assert(
     nothing.state == "off",
@@ -576,15 +564,15 @@ assert(assert(t.structure_at(4, 2)).sprite == "scrubber_off_w", "aimed by its ow
 
 t.click(e, 4, 2, assert(t.target_at(e, 4, 2, "air_scrubber")))
 t.tick()
-assert(readout(e, "room.supply") == "room.supply.fed", "the mains are behind it")
+assert(scrubber_window.value(e, "powered") == true, "the mains are behind it")
 -- Whole air with the floor down to nothing, so this scrubber never
 -- runs out of work while the section runs. What is under test here is
 -- the SUPPLY, and a machine that has reached its floor is drawn idle
 -- for a reason of its own -- which would make the last assertion in
 -- the file ambiguous.
-ui_controls.set(e, "floor_kpa", 0)
-ui_controls.toggle(e, "whole_air")
-ui_controls.toggle(e, "on")
+scrubber_window.set(e, "floor_kpa", 0)
+scrubber_window.press(e, "whole_air")
+scrubber_window.press(e, "on")
 t.run_seconds(1)
 assert(assert(t.structure_at(4, 2)).sprite == "scrubber_on_w", "and it runs")
 t.ui_close(e)
@@ -613,9 +601,9 @@ assert(
 -- line is what changed.
 t.click(e, 4, 2, assert(t.target_at(e, 4, 2, "air_scrubber")))
 t.tick()
-assert(toggle(e, "on").on == true, "the switch is still thrown")
+assert(scrubber_window.value(e, "on") == true, "the switch is still thrown")
 assert(
-    readout(e, "room.supply") == "room.supply.dead",
+    scrubber_window.value(e, "powered") == false,
     "and the panel names what is actually wrong"
 )
 t.ui_close(e)
