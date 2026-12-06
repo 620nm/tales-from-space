@@ -64,6 +64,8 @@
 -- tank appears in no RPD category, no pipe dispenser and no lathe --
 -- the plasteel stack recipe is its only route in tg, and the metal
 -- stack recipe on the frame beside this file is its only route here.
+local welding = require("@lib/welding")
+
 return {
     id = "stationary_tank",
     entity_class = "installed",
@@ -166,6 +168,7 @@ return {
         {
             sound = "smash",
             tool = "welder",
+            hint = welding.lit(),
             secs = 4.0,
             fuel = 0.3,
             gone = true,

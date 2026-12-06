@@ -549,6 +549,7 @@
   "lunatic/tfs:ui.affordance.power_on": "Power on",
   "lunatic/tfs:ui.affordance.insert_disk": "Insert cartridge",
   "lunatic/tfs:ui.affordance.insert_vessel": "Insert",
+  "lunatic/tfs:ui.requirement.lit_welder": "lit welding tool",
   "lunatic/tfs:ui.affordance.roll": "Roll",
   "lunatic/tfs:ui.affordance.point_aid": "Turn the Aid",
   "lunatic/tfs:ui.affordance.browse_shelf": "Browse shelf",
