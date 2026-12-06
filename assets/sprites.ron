@@ -22,14 +22,14 @@
         ],
         skin: (232, 200, 168),
     )),
-    // Editor Space uses tg's three parallax layers
+    // The space backdrop uses tg's three parallax layers
     // (`code/_onclick/hud/parallax/parallax.dm:410-448`). Bake each 32px
     // window into an atlas cell and wrap the row-major table over map
-    // coordinates; the editor keeps this art static.
+    // coordinates. The artwork is static.
     backgrounds: [
         (
             name: "space_backdrop",
-            turf: Space,
+            substrate: "space",
             size: (15, 15),
             dmi: "effects/parallax.dmi",
             layers: [
