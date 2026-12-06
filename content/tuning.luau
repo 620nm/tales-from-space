@@ -5,10 +5,6 @@
 -- pack's specs boot with THESE values, so a change here can move what
 -- they measure.
 return {
-    -- Minimum amount for each grouped substance/phase row in vessels and
-    -- visible tile matter on examine; warmth follows admitted vessel rows.
-    matter_examine_min_mol = 0.005,
-
     -- How far an appliance's power cord reaches, in path cells (never
     -- through walls; closed doors count as walls). Engine default: 6.
     cord_range = 6,
@@ -99,12 +95,6 @@ return {
             breathable_below_kpa = 16.0,
         },
     },
-
-    -- The pressure (kPa) past which a SEALED vessel with no failure rule
-    -- of its own -- a stoppered beaker, a capped bottle -- says on
-    -- examine that it strains against its lid. A sentence, not a
-    -- promise: nothing breaks at it. Omitted, no such vessel ever says so.
-    vessel_strain_kpa = 150,
 
     -- Operation-time arithmetic (engine docs/surgery/state-machine.md).
     -- `bare_surface` is the location modifier on a tile no table, bed or

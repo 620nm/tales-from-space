@@ -41,6 +41,8 @@ local content = {
     -- tg's bottle: `volume = 50` (cups/bottle.dm:12), the cup base's
     -- own figure. One unit is one milliliter.
     volume_ml = 50,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     -- A neck has a stopper in it. What a shelf keeps is corked, so what
     -- is in it stays in it: a bottle does not breathe with the room the
     -- way an open beaker does, and what ferments inside one builds a

@@ -132,8 +132,8 @@ assert(assert(conduit_matter.pressure(7, 2)) > charged, "which is where it went"
 -- ---------------------------------------------------------------
 -- EIGHT CELLS FROM IT: PAST THE END OF THE CORD.
 --
--- `cord_range` is six (content/tuning.luau; the suite pins the engine's
--- own six). The far pump is switched on, plumbed identically, and dead
+-- `cord_range` is six (content/tuning.luau; the engine's own default is
+-- one). The far pump is switched on, plumbed identically, and dead
 -- -- and it is drawn dead, which is the whole point of the picture rule
 -- being `working()` and not `on`.
 -- ---------------------------------------------------------------

@@ -435,3 +435,46 @@ assert(metal_rows == 1, "the completed wrench chore creates one metal spawn row"
 assert(metal_units == 1, "the completed wrench chore returns one metal unit total")
 assert(t.hands(dismantler).held == "wrench", "deconstruction does not consume the wrench")
 assert(#t.script_errors() == 0, "the receiver actions run without script errors")
+
+-- Two vessels clicked onto one stand in the same tick: the first lands,
+-- and the second clicker is told the dock is taken and keeps the vessel.
+t.world(
+    [==[(
+    name: "iv-drip-race",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [(
+        rows: ["#####", "#...#", "#...#", "#####"],
+        structures: [
+            (2, 1, "iv_drip"),
+            (1, 2, "player_spawn", { "jobs": "assistant" }),
+            (3, 2, "player_spawn", { "jobs": "medic" }),
+        ],
+        items: [(1, 2, "water_bottle_large"), (3, 2, "water_bottle_large")],
+    )],
+)]==],
+    0
+)
+local first = t.join("assistant")
+local second = t.join("medic")
+t.run_ticks(3)
+local fx, fy = t.pos(first)
+local sx, sy = t.pos(second)
+t.click(first, fx, fy, assert(t.target_at(first, fx, fy, "water_bottle_large")))
+t.click(second, sx, sy, assert(t.target_at(second, sx, sy, "water_bottle_large")))
+t.run_ticks(2)
+assert(t.hands(first).held == "water_bottle_large", "the first racer holds a vessel")
+assert(t.hands(second).held == "water_bottle_large", "the second racer holds a vessel")
+t.messages(first)
+t.messages(second)
+local stand = assert(t.target_at(first, 2, 1, "iv_drip"))
+t.click(first, 2, 1, stand)
+t.click(second, 2, 1, assert(t.target_at(second, 2, 1, "iv_drip")))
+t.run_ticks(2)
+assert(t.hands(first).held == nil, "the first vessel lands in the dock")
+assert(t.hands(second).held == "water_bottle_large", "the second keeps its vessel")
+local taken = table.concat(t.messages(second), " | ")
+assert(taken:find("There is already", 1, true) ~= nil, "and is told the dock is taken: " .. taken)

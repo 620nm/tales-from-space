@@ -1,4 +1,5 @@
 local anchorable = require("@lib/anchorable")
+local welding = require("@lib/welding")
 
 local wrench_anchor, wrench_unanchor = anchorable.pair({
     sound = "smash",
@@ -93,6 +94,7 @@ return {
         {
             sound = "smash",
             tool = "welder",
+            hint = welding.lit(),
             secs = 4.0,
             fuel = 0.3,
             yields = { metal = 2 },

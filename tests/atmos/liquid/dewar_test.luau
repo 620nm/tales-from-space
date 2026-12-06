@@ -367,6 +367,11 @@ for y = 1, 3 do
     end
 end
 assert(broken_x ~= nil and broken_y ~= nil, "broken dewar shell remains in the room")
+do
+    local shell = assert(t.target_at(q, assert(broken_x), assert(broken_y), "dewar"), "the broken dewar is visible")
+    local look = assert(t.examine(q, assert(broken_x), assert(broken_y), shell), "the broken dewar answers examine")
+    assert(table.find(look.lines, "It is broken.") ~= nil, "a look at the ruptured shell says it is broken")
+end
 local total_floor_water = 0.0
 for y = 1, 3 do
     for x = 1, 3 do

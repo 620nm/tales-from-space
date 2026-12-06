@@ -50,6 +50,8 @@ local content = {
     -- of spirit below, through the documented dose bridge of
     -- 1 u = 0.025 mol (docs/CHEMISTRY.md).
     volume_ml = 50,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     -- A LID, and the first thing in the tree to wear one. tg's burner
     -- is a closed reservoir with a wick through the cap (items.dm:151-
     -- 291 -- it has no OPENCONTAINER flag, unlike every cup), and now

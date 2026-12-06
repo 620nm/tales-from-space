@@ -34,6 +34,8 @@ local content = {
     -- base declares `volume = 50` (reagent_containers/cups/_cup.dm:6);
     -- one of tg's units is one milliliter.
     volume_ml = 50,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     -- What it shows through the glass. tg's beaker declares
     -- `fill_icon_thresholds = list(0, 1, 20, 40, 60, 80, 100)`
     -- (_cup.dm:452) against the fill sheet's `beaker1`..`beaker100`;

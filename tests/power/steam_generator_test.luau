@@ -1,4 +1,5 @@
 local conduit_matter = require("@helpers/conduit_matter")
+local dock = require("@helpers/dock")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The steam generator: put water in it, switch it on, and the pipe
@@ -147,7 +148,7 @@ assert(t.hands(p).held == "beaker.water", "the beaker is in hand")
 t.click(p, 4, 1, assert(t.target_at(p, 4, 1, "steam_generator")))
 t.tick()
 assert(t.hands(p).held == nil, "clicking the machine with it puts it IN")
-assert(t.ledger_has("Docked", "beaker"), "and the dock is on the record")
+assert(#dock.rows("beaker") > 0, "and the dock is on the record")
 
 local charged = held_in(water, "water")
 assert(charged > 0.5, "with the water it shipped with: " .. charged)

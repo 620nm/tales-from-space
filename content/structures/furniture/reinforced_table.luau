@@ -31,6 +31,8 @@
 -- reinforced table gets when its tile is wired (`attempt_electrocution`,
 -- :819-830) -- one needs a damage model this pack has not got, the
 -- other needs a cable under a table to mean something.
+local welding = require("@lib/welding")
+
 return {
     id = "reinforced_table",
     entity_class = "installed",
@@ -60,6 +62,7 @@ return {
             sound = "smash",
             at = "welded",
             tool = "welder",
+            hint = welding.lit(),
             secs = 5.0,
             to = "loosened",
             start = "You start weakening the reinforced table.",
@@ -69,6 +72,7 @@ return {
             sound = "smash",
             at = "loosened",
             tool = "welder",
+            hint = welding.lit(),
             secs = 5.0,
             to = "welded",
             start = "You start strengthening the reinforced table.",
