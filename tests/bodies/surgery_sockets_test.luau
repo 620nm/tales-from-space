@@ -69,17 +69,17 @@ local function step(tool: string, secs: number, done: () -> boolean, why: string
 end
 
 step("scalpel", 1.6, function()
-    return has(assert(t.parts(patient)).head.surgical_states, "skin_cut")
+    return has(assert(t.parts(patient)).head.flags, "skin_cut")
 end, "head incised")
 step("retractor", 2.4, function()
-    return has(assert(t.parts(patient)).head.surgical_states, "skin_open")
+    return has(assert(t.parts(patient)).head.flags, "skin_open")
 end, "head retracted")
 -- A shard, not the scalpel: a scalpel is edged AND force 10, so it also
 -- matches saw_bone and would open the choice window here (tg's own
 -- ambiguity); a shard (force 5) cannot saw, so it cleanly incises. Its
 -- 2.25 multiplier makes the real delay 2.4 x 2.25 = 5.4 s.
 step("shard", 5.4, function()
-    return has(assert(t.parts(patient)).head.surgical_states, "organs_cut")
+    return has(assert(t.parts(patient)).head.flags, "organs_cut")
 end, "head organs cut")
 
 -- No saw: the brain is locked, the eyes and ears are not. A hemostat here
@@ -117,13 +117,13 @@ t.run_ticks(2)
 t.click(doc, 1, 1, assert(t.target_at(doc, 1, 1, "scalpel")))
 t.run_ticks(2)
 for _ = 1, 30 do
-    if has(assert(t.parts(pat)).chest.surgical_states, "skin_cut") then
+    if has(assert(t.parts(pat)).chest.flags, "skin_cut") then
         break
     end
     t.click(doc, 2, 1, t.body_target(doc, pat))
     t.run_seconds(4.25)
 end
-assert(has(assert(t.parts(pat)).chest.surgical_states, "skin_cut"), "the doctor opened the chest")
+assert(has(assert(t.parts(pat)).chest.flags, "skin_cut"), "the doctor opened the chest")
 
 -- Now the patient takes the welder off the next tile (in reach), lights
 -- it, and closes their OWN wound (close_incision_self is self_only -- no
@@ -136,14 +136,14 @@ t.run_ticks(2)
 
 local ppx, ppy = t.pos(pat)
 for _ = 1, 40 do
-    local s = assert(t.parts(pat)).chest.surgical_states
+    local s = assert(t.parts(pat)).chest.flags
     if not has(s, "skin_cut") and not has(s, "skin_open") then
         break
     end
     t.click(pat, ppx, ppy, t.body_target(pat, pat)) -- click YOURSELF
     t.run_ticks(clock.deadline_ticks(4.8) + 3)
 end
-local s = assert(t.parts(pat)).chest.surgical_states
+local s = assert(t.parts(pat)).chest.flags
 assert(not has(s, "skin_cut") and not has(s, "skin_open"), "the patient sealed their own wound")
 -- The self-cauterize costs 5 burn.
 assert(ui_controls.number(assert(t.parts(pat)).chest.burn) > 0, "and it burned to do it (5 burn)")

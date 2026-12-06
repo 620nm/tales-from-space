@@ -119,11 +119,12 @@ assert(
     table.concat(t.messages(crew), "\n"):find("Access denied.", 1, true) ~= nil,
     "and says so"
 )
-local click_denied = t.ledger_rows("lunatic/tfs:door_denied")
-assert(#click_denied == 1, "the clicked refusal is on the record too: " .. #click_denied)
-local click_fields = ui_controls.record(click_denied[1].fields)
-assert(type(click_fields.door) == "number", "naming the leaf")
-assert(type(click_fields.actor) == "number", "and the hand that clicked")
+denied = t.ledger_rows("door_denied")
+assert(#denied == 2, "the clicked refusal is on the record too: " .. #denied)
+assert(
+    ui_controls.array(denied[2].at)[1] == 6 and ui_controls.array(denied[2].at)[2] == 1,
+    "at the leaf's own tile"
+)
 assert(#t.ledger_rows("script_error") == 0, "answering a hand is not a fault")
 
 -- ---- install policy on the host ------------------------------------------
@@ -183,7 +184,7 @@ assert(
     assert(t.door_at(6, 1)).open,
     "the program opened the engineering leaf for the hand it just refused"
 )
-assert(#t.ledger_rows("door_denied") == 1, "and refused nothing on the way")
+assert(#t.ledger_rows("door_denied") == 2, "and refused nothing on the way")
 
 -- The presser carried no access card and the guest was told so: the leaf opened
 -- despite `engineering = false`, not because of it. Transcript payload keys

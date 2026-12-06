@@ -198,7 +198,10 @@ end
 
 -- Any settled close spends the pending entry (including obstructed closes).
 function closing.on_closed(ev: ContainerCloseDonePayload)
-	forget_entrant(ev.self)
+	local container = ev.self
+	if container ~= nil then
+		forget_entrant(container)
+	end
 end
 
 return closing

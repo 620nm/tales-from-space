@@ -71,6 +71,22 @@ return {
         max_rate_lps = 50.0,
         service = 1,
         watts = 2000.0,
+        -- One draw: settled liquid off the serviced tiles, `rate_lps`
+        -- liters a second each, what the panel names or the whole phase
+        -- while its whole switch is on. A main at fifty atmospheres or
+        -- out of room blocks it, and the fault lamp says so.
+        transfers = {
+            {
+                stage = 20,
+                rule = "draw",
+                phase = "liquid",
+                from = { tiles = "service" },
+                to = { port = "back", stop_kpa = 5066.25 },
+                amount = { liters = "rate_lps" },
+                substances = { roster = true, all = "roster_all" },
+                full = "blocked",
+            },
+        },
     },
     build = {
         sound = "smash",

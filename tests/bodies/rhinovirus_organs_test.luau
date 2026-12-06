@@ -157,7 +157,7 @@ local function surgical_step(tool: string, seconds: number, state: string): ()
     t.click(surgeon, px, py, t.body_target(surgeon, patient))
     t.run_ticks(clock.deadline_ticks(seconds) + 3)
     assert(
-        assert(t.parts(patient)).chest.surgical_states[state] == true,
+        assert(t.parts(patient)).chest.flags[state] == true,
         "the chest reached " .. state
     )
 end

@@ -71,7 +71,11 @@ function latch_orders.take_breakout(request_id: string): BreakoutOrder?
 end
 
 function latch_orders.on_done(ev: LatchSetDonePayload): ()
-	local breakout_order = breakout_orders[ev.request_id]
+	local request_id = ev.request_id
+	if request_id == nil then
+		return
+	end
+	local breakout_order = breakout_orders[request_id]
 	if breakout_order ~= nil then
 		if ev.subject == breakout_order.holder and ev.latch == breakout_order.latch then
 			breakout_order.answered = true
@@ -79,16 +83,17 @@ function latch_orders.on_done(ev: LatchSetDonePayload): ()
 		end
 		return
 	end
-	local pending = pending_latch_orders[ev.request_id]
+	local pending = pending_latch_orders[request_id]
 	if pending == nil or ev.subject ~= pending.target or ev.latch ~= pending.latch then
 		return
 	end
 	local feedback = pending.feedback
-	pending_latch_orders[ev.request_id] = nil
-	if not ev.success then
+	pending_latch_orders[request_id] = nil
+	local at = ev.at
+	if not ev.success or at == nil then
 		return
 	end
-	actor_context.play_sound_at(ev.at, feedback.sound)
+	actor_context.play_sound_at(at, feedback.sound)
 	if feedback.actor.alive == true then
 		actor_context.send_message(feedback.actor, feedback.message, feedback.name)
 	end
