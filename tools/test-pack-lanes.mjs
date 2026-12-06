@@ -69,3 +69,87 @@ test("placeable lane delegates selection to LUNATIC_ENGINE tools/gate/placeable.
   assert.equal(run.status, 1);
   assert.match(run.stderr, /tools\/gate\/placeable\.sh is missing/);
 });
+
+test("CARRY_PRODUCERS and CARRY_INDEPENDENT are disjoint subsets of PACK_LANES", () => {
+  const producers = gate.match(/^CARRY_PRODUCERS="([^"]*)"$/m)?.[1].split(/\s+/).filter(Boolean);
+  const independent = gate.match(/^CARRY_INDEPENDENT="([^"]*)"$/m)?.[1].split(/\s+/).filter(Boolean);
+  assert(producers?.length, "tools/check.sh declares CARRY_PRODUCERS");
+  assert(independent?.length, "tools/check.sh declares CARRY_INDEPENDENT");
+  const all = new Set(listed);
+  const prodSet = new Set(producers);
+  for (const lane of producers) assert(all.has(lane), `producer ${lane} is in PACK_LANES`);
+  for (const lane of independent) {
+    assert(all.has(lane), `independent ${lane} is in PACK_LANES`);
+    assert(!prodSet.has(lane), `independent ${lane} is not also a producer`);
+  }
+});
+
+test("specs and ui-fixture-drift overlap post-bake lanes after pack-ui-build and join before ui-shots", () => {
+  const uiBuild = gate.indexOf('gated "$BAKE" pack-ui-build pack_ui_build_check');
+  const postBakeStart = gate.indexOf('rm -f "$RUN_DIR/roster.done" "$RUN_DIR/roster.ok"');
+  const postBakeJoin = gate.indexOf("join_spawned", postBakeStart);
+  const uiShots = gate.indexOf("if want ui-shots;");
+  assert(uiBuild >= 0 && postBakeStart > uiBuild && postBakeJoin > postBakeStart && uiShots > postBakeJoin);
+  const group = gate.slice(postBakeStart, postBakeJoin);
+  for (const expected of [
+    'spawn gated "$BAKE" content ',
+    'spawn gated "$BAKE" hints ',
+    'spawn gated "$BAKE" maps ',
+    'spawn gated "$BAKE" lint-assets ',
+    "spawn roster_chain",
+    "spawn ui_chain",
+    'spawn gated "$UI_BUILT" ui-fixture-drift ui_fixture_drift_check',
+    'spawn gated "$UI_BUILT" specs spec_fixture_check',
+  ]) {
+    assert(group.includes(expected), `post-bake parallel group spawns ${expected.trim()}`);
+  }
+});
+
+test("spawn_stop escalates TERM-ignoring descendants to KILL before returning", { skip: process.platform !== "linux" }, async (t) => {
+  const targetDir = join(packRoot, "target");
+  await mkdir(targetDir, { recursive: true });
+  const scratch = await mkdtemp(join(targetDir, "pack-lanes-kill-"));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  const pidsFile = join(scratch, "pids");
+  const treeFns = gate.slice(gate.indexOf("alive() {"), gate.indexOf("\nread_lock_owner() {"));
+  const stopFn = gate.slice(gate.indexOf("spawn_stop() {"), gate.indexOf("\npack_interrupt() {"));
+  assert(treeFns.includes("kill_tree_wait() {"), "extracted kill_tree_wait");
+  assert(stopFn.includes("kill_tree_wait"), "spawn_stop delegates to kill_tree_wait");
+  const script = `
+${treeFns}
+${stopFn}
+RUN_DIR=${JSON.stringify(scratch)}
+sh -c 'trap "" TERM; sleep 60 & c=$!; printf "%s %s\\n" "$$" "$c" > "$1.tmp"; mv "$1.tmp" "$1"; wait "$c"' sh ${JSON.stringify(pidsFile)} &
+SPAWNED=$!
+i=0
+while [ ! -f ${JSON.stringify(pidsFile)} ] && [ "$i" -lt 200 ]; do
+  sleep 0.05
+  i=$((i + 1))
+done
+spawn_stop
+`;
+  const started = Date.now();
+  const run = spawnSync("sh", ["-c", script], { cwd: packRoot, encoding: "utf8", timeout: 30000 });
+  const pids = (await readFile(pidsFile, "utf8")).trim().split(/\s+/).map(Number);
+  t.after(() => {
+    for (const pid of pids) {
+      try {
+        process.kill(pid, "SIGKILL");
+      } catch {
+        /* already dead */
+      }
+    }
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(pids.length, 2, "recorded stubborn child and grandchild");
+  assert(Date.now() - started < 25000, "escalated to KILL rather than waiting 60s");
+  for (const pid of pids) {
+    let alive = true;
+    try {
+      process.kill(pid, 0);
+    } catch {
+      alive = false;
+    }
+    assert.equal(alive, false, `TERM-ignoring pid ${pid} is dead before spawn_stop returns`);
+  }
+});

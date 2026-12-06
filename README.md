@@ -105,11 +105,12 @@ file (`test --fail-fast`). An interrupted run stops every lane's process
 tree before it releases its locks.
 
 Lanes run concurrently where nothing orders them: the six lints beside
-`build` and `bake`; then `content`, `hints`, `maps`, `lint-assets`,
-`roster` → `placeable` and `pack-ui-build` → `pack-node` (which also waits
-for `roster`) side by side. From `ui-fixture-drift` on, lanes run one at a
-time in table order, the live browser lanes last. `VERBOSE=1` runs every lane
-one at a time. Lanes run the engine binaries `build` produced
+`build` and `bake`; once `bake` and `pack-ui-build` finish, `content`,
+`hints`, `maps`, `lint-assets`, `roster` → `placeable`, `pack-node` (which
+waits for `roster`), `ui-fixture-drift` and `specs` side by side. From
+`ui-shots` on, GPU shots and live browser lanes run one at a time in table
+order, the live browser lanes last. `VERBOSE=1` runs every lane one at a
+time. Lanes run the engine binaries `build` produced
 (`lunatic-server`, `lunatic-gateway` and `xtask` in one cargo selection,
 so their dependency features match) straight from the engine's cargo
 target directory (`cargo metadata`); a run that did not select `build` builds that same
@@ -183,10 +184,11 @@ A lane green before on these exact inputs (this pack's tree, the engine's
 checkout and the client and shell it built, the toolchain, the environment)
 prints `kept`, repeats the skips it declared, and does not run, so a rerun
 after a red or interrupted full run runs only the rest. `build`, `bake`, `roster` and
-`pack-ui-build` always run, since later lanes read what they produce, and
-only a run that ran all four records its greens: a filtered run may read
-an older bake. `GATE_FRESH=1` keeps nothing. The contract is the engine's
-`docs/gates.md` (Kept gates).
+`pack-ui-build` always run, since later lanes read what they produce; the
+six pre-build lints (`CARRY_INDEPENDENT`) seal on held inputs even when
+producers were omitted, while producer-dependent lanes seal only when all
+four producers ran. `GATE_FRESH=1` keeps nothing. The contract is the
+engine's `docs/gates.md` (Kept gates).
 
 `placeable` needs an engine whose palette test can be pointed at a served
 root (`LUNATIC_WEB_ROOT`). That is probed rather than assumed, because an
