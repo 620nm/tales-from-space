@@ -202,8 +202,8 @@ export interface StaffPackAction {
   description_key?: string;
   group?: string;
   confirm: boolean;
-  target: "none" | "entity" | "tile";
-  args: Record<string, unknown>;
+  target: "none" | "entity";
+  args: Record<string, { type: "number" | "entity"; optional: boolean }>;
 }
 
 /** One native prototype row accepted by the staff spawn action. */
