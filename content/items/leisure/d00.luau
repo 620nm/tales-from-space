@@ -52,6 +52,7 @@ local content = {
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,
+    throw_drop_sound = "dice_roll",
     actions = dice.actions(),
     name_label = "lunatic/tfs:entity.d00.name",
     name = "d00",
@@ -92,16 +93,12 @@ if sim ~= nil then
         return true
     end)
     script_definition:handle("throw.land.done", { kind = "react", route = "land" }, function(ev)
-        local self, user = ev.entity, ev.thrower
+        local self = ev.entity
         local face = math.random(1, SIDES)
-        sim.sound.play({ sound = "dice_roll", at = ev.at })
         sim.appearance.set_state({ entity = self, state = tostring(face) })
-        sim.message.send({
-            recipient = user,
-            message = sim.msg("lunatic/tfs:items.d00.land" .. variant(face), {
-                face = reading(face),
-            }),
-        })
+        dice.report_landing(ev, sim.msg("lunatic/tfs:items.d00.land" .. variant(face), {
+            face = reading(face),
+        }))
     end)
 end
 

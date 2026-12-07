@@ -101,6 +101,13 @@ local function wear_random_organ(target: Handle, amount: number, key: string): (
     })
 end
 
+local function visible_throw_name(implement: Handle?, visible: { Handle }): string
+    if implement ~= nil and table.find(visible, implement) ~= nil then
+        return implement.name or "something"
+    end
+    return "something"
+end
+
 local function handle_throw(ev: AttackHitPayload): ()
     local target = ev.target
     if target.alive ~= true or sim.body.read(target) == nil then
@@ -113,25 +120,31 @@ local function handle_throw(ev: AttackHitPayload): ()
             aim_chance = THROWN_AIM_CHANCE,
         })
     end
-    local thing = if ev.implement ~= nil and ev.implement.name ~= nil
-        then ev.implement.name
-        else "something"
+    local implement = ev.implement
+    local visible_to_target = sim.query.range(ev.at, 0, { visible_to = target })
     -- tg reports a thrown hit even when force is zero (`living_defense.dm:278-280`).
     sim.message.send({
         recipient = target,
-        message = sim.msg("lunatic/tfs:lib.thrown_hit.victim", { thing = thing }),
+        message = sim.msg("lunatic/tfs:lib.thrown_hit.victim", {
+            thing = visible_throw_name(implement, visible_to_target),
+        }),
     })
-    if ev.actor ~= nil and ev.actor.alive == true and ev.actor ~= target then
-        local target_name = target.name or "someone"
-        sim.message.send({
-            recipient = ev.actor,
-            message = sim.msg("lunatic/tfs:lib.thrown_hit.thrower", {
-                thing = thing,
-                target = target_name,
-            }),
-            seen_at = ev.at,
-        })
+    local thrower = ev.actor
+    if thrower == nil or thrower.alive ~= true or thrower == target then
+        return
     end
+    local visible_to_thrower = sim.query.range(ev.at, 0, { visible_to = thrower })
+    if table.find(visible_to_thrower, target) == nil then
+        return
+    end
+    sim.message.send({
+        recipient = thrower,
+        message = sim.msg("lunatic/tfs:lib.thrown_hit.thrower", {
+            thing = visible_throw_name(implement, visible_to_thrower),
+            target = target.name or "someone",
+        }),
+        seen_at = ev.at,
+    })
 end
 
 local function handle_volley(ev: AttackHitPayload): ()
