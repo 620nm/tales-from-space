@@ -44,9 +44,13 @@ a bar seat can leave `jobs` empty and use `weight = 1`. The relative weights
 describe selection pressure among the candidates that pass the job and role
 filters; they do not promise a percentage while other candidates are present.
 
-A marker with `fallback = true` answers any joiner when no filtered tier
-fits. If no candidate survives and no fallback is usable, admission fails
-closed and no body is created.
+A marker with `fallback = true` never enters the unfiltered general tier and
+answers any joiner only when no filtered or general tier fits; a fallback
+marker with a malformed `jobs` or `roles` filter is rejected as unusable.
+Within a tier, round-start cohort draws prefer unused tiles before reusing
+one; late-joins and respawns after `round.start` draw by weight alone. If no
+candidate survives and no fallback is usable, admission fails closed and no
+body is created.
 
 ## Map validation
 
