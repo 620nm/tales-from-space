@@ -94,7 +94,7 @@ export function observeFreezeReply(session: StaffSession | null): void {
   }
   const state = liveState(session);
   const selected = session.inspector;
-  // The active view can omit the inspection between the edit and its receipt.
+  // Keep the freeze target anchored across views; the server preserves selected across receipts.
   if (selected) {
     if (!selected.found || selected.tombstone || selected.target.round !== session.roundId) {
       state.freeze = null;

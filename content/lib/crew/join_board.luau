@@ -158,16 +158,21 @@ end
 
 local function send_screen(player: Player, counts: { [string]: number }, opening: boolean): ()
     -- Declared in every state so a press is never undeclared (R9).
-    local args = {
-        participant = player,
-        channel = join_board.CHANNEL,
-        view = build_view(player, counts) :: any,
-        actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
-    }
     if opening then
-        ui.open_participant(args)
+        ui.open_participant({
+            participant = player,
+            channel = join_board.CHANNEL,
+            title = sim.msg("lunatic/tfs:ui.crew.title", {}),
+            view = build_view(player, counts) :: any,
+            actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
+        })
     else
-        ui.update_participant(args)
+        ui.update_participant({
+            participant = player,
+            channel = join_board.CHANNEL,
+            view = build_view(player, counts) :: any,
+            actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
+        })
     end
 end
 

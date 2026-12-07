@@ -124,7 +124,7 @@
           "include_native": false,
           "status": 2
         },
-        "title": ""
+        "title": "Crew manifest"
       },
       "1": {
         "generation": 4,
@@ -470,6 +470,16 @@
           "name": "player-1"
         },
         "issue": null,
+        "limits": {
+          "choices_max_array_len": 64,
+          "choices_max_bytes": 4096,
+          "choices_max_depth": 8,
+          "choices_max_key_bytes": 64,
+          "choices_max_object_keys": 64,
+          "choices_max_string_bytes": 256,
+          "name_max_bytes": 256,
+          "name_max_scalars": 64
+        },
         "ready": false,
         "revision": 1,
         "round": 1

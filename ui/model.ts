@@ -113,6 +113,16 @@ export interface RoundStatus {
   waiting: boolean;
   fault: PreparationIssue | null;
 }
+export interface PreparationDraftLimits {
+  name_max_scalars: number;
+  name_max_bytes: number;
+  choices_max_bytes: number;
+  choices_max_depth: number;
+  choices_max_object_keys: number;
+  choices_max_array_len: number;
+  choices_max_key_bytes: number;
+  choices_max_string_bytes: number;
+}
 export interface PreparationState {
   round: number;
   revision: number;
@@ -121,6 +131,7 @@ export interface PreparationState {
   can_edit: boolean;
   can_ready: boolean;
   issue: PreparationIssue | null;
+  limits?: PreparationDraftLimits;
 }
 export interface GameplayView {
   body: boolean;
