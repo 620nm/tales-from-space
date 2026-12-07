@@ -136,7 +136,7 @@ return {
         { id = "tox", label = "Toxin load", storage = "owner" },
     },
     -- get_random_valid_zone uses 80% for aimed/default melee and +10 while
-    -- lying (code/_onclick/item_attack.dm:321-326). Thrown and volley
+    -- lying (code/_onclick/item_attack.dm:321-326). Thrown and shrapnel
     -- impacts pass their 65% aim_chance in content/lib/impact.luau
     -- (code/modules/mob/living/living_defense.dm:263-264).
     -- A missing aimed limb falls to the chest: get_bodypart(random_zone) || get_bodypart()

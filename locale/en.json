@@ -406,6 +406,7 @@
   "lunatic/tfs:entity.spray_bottle.cleaner.name": "space cleaner",
   "lunatic/tfs:entity.fire_extinguisher.name": "fire extinguisher",
   "lunatic/tfs:entity.frag_grenade.name": "frag grenade",
+  "lunatic/tfs:entity.shrapnel.name": "shrapnel",
   "lunatic/tfs:entity.smg.name": "C-20r SMG",
   "lunatic/tfs:entity.smg_mag.name": "SMG magazine (.45)",
   "lunatic/tfs:entity.round_c45.name": ".45 bullet casing",

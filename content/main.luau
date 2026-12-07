@@ -148,7 +148,7 @@ end)
 -- thing that burns.
 sim.handle("damage.resolved.done", { kind = "react" }, bloodshed.on_wound)
 
--- Thrown hits, volley pellets, and physical-contact impact damage live in
+-- Thrown hits, shrapnel pellets, and physical-contact impact damage live in
 -- pack policy (`content/lib/impact.luau`).
 sim.handle("attack.hit", { kind = "replace" }, impact.on_attack_hit)
 sim.handle("motion.contact.done", { kind = "react" }, impact.on_contact_done)

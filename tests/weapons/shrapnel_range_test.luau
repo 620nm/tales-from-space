@@ -1,11 +1,12 @@
 local ui_controls = require("@helpers/ui_controls")
 
--- How far a grenade's pellets fly: four witnesses stand past the direct
--- blast on the first volley's own rays, and the volley is the only thing
--- that can reach them. The direct blast ends at a tile and a half; burn
--- anywhere past it would name a leak, while brute past it names a pellet.
+-- How far a grenade's shrapnel pellets fly: four witnesses stand past the
+-- direct blast on the first burst's own rays, and the launched shrapnel is
+-- the only thing that can reach them. The direct blast ends at a tile and a
+-- half; burn anywhere past it would name a leak, while brute past it names
+-- a pellet.
 --
--- The watched rays leave the blast tile (7, 7) on volley id 0's spread
+-- The watched rays leave the blast tile (7, 7) on burst 0's spread
 -- (24 degrees apart, no golden-angle turn yet): due east down row 7 to
 -- the east witness at (12, 7), the two pure diagonals to (11, 11) and
 -- (11, 3), and the west pair through (5, 7), which both strike before
@@ -14,7 +15,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- ray's reach.
 t.world(
     [==[(
-    name: "volley range",
+    name: "shrapnel range",
     legend: {
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
@@ -98,17 +99,26 @@ walk(arm, { "west", "west", "west", "west", "west", "west" })
 placed(arm, 1, 7, "the retreated armer")
 
 t.run_seconds(6)
-assert(#t.ledger_rows("item_destroyed") == 1, "one fuse, one detonation")
+local destroyed_grenades = 0
+local destroyed_shrapnel = 0
+for _, row in ipairs(t.ledger_rows("item_destroyed")) do
+    if row.proto == "frag_grenade" then
+        destroyed_grenades += 1
+    elseif row.proto == "shrapnel" then
+        destroyed_shrapnel += 1
+    end
+end
+assert(destroyed_grenades == 1, ("one fuse, one detonation, got %d"):format(destroyed_grenades))
+assert(destroyed_shrapnel == 15, ("fifteen shrapnel pellets settled, got %d"):format(destroyed_shrapnel))
 
-local discharged = t.ledger_rows("volley_discharged")
-local settled = t.ledger_rows("volley_settled")
-assert(#discharged == 1, "one blast, one volley")
-assert(#settled == 1, "settled by the tick")
-assert(discharged[1].radius == 10, "thrown to ten tiles")
-assert(discharged[1].fragments == 15, "fifteen pellets in the air")
-assert(discharged[1].damage == 14, "at tg's shrapnel force")
-assert(settled[1].fragments == 15, "fifteen pellets home")
-assert(discharged[1].seq < settled[1].seq, "the pair brackets the flight")
+local launched = t.ledger_rows("entity_launched")
+assert(#launched == 15, ("fifteen pellets launched, got %d"):format(#launched))
+for _, row in ipairs(launched) do
+    assert(row.item == "shrapnel", "every launch is shrapnel")
+    assert(row.range == 10, "thrown to ten tiles")
+    assert(row.bounces == 2, "two ricochets")
+    assert(row.reason == "shrapnel", "reason names shrapnel")
+end
 
 -- Past the blast, no burn: the direct blow ends at a tile and a half,
 -- and every witness stands four or five out.
