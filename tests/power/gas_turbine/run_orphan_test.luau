@@ -150,7 +150,10 @@ assert(eventually(function()
     return integrity(p) < 100
 end, 5), "heat past the rating wears the rotor")
 local before = integrity(p)
-assert(t.staff_gib(p), "the body that threw the switch is gone")
+assert(
+    t.staff_action(p, "lunatic/tfs:body_gib", { target = t.body_id(p) }).ok,
+    "the body that threw the switch is gone"
+)
 
 -- A second player opens the console: the run still turns, still wearing.
 local q = t.join()

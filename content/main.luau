@@ -8,6 +8,7 @@ local impact = require("@lib/impact")
 local matter_examine = require("@lib/matter_examine")
 local mind_resume = require("@lib/crew/mind_resume")
 local shift = require("@lib/shift")
+local body_gib = require("@lib/staff_actions/body_gib")
 local body_kill = require("@lib/staff_actions/body_kill")
 
 matter_examine.define()
@@ -201,6 +202,7 @@ breathing.register()
 
 -- Staff body actions the pack declares and draws (`lib/staff_actions/`).
 body_kill.register()
+body_gib.register()
 
 -- Bypassed pipe transfers that have nowhere open to leak jam, re-engage
 -- their limiters natively, and emit `transfer.jammed`.

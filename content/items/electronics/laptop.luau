@@ -396,6 +396,7 @@ if sim ~= nil then
         local function on_seat(machine: Handle?, seat: string?): ()
             if
                 machine == nil
+                or not machine.alive
                 or machine.prototype ~= "laptop"
                 or (seat ~= "card" and seat ~= "drive")
             then
@@ -416,6 +417,7 @@ if sim ~= nil then
         local holder, seat = ev.from_holder, ev.from_seat
         if
             holder ~= nil
+            and holder.alive
             and holder.prototype == "laptop"
             and (seat == "drive" or seat == "card")
         then
