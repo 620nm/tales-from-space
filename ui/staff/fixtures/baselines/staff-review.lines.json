@@ -263,6 +263,17 @@
         "need": null
       }
     ],
+    "lunatic/tfs/staff/live/pack/lunatic_tfs_body_kill": [
+      {
+        "start": 0,
+        "x": 1273,
+        "y": 499,
+        "w": 17.484375,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
     "lunatic/tfs/staff/live/read/case/create": [
       {
         "start": 0,
@@ -651,7 +662,7 @@
     "lunatic/tfs/staff/live/review/delete": [
       {
         "start": 0,
-        "x": 1322.34375,
+        "x": 1313.484375,
         "y": 499,
         "w": 43.984375,
         "h": 14,
@@ -662,20 +673,9 @@
     "lunatic/tfs/staff/live/review/gib": [
       {
         "start": 0,
-        "x": 1389.328125,
+        "x": 1380.46875,
         "y": 499,
         "w": 26.8125,
-        "h": 14,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/staff/live/review/kill": [
-      {
-        "start": 0,
-        "x": 1273,
-        "y": 499,
-        "w": 26.34375,
         "h": 14,
         "slack": 0,
         "need": null
@@ -772,7 +772,7 @@
     "lunatic/tfs/staff/review/cancel": [
       {
         "start": 0,
-        "x": 798.671875,
+        "x": 915.875,
         "y": 526,
         "w": 62.875,
         "h": 14,
@@ -783,7 +783,7 @@
     "lunatic/tfs/staff/review/confirm": [
       {
         "start": 0,
-        "x": 883.5625,
+        "x": 1000.75,
         "y": 526,
         "w": 42.453125,
         "h": 14,
@@ -794,9 +794,9 @@
     "lunatic/tfs/staff/review/effect": [
       {
         "start": 0,
-        "x": 664.984375,
+        "x": 547.78125,
         "y": 493,
-        "w": 270.03125,
+        "w": 504.421875,
         "h": 13,
         "slack": 0,
         "need": null
@@ -805,22 +805,22 @@
     "lunatic/tfs/staff/review/target": [
       {
         "start": 0,
-        "x": 664.984375,
+        "x": 547.78125,
         "y": 474,
         "w": 220.9375,
         "h": 15,
-        "slack": 49.09375,
+        "slack": 283.484375,
         "need": null
       }
     ],
     "lunatic/tfs/staff/review/title": [
       {
         "start": 0,
-        "x": 664.984375,
+        "x": 547.78125,
         "y": 450,
-        "w": 73.703125,
+        "w": 74.921875,
         "h": 18,
-        "slack": 196.3125,
+        "slack": 429.5,
         "need": null
       }
     ],

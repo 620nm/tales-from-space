@@ -16,4 +16,5 @@ permissions = [
     "mind_seat",
     "line_routing",
     "wide_view",
+    "staff_actions",
 ]

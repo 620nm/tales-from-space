@@ -257,6 +257,12 @@
       "w": 9,
       "h": 9
     },
+    "lunatic/tfs/staff/live/pack/lunatic_tfs_body_kill": {
+      "x": 1264,
+      "y": 489,
+      "w": 35.484375,
+      "h": 34
+    },
     "lunatic/tfs/staff/live/read": {
       "x": 1257,
       "y": 304,
@@ -606,21 +612,15 @@
       "h": 34
     },
     "lunatic/tfs/staff/live/review/delete": {
-      "x": 1313.34375,
+      "x": 1304.484375,
       "y": 489,
       "w": 61.984375,
       "h": 34
     },
     "lunatic/tfs/staff/live/review/gib": {
-      "x": 1380.328125,
+      "x": 1371.46875,
       "y": 489,
       "w": 44.8125,
-      "h": 34
-    },
-    "lunatic/tfs/staff/live/review/kill": {
-      "x": 1264,
-      "y": 489,
-      "w": 44.34375,
       "h": 34
     },
     "lunatic/tfs/staff/live/spawn": {
@@ -714,31 +714,31 @@
       "h": 15
     },
     "lunatic/tfs/staff/review": {
-      "x": 655.984375,
+      "x": 538.78125,
       "y": 441,
-      "w": 288.03125,
+      "w": 522.421875,
       "h": 118
     },
     "lunatic/tfs/staff/review/actions": {
-      "x": 664.984375,
+      "x": 547.78125,
       "y": 512,
-      "w": 270.03125,
+      "w": 504.421875,
       "h": 38
     },
     "lunatic/tfs/staff/review/body": {
-      "x": 664.984375,
+      "x": 547.78125,
       "y": 474,
-      "w": 270.03125,
+      "w": 504.421875,
       "h": 32
     },
     "lunatic/tfs/staff/review/cancel": {
-      "x": 789.671875,
+      "x": 906.875,
       "y": 516,
       "w": 80.875,
       "h": 34
     },
     "lunatic/tfs/staff/review/confirm": {
-      "x": 874.5625,
+      "x": 991.75,
       "y": 516,
       "w": 60.453125,
       "h": 34
@@ -750,9 +750,9 @@
       "h": 1000
     },
     "lunatic/tfs/staff/review/effect": {
-      "x": 664.984375,
+      "x": 547.78125,
       "y": 493,
-      "w": 270.03125,
+      "w": 504.421875,
       "h": 13
     },
     "lunatic/tfs/staff/review/scrim": {
@@ -762,15 +762,15 @@
       "h": 1000
     },
     "lunatic/tfs/staff/review/target": {
-      "x": 664.984375,
+      "x": 547.78125,
       "y": 474,
-      "w": 270.03125,
+      "w": 504.421875,
       "h": 15
     },
     "lunatic/tfs/staff/review/title": {
-      "x": 664.984375,
+      "x": 547.78125,
       "y": 450,
-      "w": 270.03125,
+      "w": 504.421875,
       "h": 18
     },
     "lunatic/tfs/staff/shell": {

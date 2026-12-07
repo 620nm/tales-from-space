@@ -167,7 +167,7 @@ assert(t.body_id(spent) ~= observer_id, "the mode's respawn releases the observe
 local dead = staff_with_control(4204)
 local before = seats()
 local dead_spawns_before = body_spawns()
-assert(t.staff_kill(dead), "the body dies")
+assert(t.staff_action(dead, "lunatic/tfs:body_kill", { target = t.body_id(dead) }).ok, "the body dies")
 press(dead)
 assert(seats() == before, "a corpse is no body to leave")
 assert(body_spawns() == dead_spawns_before, "and no observer Body was spawned")

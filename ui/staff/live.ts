@@ -80,7 +80,7 @@ function payloadFields(payload: Record<string, unknown>): Partial<StaffEntity> {
     })()
     : undefined;
   const capabilities = Array.isArray(payload.capabilities)
-    ? Object.fromEntries(["inspect", "freeze", "restore", "drive", "kill", "delete", "gib", "move", "duplicate", "property"].filter((key) => payload.capabilities?.includes(key)).map((key) => [key, true])) as StaffEntity["capabilities"]
+    ? Object.fromEntries(["inspect", "freeze", "restore", "drive", "delete", "gib", "move", "duplicate", "property"].filter((key) => payload.capabilities?.includes(key)).map((key) => [key, true])) as StaffEntity["capabilities"]
     : undefined;
   const profileCard = profileCardValue(payload.profile_card);
   return {

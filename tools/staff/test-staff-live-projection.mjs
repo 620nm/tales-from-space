@@ -60,7 +60,7 @@ test("native selected payload keeps identity, profile card and capability array"
 test("missing native property capability omits property permission on projected entity", () => {
   const view = cloneView();
   view.state.staff.payload.selected.payload.capabilities = [
-    "inspect", "freeze", "restore", "drive", "kill", "delete", "gib", "move", "duplicate",
+    "inspect", "freeze", "restore", "drive", "delete", "gib", "move", "duplicate",
   ];
   const session = readStaff(view);
   assert(session);
