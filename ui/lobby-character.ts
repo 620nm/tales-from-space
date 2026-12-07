@@ -2,7 +2,7 @@
 // preparation. The server draft wins; this package's device record only
 // fills an untouched draft (revision 0) after a server or game restart.
 import type { Json, UiNode } from "@lunatic/ui";
-import { packageRecord, packageRecordWrite } from "@lunatic/ui";
+import { clientReport, packageRecord, packageRecordWrite } from "@lunatic/ui";
 import type {
   CharacterDraft,
   GameplayView,
@@ -244,12 +244,40 @@ function characterEditor(view: LobbyView): UiNode {
  *  view; one send per view at most, and no send queues a view of its own. */
 const SEEN_TRIES = 3;
 const SEND_CAP = 64;
+const ACTION_RESUMED_KEY = "engine.client.pack.actions_resumed";
+const ACTION_NOT_SENT_KEY = "engine.client.pack.action_not_sent";
 let restoreRound: number | null = null;
 let restoreSeen = 0;
 let restoreSends = 0;
 let restoreAwaiting = false;
 let lastWritten = "";
 let writeSends = 0;
+let lastDeliveryResumeSeq = 0;
+let lastRecordState = "";
+
+/** Resets local draft-sync retry state (used by unit tests). */
+export function resetDraftSync(): void {
+  restoreRound = null;
+  restoreSeen = 0;
+  restoreSends = 0;
+  restoreAwaiting = false;
+  lastWritten = "";
+  writeSends = 0;
+  lastDeliveryResumeSeq = 0;
+  lastRecordState = "";
+}
+
+function latestDeliveryResumeSeq(view: LobbyView): number {
+  const report = clientReport(view as unknown as Json);
+  if (!report) return 0;
+  for (let i = report.lines.length - 1; i >= 0; i--) {
+    const line = report.lines[i];
+    if (line && (line.key === ACTION_RESUMED_KEY || line.key === ACTION_NOT_SENT_KEY)) {
+      return line.seq;
+    }
+  }
+  return 0;
+}
 
 /** Storage really failed (package-record.md fault list); an `invalid`
  *  fault is a dropped or refused write that a later view resends. */
@@ -361,6 +389,17 @@ export function draftOnView(view: GameplayView): Command | undefined {
   const prep = preparationOf(view);
   const record = packageRecord(view);
   if (!prep || !record) return undefined;
+  const resumeSeq = latestDeliveryResumeSeq(view);
+  if (resumeSeq > lastDeliveryResumeSeq) {
+    lastDeliveryResumeSeq = resumeSeq;
+    restoreSends = 0;
+    writeSends = 0;
+  }
+  const recordState = JSON.stringify([record.persistent, record.fault, record.value]);
+  if (recordState !== lastRecordState) {
+    lastRecordState = recordState;
+    writeSends = 0;
+  }
   const stored = normalDraft(record.value);
   const current = draftOf(view);
   if (prep.revision > 0) {

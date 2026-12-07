@@ -15,7 +15,7 @@ import {
 } from "@lunatic/ui";
 
 export type Command = Record<string, Json>;
-export type Handler = Command | ((event: UiEvent) => Command | undefined);
+export type Handler = Command | ((event: UiEvent, rawView?: Json) => Command | undefined);
 export interface Box {
   cls?: string[];
   style?: StyleProps;
@@ -33,10 +33,10 @@ export function bind(id: string, action: Handler): string {
   return id;
 }
 
-export function event(e: UiEvent): { action?: Json } {
+export function event(e: UiEvent, rawView?: Json): { action?: Json } {
   const action = actions.get(e.id);
   if (typeof action === "function")
-    return { action: action(e) as Json | undefined };
+    return { action: action(e, rawView) as Json | undefined };
   return { action };
 }
 

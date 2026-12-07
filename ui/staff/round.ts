@@ -1,5 +1,5 @@
-import type { Json, UiNode } from "@lunatic/ui";
-import { Stack } from "@lunatic/ui";
+import type { ClientLine, ClientReport, Json, UiNode } from "@lunatic/ui";
+import { Stack, clientReport } from "@lunatic/ui";
 import type { PreparationIssue, RoundStatus } from "../model";
 import { press, text } from "../view";
 import type { StaffRecordResponse, StaffSession } from "./model";
@@ -8,12 +8,20 @@ import * as S from "./strings";
 
 export type RoundControlVerb = "pause" | "resume" | "start_now";
 
+const HOST_ACTION_NOT_SENT = "engine.client.pack.action_not_sent";
+
 interface RoundPanelState {
   roundId: string;
   roundNumber: number | null;
   phase: RoundStatus["phase"] | null;
-  pending: { requestId: string; action: RoundControlVerb; revision: string } | null;
+  pending: {
+    requestId: string;
+    action: RoundControlVerb;
+    revision: string;
+    hostRefusalSeq: number;
+  } | null;
   refusalKey: string | null;
+  hostRefusalText: string | null;
   lastReplyId: string | null;
 }
 
@@ -23,8 +31,20 @@ const fresh = (roundId = ""): RoundPanelState => ({
   phase: null,
   pending: null,
   refusalKey: null,
+  hostRefusalText: null,
   lastReplyId: null,
 });
+
+function latestHostActionRefusal(client: ClientReport | null | undefined): ClientLine | null {
+  if (!client) return null;
+  for (let i = client.lines.length - 1; i >= 0; i--) {
+    const line = client.lines[i];
+    if (line && line.kind === "refused" && line.key === HOST_ACTION_NOT_SENT) {
+      return line;
+    }
+  }
+  return null;
+}
 
 let local = fresh();
 
@@ -38,7 +58,11 @@ function isRoundControlReply(reply: StaffRecordResponse): boolean {
 }
 
 /** Reconcile pending state and refusal feedback from the latest staff and round views. */
-export function observeRoundReply(session: StaffSession | null, round: RoundStatus | undefined): void {
+export function observeRoundReply(
+  session: StaffSession | null,
+  round: RoundStatus | undefined,
+  client: ClientReport | null = null,
+): void {
   if (!session?.active) {
     local = fresh();
     return;
@@ -48,6 +72,7 @@ export function observeRoundReply(session: StaffSession | null, round: RoundStat
     local.roundNumber = round.round;
     local.phase = round.phase;
     local.refusalKey = null;
+    local.hostRefusalText = null;
   }
   const reply = session.records?.response;
   if (local.pending) {
@@ -55,17 +80,28 @@ export function observeRoundReply(session: StaffSession | null, round: RoundStat
       local.pending = null;
       local.lastReplyId = reply.request_id;
       local.refusalKey = typeof reply.error === "string" && reply.error ? reply.error : null;
+      local.hostRefusalText = null;
     } else if (typeof session.error === "string" && session.error) {
       local.pending = null;
       local.refusalKey = session.error;
+      local.hostRefusalText = null;
     } else if (session.revision !== local.pending.revision) {
       local.pending = null;
+      local.hostRefusalText = null;
+    } else {
+      const hostRefusal = latestHostActionRefusal(client);
+      if (hostRefusal && hostRefusal.seq > local.pending.hostRefusalSeq) {
+        local.pending = null;
+        local.refusalKey = null;
+        local.hostRefusalText = hostRefusal.text;
+      }
     }
     return;
   }
   if (reply && reply.request_id !== local.lastReplyId && isRoundControlReply(reply)) {
     local.lastReplyId = reply.request_id;
     local.refusalKey = typeof reply.error === "string" && reply.error ? reply.error : null;
+    local.hostRefusalText = null;
   }
 }
 
@@ -83,12 +119,15 @@ function sendRoundControl(
   session: StaffSession,
   round: RoundStatus | undefined,
   action: RoundControlVerb,
+  client: ClientReport | null,
 ): Json | undefined {
   if (!session.active || roundControlDisabled(round, action, !!local.pending)) return undefined;
   const command = staffRequest(session, { kind: "round_control", action });
   const requestId = (command as { request?: { request_id?: string } }).request?.request_id ?? "";
-  local.pending = { requestId, action, revision: session.revision };
+  const hostRefusalSeq = latestHostActionRefusal(client)?.seq ?? 0;
+  local.pending = { requestId, action, revision: session.revision, hostRefusalSeq };
   local.refusalKey = null;
+  local.hostRefusalText = null;
   return command;
 }
 
@@ -140,8 +179,12 @@ export function roundRefusalText(key: string): string {
 }
 
 /** Round operator bar: visible only while staff mode is active and round status is disclosed. */
-export function roundOperatorBar(session: StaffSession, round: RoundStatus | undefined): UiNode | null {
-  observeRoundReply(session, round);
+export function roundOperatorBar(
+  session: StaffSession,
+  round: RoundStatus | undefined,
+  client: ClientReport | null = null,
+): UiNode | null {
+  observeRoundReply(session, round, client);
   if (!session.active || !round) return null;
   const countdown = round.remaining_seconds === null ? "" : ` · ${S.ROUND_COUNTDOWN(round.remaining_seconds)}`;
   const paused = round.paused ? ` · ${S.ROUND_PAUSED}` : "";
@@ -153,7 +196,7 @@ export function roundOperatorBar(session: StaffSession, round: RoundStatus | und
     ? S.ROUND_PENDING(ACTION_LABELS[local.pending.action]())
     : local.refusalKey
     ? roundRefusalText(local.refusalKey)
-    : null;
+    : local.hostRefusalText;
   const pending = !!local.pending;
   const actions: RoundControlVerb[] = ["pause", "resume", "start_now"];
   return Stack("staff/round", [
@@ -166,7 +209,12 @@ export function roundOperatorBar(session: StaffSession, round: RoundStatus | und
       press(
         `staff/round/${action}`,
         ACTION_LABELS[action](),
-        () => sendRoundControl(session, round, action),
+        (_e, rawView) => sendRoundControl(
+          session,
+          round,
+          action,
+          rawView ? clientReport(rawView) : client,
+        ),
         {
           variant: action === "start_now" ? "primary" : "ghost",
           disabled: roundControlDisabled(round, action, pending),

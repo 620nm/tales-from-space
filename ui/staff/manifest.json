@@ -6,7 +6,7 @@
       "top": 0,
       "width": 100,
       "height": 100,
-      "keys": ["state.staff"]
+      "keys": ["state.staff", "state.round", "state.client"]
     }
   }
 }
