@@ -89,14 +89,19 @@ if sim ~= nil then
         return map_markers.player_spawn(ev, "builder")
     end
 
+    behavior:handle("round.bootstrap", { kind = "react" }, function()
+        map_markers.on_round_bootstrap()
+    end)
     behavior:handle("round.spawn", { kind = "transform", route = "lifecycle" }, spawn_player)
     behavior:handle("map.validate", { kind = "transform", route = "lifecycle" }, map_markers.validate_map)
     behavior:handle("round.start", { kind = "react" }, function()
         shift.on_start(shift_rules)
+        map_markers.on_round_start()
     end)
 
     behavior:handle("round.end", { kind = "react" }, function()
         shift.on_end(shift_rules)
+        map_markers.on_round_end()
     end)
 end
 

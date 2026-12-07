@@ -1,5 +1,7 @@
 -- An invisible, map-authored candidate for a crew body. Its location is
 -- retained in the live world so the mode's round.spawn policy can choose it.
+local roles = require("@lib/crew/roles")
+
 return {
     id = "player_spawn",
     entity_class = "installed",
@@ -25,17 +27,7 @@ return {
             kind = "words",
             default = "",
             label = "lunatic/tfs:editor.player_spawn.jobs",
-            options = {
-                "assistant",
-                "captain",
-                "engineer",
-                "medic",
-                "security",
-                "command",
-                "engineering",
-                "general",
-                "medical",
-            },
+            options = roles.job_filter_options,
         },
         roles = {
             field = "lunatic/tfs:marker_roles",

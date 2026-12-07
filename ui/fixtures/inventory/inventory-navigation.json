@@ -181,7 +181,7 @@
           {
             "kind": "move_item",
             "from": { "Seat": { "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }, { "seat": "storage", "at": { "Index": 0 } }] }, "seat": "storage", "at": { "Index": 0 } } },
-            "to": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "left_grasper", "at": "FirstFit" } },
+            "to": { "Seat": { "owner": { "root": "Body", "path": [] }, "seat": "left_grasper", "at": { "Index": 0 } } },
             "receipt": 47
           }
         ]

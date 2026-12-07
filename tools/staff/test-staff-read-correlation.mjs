@@ -12,14 +12,14 @@ const output = await build({
     "export { begin, event } from './view';",
     "export { readStaff } from './staff/model';",
     "export { profileCard, resetStaffLocal } from './staff/actions';",
-    "export { staffScreen } from './staff/main';",
+    "export { default as staffUi, staffScreen } from './staff/main';",
     "export { resetRoundPanel, roundControlDisabled, roundRefusalText } from './staff/round';",
     "export { conversationFor, profileView, resetProfileCaches, warningCount, messageCount } from './staff/profile/data';",
     "export { staffRequest, resetActionScope } from './staff/shared/actions';",
   ].join("\n"), resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)), loader: "ts" },
   alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") }, bundle: true, format: "esm", platform: "node", write: false,
 });
-const { begin, event, readStaff, profileCard, resetStaffLocal, staffScreen, resetRoundPanel, roundControlDisabled, roundRefusalText, conversationFor, profileView, resetProfileCaches, warningCount, messageCount, staffRequest, resetActionScope } = await import(
+const { begin, event, readStaff, profileCard, resetStaffLocal, staffUi, staffScreen, resetRoundPanel, roundControlDisabled, roundRefusalText, conversationFor, profileView, resetProfileCaches, warningCount, messageCount, staffRequest, resetActionScope } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
 
@@ -261,10 +261,11 @@ test("round operator panel correlates replies by request_id and surfaces refusal
     }
     return null;
   };
-  const roundView = ({ active = true, revision = "7", roundId = "84", round, reply = null, error } = {}) => ({
+  const roundView = ({ active = true, revision = "7", roundId = "84", round, reply = null, error, client } = {}) => ({
     body: false,
     state: {
       ...(round ? { round } : {}),
+      ...(client ? { client } : {}),
       staff: {
         allowed: true, active, revision, round_id: roundId, frozen: false, control_held: false,
         payload: { current_round: roundId, revision, ...(error ? { error } : {}), records: { cases: [], response: reply } },
@@ -333,6 +334,81 @@ test("round operator panel correlates replies by request_id and surfaces refusal
   }));
   assert.equal(findNode(refusedTree, "staff/round/feedback").text, roundRefusalText("staff.round_no_ready_players"));
   assert.notEqual(findNode(refusedTree, "staff/round/feedback").text, "staff.round_no_ready_players");
+
+  // Held-action release clears local pending state and re-enables controls
+  // without leaking or clearing prematurely on stale or unrelated status lines.
+  const clientWith = (lines) => ({
+    lines,
+    time: { rate: 1 },
+    connection: { delayed: false },
+    hold: { frozen: false, control_held: false },
+    presentation: { assets: null, drawing: { stalled: false, device_lost: false } },
+  });
+  resetStaffLocal(); resetRoundPanel();
+  render(roundView({ revision: "10", round: preparing, client: clientWith([]) }));
+  const heldCmd = click("staff/round/pause");
+  assert.deepEqual(heldCmd.request.action, { RoundControl: { action: "pause" } });
+  const stillPending = render(roundView({
+    revision: "10", round: preparing,
+    client: clientWith([{
+      seq: 1, kind: "refused", key: "engine.client.navigation_refused",
+      text: "Cannot move to that destination right now.", repeats: 1,
+    }]),
+  }));
+  assert.match(findNode(stillPending, "staff/round/feedback").text, /Pending: Pause/);
+  assert.equal(findNode(stillPending, "staff/round/start_now").disabled, true);
+
+  const releasedTree = render(roundView({
+    revision: "10", round: preparing,
+    client: clientWith([{
+      seq: 2, kind: "refused", key: "engine.client.pack.action_not_sent",
+      text: "Action was not sent.", repeats: 1,
+    }]),
+  }));
+  assert.equal(findNode(releasedTree, "staff/round/feedback").text, "Action was not sent.");
+  assert.equal(Boolean(findNode(releasedTree, "staff/round/pause").disabled), false);
+  assert.equal(Boolean(findNode(releasedTree, "staff/round/start_now").disabled), false);
+
+  // A subsequent click remembers seq 2 and stays pending until a newer seq arrives.
+  const retryCmd = click("staff/round/pause");
+  assert.deepEqual(retryCmd.request.action, { RoundControl: { action: "pause" } });
+  const retryPending = render(roundView({
+    revision: "10", round: preparing,
+    client: clientWith([{
+      seq: 2, kind: "refused", key: "engine.client.pack.action_not_sent",
+      text: "Action was not sent.", repeats: 1,
+    }]),
+  }));
+  assert.match(findNode(retryPending, "staff/round/feedback").text, /Pending: Pause/);
+  assert.equal(findNode(retryPending, "staff/round/start_now").disabled, true);
+
+  const secondRelease = render(roundView({
+    revision: "10", round: preparing,
+    client: clientWith([{
+      seq: 3, kind: "refused", key: "engine.client.pack.action_not_sent",
+      text: "Action was not sent.", repeats: 2,
+    }]),
+  }));
+  assert.equal(findNode(secondRelease, "staff/round/feedback").text, "Action was not sent.");
+  assert.equal(Boolean(findNode(secondRelease, "staff/round/pause").disabled), false);
+
+  // If a newer host refusal already sits in the live onEvent view (before the
+  // next render), clicking snapshots that live seq so the immediately-following
+  // render does not falsely wipe local.pending for a live command.
+  resetStaffLocal(); resetRoundPanel();
+  render(roundView({ revision: "11", round: preparing, client: clientWith([]) }));
+  const liveViewWithPriorRefusal = roundView({
+    revision: "11", round: preparing,
+    client: clientWith([{
+      seq: 4, kind: "refused", key: "engine.client.pack.action_not_sent",
+      text: "Action was not sent.", repeats: 1,
+    }]),
+  });
+  const liveCmd = staffUi.onEvent({ id: "staff/round/pause", type: "click" }, liveViewWithPriorRefusal)?.action;
+  assert.deepEqual(liveCmd.request.action, { RoundControl: { action: "pause" } });
+  const immediatelyAfterClick = render(liveViewWithPriorRefusal);
+  assert.match(findNode(immediatelyAfterClick, "staff/round/feedback").text, /Pending: Pause/);
+  assert.equal(findNode(immediatelyAfterClick, "staff/round/start_now").disabled, true);
 });
 
 console.log("staff read correlation: ambient admission, latest exact query identity, and summary count preservation");

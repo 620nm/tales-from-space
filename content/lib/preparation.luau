@@ -3,6 +3,7 @@
 -- role availability and caps, and the allocator returns one row per candidate
 -- (`docs/GAMEMODES.md`).
 local join_board = require("@lib/crew/join_board")
+local map_markers = require("@lib/map_markers")
 local roles = require("@lib/crew/roles")
 
 local preparation = {}
@@ -70,6 +71,7 @@ end
 -- (`code/controllers/subsystem/job.dm:557`).
 function preparation.allocate(ev: RoundAllocatePayload): { assignments: { AllocationAssignment } }
     join_board.reset_cohort_claims()
+    map_markers.reset_round_start_used()
     local candidates = ev.candidates
     local assignments: { AllocationAssignment } = {}
     local ranked_by_candidate: { { string } } = {}

@@ -24,6 +24,13 @@ local function press(player: number): ()
     t.run_ticks(4)
 end
 
+local function step(player: number, dir: "north" | "south" | "east" | "west", count: number): ()
+    for _ = 1, count do
+        t.move(player, dir)
+        t.run_ticks(12)
+    end
+end
+
 local function world(mode: string): ()
     t.world(
         [==[ (
@@ -37,10 +44,12 @@ local function world(mode: string): ()
                 "#########",
                 "#...#...#",
                 "#...#...#",
+                "#...#...#",
+                "#.......#",
                 "#########",
             ],
             structures: [
-                (1, 1, "player_spawn"), (2, 1, "player_spawn"), (6, 1, "player_spawn"),
+                (1, 1, "player_spawn"),
                 (1, 2, "crate"),
             ],
             items: [(2, 1, "toolbox")],
@@ -56,6 +65,11 @@ local living = t.join()
 local visible = t.join()
 local hidden = t.join()
 t.run_seconds(3)
+step(visible, "east", 1)
+step(hidden, "east", 1)
+step(hidden, "south", 3)
+step(hidden, "east", 5)
+step(hidden, "north", 3)
 local home = t.body_id(living)
 local home_x, home_y = t.pos(living)
 assert(t.ui(living, "ghost") ~= nil, "a living player gets the opt-in panel")
@@ -117,6 +131,7 @@ world("free_build")
 local observing = t.join()
 local attacker = t.join()
 t.run_seconds(3)
+step(attacker, "east", 1)
 local injured_prior_id = t.body_id(observing)
 local prior_x, prior_y = t.pos(observing)
 local prior_target = t.body_target(attacker, observing)
@@ -152,12 +167,10 @@ t.world(
     },
     levels: [(
         rows: ["#######", "#.....#", "#.....#", "#.....#", "#######"],
-        structures: [(2, 2, "player_spawn"), (3, 2, "locker"), (4, 2, "player_spawn"), (2, 3, "player_spawn")],
+        structures: [(2, 2, "player_spawn"), (3, 2, "locker")],
     )],
 ) ]==], 0, "free_build")
 local contained = t.join()
-local bystander = t.join()
-local room_viewer = t.join()
 t.run_ticks(3)
 local contained_id = t.body_id(contained)
 local from_x, from_y = t.pos(contained)
@@ -172,6 +185,9 @@ assert(assert(t.structure_at(3, 2)).state == "closed", "the locker shuts on the 
 assert(#t.bodies_at(from_x, from_y) == 0, "the contained body has no outside tile")
 assert(t.body_id(contained) == contained_id, "the body remains contained")
 assert(t.ui(contained, "ghost") ~= nil, "the living opt-in remains available")
+local bystander = t.join()
+local room_viewer = t.join()
+t.run_ticks(3)
 assert(t.seen(bystander, contained).kind == "unseen", "the contained body has no outside view")
 local contained_spawns = #t.ledger_rows("BodySpawned")
 press(contained)
