@@ -23,7 +23,7 @@ local STEPS: { Step } = {
 -- code/modules/mob/mob_movement.dm:306).
 local function grips(actor: Handle): boolean
     local body = sim.body.read(actor)
-    return body ~= nil and body.conscious == true
+    return body ~= nil and body.animate and body.controllable
 end
 
 -- A dense thing `actor` can push off: anchored, and not itself. A loose thing

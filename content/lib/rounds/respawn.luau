@@ -10,7 +10,29 @@ local POLICIES: { [string]: Predicate } = {
         return not ev.animate
     end,
     uncontrollable = function(ev: RoundRespawnPayload): boolean
-        return not ev.controllable or not ev.animate
+        if not ev.animate then
+            return true
+        end
+        if ev.controllable then
+            return false
+        end
+        if ev.character ~= nil then
+            local body = sim.body.read(ev.character)
+            if body ~= nil then
+                local unconscious = false
+                for _, id in ipairs(body.thresholds) do
+                    if id == "crit" or id == "dead" or id == "undone" then
+                        return true
+                    elseif id == "unconscious" then
+                        unconscious = true
+                    end
+                end
+                if unconscious then
+                    return false
+                end
+            end
+        end
+        return true
     end,
     never = function(_ev: RoundRespawnPayload): boolean
         return false

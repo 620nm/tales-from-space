@@ -158,7 +158,10 @@ assert(#t.ledger_rows("Respawned") == 0, "living builder leaves no Respawned row
 
 t.set_health(builder, { oxy = 60 })
 local faint_builder = assert(t.body(builder))
-assert(faint_builder.label == "" and faint_builder.animate, "faint crosses no crit line")
+assert(
+    faint_builder.label == "Unconscious" and not faint_builder.controllable and faint_builder.animate,
+    "faint crosses unconscious, not crit"
+)
 t.respawn(builder)
 assert(t.body_id(builder) == first_builder, "faint is not an offer to abandon the body")
 assert(#t.ledger_rows("Respawned") == 0, "faint leaves no Respawned row")

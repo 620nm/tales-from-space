@@ -58,14 +58,14 @@ assert(heard(listener, "clear voice"), "the conscious listener hears the line")
 t.set_health(listener, { oxy = 60 })
 t.run_ticks(2)
 local faint = assert(t.body(listener))
-assert(not faint.conscious, "oxy 60 knocks the listener out")
+assert(not faint.controllable and faint.animate, "oxy 60 knocks the listener out")
 assert(
     not faint.hearing and not faint.speech and not faint.grasping,
     "fainting flips hearing, speech and grasping to false"
 )
 assert(
-    table.concat(faint.thresholds, ",") == "deaf,mute,no_grip",
-    "deaf, mute and no_grip latch together: " .. table.concat(faint.thresholds, ",")
+    table.concat(faint.thresholds, ",") == "unconscious,deaf,mute,no_grip",
+    "unconscious, deaf, mute and no_grip latch together: " .. table.concat(faint.thresholds, ",")
 )
 
 local _ = t.messages(listener)
@@ -82,7 +82,7 @@ local _ = t.messages(listener)
 t.set_health(listener, { oxy = 10 })
 t.run_ticks(2)
 local awake = assert(t.body(listener))
-assert(awake.conscious, "clearing oxy wakes the listener")
+assert(awake.controllable and awake.animate, "clearing oxy wakes the listener")
 assert(
     awake.hearing and awake.speech and awake.grasping,
     "hearing, speech and grasping recover to true"
@@ -106,7 +106,7 @@ assert(heard(speaker, "speaking again"), "speech works again after recovery")
 t.set_organ_damage(listener, "ears", 100)
 t.run_ticks(2)
 local deaf_body = assert(t.body(listener))
-assert(deaf_body.conscious, "ruined ears do not knock you out")
+assert(deaf_body.controllable, "ruined ears do not knock you out")
 assert(not deaf_body.hearing and deaf_body.speech, "ruined ears clear hearing only")
 assert(has_word(deaf_body.thresholds, "deaf"), "deaf latches on ruined ears")
 
@@ -118,7 +118,7 @@ assert(not heard(listener, "quiet room"), "ruined ears block speech reception")
 t.set_organ_damage(speaker, "tongue", 100)
 t.run_ticks(2)
 local mute_body = assert(t.body(speaker))
-assert(mute_body.conscious, "ruined tongue does not knock you out")
+assert(mute_body.controllable, "ruined tongue does not knock you out")
 assert(not mute_body.speech and mute_body.hearing, "ruined tongue clears speech only")
 assert(has_word(mute_body.thresholds, "mute"), "mute latches on ruined tongue")
 
@@ -144,7 +144,7 @@ local _ = t.messages(p)
 t.set_health(p, { oxy = 60 })
 t.run_ticks(2)
 local out = assert(t.body(p))
-assert(not out.conscious and not out.grasping, "fainting clears grasping")
+assert(not out.controllable and not out.grasping, "fainting clears grasping")
 assert(t.hands(p).held == nil, "fainting drops the held wrench")
 assert(has_word(t.items_at(px, py), "wrench"), "the dropped wrench lands on the floor")
 
@@ -152,7 +152,7 @@ local _ = t.messages(p)
 t.set_health(p, { oxy = 10 })
 t.run_ticks(2)
 local recovered = assert(t.body(p))
-assert(recovered.conscious and recovered.grasping, "recovery restores grasping")
+assert(recovered.controllable and recovered.grasping, "recovery restores grasping")
 assert(not heard(p, "You come to"), "faint recovery does not emit you_come_to")
 
 t.click(p, px, py, assert(t.target_at(p, px, py, "wrench")))
@@ -163,7 +163,7 @@ local _ = t.messages(p)
 t.set_health(p, { brute = 100 })
 t.run_ticks(2)
 local crit = assert(t.body(p))
-assert(crit.conscious and crit.label == "Critical", "brute 100 enters soft crit")
+assert(crit.controllable and crit.label == "Critical", "brute 100 enters soft crit")
 assert(t.hands(p).held == nil, "soft crit drops the held wrench")
 assert(has_word(t.items_at(px, py), "wrench"), "the wrench lands on the floor in soft crit")
 

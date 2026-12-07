@@ -224,7 +224,7 @@ assert(
     oxy <= peak_missing + 0.75,
     ("but only up to the missing share: oxy %g, peak missing %g%%"):format(oxy, peak_missing)
 )
-assert(assert(t.body(victim)).conscious, "a body this healthy stays awake")
+assert(assert(t.body(victim)).controllable, "a body this healthy stays awake")
 assert(#t.script_errors() == 0, "the harmony handler runs clean")
 
 -- ---------------------------------------------------------------
@@ -256,18 +256,18 @@ local MISSING = 70
 local PAST_ANY_OVERSHOOT = MISSING + 10
 t.set_fluid_moles(sleeper, NORMAL * (1 - MISSING / 100))
 near(blood_of(sleeper), NORMAL * 0.3, 1e-9, "the lever sets the blood outright")
-local woke_at_start = assert(t.body(sleeper)).conscious
+local woke_at_start = assert(t.body(sleeper)).controllable
 local fainted_oxy = nil
 local faint_trace = {}
 for _ = 1, 120 do
     t.run_seconds(1)
     local row = assert(t.body(sleeper))
     local air = ui_controls.number(t.health(sleeper).oxy)
-    faint_trace[#faint_trace + 1] = string.format("%s:%.1f", row.conscious and "c" or "u", air)
+    faint_trace[#faint_trace + 1] = string.format("%s:%.1f", row.controllable and "c" or "u", air)
     if not row.animate then
         break
     end
-    if not row.conscious and fainted_oxy == nil then
+    if not row.controllable and fainted_oxy == nil then
         fainted_oxy = air
     end
     if fainted_oxy ~= nil and air > PAST_ANY_OVERSHOOT then

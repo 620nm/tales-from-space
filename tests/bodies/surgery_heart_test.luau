@@ -31,7 +31,7 @@ t.rest(patient, true)
 t.unequip(patient, "uniform") -- bare the chest (Strip is B3)
 t.run_ticks(2)
 assert(
-    assert(t.body(patient)).posture == "lying" and assert(t.body(patient)).conscious,
+    assert(t.body(patient)).posture == "lying" and assert(t.body(patient)).controllable,
     "the patient is on the table, awake for now"
 )
 assert(t.worn(patient).uniform == nil, "the chest is bared")
@@ -162,7 +162,7 @@ assert(pick, "the window lists the heart among the organs to remove")
 ui_controls.toggle(surgeon, "operation", pick)
 t.run_ticks(clock.deadline_ticks(1.0) + 3) -- the 1 s removal
 assert(t.organ_damage(patient, "heart") == nil, "the heart socket is empty")
-assert(not assert(t.body(patient)).conscious, "the heart is out and the patient is under")
+assert(not assert(t.body(patient)).controllable, "the heart is out and the patient is under")
 assert(not assert(t.body(patient)).animate, "and dead of the missing heart, not of any wound")
 -- The wound did NOT stop the heart there is no heart to stop: the latch
 -- fires on the `dead` HEALTH line (content/bodies/human.luau), and this
@@ -183,7 +183,6 @@ t.run_ticks(clock.deadline_ticks(1.0) + 3) -- the 1 s insertion
 -- why a spare organ is kept cold in tg); what matters is that it beats.
 assert(t.organ_damage(patient, "heart") ~= nil, "a heart is seated in the socket")
 assert(assert(t.organ_damage(patient, "heart")) < 40, "and it is in good order")
-assert(assert(t.body(patient)).conscious, "the heart beats again and the patient comes to")
 assert(
     assert(t.body(patient)).animate and assert(t.body(patient)).controllable,
     "ALIVE AGAIN: a living heart in the socket clears the viability line"
