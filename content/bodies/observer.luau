@@ -1,7 +1,7 @@
 -- Staff leave their body for this observer (content/lib/observation/observe.luau). Its
 -- granted `drift` lens sees concealed bodies; its own `concealed` fact hides
--- it from ordinary lenses. Its `spectator` crossing and `collides = false`
--- pass it through walls, while `acts = false` keeps world actions unavailable.
+-- it from ordinary lenses. The `spectator` crossing permits movement through
+-- occupied tiles, and `acts = false` keeps world actions unavailable.
 local content = {
     id = "observer",
     name = "observer",
@@ -9,8 +9,10 @@ local content = {
     visual_layer = "standing_mob",
     lens = "drift",
     concealed = true,
-    collides = false,
     crossing = "spectator",
+    occupancy = {},
+    targetable = {},
+    mass = false,
     acts = false,
     entity_class = "drifting",
     tags = { "lunatic/tfs:observer_body" },

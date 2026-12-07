@@ -25,6 +25,7 @@ local content = {
     sprite = "human",
     playable = true,
     crossing = "walk",
+    occupancy = { "mob" },
     -- Adult human vertical standing/lying heights for liquid submersion
     -- (NOT PORTED, TfS choice).
     height_m = 2.0,

@@ -26,6 +26,10 @@ end
 -- `/turf/Adjacent` refuses any turf on another z (code/_onclick/adjacent.dm:33)
 -- and whose stairs show only an arrow (code/game/objects/structures/stairs.dm:196-221).
 function level_crossing.reach(ev: LevelReachPayload): { allowed: boolean }
+    if ev.act == "ranged" then
+        local implement = ev.implement
+        return { allowed = ev.via == "line" and implement ~= nil and implement.prototype == "smg" }
+    end
     return { allowed = ev.via == "link" }
 end
 

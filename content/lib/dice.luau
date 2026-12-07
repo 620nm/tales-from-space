@@ -14,4 +14,11 @@ function dice.actions()
     }
 end
 
+function dice.report_landing(ev: ThrowLandDonePayload, message: Message): ()
+    local roller = ev.thrower
+    if roller ~= nil and table.find(sim.query.range(ev.at, 0, { visible_to = roller }), ev.entity) ~= nil then
+        sim.message.send({ recipient = roller, message = message, seen_at = ev.at })
+    end
+end
+
 return dice

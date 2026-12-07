@@ -124,6 +124,9 @@ hears = "plane"
 keeps_memory = false
 hears = "plane"
 
+[view.lens.room_observation]
+keeps_memory = false
+
 [ui]
 entry = "ui/main.tsx"
 bundle = "ui/bundle.json"

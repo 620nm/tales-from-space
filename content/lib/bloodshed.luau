@@ -153,7 +153,7 @@ function bloodshed.shed(target: Handle, brute: number, audible: boolean, animate
     if at == nil then
         return
     end
-    sim.sound.play({ sound = "punch", at = at })
+    sim.sound.play({ sound = "punch", at = at, seen_subject = target })
     sim.matter.deposit({
         owner = at.matter,
         substance = "blood",
