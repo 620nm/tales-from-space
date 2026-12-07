@@ -79,6 +79,13 @@ type BusyEntry = {
     expires_tick: number,
 }
 
+type ChoiceContext = {
+    patient: Handle,
+    zone: string,
+    implement: Handle,
+    serial: number,
+}
+
 local TOOLS: { [string]: ToolProps } = {
     scalpel = {
         tool = "scalpel",
@@ -457,6 +464,7 @@ local OPERATIONS: { Operation } = {
 
 local next_serial = 0
 local busy_surgeons: { [string]: BusyEntry } = {}
+local open_choice_ctx: { [string]: ChoiceContext } = {}
 
 local function active_held(actor: Handle): Handle?
     local listing: any = sim.inventory(actor, { nested = false })
@@ -646,13 +654,17 @@ local function socket_flags_ok(socket_id: string, flags: { [string]: boolean }):
     return true
 end
 
-local function sorted_socket_ids(sockets: { [string]: SocketRead }): { string }
-    local ids: { string } = {}
-    for id in pairs(sockets) do
-        table.insert(ids, id)
+local function sorted_keys<V>(map: { [string]: V }): { string }
+    local keys: { string } = {}
+    for key in pairs(map) do
+        table.insert(keys, key)
     end
-    table.sort(ids)
-    return ids
+    table.sort(keys)
+    return keys
+end
+
+local function sorted_socket_ids(sockets: { [string]: SocketRead }): { string }
+    return sorted_keys(sockets)
 end
 
 local function collect_candidates(
@@ -762,8 +774,8 @@ end
 
 local function apply_chunked_damage(target: Handle, part: string, amounts: { [string]: number }): ()
     bloodshed.suppress_for(target)
-    for pool, total in pairs(amounts) do
-        local left = total
+    for _, pool in ipairs(sorted_keys(amounts)) do
+        local left = amounts[pool]
         while left > 1e-6 do
             local chunk = math.min(left, MAX_EFFECT_CHUNK)
             sim.damage.apply({
@@ -777,8 +789,8 @@ local function apply_chunked_damage(target: Handle, part: string, amounts: { [st
 end
 
 local function apply_chunked_heal(target: Handle, part: string, amounts: { [string]: number }): ()
-    for pool, total in pairs(amounts) do
-        local left = total
+    for _, pool in ipairs(sorted_keys(amounts)) do
+        local left = amounts[pool]
         while left > 1e-6 do
             local chunk = math.min(left, MAX_EFFECT_CHUNK)
             sim.healing.apply({
@@ -822,7 +834,7 @@ local function start_operation(
     candidate: Candidate
 ): ()
     local op = candidate.op
-    local loc = location_mod(patient)
+    local loc = if op.self_only then 1.0 else location_mod(patient)
     local raw_m = candidate.tool_mult * loc
     local m = math.max(0.01, math.floor(raw_m * 100 + 0.5) / 100)
     local real_secs = op.time * math.min(m, FAILURE_THRESHOLD)
@@ -987,14 +999,24 @@ local function open_choices(
     surgeon: Handle,
     patient: Handle,
     zone: string,
+    implement: Handle,
     candidates: { Candidate }
 ): ()
     local parts = sim.parts(patient)
     local part = if parts ~= nil then parts[zone] else nil
+    next_serial += 1
+    local serial = next_serial
+    open_choice_ctx[tostring(surgeon)] = {
+        patient = patient,
+        zone = zone,
+        implement = implement,
+        serial = serial,
+    }
+    local prefix = zone .. ":" .. tostring(serial) .. ":"
     local rows: { any } = {}
     for _, c in ipairs(candidates) do
         table.insert(rows, {
-            id = c.id,
+            id = prefix .. c.id,
             op = c.op.id,
             op_name = c.op.name,
             socket = c.socket,
@@ -1012,7 +1034,7 @@ local function open_choices(
             zone_label = if part ~= nil then part.label else zone,
             choices = rows,
         },
-        actions = { operate = 64 },
+        actions = { operate = 96 },
     })
 end
 
@@ -1074,7 +1096,7 @@ local function dispatch(surgeon: Handle, patient: Handle, implement: Handle?): b
         start_operation(surgeon, patient, zone, implement, candidates[1])
         return true
     end
-    open_choices(surgeon, patient, zone, candidates)
+    open_choices(surgeon, patient, zone, implement, candidates)
     return true
 end
 
@@ -1090,13 +1112,16 @@ end
 
 -- Entry from `human`'s `interaction.act` handler for the surgery choice window.
 function surgery.on_choice_act(ev: any): any
-    if ev.action ~= "operate" or type(ev.value) ~= "string" then
+    if ev.channel ~= CHOICE_CHANNEL or ev.action ~= "operate" or type(ev.value) ~= "string" then
         return { replaced = false }
     end
     local surgeon: Handle = ev.actor
     local patient: Handle = ev.subject
-    local pick: string = ev.value
-    ui.close_all({ owner = patient, channel = CHOICE_CHANNEL })
+    local raw_pick: string = ev.value
+    local surgeon_key = tostring(surgeon)
+    local ctx = open_choice_ctx[surgeon_key]
+    open_choice_ctx[surgeon_key] = nil
+    ui.close_all({ owner = patient, channel = CHOICE_CHANNEL, viewer = surgeon })
     if is_busy(surgeon) then
         sim.message.send({
             recipient = surgeon,
@@ -1104,13 +1129,20 @@ function surgery.on_choice_act(ev: any): any
         })
         return true
     end
+    local pick_zone, pick_serial, pick_id = string.match(raw_pick, "^([^:]+):(%d+):(.+)$")
+    if ctx == nil or pick_zone == nil or pick_serial == nil or pick_id == nil then
+        return true
+    end
+    if ctx.patient ~= patient or tostring(ctx.serial) ~= pick_serial or ctx.zone ~= pick_zone then
+        return true
+    end
     local implement = active_held(surgeon)
     local zone = sim.zone(surgeon)
-    if implement == nil or zone == nil then
+    if implement == nil or implement ~= ctx.implement or zone == nil or zone ~= pick_zone then
         return true
     end
     for _, candidate in ipairs(collect_candidates(surgeon, patient, zone, implement, false, false)) do
-        if candidate.id == pick then
+        if candidate.id == pick_id then
             start_operation(surgeon, patient, zone, implement, candidate)
             return true
         end
@@ -1160,8 +1192,9 @@ function surgery.zones_for(actor: Handle): { { id: string, label: string } }
             table.insert(out, { id = id, label = row.label })
         end
     end
-    for id, row in pairs(parts) do
+    for _, id in ipairs(sorted_keys(parts)) do
         if not seen[id] then
+            local row = parts[id]
             table.insert(out, { id = id, label = row.label })
         end
     end
