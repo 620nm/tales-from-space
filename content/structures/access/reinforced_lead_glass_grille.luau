@@ -3,6 +3,7 @@
 -- `window.dm`'s `*_act_secondary` chain); unbolting the cut frame returns the
 -- two reinforced lead glass sheets and leaves a bolted `grille` standing.
 local ui_label = require("@lib/ui_label")
+local welding = require("@lib/welding")
 
 return {
     id = "reinforced_lead_glass_grille",
@@ -53,6 +54,7 @@ return {
             secs = 15.0,
             fuel = 0.45,
             hint = {
+                requirement = welding.LIT,
                 id = "heat_reinforced_glass",
                 label = ui_label.pack("lunatic/tfs:ui.affordance.heat_reinforced_glass"),
             },
@@ -123,6 +125,7 @@ return {
             secs = 15.0,
             fuel = 0.45,
             hint = {
+                requirement = welding.LIT,
                 id = "repair_reinforced_lead_glass",
                 label = ui_label.pack("lunatic/tfs:ui.affordance.repair_reinforced_lead_glass"),
             },
@@ -163,6 +166,7 @@ return {
             secs = 2.0,
             fuel = 0.3,
             hint = {
+                requirement = welding.LIT,
                 id = "weld_reinforced_glass_bars",
                 label = ui_label.pack("lunatic/tfs:ui.affordance.weld_reinforced_glass_bars"),
             },

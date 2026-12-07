@@ -10,6 +10,8 @@ local content = {
     name = "large beaker",
     sprite = "beaker_large",
     volume_ml = 100,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     acts_on_items = true,
     fill_sprites = {
         { 1, "beaker_large_fill_1" },

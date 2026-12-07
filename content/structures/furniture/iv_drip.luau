@@ -1,5 +1,6 @@
 -- A loose, unpowered stand for an IV vessel and line.
 -- tg: code/game/machinery/iv_drip.dm:14-21.
+local dock = require("@lib/dock")
 local ui_label = require("@lib/ui_label")
 
 return {
@@ -33,7 +34,7 @@ return {
         half_extent = 0.35,
         public_contacts = true,
     },
-    seats = { dock = { shows = true } },
+    seats = { dock = { shows = true, accepts = { tags = { "vessel" } } } },
     chem = {
         seat = "dock",
         device = "slot",
@@ -58,6 +59,7 @@ return {
         },
     },
     actions = {
+        dock.action(),
         {
             id = "deconstruct",
             gesture = "primary",

@@ -119,7 +119,7 @@ take("welder")
 heat = assert(hint(p, target, "heat_reinforced_glass"))
 assert(not heat.available, "an unlit welder cannot heat the security screws")
 assert(
-    ui_controls.label_reference(heat.requirements[1].label, "engine") == "engine.action.lit_tool",
+    ui_controls.label_reference(heat.requirements[1].label, "pack") == "lunatic/tfs:ui.requirement.lit_welder",
     "the requirement specifies a lit tool"
 )
 assert(heat.requirements[1].count == 1, "the tool quantity is separate from its label")

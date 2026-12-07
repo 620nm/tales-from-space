@@ -1,6 +1,6 @@
 local bench = require("@helpers/liquid_bench")
 local conduit_matter = require("@helpers/conduit_matter")
-local ui_controls = require("@helpers/ui_controls")
+local scrubber_window = require("@helpers/scrubber_window")
 
 -- A sump pump takes a deck bone dry over its reach, film and all, bills by
 -- reach, stops at a full line and leaves gas and beads alone. The stock dial
@@ -68,7 +68,7 @@ for _, service in ipairs({ 1, 5, 9 }) do
     local room_before: { [string]: number } = { o2 = room_air("o2"), n2 = room_air("n2") }
     t.click(p, 4, 3, assert(t.target_at(p, 4, 3, "sump_pump")))
     t.tick()
-    ui_controls.toggle(p, "service", tostring(service))
+    scrubber_window.press(p, "service", tostring(service))
     t.run_seconds(3)
 
     for index, tile in ipairs(RING) do
@@ -135,11 +135,13 @@ assert(math.abs(left - 43.5) < 3, `a full line stops the pump, {left} L left`)
 assert(assert(t.structure_at(1, 1)).state == "fault", "and the fault lamp comes on")
 t.click(p, 1, 1, assert(t.target_at(p, 1, 1, "sump_pump")))
 t.tick()
-local said = {}
-for _, row in ipairs(ui_controls.rows(ui_controls.state(p).readouts)) do
-    said[ui_controls.word(row.label)] = ui_controls.word(row.value)
+assert(scrubber_window.value(p, "blocked") == "fill", "and the panel says why")
+local offered: { [string]: boolean } = {}
+for _, key in ipairs(scrubber_window.row(p, "filter").options) do
+    offered[key] = true
 end
-assert(said["scrubber.blocked"] == "scrubber.blocked.fill", "and the panel says why")
+assert(offered.water, "its roster is the liquids")
+assert(scrubber_window.live(p).floor_kpa == nil, "and it has no gas floor")
 
 -- Without weight it is not a deck's water to take.
 strip(bench.ZERO_G, 10)
@@ -163,7 +165,7 @@ assert(t.count_items("sump_pump_fitting") == 0, "and is spent into it")
 t.swap_hands(p)
 t.click(p, 1, 1, assert(t.target_at(p, 1, 1, "sump_pump")))
 t.tick()
-ui_controls.toggle(p, "on")
+scrubber_window.press(p, "on")
 t.ui_close(p)
 t.run_seconds(45)
 assert(assert(t.structure_at(1, 1)).state == "fault", "a built pump fills its line")
@@ -178,7 +180,7 @@ assert(t.count_items("sump_pump_fitting") == 0, "and no fitting comes up")
 t.swap_hands(p)
 t.click(p, 1, 1, assert(t.target_at(p, 1, 1, "sump_pump")))
 t.tick()
-ui_controls.toggle(p, "on")
+scrubber_window.press(p, "on")
 t.ui_close(p)
 t.run_seconds(1)
 assert(assert(t.structure_at(1, 1)).state == "off", "switched off")

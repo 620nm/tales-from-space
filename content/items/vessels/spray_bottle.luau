@@ -14,6 +14,8 @@ local content = {
     -- What it draws stowed in a janitor's trolley (janitor.dm:367-368).
     stowed_sprite = "janitor_trolley_spray",
     volume_ml = 250,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     modes = 2,
     mode = SPRAY,
     acts_on_items = true,

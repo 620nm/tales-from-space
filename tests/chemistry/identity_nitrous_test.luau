@@ -1,6 +1,7 @@
 local clock = require("@helpers/clock")
 local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
+local scrubber_window = require("@helpers/scrubber_window")
 
 -- IDENTITY: nitrous oxide, made on a bench and poured out of a map,
 -- and there is only ONE of it.
@@ -126,7 +127,7 @@ assert(dispenser ~= nil and heater ~= nil and supply ~= nil and jar ~= nil, "the
 -- Twenty atmospheres of oxygen on the line: a quarter of what a supply
 -- bottle ships holding, and the only place the recipe's gas share can
 -- come from (docs/BENCH.md 4).
-assert(t.charge_vessel(2, 1, "o2", 2000.0), "the line is charged")
+assert(t.charge({ x = 2, y = 1 }, "o2", 2000.0), "the line is charged")
 t.run_seconds(2)
 
 t.click(chemist, 2, 3, jar)
@@ -431,7 +432,7 @@ assert((t.circulation(diver).n2o or 0) == 0, "and keeps none of it either")
 
 -- SURFACE 4 -- THE SCRUBBER, and the roster it offers. The roster is
 -- every substance the registry models a gas phase for
--- (sim/ui/settings/scrubber.rs), so a machine that could once be
+-- (the window's `filter` property), so a machine that could once be
 -- pointed at oxygen and nitrogen and nothing else can be pointed at
 -- this. ONE entry, because there is one substance -- a pack carrying
 -- an atmos `n2o` beside a chemistry one would put two rows on this
@@ -443,13 +444,12 @@ assert((t.circulation(diver).n2o or 0) == 0, "and keeps none of it either")
 t.click(diver, 5, 2, scrubber)
 t.tick()
 local offers = 0
-local sleepy_on = nil
-for _, sw in ipairs(ui_controls.rows(ui_controls.state(diver).toggles)) do
-    if sw.field == "filter" and sw.option == "n2o" then
+for _, key in ipairs(scrubber_window.row(diver, "filter").options) do
+    if key == "n2o" then
         offers = offers + 1
-        sleepy_on = sw.on
     end
 end
+local sleepy_on = table.find(scrubber_window.value(diver, "filter"), "n2o") ~= nil
 assert(offers == 1, "the roster offers nitrous oxide exactly once: " .. offers)
 assert(sleepy_on == false, "and starts unselected")
 
@@ -462,9 +462,9 @@ assert(sleepy_on == false, "and starts unselected")
 local before_room = room("n2o")
 local before_pipe = pipe("n2o")
 local before_lungs = lungs("n2o")
-ui_controls.toggle(diver, "filter", "n2o")
+scrubber_window.press(diver, "filter", "n2o")
 t.run_ticks(2)
-ui_controls.toggle(diver, "on")
+scrubber_window.press(diver, "on")
 t.run_seconds(120)
 
 local moved = before_room - room("n2o")

@@ -6,6 +6,8 @@
 -- tg's `do_after(user, 3 SECONDS)` at plating.dm:61, and the same two
 -- rods a reinforced floor hands back when they are wrenched out again
 -- (`:57`, "You need two rods to make a reinforced floor!").
+local welding = require("@lib/welding")
+
 return {
     id = "plating",
     entity_class = "installed",
@@ -19,6 +21,7 @@ return {
         {
             sound = "smash",
             tool = "welder",
+            hint = welding.lit(),
             secs = 4.0,
             fuel = 0.3,
             into = "remove_component",

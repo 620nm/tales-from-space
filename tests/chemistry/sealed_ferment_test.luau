@@ -62,7 +62,7 @@ local ui_controls = require("@helpers/ui_controls")
 --
 --     n = pV/RT = 150000 x 4.056e-5 / (8.314 x 300) = 0.00244 mol
 --
--- which is two steps' worth. So the bottle crosses `tuning.vessel_strain_kpa` on
+-- which is two steps' worth. So the bottle crosses the strain line (content/lib/matter_examine.luau) on
 -- step two and never comes back under it.
 --
 -- CO2 has a phase diagram of its own now, and this bottle never
@@ -83,7 +83,7 @@ local WATER = 9 * U
 local SUGAR = 1 * U
 local FIRST_CO2 = 0.0013248 -- 2 x 0.00025 x 2.650 M
 local TEN_STEPS_CO2 = 0.0121108 -- the decay's sum, not 10 x the first
-local STRAIN = 150.0 -- content/tuning.luau vessel_strain_kpa
+local STRAIN = 150.0 -- content/lib/matter_examine.luau STRAIN_KPA
 local STRAIN_STEP = 2 -- where 0.00244 mol of headspace is bought
 local STEPS = 10 -- watched steps, with sugar to spare
 

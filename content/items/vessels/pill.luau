@@ -45,6 +45,8 @@ local content = {
     -- one would trim a chemist's dose at the extruder for no reason
     -- anybody at the bench could see.
     volume_ml = 50,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     -- A coating is a lid. Nothing evaporates out of a pill in a pocket.
     sealed = true,
     -- tg's pill has ONE fill picture and no thresholds -- `pill` on the

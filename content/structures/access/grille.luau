@@ -7,6 +7,7 @@
 -- reinforced disassembly). Lead-glass panes swap into `lead_glass_grille`
 -- and `reinforced_lead_glass_grille` (`gone = true, leaves = ...`).
 local ui_label = require("@lib/ui_label")
+local welding = require("@lib/welding")
 
 return {
     id = "grille",
@@ -182,6 +183,7 @@ return {
             secs = 15.0,
             fuel = 0.45,
             hint = {
+                requirement = welding.LIT,
                 id = "heat_reinforced_glass",
                 label = ui_label.pack("lunatic/tfs:ui.affordance.heat_reinforced_glass"),
             },
@@ -251,6 +253,7 @@ return {
             secs = 15.0,
             fuel = 0.45,
             hint = {
+                requirement = welding.LIT,
                 id = "repair_reinforced_glass",
                 label = ui_label.pack("lunatic/tfs:ui.affordance.repair_reinforced_glass"),
             },
@@ -291,6 +294,7 @@ return {
             secs = 2.0,
             fuel = 0.3,
             hint = {
+                requirement = welding.LIT,
                 id = "weld_reinforced_glass_bars",
                 label = ui_label.pack("lunatic/tfs:ui.affordance.weld_reinforced_glass_bars"),
             },

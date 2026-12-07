@@ -17,6 +17,8 @@ local content = {
     inhand_sprite = { "held_bucket_l", "held_bucket_r" },
     examine = { flavor = "It's a bucket." },
     volume_ml = 1167,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     -- `fill_icon_thresholds = list(50, 90)` (_cup.dm:595).
     fill_sprites = {
         { 50, "bucket_fill_50" },

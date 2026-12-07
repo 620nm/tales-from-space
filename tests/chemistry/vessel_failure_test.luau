@@ -9,7 +9,7 @@
 --
 -- Filling one past its rating is not something a crewman can do -- the
 -- station's pumps top out three orders of magnitude below it -- so the
--- charge comes from `t.charge_vessel`, a precondition setter with the
+-- charge comes from `t.charge`, a precondition setter with the
 -- standing of `conduit_matter.heat`. Everything asserted afterwards is what a
 -- crewman sees: a pressure, a picture, a look, and the room.
 
@@ -72,7 +72,7 @@ assert(ui_controls.rows(ui_controls.state(p).toggles)[1].on == false, "the valve
 -- Sixty times the sticker. tg's damage is the RATIO of pressure to
 -- rating, clamped to 5..50 a pass, so this is the ceiling: 300
 -- integrity, breaking at 40% of it, is four passes.
-assert(t.charge_vessel(2, 2, "n2", 30000000.0), "a canister takes a charge")
+assert(t.charge({ x = 2, y = 2 }, "n2", 30000000.0), "a canister takes a charge")
 -- Open immediately before rupture. The room is already at the valve's
 -- release setpoint, so this tick must not drain the charged vessel first.
 ui_controls.toggle(p, "open")
@@ -208,7 +208,7 @@ t.run_seconds(2)
 
 -- Charged to just under the sticker: a full tank is not a failing one,
 -- which is the negative that makes the rest mean anything.
-assert(t.charge_vessel(2, 2, "n2", 40000.0), "a reservoir takes a charge")
+assert(t.charge({ x = 2, y = 2 }, "n2", 40000.0), "a reservoir takes a charge")
 t.run_seconds(5)
 assert(#t.ledger_rows("pressure_damaged") == 0, "a tank inside its rating is doing nothing at all")
 local look_sound = assert(t.examine(q, 2, 2, t.target_at(q, 2, 2)))
@@ -218,7 +218,7 @@ assert(
 )
 
 -- ...and past it, the same tank is visibly working.
-assert(t.charge_vessel(2, 2, "n2", 20000.0), "topped up over the sticker")
+assert(t.charge({ x = 2, y = 2 }, "n2", 20000.0), "topped up over the sticker")
 assert(
     assert(vessel.tank_pressure(2, 2)) > 46000.0,
     "past tg's max_pressure: " .. assert(vessel.tank_pressure(2, 2))

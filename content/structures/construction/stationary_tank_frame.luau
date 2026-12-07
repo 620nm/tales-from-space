@@ -1,4 +1,5 @@
 local anchorable = require("@lib/anchorable")
+local welding = require("@lib/welding")
 
 -- tg's `default_unfasten_wrench(user, tool, time = 0.5 SECONDS)`
 -- (tank.dm:610-613), both ways.
@@ -129,6 +130,7 @@ return {
             sound = "smash",
             at = "plated",
             tool = "welder",
+            hint = welding.lit(),
             secs = 2.0,
             fuel = 0.3,
             gone = true,

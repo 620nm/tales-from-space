@@ -6,6 +6,8 @@
 -- standing, two sheets loose on the floor. `leaves` is the girder
 -- because a girder is a structure, not a stack -- refunding it as
 -- material would make it something you carry in a pocket.
+local welding = require("@lib/welding")
+
 return {
     id = "wall",
     entity_class = "installed",
@@ -18,6 +20,7 @@ return {
         {
             sound = "smash",
             tool = "welder",
+            hint = welding.lit(),
             secs = 10.0,
             fuel = 0.3,
             into = "remove_component",

@@ -2,10 +2,12 @@
 -- See docs/PETROCHEMISTRY.md and docs/CHEMISTRY.md.
 -- tg: code/modules/reagents/chemistry/machinery/chem_master.dm:3-8.
 local ui_label = require("@lib/ui_label")
+local dock = require("@lib/dock")
 
 return {
     id = "chem_packager",
     entity_class = "installed",
+    actions = { dock.action() },
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.chem_packager.name",
@@ -17,7 +19,7 @@ return {
     },
     occupancy = { "machine" },
     corded = true,
-    seats = { dock = { shows = true } },
+    seats = { dock = { shows = true, accepts = { tags = { "vessel" } } } },
     chem = {
         seat = "dock",
         device = "slot",

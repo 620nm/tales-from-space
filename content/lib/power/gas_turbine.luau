@@ -371,7 +371,11 @@ end
 -- never an effect.
 function gas_turbine.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
     local lines = table.clone(ev.lines)
-    if sim.field.get(ev.subject, gas_turbine.LINKED) ~= true then
+    local subject = ev.subject
+    if subject == nil then
+        return { lines = lines }
+    end
+    if sim.field.get(subject, gas_turbine.LINKED) ~= true then
         table.insert(lines, { key = "turbine_unlinked", message = sim.msg(UNLINKED, {}) })
     end
     return { lines = lines }

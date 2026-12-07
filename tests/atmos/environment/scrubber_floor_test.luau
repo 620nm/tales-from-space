@@ -1,5 +1,5 @@
 local conduit_matter = require("@helpers/conduit_matter")
-local ui_controls = require("@helpers/ui_controls")
+local scrubber_window = require("@helpers/scrubber_window")
 local atmos_cell = require("@helpers/atmos_cell")
 local vessel = require("@helpers/vessel")
 
@@ -176,28 +176,21 @@ assert(
 -- panel rather than assumed.
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "air_scrubber")))
 t.tick()
-local panel = ui_controls.state(p)
-local setpoints = ui_controls.rows(panel.setpoints)
-assert(panel ~= nil, "a scrubber wears a panel")
-assert(setpoints[1].field == "rate_lps", "a rate")
-near(ui_controls.number(setpoints[1].value), PLACED_RATE, 0.001, "gentle, not tg's 200")
-assert(setpoints[2].field == "floor_kpa", "and a floor")
-near(ui_controls.number(setpoints[2].value), PLACED_FLOOR, 0.001, "just under the vent's line")
+local rate = scrubber_window.row(p, "rate_lps")
+local floor = scrubber_window.row(p, "floor_kpa")
+assert(rate.kind == "number", "a scrubber wears a panel, with a rate")
+near(rate.value, PLACED_RATE, 0.001, "gentle, not tg's 200")
+assert(floor.kind == "number", "and a floor")
+near(floor.value, PLACED_FLOOR, 0.001, "just under the vent's line")
 assert(
-    ui_controls.number(setpoints[2].value) < SUPPLIES_UNDER,
+    floor.value < SUPPLIES_UNDER,
     "which is the circulation: the room sits below the line the vent"
         .. " works to, so the vent is always feeding -- "
-        .. ui_controls.number(setpoints[2].value)
+        .. floor.value
         .. " against "
         .. SUPPLIES_UNDER
 )
-local shape = nil
-for _, sw in ipairs(ui_controls.rows(panel.toggles)) do
-    if sw.field == "whole_air" then
-        shape = sw
-    end
-end
-assert(shape ~= nil and shape.on == false, "sieving its named gas, whole air only over the floor")
+assert(scrubber_window.value(p, "whole_air") == false, "sieving its named gas, whole air only over the floor")
 
 -- Overfill the room, so there is something to come down FROM and the
 -- floor is a place it stops rather than a place it started. 10 mol/m3 of

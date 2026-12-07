@@ -208,7 +208,7 @@ end
 -- row is not a coincidence: it is the only place the arithmetic can
 -- come to rest.
 -- ---------------------------------------------------------------
-assert(t.charge_vessel(2, 1, "co2", 9000.0), "ninety atmospheres of carbon dioxide")
+assert(t.charge({ x = 2, y = 1 }, "co2", 9000.0), "ninety atmospheres of carbon dioxide")
 t.run_seconds(5)
 local bottle_line = assert(t.vessel(can), "the vessel has a reading")
 near(

@@ -1,4 +1,5 @@
 local ui_controls = require("@helpers/ui_controls")
+local scrubber_window = require("@helpers/scrubber_window")
 
 type GasRow = { id: string, section: string }
 
@@ -84,26 +85,21 @@ end
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "air_scrubber")))
 t.tick()
 
-local panel = ui_controls.state(p)
-assert(panel, "a scrubber wears a panel of its own")
+local roster = scrubber_window.row(p, "filter")
+assert(roster.kind == "key_set", "a scrubber wears a panel of its own")
 
 -- Only the roster's buttons: the power, direction and roster switches
--- are three controls of their own and carry no heading.
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
-local function gas_rows(window: ui_controls.Record): { GasRow }
+-- are controls of their own and carry no heading. Each button's heading
+-- is the group the pack filed its substance under.
+local function gas_rows(window: scrubber_window.Row): { GasRow }
     local rows: { GasRow } = {}
-    for _, sw in ipairs(ui_controls.rows(window.toggles)) do
-        if sw.field == "filter" then
-            rows[#rows + 1] = { id = ui_controls.text(sw.option), section = word(sw.section) }
-        end
+    for index, id in ipairs(window.options) do
+        rows[#rows + 1] = { id = id, section = window.groups[index] }
     end
     return rows
 end
 
-local rows = gas_rows(panel)
+local rows = gas_rows(roster)
 assert(#rows > 6, "a station with one gas would not need grouping: " .. #rows)
 
 -- The three gases a room is supposed to hold, first and in that order:
@@ -239,7 +235,14 @@ t.tick()
 
 local filter_panel = ui_controls.state(q)
 assert(filter_panel, "a filter wears a panel of its own")
-local filter_rows = gas_rows(filter_panel)
+-- A native module's buttons; a document's words are labels
+-- (docs/tgui/labels.md).
+local filter_rows: { GasRow } = {}
+for _, sw in ipairs(ui_controls.rows(filter_panel.toggles)) do
+    if sw.field == "filter" then
+        filter_rows[#filter_rows + 1] = { id = ui_controls.text(sw.option), section = ui_controls.word(sw.section) }
+    end
+end
 assert(#filter_rows == #rows, "the two machines offer the same roster")
 for index, row in ipairs(filter_rows) do
     assert(

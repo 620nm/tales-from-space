@@ -14,6 +14,8 @@ local content = {
     name = "lab pressure flask",
     sprite = "bottle",
     volume_ml = 2000,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     sealed = true,
     resealable = true,
     interaction_labels = {

@@ -2,6 +2,8 @@
 -- station is a tile bigger. `anchored` is the rule that keeps it a
 -- station and not an archipelago -- plating grows outward from ground
 -- that already exists, never floating alone in the dark.
+local welding = require("@lib/welding")
+
 return {
     id = "space",
     entity_class = "installed",
@@ -24,6 +26,7 @@ return {
         {
             sound = "smash",
             tool = "welder",
+            hint = welding.lit(),
             secs = 4.0,
             fuel = 0.3,
             into = "add_component:station_base",
