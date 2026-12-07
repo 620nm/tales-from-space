@@ -1,0 +1,219 @@
+{
+  "note": "Writing markup renders source-driven captions and escaped HTML literally while malformed HTML, raw tags, and over-budget second tables fall back whole and inert.",
+  "viewport": {
+    "width": 1366,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {},
+    "log": [],
+    "documents": {
+      "1": {
+        "id": 1,
+        "generation": 1,
+        "title": "Blood type reference",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "kind": "paper",
+            "name": "Markup fallback check",
+            "revision": 1,
+            "committed": [
+              {
+                "text": "<h2>Blood Type Compatibility</h2>\n<table style=\"text-align:center;\" border=\"1\" width=\"100%\">\n\t\t<tbody>\n\t\t\t<tr>\n\t\t\t\t<td width=\"25px\" height=\"25px\"></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td colspan=\"10\" style=\"background-color: red; color: white;\">Contributor</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">L</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">U</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td rowspan=\"10\" style=\"margin: 0; padding-left:6px; writing-mode: sideways-rl; background-color: blue; color: white;\">Receiver</td>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A+</td>\n\t\t\t\t<td>&lt;img src=x onerror=alert(1)&gt;</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">L</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">U</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t</tr>\n\t\t</tbody>\n\t</table>\n\t<br/>\n\tBlood types not written above can only receive from the same blood type.\n\tCertain species do not have blood.\n"
+              }
+            ],
+            "draft": ""
+          },
+          "actions": [
+            {
+              "id": "write",
+              "input": 4096
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "nodes": {
+      "doc/1/1/paper/committed/markup/0/caption": {
+        "text": "Contributor"
+      },
+      "doc/1/1/paper/committed/markup/0/table/0/1/text": {
+        "text": "&lt;img src=x onerror=alert(1)&gt;"
+      }
+    }
+  },
+  "steps": [
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 2,
+        "body": true,
+        "state": {},
+        "log": [],
+        "documents": {
+          "1": {
+            "id": 1,
+            "generation": 1,
+            "title": "Blood type reference",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "paper",
+                "name": "Markup fallback check",
+                "revision": 2,
+                "committed": [
+                  {
+                    "text": "<h2>Blood Type Compatibility</h2>\n<table style=\"text-align:center;\" border=\"1\" width=\"100%\">\n\t\t<tbody>\n\t\t\t<tr>\n\t\t\t\t<td width=\"25px\" height=\"25px\"></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td colspan=\"10\" style=\"background-color: red; color: white;\">Donor</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">L</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">U</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td rowspan=\"10\" style=\"margin: 0; padding-left:6px; writing-mode: sideways-rl; background-color: blue; color: white;\">Receiver</td>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">L</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">U</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t</tr>\n\t\t</tbody>\n\t</table>\n\t<br/>\n\tBlood types not written above can only receive from the same blood type.\n\tCertain species do not have blood.\n\n<script>untrusted()</script>"
+                  }
+                ],
+                "draft": ""
+              },
+              "actions": [
+                {
+                  "id": "write",
+                  "input": 4096
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "omitted": [
+          "doc/1/1/paper/committed/markup/0/table"
+        ],
+        "nodes": {
+          "doc/1/1/paper/committed/part/0": {
+            "classes": [
+              "paper-line"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 3,
+        "body": true,
+        "state": {},
+        "log": [],
+        "documents": {
+          "1": {
+            "id": 1,
+            "generation": 1,
+            "title": "Blood type reference",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "paper",
+                "name": "Markup fallback check",
+                "revision": 3,
+                "committed": [
+                  {
+                    "text": "<h2>Blood Type Compatibility</h2>\n<table style=\"text-align:center;\" border=\"1\" width=\"100%\">\n\t\t<tbody>\n\t\t\t<tr>\n\t\t\t\t<td width=\"25px\" height=\"25px\"></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td colspan=\"10\" style=\"background-color: red; color: white;\">Donor</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">L</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">U</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td rowspan=\"10\" style=\"margin: 0; padding-left:6px; writing-mode: sideways-rl; background-color: blue; color: white;\">Receiver</td>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A+</td>\n\t\t\t\t<td>&lt;img src=x onerror=alert(1)&gt; <img src=x onerror=alert(1)></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">L</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">U</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t</tr>\n\t\t</tbody>\n\t</table>\n\t<br/>\n\tBlood types not written above can only receive from the same blood type.\n\tCertain species do not have blood.\n"
+                  }
+                ],
+                "draft": ""
+              },
+              "actions": [
+                {
+                  "id": "write",
+                  "input": 4096
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "omitted": [
+          "doc/1/1/paper/committed/markup/0/table"
+        ],
+        "nodes": {
+          "doc/1/1/paper/committed/part/0": {
+            "classes": [
+              "paper-line"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 4,
+        "body": true,
+        "state": {},
+        "log": [],
+        "documents": {
+          "1": {
+            "id": 1,
+            "generation": 1,
+            "title": "Blood type reference",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "paper",
+                "name": "Markup fallback check",
+                "revision": 4,
+                "committed": [
+                  {
+                    "text": "<h2>Blood Type Compatibility</h2>\n<table style=\"text-align:center;\" border=\"1\" width=\"100%\">\n\t\t<tbody>\n\t\t\t<tr>\n\t\t\t\t<td width=\"25px\" height=\"25px\"></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td colspan=\"10\" style=\"background-color: red; color: white;\">Donor</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">L</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">U</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td rowspan=\"10\" style=\"margin: 0; padding-left:6px; writing-mode: sideways-rl; background-color: blue; color: white;\">Receiver</td>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">L</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">U</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t</tr>\n\t\t</tbody>\n\t</table>\n\t<br/>\n\tBlood types not written above can only receive from the same blood type.\n\tCertain species do not have blood.\n"
+                  },
+                  {
+                    "text": "<h2>Blood Type Compatibility</h2>\n<table style=\"text-align:center;\" border=\"1\" width=\"100%\">\n\t\t<tbody>\n\t\t\t<tr>\n\t\t\t\t<td width=\"25px\" height=\"25px\"></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td colspan=\"10\" style=\"background-color: red; color: white;\">Donor</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">A-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">B-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">AB-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O+</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">O-</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">L</td>\n\t\t\t\t<td style=\"background-color: red; color: white;\">U</td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td rowspan=\"10\" style=\"margin: 0; padding-left:6px; writing-mode: sideways-rl; background-color: blue; color: white;\">Receiver</td>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">A-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">B-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB+</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">AB-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O+</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">O-</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">L</td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td></td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td></td>\n\t\t\t</tr>\n\t\t\t<tr>\n\t\t\t\t<td style=\"background-color: blue; color: white;\">U</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t\t<td>✓</td>\n\t\t\t</tr>\n\t\t</tbody>\n\t</table>\n\t<br/>\n\tBlood types not written above can only receive from the same blood type.\n\tCertain species do not have blood.\n"
+                  }
+                ],
+                "draft": ""
+              },
+              "actions": [
+                {
+                  "id": "write",
+                  "input": 4096
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "visible": [
+          "doc/1/1/paper/committed/markup/0/table"
+        ],
+        "omitted": [
+          "doc/1/1/paper/committed/markup/1/table"
+        ]
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "doc/1/1/body",
+      "deltaY": 10000,
+      "expect": {
+        "nodes": {
+          "doc/1/1/paper/committed/fragment/1/part/0": {
+            "classes": [
+              "paper-line"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

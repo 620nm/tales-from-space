@@ -33,12 +33,19 @@
       }
     }
   },
+  "expect": {
+    "omitted": ["doc/5/1/editor/body/0"],
+    "nodes": {
+      "doc/5/1/workspace/controls": { "classes": ["workspace-tab-active"] }
+    }
+  },
   "steps": [
     {
       "type": "click",
       "id": "doc/5/1/workspace/files",
       "expect": {
         "visible": ["doc/5/1/reader/content/picture"],
+        "omitted": ["doc/5/1/editor/body/0"],
         "actions": [{
           "kind": "document",
           "document": 5,
@@ -53,6 +60,7 @@
       "id": "doc/5/1/workspace/controls",
       "expect": {
         "visible": ["doc/5/1/workspace/controls"],
+        "omitted": ["doc/5/1/editor/guard"],
         "actions": [{
           "kind": "document",
           "document": 5,

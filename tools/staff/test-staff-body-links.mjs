@@ -12,7 +12,6 @@ const output = await build({
     contents: [
       "export { readStaff } from './staff/model';",
       "export { entitiesForRef } from './staff/cases/records';",
-      "export { profileDrill } from './staff/profile';",
     ].join("\n"),
     resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)),
     loader: "ts",
@@ -23,7 +22,7 @@ const output = await build({
   platform: "node",
   write: false,
 });
-const { readStaff, entitiesForRef, profileDrill } = await import(
+const { readStaff, entitiesForRef } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
 globalThis.__lunaticLocale = {
@@ -50,10 +49,6 @@ function account(id) {
 
 function mindRef(id, refRound = round) {
   return { round: refRound, kind: "mind", id };
-}
-
-function nodes(node) {
-  return [node, ...(node?.children ?? []).flatMap(nodes)];
 }
 
 test("current account links to its live body through direct identity fields", () => {
@@ -138,27 +133,4 @@ test("a selected fallback does not replace a canonical world row", () => {
   assert.equal(linked.length, 1);
   assert.equal(linked[0].kind, "player");
   assert.equal(linked[0].name, "Mara Venn");
-});
-
-test("profile body rows lead with the known character name", () => {
-  const view = cloneView();
-  const body = view.state.staff.payload.world.entities[0];
-  body.account_id = accountA;
-  const session = readStaff(view);
-  assert(session);
-  const tree = profileDrill(session, accountA);
-  const inspect = nodes(tree).find((node) => node.id === "staff/profile/body/0/inspect");
-  assert.match(inspect?.text ?? "", /^Mara Venn · player · 4294967297/);
-});
-
-test("profile body rows render the live position when location text is absent", () => {
-  const view = cloneView();
-  const body = view.state.staff.payload.world.entities[0];
-  body.account_id = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
-  body.mind_id = mind;
-  const session = readStaff(view);
-  assert(session);
-  const tree = profileDrill(session, body.account_id);
-  const location = nodes(tree).find((node) => node.id === "staff/profile/body/0/location");
-  assert.equal(location?.text, "(18, 42)");
 });

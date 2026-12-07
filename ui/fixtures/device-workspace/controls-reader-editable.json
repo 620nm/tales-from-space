@@ -34,6 +34,10 @@
   },
   "expect": {
     "visible": ["doc/5/1/editor/mode/view", "doc/5/1/editor/mode/edit", "doc/5/1/reader/content/picture"],
+    "omitted": ["doc/5/1/workspace/details", "doc/5/1/workspace/controls", "doc/5/1/workspace/programs", "doc/5/1/editor/body/0"],
+    "nodes": {
+      "doc/5/1/workspace/files": { "classes": ["workspace-tab-active"], "text": "Files (3)" }
+    },
     "actions": []
   },
   "steps": [
@@ -42,6 +46,9 @@
       "id": "doc/5/1/editor/mode/edit",
       "expect": {
         "visible": ["doc/5/1/editor/body/0"],
+        "nodes": {
+          "doc/5/1/editor/body/0": { "role": "multiline-textbox" }
+        },
         "actions": [{
           "kind": "document",
           "document": 5,

@@ -1,0 +1,445 @@
+{
+  "audience": "staff",
+  "note": "Missing property capability, read-only descriptors, and invalid numeric drafts disable or omit Apply.",
+  "viewport": {
+    "width": 1400,
+    "height": 1000,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 7,
+    "body": false,
+    "state": {
+      "staff": {
+        "allowed": true,
+        "active": true,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "camera": {
+          "x": 18,
+          "y": 42,
+          "z": 1
+        },
+        "operator": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "username": "Sol",
+          "avatar": "portrait-01",
+          "role": "owner"
+        },
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "workspace": "live",
+          "selected": {
+            "target": {
+              "round": "84",
+              "kind": "body",
+              "id": "4294967297"
+            },
+            "found": true,
+            "tombstone": false,
+            "payload": {
+              "reference": {
+                "round": "84",
+                "kind": "body",
+                "id": "4294967297"
+              },
+              "entity_id": "4294967297",
+              "kind": "body",
+              "live": true,
+              "editable": true,
+              "capabilities": [
+                "inspect",
+                "freeze",
+                "restore",
+                "drive",
+                "kill",
+                "delete",
+                "gib",
+                "move",
+                "duplicate"
+              ],
+              "name": "Mara Venn",
+              "position": {
+                "x": 18,
+                "y": 42
+              },
+              "frozen": false,
+              "properties": [
+                {
+                  "path": "rate_lps",
+                  "label": "Rate",
+                  "type": "number",
+                  "value": 1,
+                  "editable": true
+                },
+                {
+                  "path": "health.state",
+                  "label": "Life state",
+                  "type": "enum",
+                  "value": "Healthy",
+                  "options": [
+                    "Healthy",
+                    "Dead"
+                  ],
+                  "editable": false
+                }
+              ],
+              "account_id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "mind_id": "4294967307",
+              "profile_card": {
+                "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "username": "Mara Venn",
+                "avatar": "portrait-04"
+              }
+            },
+            "related": [],
+            "audit": []
+          },
+          "audit": [],
+          "profiles": [
+            {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "username": "Rowan Vale",
+              "avatar": "portrait-02",
+              "role": "player",
+              "warnings": [
+                "Restricted role detail is server-visible."
+              ],
+              "message_count": 2
+            },
+            {
+              "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "username": "Mara Venn",
+              "avatar": "portrait-04",
+              "role": "player"
+            }
+          ],
+          "world": {
+            "entities": [
+              {
+                "id": "4294967297",
+                "ref": {
+                  "round": "84",
+                  "kind": "entity",
+                  "id": "4294967297"
+                },
+                "kind": "player",
+                "name": "Mara Venn",
+                "position": {
+                  "x": 18,
+                  "y": 42
+                },
+                "live": true
+              }
+            ]
+          },
+          "records": {
+            "cases": [],
+            "response": null
+          },
+          "roster": {
+            "items": [],
+            "structures": [],
+            "machines": [],
+            "mobs": [],
+            "bodies": []
+          },
+          "station": {
+            "name": "Running station",
+            "shift": "Shift 084",
+            "clock": "20:44:14",
+            "status": "RUNNING"
+          }
+        }
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "staff/live/inspector/tabs/edit",
+      "expect": {
+        "omitted": [
+          "staff/live/edit/property/0/apply",
+          "staff/live/edit/property/1/apply"
+        ],
+        "nodes": {
+          "staff/live/edit/property/0": {
+            "role": "textbox",
+            "disabled": true
+          },
+          "staff/live/edit/property/1": {
+            "role": "combobox",
+            "disabled": true
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "live",
+              "selected": {
+                "target": {
+                  "round": "84",
+                  "kind": "body",
+                  "id": "4294967297"
+                },
+                "found": true,
+                "tombstone": false,
+                "payload": {
+                  "reference": {
+                    "round": "84",
+                    "kind": "body",
+                    "id": "4294967297"
+                  },
+                  "entity_id": "4294967297",
+                  "kind": "body",
+                  "live": true,
+                  "editable": true,
+                  "capabilities": [
+                    "inspect",
+                    "freeze",
+                    "restore",
+                    "drive",
+                    "kill",
+                    "delete",
+                    "gib",
+                    "move",
+                    "duplicate",
+                    "property"
+                  ],
+                  "name": "Mara Venn",
+                  "position": {
+                    "x": 18,
+                    "y": 42
+                  },
+                  "frozen": false,
+                  "properties": [
+                    {
+                      "path": "rate_lps",
+                      "label": "Rate",
+                      "type": "number",
+                      "value": 1,
+                      "editable": true
+                    },
+                    {
+                      "path": "health.state",
+                      "label": "Life state",
+                      "type": "enum",
+                      "value": "Healthy",
+                      "options": [
+                        "Healthy",
+                        "Dead"
+                      ],
+                      "editable": false
+                    }
+                  ],
+                  "account_id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                  "mind_id": "4294967307",
+                  "profile_card": {
+                    "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                    "username": "Mara Venn",
+                    "avatar": "portrait-04"
+                  }
+                },
+                "related": [],
+                "audit": []
+              },
+              "audit": [],
+              "profiles": [
+                {
+                  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "username": "Sol",
+                  "avatar": "portrait-01",
+                  "role": "owner"
+                },
+                {
+                  "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "username": "Rowan Vale",
+                  "avatar": "portrait-02",
+                  "role": "player",
+                  "warnings": [
+                    "Restricted role detail is server-visible."
+                  ],
+                  "message_count": 2
+                },
+                {
+                  "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                  "username": "Mara Venn",
+                  "avatar": "portrait-04",
+                  "role": "player"
+                }
+              ],
+              "world": {
+                "entities": [
+                  {
+                    "id": "4294967297",
+                    "ref": {
+                      "round": "84",
+                      "kind": "entity",
+                      "id": "4294967297"
+                    },
+                    "kind": "player",
+                    "name": "Mara Venn",
+                    "position": {
+                      "x": 18,
+                      "y": 42
+                    },
+                    "live": true
+                  }
+                ]
+              },
+              "records": {
+                "cases": [],
+                "response": null
+              },
+              "roster": {
+                "items": [],
+                "structures": [],
+                "machines": [],
+                "mobs": [],
+                "bodies": []
+              },
+              "station": {
+                "name": "Running station",
+                "shift": "Shift 084",
+                "clock": "20:44:14",
+                "status": "RUNNING"
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "omitted": [
+          "staff/live/edit/property/0/apply",
+          "staff/live/edit/property/1/apply"
+        ],
+        "nodes": {
+          "staff/live/edit/property/0": {
+            "role": "textbox",
+            "disabled": false
+          },
+          "staff/live/edit/property/1": {
+            "role": "combobox",
+            "disabled": true
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "fill",
+      "id": "staff/live/edit/property/0",
+      "value": "not-a-number",
+      "expect": {
+        "value": "not-a-number",
+        "actions": []
+      }
+    },
+    {
+      "type": "key",
+      "id": "staff/live/edit/property/0",
+      "key": "Tab",
+      "expect": {
+        "omitted": [
+          "staff/live/edit/property/0/apply",
+          "staff/live/edit/property/1/apply"
+        ],
+        "actions": []
+      }
+    },
+    {
+      "type": "fill",
+      "id": "staff/live/edit/property/0",
+      "value": "2.5",
+      "expect": {
+        "value": "2.5",
+        "actions": []
+      }
+    },
+    {
+      "type": "key",
+      "id": "staff/live/edit/property/0",
+      "key": "Tab",
+      "expect": {
+        "visible": [
+          "staff/live/edit/property/0/apply"
+        ],
+        "omitted": [
+          "staff/live/edit/property/1/apply"
+        ],
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/live/edit/property/0/apply",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "action": {
+                "Edit": {
+                  "edit": {
+                    "Property": {
+                      "target": "4294967297",
+                      "path": "rate_lps",
+                      "value": "2.5"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

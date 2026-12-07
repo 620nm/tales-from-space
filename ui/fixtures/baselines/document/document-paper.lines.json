@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/heading": [
+    "lunatic/tfs/doc/script/heading": [
       {
         "start": 0,
         "x": 417,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/paper/commit": [
+    "lunatic/tfs/doc/script/paper/commit": [
       {
         "start": 0,
         "x": 693.75,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/paper/committed/part/0": [
+    "lunatic/tfs/doc/script/paper/committed/part/0": [
       {
         "start": 0,
         "x": 435,
@@ -111,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/paper/committed/part/1": [
+    "lunatic/tfs/doc/script/paper/committed/part/1": [
       {
         "start": 0,
         "x": 594.28125,
@@ -122,7 +122,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/paper/hint": [
+    "lunatic/tfs/doc/script/paper/hint": [
       {
         "start": 0,
         "x": 421,
@@ -133,7 +133,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/status": [
+    "lunatic/tfs/doc/script/status": [
       {
         "start": 0,
         "x": 417,

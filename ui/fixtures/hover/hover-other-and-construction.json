@@ -1,0 +1,177 @@
+{
+  "note": "Hover card shows data-driven order, presentation group, construction style, requirements, and other-hand bindings with implement and detail.",
+  "viewport": {
+    "width": 1600,
+    "height": 1000,
+    "dpr": 1
+  },
+  "locale": "en",
+  "cursor": {
+    "x": 700,
+    "y": 260
+  },
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": {
+        "you": 1,
+        "name": "Production UI fixture"
+      },
+      "effectiveBindings": {
+        "use_self": ["P"]
+      },
+      "hover": {
+        "kind": "item",
+        "name": "laptop",
+        "sprite": "laptop",
+        "actions": [
+          {
+            "id": "view_interface",
+            "gesture": "primary",
+            "order": 2,
+            "label": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.affordance.view_interface" }, "args": [] } },
+            "available": true,
+            "group": "action",
+            "implement": null,
+            "requirements": [],
+            "style": null,
+            "presentation_group": null
+          },
+          {
+            "id": "wire_frame",
+            "gesture": "primary",
+            "order": 1,
+            "label": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.affordance.wire_frame" }, "args": [] } },
+            "available": true,
+            "group": "action",
+            "implement": null,
+            "requirements": [
+              { "label": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.cable_coil.name" }, "args": [] } }, "sprite": "coil", "count": 5 }
+            ],
+            "style": "construction",
+            "presentation_group": "lunatic/tfs:ui.look.role"
+          },
+          {
+            "id": "other/insert_disk",
+            "gesture": "other",
+            "order": 3,
+            "label": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.affordance.insert_disk" }, "args": [] } },
+            "available": true,
+            "group": "action",
+            "implement": {
+              "sprite": "floppy_disk",
+              "name": { "plain": "floppy" },
+              "suggested": false
+            },
+            "requirements": [],
+            "style": null,
+            "presentation_group": null,
+            "detail": { "plain": "In other hand" }
+          }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "visible": [
+      "hover/group/wire_frame",
+      "hover/hint/wire_frame",
+      "hover/hint/view_interface",
+      "hover/hint/other/insert_disk"
+    ],
+    "omitted": [
+      "hover/key/other/insert_disk/binding/0"
+    ],
+    "nodes": {
+      "hover/label/wire_frame": { "classes": ["hover-construction"] },
+      "hover/requirement/wire_frame/0": { "text": "Requires 5 × cable coil" },
+      "hover/key/other/insert_disk/implement": { "asset": "floppy_disk" },
+      "hover/detail/other/insert_disk": { "text": "In other hand" }
+    }
+  },
+  "steps": [
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 2,
+        "body": true,
+        "state": {
+          "identity": {
+            "you": 1,
+            "name": "Production UI fixture"
+          },
+          "effectiveBindings": {
+            "use_self": ["P"],
+            "use_other": ["Shift", "P"]
+          },
+          "hover": {
+            "kind": "item",
+            "name": "laptop",
+            "sprite": "laptop",
+            "actions": [
+              {
+                "id": "view_interface",
+                "gesture": "primary",
+                "order": 2,
+                "label": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.affordance.view_interface" }, "args": [] } },
+                "available": true,
+                "group": "action",
+                "implement": null,
+                "requirements": [],
+                "style": null,
+                "presentation_group": null
+              },
+              {
+                "id": "wire_frame",
+                "gesture": "primary",
+                "order": 1,
+                "label": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.affordance.wire_frame" }, "args": [] } },
+                "available": true,
+                "group": "action",
+                "implement": null,
+                "requirements": [
+                  { "label": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.cable_coil.name" }, "args": [] } }, "sprite": "coil", "count": 5 }
+                ],
+                "style": "construction",
+                "presentation_group": "lunatic/tfs:ui.look.role"
+              },
+              {
+                "id": "other/insert_disk",
+                "gesture": "other",
+                "order": 3,
+                "label": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.affordance.insert_disk" }, "args": [] } },
+                "available": true,
+                "group": "action",
+                "implement": {
+                  "sprite": "floppy_disk",
+                  "name": { "plain": "floppy" },
+                  "suggested": false
+                },
+                "requirements": [],
+                "style": null,
+                "presentation_group": null,
+                "detail": { "plain": "In other hand" }
+              }
+            ]
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "hover/key/other/insert_disk": { "lacksClasses": ["hover-unavailable"], "opacity": 1 },
+          "hover/key/other/insert_disk/binding/0": { "text": "Shift" },
+          "hover/key/other/insert_disk/binding/1": { "text": "P" },
+          "hover/key/other/insert_disk/implement": { "asset": "floppy_disk" },
+          "hover/detail/other/insert_disk": { "text": "In other hand" }
+        }
+      }
+    }
+  ]
+}

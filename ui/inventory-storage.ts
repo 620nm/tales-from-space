@@ -299,7 +299,8 @@ export function inventoryEventHandler(
   target: ItemSite | undefined, item: ItemView | null | undefined, current: InventoryState,
   navigate: () => Command | undefined, activeSlot = false, rootHint?: string,
 ): (event: UiEvent) => Command | undefined {
-  return (event) => inventoryEvent(event, target, item, current, navigate, activeSlot, rootHint);
+  const presented: InventoryState = { ...current };
+  return (event) => inventoryEvent(event, target, item, presented, navigate, activeSlot, rootHint);
 }
 
 function close(which: Container): void {
@@ -353,6 +354,18 @@ function tokenFor(route: Route): string {
   return key;
 }
 
+export function storedSlotHandler(
+  target: ItemSite | undefined, item: ItemView, root: string, current: InventoryState,
+): (event: UiEvent) => Command | undefined {
+  const presented: InventoryState = { ...current };
+  const hand = activeHandSite(presented, { Index: 0 });
+  return inventoryEventHandler(target, item, presented, () => {
+    if (item.contents) return openStorageSite(target, presented, root);
+    if (!target || !hand) return undefined;
+    return { kind: "move_item", from: target, to: hand, receipt: presented.receipt };
+  }, false, root);
+}
+
 function storedSlot(
   index: number, item: ItemView, container: Container, disclosed: StorageContents,
   current: InventoryState,
@@ -361,17 +374,12 @@ function storedSlot(
   const route = { root: container.route.root, path };
   const target = siteAt(container, disclosed, index);
   const id = `stored/${routeKey(route)}/take`;
-  const hand = activeHandSite(current, { Index: 0 });
   return hudSlot(id, {
     sprite: item.sprite,
     label: S.short(item.name),
     ...(item.fill ? { fill: item.fill } : {}),
     item: tokenFor(route),
-    event: bind(id, inventoryEventHandler(target, item, current, () => {
-      if (item.contents) return openStorageSite(target, current, container.route.root);
-      if (!target || !hand) return undefined;
-      return { kind: "move_item", from: target, to: hand, receipt: current.receipt };
-    }, false, container.route.root)),
+    event: bind(id, storedSlotHandler(target, item, container.route.root, current)),
   });
 }
 
@@ -411,9 +419,10 @@ export function storageRegion(view: GameplayView, place: Box = {}): UiNode | nul
     const canTake = isGround(which.site) || !bodyRootContainer(which);
     const wornIndex = wornRootIndex(current, which);
     const wornSlot = wornIndex === undefined ? undefined : view.state.equipment?.slots?.[wornIndex]?.id;
+    const closeReceipt = current.receipt;
     bind(`${id}/close`, () => {
       close(which);
-      return { kind: "close_storage", target: destination, receipt: current.receipt };
+      return { kind: "close_storage", target: destination, receipt: closeReceipt };
     });
     return [{
       ...screen(id, {

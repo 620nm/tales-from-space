@@ -109,6 +109,15 @@
       }
     }
   },
+  "expect": {
+    "omitted": [
+      "doc/1/1/drive/host/stem",
+      "doc/1/1/drive/media/stem"
+    ],
+    "nodes": {
+      "doc/1/1/drive/host/file/0/open": { "text": "notes.md" }
+    }
+  },
   "steps": [
     {
       "type": "click",

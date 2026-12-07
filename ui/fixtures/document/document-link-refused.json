@@ -53,5 +53,11 @@
         }
       }
     }
+  },
+  "expect": {
+    "nodes": {
+      "doc/1/1/refusal/scrim": { "role": "dialog" },
+      "doc/1/1/refusal/text": { "text": "The access you carry does not open this lock." }
+    }
   }
 }

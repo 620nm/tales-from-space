@@ -7,8 +7,8 @@ const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw new Error("Set LUNATIC_ENGINE or pass the absolute engine checkout path.");
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
-  stdin: { contents: `export { closeStorage, HUD_CONTROLS_ANCHOR, inventoryEventHandler, openStorageSite } from './inventory-storage';
-    export { shortcut } from './inventory';
+  stdin: { contents: `export { closeStorage, HUD_CONTROLS_ANCHOR, openStorageSite, storedSlotHandler } from './inventory-storage';
+    export { equipmentSlotHandler, handSlotHandler, shortcut } from './inventory';
     export { default as hud } from './main';
     export { begin, bind, event } from './view';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)), loader: "ts" },
@@ -43,27 +43,31 @@ const inventorySeats = {
   ],
 };
 const sites = [
-  ["hand/1/pick", bodySite("right_grasper")],
-  ["equipment/belt/pick", bodySite("belt")],
+  ["hand/1/pick", bodySite("right_grasper"), (inv) => UI.handSlotHandler(1, laptop, inv)],
+  ["equipment/belt/pick", bodySite("belt"), (inv) => UI.equipmentSlotHandler("belt", 1, { slot: 1, item: laptop, contents: null }, inv)],
   ["stored/equipment/back/0-0/take", bodySite("storage", [
     { seat: "back", at: index(0) },
     { seat: "storage", at: index(0) },
-  ])],
+  ]), (inv) => UI.storedSlotHandler(bodySite("storage", [
+    { seat: "back", at: index(0) },
+    { seat: "storage", at: index(0) },
+  ]), laptop, "equipment/back", inv)],
 ];
 
-for (const [id, target] of sites) {
-  test(`${id}: callback stays bound to its presented receipt`, () => {
-    const source = { state: { inventory: {
-      receipt: 47, active: 0, hands: [cartridge, laptop], seats: inventorySeats,
-    } } };
+for (const [id, target, buildHandler] of sites) {
+  test(`${id}: production site callback stays bound to its presented receipt`, () => {
+    const inventory = {
+      receipt: 47, active: 0, hands: [cartridge, laptop], held: [null, null],
+      equipment: [{ slot: 1, item: laptop, contents: null }], seats: inventorySeats,
+    };
     UI.begin();
-    UI.bind(id, UI.inventoryEventHandler(target, laptop, source.state.inventory, () => undefined));
-    source.state.inventory = { ...source.state.inventory, receipt: 99 };
+    UI.bind(id, buildHandler(inventory));
+    inventory.receipt = 99;
     assert.deepEqual(UI.event({ id, type: "activate" }).action,
       { kind: "interact_item", target, receipt: 47 });
 
     UI.begin();
-    UI.bind(id, UI.inventoryEventHandler(target, laptop, source.state.inventory, () => undefined));
+    UI.bind(id, buildHandler(inventory));
     assert.deepEqual(UI.event({ id, type: "activate" }).action,
       { kind: "interact_item", target, receipt: 99 });
   });
@@ -121,6 +125,8 @@ test("HUD-anchored storage trays target the real controls region with above plac
     UI.openStorageSite(bodySite("back"), inventory, "equipment/back");
     UI.openStorageSite(bodySite("storage", [{ seat: "back", at: index(0) }]), inventory, "equipment/back");
     UI.openStorageSite(bodySite("right_grasper"), inventory, "hand/1");
+    // Exercise live hud.render callbacks alongside the direct handler tests above so
+    // receipt mutation on the presented inventory cannot leak into openers or close.
     const tree = UI.hud.render(view);
     const flatten = (node) => [node, ...(node.children ?? []).flatMap(flatten)];
     const nodes = flatten(tree);
@@ -138,6 +144,19 @@ test("HUD-anchored storage trays target the real controls region with above plac
     assert.equal(nested?.window.source, undefined);
     assert.equal(nested?.window.placement, undefined);
     assert.equal(ground?.window.placement, undefined);
+
+    inventory.receipt = 99;
+    assert.deepEqual(
+      UI.event({ id: "hand/1/open", type: "activate" }).action,
+      { kind: "open_storage", target: bodySite("right_grasper"), receipt: 47 },
+    );
+    assert.deepEqual(
+      UI.event({ id: "storage/equipment/back//close", type: "activate" }).action,
+      { kind: "close_storage", target: bodySite("back"), receipt: 47 },
+    );
+    inventory.receipt = 47;
+    UI.openStorageSite(bodySite("back"), inventory, "equipment/back");
+    UI.openStorageSite(bodySite("storage", [{ seat: "back", at: index(0) }]), inventory, "equipment/back");
 
     // Taking from storage or taking a container targets the active grasper at Index(0), never FirstFit.
     const emptyHandView = {

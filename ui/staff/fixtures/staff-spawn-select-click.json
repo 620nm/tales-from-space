@@ -764,7 +764,12 @@
       "id": "staff/live/spawn/kind",
       "expect": {
         "focused": "staff/live/spawn/kind",
-        "actions": []
+        "actions": [],
+        "nodes": {
+          "staff/live/spawn/kind": {
+            "role": "combobox"
+          }
+        }
       }
     },
     {
@@ -809,7 +814,12 @@
       "id": "staff/live/spawn/prototype",
       "expect": {
         "focused": "staff/live/spawn/prototype",
-        "actions": []
+        "actions": [],
+        "nodes": {
+          "staff/live/spawn/prototype": {
+            "role": "combobox"
+          }
+        }
       }
     }
   ]

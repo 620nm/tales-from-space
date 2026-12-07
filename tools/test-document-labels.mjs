@@ -9,7 +9,7 @@ if (!engine) throw Error("Pass the engine checkout path.");
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
   stdin: {
-    contents: "export { renderLabel } from './labels'; export { actionGroups } from './actions'; export { event } from './view';",
+    contents: "export { renderLabel } from './labels';",
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
     loader: "ts",
   },
@@ -22,47 +22,8 @@ const result = await build({
 const UI = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 const { catalog } = globalThis.__lunaticLocale;
 
-const flatten = (node) => [node, ...(node.children ?? []).flatMap(flatten)];
 const packLabel = (pack, args = []) => ({ keyed: { reference: { pack }, args } });
 const structuralLabel = (structural, args = []) => ({ keyed: { reference: { structural }, args } });
-
-test("qualified action groups use their real catalog labels and accessible names", () => {
-  const view = {
-    body: false,
-    state: {},
-    documents: {
-      1: {
-        id: 1,
-        generation: 1,
-        title: "Welder",
-        state: {
-          document: "script",
-          status: 2,
-          data: {
-            presentation: "actions",
-            groups: [{
-              id: "equipment",
-              label: packLabel("lunatic/tfs:ui.actions.equipment"),
-              actions: [{ id: "activate", label: packLabel("lunatic/tfs:ui.actions.welder") }],
-            }],
-          },
-        },
-      },
-    },
-  };
-  const nodes = UI.actionGroups(view).flatMap(flatten);
-  const title = nodes.find((node) => node.id === "actions/equipment/title");
-  const button = nodes.find((node) => node.id === "action/1/1/activate");
-  assert.equal(catalog["lunatic/tfs:ui.actions.equipment"], "Equipment");
-  assert.equal(catalog["lunatic/tfs:ui.actions.welder"], "Welding tool");
-  assert.equal(title.text, "Equipment");
-  assert.equal(button.text, "Welding tool");
-  assert.equal(button.label, "Welding tool");
-  assert.deepEqual(UI.event({ id: button.id, type: "activate" }), {
-    action: { kind: "document", document: 1, generation: 1, act: "activate", payload: {} },
-  });
-  assert(!nodes.some((node) => typeof node.text === "string" && node.text.includes("lunatic/tfs:")));
-});
 
 test("the shared title screen resolves its pack words", () => {
   assert.equal(catalog["lunatic/tfs:title.heading"], "Tales from Space");

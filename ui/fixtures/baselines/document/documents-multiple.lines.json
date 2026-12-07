@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/heading": [
+    "lunatic/tfs/doc/build/heading": [
       {
         "start": 0,
         "x": 45,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/recipe/0/arm": [
+    "lunatic/tfs/doc/build/recipe/0/arm": [
       {
         "start": 0,
         "x": 392.203125,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/recipe/0/cost": [
+    "lunatic/tfs/doc/build/recipe/0/cost": [
       {
         "start": 0,
         "x": 290.15625,
@@ -111,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/recipe/0/name": [
+    "lunatic/tfs/doc/build/recipe/0/name": [
       {
         "start": 0,
         "x": 85,
@@ -122,7 +122,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/recipe/0/unavailable": [
+    "lunatic/tfs/doc/build/recipe/0/unavailable": [
       {
         "start": 0,
         "x": 85,
@@ -133,7 +133,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/recipe/1/arm": [
+    "lunatic/tfs/doc/build/recipe/1/arm": [
       {
         "start": 0,
         "x": 392.203125,
@@ -144,7 +144,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/recipe/1/cost": [
+    "lunatic/tfs/doc/build/recipe/1/cost": [
       {
         "start": 0,
         "x": 290.671875,
@@ -155,7 +155,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/recipe/1/name": [
+    "lunatic/tfs/doc/build/recipe/1/name": [
       {
         "start": 0,
         "x": 85,
@@ -166,7 +166,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/status": [
+    "lunatic/tfs/doc/build/status": [
       {
         "start": 0,
         "x": 45,
@@ -177,7 +177,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/2/1/heading": [
+    "lunatic/tfs/doc/modules/heading": [
       {
         "start": 0,
         "x": 69,
@@ -188,7 +188,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/2/1/product/0/name": [
+    "lunatic/tfs/doc/modules/product/0/name": [
       {
         "start": 0,
         "x": 109,
@@ -199,7 +199,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/2/1/product/0/stock": [
+    "lunatic/tfs/doc/modules/product/0/stock": [
       {
         "start": 0,
         "x": 431.734375,
@@ -210,7 +210,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/2/1/product/0/unavailable": [
+    "lunatic/tfs/doc/modules/product/0/unavailable": [
       {
         "start": 0,
         "x": 109,
@@ -221,7 +221,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/2/1/product/0/vend": [
+    "lunatic/tfs/doc/modules/product/0/vend": [
       {
         "start": 0,
         "x": 450.875,
@@ -232,7 +232,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/2/1/shelf/0/title": [
+    "lunatic/tfs/doc/modules/shelf/0/title": [
       {
         "start": 0,
         "x": 73,
@@ -243,7 +243,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/2/1/status": [
+    "lunatic/tfs/doc/modules/status": [
       {
         "start": 0,
         "x": 69,

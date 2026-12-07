@@ -1,0 +1,328 @@
+{
+  "note": "Controls workspace dirty-guard transitions, header lock, Ctrl+S, dirty close, Details filtering, and generation reset.",
+  "viewport": { "width": 1366, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 6,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "5": {
+        "id": 5,
+        "generation": 1,
+        "title": "Control terminal",
+        "owner_sprite": "terminal",
+        "state": {
+          "document": "modules",
+          "status": 2,
+          "stores": [
+            { "key": "host", "binding": "host-1", "label": { "plain": "Local" }, "used": 10, "capacity": 65536, "count": 3, "count_cap": 16 }
+          ],
+          "files": [
+            { "store": "host", "uid": 1, "binding": "host-1", "name": "one", "ext": "md", "size": 1 },
+            { "store": "host", "uid": 2, "binding": "host-1", "name": "two", "ext": "disl", "size": 2, "open": true },
+            { "store": "host", "uid": 3, "binding": "host-1", "name": "three", "ext": "md", "size": 3 }
+          ],
+          "open": {
+            "store": "host", "uid": 2, "binding": "host-1", "revision": 3, "name": "two", "ext": "disl", "body": "original"
+          },
+          "editor": {
+            "body": "original", "read_only": false, "byte_budget": 65536, "markers": [], "revision": 3, "bound": true
+          },
+          "control_panels": [],
+          "readouts": [
+            { "label": { "plain": "Owner" }, "value": "Ready" }
+          ],
+          "toggles": [
+            {
+              "label": { "plain": "Link lock" },
+              "on": true,
+              "on_text": { "plain": "Unlocked" },
+              "off_text": { "plain": "Locked" },
+              "field": "link_lock",
+              "option": "target"
+            },
+            {
+              "label": { "plain": "Other switch" },
+              "on": true,
+              "on_text": { "plain": "On" },
+              "off_text": { "plain": "Off" },
+              "field": "other_switch"
+            }
+          ],
+          "program_slots": [
+            { "id": "slot_a", "file": "two.disl", "uid": 2, "runs": 0, "faults": 0, "state": { "plain": "loaded" } }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "visible": [
+      "doc/5/1/workspace/details",
+      "doc/5/1/workspace/controls",
+      "doc/5/1/workspace/programs",
+      "doc/5/1/workspace/files",
+      "doc/5/1/program-summary",
+      "doc/5/1/toggle/link_lock/switch"
+    ],
+    "omitted": [
+      "doc/5/1/editor/body/0",
+      "doc/5/1/details-body"
+    ],
+    "nodes": {
+      "doc/5/1/workspace/controls": { "classes": ["workspace-tab-active"] },
+      "doc/5/1/workspace/files": { "text": "Files (3)" }
+    },
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/5/1/workspace/details",
+      "expect": {
+        "visible": [
+          "doc/5/1/details-body",
+          "doc/5/1/toggle/link_lock/switch",
+          "doc/5/1/information/part/0/toggle/other_switch/switch"
+        ],
+        "omitted": [
+          "doc/5/1/information/part/0/toggle/link_lock/switch"
+        ],
+        "nodes": {
+          "doc/5/1/workspace/details": { "classes": ["workspace-tab-active"] }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "key",
+      "key": "KeyS",
+      "modifiers": ["ctrl"],
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/workspace/files",
+      "expect": {
+        "visible": ["doc/5/1/editor/body/0"],
+        "nodes": {
+          "doc/5/1/workspace/files": { "classes": ["workspace-tab-active"] },
+          "doc/5/1/editor/body/0": { "role": "multiline-textbox", "value": "original" }
+        },
+        "actions": [{
+          "kind": "document", "document": 5, "generation": 1, "act": "toggle",
+          "payload": { "field": "file_open", "option": "host:2:host-1" }
+        }]
+      }
+    },
+    {
+      "type": "fill",
+      "id": "doc/5/1/editor/body/0",
+      "value": "fresh draft",
+      "expect": {
+        "focused": "doc/5/1/editor/body/0",
+        "value": "fresh draft",
+        "actions": [{
+          "kind": "document", "document": 5, "generation": 1, "act": "text",
+          "payload": { "field": "file_change", "option": "host:2:host-1", "text": "fresh draft", "revision": 3 }
+        }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/workspace/files",
+      "expect": {
+        "omitted": ["doc/5/1/editor/guard"],
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/workspace/controls",
+      "expect": {
+        "visible": ["doc/5/1/editor/guard"],
+        "nodes": { "doc/5/1/editor/guard/scrim": { "role": "dialog" } },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/editor/guard/cancel",
+      "expect": {
+        "omitted": ["doc/5/1/editor/guard"],
+        "nodes": { "doc/5/1/editor/body/0": { "value": "fresh draft" } },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/program-summary/0/open",
+      "expect": {
+        "visible": ["doc/5/1/editor/guard"],
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/editor/guard/cancel",
+      "expect": {
+        "omitted": ["doc/5/1/editor/guard"],
+        "nodes": { "doc/5/1/editor/body/0": { "value": "fresh draft" } },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/toggle/link_lock/switch",
+      "expect": {
+        "visible": ["doc/5/1/editor/guard"],
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/editor/guard/save",
+      "expect": {
+        "nodes": { "doc/5/1/editor/guard/save": { "disabled": true } },
+        "actions": [{
+          "kind": "document", "document": 5, "generation": 1, "act": "text",
+          "payload": { "field": "file_save", "option": "host:2:host-1", "text": "fresh draft", "revision": 3, "request": "0/0" }
+        }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/editor/guard/cancel",
+      "expect": {
+        "omitted": ["doc/5/1/editor/guard"],
+        "nodes": { "doc/5/1/editor/body/0": { "value": "fresh draft" } },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/editor/body/0",
+      "expect": {
+        "focused": "doc/5/1/editor/body/0",
+        "actions": []
+      }
+    },
+    {
+      "type": "key",
+      "key": "KeyS",
+      "modifiers": ["ctrl"],
+      "expect": {
+        "actions": [{
+          "kind": "document", "document": 5, "generation": 1, "act": "text",
+          "payload": { "field": "file_save", "option": "host:2:host-1", "text": "fresh draft", "revision": 3, "request": "0/1" }
+        }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1",
+      "part": "close",
+      "expect": {
+        "visible": ["doc/5/1/editor/guard"],
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/editor/guard/cancel",
+      "expect": {
+        "omitted": ["doc/5/1/editor/guard"],
+        "nodes": { "doc/5/1/editor/body/0": { "value": "fresh draft" } },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/toggle/link_lock/switch",
+      "expect": {
+        "visible": ["doc/5/1/editor/guard"],
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/1/editor/guard/discard",
+      "expect": {
+        "omitted": ["doc/5/1/editor/guard"],
+        "actions": [{
+          "kind": "document", "document": 5, "generation": 1, "act": "toggle",
+          "payload": { "field": "link_lock", "option": "target" }
+        }]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 6,
+        "revision": 2,
+        "body": false,
+        "state": {},
+        "log": [],
+        "documents": {
+          "5": {
+            "id": 5,
+            "generation": 2,
+            "title": "Control terminal",
+            "owner_sprite": "terminal",
+            "state": {
+              "document": "modules",
+              "status": 2,
+              "stores": [
+                { "key": "host", "binding": "host-1", "label": { "plain": "Local" }, "used": 10, "capacity": 65536, "count": 3, "count_cap": 16 }
+              ],
+              "files": [
+                { "store": "host", "uid": 2, "binding": "host-1", "name": "two", "ext": "disl", "size": 2, "open": true }
+              ],
+              "open": {
+                "store": "host", "uid": 2, "binding": "host-1", "revision": 3, "name": "two", "ext": "disl", "body": "original"
+              },
+              "editor": {
+                "body": "original", "read_only": false, "byte_budget": 65536, "markers": [], "revision": 3, "bound": false
+              },
+              "control_panels": [],
+              "readouts": [
+                { "label": { "plain": "Owner" }, "value": "Ready" }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "nodes": {
+          "doc/5/2/workspace/controls": { "classes": ["workspace-tab-active"] },
+          "doc/5/2/workspace/files": { "lacksClasses": ["workspace-tab-active"] }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/5/2/workspace/files",
+      "expect": {
+        "visible": ["doc/5/2/editor/body/2"],
+        "actions": [{
+          "kind": "document", "document": 5, "generation": 2, "act": "toggle",
+          "payload": { "field": "file_open", "option": "host:2:host-1" }
+        }]
+      }
+    },
+    {
+      "type": "key",
+      "key": "KeyS",
+      "modifiers": ["ctrl"],
+      "expect": {
+        "actions": []
+      }
+    }
+  ]
+}

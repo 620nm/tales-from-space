@@ -169,5 +169,14 @@
     },
     "log": [],
     "documents": {}
+  },
+  "expect": {
+    "nodes": {
+      "status-loading": {
+        "text": "Some files failed to load; retrying (7 of 10 loaded)",
+        "classes": ["statusnote-failed"],
+        "color": "#dcc18a"
+      }
+    }
   }
 }

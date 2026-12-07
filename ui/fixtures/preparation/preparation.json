@@ -205,12 +205,36 @@
     }
   },
   "expect": {
+    "visible": [
+      "chat",
+      "chat-tabs/ooc",
+      "log/0/text"
+    ],
     "omitted": [
-      "preparation/name-empty"
+      "preparation/name-empty",
+      "chat-channel",
+      "chat-tabs/all",
+      "chat-tabs/local",
+      "chat-tabs/radio",
+      "chat-tabs/system",
+      "log/1/text"
     ],
     "nodes": {
       "lobby/status-footer/timer": {
         "text": "Waiting for players"
+      },
+      "chat-pane": {
+        "classes": ["lobby-ooc-screen"]
+      },
+      "chat-tabs/ooc": {
+        "text": "OOC"
+      },
+      "composer-label": {
+        "text": "OOC ›"
+      },
+      "chat": {
+        "role": "textbox",
+        "label": "OOC ›"
       }
     }
   },

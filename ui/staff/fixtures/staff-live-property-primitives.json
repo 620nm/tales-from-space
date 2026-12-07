@@ -759,7 +759,18 @@
           "staff/live/edit/property/1",
           "staff/live/edit/property/2"
         ],
-        "actions": []
+        "actions": [],
+        "nodes": {
+          "staff/live/edit/property/0": {
+            "role": "textbox"
+          },
+          "staff/live/edit/property/1": {
+            "role": "textbox"
+          },
+          "staff/live/edit/property/2": {
+            "role": "combobox"
+          }
+        }
       }
     },
     {

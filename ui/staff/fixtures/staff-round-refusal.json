@@ -265,5 +265,26 @@
         "fault": null
       }
     }
+  },
+  "expect": {
+    "nodes": {
+      "staff/round/feedback": {
+        "text": "At least one ready player is required to start now.",
+        "color": "#dcc18a"
+      },
+      "staff/round/pause": {
+        "role": "button",
+        "disabled": true
+      },
+      "staff/round/resume": {
+        "role": "button",
+        "disabled": false
+      },
+      "staff/round/start_now": {
+        "role": "button",
+        "disabled": false
+      }
+    },
+    "actions": []
   }
 }

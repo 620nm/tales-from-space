@@ -637,7 +637,20 @@
   "steps": [
     {
       "type": "click",
-      "id": "staff/live/spawn"
+      "id": "staff/live/spawn",
+      "expect": {
+        "nodes": {
+          "staff/live/spawn/kind": {
+            "role": "combobox"
+          },
+          "staff/live/spawn/search": {
+            "role": "textbox"
+          },
+          "staff/live/spawn/search/submit": {
+            "role": "button"
+          }
+        }
+      }
     },
     {
       "type": "fill",
@@ -670,7 +683,8 @@
       "expect": {
         "nodes": {
           "staff/live/spawn/kind": {
-            "text": "Body"
+            "text": "Body",
+            "role": "combobox"
           }
         },
         "actions": [

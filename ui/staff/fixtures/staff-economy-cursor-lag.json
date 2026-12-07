@@ -1797,7 +1797,12 @@
       "expect": {
         "visible": [
           "staff/economy/results/next"
-        ]
+        ],
+        "nodes": {
+          "staff/economy/results/next": {
+            "role": "button"
+          }
+        }
       }
     },
     {
@@ -2603,7 +2608,8 @@
       "expect": {
         "nodes": {
           "staff/economy/completeness/error": {
-            "text": "Economy query failed: source unavailable"
+            "text": "Economy query failed: source unavailable",
+            "color": "#dcc18a"
           },
           "staff/economy/completeness/values/1/value": {
             "text": "Unknown value"

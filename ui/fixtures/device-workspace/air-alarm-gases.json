@@ -123,5 +123,51 @@
       }
     }
   },
-  "steps": [{"type": "scroll", "id": "doc/1/1/workspace/body", "deltaX": 0, "deltaY": 1200}]
+  "steps": [
+    {
+      "type": "scroll",
+      "id": "doc/1/1/workspace/body",
+      "deltaX": 0,
+      "deltaY": 1200,
+      "expect": {
+        "nodes": {
+          "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/1/title": { "text": "Station atmosphere" },
+          "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/2/title": { "text": "Atmospheric poisons" },
+          "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/3/title": { "text": "Volatiles" },
+          "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/1/toggle/3a-43-ec-2b-4c-aa/filter/o2": { "role": "button", "label": "oxygen" },
+          "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/1/toggle/3a-43-ec-2b-4c-aa/filter/o2/label": { "text": "oxygen" },
+          "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/2/index/13": { "role": "button", "label": "ammonia" },
+          "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/2/index/13/label": { "text": "ammonia" },
+          "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/3/index/19": { "role": "button", "label": "ethanol" },
+          "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/3/index/19/label": { "text": "ethanol" }
+        }
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/1/toggle/3a-43-ec-2b-4c-aa/filter/o2",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 1,
+          "generation": 1,
+          "act": "toggle",
+          "payload": { "field": "3a-43-ec-2b-4c-aa/filter", "option": "o2" }
+        }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/2/index/13",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 1,
+          "generation": 1,
+          "act": "toggle",
+          "payload": { "field": "3a-43-ec-2b-4c-aa/filter", "option": "ammonia" }
+        }]
+      }
+    }
+  ]
 }

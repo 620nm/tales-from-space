@@ -1,0 +1,160 @@
+{
+  "audience": "staff",
+  "note": "Profile body rows lead with the character name and display live coordinates when location text is absent.",
+  "viewport": {
+    "width": 1366,
+    "height": 900,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 7,
+    "body": false,
+    "state": {
+      "staff": {
+        "allowed": true,
+        "active": true,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "camera": {
+          "x": 18,
+          "y": 42,
+          "z": 1
+        },
+        "operator": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "username": "Sol",
+          "avatar": "portrait-01",
+          "role": "owner"
+        },
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "workspace": "cases",
+          "selected": null,
+          "audit": [],
+          "profiles": [
+            {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "username": "Rowan Vale",
+              "avatar": "portrait-02",
+              "role": "player",
+              "warnings": [
+                "Restricted role detail is server-visible."
+              ],
+              "message_count": 2
+            },
+            {
+              "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "username": "Mara Venn",
+              "avatar": "portrait-04",
+              "role": "player"
+            }
+          ],
+          "world": {
+            "entities": [
+              {
+                "id": "4294967297",
+                "ref": {
+                  "round": "84",
+                  "kind": "entity",
+                  "id": "4294967297"
+                },
+                "kind": "player",
+                "name": "Mara Venn",
+                "position": {
+                  "x": 18,
+                  "y": 42
+                },
+                "live": true,
+                "account_id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "mind_id": "4294967307"
+              }
+            ]
+          },
+          "records": {
+            "cases": [
+              {
+                "reference": {
+                  "round": "84",
+                  "kind": "case",
+                  "id": "1201"
+                },
+                "created_at": 1230,
+                "label": "Body link check",
+                "direct_anchor_history": [
+                  {
+                    "round": "84",
+                    "kind": "body",
+                    "id": "4294967297"
+                  }
+                ],
+                "case_addressed_events": [],
+                "attachments": [
+                  {
+                    "round": "",
+                    "kind": "account",
+                    "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ],
+                "notes": [],
+                "statuses": [],
+                "outcomes": []
+              }
+            ],
+            "response": null
+          },
+          "roster": {
+            "items": [],
+            "structures": [],
+            "machines": [],
+            "mobs": [],
+            "bodies": []
+          },
+          "station": {
+            "name": "Running station",
+            "shift": "Shift 084",
+            "clock": "20:44:14",
+            "status": "RUNNING"
+          }
+        }
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "staff/cases/rail/ref/0",
+      "expect": {
+        "visible": [
+          "staff/profile",
+          "staff/profile/body/0/inspect",
+          "staff/profile/body/0/location"
+        ],
+        "nodes": {
+          "staff/profile/body/0/inspect": {
+            "role": "button",
+            "text": "Mara Venn · player · 4294967297"
+          },
+          "staff/profile/body/0/location": {
+            "text": "(18, 42)"
+          }
+        }
+      }
+    }
+  ]
+}

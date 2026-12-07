@@ -701,6 +701,11 @@
       }
     }
   },
+  "expect": {
+    "nodes": {
+      "action/90/1/flash": { "role": "button", "label": "Flash" }
+    }
+  },
   "steps": [
     {
       "type": "click",
@@ -777,6 +782,20 @@
           "hand/0/pick",
           "open_build"
         ]
+      }
+    },
+    {
+      "type": "click",
+      "id": "action/90/1/flash",
+      "expect": {
+        "actionCount": 2,
+        "actions": [{
+          "kind": "document",
+          "document": 90,
+          "generation": 1,
+          "act": "flash",
+          "payload": {}
+        }]
       }
     }
   ]

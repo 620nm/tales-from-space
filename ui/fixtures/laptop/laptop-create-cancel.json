@@ -179,6 +179,9 @@
           "doc/1/1/drive/host/create/stem"
         ],
         "omitted": ["doc/1/1/drive/host/create/dialog"],
+        "nodes": {
+          "doc/1/1/editor/guard/scrim": { "role": "dialog" }
+        },
         "focused": "doc/1/1/editor/guard/cancel"
       }
     },
@@ -192,6 +195,11 @@
         "absent": [
           "doc/1/1/editor/guard/cancel"
         ],
+        "nodes": {
+          "doc/1/1/drive/host/create/dialog/scrim": { "role": "dialog" },
+          "doc/1/1/drive/host/create/stem": { "label": "File name", "value": "Air notes" },
+          "doc/1/1/drive/host/create/ext": { "label": "File type", "value": "atmo" }
+        },
         "focused": "doc/1/1/drive/host/create/stem"
       }
     },

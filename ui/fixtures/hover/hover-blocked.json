@@ -247,5 +247,16 @@
     },
     "log": [],
     "documents": {}
+  },
+  "expect": {
+    "visible": [
+      "hover/group/next",
+      "hover/group/back"
+    ],
+    "nodes": {
+      "hover/key/blocked": { "classes": ["hover-unavailable"], "opacity": 0.6, "color": "#7c958e" },
+      "hover/label/blocked": { "text": "Install Screen (Wrong Section)", "classes": ["hover-unavailable"], "opacity": 0.6 },
+      "hover/detail/long": { "text": "Welds this deep do not come apart again" }
+    }
   }
 }

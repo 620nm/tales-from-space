@@ -1,0 +1,387 @@
+{
+  "audience": "staff",
+  "note": "Live numeric, object-labeled, and mixed-type enum choices preserve primitive values on submit.",
+  "viewport": {
+    "width": 1600,
+    "height": 1100,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 7,
+    "body": false,
+    "state": {
+      "staff": {
+        "allowed": true,
+        "active": true,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "camera": {
+          "x": 18,
+          "y": 42,
+          "z": 1
+        },
+        "operator": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "username": "Sol",
+          "avatar": "portrait-01",
+          "role": "owner"
+        },
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "workspace": "live",
+          "selected": {
+            "target": {
+              "round": "84",
+              "kind": "body",
+              "id": "4294967297"
+            },
+            "found": true,
+            "tombstone": false,
+            "payload": {
+              "reference": {
+                "round": "84",
+                "kind": "body",
+                "id": "4294967297"
+              },
+              "entity_id": "4294967297",
+              "kind": "body",
+              "live": true,
+              "editable": true,
+              "capabilities": [
+                "inspect",
+                "freeze",
+                "restore",
+                "drive",
+                "kill",
+                "delete",
+                "gib",
+                "move",
+                "duplicate",
+                "property"
+              ],
+              "name": "Mara Venn",
+              "position": {
+                "x": 18,
+                "y": 42
+              },
+              "frozen": false,
+              "properties": [
+                {
+                  "path": "service",
+                  "label": "Service",
+                  "type": "enum",
+                  "value": 1,
+                  "options": [
+                    1,
+                    5,
+                    9
+                  ],
+                  "editable": true
+                },
+                {
+                  "path": "dial.speed",
+                  "label": "Speed",
+                  "type": "enum",
+                  "value": 4,
+                  "options": [
+                    {
+                      "value": 1,
+                      "label": "Low"
+                    },
+                    {
+                      "value": 4,
+                      "label": "Medium"
+                    },
+                    {
+                      "value": 8,
+                      "label": "High"
+                    }
+                  ],
+                  "editable": true
+                },
+                {
+                  "path": "mixed.number",
+                  "label": "Mixed number",
+                  "type": "enum",
+                  "value": 1,
+                  "options": [
+                    1,
+                    "1"
+                  ],
+                  "editable": true
+                },
+                {
+                  "path": "mixed.boolean",
+                  "label": "Mixed boolean",
+                  "type": "enum",
+                  "value": true,
+                  "options": [
+                    true,
+                    "true"
+                  ],
+                  "editable": true
+                }
+              ],
+              "account_id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "mind_id": "4294967307",
+              "profile_card": {
+                "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "username": "Mara Venn",
+                "avatar": "portrait-04"
+              }
+            },
+            "related": [],
+            "audit": []
+          },
+          "audit": [],
+          "profiles": [
+            {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "username": "Rowan Vale",
+              "avatar": "portrait-02",
+              "role": "player",
+              "warnings": [
+                "Restricted role detail is server-visible."
+              ],
+              "message_count": 2
+            },
+            {
+              "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "username": "Mara Venn",
+              "avatar": "portrait-04",
+              "role": "player"
+            }
+          ],
+          "world": {
+            "entities": [
+              {
+                "id": "4294967297",
+                "ref": {
+                  "round": "84",
+                  "kind": "entity",
+                  "id": "4294967297"
+                },
+                "kind": "player",
+                "name": "Mara Venn",
+                "position": {
+                  "x": 18,
+                  "y": 42
+                },
+                "live": true
+              }
+            ]
+          },
+          "records": {
+            "cases": [],
+            "response": null
+          },
+          "roster": {
+            "items": [],
+            "structures": [],
+            "machines": [],
+            "mobs": [],
+            "bodies": []
+          },
+          "station": {
+            "name": "Running station",
+            "shift": "Shift 084",
+            "clock": "20:44:14",
+            "status": "RUNNING"
+          }
+        }
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "staff/live/inspector/tabs/edit",
+      "expect": {
+        "nodes": {
+          "staff/live/edit/property/0": {
+            "role": "combobox",
+            "value": "staff-option:1",
+            "text": "1"
+          },
+          "staff/live/edit/property/1": {
+            "role": "combobox",
+            "value": "staff-option:4",
+            "text": "Medium"
+          },
+          "staff/live/edit/property/2": {
+            "role": "combobox",
+            "value": "staff-option:1",
+            "text": "1"
+          },
+          "staff/live/edit/property/3": {
+            "role": "combobox",
+            "value": "staff-option:true",
+            "text": "true"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "select",
+      "id": "staff/live/edit/property/0",
+      "value": "staff-option:5",
+      "expect": {
+        "visible": [
+          "staff/live/edit/property/0/apply"
+        ],
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/live/edit/property/0/apply",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "action": {
+                "Edit": {
+                  "edit": {
+                    "Property": {
+                      "target": "4294967297",
+                      "path": "service",
+                      "value": "5"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "select",
+      "id": "staff/live/edit/property/1",
+      "value": "staff-option:8",
+      "expect": {
+        "visible": [
+          "staff/live/edit/property/1/apply"
+        ],
+        "nodes": {
+          "staff/live/edit/property/1": {
+            "text": "High"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/live/edit/property/1/apply",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "action": {
+                "Edit": {
+                  "edit": {
+                    "Property": {
+                      "target": "4294967297",
+                      "path": "dial.speed",
+                      "value": "8"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "select",
+      "id": "staff/live/edit/property/2",
+      "value": "staff-option:\"1\"",
+      "expect": {
+        "visible": [
+          "staff/live/edit/property/2/apply"
+        ],
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/live/edit/property/2/apply",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "action": {
+                "Edit": {
+                  "edit": {
+                    "Property": {
+                      "target": "4294967297",
+                      "path": "mixed.number",
+                      "value": "\"1\""
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "select",
+      "id": "staff/live/edit/property/3",
+      "value": "staff-option:\"true\"",
+      "expect": {
+        "visible": [
+          "staff/live/edit/property/3/apply"
+        ],
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/live/edit/property/3/apply",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "action": {
+                "Edit": {
+                  "edit": {
+                    "Property": {
+                      "target": "4294967297",
+                      "path": "mixed.boolean",
+                      "value": "\"true\""
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

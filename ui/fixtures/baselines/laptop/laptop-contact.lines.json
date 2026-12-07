@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/capacity": [
+    "lunatic/tfs/doc/modules/drive/host/capacity": [
       {
         "start": 0,
         "x": 17,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/create": [
+    "lunatic/tfs/doc/modules/drive/host/create": [
       {
         "start": 0,
         "x": 74.390625,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/file/0/copy-tool_host": [
+    "lunatic/tfs/doc/modules/drive/host/file/0/copy-tool_host": [
       {
         "start": 0,
         "x": 46,
@@ -111,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/file/0/delete": [
+    "lunatic/tfs/doc/modules/drive/host/file/0/delete": [
       {
         "start": 0,
         "x": 146.796875,
@@ -122,7 +122,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/file/0/open": [
+    "lunatic/tfs/doc/modules/drive/host/file/0/open": [
       {
         "start": 0,
         "x": 62,
@@ -133,7 +133,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/file/0/size": [
+    "lunatic/tfs/doc/modules/drive/host/file/0/size": [
       {
         "start": 0,
         "x": 172.59375,
@@ -144,7 +144,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/letter": [
+    "lunatic/tfs/doc/modules/drive/host/letter": [
       {
         "start": 0,
         "x": 17,
@@ -155,7 +155,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/name": [
+    "lunatic/tfs/doc/modules/drive/host/name": [
       {
         "start": 0,
         "x": 39,
@@ -166,7 +166,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/capacity": [
+    "lunatic/tfs/doc/modules/drive/tool_host/capacity": [
       {
         "start": 0,
         "x": 801,
@@ -177,7 +177,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/create": [
+    "lunatic/tfs/doc/modules/drive/tool_host/create": [
       {
         "start": 0,
         "x": 858.390625,
@@ -188,7 +188,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/file/0/copy-host": [
+    "lunatic/tfs/doc/modules/drive/tool_host/file/0/copy-host": [
       {
         "start": 0,
         "x": 820,
@@ -208,7 +208,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/file/0/delete": [
+    "lunatic/tfs/doc/modules/drive/tool_host/file/0/delete": [
       {
         "start": 0,
         "x": 930.796875,
@@ -219,7 +219,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/file/0/open": [
+    "lunatic/tfs/doc/modules/drive/tool_host/file/0/open": [
       {
         "start": 0,
         "x": 846,
@@ -230,7 +230,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/file/0/size": [
+    "lunatic/tfs/doc/modules/drive/tool_host/file/0/size": [
       {
         "start": 0,
         "x": 956.59375,
@@ -241,7 +241,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/file/1/copy-host": [
+    "lunatic/tfs/doc/modules/drive/tool_host/file/1/copy-host": [
       {
         "start": 0,
         "x": 820,
@@ -261,7 +261,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/file/1/delete": [
+    "lunatic/tfs/doc/modules/drive/tool_host/file/1/delete": [
       {
         "start": 0,
         "x": 930.796875,
@@ -272,7 +272,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/file/1/open": [
+    "lunatic/tfs/doc/modules/drive/tool_host/file/1/open": [
       {
         "start": 0,
         "x": 846,
@@ -283,7 +283,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/file/1/size": [
+    "lunatic/tfs/doc/modules/drive/tool_host/file/1/size": [
       {
         "start": 0,
         "x": 956.59375,
@@ -294,7 +294,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/letter": [
+    "lunatic/tfs/doc/modules/drive/tool_host/letter": [
       {
         "start": 0,
         "x": 801,
@@ -305,7 +305,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/tool_host/name": [
+    "lunatic/tfs/doc/modules/drive/tool_host/name": [
       {
         "start": 0,
         "x": 823,
@@ -316,7 +316,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/editor/none": [
+    "lunatic/tfs/doc/modules/editor/none": [
       {
         "start": 0,
         "x": 247,
@@ -327,7 +327,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/link/address": [
+    "lunatic/tfs/doc/modules/link/address": [
       {
         "start": 0,
         "x": 169,
@@ -338,7 +338,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/link/state": [
+    "lunatic/tfs/doc/modules/link/state": [
       {
         "start": 0,
         "x": 287.203125,
@@ -349,7 +349,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/machine-name": [
+    "lunatic/tfs/doc/modules/machine-name": [
       {
         "start": 0,
         "x": 55,
@@ -360,7 +360,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/machine-status": [
+    "lunatic/tfs/doc/modules/machine-status": [
       {
         "start": 0,
         "x": 880.109375,
@@ -371,7 +371,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/program-summary/0/open": [
+    "lunatic/tfs/doc/modules/program-summary/0/open": [
       {
         "start": 0,
         "x": 26,
@@ -382,7 +382,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/program-summary/0/state": [
+    "lunatic/tfs/doc/modules/program-summary/0/state": [
       {
         "start": 0,
         "x": 71,
@@ -393,7 +393,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/program-summary/0/stats": [
+    "lunatic/tfs/doc/modules/program-summary/0/stats": [
       {
         "start": 0,
         "x": 888.203125,
@@ -404,7 +404,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/side/target/show/host": [
+    "lunatic/tfs/doc/modules/side/target/show/host": [
       {
         "start": 0,
         "x": 26,
@@ -415,7 +415,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/side/tool/show/tool_host": [
+    "lunatic/tfs/doc/modules/side/tool/show/tool_host": [
       {
         "start": 0,
         "x": 810,
@@ -426,7 +426,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/side/tool/show/tool_media": [
+    "lunatic/tfs/doc/modules/side/tool/show/tool_media": [
       {
         "start": 0,
         "x": 846.40625,
@@ -437,7 +437,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/toggle/link_lock/switch": [
+    "lunatic/tfs/doc/modules/toggle/link_lock/switch": [
       {
         "start": 0,
         "x": 969.203125,
@@ -448,7 +448,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/workspace/details": [
+    "lunatic/tfs/doc/modules/workspace/details": [
       {
         "start": 0,
         "x": 19,
@@ -459,7 +459,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/workspace/files": [
+    "lunatic/tfs/doc/modules/workspace/files": [
       {
         "start": 0,
         "x": 199.796875,
@@ -470,7 +470,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/workspace/programs": [
+    "lunatic/tfs/doc/modules/workspace/programs": [
       {
         "start": 0,
         "x": 91.40625,

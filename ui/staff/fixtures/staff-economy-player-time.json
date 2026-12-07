@@ -765,7 +765,18 @@
       "staff/economy/player-from",
       "staff/economy/player-to"
     ],
-    "actions": []
+    "actions": [],
+    "nodes": {
+      "staff/economy/source-db": {
+        "role": "textbox"
+      },
+      "staff/economy/subject-kind": {
+        "role": "combobox"
+      },
+      "staff/economy/lookup": {
+        "role": "button"
+      }
+    }
   },
   "steps": [
     {

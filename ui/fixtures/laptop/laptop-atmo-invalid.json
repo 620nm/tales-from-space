@@ -117,8 +117,10 @@
   },
   "expect": {
     "visible": ["doc/1/1/editor/marker/0"],
+    "omitted": ["doc/1/1/editor/mode/view", "doc/1/1/reader"],
     "nodes": {
       "doc/1/1/editor/body/0": {
+        "role": "multiline-textbox",
         "label": "File contents",
         "value": "{\n  \"version\": 1,\n  \"gases\":"
       }

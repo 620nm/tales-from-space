@@ -1,0 +1,804 @@
+{
+  "audience": "staff",
+  "note": "Economy receipt statuses, warning colors, actionable evidence drills, and non-navigable passive event refs.",
+  "viewport": {
+    "width": 1600,
+    "height": 1300,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 7,
+    "body": false,
+    "state": {
+      "staff": {
+        "allowed": true,
+        "active": true,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "camera": {
+          "x": 18,
+          "y": 42,
+          "z": 1
+        },
+        "operator": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "username": "Sol",
+          "avatar": "portrait-01",
+          "role": "owner"
+        },
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "workspace": "economy",
+          "selected": null,
+          "audit": [],
+          "profiles": [
+            {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "username": "Rowan Vale",
+              "avatar": "portrait-02",
+              "role": "player",
+              "warnings": [
+                "Restricted role detail is server-visible."
+              ],
+              "message_count": 2
+            },
+            {
+              "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "username": "Mara Venn",
+              "avatar": "portrait-04",
+              "role": "player"
+            }
+          ],
+          "world": {
+            "entities": [
+              {
+                "id": "4294967297",
+                "ref": {
+                  "round": "84",
+                  "kind": "entity",
+                  "id": "4294967297"
+                },
+                "kind": "player",
+                "name": "Mara Venn",
+                "position": {
+                  "x": 18,
+                  "y": 42
+                },
+                "live": true
+              }
+            ]
+          },
+          "records": {
+            "cases": [],
+            "response": null
+          },
+          "roster": {
+            "items": [],
+            "structures": [],
+            "machines": [],
+            "mobs": [],
+            "bodies": []
+          },
+          "station": {
+            "name": "Running station",
+            "shift": "Shift 084",
+            "clock": "20:44:14",
+            "status": "RUNNING"
+          }
+        }
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "fill",
+      "id": "staff/economy/source-db",
+      "value": "0123456789abcdef0123456789abcdef"
+    },
+    {
+      "type": "key",
+      "id": "staff/economy/source-db",
+      "key": "Tab"
+    },
+    {
+      "type": "select",
+      "id": "staff/economy/subject-kind",
+      "value": "item_uuid"
+    },
+    {
+      "type": "fill",
+      "id": "staff/economy/subject",
+      "value": "item-a"
+    },
+    {
+      "type": "key",
+      "id": "staff/economy/subject",
+      "key": "Tab"
+    },
+    {
+      "type": "click",
+      "id": "staff/economy/lookup",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "economy",
+              "selected": null,
+              "audit": [],
+              "profiles": [
+                {
+                  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "username": "Sol",
+                  "avatar": "portrait-01",
+                  "role": "owner"
+                },
+                {
+                  "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "username": "Rowan Vale",
+                  "avatar": "portrait-02",
+                  "role": "player",
+                  "warnings": [
+                    "Restricted role detail is server-visible."
+                  ],
+                  "message_count": 2
+                },
+                {
+                  "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                  "username": "Mara Venn",
+                  "avatar": "portrait-04",
+                  "role": "player"
+                }
+              ],
+              "world": {
+                "entities": [
+                  {
+                    "id": "4294967297",
+                    "ref": {
+                      "round": "84",
+                      "kind": "entity",
+                      "id": "4294967297"
+                    },
+                    "kind": "player",
+                    "name": "Mara Venn",
+                    "position": {
+                      "x": 18,
+                      "y": 42
+                    },
+                    "live": true
+                  }
+                ]
+              },
+              "records": {
+                "cases": [],
+                "response": {
+                  "request_id": "session-2-1",
+                  "query": {
+                    "op": "economy",
+                    "source_db": "0123456789abcdef0123456789abcdef",
+                    "selector": {
+                      "kind": "item_uuid",
+                      "value": "item-a"
+                    },
+                    "after": null,
+                    "limit": 64
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "economy",
+                    "source_db": "0123456789abcdef0123456789abcdef",
+                    "rows": [
+                      {
+                        "sequence": "1",
+                        "receipt": {
+                          "attempt": {
+                            "transaction_id": [
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1
+                            ],
+                            "semantic_digest": [
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11
+                            ]
+                          },
+                          "world_id": [
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21
+                          ],
+                          "account_id": [
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31
+                          ],
+                          "status": "Committed",
+                          "semantic_digest": [
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11
+                          ],
+                          "semantic_inputs": {
+                            "content": [
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41
+                            ],
+                            "definitions": [],
+                            "inputs": []
+                          },
+                          "entitlement": null,
+                          "mutations": [],
+                          "receipt_digest": [
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51
+                          ]
+                        },
+                        "refs": [
+                          {
+                            "round": "84",
+                            "kind": "economy_item",
+                            "id": "01010101010101010101010101010101"
+                          },
+                          {
+                            "round": "84",
+                            "kind": "economy_mint_lot",
+                            "id": "02020202020202020202020202020202"
+                          },
+                          {
+                            "round": "84",
+                            "kind": "economy_balance",
+                            "id": "03030303030303030303030303030303"
+                          },
+                          {
+                            "round": "84",
+                            "kind": "economy_entitlement",
+                            "id": "0404040404040404040404040404040404040404040404040404040404040404"
+                          },
+                          {
+                            "round": "84",
+                            "kind": "economy_source_event",
+                            "id": "05050505050505050505050505050505"
+                          },
+                          {
+                            "round": "84",
+                            "kind": "economy_transaction",
+                            "id": "06060606060606060606060606060606"
+                          },
+                          {
+                            "round": "84",
+                            "kind": "event",
+                            "id": "903"
+                          }
+                        ],
+                        "ref_count": 11,
+                        "refs_more": true
+                      },
+                      {
+                        "sequence": "2",
+                        "receipt": {
+                          "attempt": {
+                            "transaction_id": [
+                              2,
+                              2,
+                              2,
+                              2,
+                              2,
+                              2,
+                              2,
+                              2,
+                              2,
+                              2,
+                              2,
+                              2,
+                              2,
+                              2,
+                              2,
+                              2
+                            ],
+                            "semantic_digest": [
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12,
+                              12
+                            ]
+                          },
+                          "world_id": [
+                            22,
+                            22,
+                            22,
+                            22,
+                            22,
+                            22,
+                            22,
+                            22,
+                            22,
+                            22,
+                            22,
+                            22,
+                            22,
+                            22,
+                            22,
+                            22
+                          ],
+                          "account_id": [
+                            32,
+                            32,
+                            32,
+                            32,
+                            32,
+                            32,
+                            32,
+                            32,
+                            32,
+                            32,
+                            32,
+                            32,
+                            32,
+                            32,
+                            32,
+                            32
+                          ],
+                          "status": {
+                            "Rejected": {
+                              "code": "StaleStateVersion"
+                            }
+                          },
+                          "semantic_digest": [
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12,
+                            12
+                          ],
+                          "semantic_inputs": {
+                            "content": [
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42,
+                              42
+                            ],
+                            "definitions": [],
+                            "inputs": []
+                          },
+                          "entitlement": null,
+                          "mutations": [],
+                          "receipt_digest": [
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52,
+                            52
+                          ]
+                        },
+                        "refs": [],
+                        "ref_count": 0,
+                        "refs_more": false
+                      }
+                    ],
+                    "next": null,
+                    "completeness": null,
+                    "anomalies": []
+                  },
+                  "error": null
+                }
+              },
+              "roster": {
+                "items": [],
+                "structures": [],
+                "machines": [],
+                "mobs": [],
+                "bodies": []
+              },
+              "station": {
+                "name": "Running station",
+                "shift": "Shift 084",
+                "clock": "20:44:14",
+                "status": "RUNNING"
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/economy/row/1/receipt/status": {
+            "text": "Committed",
+            "color": "#91c9b6"
+          },
+          "staff/economy/row/1/refs/count": {
+            "text": "Indexed references shown · 7/11"
+          },
+          "staff/economy/row/1/refs/more": {
+            "text": "Additional indexed references remain in the receipt.",
+            "color": "#dcc18a"
+          },
+          "staff/economy/row/2/receipt/status": {
+            "text": "Rejected · StaleStateVersion",
+            "color": "#dcc18a"
+          },
+          "staff/economy/row/1/ref/0": {
+            "role": "button",
+            "text": "economy_item · 01010101010101010101010101010101"
+          },
+          "staff/economy/row/1/ref/3": {
+            "role": "button",
+            "text": "economy_entitlement · 0404040404040404040404040404040404040404040404040404040404040404"
+          },
+          "staff/economy/row/1/ref/6": {
+            "role": "none",
+            "text": "event · 903"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "key",
+      "id": "staff/economy/row/1/ref/5",
+      "key": "Tab",
+      "expect": {
+        "focused": "staff/economy/row/1/receipt/definition/0",
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/economy/row/1/ref/0",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-2",
+              "action": {
+                "Query": {
+                  "query": "{\"op\":\"economy\",\"source_db\":\"0123456789abcdef0123456789abcdef\",\"selector\":{\"kind\":\"item_uuid\",\"value\":\"01010101010101010101010101010101\"},\"after\":null,\"limit\":64}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/economy/row/1/ref/3",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-3",
+              "action": {
+                "Query": {
+                  "query": "{\"op\":\"economy\",\"source_db\":\"0123456789abcdef0123456789abcdef\",\"selector\":{\"kind\":\"entitlement\",\"value\":\"0404040404040404040404040404040404040404040404040404040404040404\"},\"after\":null,\"limit\":64}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

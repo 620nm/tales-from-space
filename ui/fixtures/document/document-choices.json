@@ -58,12 +58,96 @@
       }
     }
   },
+  "expect": {
+    "nodes": {
+      "doc/1/1/part/0/toggle/color/0": { "label": "White", "role": "button" },
+      "doc/1/1/part/0/toggle/color/0/label": { "text": "White" },
+      "doc/1/1/part/0/toggle/color/0/box": { "classes": ["choice-on"], "backgroundColor": "#91c9b640" },
+      "doc/1/1/part/0/toggle/color/1": { "label": "Blue", "role": "button" },
+      "doc/1/1/part/0/toggle/color/1/label": { "text": "Blue" },
+      "doc/1/1/part/0/toggle/color/1/box": { "lacksClasses": ["choice-on"], "backgroundColor": "#2c383d" }
+    }
+  },
   "steps": [
     {
       "type": "click",
       "id": "doc/1/1/part/0/toggle/color/1",
       "expect": {
-        "actionCount": 1
+        "actionCount": 1,
+        "actions": [
+          {
+            "kind": "document",
+            "document": 1,
+            "generation": 1,
+            "act": "toggle",
+            "payload": { "field": "color", "option": "1" }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 2,
+        "body": false,
+        "state": {},
+        "log": [],
+        "documents": {
+          "1": {
+            "id": 1,
+            "generation": 1,
+            "title": "Station equipment",
+            "state": {
+              "document": "modules",
+              "status": 2,
+              "presentation": "visual_choices",
+              "name": "Room lighting",
+              "toggles": [
+                {
+                  "label": {"plain": "White"},
+                  "on": false,
+                  "on_text": {"plain": "Selected"},
+                  "off_text": {"plain": "Select"},
+                  "field": "color",
+                  "option": "0",
+                  "group": "Lighting",
+                  "section": {"plain": "Control"}
+                },
+                {
+                  "label": {"plain": "Blue"},
+                  "on": true,
+                  "on_text": {"plain": "Selected"},
+                  "off_text": {"plain": "Select"},
+                  "field": "color",
+                  "option": "1",
+                  "group": "Lighting",
+                  "section": {"plain": "Control"}
+                },
+                {
+                  "label": {"plain": "Amber"},
+                  "on": false,
+                  "on_text": {"plain": "Selected"},
+                  "off_text": {"plain": "Select"},
+                  "field": "color",
+                  "option": "2",
+                  "group": "Lighting",
+                  "section": {"plain": "Control"}
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "nodes": {
+          "doc/1/1/part/0/toggle/color/0": { "label": "White", "role": "button" },
+          "doc/1/1/part/0/toggle/color/0/label": { "text": "White" },
+          "doc/1/1/part/0/toggle/color/0/box": { "lacksClasses": ["choice-on"], "backgroundColor": "#2c383d" },
+          "doc/1/1/part/0/toggle/color/1": { "label": "Blue", "role": "button" },
+          "doc/1/1/part/0/toggle/color/1/label": { "text": "Blue" },
+          "doc/1/1/part/0/toggle/color/1/box": { "classes": ["choice-on"], "backgroundColor": "#91c9b640" }
+        }
       }
     }
   ]

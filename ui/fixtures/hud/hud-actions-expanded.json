@@ -681,11 +681,11 @@
             "groups": [
               {
                 "id": "tools",
-                "label": {"plain": "Equipment"},
+                "label": {"keyed": {"reference": {"pack": "lunatic/tfs:ui.actions.equipment"}, "args": []}},
                 "actions": [
                   {
                     "id": "tool0",
-                    "label": {"plain": "Instrument 0"}
+                    "label": {"keyed": {"reference": {"pack": "lunatic/tfs:ui.actions.welder"}, "args": []}}
                   },
                   {
                     "id": "tool1",
@@ -819,6 +819,11 @@
       }
     }
   },
+  "expect": {
+    "nodes": {
+      "actions/tools/title": { "text": "Equipment" }
+    }
+  },
   "steps": [
     {
       "type": "click",
@@ -830,7 +835,24 @@
           "hand/0/pick",
           "swap",
           "action/90/1/tool0"
-        ]
+        ],
+        "nodes": {
+          "action/90/1/tool0": { "text": "Welding tool", "label": "Welding tool", "role": "button" }
+        }
+      }
+    },
+    {
+      "type": "click",
+      "id": "action/90/1/tool0",
+      "expect": {
+        "actionCount": 1,
+        "actions": [{
+          "kind": "document",
+          "document": 90,
+          "generation": 1,
+          "act": "tool0",
+          "payload": {}
+        }]
       }
     },
     {
@@ -861,7 +883,14 @@
       "type": "click",
       "id": "action/90/1/tool31",
       "expect": {
-        "actionCount": 1,
+        "actionCount": 2,
+        "actions": [{
+          "kind": "document",
+          "document": 90,
+          "generation": 1,
+          "act": "tool31",
+          "payload": {}
+        }],
         "visible": [
           "swap",
           "open_build"

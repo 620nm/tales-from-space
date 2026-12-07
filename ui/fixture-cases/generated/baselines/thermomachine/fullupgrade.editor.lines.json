@@ -23,23 +23,23 @@
         "need": null
       }
     ],
-    "trusted/editor/inspector/tab/layers": [
-      {
-        "start": 0,
-        "x": 93,
-        "y": 11.5,
-        "w": 39.59375,
-        "h": 13,
-        "slack": 0,
-        "need": null
-      }
-    ],
     "trusted/editor/inspector/tab/conduits": [
       {
         "start": 0,
         "x": 197.59375,
         "y": 11.5,
         "w": 52.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "trusted/editor/inspector/tab/layers": [
+      {
+        "start": 0,
+        "x": 93,
+        "y": 11.5,
+        "w": 39.59375,
         "h": 13,
         "slack": 0,
         "need": null

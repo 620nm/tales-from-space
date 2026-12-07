@@ -17,49 +17,49 @@
       "w": 875.90625,
       "h": 53.390625
     },
-    "lunatic/tfs/action/90/1/flash": {
+    "lunatic/tfs/action/script/flash": {
       "x": 1193.796875,
       "y": 582,
       "w": 44,
       "h": 34
     },
-    "lunatic/tfs/action/90/1/flash#earlier": {
+    "lunatic/tfs/action/script/flash#earlier": {
       "x": 0,
       "y": 0,
       "w": 0,
       "h": 0
     },
-    "lunatic/tfs/action/90/1/flash#pin": {
+    "lunatic/tfs/action/script/flash#pin": {
       "x": 0,
       "y": 0,
       "w": 0,
       "h": 0
     },
-    "lunatic/tfs/action/90/1/flash#row": {
+    "lunatic/tfs/action/script/flash#row": {
       "x": 1193.796875,
       "y": 582,
       "w": 44,
       "h": 34
     },
-    "lunatic/tfs/action/90/1/light": {
+    "lunatic/tfs/action/script/light": {
       "x": 1241.796875,
       "y": 582,
       "w": 44,
       "h": 34
     },
-    "lunatic/tfs/action/90/1/light#earlier": {
+    "lunatic/tfs/action/script/light#earlier": {
       "x": 0,
       "y": 0,
       "w": 0,
       "h": 0
     },
-    "lunatic/tfs/action/90/1/light#pin": {
+    "lunatic/tfs/action/script/light#pin": {
       "x": 0,
       "y": 0,
       "w": 0,
       "h": 0
     },
-    "lunatic/tfs/action/90/1/light#row": {
+    "lunatic/tfs/action/script/light#row": {
       "x": 1241.796875,
       "y": 582,
       "w": 44,

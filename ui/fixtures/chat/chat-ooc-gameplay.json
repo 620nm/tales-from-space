@@ -11,7 +11,20 @@
     "documents": {}
   },
   "expect": {
-    "visible": ["chat", "chat-channel"],
+    "visible": [
+      "chat",
+      "chat-channel",
+      "chat-tabs/all",
+      "chat-tabs/local",
+      "chat-tabs/radio",
+      "chat-tabs/ooc",
+      "chat-tabs/system"
+    ],
+    "nodes": {
+      "chat": { "role": "textbox" },
+      "chat-channel": { "role": "combobox", "label": "Channel" },
+      "chat-tabs/ooc": { "text": "OOC" }
+    },
     "actions": []
   },
   "steps": [

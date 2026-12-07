@@ -1,0 +1,133 @@
+{
+  "note": "Device link cards disclose member state, gone devices without an icon, untoned unbound candidates, and toned heading state.",
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "1": {
+        "id": 1,
+        "generation": 1,
+        "title": "air alarm",
+        "owner_sprite": "air_alarm",
+        "state": {
+          "document": "modules",
+          "status": 2,
+          "presentation": "modules",
+          "name": "air alarm",
+          "owner_sprite": "air_alarm",
+          "link": {
+            "address": "02-4a-1f-00-3c-02",
+            "state": { "keyed": { "reference": { "structural": "link.state.unpowered" }, "args": [] } },
+            "online": false
+          },
+          "readouts": [],
+          "labels": [],
+          "setpoints": [],
+          "toggles": [
+            {
+              "field": "link_lock",
+              "option": null,
+              "label": { "keyed": { "reference": { "structural": "link.lock" }, "args": [] } },
+              "on": true,
+              "on_text": { "keyed": { "reference": { "structural": "link.lock.unlocked" }, "args": [] } },
+              "off_text": { "keyed": { "reference": { "structural": "link.lock.locked" }, "args": [] } },
+              "icon": null,
+              "group": null,
+              "color": null,
+              "section": null
+            },
+            {
+              "field": "link_drop",
+              "option": "02-4a-1f-00-3c-11",
+              "label": {
+                "keyed": {
+                  "reference": { "structural": "link.member" },
+                  "args": [
+                    { "name": "address", "value": { "plain": "02-4a-1f-00-3c-11" } },
+                    { "name": "state", "value": { "ref": { "structural": "link.state.parent_offline" } } }
+                  ]
+                }
+              },
+              "on": false,
+              "on_text": { "keyed": { "reference": { "structural": "link.release.act" }, "args": [] } },
+              "off_text": { "keyed": { "reference": { "structural": "link.release.act" }, "args": [] } },
+              "section": { "keyed": { "reference": { "structural": "link.members" }, "args": [] } },
+              "subject": {
+                "name": "airlock button",
+                "address": "02-4a-1f-00-3c-11",
+                "online": false,
+                "state": { "keyed": { "reference": { "structural": "link.state.parent_offline" }, "args": [] } },
+                "sprite": "airlock_button"
+              }
+            },
+            {
+              "field": "link_drop",
+              "option": "02-4a-1f-00-3c-12",
+              "label": {
+                "keyed": {
+                  "reference": { "structural": "link.member.gone" },
+                  "args": [{ "name": "address", "value": { "plain": "02-4a-1f-00-3c-12" } }]
+                }
+              },
+              "on": false,
+              "on_text": { "keyed": { "reference": { "structural": "link.release.act" }, "args": [] } },
+              "off_text": { "keyed": { "reference": { "structural": "link.release.act" }, "args": [] } },
+              "section": { "keyed": { "reference": { "structural": "link.members" }, "args": [] } },
+              "subject": {
+                "name": "",
+                "address": "02-4a-1f-00-3c-12",
+                "online": null,
+                "state": null,
+                "sprite": null
+              }
+            },
+            {
+              "field": "link_join",
+              "option": "02-4a-1f-00-3c-20",
+              "label": {
+                "keyed": {
+                  "reference": { "structural": "link.candidate.hub" },
+                  "args": [{ "name": "address", "value": { "plain": "02-4a-1f-00-3c-20" } }]
+                }
+              },
+              "on": false,
+              "on_text": { "keyed": { "reference": { "structural": "link.join.act" }, "args": [] } },
+              "off_text": { "keyed": { "reference": { "structural": "link.join.act" }, "args": [] } },
+              "section": { "keyed": { "reference": { "structural": "link.joinable" }, "args": [] } },
+              "subject": {
+                "name": "panel",
+                "address": "02-4a-1f-00-3c-20",
+                "online": false,
+                "state": { "keyed": { "reference": { "structural": "link.state.unbound" }, "args": [] } },
+                "sprite": "apc"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "omitted": [
+      "doc/1/1/part/1/toggle/link_drop/02-4a-1f-00-3c-12/icon"
+    ],
+    "nodes": {
+      "doc/1/1/link/state": { "text": "unpowered", "classes": ["tone-off"], "color": "#e0968a" },
+      "doc/1/1/part/1/toggle/link_drop/02-4a-1f-00-3c-11/badge": { "text": "parent offline", "classes": ["tone-off"], "color": "#e0968a" },
+      "doc/1/1/part/1/toggle/link_drop/02-4a-1f-00-3c-11/icon": { "asset": "airlock_button" },
+      "doc/1/1/part/1/toggle/link_drop/02-4a-1f-00-3c-12/badge": { "text": "gone", "classes": ["tone-off"], "color": "#e0968a" },
+      "doc/1/1/part/1/toggle/link_drop/02-4a-1f-00-3c-12/label": { "text": "02-4a-1f-00-3c-12 — gone" },
+      "doc/1/1/part/2/toggle/link_join/02-4a-1f-00-3c-20/badge": { "text": "unbound", "lacksClasses": ["tone-on", "tone-off", "tone-idle"] },
+      "doc/1/1/part/2/toggle/link_join/02-4a-1f-00-3c-20/detail": { "text": "02-4a-1f-00-3c-20 · hub" }
+    }
+  }
+}

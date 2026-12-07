@@ -293,5 +293,31 @@
         "fault": null
       }
     }
+  },
+  "expect": {
+    "omitted": [
+      "staff/round/feedback"
+    ],
+    "nodes": {
+      "staff/round/status": {
+        "text": "Round 1 · Preparing · 120s · Paused · Waiting"
+      },
+      "staff/round/cohort": {
+        "text": "0/1 ready"
+      },
+      "staff/round/pause": {
+        "role": "button",
+        "disabled": true
+      },
+      "staff/round/resume": {
+        "role": "button",
+        "disabled": false
+      },
+      "staff/round/start_now": {
+        "role": "button",
+        "disabled": false
+      }
+    },
+    "actions": []
   }
 }

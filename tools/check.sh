@@ -973,12 +973,52 @@ ui_shot_skip() {
   [ "$host" = Linux ] || echo "windowless UI shots run on Linux only; host is ${host:-unknown}"
 }
 
+# ui_shot_trees FIXTURES OUT [ARGS...] -- dump initial guest trees without a GPU
+# adapter so pack layout lint runs even on headless GPU-less hosts.
+ui_shot_trees() {
+  fixtures=$1
+  out=$2
+  shift 2
+  rm -f "$out.out"
+  engine_cargo run -q --manifest-path "$ENGINE/Cargo.toml" -p lunatic-gui \
+    --features shots --bin ui_shot -- \
+    "$fixtures" --out "$out" --pack "$PACK" --web "$PACK_WEB" "$@" \
+    --trees-only > "$out.out" 2>&1
+  rc=$?
+  cat "$out.out"
+  return "$rc"
+}
+
+# Dump and lint initial guest trees for ordinary and staff audiences with no GPU.
+ui_layout_lint_check() {
+  rm -rf "$GATE/ui-trees" "$GATE/ui-trees-staff"
+  rm -f "$GATE/ui-trees.out" "$GATE/ui-trees-staff.out"
+  ui_shot_trees "$PACK/ui/fixtures" "$GATE/ui-trees" || return $?
+  LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
+    --initial-trees "$GATE/ui-trees" --audience ordinary || return $?
+  if [ -d "$PACK/ui/staff/fixtures" ]; then
+    ui_shot_trees "$PACK/ui/staff/fixtures" "$GATE/ui-trees-staff" --audience staff || return $?
+    LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
+      --initial-trees "$GATE/ui-trees-staff" --audience staff || return $?
+  fi
+}
+
+pack_node_check() {
+  node "$PACK/tools/test.mjs" "$ENGINE" || return $?
+  skip=$(ui_shot_skip)
+  if [ -z "$skip" ]; then
+    ui_layout_lint_check || return $?
+  else
+    printf '%s\n' "initial-tree UI layout lint ($skip)" >> "$SKIPPED"
+  fi
+}
+
 # Every disclosed-view fixture this pack ships, drawn windowless by the
 # engine's ui_shot through the real coordinator and guests: a guest fault,
 # failed step expectation, geometry difference, contact/OOC overlap, or missing,
 # half or orphaned baseline fails the lane. Exit 3 is the tool's no-adapter code
 # (the engine's docs/pack-ui/windowless-shots.md): the lane reads `skip`,
-# never `ok`.
+# never `ok`, while still running GPU-free initial-tree layout lint.
 # After each audience draw, test-ui-fixtures lints the saved initial package
 # trees against their bundles; the required primary is nonempty, an addon may be null.
 ui_shots_check() {
@@ -986,14 +1026,20 @@ ui_shots_check() {
   rm -f "$GATE/ui-shots-staff.out"
   ui_shot_pass "$PACK/ui/fixtures" "$GATE/ui-shots"
   rc=$?
-  [ "$rc" -eq 3 ] && return 0
+  if [ "$rc" -eq 3 ]; then
+    ui_layout_lint_check || return $?
+    return 0
+  fi
   [ "$rc" -eq 0 ] || return "$rc"
   LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
     --initial-trees "$GATE/ui-shots" --audience ordinary || return $?
   if [ -d "$PACK/ui/staff/fixtures" ]; then
     ui_shot_pass "$PACK/ui/staff/fixtures" "$GATE/ui-shots-staff" --audience staff
     rc=$?
-    [ "$rc" -eq 3 ] && return 0
+    if [ "$rc" -eq 3 ]; then
+      ui_layout_lint_check || return $?
+      return 0
+    fi
     [ "$rc" -eq 0 ] || return "$rc"
     LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
       --initial-trees "$GATE/ui-shots-staff" --audience staff || return $?
@@ -1190,7 +1236,7 @@ ui_chain() {
   [ -f "$RUN_DIR/roster.ok" ] && export LUNATIC_ROSTER=$ROSTER
   pack_node_reason=$UI_BUILT
   [ -n "$pack_node_reason" ] || pack_node_reason=$roster_lost
-  gated "$pack_node_reason" pack-node node "$PACK/tools/test.mjs" "$ENGINE"
+  gated "$pack_node_reason" pack-node pack_node_check
 }
 
 # Content, every map, the sprite names, both chains, generated-fixture

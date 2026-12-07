@@ -1,18 +1,18 @@
 {
   "version": 1,
   "lines": {
-    "lunatic/tfs/action/90/1/tool0": [
+    "lunatic/tfs/action/script/tool0": [
       {
         "start": 0,
         "x": 521.40625,
         "y": -629.578125,
-        "w": 70.25,
+        "w": 68.296875,
         "h": 14,
         "slack": 0,
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool1": [
+    "lunatic/tfs/action/script/tool1": [
       {
         "start": 0,
         "x": 521.40625,
@@ -23,7 +23,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool10": [
+    "lunatic/tfs/action/script/tool10": [
       {
         "start": 0,
         "x": 521.40625,
@@ -34,7 +34,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool11": [
+    "lunatic/tfs/action/script/tool11": [
       {
         "start": 0,
         "x": 521.40625,
@@ -45,7 +45,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool12": [
+    "lunatic/tfs/action/script/tool12": [
       {
         "start": 0,
         "x": 521.40625,
@@ -56,7 +56,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool13": [
+    "lunatic/tfs/action/script/tool13": [
       {
         "start": 0,
         "x": 521.40625,
@@ -67,7 +67,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool14": [
+    "lunatic/tfs/action/script/tool14": [
       {
         "start": 0,
         "x": 521.40625,
@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool15": [
+    "lunatic/tfs/action/script/tool15": [
       {
         "start": 0,
         "x": 521.40625,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool16": [
+    "lunatic/tfs/action/script/tool16": [
       {
         "start": 0,
         "x": 521.40625,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool17": [
+    "lunatic/tfs/action/script/tool17": [
       {
         "start": 0,
         "x": 521.40625,
@@ -111,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool18": [
+    "lunatic/tfs/action/script/tool18": [
       {
         "start": 0,
         "x": 521.40625,
@@ -122,7 +122,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool19": [
+    "lunatic/tfs/action/script/tool19": [
       {
         "start": 0,
         "x": 521.40625,
@@ -133,7 +133,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool2": [
+    "lunatic/tfs/action/script/tool2": [
       {
         "start": 0,
         "x": 521.40625,
@@ -144,7 +144,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool20": [
+    "lunatic/tfs/action/script/tool20": [
       {
         "start": 0,
         "x": 521.40625,
@@ -155,7 +155,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool21": [
+    "lunatic/tfs/action/script/tool21": [
       {
         "start": 0,
         "x": 521.40625,
@@ -166,7 +166,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool22": [
+    "lunatic/tfs/action/script/tool22": [
       {
         "start": 0,
         "x": 521.40625,
@@ -177,7 +177,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool23": [
+    "lunatic/tfs/action/script/tool23": [
       {
         "start": 0,
         "x": 521.40625,
@@ -188,7 +188,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool24": [
+    "lunatic/tfs/action/script/tool24": [
       {
         "start": 0,
         "x": 521.40625,
@@ -199,7 +199,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool25": [
+    "lunatic/tfs/action/script/tool25": [
       {
         "start": 0,
         "x": 521.40625,
@@ -210,7 +210,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool26": [
+    "lunatic/tfs/action/script/tool26": [
       {
         "start": 0,
         "x": 521.40625,
@@ -221,7 +221,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool27": [
+    "lunatic/tfs/action/script/tool27": [
       {
         "start": 0,
         "x": 521.40625,
@@ -232,7 +232,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool28": [
+    "lunatic/tfs/action/script/tool28": [
       {
         "start": 0,
         "x": 521.40625,
@@ -243,7 +243,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool29": [
+    "lunatic/tfs/action/script/tool29": [
       {
         "start": 0,
         "x": 521.40625,
@@ -254,7 +254,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool3": [
+    "lunatic/tfs/action/script/tool3": [
       {
         "start": 0,
         "x": 521.40625,
@@ -265,7 +265,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool30": [
+    "lunatic/tfs/action/script/tool30": [
       {
         "start": 0,
         "x": 521.40625,
@@ -276,7 +276,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool31": [
+    "lunatic/tfs/action/script/tool31": [
       {
         "start": 0,
         "x": 524.03125,
@@ -314,7 +314,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool4": [
+    "lunatic/tfs/action/script/tool4": [
       {
         "start": 0,
         "x": 521.40625,
@@ -325,7 +325,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool5": [
+    "lunatic/tfs/action/script/tool5": [
       {
         "start": 0,
         "x": 521.40625,
@@ -336,7 +336,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool6": [
+    "lunatic/tfs/action/script/tool6": [
       {
         "start": 0,
         "x": 521.40625,
@@ -347,7 +347,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool7": [
+    "lunatic/tfs/action/script/tool7": [
       {
         "start": 0,
         "x": 521.40625,
@@ -358,7 +358,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool8": [
+    "lunatic/tfs/action/script/tool8": [
       {
         "start": 0,
         "x": 521.40625,
@@ -369,7 +369,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/tool9": [
+    "lunatic/tfs/action/script/tool9": [
       {
         "start": 0,
         "x": 521.40625,

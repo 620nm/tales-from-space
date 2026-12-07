@@ -507,7 +507,7 @@
                   "id": "4294967304"
                 },
                 "kind": "player",
-                "name": "Rowan Vale \u00b7 prior body",
+                "name": "Rowan Vale · prior body",
                 "live": false
               }
             ]
@@ -776,5 +776,20 @@
       "type": "click",
       "id": "staff/live/spawn"
     }
-  ]
+  ],
+  "expect": {
+    "nodes": {
+      "staff/live/freeze": {
+        "role": "button",
+        "disabled": false
+      },
+      "staff/live/read/profile/username": {
+        "text": "Mara Venn"
+      },
+      "staff/live/read/profile/role": {
+        "text": "Player"
+      }
+    },
+    "actions": []
+  }
 }

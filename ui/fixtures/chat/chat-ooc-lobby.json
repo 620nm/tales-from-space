@@ -43,11 +43,21 @@
   },
   "expect": {
     "visible": [
-      "chat"
+      "chat",
+      "chat-tabs/all",
+      "chat-tabs/local",
+      "chat-tabs/radio",
+      "chat-tabs/ooc",
+      "chat-tabs/system"
     ],
     "omitted": [
       "chat-channel"
     ],
+    "nodes": {
+      "chat": { "role": "textbox", "label": "OOC ›" },
+      "chat-tabs/ooc": { "text": "OOC" },
+      "composer-label": { "text": "OOC ›" }
+    },
     "actions": []
   },
   "steps": [

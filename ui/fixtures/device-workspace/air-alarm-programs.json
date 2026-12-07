@@ -148,12 +148,24 @@
       }
     }
   },
+  "expect": {
+    "visible": ["doc/1/1/program-summary"],
+    "nodes": {
+      "doc/1/1/workspace/programs": { "text": "Programs (1)" }
+    },
+    "actions": []
+  },
   "steps": [
     {
       "type": "click",
-      "id": "doc/1/1/workspace/programs",
+      "id": "doc/1/1/program-summary/0/open",
       "expect": {
-        "actionCount": 0
+        "visible": ["doc/1/1/programs"],
+        "nodes": {
+          "doc/1/1/workspace/programs": { "classes": ["workspace-tab-active"] }
+        },
+        "actionCount": 0,
+        "actions": []
       }
     }
   ]

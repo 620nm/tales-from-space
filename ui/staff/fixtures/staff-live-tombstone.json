@@ -750,6 +750,12 @@
       "staff/live/edit/move/action",
       "staff/live/edit/duplicate"
     ],
-    "actions": []
+    "actions": [],
+    "nodes": {
+      "staff/live/inspector/tombstone": {
+        "text": "Tombstone retained for history",
+        "color": "#dcc18a"
+      }
+    }
   }
 }
