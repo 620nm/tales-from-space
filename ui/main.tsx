@@ -15,7 +15,7 @@ import { inspectionPanels } from "./inspect";
 import { worldOverlays } from "./world-overlays";
 import { inventory, shortcut, targetMeta, wornGroup } from "./inventory";
 import { bodyTarget } from "./doll";
-import { storageRegion } from "./inventory-storage";
+import { HUD_CONTROLS_ANCHOR, storageRegion } from "./inventory-storage";
 import { pollContinuation } from "./files";
 import { documents } from "./documents";
 import { actionGroups } from "./actions";
@@ -95,7 +95,7 @@ const ui: GuestUi = {
     ], { cls: ["hudgroup", "hud-comms"], style: {
       position: "absolute", left: 12, top: 18, bottom: 12, width: "32%", minWidth: 320, maxWidth: 420,
     } }));
-    children.push(column("hud-origin", [
+    children.push(column(HUD_CONTROLS_ANCHOR, [
       ...actionGroups(view),
       row("hud-controls", some(
         wornGroup(view), wornGroup(view, true), inventory(view),

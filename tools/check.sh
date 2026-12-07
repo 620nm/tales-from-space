@@ -60,12 +60,14 @@
 # every lane's process tree before it releases its locks.
 #
 # CONCURRENT LANES. The six pre-build lints run beside build and bake;
-# after bake, content, hints, maps, lint-assets, roster then placeable,
-# and pack-ui-build then pack-node run side by side, each spawned command
-# writing its own bookkeeping files, merged when it is joined. Everything
-# from ui-fixture-drift on runs one at a time, in order. VERBOSE=1 runs
-# all of it one at a time, so the streamed output stays readable. Once
-# `build` passed, lanes invoke the built engine binaries directly.
+# once bake and pack-ui-build finish, content, hints, maps, lint-assets,
+# roster then placeable, pack-node, ui-fixture-drift (serialized by
+# target/ui-fixture.lock) and specs run side by side, each spawned
+# command writing its own bookkeeping files, merged when it is joined.
+# From ui-shots on, the remaining GPU shots and live browser lanes run
+# one at a time, in order. VERBOSE=1 runs all of it one at a time, so
+# the streamed output stays readable. Once `build` passed, lanes invoke
+# the built engine binaries directly.
 set -e
 cd "$(dirname "$0")/.."
 PACK=$PWD
@@ -103,7 +105,7 @@ GATE=${GATE:-$PACK/target/gate}
 LOCK=$GATE.lock
 VERBOSE=${VERBOSE:-0}
 ONLY=$*
-PACK_LANES="luau middle-pin lint-units tree-shape terms doc-budget build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live"
+PACK_LANES="luau middle-pin lint-units tree-shape terms doc-budget build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live staff-round-live storage-live"
 
 # want NAME -- whether this run selected the lane NAME.
 want() {
@@ -195,20 +197,72 @@ STOPS_INFLIGHT=0
 if [ "$(uname -s 2>/dev/null)" = Linux ] && ps -eo pid=,ppid= > /dev/null 2>&1; then
   STOPS_INFLIGHT=1
 fi
-# kill_tree PID... -- TERM each PID and every descendant, from one `ps`
-# snapshot; TREE_PIDS names them all.
-kill_tree() {
-  TREE_PIDS=$(ps -eo pid=,ppid= 2>/dev/null | awk -v roots="$*" '
+# tree_pids ROOT... -- every ROOT and all its descendants from one `ps`
+# snapshot, deduplicated and never naming the driver itself.
+tree_pids() {
+  [ "$#" -gt 0 ] || return 0
+  ps -eo pid=,ppid= 2>/dev/null | awk -v roots="$*" -v self="$$" '
     { kids[$2] = kids[$2] " " $1 }
     END {
       queue = roots
       while (queue != "") {
         n = split(queue, at, " "); queue = ""
-        for (i = 1; i <= n; i++) { out = out " " at[i]; queue = queue kids[at[i]] }
+        for (i = 1; i <= n; i++) {
+          if (at[i] != "" && at[i] != self && !(at[i] in seen)) {
+            seen[at[i]] = 1
+            out = out " " at[i]
+            queue = queue kids[at[i]]
+          }
+        }
       }
       print out
-    }')
-  [ -z "$TREE_PIDS" ] || kill -TERM $TREE_PIDS 2>/dev/null
+    }'
+}
+
+# live_pids PID... -- non-zombie live PIDs among the arguments.
+live_pids() {
+  [ "$#" -gt 0 ] || return 0
+  ps -eo pid=,stat= 2>/dev/null | awk -v list="$*" '
+    BEGIN { n = split(list, a); for (i = 1; i <= n; i++) want[a[i]] = 1 }
+    ($1 in want) && substr($2, 1, 1) != "Z" { print $1 }
+  '
+}
+
+# kill_tree PID... -- TERM each PID and every descendant, from one `ps`
+# snapshot; TREE_PIDS names them all.
+kill_tree() {
+  TREE_PIDS=$(tree_pids "$@")
+  [ -n "$(printf '%s' "$TREE_PIDS" | tr -d ' \n')" ] || return 0
+  kill -TERM $TREE_PIDS 2>/dev/null
+  return 0
+}
+
+# kill_tree_wait PID... -- TERM each PID and every descendant, poll up to 5 s
+# for exit, then escalate surviving descendants to KILL and wait until dead.
+kill_tree_wait() {
+  [ "$#" -gt 0 ] || return 0
+  kill_tree "$@"
+  [ -n "$(printf '%s' "$TREE_PIDS" | tr -d ' \n')" ] || return 0
+  kt_tries=0
+  while [ "$kt_tries" -lt 50 ]; do
+    kt_live=$(live_pids $TREE_PIDS)
+    [ -n "$kt_live" ] || return 0
+    sleep 0.1
+    kt_tries=$((kt_tries + 1))
+  done
+  kt_live=$(live_pids $TREE_PIDS)
+  if [ -n "$kt_live" ]; then
+    kt_kill=$(tree_pids $kt_live)
+    [ -n "$(printf '%s' "$kt_kill" | tr -d ' \n')" ] || kt_kill=$kt_live
+    kill -KILL $kt_kill 2>/dev/null
+    kt_tries=0
+    while [ "$kt_tries" -lt 50 ]; do
+      kt_still=$(live_pids $kt_kill)
+      [ -n "$kt_still" ] || break
+      sleep 0.1
+      kt_tries=$((kt_tries + 1))
+    done
+  fi
   return 0
 }
 
@@ -264,15 +318,25 @@ release_lock() {
 # others read always run: the build, the bake, the roster document and the
 # compiled interface. An engine without carry.sh keeps nothing.
 CARRY_PRODUCERS="build bake roster pack-ui-build"
+# Source-only pre-build lints that read no CARRY_PRODUCERS output and seal on
+# held inputs even when producers were omitted ($ENGINE/tools/gate/carry.sh).
+CARRY_INDEPENDENT="luau middle-pin lint-units tree-shape terms doc-budget"
 # What these lanes run against beyond this pack's own tree: the engine's
 # checkout and compiled GUI web bundle, plus its pack-ui install and toolchain.
 # An unknown engine tree keeps nothing.
-pack_carry_inputs() {
+pack_carry_independent_inputs() {
   (cd "$ENGINE" && prov_snapshot && carry_checkout engine) &&
-    carry_files 'engine target/gui-web' "$ENGINE/target/gui-web" &&
     carry_files 'engine pack-ui/node_modules' "$ENGINE/pack-ui/node_modules/.package-lock.json"
 }
+pack_carry_dependent_inputs() {
+  carry_files 'engine target/gui-web' "$ENGINE/target/gui-web"
+}
+pack_carry_inputs() {
+  pack_carry_independent_inputs && pack_carry_dependent_inputs
+}
 CARRY_EXTRA=pack_carry_inputs
+CARRY_EXTRA_INDEPENDENT=pack_carry_independent_inputs
+CARRY_EXTRA_DEPENDENT=pack_carry_dependent_inputs
 CARRY_TOOLCHAIN_DIR=$ENGINE
 if [ -f "$ENGINE/tools/gate/carry.sh" ]; then
   . "$ENGINE/tools/gate/carry.sh"
@@ -338,8 +402,16 @@ merge_spawned() {
 # that exited without its done marker (killed, or `exit` in a lane
 # function) FAILs as spawned-LABEL: its lanes may never have reported.
 join_spawned() {
-  for pid in $SPAWNED; do wait "$pid"; done
-  SPAWNED=
+  if [ -n "$SPAWNED" ]; then
+    set -- $SPAWNED
+    SPAWNED=$*
+    while [ "$#" -gt 0 ]; do
+      pid=$1
+      shift
+      wait "$pid"
+      SPAWNED=$*
+    done
+  fi
   js_dirs=$SPAWN_DIRS
   merge_spawned
   for js_dir in $js_dirs; do
@@ -355,9 +427,9 @@ join_spawned() {
   done
 }
 # spawn_stop -- an interrupted run stops what it spawned and every lane in
-# flight. On Linux it TERMs their whole process trees and waits (at most
-# 5 s) for them to exit, so nothing outlives the locks; elsewhere it TERMs
-# the spawned subshells only.
+# flight. On Linux it TERMs their whole process trees, waits up to 5 s, and
+# escalates any survivors to KILL until dead so nothing outlives the locks;
+# elsewhere it TERMs the spawned subshells only.
 spawn_stop() {
   if [ "$STOPS_INFLIGHT" != 1 ]; then
     [ -z "$SPAWNED" ] || kill $SPAWNED 2>/dev/null
@@ -368,23 +440,23 @@ spawn_stop() {
     [ -f "$ss_file" ] && ss_roots="$ss_roots $(cat "$ss_file" 2>/dev/null)"
   done
   [ -n "$(printf '%s' "$ss_roots" | tr -d ' \n')" ] || return 0
-  kill_tree $ss_roots
+  kill_tree_wait $ss_roots
   for ss_pid in $ss_roots; do wait "$ss_pid" 2>/dev/null; done
-  ss_tries=0
-  while [ "$ss_tries" -lt 50 ]; do
-    ss_live=
-    for ss_pid in $TREE_PIDS; do
-      alive "$ss_pid" && { ss_live=1; break; }
-    done
-    [ -n "$ss_live" ] || break
-    sleep 0.1
-    ss_tries=$((ss_tries + 1))
-  done
   return 0
 }
+pack_interrupt() {
+  trap '' INT TERM
+  spawn_stop
+  merge_spawned
+  run_log_interrupted "$1"
+  command -v machine_lock_release > /dev/null 2>&1 && machine_lock_release
+  carry_seal
+  release_lock
+  exit "$2"
+}
 trap release_lock EXIT
-trap 'spawn_stop; merge_spawned; run_log_interrupted SIGINT; carry_seal; release_lock; exit 130' INT
-trap 'spawn_stop; merge_spawned; run_log_interrupted SIGTERM; carry_seal; release_lock; exit 143' TERM
+trap 'pack_interrupt SIGINT 130' INT
+trap 'pack_interrupt SIGTERM 143' TERM
 
 # See ONE PER MACHINE above. An engine older than the lock has none to
 # take; the run says so and goes ahead, since the lock guards the box's
@@ -392,8 +464,6 @@ trap 'spawn_stop; merge_spawned; run_log_interrupted SIGTERM; carry_seal; releas
 if [ -f "$ENGINE/tools/gate/machine-lock.sh" ]; then
   . "$ENGINE/tools/gate/machine-lock.sh"
   trap 'machine_lock_release; release_lock' EXIT
-  trap 'spawn_stop; merge_spawned; run_log_interrupted SIGINT; machine_lock_release; carry_seal; release_lock; exit 130' INT
-  trap 'spawn_stop; merge_spawned; run_log_interrupted SIGTERM; machine_lock_release; carry_seal; release_lock; exit 143' TERM
   machine_lock_acquire "pack gate in $PACK (engine $ENGINE): $SELECTION"
   gate_full_width
 else
@@ -514,7 +584,7 @@ run_exec() {
   re_pid=$!
   printf '%s\n' "$re_pid" > "$RUN_DIR/inflight.$re_name"
   # A stop written between run's check and the registration above.
-  [ -f "$STOP" ] && kill_tree "$re_pid"
+  [ -f "$STOP" ] && kill_tree_wait "$re_pid"
   wait "$re_pid"
   re_rc=$?
   rm -f "$RUN_DIR/inflight.$re_name"
@@ -531,11 +601,14 @@ lane_failed() {
   mkdir "$STOP.claim" 2>/dev/null || return 0
   printf '%s\n' "$1" > "$STOP.new" && mv "$STOP.new" "$STOP"
   [ "$STOPS_INFLIGHT" = 1 ] || return 0
+  lf_pids=
   for lf_file in "$RUN_DIR"/inflight.*; do
     [ -f "$lf_file" ] || continue
     lf_pid=$(cat "$lf_file" 2>/dev/null)
-    [ -z "$lf_pid" ] || kill_tree "$lf_pid"
+    [ -z "$lf_pid" ] || lf_pids="$lf_pids $lf_pid"
   done
+  [ -n "$(printf '%s' "$lf_pids" | tr -d ' \n')" ] || return 0
+  kill_tree_wait $lf_pids
   return 0
 }
 
@@ -872,6 +945,8 @@ live_pair_skip() {
     || { echo "no compiled GUI client (sh $ENGINE/tools/build-gui-web.sh)"; return; }
   [ -f "$ENGINE/target/gui-web/index.html" ] \
     || { echo "no GUI web entrypoint (sh $ENGINE/tools/build-gui-web.sh)"; return; }
+  [ -f "$ENGINE/target/gui-web/protocol-stamp.json" ] \
+    || { echo "no stamped GUI client (sh $ENGINE/tools/build-gui-web.sh)"; return; }
   browser_skip
 }
 
@@ -1024,7 +1099,8 @@ BAKE=$BUILD
 # that cares and withheld from one that does not.
 wants_the_bake() {
   for reader in content maps lint-assets roster placeable pack-node specs \
-    ui-fixture-drift ui-shots world-pointer push-motion; do
+    ui-fixture-drift ui-shots world-pointer push-motion lobby-live \
+    staff-round-live storage-live; do
     want "$reader" && return 0
   done
   return 1
@@ -1083,9 +1159,9 @@ roster_chain() {
 }
 
 # The interface, compiled after the bake it reads and before anything
-# reads IT: tools/test-ui-*.mjs hard-fail on an unbuilt ui/bundle.json.
-# Whatever stopped the bake stopped this too, so one reason carries both
-# to every lane downstream (ui_built_reason).
+# reads IT: tools/test-ui-*.mjs, ui-fixture-drift and UI-pressing specs
+# read ui/bundle.json. Whatever stopped the bake stopped this too, so one
+# reason carries both to every lane downstream (ui_built_reason).
 ui_built_reason() {
   if grep -qx pack-ui-build "$FAILED"; then
     echo "pack-ui-build failed"
@@ -1093,12 +1169,15 @@ ui_built_reason() {
     printf '%s\n' "$BAKE"
   fi
 }
-# Pack Node checks use the engine SDK, the baked art, and the served
-# roster, so they wait for the roster lane: LUNATIC_PACK_WEB and
-# LUNATIC_ROSTER are set only when this run produced those inputs. The
+gated "$BAKE" pack-ui-build pack_ui_build_check
+UI_BUILT=$(ui_built_reason)
+
+# Pack Node checks use the engine SDK, the baked art, the built interface,
+# and the served roster, so they wait for the roster lane: LUNATIC_PACK_WEB
+# and LUNATIC_ROSTER are set only when this run produced those inputs. The
 # wait ends when the roster chain (ROSTER_PID) is gone, settled or not.
 ui_chain() {
-  gated "$BAKE" pack-ui-build pack_ui_build_check
+  want pack-node || return 0
   roster_lost=
   until [ -f "$RUN_DIR/roster.done" ]; do
     if [ -z "$ROSTER_PID" ] || ! alive "$ROSTER_PID"; then
@@ -1109,14 +1188,14 @@ ui_chain() {
     sleep 1
   done
   [ -f "$RUN_DIR/roster.ok" ] && export LUNATIC_ROSTER=$ROSTER
-  pack_node_reason=$(ui_built_reason)
+  pack_node_reason=$UI_BUILT
   [ -n "$pack_node_reason" ] || pack_node_reason=$roster_lost
   gated "$pack_node_reason" pack-node node "$PACK/tools/test.mjs" "$ENGINE"
 }
 
-# Content, every map, the sprite names and both chains, side by side, all
-# read back out of this pack's own bake. `hints` fails a click a player
-# cannot see coming.
+# Content, every map, the sprite names, both chains, generated-fixture
+# drift and the Luau specs run side by side once the build, bake and UI
+# bundle exist. `hints` fails a click a player cannot see coming.
 rm -f "$RUN_DIR/roster.done" "$RUN_DIR/roster.ok"
 spawn gated "$BAKE" content server test "$PACK" --load-only --web "$PACK_WEB"
 spawn gated "$BAKE" hints server hints --strict "$PACK"
@@ -1125,17 +1204,10 @@ spawn gated "$BAKE" lint-assets server lint-assets "$PACK" --web "$PACK_WEB"
 spawn roster_chain
 ROSTER_PID=$SPAWN_PID
 spawn ui_chain
+spawn gated "$UI_BUILT" ui-fixture-drift ui_fixture_drift_check
+spawn gated "$UI_BUILT" specs spec_fixture_check
 join_spawned
 [ -f "$RUN_DIR/roster.ok" ] && export LUNATIC_ROSTER=$ROSTER
-UI_BUILT=$(ui_built_reason)
-
-if want ui-fixture-drift && [ -n "$UI_BUILT" ]; then
-  blocked ui-fixture-drift "$UI_BUILT"
-else
-  gated "$BAKE" ui-fixture-drift ui_fixture_drift_check
-fi
-
-gated "$BAKE" specs spec_fixture_check
 
 if want ui-shots; then
   if [ -n "$UI_BUILT" ]; then
@@ -1182,13 +1254,23 @@ for lane in world-pointer push-motion; do
   fi
 done
 
-if want lobby-live; then
+for lane in lobby-live staff-round-live storage-live; do
+  want "$lane" || continue
   if [ -n "$UI_BUILT" ]; then
-    blocked lobby-live "$UI_BUILT"
-  else
-    run lobby-live node "$PACK/tools/live/lobby-live.mjs" "$ENGINE" --web "$PACK_WEB"
+    blocked "$lane" "$UI_BUILT"
+    continue
   fi
-fi
+  reason=$(live_pair_skip)
+  if [ -n "$reason" ]; then
+    skip "$lane" "$reason" "$lane browser check ($reason)"
+  else
+    case "$lane" in
+      lobby-live) run lobby-live node "$PACK/tools/live/lobby-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
+      staff-round-live) run staff-round-live node "$PACK/tools/live/staff-round-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
+      storage-live) run storage-live node "$PACK/tools/live/storage-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
+    esac
+  fi
+done
 
 total=$(took "$(( $(now_ms) - gate_start ))")
 

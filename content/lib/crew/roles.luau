@@ -1,13 +1,17 @@
 -- Crew role roster: one source for kit prototypes, preparation fallback,
--- and the late-join crew screen (`docs/LIB-CONTRACT.md`).
+-- spawn marker job/category filters, and the late-join crew screen
+-- (`docs/LIB-CONTRACT.md`).
 local crew_outfits = require("@lib/crew/outfits")
 
 export type RoleSpec = {
     id: string,
     label: string,
+    category: string,
     cap: number?,
     kit: { crew_outfits.OutfitRow },
 }
+
+local TOKEN_PATTERN = "^[a-z0-9_]+$"
 
 local roles = {}
 
@@ -17,36 +21,74 @@ roles.list = {
     {
         id = "assistant",
         label = "lunatic/tfs:ui.crew.role.assistant",
+        category = "general",
         kit = crew_outfits.assistant,
     },
     {
         id = "captain",
         label = "lunatic/tfs:ui.crew.role.captain",
+        category = "command",
         cap = 1,
         kit = crew_outfits.captain,
     },
     {
         id = "engineer",
         label = "lunatic/tfs:ui.crew.role.engineer",
+        category = "engineering",
         kit = crew_outfits.engineer,
     },
     {
         id = "medic",
         label = "lunatic/tfs:ui.crew.role.medic",
+        category = "medical",
         cap = 1,
         kit = crew_outfits.medic,
     },
     {
         id = "security",
         label = "lunatic/tfs:ui.crew.role.security",
+        category = "security",
         cap = 1,
         kit = crew_outfits.security,
     },
 } :: { RoleSpec }
 
 roles.by_id = {} :: { [string]: RoleSpec }
+roles.category_by_id = {} :: { [string]: string }
+roles.job_filter_tokens = {} :: { [string]: boolean }
+local job_ids: { string } = {}
+local extra_categories: { string } = {}
+local seen_extra: { [string]: boolean } = {}
 for _, spec in ipairs(roles.list) do
+    assert(
+        type(spec.id) == "string" and spec.id:match(TOKEN_PATTERN) ~= nil,
+        "invalid crew role id: " .. tostring(spec.id)
+    )
+    assert(roles.by_id[spec.id] == nil, "duplicate crew role id: " .. spec.id)
+    assert(
+        type(spec.category) == "string" and spec.category:match(TOKEN_PATTERN) ~= nil,
+        "crew role missing valid category: " .. spec.id
+    )
     roles.by_id[spec.id] = spec
+    roles.category_by_id[spec.id] = spec.category
+    roles.job_filter_tokens[spec.id] = true
+    roles.job_filter_tokens[spec.category] = true
+    table.insert(job_ids, spec.id)
+end
+for _, spec in ipairs(roles.list) do
+    if roles.by_id[spec.category] == nil and not seen_extra[spec.category] then
+        seen_extra[spec.category] = true
+        table.insert(extra_categories, spec.category)
+    end
+end
+table.sort(job_ids)
+table.sort(extra_categories)
+roles.job_filter_options = {} :: { string }
+for _, id in ipairs(job_ids) do
+    table.insert(roles.job_filter_options, id)
+end
+for _, category in ipairs(extra_categories) do
+    table.insert(roles.job_filter_options, category)
 end
 
 function roles.get(id: string): RoleSpec
