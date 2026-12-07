@@ -261,10 +261,11 @@ test("round operator panel correlates replies by request_id and surfaces refusal
     }
     return null;
   };
-  const roundView = ({ active = true, revision = "7", roundId = "84", round, reply = null, error } = {}) => ({
+  const roundView = ({ active = true, revision = "7", roundId = "84", round, reply = null, error, client } = {}) => ({
     body: false,
     state: {
       ...(round ? { round } : {}),
+      ...(client ? { client } : {}),
       staff: {
         allowed: true, active, revision, round_id: roundId, frozen: false, control_held: false,
         payload: { current_round: roundId, revision, ...(error ? { error } : {}), records: { cases: [], response: reply } },
@@ -333,6 +334,63 @@ test("round operator panel correlates replies by request_id and surfaces refusal
   }));
   assert.equal(findNode(refusedTree, "staff/round/feedback").text, roundRefusalText("staff.round_no_ready_players"));
   assert.notEqual(findNode(refusedTree, "staff/round/feedback").text, "staff.round_no_ready_players");
+
+  // Held-action release clears local pending state and re-enables controls
+  // without leaking or clearing prematurely on stale or unrelated status lines.
+  const clientWith = (lines) => ({
+    lines,
+    time: { rate: 1 },
+    connection: { delayed: false },
+    hold: { frozen: false, control_held: false },
+    presentation: { assets: null, drawing: { stalled: false, device_lost: false } },
+  });
+  resetStaffLocal(); resetRoundPanel();
+  render(roundView({ revision: "10", round: preparing, client: clientWith([]) }));
+  const heldCmd = click("staff/round/pause");
+  assert.deepEqual(heldCmd.request.action, { RoundControl: { action: "pause" } });
+  const stillPending = render(roundView({
+    revision: "10", round: preparing,
+    client: clientWith([{
+      seq: 1, kind: "refused", key: "engine.client.navigation_refused",
+      text: "Cannot move to that destination right now.", repeats: 1,
+    }]),
+  }));
+  assert.match(findNode(stillPending, "staff/round/feedback").text, /Pending: Pause/);
+  assert.equal(findNode(stillPending, "staff/round/start_now").disabled, true);
+
+  const releasedTree = render(roundView({
+    revision: "10", round: preparing,
+    client: clientWith([{
+      seq: 2, kind: "refused", key: "engine.client.pack.action_not_sent",
+      text: "Action was not sent.", repeats: 1,
+    }]),
+  }));
+  assert.equal(findNode(releasedTree, "staff/round/feedback").text, "Action was not sent.");
+  assert.equal(Boolean(findNode(releasedTree, "staff/round/pause").disabled), false);
+  assert.equal(Boolean(findNode(releasedTree, "staff/round/start_now").disabled), false);
+
+  // A subsequent click remembers seq 2 and stays pending until a newer seq arrives.
+  const retryCmd = click("staff/round/pause");
+  assert.deepEqual(retryCmd.request.action, { RoundControl: { action: "pause" } });
+  const retryPending = render(roundView({
+    revision: "10", round: preparing,
+    client: clientWith([{
+      seq: 2, kind: "refused", key: "engine.client.pack.action_not_sent",
+      text: "Action was not sent.", repeats: 1,
+    }]),
+  }));
+  assert.match(findNode(retryPending, "staff/round/feedback").text, /Pending: Pause/);
+  assert.equal(findNode(retryPending, "staff/round/start_now").disabled, true);
+
+  const secondRelease = render(roundView({
+    revision: "10", round: preparing,
+    client: clientWith([{
+      seq: 3, kind: "refused", key: "engine.client.pack.action_not_sent",
+      text: "Action was not sent.", repeats: 2,
+    }]),
+  }));
+  assert.equal(findNode(secondRelease, "staff/round/feedback").text, "Action was not sent.");
+  assert.equal(Boolean(findNode(secondRelease, "staff/round/pause").disabled), false);
 });
 
 console.log("staff read correlation: ambient admission, latest exact query identity, and summary count preservation");

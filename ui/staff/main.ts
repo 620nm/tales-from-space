@@ -1,5 +1,5 @@
-import type { GuestUi, UiNode } from "@lunatic/ui";
-import { Stack } from "@lunatic/ui";
+import type { GuestUi, Json, UiNode } from "@lunatic/ui";
+import { Stack, clientReport } from "@lunatic/ui";
 import type { GameplayView } from "../model";
 import { begin, bind, event, screen, text } from "../view";
 import { casesWorkspace } from "./cases";
@@ -14,7 +14,7 @@ import { cursorReopenQuery } from "./cases/records";
 import { staffRequest } from "./shared/actions";
 import { beginProfileRender, profileViewAction } from "./profile/flows";
 import { observeFreezeReply } from "./live/state";
-import { roundOperatorBar } from "./round";
+import { observeRoundReply, roundOperatorBar } from "./round";
 
 /** Staff package entry; the ordinary gameplay package never renders this. */
 export function staffScreen(view: GameplayView): UiNode | null {
@@ -31,7 +31,7 @@ export function staffScreen(view: GameplayView): UiNode | null {
     ? economyWorkspace(session)
     : liveWorkspace(session);
   const notice = staffNotice(session);
-  const roundBar = roundOperatorBar(session, view.state.round);
+  const roundBar = roundOperatorBar(session, view.state.round, clientReport(view as unknown as Json));
   const overlay = state.workspace === "live" ? liveOverlay(session) : null;
   const root = screen("staff/shell", {
     toolbar: [
@@ -100,6 +100,7 @@ const ui: GuestUi = {
     const view = raw as unknown as GameplayView;
     const session = readStaff(view);
     observeFreezeReply(session);
+    observeRoundReply(session, view.state.round, clientReport(view as unknown as Json));
     // Case opening owns the first response-chain turn. The profile observer
     // still records its own response while that chain is queued, but it never
     // gets to overtake a case read.
