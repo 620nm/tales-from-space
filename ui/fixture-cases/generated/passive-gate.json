@@ -1,4 +1,5 @@
 {
+  "note": "a passive gate's script flow panel",
   "request": {
     "at": {
       "x": 4,
@@ -122,104 +123,54 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": null,
-          "labels": [],
-          "name": "passive gate",
-          "notice": null,
-          "owner_sprite": "passgate_off_n",
-          "presentation": "modules",
-          "readouts": [
+          "actions": [
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.input"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "port.none"
-                  }
-                }
-              }
+              "id": "on",
+              "input": 0
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.output"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "port.none"
-                  }
-                }
-              }
+              "id": "target_kpa",
+              "input": 16
             }
           ],
-          "setpoints": [
-            {
+          "channel": null,
+          "data": {
+            "kind": "pipe",
+            "machine": "passive_gate"
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "controller": {
+              "kind": "reading",
+              "value": null
+            },
+            "in_kpa": {
+              "kind": "reading",
+              "value": null
+            },
+            "on": {
+              "kind": "bool",
+              "value": false
+            },
+            "out_kpa": {
+              "kind": "reading",
+              "value": null
+            },
+            "target_kpa": {
               "decimals": 2,
-              "field": "target_kpa",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.target_pressure"
-                  }
-                }
-              },
+              "kind": "number",
               "max": 4500.0,
               "min": 0.0,
-              "section": null,
               "step": 10.1325,
-              "unit": "kPa",
               "value": 101.325
             }
-          ],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "on",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.switch.gate"
-                  }
-                }
-              },
-              "off_text": {
-                "plain": "shut"
-              },
-              "on": false,
-              "on_text": {
-                "plain": "open"
-              },
-              "option": null,
-              "section": null
-            }
-          ]
+          },
+          "owner_sprite": "passgate_off_n",
+          "status": 2
         },
         "title": "passive gate"
       }

@@ -32,28 +32,15 @@ local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
-local function readout(ui: ui_controls.Record, label: string): string?
-    for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-        if word(r.label) == label then
-            return word(r.value)
-        end
-    end
-    return nil
-end
-
 -- The panel's own word on its mains, where the panel has one. The
 -- shared flow window carries a `supply` row; the two trinaries do not,
 -- because tg's `AtmosFilter.tsx` and `AtmosMixer.tsx` do not either --
 -- on those two the sprite is the whole tell, which is why the state
 -- assertion beside every one of these is the load-bearing one.
-local function panel_says(p: number, want: string, what: string)
-    local row = readout(ui_controls.state(p), "flow.supply")
-    if row ~= nil then
-        assert(row == want, what .. ": " .. row)
+local function panel_says(p: number, want_fed: boolean, what: string)
+    local powered = ui_controls.live(ui_controls.state(p)).powered
+    if type(powered) == "table" then
+        assert(ui_controls.record(powered).value == want_fed, what)
     end
 end
 
@@ -215,6 +202,7 @@ local TRINARIES = {
         -- would make the stop below a stop with nothing left to stop.
         configure = function(p)
             ui_controls.set(p, "rate_lps", 20)
+            t.run_seconds(0.6)
             ui_controls.toggle(p, "filter", "o2")
             ui_controls.toggle(p, "on")
         end,
@@ -286,7 +274,7 @@ for _, job in ipairs(TRINARIES) do
     open_panel(p, job.id)
     job.configure(p)
     t.run_ticks(2)
-    assert(ui_controls.rows(ui_controls.state(p).toggles)[1].on == true, "the switch is on")
+    assert(ui_controls.record(ui_controls.live(ui_controls.state(p)).on).value == true, "the switch is on")
     assert(assert(t.structure_at(5, 1)).state == "running", job.id .. " is running")
     t.ui_close(p)
     t.tick()
@@ -339,7 +327,7 @@ for _, job in ipairs(TRINARIES) do
     ui_controls.toggle(p, "on")
     t.run_ticks(2)
     assert(
-        ui_controls.rows(ui_controls.state(p).toggles)[1].on == true,
+        ui_controls.record(ui_controls.live(ui_controls.state(p)).on).value == true,
         "the switch is thrown all the same"
     )
     assert(
@@ -434,16 +422,16 @@ assert(t.network_feed(5, 1, "power", "environment") == nil, "nothing on this sid
 -- machine is not a broken one, and its panel is fed by nothing but the
 -- click that opened it.
 open_panel(p, GATE)
-panel_says(p, "flow.supply.dead", "the gate's panel says the mains are not behind it")
-ui_controls.set(p, "temperature", 500)
+panel_says(p, false, "the gate's panel says the mains are not behind it")
+ui_controls.set(p, "target_k", 500)
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
 assert(
-    ui_controls.rows(ui_controls.state(p).toggles)[1].on == true,
+    ui_controls.record(ui_controls.live(ui_controls.state(p)).on).value == true,
     "the switch is on all the same"
 )
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
+    ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(p)).target_k).value),
     500.0,
     0.01,
     "and the dial took the setting"
@@ -515,7 +503,7 @@ near(
 -- length onto the delivery main. A gate that was merely slow would take
 -- this one too, a few seconds later.
 open_panel(p, GATE)
-panel_says(p, "flow.supply.fed", "the mains are behind it again")
+panel_says(p, true, "the mains are behind it again")
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(5, 1)).state == "shut", "the gate is shut")

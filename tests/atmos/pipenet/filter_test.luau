@@ -164,37 +164,26 @@ t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "filter")))
 t.tick()
 local ui = ui_controls.record(t.ui(p))
 assert(ui, "clicking a filter opens its window")
-assert(ui.document == "modules" and ui.presentation == "modules", "the generic module document")
+assert(ui.document == "script" and ui_controls.record(ui.data).kind == "pipe", "the pack pipe document")
+local flive = ui_controls.live(ui)
+assert(ui_controls.record(flive.on).value == false, "starts off")
+local fl_rate = ui_controls.record(assert(flive.rate_lps, "the one knob is the transfer rate"))
+near(ui_controls.number(fl_rate.value), 200.0, 0.001, "at tg's MAX_TRANSFER_RATE")
+near(ui_controls.number(fl_rate.max), 200.0, 0.001, "which is also the top of the dial")
 
-assert(ui_controls.rows(ui.toggles)[1].field == "on", "the first switch is the power")
-assert(ui_controls.rows(ui.toggles)[1].on == false)
-assert(ui_controls.rows(ui.setpoints)[1].field == "rate_lps", "the one knob is the transfer rate")
-near(
-    ui_controls.number(ui_controls.rows(ui.setpoints)[1].value),
-    200.0,
-    0.001,
-    "at tg's MAX_TRANSFER_RATE"
-)
-near(
-    ui_controls.number(ui_controls.rows(ui.setpoints)[1].max),
-    200.0,
-    0.001,
-    "which is also the top of the dial"
-)
-
--- The roster: a field carrying a LIST, one toggle per substance the
--- matter registry gives a GAS PHASE to, each naming its own option.
--- Nothing selected out of the box, which is tg's empty `filter_type`.
--- Water and chlorine are on it because both stand in a pipe as gas
--- whenever the run is hot or thin enough; only a substance with no
--- modeled gas phase at all is left off, because its button could
--- never divert anything.
-local roster: { [string]: unknown } = {}
-for _, sw in ipairs(ui_controls.rows(ui.toggles)) do
-    if sw.field == "filter" then
-        roster[ui_controls.text(sw.option)] = sw.on
+local function filter_roster(player: number): { [string]: boolean }
+    local prop = ui_controls.record(assert(ui_controls.live(ui_controls.state(player)).filter, "filter roster"))
+    local out: { [string]: boolean } = {}
+    for _, key in ipairs(ui_controls.texts(prop.options)) do
+        out[key] = false
     end
+    for _, key in ipairs(ui_controls.texts(prop.value)) do
+        out[key] = true
+    end
+    return out
 end
+
+local roster = filter_roster(p)
 assert(roster.o2 == false, "oxygen is offered, and starts unselected")
 assert(roster.n2 == false, "so is nitrogen")
 assert(roster.plasma == false, "and every other gas the registry knows")
@@ -209,18 +198,13 @@ ui_controls.toggle(p, "on")
 ui_controls.toggle(p, "filter", "o2")
 t.tick()
 assert(
-    ui_controls.rows(ui_controls.state(p).toggles)[1].on == true,
+    ui_controls.record(ui_controls.live(ui_controls.state(p)).on).value == true,
     "the panel reports the machine running"
 )
 assert(assert(t.structure_at(3, 1)).state == "running", "and the machine wears it")
-for _, sw in ipairs(ui_controls.rows(ui_controls.state(p).toggles)) do
-    if sw.field == "filter" and sw.option == "o2" then
-        assert(sw.on == true, "oxygen is selected")
-    end
-    if sw.field == "filter" and sw.option == "n2" then
-        assert(sw.on == false, "and nitrogen is not")
-    end
-end
+local updated_roster = filter_roster(p)
+assert(updated_roster.o2 == true, "oxygen is selected")
+assert(updated_roster.n2 == false, "and nitrogen is not")
 
 t.run_seconds(30)
 
@@ -273,8 +257,8 @@ near(
 -- Both acts are on the record, against the PLAYER, and the roster act
 -- says WHICH gas -- which is what the settings contract's `option`
 -- carries (docs/TGUI.md).
-assert(t.ledger_has("MachineToggled", "on", "Player"), "switching it on is an attributed act")
-assert(t.ledger_has("MachineToggled", "filter", "o2", "Player"), "so is selecting a gas")
+assert(t.ledger_has("MachineToggled", "on", "Script"), "switching it on is an attributed act")
+assert(t.ledger_has("MachineToggled", "filter", "o2", "Script"), "so is selecting a gas")
 
 -- ---------------------------------------------------------------
 -- NEGATIVE: the window a machine is showing IS the whitelist.
@@ -283,13 +267,8 @@ assert(t.ledger_has("MachineToggled", "filter", "o2", "Player"), "so is selectin
 -- all, and a rate past the dial: none of them is a knob this panel
 -- offered, so none of them moves anything.
 -- ---------------------------------------------------------------
-local function selected(which: string): unknown
-    for _, sw in ipairs(ui_controls.rows(ui_controls.state(p).toggles)) do
-        if sw.field == "filter" and sw.option == which then
-            return sw.on
-        end
-    end
-    return nil
+local function selected(which: string): boolean?
+    return filter_roster(p)[which]
 end
 
 assert(ui_controls.find(p, "/toggle/filter/tabasco") == nil, "no invented gas choice")
@@ -299,22 +278,22 @@ t.tick()
 assert(selected("o2") == true, "an invented gas selects nothing")
 assert(selected("n2") == false, "and unselects nothing")
 assert(
-    ui_controls.rows(ui_controls.state(p).toggles)[1].on == true,
+    ui_controls.record(ui_controls.live(ui_controls.state(p)).on).value == true,
     "and the power switch is not a roster"
 )
 
 ui_controls.set(p, "rate_lps", 9000)
-t.tick()
+t.run_seconds(0.6)
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
+    ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(p)).rate_lps).value),
     200.0,
     0.001,
     "a client cannot dial past MAX_TRANSFER_RATE"
 )
 ui_controls.set(p, "rate_lps", -40)
-t.tick()
+t.run_seconds(0.6)
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
+    ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(p)).rate_lps).value),
     0.0,
     0.001,
     "nor below nothing at all"
@@ -425,13 +404,8 @@ local pre_main_n2 = gas(OUT_X, OUT_Y, "n2")
 -- its behavior: the panel shows nitrogen already selected.
 t.click(s, 3, 1, assert(t.target_at(s, 3, 1, "filter.n2")))
 t.tick()
-for _, sw in ipairs(ui_controls.rows(ui_controls.state(s).toggles)) do
-    if sw.field == "filter" then
-        assert(
-            sw.on == (sw.option == "n2"),
-            "the preset selected nitrogen and only nitrogen, not " .. tostring(sw.option)
-        )
-    end
+for gas_id, on in pairs(filter_roster(s)) do
+    assert(on == (gas_id == "n2"), "the preset selected nitrogen and only nitrogen, not " .. gas_id)
 end
 t.ui_close(s)
 
@@ -469,13 +443,8 @@ local hand_side_o2 = gas(SIDE_X, SIDE_Y, "o2")
 local hand_main_n2 = gas(OUT_X, OUT_Y, "n2")
 t.click(h, 3, 1, assert(t.target_at(h, 3, 1, "filter")))
 t.tick()
-for _, sw in ipairs(ui_controls.rows(ui_controls.state(h).toggles)) do
-    if sw.field == "filter" then
-        assert(
-            sw.on == (sw.option == "n2"),
-            "with nitrogen selected and nothing else, not " .. tostring(sw.option)
-        )
-    end
+for gas_id, on in pairs(filter_roster(h)) do
+    assert(on == (gas_id == "n2"), "with nitrogen selected and nothing else, not " .. gas_id)
 end
 t.ui_close(h)
 t.run_seconds(30)

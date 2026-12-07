@@ -20,10 +20,6 @@ local function said(p, line)
     return false
 end
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function walk(p, dir)
     t.move(p, dir)
     t.run_ticks(5)
@@ -197,25 +193,21 @@ t.tick()
 local panel = ui_controls.record(assert(t.ui(p)))
 assert(panel, "a digital valve answers an empty hand with a panel")
 assert(
-    panel.document == "modules" and panel.presentation == "modules",
-    "the document the whole roster shares"
+    panel.document == "script"
+        and ui_controls.record(panel.data).kind == "pipe"
+        and ui_controls.record(panel.data).machine == "digital_valve",
+    "the pack pipe panel document"
 )
-assert(
-    ui_controls.word(ui_controls.rows(panel.toggles)[1].on_text) == "open",
-    ui_controls.word(ui_controls.rows(panel.toggles)[1].on_text)
-)
-assert(ui_controls.word(ui_controls.rows(panel.toggles)[1].off_text) == "shut")
-assert(
-    ui_controls.word(ui_controls.rows(panel.toggles)[1].label) == "flow.switch.valve",
-    "and it is a valve, not a pump"
-)
+assert(ui_controls.record(ui_controls.live(panel).on).value == false, "starts shut")
+assert(ui_controls.node(p, "/toggle/on/state").text == "Shut", "labeled as a valve, shut")
+assert(ui_controls.node(p, "/toggle/on/switch").text == "Open", "and offers Open")
 
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(9, 2)).state == "open", "no wheel: it throws on the command")
 assert(
-    t.ledger_has("AtmosDeviceSet", "digital_valve", "Player"),
-    "and opening a main from a panel is on the record, against the player"
+    t.ledger_has("MachineToggled", "digital valve", "Script"),
+    "and opening a main from a panel is on the record"
 )
 
 -- It is still a VALVE: open, it does not pump, it fuses. The two mains
@@ -276,15 +268,10 @@ t.run_seconds(3)
 
 t.click(d, 3, 1, assert(t.target_at(d, 3, 1, "pump")))
 t.tick()
-local supply = nil
-for _, r in ipairs(ui_controls.rows(ui_controls.state(d).readouts)) do
-    if word(r.label) == "flow.supply" then
-        supply = word(r.value)
-    end
-end
+local dead_live = ui_controls.live(ui_controls.state(d))
 assert(
-    supply == "flow.supply.dead",
-    "the panel says the mains are not behind it: " .. tostring(supply)
+    ui_controls.record(dead_live.powered).value == false,
+    "the panel says the mains are not behind it"
 )
 
 -- Wind the setpoint up so a working pump would have plenty to do, and
@@ -292,7 +279,7 @@ assert(
 ui_controls.set(d, "target_kpa", 300)
 ui_controls.toggle(d, "on")
 t.run_ticks(2)
-assert(ui_controls.rows(ui_controls.state(d).toggles)[1].on == true, "the switch is on")
+assert(ui_controls.record(ui_controls.live(ui_controls.state(d)).on).value == true, "the switch is on")
 assert(
     assert(t.structure_at(3, 1)).state == "off",
     "and the machine is still drawn dead, which is tg's `on &&"

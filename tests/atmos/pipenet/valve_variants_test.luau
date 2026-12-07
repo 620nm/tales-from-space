@@ -302,8 +302,9 @@ t.click(v, 4, 3, assert(t.target_at(v, 4, 3, "digital_valve")))
 t.tick()
 local panel = ui_controls.record(t.ui(v))
 assert(
-    ui_controls.label_reference(ui_controls.rows(panel.toggles)[1].label, "structural")
-        == "flow.switch.valve",
+    panel.document == "script"
+        and ui_controls.record(panel.data).kind == "pipe"
+        and ui_controls.record(panel.data).machine == "digital_valve",
     "the digital valve answers with a panel"
 )
 ui_controls.toggle(v, "on")

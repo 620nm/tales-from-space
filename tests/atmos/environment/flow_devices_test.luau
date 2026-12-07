@@ -27,10 +27,6 @@ local function moles(kpa: number, m3: number)
     return kpa * 1000.0 * m3 / (8.314 * 293.15)
 end
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
@@ -166,15 +162,10 @@ end
 t.click(p, 9, 2, assert(t.target_at(p, 9, 2, "volume_pump")))
 t.tick()
 local panel = ui_controls.record(assert(t.ui(p)))
-assert(panel, "a volume pump wears the same panel")
-assert(ui_controls.rows(panel.setpoints)[1].field == "rate_lps", "with a rate knob, not a pressure one")
-assert(ui_controls.rows(panel.setpoints)[1].unit == "L/s")
-near(
-    ui_controls.number(ui_controls.rows(panel.setpoints)[1].value),
-    200.0,
-    0.001,
-    "MAX_TRANSFER_RATE out of the box"
-)
+assert(panel, "a volume pump wears the pack pipe panel")
+local rate = ui_controls.record(assert(ui_controls.live(panel).rate_lps, "with a rate knob, not a pressure one"))
+assert(rate.kind == "number", "the rate is a numeric dial")
+near(ui_controls.number(rate.value), 200.0, 0.001, "MAX_TRANSFER_RATE out of the box")
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(9, 2)).state == "running", "and it is on")
@@ -308,13 +299,10 @@ t.drop(q)
 t.run_ticks(2)
 t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "volume_pump")))
 t.tick()
-local limits = nil
-for _, r in ipairs(ui_controls.rows(ui_controls.state(q).readouts)) do
-    if word(r.label) == "flow.limiters" then
-        limits = word(r.value)
-    end
-end
-assert(limits == "flow.limiters.defeated", "and the panel says so: " .. tostring(limits))
+assert(
+    ui_controls.record(ui_controls.live(ui_controls.state(q)).overclocked).value == true,
+    "and the panel says limiters are defeated"
+)
 ui_controls.toggle(q, "on")
 t.run_seconds(60)
 
@@ -456,15 +444,9 @@ t.drop(near_viewer)
 t.run_ticks(2)
 t.click(near_viewer, 2, 1, assert(t.target_at(near_viewer, 2, 1, "volume_pump")))
 t.tick()
-local jam_limits = nil
-for _, r in ipairs(ui_controls.rows(ui_controls.state(near_viewer).readouts)) do
-    if word(r.label) == "flow.limiters" then
-        jam_limits = word(r.value)
-    end
-end
 assert(
-    jam_limits ~= "flow.limiters.defeated",
-    "jam must re-engage limiters: " .. tostring(jam_limits)
+    ui_controls.record(ui_controls.live(ui_controls.state(near_viewer)).overclocked).value == false,
+    "jam must re-engage limiters"
 )
 
 -- ---------------------------------------------------------------
@@ -816,16 +798,9 @@ assert(
 t.click(v, 3, 1, assert(t.target_at(v, 3, 1, "pressure_valve")))
 t.tick()
 local relief_panel = ui_controls.record(assert(t.ui(v)))
-assert(
-    ui_controls.word(ui_controls.rows(relief_panel.setpoints)[1].label) == "flow.trip_pressure",
-    tostring(word(ui_controls.rows(relief_panel.setpoints)[1].label))
-)
-near(
-    ui_controls.number(ui_controls.rows(relief_panel.setpoints)[1].max),
-    10132.5,
-    0.001,
-    "tg's ONE_ATMOSPHERE * 100"
-)
+local relief_target = ui_controls.record(assert(ui_controls.live(relief_panel).target_kpa, "pressure valve target dial"))
+assert(ui_controls.node(v, "/set/target_kpa/label").text == "Trip pressure", "labeled as trip pressure")
+near(ui_controls.number(relief_target.max), 10132.5, 0.001, "tg's ONE_ATMOSPHERE * 100")
 
 -- Arm it, trip pressure well above the supply. Nothing crosses, because
 -- nothing upstream is over the line.
@@ -850,6 +825,6 @@ assert(
     "and the supply is what paid for it: " .. assert(conduit_matter.pressure(1, 1))
 )
 assert(
-    t.ledger_has("MachineSetpoint", "target_kpa", "Player"),
+    t.ledger_has("MachineSetpoint", "target_kpa", "Script"),
     "re-dialing a relief valve is an attributed act"
 )

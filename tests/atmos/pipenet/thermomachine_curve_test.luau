@@ -43,10 +43,6 @@ local T20C = 293.15
 local C_BATH = 5000.0
 local TARGET = 150.0
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
@@ -186,7 +182,7 @@ near(n2_c / n2_moles, 20.0, 1e-9, "a nitrogen line carries twenty joules per mol
 local r = n2_c / (n2_c + C_BATH)
 assert(r > 0.2 and r < 0.25, "which puts this run's pass fraction near a fifth: " .. r)
 
-ui_controls.set(p, "temperature", 150)
+ui_controls.set(p, "target_k", 150)
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(6, 1)).state == "running", "the unit is running")
@@ -283,7 +279,7 @@ assert(
     "and this lot carries nearly twice the heat: " .. n2_c .. " vs " .. n2o_c .. " J/K"
 )
 
-ui_controls.set(heavy, "temperature", 150)
+ui_controls.set(heavy, "target_k", 150)
 ui_controls.toggle(heavy, "on")
 t.run_ticks(2)
 for _ = 1, 3 do
@@ -403,10 +399,9 @@ near(assert(conduit_matter.energy(2, 1)), 0.0, 1e-9, "with no joules in it eithe
 
 t.click(d, 3, 1, assert(t.target_at(d, 3, 1, "thermomachine")))
 t.tick()
--- The thermometer is this window's first row (sim/ui/settings/thermo.rs).
-local mouth = word(ui_controls.rows(ui_controls.state(d).readouts)[1].value)
-assert(mouth ~= "thermo.pipe.none", "the unit's mouth found the new length: " .. mouth)
-ui_controls.set(d, "temperature", 500)
+local mouth = ui_controls.record(ui_controls.live(ui_controls.state(d)).in_k).value
+assert(mouth ~= nil, "the unit's mouth found the new length")
+ui_controls.set(d, "target_k", 500)
 ui_controls.toggle(d, "on")
 t.run_seconds(60)
 

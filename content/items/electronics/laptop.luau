@@ -1,6 +1,7 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
 local media_drive = require("@lib/media_drive")
+local pipe_panel = require("@lib/pipe_panel")
 
 -- Lid, power and cartridge gestures: tg laptop.dm:68-105 (a closed lid
 -- answers self-use with the lid alone), computer.dm:564 (the power
@@ -460,7 +461,17 @@ if sim ~= nil then
             return true
         end
         local props = sim.property.read(target)
-        local live = if props ~= nil and props.parts ~= nil then { keys = { "parts" } } else nil
+        local is_alarm = target.prototype == "air_alarm"
+        local live: { [string]: any }? = nil
+        if (props ~= nil and props.parts ~= nil) or is_alarm then
+            live = {}
+            if props ~= nil and props.parts ~= nil then
+                live.keys = { "parts" }
+            end
+            if is_alarm then
+                live.linked = { keys = pipe_panel.LINKED_KEYS }
+            end
+        end
         ui.open({
             viewer = ev.actor,
             owner = target,
@@ -473,7 +484,7 @@ if sim ~= nil then
                 wallpaper = sim.field.get(self, WALLPAPER_FIELD),
                 tool = { name = self.name, sprite = content.state_sprites[self.state] },
             },
-            actions = {},
+            actions = if is_alarm then pipe_panel.REMOTE_ACTIONS else {},
             live = live,
             include_native = true,
         })

@@ -128,7 +128,6 @@
         "generation": 4,
         "id": 1,
         "state": {
-          "control_panels": [],
           "create": {
             "host": [
               "disl"
@@ -206,9 +205,23 @@
           "readouts": [],
           "save_ack": null,
           "script": {
-            "actions": [],
+            "actions": [
+              {
+                "id": "remote_choice",
+                "input": 64
+              },
+              {
+                "id": "remote_set",
+                "input": 64
+              },
+              {
+                "id": "remote_toggle",
+                "input": 40
+              }
+            ],
             "channel": null,
             "data": {},
+            "linked": [],
             "live": {
               "parts": {
                 "kind": "reading",

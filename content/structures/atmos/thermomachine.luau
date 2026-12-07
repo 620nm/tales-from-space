@@ -74,8 +74,15 @@ return {
     sprite = "thermo_off",
     script = "thermomachine",
     actions = { native_panel.action({ protos = { "crowbar", "part_replacer" } }) },
-    ui = { modules = { "thermal" }, opens_on_click = false },
-    properties = native_panel.parts_properties(),
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        target_k = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        in_k = { read = { "panel", "script" }, remote = true },
+        in_kpa = { read = { "panel", "script" }, remote = true },
+        powered = { read = { "panel", "script" }, remote = true },
+        parts = { read = { "panel", "script" } },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this

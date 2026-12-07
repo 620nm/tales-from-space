@@ -34,6 +34,8 @@
 -- No power hookup yet, the same gap the pump has: tg's filter draws
 -- idle power and stops when the area does. It lands with the rest of
 -- the kit.
+local native_panel = require("@lib/native_panel")
+
 return {
     id = "filter",
     entity_class = "installed",
@@ -44,7 +46,19 @@ return {
     name_label = "lunatic/tfs:entity.filter.name",
     name = "filter",
     sprite = "filter_off_n",
-    ui = { modules = { "filter" } },
+    script = "filter",
+    actions = { native_panel.action({ protos = { "wrench" } }) },
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        filter = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        rate_lps = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        in_kpa = { read = { "panel", "script" }, remote = true },
+        side_kpa = { read = { "panel", "script" }, remote = true },
+        out_kpa = { read = { "panel", "script" }, remote = true },
+        line_limit_kpa = { read = { "panel", "script" }, remote = true },
+        powered = { read = { "panel", "script" }, remote = true },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this

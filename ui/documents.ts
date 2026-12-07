@@ -17,6 +17,7 @@ import type {
   DialsState,
   FaxState,
   PaperState,
+  PipePanelState,
   PowerState,
   ScrubberState,
   StatusDisplayState,
@@ -42,6 +43,7 @@ import { scrubberBody } from "./documents-scrubber";
 import { dialsBody } from "./documents/dials";
 import { statusDisplayBody } from "./documents/status-display";
 import { powerBody } from "./documents/power";
+import { pipePanelBody } from "./documents/pipe-panel";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -57,6 +59,7 @@ const WIDTH: Record<string, number> = {
   dials: 520,
   status_display: 420,
   power: 460,
+  pipe: 460,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -85,6 +88,11 @@ function dialsScript(data: Json | undefined): DialsState | undefined {
 function statusDisplayScript(data: Json | undefined): StatusDisplayState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "status_display" ? data as unknown as StatusDisplayState : undefined;
+}
+function pipePanelScript(data: Json | undefined): PipePanelState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  const rec = data as { kind?: unknown; machine?: unknown };
+  return rec.kind === "pipe" && typeof rec.machine === "string" ? data as unknown as PipePanelState : undefined;
 }
 
 export function documents(view: GameplayView): UiNode[] {
@@ -118,9 +126,13 @@ export function documents(view: GameplayView): UiNode[] {
       const dials = dialsScript(state.data);
       const statusDisplay = statusDisplayScript(state.data);
       const power = powerScript(state.data);
+      const pipe = pipePanelScript(state.data);
       if (scrubber) {
         width = WIDTH.scrubber;
         body = scrubberBody(id, doc, scrubber, (state as Partial<ScriptState>).live, active);
+      } else if (pipe) {
+        width = WIDTH.pipe;
+        body = pipePanelBody(id, doc, pipe, (state as Partial<ScriptState>).live, active);
       } else if (power) {
         width = WIDTH.power;
         body = powerBody(id, doc, power, (state as Partial<ScriptState>).live, active);
@@ -157,7 +169,8 @@ export function documents(view: GameplayView): UiNode[] {
         if (module.contact_locked) return computerPane(id, lockParts(id, doc, module, active), programmingWallpaper(module.script?.data));
         if (module.stores) return computerPane(id, filePanes(id, doc, module, active, [], tool), programmingWallpaper(module.script?.data));
         const power = powerScript(module.script?.data);
-        width = module.control_panels !== undefined
+        const hasControls = module.control_panels !== undefined || module.script?.linked !== undefined;
+        width = hasControls
           ? 920
           : power
             ? WIDTH.power
@@ -165,7 +178,7 @@ export function documents(view: GameplayView): UiNode[] {
         body = [
           ...(power ? powerBody(id, doc, power, module.script?.live, active) : []),
           ...moduleBody(id, doc, module, active, false, false),
-          ...(module.control_panels !== undefined ? controlWorkspace(id, doc, module, active) : []),
+          ...(hasControls ? controlWorkspace(id, doc, module, active) : []),
           ...(module.products !== undefined
             ? shelfRows(id, doc, module.products, active)
             : []),
@@ -199,7 +212,7 @@ export function documents(view: GameplayView): UiNode[] {
     const plainScript = script.document === "script"
       && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
       && !dialsScript(script.data) && !statusDisplayScript(script.data)
-      && !powerScript(script.data) && !isDesktop(script.data);
+      && !powerScript(script.data) && !pipePanelScript(script.data) && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }
       : {}), window: {

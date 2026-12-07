@@ -453,23 +453,20 @@ t.tick()
 local panel = ui_controls.record(assert(t.ui(r)))
 assert(panel, "a pump answers an empty hand with a panel")
 assert(
-    panel.document == "modules" and panel.presentation == "modules",
-    "the module document every in-line machine shares"
+    panel.document == "script"
+        and ui_controls.record(panel.data).kind == "pipe"
+        and ui_controls.record(panel.data).machine == "pump",
+    "the pack pipe panel document"
 )
--- The words on the button are the machine's own states, out of
--- tfs/content/structures/pump.luau.
-assert(
-    ui_controls.word(ui_controls.rows(panel.toggles)[1].on_text) == "running",
-    ui_controls.word(ui_controls.rows(panel.toggles)[1].on_text)
-)
-assert(ui_controls.word(ui_controls.rows(panel.toggles)[1].off_text) == "off")
-assert(ui_controls.rows(panel.setpoints)[1].field == "target_kpa", "and one dial, in kPa")
-assert(math.abs(ui_controls.number(ui_controls.rows(panel.setpoints)[1].value) - 101.325) < 0.001)
+local plive = ui_controls.live(panel)
+assert(ui_controls.record(plive.on).value == false, "starts off")
+local ptarget = ui_controls.record(assert(plive.target_kpa, "and one dial, in kPa"))
+assert(math.abs(ui_controls.number(ptarget.value) - 101.325) < 0.001)
 
 ui_controls.toggle(r, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(5, 1)).state == "running", "and the switch throws")
-assert(t.ledger_has("AtmosDeviceSet", "pump"), "switching it is on the record")
+assert(t.ledger_has("MachineToggled", "pump"), "switching it is on the record")
 
 -- One atmos pass moves what is standing in the 200 L input port and no
 -- more (tg drains `airs[1]` and stops). So it starts, and it is

@@ -63,9 +63,6 @@ return {
     name_label = "lunatic/tfs:entity.air_scrubber.name",
     name = "air scrubber",
     sprite = "scrubber_off_n",
-    -- The window is the pack's (lib/scrubber_panel.luau); the native
-    -- block stays for the air alarm that draws it.
-    ui = { modules = { "scrubber" }, opens_on_click = false },
     -- The click lib/scrubber_panel.luau answers: an empty hand or anything
     -- but the wrench opens the window (the hint the native panel verb gave).
     actions = {
@@ -78,17 +75,17 @@ return {
         },
     },
     properties = {
-        on = { read = { "panel", "script" }, write = { "script" } },
-        whole_air = { read = { "panel", "script" }, write = { "script" } },
-        filter = { read = { "panel", "script" }, write = { "script" } },
-        service = { read = { "panel", "script" }, write = { "script" } },
-        rate_lps = { read = { "panel", "script" }, write = { "script" } },
-        floor_kpa = { read = { "panel", "script" }, write = { "script" } },
-        line_kpa = { read = { "panel", "script" } },
-        line_limit_kpa = { read = { "panel", "script" } },
-        tile_kpa = { read = { "panel", "script" } },
-        powered = { read = { "panel", "script" } },
-        blocked = { read = { "panel", "script" } },
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        whole_air = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        filter = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        service = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        rate_lps = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        floor_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        line_kpa = { read = { "panel", "script" }, remote = true },
+        line_limit_kpa = { read = { "panel", "script" }, remote = true },
+        tile_kpa = { read = { "panel", "script" }, remote = true },
+        powered = { read = { "panel", "script" }, remote = true },
+        blocked = { read = { "panel", "script" }, remote = true },
         controller = { read = { "panel", "script" } },
     },
     sounds = { adjust = "click", toggle = "click" },
