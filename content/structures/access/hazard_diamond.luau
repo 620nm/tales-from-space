@@ -1,20 +1,12 @@
 -- The hazard diamond: a placard bolted beside a store, saying what is
 -- in the store.
 --
--- A SIGN rather than a machine (docs/construction/signs.md): no power,
--- no network, no panel. It reads the Matter Blend its placement names
--- once, while the station is being commissioned, and wears the answer
--- for the rest of the shift. So it says what was PUT in the chamber,
--- which is what a painted placard says in a real one -- an instrument
--- that tracked the room would be a gauge, and this station already has
--- those.
---
--- The layer forms are the engine's; every word and every picture is
--- ours. Three readings come off the composition's scales, and the
--- symbol list is a PRIORITY order of which the first match draws: the
--- worst thing in the chamber gets the corner, and only one thing does.
--- The words are the ones our own substances carry
--- (content/substances/*.luau, `hazard.special`).
+-- A mounted structure rather than a machine: no power, no network, no
+-- panel. Its initialization script (`content/fixtures/hazard_diamond.luau`)
+-- reads the Matter Blend its placement names once via `sim.blend.hazard`
+-- and writes the overlay stack through `sim.appearance.set_layers`, so it
+-- says what was PUT in the chamber — an instrument that tracked the room
+-- would be a gauge, and this station already has those.
 return {
     id = "hazard_diamond",
     occupancy = {},
@@ -23,14 +15,8 @@ return {
     name_label = "lunatic/tfs:entity.hazard_diamond.name",
     name = "hazard diamond",
     sprite = "nfpa_704_placard",
-    -- No `mount` line: the sign block below is what makes it one
-    -- (docs/construction/signs.md). The four wall faces are still ours
-    -- to draw, because every other mount rule still applies -- and each
-    -- is an OFFSET picture, baked overhanging the wall it names
-    -- (assets/sprites/95-originals.ron). The derived digit and symbol
-    -- layers below keep their flat stems: the engine appends the face
-    -- suffix to every layer it draws, so one name per picture is the
-    -- whole of it.
+    mount = true,
+    script = "hazard_diamond",
     category = "decals/signs",
     appearance = {
         mounted = {
@@ -38,6 +24,37 @@ return {
             south = "nfpa_704_placard_s",
             east = "nfpa_704_placard_e",
             west = "nfpa_704_placard_w",
+        },
+        layers = {
+            "nfpa_704_health_0",
+            "nfpa_704_health_1",
+            "nfpa_704_health_2",
+            "nfpa_704_health_3",
+            "nfpa_704_health_4",
+            "nfpa_704_fire_0",
+            "nfpa_704_fire_1",
+            "nfpa_704_fire_2",
+            "nfpa_704_fire_3",
+            "nfpa_704_fire_4",
+            "nfpa_704_reactivity_0",
+            "nfpa_704_reactivity_1",
+            "nfpa_704_reactivity_2",
+            "nfpa_704_reactivity_3",
+            "nfpa_704_reactivity_4",
+            "nfpa_704_special_skull",
+            "nfpa_704_special_radioactive",
+            "nfpa_704_special_biohazard",
+            "nfpa_704_special_water_reactive",
+            "nfpa_704_special_asphyxiant",
+            "nfpa_704_special_oxidizer",
+        },
+    },
+    placement = {
+        blend = {
+            field = "lunatic/tfs:placard_blend",
+            kind = "blend",
+            default = "",
+            label = "lunatic/tfs:editor.hazard_diamond.blend",
         },
     },
     build = {
@@ -60,55 +77,6 @@ return {
             yields = { metal = 1 },
             start = "You start unscrewing the placard.",
             done = "The placard comes off the wall.",
-        },
-    },
-    sign = {
-        blend = {
-            layers = {
-                {
-                    scale = "health",
-                    sprites = {
-                        "nfpa_704_health_0",
-                        "nfpa_704_health_1",
-                        "nfpa_704_health_2",
-                        "nfpa_704_health_3",
-                        "nfpa_704_health_4",
-                    },
-                },
-                {
-                    scale = "fire",
-                    sprites = {
-                        "nfpa_704_fire_0",
-                        "nfpa_704_fire_1",
-                        "nfpa_704_fire_2",
-                        "nfpa_704_fire_3",
-                        "nfpa_704_fire_4",
-                    },
-                },
-                {
-                    scale = "instability",
-                    sprites = {
-                        "nfpa_704_reactivity_0",
-                        "nfpa_704_reactivity_1",
-                        "nfpa_704_reactivity_2",
-                        "nfpa_704_reactivity_3",
-                        "nfpa_704_reactivity_4",
-                    },
-                },
-                -- Worst first: what will kill you outright, then what
-                -- will keep killing you, then what will kill the next
-                -- person, then the two that only matter in quantity.
-                {
-                    special = {
-                        { "skull", "nfpa_704_special_skull" },
-                        { "radioactive", "nfpa_704_special_radioactive" },
-                        { "biohazard", "nfpa_704_special_biohazard" },
-                        { "water_reactive", "nfpa_704_special_water_reactive" },
-                        { "asphyxiant", "nfpa_704_special_asphyxiant" },
-                        { "oxidizer", "nfpa_704_special_oxidizer" },
-                    },
-                },
-            },
         },
     },
     examine = {
