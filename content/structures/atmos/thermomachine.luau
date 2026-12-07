@@ -108,6 +108,16 @@ return {
         -- against: bigger bins close the gap faster, which is what the
         -- upgrade path buys in tg and what this number would carry here.
         heat_j_per_k = 5000.0,
+        transfers = {
+            {
+                stage = 42,
+                rule = "bath",
+                port = "back",
+                target_k = "target_k",
+                heat_j_per_k = "heat_j_per_k",
+                floor_k = 2.7,
+            },
+        },
     },
     -- tg's board (machine_circuitboards.dm:411-415): two bins, two
     -- lasers. The sockets live HERE rather than on the board, because
