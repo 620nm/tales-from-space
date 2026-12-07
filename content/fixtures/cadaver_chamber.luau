@@ -62,10 +62,11 @@ if sim ~= nil then
     behavior:handle("container.closing", { kind = "transform", route = "interact" }, closing.gather)
     behavior:handle("container.close.done", { kind = "react" }, function(ev: ContainerCloseDonePayload)
         closing.on_closed(ev)
-        if ev.result ~= "done" then
+        local chamber = ev.self
+        if ev.result ~= "done" or chamber == nil then
             return
         end
-        chamber_watch.start(ev.self)
+        chamber_watch.start(chamber)
     end)
     behavior:handle("entity.despawn.done", { kind = "react" }, chamber_watch.on_despawn)
 end

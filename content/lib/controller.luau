@@ -840,19 +840,23 @@ end
 -- Latch switches complete here. Programs hear one by its verb (`set_bolted`,
 -- `set_emergency`), the device protocol reference/scripts/airlock.luau reads.
 function controller.latch(ev: LatchSetDonePayload): ()
-    if not device_queue.settle(ev.subject, "latch", ev.latch, ev.request_id) then
+    local subject, latch, request_id = ev.subject, ev.latch, ev.request_id
+    if subject == nil or latch == nil or request_id == nil then
         return
     end
-    local at = ev.subject.tile
-    if ev.success and ev.latch == "bolted" and at ~= nil then
+    if not device_queue.settle(subject, "latch", latch, request_id) then
+        return
+    end
+    local at = subject.tile
+    if ev.success and latch == "bolted" and at ~= nil then
         sim.sound.play({
             at = at,
             sound = ev.on and "airlock_bolts_down" or "airlock_bolts_up",
         })
     end
     device_queue.completion(
-        ev.subject,
-        { kind = "door", id = ev.request_id, operation = "set_" .. ev.latch, success = ev.success }
+        subject,
+        { kind = "door", id = request_id, operation = "set_" .. latch, success = ev.success }
     )
 end
 function controller.pressure(ev: AtmosPressureTargetDonePayload): ()

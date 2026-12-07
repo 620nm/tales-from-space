@@ -15,12 +15,22 @@ type OpenStrangeFile = {
     uid: number,
     revision: number,
     notes: { ToneNote },
+    -- The engine declined to start this file's sequence; skipped until reopened.
+    refused: boolean?,
 }
 
+-- `started` turns true when `sound.sequence.done` confirms the sequence.
 type ActivePlayback = {
     file_key: string,
     revision: number,
     handle: SoundHandle,
+    serial: number,
+    started: boolean,
+}
+
+type PlaybackToken = {
+    device: string,
+    serial: number,
 }
 
 type DeviceAudio = {
@@ -39,6 +49,7 @@ local SEQUENCE_VOLUME = 0.25
 local reader = {}
 local registered = false
 local devices_by_key: { [string]: DeviceAudio } = {}
+local next_serial = 0
 
 local function build_notes(song: strange_disk.Song): { ToneNote }
     local notes: { ToneNote } = {}
@@ -97,6 +108,8 @@ local function stop_playback(state: DeviceAudio): ()
     state.playing = nil
     if state.device.alive == true then
         sim.sound.stop({ handle = playing.handle })
+    end
+    if state.device.alive == true and playing.started then
         sim.ledger.record({
             kind = "lunatic/tfs:strange_disk_audio",
             fields = {
@@ -107,10 +120,14 @@ local function stop_playback(state: DeviceAudio): ()
     end
 end
 
+-- Issue the sequence; it counts as playing (ledger row) once
+-- `sound.sequence.done` answers `done` for this serial.
 local function start_playback(state: DeviceAudio, entry: OpenStrangeFile): boolean
     if state.device.alive ~= true or entry.holder.alive ~= true or #entry.notes == 0 then
         return false
     end
+    next_serial += 1
+    local token: PlaybackToken = { device = tostring(state.device), serial = next_serial }
     local handle = sim.sound.sequence({
         at = state.device,
         voice = "square",
@@ -118,20 +135,15 @@ local function start_playback(state: DeviceAudio, entry: OpenStrangeFile): boole
         loop = true,
         range = SEQUENCE_RANGE,
         volume = SEQUENCE_VOLUME,
+        token = token,
     })
     state.playing = {
         file_key = entry.key,
         revision = entry.revision,
         handle = handle,
+        serial = next_serial,
+        started = false,
     }
-    sim.ledger.record({
-        kind = "lunatic/tfs:strange_disk_audio",
-        fields = {
-            device = state.device,
-            playing = true,
-            notes = #entry.notes,
-        },
-    })
     return true
 end
 
@@ -146,6 +158,8 @@ local function play_next_open(state: DeviceAudio): ()
         if candidate == nil or candidate.holder.alive ~= true or #candidate.notes == 0 then
             state.open_files[key] = nil
             table.remove(state.open_order, index)
+        elseif candidate.refused == true then
+            index += 1
         elseif start_playback(state, candidate) then
             return
         else
@@ -259,6 +273,39 @@ local function on_file_view(ev: DocumentsViewDonePayload): ()
     end
 end
 
+-- The engine's answer to `start_playback`: confirm it, or fall through to
+-- the next open file when it refused.
+local function on_sequence_done(ev: SoundSequenceDonePayload): ()
+    local token = ev.token
+    if type(token) ~= "table" then
+        return
+    end
+    local state = devices_by_key[tostring(token.device)]
+    local playing = if state ~= nil then state.playing else nil
+    if state == nil or playing == nil or playing.serial ~= token.serial then
+        return
+    end
+    local entry = state.open_files[playing.file_key]
+    if ev.result ~= "done" then
+        state.playing = nil
+        if entry ~= nil then
+            entry.refused = true
+        end
+        play_next_open(state)
+        prune_device(tostring(token.device), state)
+        return
+    end
+    playing.started = true
+    sim.ledger.record({
+        kind = "lunatic/tfs:strange_disk_audio",
+        fields = {
+            device = state.device,
+            playing = true,
+            notes = if entry ~= nil then #entry.notes else 0,
+        },
+    })
+end
+
 function reader.read(body: string): Presentation?
     local decoded = strange_disk.parse(body)
     if decoded == nil then
@@ -279,6 +326,7 @@ function reader.register()
     if not registered then
         registered = true
         sim.handle("documents.view.done", { kind = "react" }, on_file_view)
+        sim.handle("sound.sequence.done", { kind = "react", issued_by_me = true }, on_sequence_done)
     end
 end
 

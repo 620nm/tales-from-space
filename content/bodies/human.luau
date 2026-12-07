@@ -259,7 +259,7 @@ local content = {
 
     -- The socket carries the zone and the tags; the organ carries its
     -- own health. That split is what lets a removed organ leave a hole
-    -- a capacity can see. `requires` lists the surgical states the host
+    -- a capacity can see. `requires` lists the part flags the host
     -- part must additionally hold before an organ operation may reach
     -- the socket — tg's per-organ `organ_check`
     -- (operation_organ_manip.dm:279-284).
@@ -408,37 +408,24 @@ local content = {
         },
     },
 
-    -- The surgical states this species has (docs/SURGERY.md §6.1).
-    -- Interned per plan and stored per part as a bitset; the operations
-    -- that move between them are B2's.
-    surgery = {
-        surgical_states = {
-            "skin_cut",
-            "skin_open",
-            "vessels_unclamped",
-            "vessels_clamped",
-            "organs_cut",
-            "bone_drilled",
-            "bone_sawed",
-            "cavity_open",
-        },
-        -- Moles per second: tg's units per second x 0.025 (a blood unit is
-        -- 0.025 mol, docs/chemistry/tg-bridge.md). UNCLAMPED_VESSELS_BLEEDING
-        -- 1.5 and CLAMPED_VESSELS_BLEEDING 0.2, code/__DEFINES/surgery.dm
-        -- (bodyparts.dm:217-219); precedence is the highest value the part
-        -- holds (_bodyparts.dm:1634-1638).
-        leaks = { vessels_unclamped = 0.0375, vessels_clamped = 0.005, organs_cut = 0.005 },
-        clears_on_close = {
-            "skin_cut",
-            "skin_open",
-            "vessels_unclamped",
-            "vessels_clamped",
-            "organs_cut",
-            "bone_drilled",
-            "bone_sawed",
-            "cavity_open",
-        },
+    -- The part flags this species has (docs/SURGERY.md §6.1). Interned
+    -- per plan and stored per part as a bitset; operations move between them.
+    part_flags = {
+        "skin_cut",
+        "skin_open",
+        "vessels_unclamped",
+        "vessels_clamped",
+        "organs_cut",
+        "bone_drilled",
+        "bone_sawed",
+        "cavity_open",
     },
+    -- Moles per second: tg's units per second x 0.025 (a blood unit is
+    -- 0.025 mol, docs/chemistry/tg-bridge.md). UNCLAMPED_VESSELS_BLEEDING
+    -- 1.5 and CLAMPED_VESSELS_BLEEDING 0.2, code/__DEFINES/surgery.dm
+    -- (bodyparts.dm:217-219); precedence is the highest value the part
+    -- holds (_bodyparts.dm:1634-1638).
+    part_flag_leaks = { vessels_unclamped = 0.0375, vessels_clamped = 0.005, organs_cut = 0.005 },
 
     -- What can leak out of the chest's bloodstream (docs/BIOLOGY.md).
     -- Wounds, open vessels and shrapnel drain the blood.

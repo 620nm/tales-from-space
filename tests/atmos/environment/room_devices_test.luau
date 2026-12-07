@@ -285,7 +285,7 @@ assert(
 -- The PICTURE is a different question and it has not changed yet: the
 -- third position is a warning about a room going empty, not about a
 -- switch, so it waits for the air at the grille to fall under
--- `safe_pressure_kpa` (docs/ATMOS.md SS8; device_looks_test.luau owns
+-- its bulk row's `reversed_below_kpa` (air_scrubber.luau; device_looks_test.luau owns
 -- the crossing). This room is still full.
 assert(
     assert(t.structure_at(2, 1)).state == "scrubbing",

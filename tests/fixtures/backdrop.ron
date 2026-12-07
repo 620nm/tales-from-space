@@ -1,0 +1,35 @@
+(
+    name: "Space backdrop browser regression",
+    environment: (kind: Exact(space), background: Exact(Some("space_backdrop"))),
+    // Start both decks in vacuum so air rushing through the exposed space
+    // tiles cannot move the viewer away from the upper deck's spawn point.
+    legend: {
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), outdoors: true),
+        's': (composition: (substrate: Named("space")), outdoors: true),
+        'r': (composition: (substrate: Named("rock_floor")), outdoors: true),
+        'c': (composition: (substrate: Named("space"), components: [(component: "station_base"), (component: "floor_tiles")]), outdoors: true),
+        'o': (composition: (substrate: Open), outdoors: true),
+    },
+    levels: [
+        (
+            rows: [
+                "#########",
+                "#.......#",
+                "#...s...#",
+                "#...s...#",
+                "#########",
+            ],
+        ),
+        (
+            rows: [
+                "#########",
+                "#.......#",
+                "#.s.c.r.#",
+                "#...o...#",
+                "#########",
+            ],
+            structures: [(3, 2, "player_spawn", { "fallback": true })],
+        ),
+    ],
+)

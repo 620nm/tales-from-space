@@ -89,6 +89,7 @@ native_edges = [
     "documents.operation",
     "entity_field.command",
     "bookkeeping.damage",
+    "sound.command",
 ]
 
 [paths]
