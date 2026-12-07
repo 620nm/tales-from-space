@@ -63,16 +63,25 @@ assert(not assert(t.body(patient)).animate, "staff kill leaves a stopped corpse"
 assert(t.organ_damage(patient, "heart") == 100, "staff kill fails the vital heart")
 assert(t.staff_restore(patient), "the same body can be restored again")
 
--- The declared gib recipe mints each remain through item initialization,
--- then destroys the body and its stowed anatomy. The Mind/session survives
--- without a body, and the pile is visible at the body's former tile.
--- Bodies announce their own parts and organs when minted (the engine's
--- docs/ledger/items.md), so only the gib's own spawn rows are counted.
+-- The pack's gib (`lib/staff_actions/body_gib.luau` -> `lib/body_ops.luau`)
+-- drops carried gear, severs every seated organ and limb onto the tile via
+-- `sim.entity.transfer`, mints the extra `staff_remains`, unseats the Mind,
+-- and despawns the body. The Mind/session survives without a body, and the
+-- pile is visible at the body's former tile.
+t.give(patient, "wrench")
+assert(t.hands(patient).held == "wrench", "patient holds the wrench before gib")
 local spawned_before_gib = #t.ledger_rows("ItemSpawned")
-assert(t.staff_gib(patient), "the human plan permits gibbing")
+local gibbed = t.staff_action(patient, "lunatic/tfs:body_gib", { target = t.body_id(patient) })
+assert(gibbed.ok and gibbed.effects > 0, "the pack gib action runs")
 assert(t.bodies_at(1, 1)[1] == nil, "the body is gone")
+assert(not pcall(t.body, patient), "the Mind survives without a body")
 local pile = t.items_at(1, 1)
-local declared: { [string]: boolean } = {
+local severed_and_gear: { [string]: boolean } = {
+    wrench = true,
+    uniform_gray = true,
+    id_assistant = true,
+    breath_mask = true,
+    backpack = true,
     human_head = true,
     human_chest = true,
     human_pelvis = true,
@@ -89,27 +98,32 @@ local declared: { [string]: boolean } = {
     organ_liver = true,
     organ_stomach = true,
     organ_appendix = true,
-    staff_remains = true,
 }
-local expected: { [string]: boolean? } = {}
-for id in pairs(declared) do
+local expected: { [string]: boolean? } = { staff_remains = true }
+for id in pairs(severed_and_gear) do
     expected[id] = true
 end
 for _, id in ipairs(pile) do
     expected[id] = nil
 end
 for id in pairs(expected) do
-    error("gib left no declared remain: " .. id)
+    error("gib left no expected item on tile: " .. id)
 end
 local spawned = t.ledger_rows("ItemSpawned")
 local audited: { [string]: number } = {}
 for index = spawned_before_gib + 1, #spawned do
     local proto = ui_controls.text(spawned[index].proto)
-    if declared[proto] then
-        audited[proto] = (audited[proto] or 0) + 1
+    audited[proto] = (audited[proto] or 0) + 1
+end
+assert(audited["staff_remains"] == 1, "extra staff_remains was minted and audited")
+for id in pairs(severed_and_gear) do
+    assert(audited[id] == nil, "existing gear and anatomy transferred rather than re-minted: " .. id)
+end
+assert(t.ledger_has("MindUnseated"), "gib unseated the Mind on the record")
+local found_gib_audit = false
+for _, row in ipairs(t.ledger_rows("staff_pack_action")) do
+    if row.action == "lunatic/tfs:body_gib" and row.outcome == "done" then
+        found_gib_audit = true
     end
 end
-for id in pairs(declared) do
-    assert(audited[id] == 1, "every declared remain was initialized and audited: " .. id)
-end
-assert(t.ledger_has("ItemSpawned", "Operator"), "gib material is attributed to staff")
+assert(found_gib_audit, "gib action is audited on StaffPackAction as done")

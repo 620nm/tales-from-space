@@ -7,6 +7,7 @@ local impact = require("@lib/impact")
 local matter_examine = require("@lib/matter_examine")
 local mind_resume = require("@lib/crew/mind_resume")
 local shift = require("@lib/shift")
+local body_gib = require("@lib/staff_actions/body_gib")
 local body_kill = require("@lib/staff_actions/body_kill")
 
 matter_examine.define()
@@ -197,3 +198,4 @@ shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 
 -- Staff body actions the pack declares and draws (`lib/staff_actions/`).
 body_kill.register()
+body_gib.register()
