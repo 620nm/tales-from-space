@@ -151,7 +151,7 @@ function closing.gather(ev: ContainerClosingPayload)
 		return { take = take }
 	end
 	local bodies = 0
-	for _, held in ipairs(held_contents) do
+	for _, held in held_contents do
 		if sim.body.read(held) ~= nil then
 			bodies += 1
 		end
@@ -160,7 +160,7 @@ function closing.gather(ev: ContainerClosingPayload)
 	if entrant ~= nil and bodies < data.body_capacity and actor_context.adjacent(entrant, container) then
 		local readout = sim.body.read(entrant)
 		if readout ~= nil and body_fits(readout) then
-			table.insert(take, entrant)
+			take[#take + 1] = entrant
 			total += 1
 			bodies += 1
 		end
