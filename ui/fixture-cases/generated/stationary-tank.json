@@ -1,4 +1,5 @@
 {
+  "note": "a stationary pressure tank opened by its primary click",
   "request": {
     "at": {
       "x": 4,
@@ -122,59 +123,42 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": 0.0,
-          "labels": [],
-          "matter": [
-            {
-              "headspace_l": 2500.0,
-              "sealed": true,
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.contents"
-                  }
-                }
-              },
-              "temperature_k": 2.7,
-              "volume_l": 2500.0
-            }
-          ],
-          "name": "pressure tank",
-          "notice": null,
-          "owner_sprite": "stationary_tank",
-          "presentation": "modules",
-          "readouts": [
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.rating"
-                  }
-                }
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.contents"
-                  }
-                }
-              },
-              "tone": "idle",
+          "actions": [],
+          "channel": null,
+          "data": {
+            "kind": "tank"
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "holding_kpa": {
+              "kind": "reading",
+              "value": 0.0
+            },
+            "matter.holder": {
+              "kind": "matter",
               "value": {
-                "plain": "46000 kPa"
+                "headspace_l": 2500.0,
+                "sealed": true,
+                "states": [],
+                "temperature_k": 2.7,
+                "volume_l": 2500.0
               }
+            },
+            "rated_kpa": {
+              "kind": "reading",
+              "value": 46000.0
+            },
+            "unlimited": {
+              "kind": "reading",
+              "value": false
             }
-          ],
-          "setpoints": [],
-          "status": 2,
-          "toggles": []
+          },
+          "owner_sprite": "stationary_tank",
+          "status": 2
         },
         "title": "pressure tank"
       }

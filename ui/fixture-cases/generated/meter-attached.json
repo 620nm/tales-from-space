@@ -123,61 +123,63 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": 15.789473684210526,
-          "labels": [],
-          "matter": [
-            {
-              "headspace_l": 70.0,
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "meter.line"
+          "actions": [],
+          "channel": null,
+          "data": {
+            "kind": "meter"
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "matter.meter": {
+              "kind": "matter",
+              "value": {
+                "headspace_l": 70.0,
+                "sealed": null,
+                "states": [
+                  {
+                    "mass_g": 83.929,
+                    "measure": 101.33,
+                    "moles": 2.91,
+                    "phase": "gas",
+                    "rows": [
+                      {
+                        "color": "#808080",
+                        "key": "n2",
+                        "mass_g": 64.372,
+                        "measure": 80.05,
+                        "moles": 2.299,
+                        "name": "nitrogen"
+                      },
+                      {
+                        "color": "#808080",
+                        "key": "o2",
+                        "mass_g": 19.556,
+                        "measure": 21.28,
+                        "moles": 0.611,
+                        "name": "oxygen"
+                      }
+                    ]
                   }
-                }
-              },
-              "states": [
-                {
-                  "mass_g": 83.9286021277021,
-                  "measure": 101.32500000000002,
-                  "moles": 2.9101457048440396,
-                  "phase": "gas",
-                  "rows": [
-                    {
-                      "color": "#808080",
-                      "key": "n2",
-                      "mass_g": 64.37242299115016,
-                      "measure": 80.04675000000002,
-                      "moles": 2.299015106826791,
-                      "name": "nitrogen"
-                    },
-                    {
-                      "color": "#808080",
-                      "key": "o2",
-                      "mass_g": 19.556179136551943,
-                      "measure": 21.278250000000003,
-                      "moles": 0.6111305980172482,
-                      "name": "oxygen"
-                    }
-                  ]
-                }
-              ],
-              "temperature_k": 293.15000000000003,
-              "volume_l": 70.0
+                ],
+                "temperature_k": 293.2,
+                "volume_l": 70.0
+              }
+            },
+            "meter.connected": {
+              "kind": "reading",
+              "value": true
+            },
+            "meter.dial_percent": {
+              "kind": "reading",
+              "value": 15.8
             }
-          ],
-          "name": "flow meter",
-          "notice": null,
+          },
           "owner_sprite": "meter_base",
-          "presentation": "modules",
-          "readouts": [],
-          "setpoints": [],
-          "status": 2,
-          "toggles": []
+          "status": 2
         },
         "title": "flow meter"
       }

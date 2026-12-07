@@ -2,6 +2,7 @@
 -- See docs/PETROCHEMISTRY.md and docs/CHEMISTRY.md.
 -- tg: code/modules/reagents/chemistry/machinery/chem_master.dm:3-8.
 local dock = require("@lib/dock")
+local dock_panel = require("@lib/dock_panel")
 local native_panel = require("@lib/native_panel")
 
 return {
@@ -24,10 +25,7 @@ return {
         seat = "dock",
         device = "slot",
     },
-    ui = {
-        modules = { "dock" },
-        opens_on_click = false,
-    },
+    properties = dock_panel.properties("slot"),
     -- Its own file: a packager is not a vending machine and must never
     -- learn to be one.
     script = "chem_packager",

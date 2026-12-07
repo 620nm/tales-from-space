@@ -1,6 +1,8 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local breathing = require("@lib/breathing")
 local item_actions = require("@lib/item_actions")
+local vessel_panel = require("@lib/vessel_panel")
 
 -- The pocket bottle: three liters, small enough to live in a bag, and
 -- the reason a hull breach is a bad afternoon rather than a death. THE
@@ -42,7 +44,7 @@ local content = {
     name_label = "lunatic/tfs:entity.emergency_tank.name",
     name = "emergency tank",
     sprite = "emergency_tank",
-    ui = { modules = { "held_tank" } },
+    properties = vessel_panel.held_tank_properties(),
     inhand_sprite = { "held_emergency_tank_l", "held_emergency_tank_r" },
     -- tg tanks.dm:26-27.
     pickup_sound = "gas_tank_pickup",
@@ -159,7 +161,7 @@ if sim ~= nil then
         sprite = content.sprite,
         state = "supply",
         label = "lunatic/tfs:ui.actions.internals",
-    }, item_actions.internals)
+    }, item_actions.internals, breathing.handle_tank_act)
 end
 
 return content

@@ -17,19 +17,8 @@ local ui_controls = require("@helpers/ui_controls")
 -- unsieved machine, the ledger row a dock writes, and what a crewman
 -- gets back when they take their beaker out again.
 
--- UI labels are tagged: `plain` carries display text; `keyed` carries a
--- namespaced reference and args. Assertions keep those shapes distinct.
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
-end
-
-local function row(ui: ui_controls.Record, label: string): ui_controls.Record
-    for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-        if ui_controls.label_reference(r.label, "structural") == label then
-            return r
-        end
-    end
-    error("missing readout: " .. label)
 end
 
 local function pipe_of(x: number, y: number, which: string)
@@ -122,11 +111,11 @@ t.click(p, 4, 1, machine)
 t.tick()
 local ui = ui_controls.record(assert(t.ui(p)))
 assert(
-    ui_controls.record(row(ui, "dock.vessel").value).plain == "beaker (ethanol)",
+    ui_controls.live_value(ui, "dock.vessel") == "beaker (ethanol)",
     "the panel names what is in it"
 )
 near(
-    ui_controls.number(ui_controls.rows(ui.setpoints)[1].value),
+    ui_controls.number(ui_controls.live_value(ui, "thermostat.target_k")),
     373.15,
     1e-9,
     "and its dial opens at water's boil"
@@ -156,14 +145,10 @@ assert(left > 0.0, "the test is only interesting with some left: " .. left)
 ui_controls.toggle(p, "eject")
 t.run_ticks(2)
 assert(t.hands(p).held == "beaker.ethanol", "the eject button hands it back")
-assert(t.ledger_has("Undocked", "beaker"), "and the undock is on the record too")
+assert(#dock.undocked_rows("beaker") > 0, "and the undock is on the record too")
 near(held_in(booze, "ethanol"), left, 1e-6, "carrying exactly what was left in it")
 assert(
-    ui_controls.label_reference(
-        row(ui_controls.record(assert(t.ui(p))), "dock.vessel").value,
-        "structural"
-    )
-        == "dock.vessel.empty",
+    ui_controls.live_value(ui_controls.record(assert(t.ui(p))), "dock.vessel") == nil,
     "the panel agrees the slot is bare"
 )
 

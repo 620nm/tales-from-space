@@ -101,6 +101,7 @@
 -- station has.
 local assembly = require("@lib/assembly")
 local dock = require("@lib/dock")
+local dock_panel = require("@lib/dock_panel")
 local native_panel = require("@lib/native_panel")
 
 return {
@@ -119,8 +120,7 @@ return {
     name_label = "lunatic/tfs:entity.chem_dispenser.name",
     name = "chem dispenser",
     sprite = "chem_dispenser",
-    ui = { modules = { "mint_dock" }, opens_on_click = false },
-    properties = native_panel.parts_properties(),
+    properties = dock_panel.properties("mint", { parts = true }),
     sounds = { dispense = "click", adjust = "click" },
     examine = {
         flavor = "A shelf of taps over a single dock. Every button on it "

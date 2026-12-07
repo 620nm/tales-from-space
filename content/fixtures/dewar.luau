@@ -1,6 +1,8 @@
 -- Handheld vessel pour-in for a liquid dewar (structures/atmos/dewar.luau).
 -- Primary clicks fall through to wrench fastening, vessel reservoir drawing
 -- (lib/vessel.luau), and the empty-hand canister inspector window.
+local vessel_panel = require("@lib/vessel_panel")
+
 local DREGS_MOL = 0.001
 local HEADSPACE_L = 0.001
 
@@ -8,10 +10,18 @@ local content = { id = "dewar" }
 
 if sim ~= nil then
     local definition = sim.define("behavior", "lunatic/tfs:dewar", { prototype = content.id })
+    local open_panel = vessel_panel.canister_opener({ liquid = true })
+    definition:handle("interaction.act", { kind = "replace", route = "act" }, vessel_panel.canister_act)
     definition:handle(
         "interaction.use",
         { kind = "replace", route = "interact" },
         function(ev: InteractionUsePayload)
+            if ev.gesture == "primary" then
+                if open_panel(ev) then
+                    return true
+                end
+                return { replaced = false }
+            end
             if ev.gesture ~= "secondary" then
                 return { replaced = false }
             end

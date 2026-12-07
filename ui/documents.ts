@@ -15,12 +15,14 @@ import type {
 import type {
   CopierState,
   DialsState,
+  DockPanelState,
   FaxState,
   PaperState,
   PowerState,
   ScrubberState,
   StatusDisplayState,
   TurbineState,
+  VesselPanelState,
 } from "./document-model";
 import { documentAction } from "./document-action";
 import { moduleBody } from "./documents-modules";
@@ -42,6 +44,8 @@ import { scrubberBody } from "./documents-scrubber";
 import { dialsBody } from "./documents/dials";
 import { statusDisplayBody } from "./documents/status-display";
 import { powerBody } from "./documents/power";
+import { vesselBody } from "./documents/vessel";
+import { dockBody } from "./documents/dock";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -57,6 +61,8 @@ const WIDTH: Record<string, number> = {
   dials: 520,
   status_display: 420,
   power: 460,
+  vessel: 440,
+  dock: 460,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -85,6 +91,17 @@ function dialsScript(data: Json | undefined): DialsState | undefined {
 function statusDisplayScript(data: Json | undefined): StatusDisplayState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "status_display" ? data as unknown as StatusDisplayState : undefined;
+}
+function vesselScript(data: Json | undefined): VesselPanelState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  const kind = (data as { kind?: unknown }).kind;
+  return kind === "canister" || kind === "tank" || kind === "held_tank" || kind === "meter"
+    ? data as unknown as VesselPanelState
+    : undefined;
+}
+function dockScript(data: Json | undefined): DockPanelState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "dock" ? data as unknown as DockPanelState : undefined;
 }
 
 export function documents(view: GameplayView): UiNode[] {
@@ -118,12 +135,20 @@ export function documents(view: GameplayView): UiNode[] {
       const dials = dialsScript(state.data);
       const statusDisplay = statusDisplayScript(state.data);
       const power = powerScript(state.data);
+      const vessel = vesselScript(state.data);
+      const dock = dockScript(state.data);
       if (scrubber) {
         width = WIDTH.scrubber;
         body = scrubberBody(id, doc, scrubber, (state as Partial<ScriptState>).live, active);
       } else if (power) {
         width = WIDTH.power;
         body = powerBody(id, doc, power, (state as Partial<ScriptState>).live, active);
+      } else if (vessel) {
+        width = WIDTH.vessel;
+        body = vesselBody(id, doc, vessel, (state as Partial<ScriptState>).live, active);
+      } else if (dock) {
+        width = WIDTH.dock;
+        body = dockBody(id, doc, dock, (state as Partial<ScriptState>).live, active);
       } else if (dials) {
         width = WIDTH.dials;
         body = dialsBody(id, doc, dials, (state as Partial<ScriptState>).live, active);
@@ -199,7 +224,8 @@ export function documents(view: GameplayView): UiNode[] {
     const plainScript = script.document === "script"
       && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
       && !dialsScript(script.data) && !statusDisplayScript(script.data)
-      && !powerScript(script.data) && !isDesktop(script.data);
+      && !powerScript(script.data) && !vesselScript(script.data) && !dockScript(script.data)
+      && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }
       : {}), window: {

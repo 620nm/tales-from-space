@@ -1,4 +1,5 @@
 {
+  "note": "an IV drip stand opened by its primary click",
   "request": {
     "at": {
       "x": 4,
@@ -125,216 +126,151 @@
         "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": null,
-          "include_native": true,
-          "labels": [],
-          "name": "IV drip",
-          "notice": null,
-          "owner_sprite": "iv_drip_injectidle",
-          "presentation": "modules",
-          "readouts": [
+          "actions": [
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.vessel"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.vessel.empty"
-                  }
-                }
-              }
+              "id": "disconnect",
+              "input": 0
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.supply"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.supply.fed"
-                  }
-                }
-              }
+              "id": "eject",
+              "input": 0
+            },
+            {
+              "id": "flow_down",
+              "input": 0
+            },
+            {
+              "id": "flow_max",
+              "input": 0
+            },
+            {
+              "id": "flow_off",
+              "input": 0
+            },
+            {
+              "id": "flow_up",
+              "input": 0
+            },
+            {
+              "id": "rate",
+              "input": 8
+            },
+            {
+              "id": "toggle_mode",
+              "input": 0
             }
           ],
-          "script": {
+          "channel": null,
+          "data": {
             "actions": [
               {
-                "id": "disconnect",
-                "input": 0
+                "key": "disconnect",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:action.iv_drip.disconnect"
+                    }
+                  }
+                }
               },
               {
-                "id": "flow_down",
-                "input": 0
+                "key": "toggle_mode",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:action.iv_drip.toggle_mode"
+                    }
+                  }
+                }
               },
               {
-                "id": "flow_max",
-                "input": 0
+                "key": "flow_down",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:action.iv_drip.flow_down"
+                    }
+                  }
+                }
               },
               {
-                "id": "flow_off",
-                "input": 0
+                "key": "flow_up",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:action.iv_drip.flow_up"
+                    }
+                  }
+                }
               },
               {
-                "id": "flow_up",
-                "input": 0
+                "key": "flow_max",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:action.iv_drip.flow_max"
+                    }
+                  }
+                }
               },
               {
-                "id": "rate",
-                "input": 8
+                "key": "flow_off",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:action.iv_drip.flow_off"
+                    }
+                  }
+                }
               },
               {
-                "id": "toggle_mode",
-                "input": 0
+                "input_label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:action.iv_drip.rate_value"
+                    }
+                  }
+                },
+                "key": "rate",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:action.iv_drip.rate"
+                    }
+                  }
+                },
+                "max_length": 8
               }
             ],
-            "channel": null,
-            "data": {
-              "actions": [
-                {
-                  "key": "disconnect",
-                  "label": {
-                    "keyed": {
-                      "args": {},
-                      "reference": {
-                        "pack": "lunatic/tfs:action.iv_drip.disconnect"
-                      }
-                    }
-                  }
-                },
-                {
-                  "key": "toggle_mode",
-                  "label": {
-                    "keyed": {
-                      "args": {},
-                      "reference": {
-                        "pack": "lunatic/tfs:action.iv_drip.toggle_mode"
-                      }
-                    }
-                  }
-                },
-                {
-                  "key": "flow_down",
-                  "label": {
-                    "keyed": {
-                      "args": {},
-                      "reference": {
-                        "pack": "lunatic/tfs:action.iv_drip.flow_down"
-                      }
-                    }
-                  }
-                },
-                {
-                  "key": "flow_up",
-                  "label": {
-                    "keyed": {
-                      "args": {},
-                      "reference": {
-                        "pack": "lunatic/tfs:action.iv_drip.flow_up"
-                      }
-                    }
-                  }
-                },
-                {
-                  "key": "flow_max",
-                  "label": {
-                    "keyed": {
-                      "args": {},
-                      "reference": {
-                        "pack": "lunatic/tfs:action.iv_drip.flow_max"
-                      }
-                    }
-                  }
-                },
-                {
-                  "key": "flow_off",
-                  "label": {
-                    "keyed": {
-                      "args": {},
-                      "reference": {
-                        "pack": "lunatic/tfs:action.iv_drip.flow_off"
-                      }
-                    }
-                  }
-                },
-                {
-                  "input_label": {
-                    "keyed": {
-                      "args": {},
-                      "reference": {
-                        "pack": "lunatic/tfs:action.iv_drip.rate_value"
-                      }
-                    }
-                  },
-                  "key": "rate",
-                  "label": {
-                    "keyed": {
-                      "args": {},
-                      "reference": {
-                        "pack": "lunatic/tfs:action.iv_drip.rate"
-                      }
-                    }
-                  },
-                  "max_length": 8
-                }
-              ]
+            "kind": "dock",
+            "mode": "slot"
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "dock.powered": {
+              "kind": "reading",
+              "value": true
+            },
+            "dock.vessel": {
+              "kind": "reading",
+              "value": null
+            },
+            "matter.dock": {
+              "kind": "matter",
+              "value": null
             }
           },
-          "setpoints": [],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "eject",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.vessel"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.eject.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.eject.act"
-                  }
-                }
-              },
-              "option": null,
-              "section": null
-            }
-          ]
+          "owner_sprite": "iv_drip_injectidle",
+          "status": 2
         },
         "title": "IV drip"
       }

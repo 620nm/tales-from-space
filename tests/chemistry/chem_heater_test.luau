@@ -17,19 +17,13 @@ local ui_controls = require("@helpers/ui_controls")
 -- shape of the approach and the arrest at the dial, from both sides.
 local T20C = 293.15
 
--- UI labels are tagged: `plain` carries display text; `keyed` carries a
--- namespaced reference and args. Assertions keep those shapes distinct.
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
 
-local function row(ui: unknown, label: string): ui_controls.Record
-    for _, r in ipairs(ui_controls.rows(ui_controls.record(ui).readouts)) do
-        if ui_controls.label_reference(r.label, "structural") == label then
-            return r
-        end
-    end
-    error("missing readout: " .. label)
+local function docked_temp_k(ui: unknown): number
+    local matter = ui_controls.record(assert(ui_controls.live_value(ui, "matter.dock"), "missing matter.dock"))
+    return ui_controls.number(matter.temperature_k)
 end
 
 t.world(
@@ -84,19 +78,10 @@ t.click(p, 2, 1, heater)
 t.tick()
 local ui = ui_controls.record(t.ui(p))
 assert(ui, "an empty hand opens the panel")
-assert(
-    ui.document == "modules" and ui.presentation == "modules",
-    "which is assembled from this machine's modules"
-)
-assert(
-    ui_controls.label_reference(
-        row(assert(ui), "dock.vessel").value,
-        "structural"
-    ) == "dock.vessel.empty",
-    "and it says there is nothing in it"
-)
+assert(ui.document == "script", "which is a script dock document")
+assert(ui_controls.live_value(ui, "dock.vessel") == nil, "and it says there is nothing in it")
 near(
-    ui_controls.number(ui_controls.rows(ui.setpoints)[1].value),
+    ui_controls.number(ui_controls.live_value(ui, "thermostat.target_k")),
     300.0,
     1e-9,
     "the dial opens at tg's 300 K"
@@ -135,10 +120,10 @@ t.click(p, 2, 1, heater)
 t.tick()
 ui = ui_controls.record(t.ui(p))
 assert(
-    ui_controls.record(row(assert(ui), "dock.vessel").value).plain == "beaker (libital)",
+    ui_controls.live_value(ui, "dock.vessel") == "beaker (libital)",
     "the panel names what is in it"
 )
-assert(ui_controls.rows(ui.toggles)[1].on == false, "and it is switched off out of the crate")
+assert(ui_controls.live_value(ui, "thermostat.on") == false, "and it is switched off out of the crate")
 t.run_seconds(20)
 -- A third of a kelvin of slack, not a hundredth: the beaker is open,
 -- and evaporation into its own headspace carries a little latent heat
@@ -160,9 +145,9 @@ near(assert(t.holder_k(beaker)), T20C, 0.3, "a chamber nobody switched on moves 
 ui_controls.set(p, "temperature", 350)
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
-assert(ui_controls.rows(ui_controls.state(p).toggles)[1].on == true, "the element is on")
+assert(ui_controls.live_value(ui_controls.state(p), "thermostat.on") == true, "the element is on")
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
+    ui_controls.number(ui_controls.live_value(ui_controls.state(p), "thermostat.target_k")),
     350.0,
     1e-9,
     "and the dial is where it was put"
@@ -188,7 +173,10 @@ near(assert(t.holder_k(beaker)), assert(held), 0.05, "and then it sits there")
 -- ...and the element never gets to stop. The balance is a kelvin and
 -- a bit under the dial, which is outside the panel's own deadband, so
 -- the window keeps saying the machine is working -- which it is.
-assert(row(t.ui(p), "dock.temperature").tone == "off", "the panel says it is still climbing")
+assert(
+    docked_temp_k(t.ui(p)) < 350.0 - 1.0,
+    "the panel says it is still climbing"
+)
 
 -- ---------------------------------------------------------------
 -- ...AND THE SAME MACHINE COMING BACK DOWN.
@@ -199,7 +187,7 @@ assert(row(t.ui(p), "dock.temperature").tone == "off", "the panel says it is sti
 -- ---------------------------------------------------------------
 ui_controls.set(p, "temperature", 310)
 t.run_ticks(2)
-assert(row(t.ui(p), "dock.temperature").tone == "on", "the vessel is over the dial now")
+assert(docked_temp_k(t.ui(p)) > 310.0 + 1.0, "the vessel is over the dial now")
 last = assert(t.holder_k(beaker))
 for _ = 1, 12 do
     t.run_seconds(1)
@@ -219,12 +207,9 @@ ui_controls.toggle(p, "eject")
 t.run_ticks(2)
 assert(t.hands(p).held == "beaker.libital", "the eject button hands it back")
 near(assert(t.holder_k(beaker)), assert(warm), 0.5, "still carrying the heat it was given")
-assert(t.ledger_has("Undocked", "beaker"), "and the eject is on the record too")
+assert(#dock.undocked_rows("beaker") > 0, "and the eject is on the record too")
 assert(
-    ui_controls.label_reference(
-        row(t.ui(p), "dock.vessel").value,
-        "structural"
-    ) == "dock.vessel.empty",
+    ui_controls.live_value(t.ui(p), "dock.vessel") == nil,
     "the panel agrees there is nothing in it"
 )
 

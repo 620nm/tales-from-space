@@ -164,11 +164,11 @@ local function onto_the_element(target_k: number)
     t.tick()
     ui_controls.set(p, "temperature", target_k)
     t.run_ticks(2)
-    if ui_controls.rows(ui_controls.state(p).toggles)[1].on ~= true then
+    if ui_controls.live_value(ui_controls.state(p), "thermostat.on") ~= true then
         ui_controls.toggle(p, "on")
         t.run_ticks(2)
     end
-    assert(ui_controls.rows(ui_controls.state(p).toggles)[1].on == true, "the element is on")
+    assert(ui_controls.live_value(ui_controls.state(p), "thermostat.on") == true, "the element is on")
 end
 
 local function held(handle: SpecObservedTarget, key: string)

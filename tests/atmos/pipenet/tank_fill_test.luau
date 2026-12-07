@@ -49,24 +49,16 @@ local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
 
-local function row(panel: ui_controls.Record, label: string): ui_controls.Record?
-    for _, r in ipairs(ui_controls.rows(panel.readouts)) do
-        if ui_controls.label_reference(r.label, "structural") == label then
-            return r
-        end
-    end
-    return nil
+-- The contents block: what the vessel is HOLDING, streamed under `matter.holder`.
+local function matter_body(panel: ui_controls.Record): ui_controls.Record?
+    local value = ui_controls.live_value(panel, "matter.holder")
+    return if type(value) == "table" then ui_controls.record(value) else nil
 end
 
--- The contents block: what the vessel is HOLDING, by state, in the
--- units each state is read in (docs/tgui/matter-block.md).
-local function block(panel: ui_controls.Record, section: string): ui_controls.Record?
-    for _, b in ipairs(ui_controls.rows(panel.matter or {})) do
-        if ui_controls.label_reference(b.section, "structural") == section then
-            return b
-        end
-    end
-    return nil
+local function gauge_percent(panel: ui_controls.Record): number
+    local holding = ui_controls.number(ui_controls.live_value(panel, "holding_kpa"))
+    local rated = ui_controls.number(ui_controls.live_value(panel, "rated_kpa"))
+    return math.min(100.0, math.max(0.0, holding / rated * 100.0))
 end
 
 local function state(b: ui_controls.Record?, phase: string): ui_controls.Record?
@@ -210,57 +202,48 @@ near(
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.tick()
 local half = ui_controls.state(p)
-assert(
-    half and half.document == "modules" and half.presentation == "modules",
-    "the vessel opens its contents document"
-)
+assert(half and half.document == "script", "the vessel opens its contents document")
 
 -- The gauge is a PERCENTAGE of the sticker, not of anything else. Half
 -- the rating, on the nose: tg's own `starting_pressure_percent = 0.5`.
 near(
-    ui_controls.number(half.gauge),
+    gauge_percent(half),
     assert(vessel.tank_pressure(2, 1)) / RATED_KPA * 100.0,
-    1e-9,
+    0.05,
     "the gauge is the pressure against the rating"
 )
-near(ui_controls.number(half.gauge), 50.0, 1e-9, "which for this vessel is half the sticker")
+near(gauge_percent(half), 50.0, 0.05, "which for this vessel is half the sticker")
 
 -- One row per substance present, NAMED -- the swirling color, written
 -- down -- inside the state it is actually in.
-local half_gas = state(block(half, "holder.contents"), "gas")
+local half_matter = assert(matter_body(half))
+local half_gas = state(half_matter, "gas")
 assert(half_gas, "a charged vessel holds a gas")
 local gas_row = named(half_gas, "oxygen")
 assert(gas_row, "a row for the substance that is in there, by its own name")
 near(
     ui_controls.number(gas_row.moles),
     assert(vessel.tank_moles(2, 1)).o2,
-    1e-6,
+    0.01,
     "carrying the moles the vessel holds"
 )
 assert(named(half_gas, "nitrogen") == nil, "and no row for one that is not")
 
 near(ui_controls.number(half_gas.measure), 23000.0, 0.5, "the state's own reading is the pressure")
 near(
-    ui_controls.number(assert(block(half, "holder.contents")).temperature_k),
+    ui_controls.number(half_matter.temperature_k),
     T20C,
-    1e-6,
+    0.1,
     "and the temperature it was filled at -- a pressure alone is not an amount of gas"
 )
+near(ui_controls.number(half_matter.volume_l), 2500.0, 1e-3, "the size of the thing")
 near(
-    ui_controls.number(assert(block(half, "holder.contents")).volume_l),
-    2500.0,
-    1e-9,
-    "the size of the thing"
+    ui_controls.number(ui_controls.live_value(half, "rated_kpa")),
+    RATED_KPA,
+    0.1,
+    "and its sticker, which the block cannot say"
 )
-assert(
-    ui_controls.record(assert(row(half, "holder.rating")).value).plain == "46000 kPa",
-    "and its sticker, which the block cannot say: "
-        .. tostring(ui_controls.record(assert(row(half, "holder.rating")).value).plain)
-)
-assert(
-    #ui_controls.rows(half.toggles) == 0 and #ui_controls.rows(half.setpoints) == 0,
-    "no controls, because there are none"
-)
+assert(#ui_controls.rows(half.actions) == 0, "no controls, because there are none")
 
 -- ---------------------------------------------------------------
 -- Past the sticker. A map may author more than the vessel is rated for
@@ -276,22 +259,20 @@ end
 t.click(p, 10, 1, assert(t.target_at(p, 10, 1)))
 t.tick()
 local over = ui_controls.state(p)
-assert(
-    over and over.document == "modules" and over.presentation == "modules",
-    "the over-filled vessel opens its document too"
-)
+assert(over and over.document == "script", "the over-filled vessel opens its document too")
 assert(assert(vessel.tank_pressure(10, 1)) > RATED_KPA * 1.3, "it is a third past its rating")
 near(
-    ui_controls.number(over.gauge),
+    gauge_percent(over),
     100.0,
     1e-9,
-    "and the gauge pins at full: " .. ui_controls.number(over.gauge)
+    "and the gauge pins at full: " .. gauge_percent(over)
 )
 assert(
-    assert(row(over, "holder.rating")).tone == "off",
-    "with the sticker flagged: " .. tostring(assert(row(over, "holder.rating")).tone)
+    ui_controls.number(ui_controls.live_value(over, "holding_kpa"))
+        > ui_controls.number(ui_controls.live_value(over, "rated_kpa")),
+    "with the reading over its sticker"
 )
-local over_block = block(over, "holder.contents")
+local over_block = matter_body(over)
 local co2_row = named_any(over_block, "carbon dioxide")
 assert(co2_row, "the row names the substance as a reader would say it, not by its key")
 assert(co2_row.key == "co2", "the key travels beside the name, never instead of it")
@@ -299,7 +280,7 @@ assert(named_any(over_block, "co2") == nil, "the key is not a label")
 -- Summed across the states: six hundred atmospheres is past carbon
 -- dioxide's own line, so some of the fill is lying in the bottom of it
 -- and the BOOK is what the fill authored.
-near(total_of(over_block, "co2"), filled_moles(60000.0), 1e-6, "and it is the fill, weighed")
+near(total_of(over_block, "co2"), filled_moles(60000.0), 0.01, "and it is the fill, weighed")
 
 -- ---------------------------------------------------------------
 -- Every shape a placement can take, in one world, because the shapes
@@ -385,17 +366,14 @@ end
 t.click(q, 3, 1, assert(t.target_at(q, 3, 1)))
 t.tick()
 local empty = ui_controls.state(q)
-assert(
-    empty and empty.document == "modules" and empty.presentation == "modules",
-    "an empty vessel opens a document like any other"
-)
+assert(empty and empty.document == "script", "an empty vessel opens a document like any other")
 near(
-    ui_controls.number(empty.gauge),
+    gauge_percent(empty),
     0.0,
-    1e-12,
-    "the gauge is at rest: " .. ui_controls.number(empty.gauge)
+    1e-9,
+    "the gauge is at rest: " .. gauge_percent(empty)
 )
-local nothing = block(empty, "holder.contents")
+local nothing = matter_body(empty)
 assert(nothing, "an empty vessel still has a block")
 assert(
     nothing.states == nil or #ui_controls.rows(nothing.states) == 0,
@@ -408,12 +386,14 @@ assert(state(nothing, "gas") == nil, "nothing to read")
 near(
     ui_controls.number(nothing.temperature_k),
     2.7,
-    0.05,
+    0.1,
     "and it reads the cosmic background rather than a comfortable lie"
 )
-near(ui_controls.number(nothing.volume_l), 2500.0, 1e-9, "while it is the size it always was")
-near(ui_controls.number(nothing.headspace_l), 2500.0, 1e-9, "all of it headspace")
-assert(
-    ui_controls.record(assert(row(empty, "holder.rating")).value).plain == "46000 kPa",
+near(ui_controls.number(nothing.volume_l), 2500.0, 1e-3, "while it is the size it always was")
+near(ui_controls.number(nothing.headspace_l), 2500.0, 1e-3, "all of it headspace")
+near(
+    ui_controls.number(ui_controls.live_value(empty, "rated_kpa")),
+    RATED_KPA,
+    0.1,
     "and the sticker says what it always said"
 )

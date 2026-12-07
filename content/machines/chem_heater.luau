@@ -26,6 +26,7 @@
 -- for the last rung of the ladder is the trade that ladder is tuned for.
 local assembly = require("@lib/assembly")
 local dock = require("@lib/dock")
+local dock_panel = require("@lib/dock_panel")
 local native_panel = require("@lib/native_panel")
 
 return {
@@ -47,8 +48,7 @@ return {
     -- is not mechanism, so it is the one thing this file hands to a
     -- script (fixtures/chem_heater.luau).
     script = "chem_heater",
-    ui = { modules = { "thermostat_dock" }, opens_on_click = false },
-    properties = native_panel.parts_properties(),
+    properties = dock_panel.properties("thermostat", { parts = true }),
     sounds = { toggle = "click" },
     examine = {
         flavor = "A hotplate with a dial and a cradle for one vessel. It "

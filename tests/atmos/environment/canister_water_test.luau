@@ -144,7 +144,7 @@ t.tick()
 local ui = ui_controls.record(t.ui(p))
 assert(ui ~= nil, "clicking a bottle opens its panel")
 assert(
-    ui_controls.rows(ui.toggles)[1].field == "open" and ui_controls.rows(ui.toggles)[1].on == false,
+    ui_controls.live_value(ui, "valve_open") == false,
     "it arrives shut, because a map that said nothing said nothing"
 )
 ui_controls.set(p, "release_kpa", 400)

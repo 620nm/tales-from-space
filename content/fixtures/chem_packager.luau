@@ -3,7 +3,7 @@
 -- measured, phase-pure batches while leaving liquid carriers behind.
 -- Pill timing follows tg chemistry/machinery/chem_master.dm:32,514,552-580.
 local dock = require("@lib/dock")
-local native_panel = require("@lib/native_panel")
+local dock_panel = require("@lib/dock_panel")
 
 local PILLS = 5
 local RESIN_PELLET_MOL = 0.1
@@ -28,7 +28,8 @@ if sim ~= nil then
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     dock.attach(
         script_definition,
-        native_panel.opener({
+        dock_panel.opener({
+            mode = "slot",
             actions = {
                 { key = "package", label = "lunatic/tfs:action.chem_packager.package" },
                 {
@@ -168,6 +169,9 @@ if sim ~= nil then
     end
 
     script_definition:handle("interaction.act", { kind = "replace", route = "act" }, function(ev)
+        if dock_panel.act(ev) == true then
+            return true
+        end
         local product = product_request(ev.action)
         if product ~= nil then
             local vessel = ev.docked

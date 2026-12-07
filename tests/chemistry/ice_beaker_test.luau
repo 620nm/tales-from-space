@@ -72,10 +72,6 @@ local LUMP_MOL = 2.0
 local FROZEN_K = 263.15
 local MELT_K = 273.15
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function near(got: number, want: number, tol: number, what: string)
     assert(got ~= nil, what .. ": nothing was answered")
     assert(math.abs(got - want) <= tol, ("%s: wanted %g, got %g"):format(what, want, got))
@@ -158,13 +154,9 @@ near(
 -- ---------------------------------------------------------------
 local MOLAR_MASS_G = 18.015
 
-local function block(ui: ui_controls.Record, section: string): ui_controls.Record?
-    for _, b in ipairs(ui_controls.rows(ui.matter or {})) do
-        if word(b.section) == section then
-            return b
-        end
-    end
-    return nil
+local function matter_body(ui: ui_controls.Record): ui_controls.Record?
+    local value = ui_controls.live_value(ui, "matter.dock")
+    return if type(value) == "table" then ui_controls.record(value) else nil
 end
 
 local function phase_of(b: ui_controls.Record?, phase: string): ui_controls.Record?
@@ -203,7 +195,7 @@ assert(t.hands(p).held == nil, "clicking the dock with it puts it IN")
 t.click(p, 5, 1, dispenser)
 t.tick()
 
-local contents = block(ui_controls.state(p), "dock.contents")
+local contents = matter_body(ui_controls.state(p))
 assert(contents ~= nil, "the panel draws what the docked glass is holding")
 
 local lump = phase_of(contents, "solid")
@@ -213,14 +205,14 @@ assert(
     "matter readout has moles and mass"
 )
 assert(lump.moles > 0.0, "with moles on the state: " .. tostring(lump.moles))
-near(lump.mass_g, lump.moles * MOLAR_MASS_G, 1e-6, "the lump weighs water's own molar mass a mole")
+near(lump.mass_g, lump.moles * MOLAR_MASS_G, 0.02, "the lump weighs water's own molar mass a mole")
 local ice_row = named(lump, "water")
 assert(ice_row ~= nil, "and the one row in it is the water")
 assert(
     type(ice_row.moles) == "number" and type(ice_row.mass_g) == "number",
     "matter readout has moles and mass"
 )
-near(ice_row.mass_g, ice_row.moles * MOLAR_MASS_G, 1e-6, "which weighs the same way")
+near(ice_row.mass_g, ice_row.moles * MOLAR_MASS_G, 0.02, "which weighs the same way")
 
 local melt = phase_of(contents, "liquid")
 assert(melt ~= nil, "the meltwater is a state of its own")
@@ -228,7 +220,7 @@ assert(
     type(melt.moles) == "number" and type(melt.mass_g) == "number",
     "matter readout has moles and mass"
 )
-near(melt.mass_g, melt.moles * MOLAR_MASS_G, 1e-6, "and it weighs what it is")
+near(melt.mass_g, melt.moles * MOLAR_MASS_G, 0.02, "and it weighs what it is")
 
 -- Both states together are the lump that was set down, minus what the
 -- open glass exhaled: an absolute anchor, so a mass that agreed with

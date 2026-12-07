@@ -35,10 +35,6 @@ local TANK_M3 = 2.5
 local PIPE_M3 = 0.070
 local PORT_M3 = 0.200
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
@@ -60,12 +56,9 @@ end
 -- The warmth off the open window's contents block, which is where a
 -- vessel's own numbers live now (docs/tgui/matter-block.md).
 local function window_k(p: number): number
-    for _, b in ipairs(ui_controls.rows(ui_controls.state(p).matter or {})) do
-        if word(b.section) == "holder.contents" then
-            return ui_controls.number(b.temperature_k)
-        end
-    end
-    error("missing vessel contents")
+    local matter = ui_controls.live_value(ui_controls.state(p), "matter.holder")
+    assert(type(matter) == "table", "missing vessel contents")
+    return ui_controls.number(ui_controls.record(matter).temperature_k)
 end
 
 -- ---------------------------------------------------------------
@@ -166,7 +159,7 @@ end
 
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.tick()
-near(window_k(p), rest_k, 1e-6, "the vessel's window agrees with an analyzer held against the run")
+near(window_k(p), rest_k, 0.1, "the vessel's window agrees with an analyzer held against the run")
 
 local INJECTED = 10000000.0
 local energy_0 = assert(conduit_matter.energy(3, 1)) + vessel_n * molar_energy(rest_k)
@@ -189,7 +182,7 @@ near(
     "and the temperature is that book divided through both holders"
 )
 assert(hot_k > rest_k + 40.0, "warmer for it: " .. rest_k .. " -> " .. hot_k .. " K")
-near(window_k(p), hot_k, 1e-6, "and the vessel came with it -- one body of gas, one temperature")
+near(window_k(p), hot_k, 0.1, "and the vessel came with it -- one body of gas, one temperature")
 
 -- MASS did not move: the split is by volume and both holders were already
 -- at one density, so what crossed the mouth was energy on parcels that

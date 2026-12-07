@@ -3,8 +3,7 @@
   "sweep": {
     "skip": {
       "access_point": "its interface opens only through an open, running laptop, which the generator viewer cannot hold",
-      "laptop": "world primary picks it up",
-      "meter": "its panel needs a pipe beneath it; a named case uses the host's plumbed tile"
+      "laptop": "world primary picks it up"
     }
   },
   "cases": {
@@ -92,6 +91,46 @@
       "props": { "on": true, "inverted": true },
       "gesture": "primary",
       "note": "an armed temperature gate passing the hotter side of its setpoint"
+    },
+    "dewar": {
+      "thing": "dewar",
+      "gesture": "primary",
+      "note": "a portable liquid dewar opened by its primary click"
+    },
+    "stationary-tank": {
+      "thing": "stationary_tank",
+      "gesture": "primary",
+      "note": "a stationary pressure tank opened by its primary click"
+    },
+    "chem-dispenser": {
+      "thing": "chem_dispenser",
+      "gesture": "primary",
+      "note": "a powered chem dispenser opened by its primary click"
+    },
+    "chem-heater": {
+      "thing": "chem_heater",
+      "gesture": "primary",
+      "note": "a powered reaction chamber opened by its primary click"
+    },
+    "chem-packager": {
+      "thing": "chem_packager",
+      "gesture": "primary",
+      "note": "a powered chem packager opened by its primary click"
+    },
+    "iv-drip": {
+      "thing": "iv_drip",
+      "gesture": "primary",
+      "note": "an IV drip stand opened by its primary click"
+    },
+    "evaporator": {
+      "thing": "evaporator",
+      "gesture": "primary",
+      "note": "an evaporator opened by its primary click"
+    },
+    "steam-generator": {
+      "thing": "steam_generator",
+      "gesture": "primary",
+      "note": "a steam generator opened by its primary click"
     }
   }
 }

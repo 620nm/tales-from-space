@@ -44,6 +44,7 @@
 -- the one that moves a number, exactly as it does on the reaction
 -- chamber: how hard the element drives.
 local dock = require("@lib/dock")
+local dock_panel = require("@lib/dock_panel")
 local native_panel = require("@lib/native_panel")
 
 return {
@@ -62,8 +63,7 @@ return {
     name_label = "lunatic/tfs:entity.evaporator.name",
     name = "evaporator",
     sprite = "evaporator",
-    ui = { modules = { "line_dock" }, opens_on_click = false },
-    properties = native_panel.parts_properties(),
+    properties = dock_panel.properties("line_dock", { parts = true }),
     occupancy = { "machine" },
     examine = {
         flavor = "A boxed element with a cradle for one vessel and a "
