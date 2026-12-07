@@ -1,9 +1,9 @@
-// One pane per open document. The discriminator picks the body — build,
-// script, or the generic module document — and a module document's
-// `presentation` picks the SHAPE it is drawn in, never a renderer and
-// never an act (docs/tgui/documents.md).
+// One pane per open document. The discriminator picks the body — script,
+// or the generic module document — and a module document's `presentation`
+// picks the SHAPE it is drawn in, never a renderer and never an act
+// (docs/tgui/documents.md).
 import type { Json, UiNode } from "@lunatic/ui";
-import { Section, Table } from "@lunatic/ui";
+import { Section } from "@lunatic/ui";
 import type { GameplayView } from "./model";
 import type {
   BuildState,
@@ -11,16 +11,18 @@ import type {
   DocumentState,
   ModuleState,
   ScriptState,
+  ShelfState,
 } from "./document-model";
 import type { CopierState, FaxState, PaperState, ScrubberState, TurbineState } from "./document-model";
 import { documentAction } from "./document-action";
 import { moduleBody } from "./documents-modules";
 import { controlWorkspace } from "./documents-controls";
-import { shelfRows } from "./documents-shelf";
+import { shelfBody } from "./documents-shelf";
+import { buildBody } from "./documents-build";
 import { computerPane, desktopPane, isDesktop, lockParts, programmingTool, programmingWallpaper } from "./documents-desktop";
 import { filePanes, guard, retainOpenFileBuffers, retainWorkspaces } from "./files";
 import { linkMeta, refusalDialog, retainRefusals } from "./documents-device";
-import { bind, column, entry, icon, press, row, screen, some, text } from "./view";
+import { bind, column, entry, press, row, screen, some, text } from "./view";
 import * as S from "./strings";
 import { readoutText, renderLabel } from "./labels";
 import { actionSurface } from "./actions";
@@ -33,6 +35,7 @@ import { scrubberBody } from "./documents-scrubber";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
+  build: 420,
   choices: 460,
   visual_choices: 520,
   shelf: 460,
@@ -50,6 +53,14 @@ function writingScript(data: Json | undefined): WritingScriptState | undefined {
   const kind = (data as { kind?: unknown }).kind;
   if (kind !== "paper" && kind !== "fax" && kind !== "copier") return undefined;
   return { ...(data as Record<string, Json>), document: kind } as unknown as WritingScriptState;
+}
+function shelfScript(data: Json | undefined): ShelfState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "shelf" ? data as unknown as ShelfState : undefined;
+}
+function buildScript(data: Json | undefined): BuildState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "build" ? data as unknown as BuildState : undefined;
 }
 function scrubberScript(data: Json | undefined): ScrubberState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
@@ -82,13 +93,21 @@ export function documents(view: GameplayView): UiNode[] {
     }));
     let body: UiNode[];
     let width = WIDTH.modules;
-    if (state.document === "build") {
-      body = buildRows(id, doc, state, view.state?.armed, active);
-    } else if (state.document === "script") {
+    let scriptNotice: string | undefined;
+    if (state.document === "script") {
+      const shelf = shelfScript(state.data);
+      const build = buildScript(state.data);
       const writing = writingScript(state.data);
       const turbine = turbineScript(state.data);
       const scrubber = scrubberScript(state.data);
-      if (scrubber) {
+      if (shelf) {
+        width = WIDTH.shelf;
+        scriptNotice = shelf.notice || undefined;
+        body = shelfBody(id, doc, shelf, active);
+      } else if (build) {
+        width = WIDTH.build;
+        body = buildBody(id, doc, build, active);
+      } else if (scrubber) {
         width = WIDTH.scrubber;
         body = scrubberBody(id, doc, scrubber, (state as Partial<ScriptState>).live, active);
       } else if (turbine) {
@@ -121,16 +140,13 @@ export function documents(view: GameplayView): UiNode[] {
         body = [
           ...moduleBody(id, doc, module, active, false, false),
           ...(module.control_panels !== undefined ? controlWorkspace(id, doc, module, active) : []),
-          ...(module.products !== undefined
-            ? shelfRows(id, doc, module.products, active)
-            : []),
         ];
       }
     }
     // The host window's body is bare: the padding a document reads at
     // belongs to the document, not to every surface the pack opens.
     const module = state as Partial<ModuleState>;
-    const footer = module.notice ? renderLabel(module.notice) : S.tfs(active ? "ui.document.available" : "ui.document.unavailable");
+    const footer = scriptNotice ?? (module.notice ? renderLabel(module.notice) : S.tfs(active ? "ui.document.available" : "ui.document.unavailable"));
     const heading = text(`${id}/heading`, module.name || doc.title || scriptTitle(state), ["doc-heading"]);
     const refusal = refusalDialog(id, doc, module);
     return screen(id, {
@@ -152,6 +168,7 @@ export function documents(view: GameplayView): UiNode[] {
     const save = `doc/${doc.id}/${doc.generation}/editor/save`;
     const script = (doc.state ?? {}) as Partial<ScriptState>;
     const plainScript = script.document === "script"
+      && !shelfScript(script.data) && !buildScript(script.data)
       && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
       && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
@@ -169,43 +186,6 @@ export function documents(view: GameplayView): UiNode[] {
 function mountedSave(node: UiNode, id: string): boolean {
   return (node.id === id && !!node.submit && !node.disabled)
     || (node.children?.some((child) => mountedSave(child, id)) ?? false);
-}
-
-/** The construction roster: what a recipe costs, and which one is armed. */
-function buildRows(
-  id: string,
-  doc: DocumentIdentity,
-  state: Partial<BuildState>,
-  armed: number | undefined,
-  active: boolean,
-): UiNode[] {
-  const rows = (state.recipes ?? []).map((recipe, index) => {
-    const key = `${id}/recipe/${index}`;
-    return [
-      icon(`${key}/icon`, recipe.sprite) ?? text(`${key}/icon`, ""),
-      column(`${key}/description`, some(
-        text(`${key}/name`, recipe.label, ["pname"]),
-        (recipe.have ?? 0) < (recipe.cost ?? 0) ? text(`${key}/unavailable`, S.tfs("ui.document.materials"), ["hint"]) : null,
-      )),
-      text(
-        `${key}/cost`,
-        S.recipeCost(recipe.have ?? 0, recipe.cost ?? 0, recipe.secs ?? 0),
-        ["stock"],
-      ),
-      press(
-        `${key}/arm`,
-        armed === index ? S.ARMED : S.ARM,
-        { kind: "arm", document: doc.id, generation: doc.generation, index },
-        {
-          variant: armed === index ? "selected" : "primary",
-          disabled: !active || (recipe.have ?? 0) < (recipe.cost ?? 0),
-        },
-      ),
-    ];
-  });
-  return rows.length
-    ? [Table(`${id}/recipes`, [32, "1fr", "auto", "auto"], rows)]
-    : [];
 }
 
 /** Rows a plain script body will draw, counted as `dataRows` walks. */

@@ -34,7 +34,6 @@
   "lunatic/tfs:ui.tray.equip": "Équiper",
   "lunatic/tfs:ui.tray.throw": "Lancer",
   "lunatic/tfs:ui.tray.throwing": "En joue",
-  "lunatic/tfs:ui.tray.build": "Construire",
   "lunatic/tfs:ui.tray.open": "Ouvrir",
   "lunatic/tfs:ui.tray.storage": "Contenu",
   "lunatic/tfs:ui.tray.storage_of": "Contenu · {label}",

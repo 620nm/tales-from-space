@@ -407,9 +407,21 @@ function controls.set(p: number, field: string, value: number | "min" | "max", c
     t.ui_press(p, node.id, "change")
 end
 
+local function script_shelf_products(p: number): { Record }
+    local state = controls.state(p)
+    if state.document ~= "script" or type(state.data) ~= "table" then
+        return {}
+    end
+    local data = controls.record(state.data)
+    if data.kind ~= "shelf" then
+        return {}
+    end
+    return controls.rows(data.products or {})
+end
+
 function controls.product(p: number, product: string): Node
-    for index, row in ipairs(controls.rows(controls.state(p).products or {})) do
-        if controls.record(row.payload).product == product then
+    for index, row in ipairs(script_shelf_products(p)) do
+        if row.item == product then
             return controls.node(p, "/product/" .. (index - 1) .. "/vend", t.ui_document(p))
         end
     end
@@ -421,8 +433,8 @@ function controls.vend(p: number, product: string): ()
 end
 
 function controls.has_product(p: number, product: string): boolean
-    for index, row in ipairs(controls.rows(controls.state(p).products or {})) do
-        if controls.record(row.payload).product == product then
+    for index, row in ipairs(script_shelf_products(p)) do
+        if row.item == product then
             return controls.find(p, "/product/" .. (index - 1) .. "/vend") ~= nil
         end
     end
@@ -435,14 +447,47 @@ function controls.input(p: number, field: string, value: string): ()
     controls.press(p, "/label/" .. field .. "/send")
 end
 
-function controls.build(p: number, item: string, recipe: string, x: number, y: number): ()
-    controls.press(p, "open_build")
+function controls.build(
+    p: number,
+    item: string,
+    recipe: string,
+    x: number,
+    y: number,
+    ox: number?,
+    oy: number?
+): ()
+    local hands = t.hands(p)
+    if hands.held ~= item then
+        if hands[1] == item or hands[2] == item then
+            t.swap_hands(p)
+            t.tick()
+            assert(t.hands(p).held == item, "swapped to build material: " .. item)
+        else
+            error("builder does not hold material for build: " .. item)
+        end
+    end
+    t.use_self(p)
+    t.tick()
     local panel = controls.record(assert(t.ui(p), "build window opens"))
-    for index, row in ipairs(controls.rows(panel.recipes or {})) do
-        if row.item == item and row.recipe == recipe then
-            controls.press(p, "/recipe/" .. (index - 1) .. "/arm")
-            t.place_build(p, x, y)
-            t.ui_close(p)
+    assert(panel.document == "script", "pack build document")
+    local data = controls.record(panel.data)
+    assert(data.kind == "build", "pack build view")
+    for index, row in ipairs(controls.rows(data.recipes or {})) do
+        if row.recipe == recipe then
+            local arm = "/recipe/" .. (index - 1) .. "/arm"
+            if data.armed ~= recipe then
+                controls.press(p, arm)
+            end
+            if ox ~= nil and oy ~= nil then
+                t.click_tile(p, x, y, ox, oy)
+            else
+                t.click_tile(p, x, y)
+            end
+            t.tick()
+            if t.ui(p) ~= nil then
+                controls.press(p, arm)
+                t.ui_close(p)
+            end
             return
         end
     end

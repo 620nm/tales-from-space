@@ -10,6 +10,7 @@ local playtest_entry = require("@lib/rounds/playtest_entry")
 local preparation = require("@lib/preparation")
 local respawn = require("@lib/rounds/respawn")
 local shift = require("@lib/shift")
+local vending = require("@lib/vending")
 
 -- The full station round: persistent characters, finite supplies, and an
 -- hour on the clock. A crewman the pack calls dead may leave the body
@@ -38,7 +39,6 @@ local content = {
         bodies = "persistent",
         body = "human",
         line_routing = dead_chat.line_routing,
-        infinite_vending = false,
         preparation = {
             countdown_seconds = 120,
         },
@@ -103,10 +103,12 @@ if sim ~= nil then
     behavior:handle("map.validate", { kind = "transform", route = "lifecycle" }, map_markers.validate_map)
 
     behavior:handle("round.bootstrap", { kind = "react" }, function()
+        vending.set_infinite_stock(false)
         map_markers.on_round_bootstrap()
     end)
 
     behavior:handle("round.start", { kind = "react" }, function()
+        vending.set_infinite_stock(false)
         shift.on_start(shift_rules)
         map_markers.on_round_start()
     end)

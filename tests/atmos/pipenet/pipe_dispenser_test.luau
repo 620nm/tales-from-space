@@ -8,7 +8,7 @@
 -- handouts, and it swallows what it handed out.
 
 local ui_controls = require("@helpers/ui_controls")
-local label_plain = ui_controls.label_plain
+local text = ui_controls.text
 
 local function said(p, line)
     for _, m in ipairs(t.messages(p)) do
@@ -78,7 +78,9 @@ t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.tick()
 local ui = ui_controls.state(p)
 assert(ui, "clicking the dispenser opens its window")
-assert(ui.document == "modules" and ui.presentation == "shelf", "the shared shelf document")
+assert(ui.document == "script", "the shared shelf script document")
+local data = ui_controls.record(ui.data)
+assert(data.kind == "shelf", "the pack shelf view")
 
 -- tg's recipe categories, by tg's own names
 -- (code/_globalvars/lists/pipe_recipes.dm). All four are stocked now
@@ -86,14 +88,14 @@ assert(ui.document == "modules" and ui.presentation == "shelf", "the shared shel
 -- something on it does.
 local shelf: { [string]: ui_controls.Record } = {}
 local cats: { [string]: boolean } = {}
-for _, rec in ipairs(ui_controls.rows(ui.products)) do
-    shelf[ui_controls.text(ui_controls.record(rec.payload).product)] = rec
+for _, rec in ipairs(ui_controls.rows(data.products)) do
+    shelf[ui_controls.text(rec.item)] = rec
     cats[ui_controls.text(rec.category)] = true
 end
 assert(cats.Pipes and cats.Binary and cats.Devices, "three of tg's four categories")
 assert(cats["Heat Exchange"], "and the fourth, now that a plate lives on it")
 assert(shelf.pump_fitting.category == "Binary", "a pump is binary")
-assert(label_plain(shelf.pump_fitting.label) == "Pump", "listed by the MACHINE's name")
+assert(text(shelf.pump_fitting.label) == "Pump", "listed by the MACHINE's name")
 assert(shelf.pipe_meter.category == "Devices", "the meter is a device")
 assert(shelf.mixer_flipped_fitting, "both mirror images are on the shelf")
 assert(shelf.pipe.category == "Pipes", "and plain pipe leads")
@@ -101,23 +103,23 @@ assert(shelf.pipe.category == "Pipes", "and plain pipe leads")
 -- for: every room the crew stands in wants one, and both are ordinary
 -- fittings you carry away and bolt down.
 assert(
-    label_plain(shelf.vent_fitting.label) == "Air Vent",
+    text(shelf.vent_fitting.label) == "Air Vent",
     "a vent is stocked like any other machine"
 )
 assert(shelf.vent_fitting.category == "Devices", "on the shelf with the other room devices")
 assert(
-    label_plain(shelf.passive_vent_fitting.label) == "Passive Vent",
+    text(shelf.passive_vent_fitting.label) == "Passive Vent",
     "and so is its unpowered twin"
 )
 assert(
-    label_plain(shelf.floor_drain_fitting.label) == "Floor Drain",
+    text(shelf.floor_drain_fitting.label) == "Floor Drain",
     "the deck's plumbing is on it too"
 )
 assert(
-    label_plain(shelf.scupper_fitting.label) == "Scupper",
+    text(shelf.scupper_fitting.label) == "Scupper",
     "and the fitting that hangs on a wall"
 )
-assert(label_plain(shelf.sump_pump_fitting.label) == "Sump Pump", "and the powered one")
+assert(text(shelf.sump_pump_fitting.label) == "Sump Pump", "and the powered one")
 assert(shelf.cola == nil, "a pipe dispenser sells no softdrinks")
 
 -- ---- it dispenses onto its OWN tile, free ----
@@ -125,11 +127,16 @@ assert(shelf.cola == nil, "a pipe dispenser sells no softdrinks")
 -- tg's `new /obj/item/pipe(loc)` (pipe_dispenser.dm:209): out of the
 -- machine, onto the machine. The buyer bends down for it.
 assert(t.count_items("pump_fitting") == 0)
+local spawned_before = #t.ledger_rows("ItemSpawned")
 ui_controls.vend(p, "pump_fitting")
 t.tick()
 assert(t.count_items("pump_fitting") == 1, "the named fitting dispensed")
 assert(on_tile(2, 1, "pump_fitting"), "onto the dispenser's tile, not the buyer's")
-assert(t.ledger_has("ItemSpawned", "pump_fitting", "Player"), "a UI act is a direct player action")
+local spawned = t.ledger_rows("ItemSpawned")
+local row = assert(spawned[spawned_before + 1], "pump_fitting spawned row")
+local vend_actor = row.actor
+assert(vend_actor.kind == "script", "UI act attributes the dispenser script")
+assert(vend_actor.triggered_by ~= nil, "and names the buyer who triggered it")
 
 -- ---- and then it waits ----
 --

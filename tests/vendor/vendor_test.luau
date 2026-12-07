@@ -68,17 +68,19 @@ t.tick()
 local raw, pushes = t.last_ui(p)
 assert(raw, "clicking the machine opens its window")
 local ui = ui_controls.record(t.ui(p))
-assert(ui.document == "modules" and ui.presentation == "shelf", "the clean-room shelf document")
+assert(ui.document == "script", "the pack-authored shelf script document")
+local data = ui_controls.record(ui.data)
+assert(data.kind == "shelf", "the pack shelf view")
 assert(
-    ui_controls.record(ui.notice).plain == "Robust! Refreshing! Occasionally fermented!",
+    data.notice == "Robust! Refreshing! Occasionally fermented!",
     "the shelf wears the content-authored notice"
 )
-local product = ui_controls.rows(ui.products)[1]
-assert(ui_controls.record(product.payload).product == "cola", "cola heads the product list")
+local product = ui_controls.rows(data.products)[1]
+assert(product.item == "cola", "cola heads the product list")
 assert(product.sprite == "cola", "the shelf names cola's atlas sprite")
 assert(product.stock == 99, "the product row carries its live stock")
 
--- act('vend') dispenses; the ledger names the player, not a script.
+-- act('vend') dispenses; the ledger names the machine's script triggered by the buyer.
 assert(t.count_items("cola") == 0)
 local spawned_before = #t.ledger_rows("ItemSpawned")
 ui_controls.vend(p, "cola")
@@ -89,16 +91,16 @@ assert(sounds:find("vend", 1, true), "the vend clunk played")
 local _, after = t.last_ui(p)
 assert(after > pushes, "the window got fresh state")
 
--- A UI act is a DIRECT player action: the row names the crewman, not
--- the file that ran on their behalf.
+-- Pack UI act spawns via the vendor script with causal player attribution.
 local spawned = t.ledger_rows("ItemSpawned")
+local row = assert(spawned[spawned_before + 1], "cola spawned row")
+local actor = row.actor
 assert(
-    #spawned == spawned_before + 1
-        and spawned[spawned_before + 1].proto == "cola"
-        and spawned[spawned_before + 1].actor.kind == "player",
-    "UI acts are player-attributed"
+    #spawned == spawned_before + 1 and row.proto == "cola" and actor.kind == "script",
+    "UI acts attribute the vendor script"
 )
-assert(t.ledger_has("ItemSpawned", "cola", "Player"), "and grep finds it too")
+assert(actor.triggered_by ~= nil, "and name the buyer who triggered it")
+assert(t.ledger_has("ItemSpawned", "cola", "vendor"), "and grep finds the script too")
 
 -- Closing the window disarms acts.
 t.ui_close(p)

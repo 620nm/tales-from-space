@@ -1,7 +1,7 @@
 import type { Json, UiBitmapNode, UiLabel } from "@lunatic/ui";
 
 // Consumed document fields: lunatic crates/lunatic-server/src/sim/ui/settings.rs
-// (`to_json`, `push_json`), ui/settings/files.rs, ui/vending.rs, build.rs,
+// (`to_json`, `push_json`), ui/settings/files.rs,
 // crates/lunatic-network/src/messages/matter.rs and
 // crates/lunatic-core/src/matter_contents.rs; docs/tgui/documents.md.
 export interface DocumentIdentity {
@@ -15,7 +15,7 @@ export interface DocumentIdentity {
 export type PanelDocument = DocumentIdentity & {
   state?: Partial<DocumentState>;
 };
-export type DocumentState = BuildState | ScriptState | ModuleState;
+export type DocumentState = ScriptState | ModuleState;
 
 export interface WritingFragment {
   text: string;
@@ -97,21 +97,39 @@ export interface TurbineState {
 /** The LAYOUT a module list asks for; never a renderer, never an act. */
 export type Presentation =
   | "modules"
-  | "shelf"
   | "visual_choices"
   | "choices"
   | "panes";
 
+/** A pack-owned shelf window's view (`content/lib/vending.luau`). */
+export interface ShelfProduct {
+  item: string;
+  label: string;
+  sprite?: string | null;
+  category?: string | null;
+  stock: number;
+}
+export interface ShelfState {
+  kind: "shelf";
+  notice?: string | null;
+  products?: ShelfProduct[];
+}
+
+/** A pack-owned material build window's view (`content/lib/material_build.luau`). */
+export interface BuildRecipe {
+  item?: string;
+  recipe: string;
+  label: string;
+  sprite?: string | null;
+  have: number;
+  cost: number;
+  secs: number;
+}
 export interface BuildState {
-  document: "build";
-  status?: number;
-  recipes: {
-    sprite?: string | null;
-    label: string;
-    have: number;
-    cost: number;
-    secs: number;
-  }[];
+  kind: "build";
+  material?: string;
+  armed?: string;
+  recipes?: BuildRecipe[];
 }
 export interface ScriptState {
   document: "script";
@@ -209,14 +227,6 @@ export interface ShownScale {
   scale: number;
   unit: string;
 }
-export interface Product {
-  sprite?: string | null;
-  category?: string | null;
-  label: UiLabel;
-  stock: number;
-  act: string;
-  payload: Json;
-}
 export interface ModuleState {
   save_ack?: { request: string; binding: string; uid: number; revision: number };
   document: "modules";
@@ -237,7 +247,6 @@ export interface ModuleState {
   toggles?: Toggle[];
   labels?: LabelRow[];
   setpoints?: Setpoint[];
-  products?: Product[];
   matter?: MatterBlock[];
   stores?: StoreRow[];
   media_slot?: UiLabel | null;

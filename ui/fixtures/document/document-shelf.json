@@ -16,29 +16,27 @@
       "1": {
         "id": 1,
         "generation": 1,
-        "title": "Station equipment",
+        "title": "Tool dispenser",
         "state": {
-          "document": "modules",
+          "document": "script",
           "status": 2,
-          "presentation": "shelf",
-          "name": "Tool dispenser",
-          "products": [
-            {
-              "label": {"plain": "Emergency tool kit"},
-              "stock": 0,
-              "act": "vend",
-              "payload": {
-                "product": "tool"
+          "data": {
+            "kind": "shelf",
+            "products": [
+              {
+                "item": "tool",
+                "label": "Emergency tool kit",
+                "stock": 0
+              },
+              {
+                "item": "lamp",
+                "label": "Replacement lamp",
+                "stock": 3
               }
-            },
-            {
-              "label": {"plain": "Replacement lamp"},
-              "stock": 3,
-              "act": "vend",
-              "payload": {
-                "product": "lamp"
-              }
-            }
+            ]
+          },
+          "actions": [
+            { "id": "vend", "input": 64 }
           ]
         }
       }
@@ -62,7 +60,7 @@
         ],
         "actions": [{
             "kind": "document", "document": 1, "generation": 1, "act": "vend",
-            "payload": { "product": "lamp" }
+            "payload": { "value": "lamp" }
         }]
       }
     }

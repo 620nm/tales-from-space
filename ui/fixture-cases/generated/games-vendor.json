@@ -1,4 +1,5 @@
 {
+  "note": "a powered games vendor showing its pack-driven shelf catalog",
   "request": {
     "at": {
       "x": 4,
@@ -122,56 +123,47 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "notice": {
-            "plain": "Roll for initiative!"
-          },
-          "presentation": "shelf",
-          "products": [
+          "actions": [
             {
-              "act": "vend",
-              "category": "Cards",
-              "label": {
-                "plain": "Deck of Cards"
-              },
-              "payload": {
-                "product": "card_deck"
-              },
-              "sprite": "card_deck_full",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Toys",
-              "label": {
-                "plain": "Captain's Aid"
-              },
-              "payload": {
-                "product": "captains_aid"
-              },
-              "sprite": "captains_aid",
-              "stock": 1
-            },
-            {
-              "act": "vend",
-              "category": "Other",
-              "label": {
-                "plain": "Bag of Dice"
-              },
-              "payload": {
-                "product": "dice_bag"
-              },
-              "sprite": "dice_bag",
-              "stock": 10
+              "id": "vend",
+              "input": 64
             }
           ],
-          "readouts": [],
-          "setpoints": [],
-          "status": 2,
-          "toggles": []
+          "channel": null,
+          "data": {
+            "kind": "shelf",
+            "notice": "Roll for initiative!",
+            "products": [
+              {
+                "category": "Cards",
+                "item": "card_deck",
+                "label": "Deck of Cards",
+                "sprite": "card_deck_full",
+                "stock": 5
+              },
+              {
+                "category": "Toys",
+                "item": "captains_aid",
+                "label": "Captain's Aid",
+                "sprite": "captains_aid",
+                "stock": 1
+              },
+              {
+                "category": "Other",
+                "item": "dice_bag",
+                "label": "Bag of Dice",
+                "sprite": "dice_bag",
+                "stock": 10
+              }
+            ]
+          },
+          "document": "script",
+          "include_native": false,
+          "owner_sprite": "games_vendor",
+          "status": 2
         },
         "title": "Good Clean Fun"
       }

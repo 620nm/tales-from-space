@@ -77,18 +77,6 @@
       "w": 1280,
       "h": 800
     },
-    "lunatic/tfs/action-anchor": {
-      "x": 448,
-      "y": 722.609375,
-      "w": 820,
-      "h": 53.390625
-    },
-    "lunatic/tfs/action-strip": {
-      "x": 448,
-      "y": 722.609375,
-      "w": 820,
-      "h": 53.390625
-    },
     "lunatic/tfs/chat": {
       "x": 183.203125,
       "y": 756,
@@ -211,9 +199,9 @@
     },
     "lunatic/tfs/hud-origin": {
       "x": 448,
-      "y": 722.609375,
+      "y": 788,
       "w": 820,
-      "h": 65.390625
+      "h": 0
     },
     "lunatic/tfs/identity": {
       "x": 1214.40625,
@@ -221,77 +209,11 @@
       "w": 51.59375,
       "h": 15.390625
     },
-    "lunatic/tfs/item-actions": {
-      "x": 1155.796875,
-      "y": 722.609375,
-      "w": 112.203125,
-      "h": 53.390625
-    },
-    "lunatic/tfs/item-actions/buttons": {
-      "x": 1155.796875,
-      "y": 742,
-      "w": 112.203125,
-      "h": 34
-    },
-    "lunatic/tfs/item-actions/buttons#rows": {
-      "x": 1155.796875,
-      "y": 742,
-      "w": 44,
-      "h": 34
-    },
-    "lunatic/tfs/item-actions/buttons#toolbar": {
-      "x": 1203.796875,
-      "y": 742,
-      "w": 64.203125,
-      "h": 34
-    },
-    "lunatic/tfs/item-actions/buttons/more": {
-      "x": 1203.796875,
-      "y": 742,
-      "w": 64.203125,
-      "h": 34
-    },
-    "lunatic/tfs/item-actions/buttons/search": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "lunatic/tfs/item-actions/title": {
-      "x": 1230,
-      "y": 722.609375,
-      "w": 38,
-      "h": 15.390625
-    },
     "lunatic/tfs/log-empty": {
       "x": 20,
       "y": 576,
       "w": 381.59375,
       "h": 15.390625
-    },
-    "lunatic/tfs/open_build": {
-      "x": 1155.796875,
-      "y": 742,
-      "w": 44,
-      "h": 34
-    },
-    "lunatic/tfs/open_build#earlier": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "lunatic/tfs/open_build#pin": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "lunatic/tfs/open_build#row": {
-      "x": 1155.796875,
-      "y": 742,
-      "w": 44,
-      "h": 34
     },
     "lunatic/tfs/status": {
       "x": 1211.40625,

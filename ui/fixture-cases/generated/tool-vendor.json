@@ -1,4 +1,5 @@
 {
+  "note": "a powered tool vendor showing its pack-driven shelf catalog",
   "request": {
     "at": {
       "x": 4,
@@ -122,620 +123,376 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "notice": {
-            "plain": "Tools for tools."
-          },
-          "presentation": "shelf",
-          "products": [
+          "actions": [
             {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Cable Coil"
-              },
-              "payload": {
-                "product": "cable_coil"
-              },
-              "sprite": "coil",
-              "stock": 10
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Crowbar"
-              },
-              "payload": {
-                "product": "crowbar"
-              },
-              "sprite": "crowbar",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Welding Tool"
-              },
-              "payload": {
-                "product": "welder"
-              },
-              "sprite": "welder",
-              "stock": 3
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Wirecutters"
-              },
-              "payload": {
-                "product": "wirecutters"
-              },
-              "sprite": "wirecutters",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Wrench"
-              },
-              "payload": {
-                "product": "wrench"
-              },
-              "sprite": "wrench",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Analyzer"
-              },
-              "payload": {
-                "product": "analyzer"
-              },
-              "sprite": "analyzer",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Screwdriver"
-              },
-              "payload": {
-                "product": "screwdriver"
-              },
-              "sprite": "screwdriver",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Multitool"
-              },
-              "payload": {
-                "product": "multitool"
-              },
-              "sprite": "multitool",
-              "stock": 4
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Rapid Pipe Dispenser"
-              },
-              "payload": {
-                "product": "rpd"
-              },
-              "sprite": "rpd",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Pipe Painter"
-              },
-              "payload": {
-                "product": "pipe_painter"
-              },
-              "sprite": "pipe_painter",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Decal Painter"
-              },
-              "payload": {
-                "product": "decal_painter"
-              },
-              "sprite": "decal_painter",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Decal Eraser"
-              },
-              "payload": {
-                "product": "decal_eraser"
-              },
-              "sprite": "decal_eraser",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Light Replacer"
-              },
-              "payload": {
-                "product": "light_replacer"
-              },
-              "sprite": "light_replacer",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Mop"
-              },
-              "payload": {
-                "product": "mop"
-              },
-              "sprite": "mop",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Bucket"
-              },
-              "payload": {
-                "product": "bucket"
-              },
-              "sprite": "bucket",
-              "stock": 3
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Mop Bucket"
-              },
-              "payload": {
-                "product": "mop_bucket"
-              },
-              "sprite": "mop_bucket",
-              "stock": 1
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Janitorial Cart"
-              },
-              "payload": {
-                "product": "janitor_trolley"
-              },
-              "sprite": "janitor_trolley",
-              "stock": 1
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Light Bulb"
-              },
-              "payload": {
-                "product": "light_bulb"
-              },
-              "sprite": "light_bulb",
-              "stock": 10
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Light Tube"
-              },
-              "payload": {
-                "product": "light_tube"
-              },
-              "sprite": "light_tube",
-              "stock": 10
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Toolbelt"
-              },
-              "payload": {
-                "product": "toolbelt"
-              },
-              "sprite": "toolbelt",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Mechanical Toolbox"
-              },
-              "payload": {
-                "product": "toolbox"
-              },
-              "sprite": "toolbox",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Tools",
-              "label": {
-                "plain": "Box of Replacement Lights"
-              },
-              "payload": {
-                "product": "box_lights"
-              },
-              "sprite": "box_lights",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Matter Bin"
-              },
-              "payload": {
-                "product": "matter_bin"
-              },
-              "sprite": "matter_bin",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Micro-Laser"
-              },
-              "payload": {
-                "product": "micro_laser"
-              },
-              "sprite": "micro_laser",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Capacitor"
-              },
-              "payload": {
-                "product": "capacitor"
-              },
-              "sprite": "capacitor",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Micro-Servo"
-              },
-              "payload": {
-                "product": "servo"
-              },
-              "sprite": "micro_servo",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Scanning Module"
-              },
-              "payload": {
-                "product": "scanning_module"
-              },
-              "sprite": "scan_module",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Network Card"
-              },
-              "payload": {
-                "product": "network_card"
-              },
-              "sprite": "network_card",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Temperature Control Unit)"
-              },
-              "payload": {
-                "product": "machine_board.thermomachine"
-              },
-              "sprite": "board",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Turbine Inlet Compressor)"
-              },
-              "payload": {
-                "product": "machine_board.inlet_compressor"
-              },
-              "sprite": "board",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Turbine Core Rotor)"
-              },
-              "payload": {
-                "product": "machine_board.core_rotor"
-              },
-              "sprite": "board",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Turbine Outlet)"
-              },
-              "payload": {
-                "product": "machine_board.turbine_outlet"
-              },
-              "sprite": "board",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Gas Turbine Control Computer)"
-              },
-              "payload": {
-                "product": "machine_board.turbine_computer"
-              },
-              "sprite": "board",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Compressor Part"
-              },
-              "payload": {
-                "product": "compressor_part"
-              },
-              "sprite": "compressor_part",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Rotor Part"
-              },
-              "payload": {
-                "product": "rotor_part"
-              },
-              "sprite": "rotor_part",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Stator Part"
-              },
-              "payload": {
-                "product": "stator_part"
-              },
-              "sprite": "stator_part",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Airlock Button Fitting"
-              },
-              "payload": {
-                "product": "airlock_button_fitting"
-              },
-              "sprite": "airlock_button",
-              "stock": 6
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Air Sensor Fitting"
-              },
-              "payload": {
-                "product": "air_sensor_fitting"
-              },
-              "sprite": "airlock_button",
-              "stock": 6
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Access Point)"
-              },
-              "payload": {
-                "product": "machine_board.access_point"
-              },
-              "sprite": "board",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Air Alarm)"
-              },
-              "payload": {
-                "product": "machine_board.air_alarm"
-              },
-              "sprite": "board",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Network Router)"
-              },
-              "payload": {
-                "product": "machine_board.network_router"
-              },
-              "sprite": "board",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Transceiver)"
-              },
-              "payload": {
-                "product": "machine_board.transceiver"
-              },
-              "sprite": "board",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Encryption Key (blank)"
-              },
-              "payload": {
-                "product": "encryption_key"
-              },
-              "sprite": "encryption_key",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Encryption Key (Common)"
-              },
-              "payload": {
-                "product": "encryption_key.common"
-              },
-              "sprite": "encryption_key_common",
-              "stock": 3
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Encryption Key (Wrench)"
-              },
-              "payload": {
-                "product": "encryption_key.engineering"
-              },
-              "sprite": "encryption_key_eng",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Encryption Key (Lifeline)"
-              },
-              "payload": {
-                "product": "encryption_key.medical"
-              },
-              "sprite": "encryption_key_med",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Encryption Key (Watchline)"
-              },
-              "payload": {
-                "product": "encryption_key.security"
-              },
-              "sprite": "encryption_key_sec",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Encryption Key (Charter)"
-              },
-              "payload": {
-                "product": "encryption_key.command"
-              },
-              "sprite": "encryption_key_com",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Programming Terminal)"
-              },
-              "payload": {
-                "product": "machine_board.programming_terminal"
-              },
-              "sprite": "board",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Media",
-              "label": {
-                "plain": "Floppy Disk"
-              },
-              "payload": {
-                "product": "floppy_disk"
-              },
-              "sprite": "floppy_disk",
-              "stock": 8
+              "id": "vend",
+              "input": 64
             }
           ],
-          "readouts": [],
-          "setpoints": [],
-          "status": 2,
-          "toggles": []
+          "channel": null,
+          "data": {
+            "kind": "shelf",
+            "notice": "Tools for tools.",
+            "products": [
+              {
+                "category": "Tools",
+                "item": "cable_coil",
+                "label": "Cable Coil",
+                "sprite": "coil",
+                "stock": 10
+              },
+              {
+                "category": "Tools",
+                "item": "crowbar",
+                "label": "Crowbar",
+                "sprite": "crowbar",
+                "stock": 5
+              },
+              {
+                "category": "Tools",
+                "item": "welder",
+                "label": "Welding Tool",
+                "sprite": "welder",
+                "stock": 3
+              },
+              {
+                "category": "Tools",
+                "item": "wirecutters",
+                "label": "Wirecutters",
+                "sprite": "wirecutters",
+                "stock": 5
+              },
+              {
+                "category": "Tools",
+                "item": "wrench",
+                "label": "Wrench",
+                "sprite": "wrench",
+                "stock": 5
+              },
+              {
+                "category": "Tools",
+                "item": "analyzer",
+                "label": "Analyzer",
+                "sprite": "analyzer",
+                "stock": 5
+              },
+              {
+                "category": "Tools",
+                "item": "screwdriver",
+                "label": "Screwdriver",
+                "sprite": "screwdriver",
+                "stock": 5
+              },
+              {
+                "category": "Tools",
+                "item": "multitool",
+                "label": "Multitool",
+                "sprite": "multitool",
+                "stock": 4
+              },
+              {
+                "category": "Tools",
+                "item": "rpd",
+                "label": "Rapid Pipe Dispenser",
+                "sprite": "rpd",
+                "stock": 2
+              },
+              {
+                "category": "Tools",
+                "item": "pipe_painter",
+                "label": "Pipe Painter",
+                "sprite": "pipe_painter",
+                "stock": 2
+              },
+              {
+                "category": "Tools",
+                "item": "decal_painter",
+                "label": "Decal Painter",
+                "sprite": "decal_painter",
+                "stock": 2
+              },
+              {
+                "category": "Tools",
+                "item": "decal_eraser",
+                "label": "Decal Eraser",
+                "sprite": "decal_eraser",
+                "stock": 2
+              },
+              {
+                "category": "Tools",
+                "item": "light_replacer",
+                "label": "Light Replacer",
+                "sprite": "light_replacer",
+                "stock": 2
+              },
+              {
+                "category": "Tools",
+                "item": "mop",
+                "label": "Mop",
+                "sprite": "mop",
+                "stock": 2
+              },
+              {
+                "category": "Tools",
+                "item": "bucket",
+                "label": "Bucket",
+                "sprite": "bucket",
+                "stock": 3
+              },
+              {
+                "category": "Tools",
+                "item": "mop_bucket",
+                "label": "Mop Bucket",
+                "sprite": "mop_bucket",
+                "stock": 1
+              },
+              {
+                "category": "Tools",
+                "item": "janitor_trolley",
+                "label": "Janitorial Cart",
+                "sprite": "janitor_trolley",
+                "stock": 1
+              },
+              {
+                "category": "Tools",
+                "item": "light_bulb",
+                "label": "Light Bulb",
+                "sprite": "light_bulb",
+                "stock": 10
+              },
+              {
+                "category": "Tools",
+                "item": "light_tube",
+                "label": "Light Tube",
+                "sprite": "light_tube",
+                "stock": 10
+              },
+              {
+                "category": "Tools",
+                "item": "toolbelt",
+                "label": "Toolbelt",
+                "sprite": "toolbelt",
+                "stock": 2
+              },
+              {
+                "category": "Tools",
+                "item": "toolbox",
+                "label": "Mechanical Toolbox",
+                "sprite": "toolbox",
+                "stock": 2
+              },
+              {
+                "category": "Tools",
+                "item": "box_lights",
+                "label": "Box of Replacement Lights",
+                "sprite": "box_lights",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "matter_bin",
+                "label": "Matter Bin",
+                "sprite": "matter_bin",
+                "stock": 5
+              },
+              {
+                "category": "Parts",
+                "item": "micro_laser",
+                "label": "Micro-Laser",
+                "sprite": "micro_laser",
+                "stock": 5
+              },
+              {
+                "category": "Parts",
+                "item": "capacitor",
+                "label": "Capacitor",
+                "sprite": "capacitor",
+                "stock": 5
+              },
+              {
+                "category": "Parts",
+                "item": "servo",
+                "label": "Micro-Servo",
+                "sprite": "micro_servo",
+                "stock": 5
+              },
+              {
+                "category": "Parts",
+                "item": "scanning_module",
+                "label": "Scanning Module",
+                "sprite": "scan_module",
+                "stock": 5
+              },
+              {
+                "category": "Parts",
+                "item": "network_card",
+                "label": "Network Card",
+                "sprite": "network_card",
+                "stock": 5
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.thermomachine",
+                "label": "Machine Board (Temperature Control Unit)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.inlet_compressor",
+                "label": "Machine Board (Turbine Inlet Compressor)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.core_rotor",
+                "label": "Machine Board (Turbine Core Rotor)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.turbine_outlet",
+                "label": "Machine Board (Turbine Outlet)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.turbine_computer",
+                "label": "Machine Board (Gas Turbine Control Computer)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "compressor_part",
+                "label": "Compressor Part",
+                "sprite": "compressor_part",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "rotor_part",
+                "label": "Rotor Part",
+                "sprite": "rotor_part",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "stator_part",
+                "label": "Stator Part",
+                "sprite": "stator_part",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "airlock_button_fitting",
+                "label": "Airlock Button Fitting",
+                "sprite": "airlock_button",
+                "stock": 6
+              },
+              {
+                "category": "Parts",
+                "item": "air_sensor_fitting",
+                "label": "Air Sensor Fitting",
+                "sprite": "airlock_button",
+                "stock": 6
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.access_point",
+                "label": "Machine Board (Access Point)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.air_alarm",
+                "label": "Machine Board (Air Alarm)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.network_router",
+                "label": "Machine Board (Network Router)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.transceiver",
+                "label": "Machine Board (Transceiver)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "encryption_key",
+                "label": "Encryption Key (blank)",
+                "sprite": "encryption_key",
+                "stock": 5
+              },
+              {
+                "category": "Parts",
+                "item": "encryption_key.common",
+                "label": "Encryption Key (Common)",
+                "sprite": "encryption_key_common",
+                "stock": 3
+              },
+              {
+                "category": "Parts",
+                "item": "encryption_key.engineering",
+                "label": "Encryption Key (Wrench)",
+                "sprite": "encryption_key_eng",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "encryption_key.medical",
+                "label": "Encryption Key (Lifeline)",
+                "sprite": "encryption_key_med",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "encryption_key.security",
+                "label": "Encryption Key (Watchline)",
+                "sprite": "encryption_key_sec",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "encryption_key.command",
+                "label": "Encryption Key (Charter)",
+                "sprite": "encryption_key_com",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.programming_terminal",
+                "label": "Machine Board (Programming Terminal)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Media",
+                "item": "floppy_disk",
+                "label": "Floppy Disk",
+                "sprite": "floppy_disk",
+                "stock": 8
+              }
+            ]
+          },
+          "document": "script",
+          "include_native": false,
+          "owner_sprite": "tool_vendor",
+          "status": 2
         },
         "title": "YouTool vending machine"
       }

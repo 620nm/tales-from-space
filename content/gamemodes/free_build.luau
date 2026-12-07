@@ -7,6 +7,7 @@ local observe = require("@lib/observation/observe")
 local playtest_entry = require("@lib/rounds/playtest_entry")
 local respawn = require("@lib/rounds/respawn")
 local shift = require("@lib/shift")
+local vending = require("@lib/vending")
 
 -- Development construction playground: a connection owns one disposable
 -- body and supplies never run out.
@@ -38,7 +39,6 @@ local content = {
         -- without either there would be nothing to spawn.
         body = "human",
         line_routing = dead_chat.line_routing,
-        infinite_vending = true,
         shift = shift_rules,
         -- Nobody picks a job here, so the sandbox body is issued the
         -- Station Engineer's standard kit — jumpsuit, ID, stocked
@@ -90,16 +90,19 @@ if sim ~= nil then
     end
 
     behavior:handle("round.bootstrap", { kind = "react" }, function()
+        vending.set_infinite_stock(true)
         map_markers.on_round_bootstrap()
     end)
     behavior:handle("round.spawn", { kind = "transform", route = "lifecycle" }, spawn_player)
     behavior:handle("map.validate", { kind = "transform", route = "lifecycle" }, map_markers.validate_map)
     behavior:handle("round.start", { kind = "react" }, function()
+        vending.set_infinite_stock(true)
         shift.on_start(shift_rules)
         map_markers.on_round_start()
     end)
 
     behavior:handle("round.end", { kind = "react" }, function()
+        vending.set_infinite_stock(false)
         shift.on_end(shift_rules)
         map_markers.on_round_end()
     end)

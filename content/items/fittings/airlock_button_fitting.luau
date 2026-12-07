@@ -1,5 +1,8 @@
+local action_rules = require("@lib/action_rules")
+local material_build = require("@lib/material_build")
 local physical_profiles = require("@lib/physical_profiles")
-return {
+
+local content = {
     id = "airlock_button_fitting",
     entity_class = "carried",
     visual_layer = "item",
@@ -9,4 +12,16 @@ return {
     sprite = "airlock_button",
     stack = 1,
     inhand_sprite = { "held_id_l", "held_id_r" },
+    interaction_labels = {
+        self = { label = "lunatic/tfs:ui.affordance.view_interface" },
+    },
+    actions = {
+        action_rules.self_use("view_interface"),
+    },
 }
+
+if sim ~= nil then
+    material_build.attach(content.id)
+end
+
+return content

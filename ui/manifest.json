@@ -120,11 +120,6 @@
       "key": "KeyB"
     },
     {
-      "id": "open_build",
-      "label": "lunatic/tfs:ui.binding.open_build",
-      "key": "KeyC"
-    },
-    {
       "id": "target.1",
       "label": "lunatic/tfs:ui.binding.target_1",
       "key": "Numpad1"

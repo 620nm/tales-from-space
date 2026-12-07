@@ -89,24 +89,18 @@ local NANOMED = {
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.tick()
 local ui = ui_controls.record(t.ui(p))
-assert(
-    ui and ui.document == "modules" and ui.presentation == "shelf",
-    "NanoMed opens the shared shelf document"
-)
-assert(
-    ui_controls.record(ui.notice).plain == "Go save some lives!",
-    "NanoMed carries its own ad copy"
-)
-assert(#ui_controls.rows(ui.products) == #NANOMED, "NanoMed's complete shelf is asserted")
+assert(ui and ui.document == "script", "NanoMed opens the shared shelf script document")
+local data = ui_controls.record(ui.data)
+assert(data.kind == "shelf", "NanoMed shelf view")
+assert(data.notice == "Go save some lives!", "NanoMed carries its own ad copy")
+local products = ui_controls.rows(data.products)
+assert(#products == #NANOMED, "NanoMed's complete shelf is asserted")
 
 for i, want in ipairs(NANOMED) do
-    local row = ui_controls.rows(ui.products)[i]
+    local row = products[i]
     local item = want.item
-    assert(ui_controls.record(row.payload).product == item, "NanoMed row " .. i .. " is " .. item)
-    assert(
-        ui_controls.label_plain(row.label) == want.label,
-        item .. " has its shelf name"
-    )
+    assert(row.item == item, "NanoMed row " .. i .. " is " .. item)
+    assert(ui_controls.text(row.label) == want.label, item .. " has its shelf name")
     assert(row.category == want.category, item .. " is under " .. want.category)
     assert(row.stock == want.stock, item .. " keeps its declared stock")
     assert(row.sprite ~= "missing", item .. " resolves to atlas art")
@@ -130,8 +124,8 @@ local MEDICAL_TOOLS: { [string]: boolean } = {
 }
 for item in pairs(MEDICAL_TOOLS) do
     local found = false
-    for _, row in ipairs(ui_controls.rows(ui.products)) do
-        found = found or ui_controls.record(row.payload).product == item
+    for _, row in ipairs(products) do
+        found = found or row.item == item
     end
     assert(found, item .. " is directly recoverable from NanoMed")
 end
@@ -141,10 +135,15 @@ end
 for _, want in ipairs(NANOMED) do
     local item = want.item
     local before = t.count_items(item)
+    local spawned_before = #t.ledger_rows("ItemSpawned")
     ui_controls.vend(p, item)
     t.tick()
     assert(t.count_items(item) == before + 1, item .. " dispensed")
-    assert(t.ledger_has("ItemSpawned", item, "Player"), item .. " was attributed to the buyer")
+    local spawned = t.ledger_rows("ItemSpawned")
+    local row = assert(spawned[spawned_before + 1], item .. " spawned row")
+    local actor = row.actor
+    assert(actor.kind == "script", item .. " was attributed to the vendor script")
+    assert(actor.triggered_by ~= nil, item .. " names the buyer who triggered it")
 end
 
 -- The client names a product, but the server's shelf remains authority.
@@ -201,19 +200,22 @@ local CHEMDROBE = {
     },
     { item = "spray_bottle", label = "Spray Bottle", category = "Chemistry", stock = 5 },
 }
+local chem_data = ui_controls.record(ui.data)
 assert(
     ui
-        and ui_controls.record(ui.notice).plain
+        and ui.document == "script"
+        and chem_data.kind == "shelf"
+        and chem_data.notice
             == "Our clothes are 0.5% more resistant to acid spills! Get yours now!",
     "ChemDrobe opens with tg's ad"
 )
-assert(#ui_controls.rows(ui.products) == #CHEMDROBE, "ChemDrobe's implemented wardrobe is exact")
+local chem_products = ui_controls.rows(chem_data.products)
+assert(#chem_products == #CHEMDROBE, "ChemDrobe's implemented wardrobe is exact")
 for i, want in ipairs(CHEMDROBE) do
-    local row = ui_controls.rows(ui.products)[i]
+    local row = chem_products[i]
     local item = want.item
     assert(
-        ui_controls.record(row.payload).product == item
-            and ui_controls.label_plain(row.label) == want.label,
+        row.item == item and ui_controls.text(row.label) == want.label,
         "ChemDrobe row " .. i .. " is " .. item
     )
     assert(
