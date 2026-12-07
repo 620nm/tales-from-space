@@ -11,6 +11,4 @@ return {
     name_label = "lunatic/tfs:entity.shard.name",
     name = "shard",
     sprite = "glass",
-    force = 5,
-    sharp = "edged",
 }

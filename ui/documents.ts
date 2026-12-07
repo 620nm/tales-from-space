@@ -12,7 +12,15 @@ import type {
   ModuleState,
   ScriptState,
 } from "./document-model";
-import type { CopierState, FaxState, PaperState, ScrubberState, TurbineState } from "./document-model";
+import type {
+  CopierState,
+  FaxState,
+  OperatingComputerState,
+  PaperState,
+  ScrubberState,
+  SurgeryChoicesState,
+  TurbineState,
+} from "./document-model";
 import { documentAction } from "./document-action";
 import { moduleBody } from "./documents-modules";
 import { controlWorkspace } from "./documents-controls";
@@ -30,6 +38,8 @@ import { faxBody } from "./documents-fax";
 import { copierBody } from "./documents-copier";
 import { turbineBody } from "./documents-turbine";
 import { scrubberBody } from "./documents-scrubber";
+import { operatingComputerBody } from "./medical/operating-computer";
+import { surgeryChoicesBody } from "./medical/surgery";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -42,6 +52,8 @@ const WIDTH: Record<string, number> = {
   copier: 620,
   turbine: 420,
   scrubber: 460,
+  operating_computer: 460,
+  surgery_choices: 460,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -58,6 +70,18 @@ function scrubberScript(data: Json | undefined): ScrubberState | undefined {
 function turbineScript(data: Json | undefined): TurbineState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "turbine" ? data as unknown as TurbineState : undefined;
+}
+function operatingComputerScript(data: Json | undefined): OperatingComputerState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "operating_computer"
+    ? data as unknown as OperatingComputerState
+    : undefined;
+}
+function surgeryChoicesScript(data: Json | undefined): SurgeryChoicesState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "surgery_choices"
+    ? data as unknown as SurgeryChoicesState
+    : undefined;
 }
 
 export function documents(view: GameplayView): UiNode[] {
@@ -88,9 +112,17 @@ export function documents(view: GameplayView): UiNode[] {
       const writing = writingScript(state.data);
       const turbine = turbineScript(state.data);
       const scrubber = scrubberScript(state.data);
+      const operatingComputer = operatingComputerScript(state.data);
+      const surgeryChoices = surgeryChoicesScript(state.data);
       if (scrubber) {
         width = WIDTH.scrubber;
         body = scrubberBody(id, doc, scrubber, (state as Partial<ScriptState>).live, active);
+      } else if (operatingComputer) {
+        width = WIDTH.operating_computer;
+        body = operatingComputerBody(id, doc, operatingComputer, (state as Partial<ScriptState>).live, active);
+      } else if (surgeryChoices) {
+        width = WIDTH.surgery_choices;
+        body = surgeryChoicesBody(id, doc, surgeryChoices, active);
       } else if (turbine) {
         width = WIDTH.turbine;
         body = turbineBody(id, doc, turbine, active);
@@ -153,6 +185,7 @@ export function documents(view: GameplayView): UiNode[] {
     const script = (doc.state ?? {}) as Partial<ScriptState>;
     const plainScript = script.document === "script"
       && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
+      && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
       && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }

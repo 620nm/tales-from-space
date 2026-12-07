@@ -1,5 +1,5 @@
 local clock = require("@helpers/clock")
-local ui_controls = require("@helpers/ui_controls")
+local surgery_window = require("@helpers/surgery_window")
 
 -- Two surgeons racing to seat an organ into ONE empty socket
 -- (docs/SURGERY.md §6.4). Seating an organ writes no surgical STATE, so
@@ -52,21 +52,6 @@ local PX, PY = 2, 1
 t.set_zone(left, "head")
 t.set_zone(right, "head")
 
--- What a candidate button says. An operation ON AN ORGAN is the
--- `procedure.on_organ` id carrying the two words as arguments; a plain
--- one is content's own word (docs/tgui/labels.md).
-local function face(value: unknown): string
-    if type(value) ~= "table" then
-        return tostring(value)
-    end
-    local operation = ui_controls.label_argument(value, "operation")
-    local organ = ui_controls.label_argument(value, "organ")
-    if operation and organ then
-        return operation .. " " .. organ
-    end
-    return ui_controls.word(value)
-end
-
 local function left_holds(id: string)
     if t.hands(left).held then
         t.drop(left)
@@ -107,19 +92,9 @@ assert(whole.seated == whole.total - 2, "the two donor eyes are the only loose o
 left_holds("hemostat")
 t.click(left, PX, PY, t.body_target(left, patient))
 t.run_ticks(2)
-local win = ui_controls.record(t.ui(left))
-assert(
-    win and win.document == "modules" and win.presentation == "choices",
-    "the head's organs open a choice document"
-)
-local pick
-for _, tg in ipairs(ui_controls.rows(win.toggles)) do
-    if face(tg.label):find("eyes", 1, true) then
-        pick = ui_controls.text(tg.option)
-    end
-end
-assert(pick, "the eyes are among the organs to remove")
-ui_controls.toggle(left, "operation", pick)
+surgery_window.pick(left, function(choice)
+    return surgery_window.choice_face(choice):find("eyes", 1, true) ~= nil
+end)
 t.run_ticks(clock.deadline_ticks(1.0) + 3) -- the 1 s removal
 assert(t.organ_damage(patient, "eyes") == nil, "the eyes socket is empty")
 

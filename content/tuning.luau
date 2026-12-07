@@ -96,25 +96,6 @@ return {
         },
     },
 
-    -- Operation-time arithmetic (engine docs/surgery/state-machine.md).
-    -- `bare_surface` is the location modifier on a tile no table, bed or
-    -- stasis unit improves: tg's `var/mod = 2.0`
-    -- (code/modules/surgery/operations/_operation.dm:797). Past
-    -- `failure_threshold` a slower operation stops getting slower and
-    -- starts failing instead, at `failure_per_second` percent a second:
-    -- tg's SURGERY_MODIFIER_FAILURE_THRESHOLD 2.5 and
-    -- FAILURE_CHANCE_PER_SECOND 10 (code/__DEFINES/surgery.dm:173,175).
-    surgery = {
-        bare_surface = 2.0,
-        failure_per_second = 10,
-        failure_threshold = 2.5,
-    },
-
-    -- An implement at or above this many kelvin counts as hot for an
-    -- operation that wants heat: tg's FIRE_MINIMUM_TEMPERATURE_TO_EXIST,
-    -- 100 C (code/__DEFINES/atmospherics/atmos_core.dm:130).
-    implement_hot_at_k = 373.15,
-
     -- Seconds a mob waits between throws: tg's CLICK_CD_THROW, eight
     -- deciseconds (code/__DEFINES/combat.dm:103).
     throw_cooldown_secs = 0.8,

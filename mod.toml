@@ -54,8 +54,6 @@ native_edges = [
     "body.threshold",
     "part.seat",
     "part.unseat",
-    "procedure.start",
-    "procedure.operate",
     "lifecycle.mob",
     "lifecycle.clock",
     "lifecycle.timer",

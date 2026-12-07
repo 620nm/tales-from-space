@@ -38,6 +38,13 @@ local bloodshed = {}
 local EPICENTER_WINDOW_TICKS = 1
 local EPICENTER_KEEP = 8
 local epicenters: { { tick: number, x: number, y: number } } = {}
+local suppressed: { [string]: number } = {}
+
+-- Suppress combat wound bleed/splatter for `target` on this tick (e.g.
+-- surgical bone/organ cuts whose bleeding is owned by `part_flag_leaks`).
+function bloodshed.suppress_for(target: Handle): ()
+    suppressed[tostring(target)] = sim.tick()
+end
 
 -- Note where a blast went off. `blast.apply` and `blast.cast` both
 -- call this on the same tick and tile, and the grenade calls it again
@@ -187,6 +194,11 @@ function bloodshed.on_wound(ev: DamageResolvedDonePayload): ()
     if brute <= 0 then
         return
     end
+    local key = tostring(ev.target)
+    if suppressed[key] == sim.tick() then
+        return
+    end
+    suppressed[key] = nil
     local body = sim.body.read(ev.target)
     if body == nil or body.fluid == nil then
         return

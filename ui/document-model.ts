@@ -130,7 +130,99 @@ export type LiveProperty =
   | { kind: "number"; value: number; min: number; max: number; step?: number | null; decimals?: number | null }
   | { kind: "choice"; value: string; options: string[] }
   | { kind: "key_set"; value: string[]; options: string[]; names: string[]; groups: (string | null)[] }
-  | { kind: "reading"; value: number | string | boolean | null };
+  | { kind: "reading"; value: number | string | boolean | null }
+  | { kind: "entities"; value: NearbyEntity[] };
+export interface NearbyReadout {
+  id: string;
+  label: string;
+  value: number;
+}
+export interface NearbyFluid {
+  liters: number;
+  leak_liters_per_s: number;
+}
+export interface NearbyWorn {
+  slot: string;
+  proto: string;
+}
+export interface NearbySocket {
+  id: string;
+  tags: string[];
+  requires: string[];
+  seated: boolean;
+  organ?: string | null;
+  name?: string | null;
+  damaged: boolean;
+  failing: boolean;
+}
+export interface NearbyPart {
+  zone: string;
+  label: string;
+  present: boolean;
+  flags: string[];
+  tags: string[];
+  leak_rate: number;
+  sockets: NearbySocket[];
+}
+export interface NearbyBody {
+  label: string;
+  animate: boolean;
+  conscious: boolean;
+  readouts: NearbyReadout[];
+  fluid?: NearbyFluid | null;
+  worn: NearbyWorn[];
+  parts: NearbyPart[];
+}
+export interface NearbyEntity {
+  kind: string;
+  tile: { x: number; y: number };
+  self: boolean;
+  proto: string;
+  name: string;
+  state?: string | null;
+  posture?: string | null;
+  body?: NearbyBody | null;
+}
+export interface OperatingComputerOp {
+  id: string;
+  name: string;
+  recommended_tool: string;
+  part_any?: string[] | null;
+  part_none?: string[] | null;
+  requires?: string[] | null;
+  any?: string[] | null;
+  blocked?: string[] | null;
+  ignore_clothes?: boolean;
+  self_only?: boolean;
+  dead_only?: boolean;
+  organ?: "insert" | "remove" | "repair" | null;
+  organ_tag?: string | null;
+}
+export interface OperatingComputerZone {
+  id: string;
+  label: string;
+}
+export interface OperatingComputerState {
+  kind: "operating_computer";
+  zone?: string;
+  zones?: OperatingComputerZone[];
+  ops?: OperatingComputerOp[];
+  covers?: Record<string, string[]>;
+}
+export interface SurgeryChoice {
+  id: string;
+  op: string;
+  op_name: string;
+  socket?: string | null;
+  organ_name?: string | null;
+}
+export interface SurgeryChoicesState {
+  kind: "surgery_choices";
+  patient?: string;
+  zone?: string;
+  zone_label?: string;
+  choices?: SurgeryChoice[];
+}
 /** The scrubber window's view (content/lib/scrubber_panel.luau). */
 export interface ScrubberState {
   kind: "scrubber";

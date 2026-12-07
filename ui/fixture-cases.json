@@ -63,6 +63,11 @@
       "gesture": "primary",
       "note": "an engaged reflection chamber holding a cold gas charge"
     },
+    "operating-computer": {
+      "thing": "operating_computer",
+      "gesture": "primary",
+      "note": "an operating computer streaming its nearby-entities live feed and target zone selector"
+    },
     "temperature-gate-inverted": {
       "thing": "temperature_gate",
       "props": { "on": true, "inverted": true },
