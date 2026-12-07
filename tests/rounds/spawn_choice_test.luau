@@ -228,8 +228,9 @@ for _, option in ipairs(roles.job_filter_options) do
 end
 assert(#roles.list > 0, "crew roles roster is non-empty")
 for _, spec in ipairs(roles.list) do
+    local category: unknown = spec.category
     assert(
-        type(spec.category) == "string" and spec.category:match("^[a-z0-9_]+$") ~= nil,
+        type(category) == "string" and string.match(category, "^[a-z0-9_]+$") ~= nil,
         "crew role declares a valid category: " .. tostring(spec.id)
     )
     assert(roles.category_by_id[spec.id] == spec.category, "category_by_id agrees with role spec")

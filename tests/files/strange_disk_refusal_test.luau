@@ -11,9 +11,8 @@ local DEVICES = 17
 local LIMIT = 16
 
 local function wide_map(): string
-    local spawns, machines, conduits = {}, {}, {}
+    local machines, conduits = {}, {}
     for x = 1, DEVICES do
-        table.insert(spawns, ("(%d, 2, \"player_spawn\")"):format(x))
         table.insert(machines, ("(%d, 1, \"programming_terminal\")"):format(x))
     end
     for x = 1, DEVICES + 2 do
@@ -51,7 +50,7 @@ local function wide_map(): string
                 "#%s#",
                 "%s",
             ],
-            structures: [%s, (%d, 2, "apc")],
+            structures: [(1, 2, "player_spawn"), (%d, 2, "apc")],
             machines: [%s],
             conduits: [%s],
         ),
@@ -62,7 +61,6 @@ local function wide_map(): string
         floor,
         string.rep("o", DEVICES) .. "..",
         wall,
-        table.concat(spawns, ", "),
         DEVICES + 1,
         table.concat(machines, ", "),
         table.concat(conduits, ", ")
@@ -105,8 +103,22 @@ local function refused_limit(): number
     return count
 end
 
+local function walk_to_x(player: number, target_x: number): ()
+    for _ = 1, 64 do
+        local x, _ = t.pos(player)
+        if x == target_x then
+            return
+        end
+        t.move(player, if x < target_x then "east" else "west")
+        t.run_ticks(12)
+    end
+    local x, y = t.pos(player)
+    error(("player failed to reach x=%d (at %d,%d)"):format(target_x, x, y))
+end
+
 -- One viewer per terminal: dock a strange disk, open the terminal, open Adam.HC.
-local function open_strange(player: number): ()
+local function open_strange(player: number, target_x: number): ()
+    walk_to_x(player, target_x)
     local x, y = t.pos(player)
     local terminal = assert(t.target_at(player, x, y - 1, "programming_terminal"))
     t.give(player, "floppy_disk.strange")
@@ -128,14 +140,14 @@ t.tick()
 t.run_seconds(3)
 
 for index = 1, LIMIT do
-    open_strange(viewers[index])
+    open_strange(viewers[index], index)
 end
 t.run_seconds(2)
 assert(playing_rows(true) == LIMIT, ("sixteen sequences start, got %d"):format(playing_rows(true)))
 
 -- ---- the seventeenth sequence is refused: no playback row ------------
 local last = viewers[DEVICES]
-open_strange(last)
+open_strange(last, DEVICES)
 assert(playing_rows(true) == LIMIT, "a refused sequence rows no playback")
 assert(refused_limit() == 1, "the engine rows the owner limit once")
 
