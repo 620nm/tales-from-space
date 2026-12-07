@@ -57,7 +57,6 @@
                 "freeze",
                 "restore",
                 "drive",
-                "kill",
                 "delete",
                 "gib",
                 "move",
@@ -747,7 +746,18 @@
             "shift": "Shift 084",
             "clock": "20:44:14",
             "status": "RUNNING"
-          }
+          },
+          "staff_actions": [
+            {
+              "id": "lunatic/tfs:body_kill",
+              "label_key": "lunatic/tfs:staff.kill",
+              "description_key": "lunatic/tfs:staff.kill_help",
+              "group": "body",
+              "confirm": true,
+              "target": "entity",
+              "args": {}
+            }
+          ]
         }
       }
     },
@@ -761,7 +771,7 @@
     },
     {
       "type": "click",
-      "id": "staff/live/review/kill",
+      "id": "staff/live/pack/lunatic_tfs_body_kill",
       "expect": {
         "actions": [],
         "visible": [
@@ -821,7 +831,6 @@
                     "freeze",
                     "restore",
                     "drive",
-                    "kill",
                     "delete",
                     "gib",
                     "move",
@@ -1511,7 +1520,18 @@
                 "shift": "Shift 084",
                 "clock": "20:44:14",
                 "status": "RUNNING"
-              }
+              },
+              "staff_actions": [
+                {
+                  "id": "lunatic/tfs:body_kill",
+                  "label_key": "lunatic/tfs:staff.kill",
+                  "description_key": "lunatic/tfs:staff.kill_help",
+                  "group": "body",
+                  "confirm": true,
+                  "target": "entity",
+                  "args": {}
+                }
+              ]
             }
           }
         },

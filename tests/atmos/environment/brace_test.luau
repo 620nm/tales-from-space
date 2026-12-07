@@ -62,7 +62,7 @@ local past_loose_x = t.pos(past_loose)
 assert(past_loose_x == 8, "a loose canister beside the path braces nothing: " .. past_loose_x)
 
 local corpse = launched("w", "")
-assert(t.staff_kill(corpse), "the staff action kills the body")
+assert(t.staff_action(corpse, "lunatic/tfs:body_kill", { target = t.body_id(corpse) }).ok, "the staff action kills the body")
 t.run_seconds(4)
 local corpse_x = t.pos(corpse)
 assert(corpse_x == 8, "a corpse grips nothing and coasts to the edge: " .. corpse_x)

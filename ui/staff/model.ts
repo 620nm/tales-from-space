@@ -46,7 +46,7 @@ export interface StaffProperty {
 }
 
 export type StaffCapability =
-  | "inspect" | "freeze" | "restore" | "drive" | "kill" | "delete"
+  | "inspect" | "freeze" | "restore" | "drive" | "delete"
   | "gib" | "move" | "duplicate" | "property";
 
 /** One ledger row, addressed by `reference`: its round and its `seq` (`id`). */
@@ -190,7 +190,20 @@ export interface StaffPayload {
   };
   workspace?: "live" | "cases" | "economy";
   station?: { name?: string; shift?: string; clock?: string; status?: string };
+  /** The pack's staff actions this principal may run (`docs/staff/actions.md`). */
+  staff_actions?: StaffPackAction[];
   error?: string;
+}
+
+/** One declared staff action from the readout catalog. */
+export interface StaffPackAction {
+  id: string;
+  label_key: string;
+  description_key?: string;
+  group?: string;
+  confirm: boolean;
+  target: "none" | "entity";
+  args: Record<string, { type: "number" | "entity"; optional: boolean }>;
 }
 
 /** One native prototype row accepted by the staff spawn action. */

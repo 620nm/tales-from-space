@@ -1,14 +1,14 @@
 import type { Json, UiEvent, UiNode } from "@lunatic/ui";
-import { Card, Divider, Field, LabeledList, Section, Stack, Table, Tabs } from "@lunatic/ui";
+import { Card, Divider, Field, LabeledList, Section, Stack, Table, Tabs, t } from "@lunatic/ui";
 import { bind, entry, press, select, text } from "../../view";
-import { freezeReference, localButton, nativePress, staffRequest } from "../shared/actions";
+import { freezeReference, localButton, nativePress, packActionRequest, staffRequest } from "../shared/actions";
 import type { StaffEntity, StaffEvent, StaffInspection, StaffProperty, StaffRef, StaffSession } from "../model";
 import { label, profileFor, propertyValue, staffTile } from "../model";
 import { caseAnchorRefs, caseId, contextQuery, contextQueryAnchor, contextRows, pageFor, responseProfileFor } from "../cases/records";
 import { createCasePress, profileActionCard, staffLocal } from "../actions";
 import * as S from "../strings";
 import { refKey } from "../../refs";
-import { rememberReviewTarget } from "./review";
+import { packReplyText, rememberReviewTarget } from "./review";
 import { liveState } from "./state";
 import { propertyDraftJson, propertyLabel, propertyOptionChoices, propertyOptionDraft } from "../shared/property-values";
 
@@ -49,7 +49,7 @@ export function liveInspector(session: StaffSession, entity: StaffEntity | null)
 
 function intervention(session: StaffSession, entity: StaffEntity): UiNode {
   const state = liveState(session);
-  const destructive = (verb: "kill" | "delete" | "gib", caption: string): UiNode => {
+  const destructive = (verb: "delete" | "gib", caption: string): UiNode => {
     const enabled = capability(entity, verb);
     return localButton(`staff/live/review/${verb}`, caption, () => {
       rememberReviewTarget(session, entity);
@@ -60,16 +60,34 @@ function intervention(session: StaffSession, entity: StaffEntity): UiNode {
     ? null
     : textNode(`staff/live/intervene/reason/${action}`, entity.capabilityReasons?.[action] ?? S.NO_CONTROLS, "staff-muted");
   const frozen = state.freeze?.acknowledged ?? entity.frozen;
+  const packReply = packReplyText(session);
   return Section("staff/live/intervene", S.INTERVENE, [
     Stack("staff/live/intervene/primary", [
       nativePress("staff/live/freeze", frozen ? S.UNFREEZE : S.FREEZE, session, { kind: "freeze", target: entity.id, on: !frozen }, { variant: frozen ? "selected" : "primary", disabled: !capability(entity, "freeze") }),
       nativePress("staff/live/restore", S.RESTORE, session, { kind: "edit", edit: { kind: "restore", target: entity.id } }, { variant: "default", disabled: !capability(entity, "restore") }),
       nativePress("staff/live/drive", session.driving === entity.id ? S.RELEASE : S.DRIVE, session, { kind: session.driving === entity.id ? "release" : "drive", target: entity.id }, { variant: "ghost", disabled: !capability(entity, "drive") }),
     ], { cls: ["staff-action-row"], gap: 5, wrap: true }),
-    Stack("staff/live/intervene/destructive", [destructive("kill", S.KILL), destructive("delete", S.DELETE), destructive("gib", S.GIB)], { cls: ["staff-action-row", "staff-destructive"], gap: 5, wrap: true }),
+    Stack("staff/live/intervene/destructive", [...packButtons(session, entity), destructive("delete", S.DELETE), destructive("gib", S.GIB)], { cls: ["staff-action-row", "staff-destructive"], gap: 5, wrap: true }),
     textNode("staff/live/intervene/explanation", S.EXACT_TARGET_ACTIONS, "staff-muted"),
-    reason("freeze"), reason("restore"), reason("drive"), reason("kill"), reason("delete"), reason("gib"),
+    packReply ? textNode("staff/live/intervene/pack-reply", packReply, "staff-muted") : null,
+    reason("freeze"), reason("restore"), reason("drive"), reason("delete"), reason("gib"),
   ].filter(Boolean) as UiNode[], { cls: ["staff-intervene"] });
+}
+
+/** The pack's own body actions on this target, drawn from its declared catalog. */
+function packButtons(session: StaffSession, entity: StaffEntity): UiNode[] {
+  const state = liveState(session);
+  return (session.staff_actions ?? [])
+    .filter((action) => action.target === "entity" && action.group === "body")
+    .map((action) => {
+      const id = `staff/live/pack/${action.id.replace(/[^a-z0-9_]/g, "_")}`;
+      const caption = t(action.label_key);
+      if (!action.confirm) return press(id, caption, () => packActionRequest(session, action.id, entity.id), { variant: "danger" });
+      return localButton(id, caption, () => {
+        rememberReviewTarget(session, entity);
+        state.review = { verb: "pack", action: action.id, target: freezeReference(entity.ref) };
+      }, { variant: "danger" });
+    });
 }
 
 function readInspector(session: StaffSession, entity: StaffEntity, inspection: StaffInspection | null): UiNode {
