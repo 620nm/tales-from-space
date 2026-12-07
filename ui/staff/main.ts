@@ -113,8 +113,8 @@ const ui: GuestUi = {
     begin();
     return staffScreen(raw as unknown as GameplayView) ?? { id: "staff/empty", type: "panel" };
   },
-  onEvent(e) {
-    return event(e);
+  onEvent(e, raw) {
+    return event(e, raw);
   },
 };
 

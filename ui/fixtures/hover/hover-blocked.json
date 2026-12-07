@@ -177,7 +177,7 @@
       "hover": {
         "kind": "item",
         "name": "Machine under construction",
-        "appearance": "hover",
+        "appearance": "hover/entity:1",
         "name_label": {"keyed": {"reference": {"pack": "lunatic/tfs:entity.grav_smes.name"}, "args": []}},
         "actions": [
           {

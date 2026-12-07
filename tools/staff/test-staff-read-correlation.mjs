@@ -391,6 +391,24 @@ test("round operator panel correlates replies by request_id and surfaces refusal
   }));
   assert.equal(findNode(secondRelease, "staff/round/feedback").text, "Action was not sent.");
   assert.equal(Boolean(findNode(secondRelease, "staff/round/pause").disabled), false);
+
+  // If a newer host refusal already sits in the live onEvent view (before the
+  // next render), clicking snapshots that live seq so the immediately-following
+  // render does not falsely wipe local.pending for a live command.
+  resetStaffLocal(); resetRoundPanel();
+  render(roundView({ revision: "11", round: preparing, client: clientWith([]) }));
+  const liveViewWithPriorRefusal = roundView({
+    revision: "11", round: preparing,
+    client: clientWith([{
+      seq: 4, kind: "refused", key: "engine.client.pack.action_not_sent",
+      text: "Action was not sent.", repeats: 1,
+    }]),
+  });
+  const liveCmd = staffUi.onEvent({ id: "staff/round/pause", type: "click" }, liveViewWithPriorRefusal)?.action;
+  assert.deepEqual(liveCmd.request.action, { RoundControl: { action: "pause" } });
+  const immediatelyAfterClick = render(liveViewWithPriorRefusal);
+  assert.match(findNode(immediatelyAfterClick, "staff/round/feedback").text, /Pending: Pause/);
+  assert.equal(findNode(immediatelyAfterClick, "staff/round/start_now").disabled, true);
 });
 
 console.log("staff read correlation: ambient admission, latest exact query identity, and summary count preservation");

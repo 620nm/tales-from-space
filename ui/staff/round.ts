@@ -1,5 +1,5 @@
 import type { ClientLine, ClientReport, Json, UiNode } from "@lunatic/ui";
-import { Stack } from "@lunatic/ui";
+import { Stack, clientReport } from "@lunatic/ui";
 import type { PreparationIssue, RoundStatus } from "../model";
 import { press, text } from "../view";
 import type { StaffRecordResponse, StaffSession } from "./model";
@@ -209,7 +209,12 @@ export function roundOperatorBar(
       press(
         `staff/round/${action}`,
         ACTION_LABELS[action](),
-        () => sendRoundControl(session, round, action, client),
+        (_e, rawView) => sendRoundControl(
+          session,
+          round,
+          action,
+          rawView ? clientReport(rawView) : client,
+        ),
         {
           variant: action === "start_now" ? "primary" : "ghost",
           disabled: roundControlDisabled(round, action, pending),
