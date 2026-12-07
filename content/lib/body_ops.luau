@@ -33,8 +33,11 @@ function body_ops.gib(body: Handle, opts: GibOptions?): GibOutcome
     if opts ~= nil and opts.operator ~= nil and not body_ops.can_gib(opts.operator) then
         return { ok = false, refused = "lunatic/tfs:staff.not_authorized" }
     end
+    if not body.alive then
+        return { ok = false, refused = "lunatic/tfs:staff.not_a_body" }
+    end
     local snap = sim.body.read(body)
-    if not body.alive or snap == nil then
+    if snap == nil then
         return { ok = false, refused = "lunatic/tfs:staff.not_a_body" }
     end
     local site = body.site
