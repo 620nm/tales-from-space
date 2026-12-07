@@ -3,7 +3,6 @@
   "sweep": {
     "skip": {
       "access_point": "its interface opens only through an open, running laptop, which the generator viewer cannot hold",
-      "grav_smes": "its default assembly has an empty center cell, so the generator's at-target lookup finds nothing",
       "laptop": "world primary picks it up",
       "meter": "its panel needs a pipe beneath it; a named case uses the host's plumbed tile"
     }
@@ -82,6 +81,11 @@
       "props": { "blend": "cryo_air", "engaged": true },
       "gesture": "primary",
       "note": "an engaged reflection chamber holding a cold gas charge"
+    },
+    "smes": {
+      "thing": "smes",
+      "gesture": "primary",
+      "note": "the superconducting power storage unit's script power panel"
     },
     "temperature-gate-inverted": {
       "thing": "temperature_gate",

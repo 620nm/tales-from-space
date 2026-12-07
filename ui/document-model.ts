@@ -127,7 +127,7 @@ export interface ScriptState {
  *  read-only reading. */
 export type LiveProperty =
   | { kind: "bool"; value: boolean }
-  | { kind: "number"; value: number; min: number; max: number; step?: number | null; decimals?: number | null }
+  | { kind: "number"; value: number; min: number; max?: number | null; step?: number | null; decimals?: number | null }
   | { kind: "choice"; value: string; options: string[] }
   | { kind: "key_set"; value: string[]; options: string[]; names: string[]; groups: (string | null)[] }
   | { kind: "reading"; value: Json };
@@ -173,6 +173,11 @@ export interface PartSlotReading {
   item: string;
   tier: number;
   efficiency: number;
+}
+/** The power bridge window's view (content/lib/power/power_panel.luau). */
+export interface PowerState {
+  kind: "power";
+  gravity_controls?: boolean;
 }
 /** The node a row is about, for a two-line card; `online` is null once
  *  the member is gone (engine `docs/tgui/device-panels.md`). */
