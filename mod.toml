@@ -16,6 +16,7 @@ native_edges = [
     "movement.brace",
     "movement.cross",
     "movement.climb",
+    "movement.launch",
     "motion.contact",
     "motion.entity_location",
     "structure.change",

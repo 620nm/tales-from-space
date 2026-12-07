@@ -64,6 +64,12 @@ if sim ~= nil then
         })
     end)
 
+    script_definition:handle("entity.launch.done", { kind = "react" }, function(ev)
+        if ev.result ~= "done" then
+            sim.entity.despawn({ entity = ev.entity })
+        end
+    end)
+
     script_definition:handle("throw.land.done", { kind = "react", route = "land" }, function(ev)
         if ev.at ~= nil then
             sim.residue.deposit({
