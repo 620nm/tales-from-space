@@ -121,15 +121,19 @@ local function pool_amount(row: SpecLedgerRow, id: string): number
 end
 local trips: { number } = {}
 for _, row in ipairs(t.ledger_rows("Healed")) do
-    -- Whose receipt it is. Every one of these rows is the SUBSTANCE's
-    -- file deciding, not the body's: a heal the body handed itself
-    -- would total the same and mean nothing, and the sum below is read
-    -- back as what metabolism burned.
+    -- Whose receipt it is. Normal air breaths also heal oxy through
+    -- `lib/breathing.luau` (registered from `main.luau`); every other
+    -- heal here must be the sugar substance deciding, never an
+    -- unattributed body heal.
+    assert(row.actor.kind == "script", "every heal is script-attributed")
+    local file = row.actor.file
     assert(
-        row.actor.kind == "script" and row.actor.file == "substances/sugar.luau",
-        "a heal attributed to the sugar that paid for it"
+        file == "substances/sugar.luau" or file == "main.luau",
+        "a heal attributed to sugar or normal breathing: " .. tostring(file)
     )
-    trips[#trips + 1] = pool_amount(assert(row), "oxy")
+    if file == "substances/sugar.luau" then
+        trips[#trips + 1] = pool_amount(assert(row), "oxy")
+    end
 end
 assert(#trips >= 2, "the swig was burned over several trips: " .. #trips)
 local healed = 0

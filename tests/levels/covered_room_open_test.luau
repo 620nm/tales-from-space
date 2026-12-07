@@ -6,7 +6,7 @@
 -- and a thrown crowbar. With a level over the room, that level's open floor
 -- shares the room's air and no sky is presumed above it (the engine's
 -- `docs/mapping/environment.md` "Exposure", `docs/netcode/gravity.md`).
-local ui_controls = require("@helpers/ui_controls")
+local power_window = require("@helpers/power_window")
 
 local ONE_ATM_KPA = 101.325
 local READ_TOLERANCE_KPA = 0.05
@@ -117,7 +117,7 @@ t.click(
     assert(t.target_at(operator, BATTERY.x + 1, BATTERY.y, "grav_smes"))
 )
 t.run_ticks(2)
-ui_controls.script_action(operator, "start")
+power_window.action(operator, "start")
 t.run_seconds(3.2)
 local battery = tostring(assert(t.structure_at(BATTERY.x, BATTERY.y)).state)
 assert(string.find(battery, "^active") ~= nil, "the battery is up, got " .. battery)

@@ -32,9 +32,8 @@ local ui_controls = require("@helpers/ui_controls")
 -- which is why both scenarios below give their two sides different
 -- LENGTHS and then ask. (`tests/adapters_test.luau` does the same.)
 
--- The RPD's dials are numbered by declaration order, as every dial
--- panel is: mode, fitting, piping layer, paint.
-local RECIPE = "dial1"
+-- The RPD's fitting dial key in `content/lib/dial_panel.luau`.
+local RECIPE = "recipe"
 
 local DISTRO = "l3"
 local PIPE_M3 = 0.070
@@ -619,9 +618,14 @@ t.use_self(e)
 t.tick()
 
 local offered: { [string]: unknown } = {}
-for _, tog in ipairs(ui_controls.rows(ui_controls.state(e).toggles)) do
-    if tog.field == RECIPE and tog.option ~= nil and tog.group == "Heat Exchange" then
-        offered[label_plain(tog.label)] = tog.icon
+local data = ui_controls.record(ui_controls.state(e).data)
+for _, dial in ipairs(ui_controls.rows(data.dials)) do
+    if dial.key == RECIPE then
+        for _, opt in ipairs(ui_controls.rows(dial.options)) do
+            if opt.group == "Heat Exchange" then
+                offered[ui_controls.text(opt.label)] = opt.icon
+            end
+        end
     end
 end
 assert(offered["Pipe"] == "radiator_pipe", "the shelf offers a length, with its own picture")
