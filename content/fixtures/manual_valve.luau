@@ -15,6 +15,14 @@ type PendingSwing = { valve: Handle, actor: Handle }
 
 if sim ~= nil then
     local pending: { [string]: PendingSwing } = {}
+    local function prune_dead()
+        for key, entry in pairs(pending) do
+            if not entry.valve.alive then
+                pending[key] = nil
+            end
+        end
+    end
+
     local behavior =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
@@ -25,6 +33,7 @@ if sim ~= nil then
             if ev.gesture ~= "primary" or ev.implement ~= nil then
                 return { replaced = false }
             end
+            prune_dead()
             local props = sim.property.read(ev.subject, { "on", "switching" })
             if props == nil then
                 return { replaced = false }
@@ -33,8 +42,14 @@ if sim ~= nil then
             if switching ~= nil and switching.value then
                 return true
             end
+            if ev.subject.tile == nil then
+                return true
+            end
             local on_row = props.on :: BoolRow?
-            local next_on = not (on_row ~= nil and on_row.value)
+            if on_row == nil then
+                return { replaced = false }
+            end
+            local next_on = not on_row.value
             if sim.property.set({ subject = ev.subject, values = { on = next_on } }) == nil then
                 sim.sound.play({ sound = SOUND_TOGGLE, at = ev.at })
                 pending[tostring(ev.subject)] = { valve = ev.subject, actor = ev.actor }
@@ -44,6 +59,9 @@ if sim ~= nil then
     )
 
     behavior:handle("structure.changed", { kind = "react" }, function(ev: StructureChangedPayload)
+        if ev.previous == ev.state then
+            return
+        end
         local key = tostring(ev.structure)
         local entry = pending[key]
         pending[key] = nil
@@ -66,11 +84,7 @@ if sim ~= nil then
     end)
 
     behavior:handle("entity.despawn.done", { kind = "react" }, function(_ev: EntityDespawnDonePayload)
-        for key, entry in pairs(pending) do
-            if not entry.valve.alive then
-                pending[key] = nil
-            end
-        end
+        prune_dead()
     end)
 end
 
