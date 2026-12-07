@@ -107,7 +107,6 @@ function encodeAction(action: StaffAction): Record<string, Json> {
       PackAction: {
         action: String(action.action ?? ""),
         target: action.target === undefined ? null : String(action.target),
-        at: null,
         args: JSON.stringify(action.args ?? {}),
       },
     };
