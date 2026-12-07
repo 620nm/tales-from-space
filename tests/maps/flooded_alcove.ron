@@ -31,7 +31,7 @@
             ],
             structures: [
                 (11, 3, "player_spawn", { "fallback": true }),
-                (11, 7, "airlock", { "glass": true }),
+                (11, 7, "airlock.glass"),
                 (11, 9, "airlock"),
                 (9, 3, "generator"),
                 (10, 3, "apc", { "l1_reserve": true, "l2": "input" }),
