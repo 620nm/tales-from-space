@@ -2081,5 +2081,14 @@
   "lunatic/tfs:ui.status_display.set_top": "Set top line",
   "lunatic/tfs:ui.status_display.set_bottom": "Set bottom line",
   "lunatic/tfs:ui.status_display.clear": "Clear",
-  "lunatic/tfs:ui.status_display.blank": "(blank)"
+  "lunatic/tfs:ui.status_display.blank": "(blank)",
+  "lunatic/tfs:ui.affordance.turn_valve": "Turn valve",
+  "lunatic/tfs:ui.affordance.toggle_limiters": "Toggle pressure limiters",
+  "lunatic/tfs:ui.affordance.reverse_sensor": "Reverse sensor",
+  "lunatic/tfs:structures.manual_valve.open": "The {machine} is open.",
+  "lunatic/tfs:structures.manual_valve.shut": "The {machine} is shut.",
+  "lunatic/tfs:structures.volume_pump.limiters_off": "You disable the {machine}'s pressure limits. It starts to hiss.",
+  "lunatic/tfs:structures.volume_pump.limiters_on": "The {machine} quiets down as its limiters come back on.",
+  "lunatic/tfs:structures.temperature_gate.sensor_reversed": "You reverse the {machine}'s sensor. It will pass gas that is HOTTER than its setting.",
+  "lunatic/tfs:structures.temperature_gate.sensor_normal": "You return the {machine}'s sensor to normal. It will pass gas that is colder than its setting."
 }

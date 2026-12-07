@@ -32,10 +32,19 @@
 -- deliberate on tg's part and worth keeping: this is a machine with an
 -- opinion, unlike the passive gate beside it, and an opinion needs the
 -- lights on.
+local pipe_alternate = require("@lib/pipe_alternate")
+
 return {
     id = "temperature_gate",
     entity_class = "installed",
     visual_layer = "fixture",
+    script = "temperature_gate",
+    actions = {
+        pipe_alternate.action("reverse_sensor", "lunatic/tfs:ui.affordance.reverse_sensor"),
+    },
+    properties = {
+        inverted = { read = { "script" }, write = { "script" } },
+    },
     energy_network = "power",
     -- tg's AREA_USAGE_ENVIRON, atmosmachinery.dm:18 (docs/POWER.md).
     load_class = "environment",

@@ -279,7 +279,7 @@ t.run_seconds(1.5)
 assert(assert(t.structure_at(3, 1)).state == "open", "and then the wheel is over")
 assert(said(q, "The manual valve is open."), "which it says so")
 assert(
-    t.ledger_has("AtmosDeviceSet", "manual_valve"),
+    t.ledger_has("AtmosDeviceSet", "manual_valve", "Script"),
     "turning an atmospherics valve is on the record"
 )
 
@@ -297,9 +297,11 @@ near(
 )
 
 -- Shut it again. Two nets, and every mole still accounted for.
+local _ = t.messages(q)
 t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "manual_valve")))
 t.run_seconds(2)
 assert(assert(t.structure_at(3, 1)).state == "shut", "shut again")
+assert(said(q, "The manual valve is shut."), "and says so when shut")
 t.run_seconds(1)
 local after = moles(assert(conduit_matter.pressure(2, 1)), WEST_M3)
     + moles(assert(conduit_matter.pressure(5, 1)), EAST_M3)
