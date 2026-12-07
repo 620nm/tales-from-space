@@ -42,7 +42,12 @@ test("typed keys resolve while key-shaped plain words stay literal and missing l
     tfs("ui.key.primary"),
   ]);
   assert.deepEqual(missing, ["", ""]);
-  assertLabelOutcomes(["unproved_key", "unproved_key"]);
+  assertLabelOutcomes([
+    { lookup: { s: 0, r: 0, h: null } },
+    "unproved_key",
+    { lookup: { s: 0, r: 0, h: null } },
+    "unproved_key",
+  ]);
 });
 
 test("representative catalogs preserve variables and fall back to English", async () => {
