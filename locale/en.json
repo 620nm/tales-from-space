@@ -3,6 +3,7 @@
   "lunatic/tfs:editor.laptop.powered": "Powered on",
   "lunatic/tfs:editor.core_rotor.running": "Starts running",
   "lunatic/tfs:editor.reflection_chamber.engaged": "Starts engaged",
+  "lunatic/tfs:editor.hazard_diamond.blend": "Matter Blend Reference",
   "lunatic/tfs:ui.affordance.press": "Press button",
   "lunatic/tfs:action.pick_up": "Pick up",
   "lunatic/tfs:action.open": "Open",
