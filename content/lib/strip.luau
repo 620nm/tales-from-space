@@ -126,6 +126,9 @@ local function active_hand_item(actor: Handle): Handle?
         return nil
     end
     local listing: any = sim.inventory(actor, { nested = false })
+    if listing == nil then
+        return nil
+    end
     local seat = HAND_SEATS[(tonumber(listing.active_hand) or 0) + 1]
     if seat == nil then
         return nil
@@ -233,8 +236,15 @@ end
 local function refresh_viewer(viewer: Handle, wearer: Handle): ()
     local wearer_key = tostring(wearer)
     local viewer_key = tostring(viewer)
-    if viewer.alive ~= true or wearer.alive ~= true then
+    if
+        viewer.alive ~= true
+        or wearer.alive ~= true
+        or not sim.entity.in_reach(viewer, wearer, viewer)
+    then
         drop_viewer(wearer_key, viewer_key)
+        return
+    end
+    if not actor_ready(viewer) then
         return
     end
     local view = build_view(wearer, viewer)
@@ -249,7 +259,7 @@ local function refresh_viewer(viewer: Handle, wearer: Handle): ()
         view = view,
         actions = ACTIONS,
     })
-    if refused ~= nil and refused ~= "viewer_disabled" then
+    if refused ~= nil then
         drop_viewer(wearer_key, viewer_key)
     end
 end
@@ -585,6 +595,9 @@ function strip.on_transfer_done(ev: EntityTransferDonePayload): ()
     local actor_name = if actor.alive == true then actor.name or "someone" else "someone"
     local wearer_name = if wearer.alive == true then wearer.name or "someone" else "someone"
     if matched.dress then
+        if ev.holder ~= wearer or ev.seat ~= matched.slot then
+            return
+        end
         sim.ledger.record({
             kind = "lunatic/tfs:dressed",
             fields = {
@@ -614,6 +627,9 @@ function strip.on_transfer_done(ev: EntityTransferDonePayload): ()
             })
         end
     else
+        if ev.from_holder ~= wearer or ev.from_seat ~= matched.slot then
+            return
+        end
         sim.ledger.record({
             kind = "lunatic/tfs:stripped",
             fields = {

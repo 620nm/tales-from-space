@@ -194,14 +194,6 @@ export interface Refusal {
   text: UiLabel;
 }
 export type LabelRow = { section?: UiLabel | null } & (
-  | {
-      row: "press";
-      label: UiLabel;
-      text: UiLabel;
-      field: string;
-      option?: string | null;
-      enabled: boolean;
-    }
   | { row: "input"; label: UiLabel; text?: UiLabel; action: string; max_length?: number }
   | { row: "word"; label: UiLabel; text: UiLabel }
 );

@@ -122,8 +122,15 @@ t.run_ticks(2)
 t.click(cadaver, CX, CY, assert(t.target_at(cadaver, CX, CY, "eva_suit")))
 t.run_ticks(2)
 t.equip(cadaver)
+t.run_ticks(2)
+local _ = t.messages(crewman)
+local _ = t.messages(cadaver)
 t.run_ticks(clock.deadline_ticks(4.0) + 6)
 assert(t.worn(cadaver).uniform ~= nil, "mid-wait cover must abort stripping uniform")
+assert(
+    #t.messages(crewman) == 0 and #t.messages(cadaver) == 0,
+    "mid-wait cover aborts silently without disclosing chat to actor or wearer"
+)
 
 -- Take the EVA suit back off via self-unequip so we can run the full loop.
 t.unequip(cadaver, "suit")

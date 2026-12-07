@@ -224,13 +224,6 @@ function labelRows(base: string, doc: DocumentIdentity, labels: Indexed<LabelRow
     const id = bounded(`${base}/label`, suffix, index);
     const rowLabel = renderLabel(value.label);
     const caption = text(`${id}/label`, rowLabel, ["workspace-control-label", "grow"]);
-    if (value.row === "press") {
-      const pressCaption = renderLabel(value.text);
-      return row(id, [caption, press(`${id}/press`, pressCaption, documentAction(doc, "toggle", {
-        field: value.field,
-        ...(value.option == null ? {} : { option: value.option }),
-      }), { disabled: !active || !value.enabled, label: pressCaption, cls: ["workspace-control-action"] })], { cls: ["workspace-control-row"] });
-    }
     if (value.row === "input") {
       const box = `${id}/value`;
       const submitCaption = value.text ? renderLabel(value.text) : S.SET;
