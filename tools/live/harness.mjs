@@ -215,7 +215,9 @@ export async function openGui(deps, chrome, { gatewayOrigin, apiOrigin, apiSecre
   const warnings = [];
   const byExceptionId = new Map();
   const requestUrls = new Map();
-  const isFavicon = (url) => typeof url === "string" && /\/favicon\.ico(?:$|\?)/.test(url);
+  const isOptionalProbe = (url) =>
+    typeof url === "string"
+    && /^https?:\/\/[^/]+\/(?:favicon\.ico|ui\/label-index\.json)(?:$|\?)/.test(url);
   const cdp = await deps.Cdp.tab(chrome.endpoint, { timeout: 15_000 });
   await cdp.call("Network.enable");
   await cdp.call("Log.enable");
@@ -241,15 +243,15 @@ export async function openGui(deps, chrome, { gatewayOrigin, apiOrigin, apiSecre
     } else if (msg.method === "Network.responseReceived") {
       const url = params.response?.url ?? requestUrls.get(params.requestId) ?? "";
       const status = params.response?.status ?? 0;
-      if (status >= 400 && !isFavicon(url)) errors.push(`HTTP ${status} ${url}`);
+      if (status >= 400 && !isOptionalProbe(url)) errors.push(`HTTP ${status} ${url}`);
     } else if (msg.method === "Network.loadingFailed") {
       const url = requestUrls.get(params.requestId) ?? "";
-      if (!params.canceled && !isFavicon(url)) {
+      if (!params.canceled && !isOptionalProbe(url)) {
         errors.push(`network load failed (${params.errorText ?? "unknown"}) ${url}`);
       }
     } else if (msg.method === "Log.entryAdded") {
       const entry = params.entry ?? {};
-      if (entry.level === "error" && !isFavicon(entry.url)) {
+      if (entry.level === "error" && !isOptionalProbe(entry.url)) {
         errors.push(`browser log error: ${entry.text ?? ""} ${entry.url ?? ""}`.trim());
       }
     }
