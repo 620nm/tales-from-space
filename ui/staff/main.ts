@@ -24,16 +24,16 @@ export function staffScreen(view: GameplayView): UiNode | null {
   beginProfileRender(session);
   const state = staffLocal(session);
   applyFlowLocal(session, state);
-  if (!session.active && state.workspace === "live") state.workspace = "cases";
+  const workspace = !session.active && state.workspace === "live" ? "cases" : state.workspace;
   if (session.active) bind("staff/exit", () => request(session, { kind: "exit" }));
-  const body = state.workspace === "cases"
+  const body = workspace === "cases"
     ? casesWorkspace(session)
-    : state.workspace === "economy"
+    : workspace === "economy"
     ? economyWorkspace(session)
     : liveWorkspace(session);
   const notice = staffNotice(session);
   const roundBar = roundOperatorBar(session, view.state.round, clientReport(view as unknown as Json));
-  const overlay = session.active && state.workspace === "live" ? liveOverlay(session) : null;
+  const overlay = session.active && workspace === "live" ? liveOverlay(session) : null;
   const headerChildren: UiNode[] = [
     text("staff/header/brand", brandText(S.TITLE), ["staff-brand"]),
     Stack("staff/header/perspective", [
@@ -59,7 +59,7 @@ export function staffScreen(view: GameplayView): UiNode | null {
         session.hold ? text("staff/navigation/hold", S.HOLD, ["staff-warning"]) : null,
       ].filter(Boolean) as UiNode[], { cls: ["staff-status-bar"], gap: 8, align: "center" }),
       roundBar,
-      { id: "staff/body/workspaces", type: "panel", class: ["staff-workspace-tabs"], children: [workspaceTabs(session)] },
+      { id: "staff/body/workspaces", type: "panel", class: ["staff-workspace-tabs"], children: [workspaceTabs(session, workspace)] },
     ].filter(Boolean) as UiNode[],
     body: [
       body,
@@ -74,15 +74,15 @@ export function staffScreen(view: GameplayView): UiNode | null {
   return root;
 }
 
-function workspaceTabs(session: StaffSession): UiNode {
+function workspaceTabs(session: StaffSession, workspace: "live" | "cases" | "economy"): UiNode {
   const state = staffLocal(session);
   const tabs: UiNode[] = [];
   if (session.active) {
-    tabs.push({ id: "staff/workspace-nav/live", type: "button", class: ["btn", "btn-ghost", "staff-workspace-tab", ...(state.workspace === "live" ? ["staff-workspace-tab-selected"] : [])], text: S.LIVE, event: bind("staff/workspace/live", () => { state.workspace = "live"; return undefined; }) });
+    tabs.push({ id: "staff/workspace-nav/live", type: "button", class: ["btn", "btn-ghost", "staff-workspace-tab", ...(workspace === "live" ? ["staff-workspace-tab-selected"] : [])], text: S.LIVE, event: bind("staff/workspace/live", () => { state.workspace = "live"; return undefined; }) });
   }
   tabs.push(
-    { id: "staff/workspace-nav/cases", type: "button", class: ["btn", "btn-ghost", "staff-workspace-tab", ...(state.workspace === "cases" ? ["staff-workspace-tab-selected"] : [])], text: S.CASES, event: bind("staff/workspace/cases", () => { state.workspace = "cases"; return undefined; }) },
-    { id: "staff/workspace-nav/economy", type: "button", class: ["btn", "btn-ghost", "staff-workspace-tab", ...(state.workspace === "economy" ? ["staff-workspace-tab-selected"] : [])], text: S.ECONOMY, event: bind("staff/workspace/economy", () => { state.workspace = "economy"; return undefined; }) },
+    { id: "staff/workspace-nav/cases", type: "button", class: ["btn", "btn-ghost", "staff-workspace-tab", ...(workspace === "cases" ? ["staff-workspace-tab-selected"] : [])], text: S.CASES, event: bind("staff/workspace/cases", () => { state.workspace = "cases"; return undefined; }) },
+    { id: "staff/workspace-nav/economy", type: "button", class: ["btn", "btn-ghost", "staff-workspace-tab", ...(workspace === "economy" ? ["staff-workspace-tab-selected"] : [])], text: S.ECONOMY, event: bind("staff/workspace/economy", () => { state.workspace = "economy"; return undefined; }) },
   );
   return {
     id: "staff/workspace-nav", type: "row", class: ["staff-workspace-nav"], children: tabs,

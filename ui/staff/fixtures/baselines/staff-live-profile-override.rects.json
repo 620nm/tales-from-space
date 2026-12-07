@@ -576,21 +576,15 @@
       "h": 34
     },
     "lunatic/tfs/staff/live/review/delete": {
-      "x": 993.34375,
+      "x": 944,
       "y": 489,
       "w": 61.984375,
       "h": 34
     },
     "lunatic/tfs/staff/live/review/gib": {
-      "x": 1060.328125,
+      "x": 1010.984375,
       "y": 489,
       "w": 44.8125,
-      "h": 34
-    },
-    "lunatic/tfs/staff/live/review/kill": {
-      "x": 944,
-      "y": 489,
-      "w": 44.34375,
       "h": 34
     },
     "lunatic/tfs/staff/live/spawn": {
