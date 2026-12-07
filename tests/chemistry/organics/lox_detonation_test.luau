@@ -67,7 +67,7 @@ t.world(
     0
 )
 t.set_environment({ sink_k = 2.7, insolation = 0 })
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 local p = t.join()
 t.tick()
 

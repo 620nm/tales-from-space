@@ -38,7 +38,7 @@ local atmos_cell = require("@helpers/atmos_cell")
 -- is a source and a sink, and the books below are the ATMOSPHERICS
 -- engine's -- so the crew are switched off as scaffolding, the same
 -- standing `t.set_health` has.
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local R = 8.314462618
 local TRIPLE_K, TRIPLE_PA = 216.55, 517000.0

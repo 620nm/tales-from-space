@@ -48,7 +48,6 @@ local content = {
     phase = { melt = 259.86, boil = 299.0, l_fus = 8406, l_vap = 25220, critical = 456.7 },
     density = { solid = 0.9, liquid = 0.687 },
     flow = { viscosity = 0.2, surface_tension = 18.0, contact_angle = 15 },
-    inhale = 0.9,
     metabolism_rate = 0.02,
     color = "#E6EEF0",
     -- Colorless as a liquid; as snow, a pale frost.

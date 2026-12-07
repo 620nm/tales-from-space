@@ -57,7 +57,7 @@ t.world(
     "free_build"
 )
 assert(t.environment().id == "cryo_hydrocarbon", "the cold methane sky: " .. t.environment().id)
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 local p = t.join()
 t.run_ticks(4)
 

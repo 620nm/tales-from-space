@@ -48,7 +48,7 @@ t.world(
     0,
     "free_build"
 )
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local SAND = "#D9C48F" -- content/substances/ground/sand.luau
 local SOIL = "#5C4033" -- content/substances/ground/soil.luau
@@ -140,7 +140,7 @@ assert(#t.seen_ground(p, 1, 1) == 1, "its neighbors keep theirs")
 -- sand hinted at x 0-1 beside the warm sky's soil, a wall at x 5 beside the
 -- soil, and grass over moss on rows 3-5.
 t.world_file("ground_blend.ron", 0, "free_build")
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 local q = t.join()
 t.run_ticks(4)
 

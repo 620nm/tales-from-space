@@ -9,7 +9,7 @@ local matter_look = require("@helpers/matter_look")
 -- its tiles take the same, so a body is never drawn half rippling and half
 -- still. Bodies are read per rung: the tiles holding one rung of one look.
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local MIN_BODY = 4
 

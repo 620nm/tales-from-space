@@ -772,6 +772,7 @@ if sim ~= nil then
     local map_boot = require("@lib/map_boot")
     local blood_identity = require("@lib/blood_identity")
     local blood_harmony = require("@lib/medical/blood_harmony")
+    local breathing = require("@lib/breathing")
     local host_illness = require("@lib/medical/host_illness")
     local airborne = require("@lib/medical/airborne")
     local actor_access = require("@lib/access/actor_access")
@@ -853,6 +854,7 @@ if sim ~= nil then
         { kind = "react", route = "lifecycle" },
         function(ev: { body: Handle }): ()
             blood_identity.stamp(ev.body)
+            breathing.schedule(ev.body)
         end
     )
     -- Whether a body is awake and able to hold or start a tow. Physical
@@ -970,6 +972,9 @@ if sim ~= nil then
                         else "",
                 },
             })
+            if stop then
+                breathing.on_body_stopped(body)
+            end
             if (stop or hold or unconscious) and body.pulling ~= nil then
                 sim.pull.release({ puller = body })
             end

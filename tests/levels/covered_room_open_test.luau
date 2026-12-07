@@ -86,7 +86,7 @@ assert(
     assert(t.environment().profile).gravity_m_s2 == 0,
     "the sky has no field of its own: " .. t.environment().id
 )
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 local operator = t.join("engineer")
 local walker = t.join("assistant")
 local thrower = t.join("medic")
@@ -181,7 +181,7 @@ t.world(
     0,
     "free_build"
 )
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 t.foul_room(1, 1, TRACER, TRACER_MOLES)
 t.run_seconds(MIX_SPAN_S)
 local tracer = 0.0

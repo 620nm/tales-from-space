@@ -14,7 +14,7 @@ local UPPER = 1
 
 type Direction = "north" | "south" | "east" | "west"
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 t.world_file("stairwell.ron", 0)
 local p = t.join()
 t.run_ticks(4)

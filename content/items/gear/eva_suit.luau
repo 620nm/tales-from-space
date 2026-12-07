@@ -36,7 +36,6 @@ return {
     drop_sound = "helmet_drop",
     slot = "suit",
     worn_sprite = "worn_eva_suit",
-    pressure_proof = true,
     -- Worn over the top of everything, so the jumpsuit underneath is
     -- out of reach until the suit comes off: tg's HIDEJUMPSUIT, on the
     -- same /obj/item/clothing/suit/space parent

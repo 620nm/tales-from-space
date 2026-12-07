@@ -1,5 +1,6 @@
 local blast = require("@lib/blast")
 local bloodshed = require("@lib/bloodshed")
+local breathing = require("@lib/breathing")
 local disinfection = require("@lib/medical/disinfection")
 local fall = require("@lib/fall")
 local ignition = require("@lib/ignition")
@@ -194,6 +195,9 @@ local shift_warning_timer = sim.define("timer", shift.WARNING_TIMER, {
 local shift_end_timer = sim.define("timer", shift.END_TIMER, { scope = "round" })
 shift_warning_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
+
+-- Breathing, internals, and inhalation (`content/lib/breathing.luau`).
+breathing.register()
 
 -- Staff body actions the pack declares and draws (`lib/staff_actions/`).
 body_kill.register()

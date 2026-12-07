@@ -2,7 +2,7 @@
 -- Nobody breathes here: the visitor arrives through vacuum without internals.
 local airlock_cycle = require("@helpers/airlock_cycle")
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 t.world_file("programmable_airlock.ron", 0)
 
 -- Tick 0, before anyone arrives: five drawn edges and one loaded program slot, all the map's doing.

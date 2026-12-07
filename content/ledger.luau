@@ -64,6 +64,18 @@ return {
         ["lunatic/tfs:strange_disk_audio"] = {
             fields = { device = "entity", playing = "bool", notes = "int?" },
         },
+        -- First breath of an inhalable gas per body per round (lib/breathing.luau).
+        ["lunatic/tfs:inhaled"] = {
+            fields = { target = "body", substance = "text" },
+        },
+        -- Internals valve opened on a carried tank (lib/breathing.luau).
+        ["lunatic/tfs:internals_opened"] = {
+            fields = { target = "body", tank = "item" },
+        },
+        -- Internals valve shut or forced off (lib/breathing.luau).
+        ["lunatic/tfs:internals_closed"] = {
+            fields = { target = "body", forced = "bool" },
+        },
     },
     streams = {
         audit = { scope = "round", select = { groups = { "all" } } },

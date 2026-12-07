@@ -151,7 +151,7 @@ local function build(supplied: boolean): Bench
     local mid = t.join("medic")
     local far = t.join("security")
     local island = t.join("captain")
-    t.set_breathing(false)
+    t.set_round_flag("lunatic/tfs:breathing", false)
     t.run_ticks(4)
     return {
         operator = operator,

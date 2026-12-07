@@ -118,7 +118,7 @@ t.run_seconds(3)
 assert(not backbone_live(), "plain cable over plain cable joins nothing")
 
 -- 2. The adapter pair, then plain pipe under glass over plain pipe.
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 -- Pipe at x = 3..5 on both levels; the piece at (5, 1) is `joint` on both,
 -- and the ground tile there is `floor`'s glyph.

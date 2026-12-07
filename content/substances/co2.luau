@@ -40,10 +40,6 @@ return {
     phase = { triple = { t = 216.55, kpa = 517.0 }, l_fus = 9020, l_vap = 16200, critical = 304.1 },
     density = { solid = 1.56, liquid = 0.77 },
     color = "#B0B0B0",
-    -- What a sealed room fills up with while you are busy. Over the
-    -- engine's line it costs TIME before it costs anything else (tg's
-    -- `safe_co2_max` and its twelve-second clock).
-    breath = { waste = true },
     -- Where this sits in a tool that offers every substance there is
     -- (docs/MAP-PROPERTIES.md, the recipe panel). What a room full of people
     -- fills up with, and what a mapper drawing a stale chamber reaches

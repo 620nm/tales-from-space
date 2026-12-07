@@ -9,7 +9,7 @@ local matter_look = require("@helpers/matter_look")
 -- gas would draw is not part of the spec read, so its removal is not
 -- asserted here.)
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local PUDDLE_TILE, GAS_TILE = 3, 7
 

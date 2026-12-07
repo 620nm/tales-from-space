@@ -5,7 +5,7 @@
 -- Spawn (36, 35) is sand; the sea starts east of x = 44, the cliff at y = 38-40.
 -- Booting under the default mode's warm sky is `lunatic-server maps`'s check.
 t.world_file("terrain_sampler.ron", 0, "free_build")
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local SILICA = "#C8C4BC" -- content/substances/ground/silica.luau
 

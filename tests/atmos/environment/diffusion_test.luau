@@ -34,7 +34,7 @@ local power = require("@helpers/power")
 -- is a source and a sink, and the books below are the ATMOSPHERICS
 -- engine's -- so the crew are switched off as scaffolding, the same
 -- standing `t.set_health` has.
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)

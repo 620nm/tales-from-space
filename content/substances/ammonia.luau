@@ -56,7 +56,6 @@ local content = {
     cv = { solid = 80.8, liquid = 80.8, gas = 35.1 },
     phase = { melt = 195.4, boil = 239.8, l_fus = 5650, l_vap = 23350 },
     density = { liquid = 0.682, solid = 0.817 },
-    inhale = 0.5,
     metabolism_rate = 0.01,
     -- Faintly yellow-green and thin: tg's MOLES_GAS_VISIBLE threshold
     -- and FACTOR_GAS_VISIBLE_MAX, read per cubic meter, so a cell has to

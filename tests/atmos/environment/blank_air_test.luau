@@ -115,7 +115,7 @@ t.world(
     0
 )
 -- The readouts are pushed when a pool moves, so nudge one on each body.
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 local aired = t.join("assistant")
 local starved = t.join("engineer")
 local stranded = t.join("medic")

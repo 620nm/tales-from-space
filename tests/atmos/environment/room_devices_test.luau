@@ -25,7 +25,7 @@ local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 local scrubber_window = require("@helpers/scrubber_window")
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local PIPE_M3 = 0.070
 local PORT_M3 = 0.200

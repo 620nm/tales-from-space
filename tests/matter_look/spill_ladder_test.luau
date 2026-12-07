@@ -18,7 +18,7 @@ local matter_look = require("@helpers/matter_look")
 -- and a chlorine canister (100 mol) cloud at the valve, thinning to smoke,
 -- then to mist, with the opacity falling the whole way.
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 -- A sealed room with `rows` painted on the tile (5, 3).
 local function spill(rows: string): number
