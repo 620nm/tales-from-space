@@ -60,6 +60,8 @@ local content = {
     -- tg's `volume = 15` (syringes.dm:12). The barrel is the shell and
     -- the shell is the whole of what it holds (docs/MATTER.md 5).
     volume_ml = 15,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     -- A needle is not a mouth. tg's syringe carries no OPENCONTAINER
     -- flag, so nothing evaporates out of one standing on a bench and
     -- nothing condenses into it; what is drawn stays drawn until it is

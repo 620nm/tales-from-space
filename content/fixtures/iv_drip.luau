@@ -2,6 +2,7 @@ local iv_flow = require("@lib/medical/iv_flow")
 local iv_line = require("@lib/medical/iv_line")
 local iv_drag = require("@lib/medical/iv_drag")
 local deconstruction = require("@lib/closets/deconstruction")
+local dock = require("@lib/dock")
 
 local content = {
     id = "iv_drip",
@@ -98,13 +99,17 @@ if sim ~= nil then
         )
     end
 
+    definition:handle("entity.transfer.done", { kind = "react", issued_by_me = true }, dock.answer)
     definition:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)
         local drip, actor, implement = ev.subject, ev.actor, ev.implement
         if drip == nil or actor == nil or implement == nil then
             return { replaced = false }
         end
-        if not implement.alive or implement.prototype ~= "wrench" then
+        if not implement.alive then
             return { replaced = false }
+        end
+        if implement.prototype ~= "wrench" then
+            return if dock.insert(ev) then true else { replaced = false }
         end
         if not drip.alive or not actor.alive then
             return true

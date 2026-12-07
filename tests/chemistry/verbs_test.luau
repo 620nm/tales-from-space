@@ -112,7 +112,7 @@ assert(
 -- question worth being able to ask of a round log.
 local can = t.target_at(medic, 3, 2)
 assert(can ~= nil, "a canister stands on the deck")
-assert(t.charge_vessel(3, 2, "o2", 2000.0), "the canister takes a charge")
+assert(t.charge({ x = 3, y = 2 }, "o2", 2000.0), "the canister takes a charge")
 t.tick()
 walk(medic, "east")
 walk(medic, "east")

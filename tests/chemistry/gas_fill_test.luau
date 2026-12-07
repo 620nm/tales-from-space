@@ -88,7 +88,7 @@ t.tick()
 
 local can = t.target_at(p, 2, 2)
 assert(can ~= nil, "a canister stands on the deck")
-assert(t.charge_vessel(2, 2, "o2", 2000.0), "and it takes a charge")
+assert(t.charge({ x = 2, y = 2 }, "o2", 2000.0), "and it takes a charge")
 t.tick()
 near(assert(t.vessel_at(2, 2, "canister")).pressure_kpa, 2000.0, 1.0, "twenty atmospheres of oxygen")
 
@@ -280,8 +280,8 @@ assert(dispenser ~= nil and heater ~= nil, "the bench is set")
 -- The full line, and the one that is nearly empty. Twenty atmospheres
 -- is a quarter of what a supply bottle ships holding (docs/ATMOS.md 9),
 -- so neither of these is a pressure a crewman could not meet.
-assert(t.charge_vessel(2, 1, "o2", 2000.0), "one canister is charged")
-assert(t.charge_vessel(4, 1, "o2", 10.0), "and one is all but empty")
+assert(t.charge({ x = 2, y = 1 }, "o2", 2000.0), "one canister is charged")
+assert(t.charge({ x = 4, y = 1 }, "o2", 10.0), "and one is all but empty")
 t.tick()
 
 -- A crewman walks. Nothing below is a teleport: every click is made

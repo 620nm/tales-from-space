@@ -350,7 +350,7 @@ t.run_ticks(2)
 
 -- 4c. Extreme overpressure (> 3000 kPa overwhelming relief) ruptures the dewar
 -- into `broken` (`dewar_broken`) and dumps its liquid slug into the room.
-assert(t.charge_vessel(1, 1, "n2", 500000.0), "extreme overpressure charge applied to dewar")
+assert(t.charge({ x = 1, y = 1 }, "n2", 500000.0), "extreme overpressure charge applied to dewar")
 t.run_seconds(5)
 
 assert(#t.ledger_rows("pressure_ruptured") == 1, "dewar ruptured once under extreme overpressure")
@@ -367,6 +367,11 @@ for y = 1, 3 do
     end
 end
 assert(broken_x ~= nil and broken_y ~= nil, "broken dewar shell remains in the room")
+do
+    local shell = assert(t.target_at(q, assert(broken_x), assert(broken_y), "dewar"), "the broken dewar is visible")
+    local look = assert(t.examine(q, assert(broken_x), assert(broken_y), shell), "the broken dewar answers examine")
+    assert(table.find(look.lines, "It is broken.") ~= nil, "a look at the ruptured shell says it is broken")
+end
 local total_floor_water = 0.0
 for y = 1, 3 do
     for x = 1, 3 do

@@ -43,9 +43,13 @@
 -- are this pack's `laser`, `capacitor` and `bin` sockets. The laser is
 -- the one that moves a number, exactly as it does on the reaction
 -- chamber: how hard the element drives.
+local dock = require("@lib/dock")
+
 return {
     id = "evaporator",
     entity_class = "installed",
+    actions = { dock.action() },
+    script = "evaporator",
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.evaporator.name",
@@ -58,7 +62,7 @@ return {
             .. "pipe stub out of its back. Whatever boils in the glass "
             .. "leaves down the line.",
     },
-    seats = { dock = { shows = true }, parts = { layout = "list", cap = 3 } },
+    seats = { dock = { shows = true, accepts = { tags = { "vessel" } } }, parts = { layout = "list", cap = 3 } },
     chem = {
         seat = "dock",
         device = "line_dock",

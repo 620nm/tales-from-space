@@ -11,6 +11,8 @@ local content = {
     name = "large bottle of water",
     sprite = "water_bottle_large",
     volume_ml = 100,
+    -- What a machine's dock takes (lib/dock.luau).
+    hint_tags = { "vessel" },
     sealed = true,
     resealable = true,
     acts_on_items = true,

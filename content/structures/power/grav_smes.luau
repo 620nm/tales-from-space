@@ -28,6 +28,7 @@
 local assembly = require("@lib/assembly")
 local run = require("@lib/power/grav_smes_run")
 local ui_label = require("@lib/ui_label")
+local welding = require("@lib/welding")
 
 local STATUSES = run.STATUSES
 local ANCHOR_CELL = 5
@@ -220,7 +221,7 @@ local entry: { [string]: any } = {
         {
             at = "welded",
             tool = "welder",
-            hint = assembly.back("Cut Welds"),
+            hint = welding.lit(assembly.back("Cut Welds")),
             refuse = refused("welded_fast"),
         },
         {

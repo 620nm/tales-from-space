@@ -9,6 +9,7 @@ export type FrameWords = {
 }
 
 local ui_label = require("@lib/ui_label")
+local welding = require("@lib/welding")
 type PackLabel = ui_label.PackLabel
 
 local assembly = {}
@@ -44,7 +45,7 @@ function assembly.board_frame(words: FrameWords): { { [string]: any } }
             sound = "smash",
             at = "empty",
             tool = "welder",
-            hint = assembly.back(ui_label.pack("lunatic/tfs:ui.affordance.dismantle_frame")),
+            hint = welding.lit(assembly.back(ui_label.pack("lunatic/tfs:ui.affordance.dismantle_frame"))),
             secs = 4.0,
             fuel = 0.3,
             yields = { metal = words.metal },

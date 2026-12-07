@@ -63,7 +63,34 @@ return {
     name_label = "lunatic/tfs:entity.air_scrubber.name",
     name = "air scrubber",
     sprite = "scrubber_off_n",
-    ui = { modules = { "scrubber" } },
+    -- The window is the pack's (lib/scrubber_panel.luau); the native
+    -- block stays for the air alarm that draws it.
+    ui = { modules = { "scrubber" }, opens_on_click = false },
+    -- The click lib/scrubber_panel.luau answers: an empty hand or anything
+    -- but the wrench opens the window (the hint the native panel verb gave).
+    actions = {
+        {
+            id = "view_interface",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:ui.affordance.view_interface",
+            visible = { ["not"] = { fact = "held.proto", value = "wrench" } },
+        },
+    },
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" } },
+        whole_air = { read = { "panel", "script" }, write = { "script" } },
+        filter = { read = { "panel", "script" }, write = { "script" } },
+        service = { read = { "panel", "script" }, write = { "script" } },
+        rate_lps = { read = { "panel", "script" }, write = { "script" } },
+        floor_kpa = { read = { "panel", "script" }, write = { "script" } },
+        line_kpa = { read = { "panel", "script" } },
+        line_limit_kpa = { read = { "panel", "script" } },
+        tile_kpa = { read = { "panel", "script" } },
+        powered = { read = { "panel", "script" } },
+        blocked = { read = { "panel", "script" } },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { adjust = "click", toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this

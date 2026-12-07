@@ -23,6 +23,7 @@ local conduit_matter = require("@helpers/conduit_matter")
 -- engine's -- so the crew are switched off as scaffolding, the same
 -- standing `t.set_health` has.
 local ui_controls = require("@helpers/ui_controls")
+local scrubber_window = require("@helpers/scrubber_window")
 
 t.set_breathing(false)
 
@@ -193,63 +194,45 @@ for _ = 1, 3 do
 end
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "air_scrubber")))
 t.tick()
-local panel = ui_controls.state(p)
-assert(panel, "a scrubber wears a panel of its own")
-assert(ui_controls.rows(panel.setpoints)[1].field == "rate_lps", "with a rate on it")
-near(
-    ui_controls.number(ui_controls.rows(panel.setpoints)[1].value),
-    200.0,
-    0.001,
-    "tg's volume_rate"
-)
+local rate = scrubber_window.row(p, "rate_lps")
+assert(rate.kind == "number", "a scrubber wears a panel of its own, with a rate on it")
+near(rate.value, 200.0, 0.001, "tg's volume_rate")
 -- And a second dial, which tg has no equivalent of: the pressure the
 -- machine works down to and stops at. Zero is tg exactly, and zero is
 -- what this one was placed with.
-assert(ui_controls.rows(panel.setpoints)[2].field == "floor_kpa", "and a floor under it")
-assert(ui_controls.rows(panel.setpoints)[2].unit == "kPa", "which is a pressure, not a rate")
-near(
-    ui_controls.number(ui_controls.rows(panel.setpoints)[2].value),
-    0.0,
-    0.001,
-    "set to tg's nothing"
-)
+local floor = scrubber_window.row(p, "floor_kpa")
+assert(floor.kind == "number", "and a floor under it")
+near(floor.value, 0.0, 0.001, "set to tg's nothing")
 
-local roster: { [string]: unknown } = {}
-local service: { [string]: unknown } = {}
-local shape = nil
-for _, sw in ipairs(ui_controls.rows(panel.toggles)) do
-    if sw.field == "filter" then
-        roster[ui_controls.text(sw.option)] = sw.on
-    elseif sw.field == "service" then
-        service[ui_controls.text(sw.option)] = sw.on
-    elseif sw.field == "whole_air" then
-        shape = sw
-    end
+local roster: { [string]: boolean } = {}
+for _, key in ipairs(scrubber_window.row(p, "filter").options) do
+    roster[key] = false
 end
-assert(shape ~= nil, "the roster has a SHAPE switch above its buttons")
-assert(shape.on == false, "and this one sieves rather than taking the lot")
+for _, key in ipairs(scrubber_window.value(p, "filter")) do
+    roster[key] = true
+end
+assert(scrubber_window.value(p, "whole_air") == false, "the roster's SHAPE switch sieves rather than taking the lot")
 assert(roster.co2 == true, "tg ships it set to carbon dioxide")
 assert(roster.o2 == false, "and to nothing else")
 assert(roster.n2 == false)
 -- There is no direction switch: whole air with no floor IS the siphon,
 -- and the two dials above already spell it. What no other device has
 -- is the SERVICE FACTOR -- how far the draw reaches, priced in power.
-assert(
-    service["1"] == true and service["5"] == false and service["9"] == false,
-    "one tile of reach out of the box"
-)
+assert(scrubber_window.value(p, "service") == "1", "one tile of reach out of the box")
 
-ui_controls.toggle(p, "on")
-t.run_ticks(2)
-assert(assert(t.structure_at(2, 1)).state == "scrubbing", "it is running")
+-- Switched on, with nothing it is set to take: a machine that has
+-- arrived is drawn idle (device_looks_test.luau), so the switch is
+-- what says it is on.
+scrubber_window.press(p, "on")
+assert(scrubber_window.value(p, "on") == true, "it is switched on")
 
 t.run_seconds(20)
 near(room_total("o2"), room_o2_0, 0.05, "a scrubber set to CO2 in a clean room takes nothing")
 near(room_total("n2"), room_n2_0, 0.05, "not a mole of it")
 
 -- ---- point it at oxygen, and only oxygen moves ----
-ui_controls.toggle(p, "filter", "co2")
-ui_controls.toggle(p, "filter", "o2")
+scrubber_window.press(p, "filter", "co2")
+scrubber_window.press(p, "filter", "o2")
 t.run_seconds(30)
 
 local room_o2_1 = room_total("o2")
@@ -276,10 +259,10 @@ near(
 -- tg's siphon, spelled in the dials the machine already has: the
 -- placement shipped with the floor at zero, so the roster switch alone
 -- is the whole emergency.
-ui_controls.toggle(p, "whole_air")
+scrubber_window.press(p, "whole_air")
 t.run_ticks(2)
 assert(
-    t.ledger_has("MachineToggled", "whole_air", "Player"),
+    t.ledger_has("MachineToggled", "whole_air", "Script"),
     "and setting a scrubber to take everything is an attributed act"
 )
 -- The PICTURE is a different question and it has not changed yet: the
@@ -533,27 +516,35 @@ local d = t.join()
 t.tick()
 t.run_seconds(3)
 
-for _, job in ipairs({
-    -- A scrubber wears the room module's supply row; an injector is a
-    -- flow device and wears its own (docs/tgui/labels.md).
-    { x = 2, id = "air_scrubber", supply = "room.supply", walk = { "west", "west", "west" } },
+type DeadJob = { x: number, id: string, supply: string?, walk: { string } }
+local dead_jobs: { DeadJob } = {
+    -- A scrubber's window reads its `powered` property; an injector is
+    -- a flow device and wears its module's supply row (docs/tgui/labels.md).
+    { x = 2, id = "air_scrubber", walk = { "west", "west", "west" } },
     { x = 4, id = "air_injector", supply = "flow.supply", walk = { "east", "east" } },
-}) do
+}
+for _, job in ipairs(dead_jobs) do
     for _, dir in ipairs(job.walk) do
         assert(dir == "east" or dir == "west")
         walk(d, dir)
     end
     t.click(d, job.x, 1, assert(t.target_at(d, job.x, 1, job.id)))
     t.tick()
-    local ui = ui_controls.state(d)
-    local supply = nil
-    for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-        if word(r.label) == job.supply then
-            supply = word(r.value)
+    if job.supply == nil then
+        assert(scrubber_window.value(d, "powered") == false, job.id .. " says the mains are not behind it")
+        scrubber_window.press(d, "on")
+    else
+        local row = job.supply
+        local ui = ui_controls.state(d)
+        local supply = nil
+        for _, r in ipairs(ui_controls.rows(ui.readouts)) do
+            if word(r.label) == row then
+                supply = word(r.value)
+            end
         end
+        assert(supply == row .. ".dead", job.id .. " says the mains are not behind it")
+        ui_controls.toggle(d, "on")
     end
-    assert(supply == job.supply .. ".dead", job.id .. " says the mains are not behind it")
-    ui_controls.toggle(d, "on")
     t.run_ticks(2)
     assert(
         assert(t.structure_at(job.x, 1)).state == "off",

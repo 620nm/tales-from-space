@@ -1,4 +1,5 @@
 local conduit_matter = require("@helpers/conduit_matter")
+local dock = require("@helpers/dock")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The evaporator: the same machine with no allow-list on its mouth, so
@@ -112,7 +113,7 @@ t.tick()
 t.click(p, 4, 1, machine)
 t.tick()
 assert(t.hands(p).held == nil, "the beaker is in the machine")
-assert(t.ledger_has("Docked", "beaker"), "and the dock is on the record")
+assert(#dock.rows("beaker") > 0, "and the dock is on the record")
 
 local charged = held_in(booze, "ethanol")
 assert(charged > 0.5, "with what it shipped with: " .. charged)

@@ -25,6 +25,8 @@
 -- `d_state` climbs, and a crew that could breathe through a half-cut
 -- r_wall would have found the fastest depressurization tool on the
 -- station.
+local welding = require("@lib/welding")
+
 return {
     id = "reinforced_wall_frame",
     entity_class = "installed",
@@ -89,6 +91,7 @@ return {
             sound = "smash",
             at = "cover",
             tool = "welder",
+            hint = welding.lit(),
             secs = 6.0,
             fuel = 0.3,
             to = "cut_cover",
@@ -99,6 +102,7 @@ return {
             sound = "smash",
             at = "cut_cover",
             tool = "welder",
+            hint = welding.lit(),
             secs = 6.0,
             fuel = 0.3,
             to = "cover",
@@ -145,6 +149,7 @@ return {
             sound = "smash",
             at = "support_rods",
             tool = "welder",
+            hint = welding.lit(),
             secs = 10.0,
             fuel = 0.3,
             to = "sheath",
@@ -157,6 +162,7 @@ return {
             sound = "smash",
             at = "sheath",
             tool = "welder",
+            hint = welding.lit(),
             secs = 10.0,
             fuel = 0.0,
             to = "support_rods",

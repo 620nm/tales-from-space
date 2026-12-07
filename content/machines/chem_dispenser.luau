@@ -100,10 +100,13 @@
 -- and one press of one size is enough machine for the bench this
 -- station has.
 local assembly = require("@lib/assembly")
+local dock = require("@lib/dock")
 
 return {
     id = "chem_dispenser",
     entity_class = "installed",
+    actions = { dock.action() },
+    script = "chem_dispenser",
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.chem_dispenser.name",
@@ -131,7 +134,7 @@ return {
     -- (docs/construction/parts.md).
     states = assembly.MACHINE_STATES,
     transitions = assembly.machine_disassembly("machine_frame", "boarded"),
-    seats = { dock = { shows = true }, parts = { layout = "list", cap = 4 } },
+    seats = { dock = { shows = true, accepts = { tags = { "vessel" } } }, parts = { layout = "list", cap = 4 } },
     chem = {
         seat = "dock",
         device = "mint",

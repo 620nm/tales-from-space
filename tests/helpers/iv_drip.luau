@@ -2,6 +2,7 @@
 -- observed targets and rendered controls that a crew member can use.
 local ui_controls = require("@helpers/ui_controls")
 local clock = require("@helpers/clock")
+local dock = require("@helpers/dock")
 
 local iv_drip = {}
 
@@ -29,23 +30,16 @@ function iv_drip.mount(
         t.examine(player, item_x, item_y, item),
         "mount can examine the named vessel"
     ).title
-    local docked_before = #t.ledger_rows("docked")
+    local docked_before = #dock.rows(vessel_name)
     local stand = stand_target(player, stand_x, stand_y)
     t.click(player, item_x, item_y, item)
     t.run_ticks(2)
     t.click(player, stand_x, stand_y, stand)
     t.run_ticks(2)
-    local docked = t.ledger_rows("docked")
-    assert(#docked == docked_before + 1, "mount records one native dock outcome")
+    local docked = dock.rows(vessel_name)
+    assert(#docked == docked_before + 1, "mount records one dock transfer")
     local receipt = assert(docked[#docked], "mount records its dock receipt")
-    local actor_body = t.body_id(player)
-    assert(
-        receipt.actor.kind == "player"
-            and receipt.actor.id == actor_body
-            and receipt.item == vessel_name
-            and receipt.machine == "IV drip",
-        "mount receipt names this vessel and the IV drip stand"
-    )
+    assert(receipt.to_seat == "dock", "mount receipt names the stand's dock seat")
     assert(t.hands(player).held == nil, "mount leaves the vessel in the stand")
     assert(
         t.target_at(player, item_x, item_y, item_id) == nil,

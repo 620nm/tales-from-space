@@ -1,6 +1,8 @@
 local netmsg = require("@lib/netmsg")
+local scrubber_panel = require("@lib/scrubber_panel")
 
--- The air scrubber, and the one thing about it that is not mechanism.
+-- The air scrubber: its window (lib/scrubber_panel.luau), and the one
+-- thing about it that is not mechanism.
 --
 -- It is the vent's argument exactly (fixtures/vent.luau): the engine
 -- sorts this machine's own tile into one of three words on the atmos
@@ -22,6 +24,7 @@ if sim ~= nil then
 
     -- No `route`, for the vent's reason (fixtures/vent.luau).
     script_definition:handle("atmos.hazard.done", { kind = "react" }, netmsg.report_hazard)
+    scrubber_panel.handle(script_definition, false)
 end
 
 return content

@@ -1,3 +1,4 @@
+local dock = require("@helpers/dock")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The chem dispenser, from the outside: a beaker goes in, a button
@@ -185,7 +186,7 @@ near(total(beaker), 0, 1e-9, "and it ships empty off the shelf")
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.tick()
 assert(t.hands(p).held == nil, "clicking the dispenser with it puts it IN")
-assert(t.ledger_has("Docked", "beaker"), "the dock is on the record")
+assert(#dock.rows("beaker") > 0, "the dock is on the record")
 
 -- ---------------------------------------------------------------
 -- ONE PRESS IS ONE PRESS.
