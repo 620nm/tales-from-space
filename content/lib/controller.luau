@@ -604,13 +604,13 @@ function controller.device(ev: LinkMessageDonePayload): ()
                 device_queue.expect(obj, "latch", "emergency", command.id)
             end
         elseif command.op == "vent" then
-            local args: AtmosConfigureCommand = { entity = obj, on = command.on }
+            local values: { [string]: boolean | number | string | { string } } = { on = command.on }
             if command.on then
-                args.target_kpa = command.target
-                args.release_below_kpa = command.direction == "fill" and command.target or 0
-                args.siphon_above_kpa = command.direction == "drain" and command.target or 1000
+                values.target_kpa = command.target
+                values.release_below_kpa = if command.direction == "fill" then command.target else 0
+                values.siphon_above_kpa = if command.direction == "drain" then command.target else 1000
             end
-            sim.atmos.configure(args)
+            sim.property.set({ subject = obj, values = values })
         elseif command.op == "watch" then
             sim.atmos.watch_pressure({
                 entity = obj,
