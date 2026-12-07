@@ -1,7 +1,7 @@
 -- What closing a closet takes in and when it refuses. The engine asks through
 -- `container.closing`; the veto and the gather below are tg's `can_close`
--- and `take_contents` (`closets.dm:493-505,521-533,575-608`), over what a
--- script can read. The engine still enforces size and capacity.
+-- and `take_contents` (`closets.dm:493-505,521-533,575-608`). The pack
+-- enforces its own size and body count within the engine's seat cap.
 
 local actor_context = require("@lib/closets/actor_context")
 local data = require("@lib/closets/data")
@@ -131,44 +131,37 @@ function closing.veto(ev: ContainerClosingPayload)
 	return { canceled = key ~= nil }
 end
 
--- Tg's `insertion_allowed` for a mob (`closets.dm:575-592`), over what a
--- script can read: a standing mob in a horizontal closet, and a plan with no
--- known size or one over `max_body_size`, stay out. A standing mob on the
--- tray's tile goes in, as tg's tray `close()` takes any living mob that is
--- not incorporeal (`morgue.dm:157-167`).
-local function body_taken(container: Handle, readout: BodyRead, on_tray: boolean): boolean
+-- A body plan needs a size within tg's insertion limit (`closets.dm:575-592`).
+local function body_fits(readout: BodyRead): boolean
 	local size = readout.containment_size
-	return size ~= nil
-		and size <= data.max_body_size
-		and (on_tray or not standing_in_horizontal(container, readout))
+	return size ~= nil and size <= data.max_body_size
 end
 
--- Tg's `take_contents` (`closets.dm:521-531`): the tile's things in turf
--- order, then the tray tile's. Every content, mobs included, counts toward
--- `storage_capacity` and the first candidate met at that total ends the
--- gather (`closets.dm:56,525-529,563`); a mob over the mob count is
--- skipped alone (`closets.dm:587-591`). Structures and machines stay out,
--- as tg skips anchored things. The pending entrant is admitted first,
--- wherever it stands beside the container; `veto` or `on_closed` spends
--- the entry so `veto` still sees it after this `transform` runs.
+-- The pending entrant takes the first available place. Gather from the
+-- holder tile in turf order (`closets.dm:521-531,563,575-608`), then the tray.
+-- The entrant and tray bodies (`morgue.dm:157-167`) may stand.
+-- `veto` or `on_closed` spends the entry so the veto can still see it.
 function closing.gather(ev: ContainerClosingPayload)
 	local container: Handle = ev.subject
 	local entrant = pending_entrant(container, ev.actor)
-	-- Distance is this handler's rule: an entry outlives a refused close
-	-- by up to a second, so judge where the body stands at this close,
-	-- not where the drag left it.
-	if entrant ~= nil and not actor_context.adjacent(entrant, container) then
-		entrant = nil
-	end
+	local held_contents: { Handle } = container.contents or {}
+	local total = #held_contents
 	local take: { Handle } = {}
-	if entrant ~= nil then
-		table.insert(take, entrant)
+	if total >= data.item_capacity then
+		return { take = take }
 	end
-	local total = if entrant ~= nil then 1 else 0
-	local bodies = total
-	for _, held in ipairs(container.contents or {}) do
-		total += 1
+	local bodies = 0
+	for _, held in ipairs(held_contents) do
 		if sim.body.read(held) ~= nil then
+			bodies += 1
+		end
+	end
+	-- An entry can outlive a refused close briefly. Check its current tile.
+	if entrant ~= nil and bodies < data.body_capacity and actor_context.adjacent(entrant, container) then
+		local readout = sim.body.read(entrant)
+		if readout ~= nil and body_fits(readout) then
+			table.insert(take, entrant)
+			total += 1
 			bodies += 1
 		end
 	end
@@ -181,7 +174,10 @@ function closing.gather(ev: ContainerClosingPayload)
 			if data.family_of(candidate.prototype) == nil then
 				local readout = sim.body.read(candidate)
 				if readout ~= nil then
-					if bodies < data.body_capacity and body_taken(container, readout, place.on_tray) then
+					if bodies < data.body_capacity
+						and body_fits(readout)
+						and (place.on_tray or not standing_in_horizontal(container, readout))
+					then
 						table.insert(take, candidate)
 						bodies += 1
 						total += 1
