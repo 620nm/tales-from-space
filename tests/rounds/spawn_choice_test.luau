@@ -181,8 +181,7 @@ local MALFORMED_FALLBACK = string.format(
             rows: ["##############", "#............#", "##############"],
             structures: [
                 (2, 1, "player_spawn", { "jobs": "not_a_job", "fallback": true }),
-                (3, 1, "player_spawn", { "jobs": "medic,", "fallback": true }),
-                (4, 1, "player_spawn", { "roles": "bad role!", "fallback": true }),
+                (3, 1, "player_spawn", { "jobs": "medic,unknown_dept", "fallback": true }),
             ],
         ),
     ],

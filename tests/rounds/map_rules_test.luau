@@ -48,7 +48,10 @@ assert(rows[1].placement.index == 3 and rows[1].property == "weight", "it points
 rows = rules.fallback_spawn_rows(
     payload({
         spawn(1, { fallback = true, jobs = "not_a_job" }),
-        spawn(2, { fallback = true, roles = "bad role!" }),
+        spawn(2, { fallback = true, jobs = "medic," }),
+        spawn(3, { fallback = true, jobs = "medic,medic" }),
+        spawn(4, { fallback = true, roles = "bad role!" }),
+        spawn(5, { fallback = true, roles = "crew,crew" }),
     }),
     keyed
 )
