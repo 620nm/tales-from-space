@@ -113,6 +113,19 @@ return {
         -- (tank.dm:140) and the denominator of the contents gauge.
         volume_l = 2500.0,
         rated_kpa = 46000.0,
+        transfers = {
+            {
+                stage = 50,
+                always = true,
+                rule = "equalize",
+                a = { holder = "own" },
+                b = { port = "all" },
+                pool = true,
+                a_gives = "dispersed",
+                b_gives = "dispersed",
+                when = { intact_or_leaking = true },
+            },
+        },
     },
     -- ...and what the sticker is worth when somebody ignores it. tg's
     -- is one line: past `max_pressure`, `take_damage(0.1, BRUTE)`

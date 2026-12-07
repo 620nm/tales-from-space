@@ -102,6 +102,19 @@ return {
         mouth_cap = "chamber",
         volume_l = 1000.0,
         rated_kpa = 4500.0,
+        transfers = {
+            {
+                stage = 50,
+                always = true,
+                rule = "equalize",
+                a = { holder = "own" },
+                b = { port = "all" },
+                pool = true,
+                a_gives = "dispersed",
+                b_gives = "dispersed",
+                when = { intact_or_leaking = true },
+            },
+        },
     },
     failure = {
         integrity = 200,

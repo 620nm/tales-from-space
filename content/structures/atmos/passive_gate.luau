@@ -65,6 +65,16 @@ return {
         -- `MAX_OUTPUT_PRESSURE` (passive_gate.dm:21,45).
         target_kpa = 101.325,
         max_kpa = 4500.0,
+        transfers = {
+            {
+                stage = 32,
+                rule = "relief",
+                phase = "gas",
+                from = { port = "back" },
+                to = { port = "front" },
+                target_kpa = "target_kpa",
+            },
+        },
     },
     build = {
         sound = "smash",

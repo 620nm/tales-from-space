@@ -1096,6 +1096,7 @@
   "lunatic/tfs:structures.dewar.full": "The dewar will hold no more liquid.",
   "lunatic/tfs:structures.dewar.poured_in": "You pour liquid into the dewar.",
   "lunatic/tfs:structures.stationary_tank.split": "The pressure tank splits along a weld!",
+  "lunatic/tfs:structures.transfer.jammed": "The {machine} jams.",
   "lunatic/tfs:lib.subfloor.covered": "The floor is in the way. Pry the tile up first.",
   "lunatic/tfs:lib.pipe.layer_taken": "An atmospherics component already occupies that pipe layer.",
   "lunatic/tfs:lib.pipe.occupied": "Someone already ran pipe through there.",

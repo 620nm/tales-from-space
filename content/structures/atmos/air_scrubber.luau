@@ -196,6 +196,7 @@ return {
                 substances = { roster = true, weight = "share", floor_mol = 0.01 },
                 keep_live_per_s = 9.62e-5,
                 full = "idle",
+                status = "work",
             },
             -- Whole air back down to the floor, while whole air is on or a
             -- floor is set. Moving any with its own tile under 85 kPa, the
@@ -213,6 +214,7 @@ return {
                 enabled_by = { "roster_all", "target_kpa" },
                 reversed_below_kpa = 85.0,
                 full = "idle",
+                status = "work",
             },
         },
     },

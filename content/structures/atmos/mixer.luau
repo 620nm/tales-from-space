@@ -81,6 +81,18 @@ return {
         target_kpa = 101.325,
         max_kpa = 4500.0,
         ratio = 0.5,
+        transfers = {
+            {
+                stage = 36,
+                rule = "blend",
+                phase = "gas",
+                from = { first = "back", second = "side" },
+                to = { port = "front" },
+                ratio = "ratio",
+                target_kpa = "target_kpa",
+                status = "work",
+            },
+        },
     },
     build = {
         sound = "smash",

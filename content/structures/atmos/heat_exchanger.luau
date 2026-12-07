@@ -54,6 +54,15 @@ return {
         conduit = "pipe",
         device = "heat_exchanger",
         fixed_body = true,
+        transfers = {
+            {
+                stage = 41,
+                always = true,
+                rule = "heat_share",
+                from = { port = "back" },
+                to = "facing_neighbor",
+            },
+        },
     },
     build = {
         sound = "smash",

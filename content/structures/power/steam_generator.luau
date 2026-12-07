@@ -78,6 +78,19 @@ return {
         fixed_body = true,
         -- The distribution main, like the vent it is meant to feed.
         channel = "l3",
+        transfers = {
+            {
+                stage = 51,
+                always = true,
+                rule = "equalize",
+                a = { holder = "docked" },
+                b = { port = "back" },
+                pool = true,
+                a_gives = "dispersed",
+                b_gives = "all",
+                sieve = true,
+            },
+        },
     },
     parts = {
         seat = "parts",

@@ -100,6 +100,18 @@ return {
         -- is meant to be delivered somewhere. A mapper who wants it on
         -- the waste line says so on the placement.
         channel = "l3",
+        transfers = {
+            {
+                stage = 51,
+                always = true,
+                rule = "equalize",
+                a = { holder = "docked" },
+                b = { port = "back" },
+                pool = true,
+                a_gives = "dispersed",
+                b_gives = "all",
+            },
+        },
     },
     parts = {
         seat = "parts",
