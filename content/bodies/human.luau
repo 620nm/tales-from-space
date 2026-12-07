@@ -335,7 +335,7 @@ local content = {
                 "product",
                 { "tag", "leg", absent = 1 },
                 { "cap", "consciousness", max = 1 },
-                { "step", { "cap", "consciousness" }, 0.30, below = 0 },
+                { "step", { "cap", "consciousness" }, 0.295, below = 0 },
                 { "lerp1", { "cap", "blood" }, 0.2 },
                 { "lerp1", { "cap", "breathing" }, 0.2 },
             },
@@ -347,7 +347,7 @@ local content = {
                 "product",
                 { "tag", "arm", absent = 1 },
                 { "cap", "consciousness" },
-                { "step", { "cap", "consciousness" }, 0.30, below = 0 },
+                { "step", { "cap", "consciousness" }, 0.295, below = 0 },
             },
         },
 
@@ -357,7 +357,7 @@ local content = {
                 "product",
                 { "tag", "eye", absent = 1 },
                 { "cap", "consciousness" },
-                { "step", { "cap", "consciousness" }, 0.30, below = 0 },
+                { "step", { "cap", "consciousness" }, 0.295, below = 0 },
             },
         },
 
@@ -367,7 +367,7 @@ local content = {
                 "product",
                 { "tag", "ear", absent = 1 },
                 { "cap", "consciousness" },
-                { "step", { "cap", "consciousness" }, 0.30, below = 0 },
+                { "step", { "cap", "consciousness" }, 0.295, below = 0 },
             },
         },
 
@@ -378,7 +378,7 @@ local content = {
                 { "tag", "tongue", absent = 1 },
                 { "tag", "lung", absent = 1 },
                 { "cap", "consciousness" },
-                { "step", { "cap", "consciousness" }, 0.30, below = 0 },
+                { "step", { "cap", "consciousness" }, 0.295, below = 0 },
             },
         },
 

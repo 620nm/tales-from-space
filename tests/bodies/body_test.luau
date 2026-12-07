@@ -293,6 +293,14 @@ t.move(bystander, "east")
 t.run_ticks(10)
 assert(t.body_target(dazed, bystander) ~= nil, "awake crewman sees the bystander two tiles away")
 
+t.set_organ_damage(dazed, "brain", 176)
+t.run_ticks(4)
+assert(assert(t.body(dazed)).controllable, "consciousness 0.30 stays awake")
+assert(
+    assert(t.capacity(dazed, "sight")) > 0.25,
+    "awake consciousness 0.30 keeps non-zero sight, got " .. tostring(t.capacity(dazed, "sight"))
+)
+
 t.set_organ_damage(dazed, "brain", 184)
 t.run_ticks(4)
 local dazed_state = assert(t.body(dazed))
