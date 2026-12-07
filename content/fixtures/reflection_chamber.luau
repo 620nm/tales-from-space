@@ -1,3 +1,4 @@
+local native_panel = require("@lib/native_panel")
 local reflection_chamber = require("@lib/process/reflection_chamber")
 
 local content = { id = "reflection_chamber" }
@@ -16,6 +17,15 @@ if sim ~= nil then
     })
     local behavior =
         sim.define("behavior", "lunatic/tfs:reflection_chamber", { prototype = "reflection_chamber" })
+    native_panel.attach(behavior, {
+        decline_protos = { "screwdriver", "crowbar" },
+        actions = {
+            {
+                key = "toggle_power",
+                label = "lunatic/tfs:action.reflection_chamber.toggle_power",
+            },
+        },
+    })
     behavior:handle(
         "entity.initialize.done",
         { kind = "react" },

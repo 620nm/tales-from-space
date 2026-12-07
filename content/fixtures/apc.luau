@@ -1,6 +1,7 @@
 local load_classes = require("@lib/load_classes")
 local netmsg = require("@lib/netmsg")
 local device_link = require("@lib/device_link")
+local native_panel = require("@lib/native_panel")
 
 -- The APC, and the three things about it that are not mechanism.
 --
@@ -95,22 +96,15 @@ if sim ~= nil then
     sim.define("entity_field", ALARM, { schema = "bool", replicate = "sight" })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-
-    script_definition:handle(
-        "interaction.use.done",
-        { kind = "react", route = "interact" },
-        function(ev)
-            -- An empty hand, and a use that actually resolved: `implement`
-            -- is absent for the crewman reading the box and present for the
-            -- one taking it off the wall, and both arrive here.
-            if ev.implement ~= nil or ev.result ~= "done" then
-                return
-            end
+    native_panel.attach(script_definition, {
+        live = { "parts" },
+        decline_protos = { "part_replacer", "laptop" },
+        on_open = function(ev)
             local said = device_link.line(ev.subject, NOUN, MEMBER)
                 or sim.msg("lunatic/tfs:lib.device_link.no_card", {})
             sim.message.send({ recipient = ev.actor, message = said })
-        end
-    )
+        end,
+    })
 
     -- THE LADDER, per panel on each pass its report changed. A
     -- gate is thrown only when it disagrees with the ladder, class by

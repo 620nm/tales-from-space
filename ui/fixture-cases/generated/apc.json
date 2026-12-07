@@ -122,11 +122,12 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
           "document": "modules",
           "gauge": 100.0,
+          "include_native": true,
           "labels": [],
           "link": {
             "address": "5a-a9-28-1c-1d-84",
@@ -349,43 +350,26 @@
               "value": {
                 "plain": "0 W"
               }
-            },
-            {
-              "label": {
-                "plain": "network card"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "1"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "1.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
             }
           ],
+          "script": {
+            "actions": [],
+            "channel": null,
+            "data": {},
+            "live": {
+              "parts": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "efficiency": 1.0,
+                    "item": "network_card",
+                    "name": "network card",
+                    "tier": 1
+                  }
+                ]
+              }
+            }
+          },
           "setpoints": [],
           "status": 2,
           "toggles": [

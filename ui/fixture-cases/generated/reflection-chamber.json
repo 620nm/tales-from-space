@@ -122,11 +122,12 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
           "document": "modules",
           "gauge": 0.0,
+          "include_native": true,
           "labels": [],
           "matter": [
             {
@@ -172,43 +173,33 @@
               }
             }
           ],
+          "script": {
+            "actions": [
+              {
+                "id": "toggle_power",
+                "input": 0
+              }
+            ],
+            "channel": null,
+            "data": {
+              "actions": [
+                {
+                  "key": "toggle_power",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.reflection_chamber.toggle_power"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
           "setpoints": [],
           "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.reflection_chamber.toggle_power"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.reflection_chamber.toggle_power"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.reflection_chamber.toggle_power"
-                  }
-                }
-              },
-              "option": "toggle_power",
-              "section": null
-            }
-          ]
+          "toggles": []
         },
         "title": "reflection chamber"
       }

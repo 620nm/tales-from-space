@@ -122,11 +122,12 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
           "document": "modules",
           "gauge": null,
+          "include_native": true,
           "labels": [],
           "name": "chem packager",
           "notice": null,
@@ -174,6 +175,75 @@
               }
             }
           ],
+          "script": {
+            "actions": [
+              {
+                "id": "make_resin_pellet",
+                "input": 0
+              },
+              {
+                "id": "make_toner_cartridge",
+                "input": 0
+              },
+              {
+                "id": "mold_plastic_sheet",
+                "input": 0
+              },
+              {
+                "id": "package",
+                "input": 0
+              }
+            ],
+            "channel": null,
+            "data": {
+              "actions": [
+                {
+                  "key": "package",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.chem_packager.package"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "make_resin_pellet",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.chem_packager.make_resin_pellet"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "mold_plastic_sheet",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.chem_packager.mold_plastic_sheet"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "make_toner_cartridge",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.chem_packager.make_toner_cartridge"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
           "setpoints": [],
           "status": 2,
           "toggles": [
@@ -208,123 +278,6 @@
                 }
               },
               "option": null,
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "plain": "package"
-              },
-              "off_text": {
-                "plain": "package"
-              },
-              "on": false,
-              "on_text": {
-                "plain": "package"
-              },
-              "option": "package",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.chem_packager.make_resin_pellet"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.chem_packager.make_resin_pellet"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.chem_packager.make_resin_pellet"
-                  }
-                }
-              },
-              "option": "make_resin_pellet",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.chem_packager.mold_plastic_sheet"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.chem_packager.mold_plastic_sheet"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.chem_packager.mold_plastic_sheet"
-                  }
-                }
-              },
-              "option": "mold_plastic_sheet",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.chem_packager.make_toner_cartridge"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.chem_packager.make_toner_cartridge"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.chem_packager.make_toner_cartridge"
-                  }
-                }
-              },
-              "option": "make_toner_cartridge",
               "section": null
             }
           ]

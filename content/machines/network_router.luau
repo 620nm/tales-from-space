@@ -27,6 +27,7 @@
 -- access point's two answers exactly (structures/access_point.luau): a
 -- card in the network socket, and the placement's own `access` word.
 local assembly = require("@lib/assembly")
+local native_panel = require("@lib/native_panel")
 
 return {
     id = "network_router",
@@ -37,7 +38,11 @@ return {
     name = "network router",
     sprite = "network_router",
     script = "network_router",
-    ui = { modules = { "link", "parts" } },
+    actions = {
+        native_panel.action({ protos = { "screwdriver", "crowbar", "part_replacer", "laptop" } }),
+    },
+    ui = { modules = { "link" }, opens_on_click = false },
+    properties = native_panel.parts_properties(),
     occupancy = { "machine" },
     corded = true,
     examine = {

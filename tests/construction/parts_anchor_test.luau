@@ -37,40 +37,20 @@ local function expected_factor(room_k: number)
     return math.max(FLOOR, 1.0 - LOSS_PER_K * math.abs(room_k - IDEAL_K))
 end
 
--- UI labels are tagged: `plain` carries display text; `keyed` carries a
--- namespaced reference and args. Assertions keep those shapes distinct.
 local word = ui_controls.word
 
-local function rows_in(ui: unknown, section: string)
-    local out = {}
-    for _, r in ipairs(ui_controls.rows(ui_controls.record(ui).readouts)) do
-        if r.section and ui_controls.label_reference(r.section, "structural") == section then
-            table.insert(out, r)
-        end
-    end
-    return out
-end
-
--- The one part row a chamber has: `{ label, value, tone }`, the value
--- being the `parts.tier` label id and its two numbers
--- (sim/ui/settings/parts.rs).
-local function socket(p, x, y)
+-- The one part row a chamber has, from its live `parts` reading.
+local function socket(p, x, y): ui_controls.Record
     t.click(p, x, y, assert(t.target_at(p, x, y)))
     t.tick()
-    local rows = rows_in(t.ui(p), "parts.parts")
+    local rows = ui_controls.parts(t.ui(p))
     assert(#rows == 1, "a chamber has one socket: got " .. #rows)
     t.ui_close(p)
     return rows[1]
 end
 
 local function worth(row: ui_controls.Record): (number, number)
-    local value = ui_controls.record(row.value)
-    assert(
-        ui_controls.label_reference(value, "structural") == "parts.tier",
-        "the row reads as a rung and a worth: " .. word(value)
-    )
-    return assert(tonumber(ui_controls.label_argument(value, "tier", "plain"))),
-        assert(tonumber(ui_controls.label_argument(value, "efficiency", "plain")))
+    return ui_controls.number(row.tier), ui_controls.number(row.efficiency)
 end
 
 -- Every "element" a chamber's script has written since the shift began,
@@ -237,25 +217,24 @@ assert(math.abs(cold_k - T20C) < 0.5, "the west bench is at twenty degrees: " ..
 
 local row = socket(west, 2, 1)
 assert(
-    ui_controls.label_plain(row.label) == "micro-laser",
-    "the plain part, by its own name: " .. ui_controls.label_plain(row.label)
+    ui_controls.text(row.name) == "micro-laser",
+    "the plain part, by its own name: " .. ui_controls.text(row.name)
 )
 local tier, eff = worth(row)
 assert(
     tier == 1 and math.abs(eff - 1.0) < 1e-9,
-    "worth exactly what its file says: " .. word(row.value)
+    "worth exactly what its file says: " .. tier .. " " .. eff
 )
-assert(row.tone == "idle", "a neutral part reads neutral: " .. tostring(row.tone))
 
 row = socket(west, 4, 1)
 assert(
-    ui_controls.label_plain(row.label) == "ultra-high-power micro-laser",
-    "the better part: " .. ui_controls.label_plain(row.label)
+    ui_controls.text(row.name) == "ultra-high-power micro-laser",
+    "the better part: " .. ui_controls.text(row.name)
 )
 tier, eff = worth(row)
 assert(
     tier == 3 and math.abs(eff - 2.0) < 1e-9,
-    "and the ladder's own 2.00 (lib/stock_parts.luau): " .. word(row.value)
+    "and the ladder's own 2.00 (lib/stock_parts.luau): " .. tier .. " " .. eff
 )
 
 -- ---------------------------------------------------------------
@@ -272,8 +251,7 @@ assert(hot_k > T20C + 30.0, "the east bench opened sweltering: " .. hot_k)
 row = socket(east, 8, 1)
 tier, eff = worth(row)
 assert(tier == 1, "the same plain part as the west bench")
-assert(eff < 1.0, "and it is worth less here: " .. word(row.value))
-assert(row.tone == "off", "which the panel says in its own three tones")
+assert(eff < 1.0, "and it is worth less here: " .. eff)
 -- Slack of a hundredth, because the deck has been drinking the room's
 -- heat since the first pass and the panel is a rounded printout: a
 -- hundredth of efficiency is five kelvin of room, far more than the
@@ -294,7 +272,7 @@ row = socket(east, 10, 1)
 tier, eff = worth(row)
 assert(
     tier == 3 and math.abs(eff - 2.0) < 1e-9,
-    "a shielded chamber does not care what the corridor is doing: " .. word(row.value)
+    "a shielded chamber does not care what the corridor is doing: " .. tier .. " " .. eff
 )
 
 -- ---------------------------------------------------------------
@@ -371,5 +349,5 @@ row = socket(west, 2, 1)
 tier, eff = worth(row)
 assert(
     tier == 1 and math.abs(eff - 1.0) < 1e-9,
-    "and the panel reads exactly what it read the first time: " .. word(row.value)
+    "and the panel reads exactly what it read the first time: " .. tier .. " " .. eff
 )

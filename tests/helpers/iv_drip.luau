@@ -50,12 +50,12 @@ function iv_drip.mount(
 end
 
 function iv_drip.action(player: number, key: string): ()
-    ui_controls.toggle(player, "action", key)
+    ui_controls.script_action(player, key)
     t.run_ticks(2)
 end
 
 function iv_drip.rate(player: number, value: number): ()
-    ui_controls.input(player, "rate", tostring(value))
+    ui_controls.script_input(player, "rate", tostring(value))
     t.run_ticks(2)
 end
 

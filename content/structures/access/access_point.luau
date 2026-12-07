@@ -28,6 +28,7 @@
 -- because it has to be worked by somebody standing at it, and the
 -- engineer who screwed it together is exactly that somebody.
 local media_drive = require("@lib/media_drive")
+local native_panel = require("@lib/native_panel")
 local ui_label = require("@lib/ui_label")
 
 return {
@@ -48,7 +49,8 @@ return {
     -- NO WINDOW FOR A BARE HAND, and no disk slot: the interface is
     -- reached through a held laptop (docs/LAPTOP.md), which carries the
     -- files that used to ride a floppy in the box.
-    ui = { modules = { "link", "parts", "files", "editor" }, opens_on_click = false },
+    ui = { modules = { "link", "files", "editor" }, opens_on_click = false },
+    properties = native_panel.parts_properties(),
     files = { capacity = 65536, files = 16 },
     -- Reads guest source only; an empty `accepts` stands up no disk slot.
     drive = { reads = { "disl" } },

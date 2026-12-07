@@ -19,28 +19,10 @@
 -- namespaced reference and args. Assertions keep those shapes distinct.
 local ui_controls = require("@helpers/ui_controls")
 
-local word = ui_controls.word
-
--- A socket row's two numbers ride the structural `parts.tier` label as
--- plain arguments (sim/ui/settings/parts_panel.rs).
-local function worth(raw: unknown): (number, number)
-    local value = ui_controls.record(raw)
-    assert(
-        ui_controls.label_reference(value, "structural") == "parts.tier",
-        "the numbers ride a structural reference: " .. word(value)
-    )
-    return assert(tonumber(ui_controls.label_argument(value, "tier", "plain"))),
-        assert(tonumber(ui_controls.label_argument(value, "efficiency", "plain")))
-end
-
-local function rows_in(ui: unknown, section: string)
-    local out = {}
-    for _, r in ipairs(ui_controls.rows(ui_controls.record(ui).readouts)) do
-        if r.section and ui_controls.label_reference(r.section, "structural") == section then
-            table.insert(out, r)
-        end
-    end
-    return out
+-- A socket's two numbers arrive in the live `parts` reading (`name`, `tier`,
+-- `efficiency`).
+local function worth(slot: ui_controls.Record): (number, number)
+    return ui_controls.number(slot.tier), ui_controls.number(slot.efficiency)
 end
 
 local function row(ui: unknown, label: string)
@@ -274,13 +256,13 @@ t.run_seconds(2)
 t.click(p, 8, 1, assert(t.target_at(p, 8, 1)))
 t.tick()
 local ui = ui_controls.state(p)
-local parts = rows_in(ui, "parts.parts")
+local parts = ui_controls.parts(ui)
 assert(#parts == 1, "one socket, one row: got " .. #parts)
 assert(
-    ui_controls.label_plain(parts[1].label) == "ultra-high-power micro-laser",
-    "the row is the part's own name: " .. ui_controls.label_plain(parts[1].label)
+    ui_controls.text(parts[1].name) == "ultra-high-power micro-laser",
+    "the row is the part's own name: " .. ui_controls.text(parts[1].name)
 )
-local built_tier, built_eff = worth(parts[1].value)
+local built_tier, built_eff = worth(parts[1])
 assert(
     built_tier == 3 and math.abs(built_eff - 2.0) < 1e-9,
     "against its rung and what it is worth: " .. built_tier .. " " .. built_eff
@@ -308,12 +290,12 @@ t.click(p, 3, 1, assert(t.target_at(p, 3, 1)))
 t.run_ticks(2)
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1)))
 t.tick()
-parts = rows_in(t.ui(p), "parts.parts")
+parts = ui_controls.parts(t.ui(p))
 assert(
-    #parts == 1 and ui_controls.label_plain(parts[1].label) == "quad-ultra micro-laser",
+    #parts == 1 and ui_controls.text(parts[1].name) == "quad-ultra micro-laser",
     "a placement that named tier four got tier four"
 )
-local four_tier, four_eff = worth(parts[1].value)
+local four_tier, four_eff = worth(parts[1])
 assert(
     four_tier == 4 and math.abs(four_eff - 3.0) < 1e-9,
     "worth three plain lasers: " .. four_tier .. " " .. four_eff
@@ -332,12 +314,12 @@ t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.run_ticks(2)
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.tick()
-parts = rows_in(t.ui(p), "parts.parts")
+parts = ui_controls.parts(t.ui(p))
 assert(
-    #parts == 1 and ui_controls.label_plain(parts[1].label) == "micro-laser",
+    #parts == 1 and ui_controls.text(parts[1].name) == "micro-laser",
     "silence in a placement is the plain rung"
 )
-local plain_tier, plain_eff = worth(parts[1].value)
+local plain_tier, plain_eff = worth(parts[1])
 assert(
     plain_tier == 1 and math.abs(plain_eff - 1.0) < 1e-9,
     "and the neutral part: " .. plain_tier .. " " .. plain_eff
@@ -392,7 +374,7 @@ assert(
     math.abs(ui_controls.number(dial.max) - 573.15) < 1e-6,
     "and tg's own hot end: " .. ui_controls.number(dial.max)
 )
-assert(#rows_in(ui, "parts.parts") == 4, "four sockets: two bins and two lasers")
+assert(#ui_controls.parts(ui) == 4, "four sockets: two bins and two lasers")
 t.ui_close(p)
 
 walk("east", 1)
@@ -411,10 +393,10 @@ assert(
     ui_controls.number(upgraded.max) > ui_controls.number(dial.max) + 500.0,
     "and far hotter: " .. ui_controls.number(upgraded.max) .. " vs " .. ui_controls.number(dial.max)
 )
-local four = rows_in(ui, "parts.parts")
+local four = ui_controls.parts(ui)
 assert(#four == 4, "still four sockets")
 for _, r in ipairs(four) do
-    local r_tier, r_eff = worth(r.value)
+    local r_tier, r_eff = worth(r)
     assert(
         r_tier == 4 and math.abs(r_eff - 3.0) < 1e-9,
         "every one of them is a tier four: " .. r_tier .. " " .. r_eff

@@ -205,7 +205,7 @@ local function press(b: Bench, key: string)
         assert(t.target_at(b.operator, CENTER_X + 1, CENTER_Y, "grav_smes"))
     )
     t.run_ticks(2)
-    ui_controls.toggle(b.operator, "action", key)
+    ui_controls.script_action(b.operator, key)
     t.run_ticks(2)
 end
 

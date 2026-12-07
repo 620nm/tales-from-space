@@ -3,7 +3,12 @@ local ui_label = require("@lib/ui_label")
 type ActorSubject = { actor: Handle, subject: Handle }
 export type Spec = { id: string, label: string, sprite: string, state: string? }
 
-local function attach(definition: Definition, spec: Spec, use: (InteractionActPayload) -> boolean)
+local function attach(
+    definition: Definition,
+    spec: Spec,
+    use: (InteractionActPayload) -> boolean,
+    fallback: ((InteractionActPayload) -> any)?
+)
     definition:handle("inventory.present", { kind = "react" }, function(ev: InventoryPresentPayload)
         local active: boolean? = nil
         if spec.state == "flame" then
@@ -58,10 +63,13 @@ local function attach(definition: Definition, spec: Spec, use: (InteractionActPa
         "interaction.act",
         { kind = "replace", route = "act" },
         function(ev: InteractionActPayload)
-            if ev.channel ~= "actions" or ev.action ~= "activate" then
-                return false
+            if ev.channel == "actions" and ev.action == "activate" then
+                return use(ev)
             end
-            return use(ev)
+            if fallback ~= nil then
+                return fallback(ev)
+            end
+            return { replaced = false }
         end
     )
 end

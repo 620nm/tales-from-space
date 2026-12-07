@@ -74,14 +74,17 @@ function dock.answer(ev: EntityTransferDonePayload)
     })
 end
 
--- Declares the dock's click on `definition`: a vessel goes in, anything
--- else declines to the next rung.
-function dock.attach(definition: Definition)
+-- Declares the dock's click on `definition`: a vessel goes in, an optional
+-- bare-hand opener handles an empty hand, and anything else declines.
+function dock.attach(definition: Definition, on_open: ((InteractionUsePayload) -> boolean)?)
     definition:handle(
         "interaction.use",
         { kind = "replace", route = "interact" },
         function(ev: InteractionUsePayload)
             if dock.insert(ev) then
+                return true
+            end
+            if on_open ~= nil and on_open(ev) then
                 return true
             end
             return { replaced = false }

@@ -1735,6 +1735,7 @@
   "lunatic/tfs:entity.resin_pellet.name": "resin pellet",
   "lunatic/tfs:entity.plastic_sheet.name": "plastic sheets",
   "lunatic/tfs:entity.lab_flask.name": "lab pressure flask",
+  "lunatic/tfs:action.chem_packager.package": "Package",
   "lunatic/tfs:action.chem_packager.make_resin_pellet": "Package resin pellet (0.1 mol)",
   "lunatic/tfs:action.chem_packager.mold_plastic_sheet": "Mold plastic sheet (0.1 mol)",
   "lunatic/tfs:action.chem_packager.make_toner_cartridge": "Fill toner cartridge (0.025 mol)",
@@ -2014,5 +2015,13 @@
   "lunatic/tfs:main.examine.deck": "On the deck: {volume} · {amount} mol of solid {substance}.",
   "lunatic/tfs:main.examine.on_ground": "On the ground: {volume} · {amount} mol of solid {substance}.",
   "lunatic/tfs:main.examine.bed.liquid": "Filling the ground here: {volume} · {amount} mol of liquid {substance}.",
-  "lunatic/tfs:main.examine.bed.solid": "Filling the ground here: {volume} · {amount} mol of solid {substance}."
+  "lunatic/tfs:main.examine.bed.solid": "Filling the ground here: {volume} · {amount} mol of solid {substance}.",
+  "lunatic/tfs:ui.status_display.preview": "Display",
+  "lunatic/tfs:ui.status_display.controls": "Lines",
+  "lunatic/tfs:ui.status_display.top_line": "Top line",
+  "lunatic/tfs:ui.status_display.bottom_line": "Bottom line",
+  "lunatic/tfs:ui.status_display.set_top": "Set top line",
+  "lunatic/tfs:ui.status_display.set_bottom": "Set bottom line",
+  "lunatic/tfs:ui.status_display.clear": "Clear",
+  "lunatic/tfs:ui.status_display.blank": "(blank)"
 }

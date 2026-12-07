@@ -30,18 +30,26 @@
 -- thermostat instead -- 313.15 K, a machine set to make a room humid
 -- and warm rather than to boil a beaker dry.
 local dock = require("@lib/dock")
+local native_panel = require("@lib/native_panel")
 
 return {
     id = "steam_generator",
     entity_class = "installed",
-    actions = { dock.action() },
+    actions = {
+        dock.action(),
+        native_panel.action({
+            protos = { "crowbar", "part_replacer" },
+            tags = { "vessel" },
+        }),
+    },
     script = "steam_generator",
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.steam_generator.name",
     name = "steam generator",
     sprite = "steam_generator",
-    ui = { modules = { "line_dock", "parts" } },
+    ui = { modules = { "line_dock" }, opens_on_click = false },
+    properties = native_panel.parts_properties(),
     occupancy = { "machine" },
     examine = {
         flavor = "A vented box with a cradle for one vessel. It takes "

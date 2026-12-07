@@ -457,6 +457,8 @@ if sim ~= nil then
             })
             return true
         end
+        local props = sim.property.read(target)
+        local live = if props ~= nil and props.parts ~= nil then { keys = { "parts" } } else nil
         ui.open({
             viewer = ev.actor,
             owner = target,
@@ -470,6 +472,7 @@ if sim ~= nil then
                 tool = { name = self.name, sprite = content.state_sprites[self.state] },
             },
             actions = {},
+            live = live,
             include_native = true,
         })
         return true

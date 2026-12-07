@@ -1,4 +1,5 @@
 local device_link = require("@lib/device_link")
+local native_panel = require("@lib/native_panel")
 local radio_relay = require("@lib/radio_relay")
 
 -- The network router's one sentence, which is the access point's one
@@ -24,25 +25,15 @@ local MEMBER = "access point"
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-
-    script_definition:handle(
-        "interaction.use.done",
-        { kind = "react", route = "interact" },
-        function(ev)
-            -- AN EMPTY HAND, and a use that actually resolved.
-            -- `implement` is what the actor was holding and is absent for
-            -- an empty hand, which is the whole difference between a
-            -- crewman reading the rack and a crewman opening its panel with
-            -- a screwdriver -- both arrive here, because the tool's own
-            -- step completes this one on its way past.
-            if ev.implement ~= nil or ev.result ~= "done" then
-                return
-            end
+    native_panel.attach(script_definition, {
+        live = { "parts" },
+        decline_protos = { "screwdriver", "crowbar", "part_replacer", "laptop" },
+        on_open = function(ev)
             local said = device_link.line(ev.subject, NOUN, MEMBER)
                 or sim.msg("lunatic/tfs:fixtures.network_router.no_card", {})
             sim.message.send({ recipient = ev.actor, message = said })
-        end
-    )
+        end,
+    })
 
     -- The two stages a top stands on. `radio.read` is the tree's key
     -- check -- the router is asked which tower reads a line no tower

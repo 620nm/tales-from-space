@@ -122,35 +122,13 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
           "document": "modules",
           "gauge": null,
-          "labels": [
-            {
-              "action": "rate",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.rate_value"
-                  }
-                }
-              },
-              "max_length": 8,
-              "row": "input",
-              "section": null,
-              "text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.rate"
-                  }
-                }
-              }
-            }
-          ],
+          "include_native": true,
+          "labels": [],
           "name": "IV drip",
           "notice": null,
           "owner_sprite": "iv_drip_injectidle",
@@ -197,6 +175,129 @@
               }
             }
           ],
+          "script": {
+            "actions": [
+              {
+                "id": "disconnect",
+                "input": 0
+              },
+              {
+                "id": "flow_down",
+                "input": 0
+              },
+              {
+                "id": "flow_max",
+                "input": 0
+              },
+              {
+                "id": "flow_off",
+                "input": 0
+              },
+              {
+                "id": "flow_up",
+                "input": 0
+              },
+              {
+                "id": "rate",
+                "input": 8
+              },
+              {
+                "id": "toggle_mode",
+                "input": 0
+              }
+            ],
+            "channel": null,
+            "data": {
+              "actions": [
+                {
+                  "key": "disconnect",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.iv_drip.disconnect"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "toggle_mode",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.iv_drip.toggle_mode"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "flow_down",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.iv_drip.flow_down"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "flow_up",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.iv_drip.flow_up"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "flow_max",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.iv_drip.flow_max"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "flow_off",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.iv_drip.flow_off"
+                      }
+                    }
+                  }
+                },
+                {
+                  "input_label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.iv_drip.rate_value"
+                      }
+                    }
+                  },
+                  "key": "rate",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:action.iv_drip.rate"
+                      }
+                    }
+                  },
+                  "max_length": 8
+                }
+              ]
+            }
+          },
           "setpoints": [],
           "status": 2,
           "toggles": [
@@ -231,204 +332,6 @@
                 }
               },
               "option": null,
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.disconnect"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.disconnect"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.disconnect"
-                  }
-                }
-              },
-              "option": "disconnect",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.toggle_mode"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.toggle_mode"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.toggle_mode"
-                  }
-                }
-              },
-              "option": "toggle_mode",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_down"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_down"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_down"
-                  }
-                }
-              },
-              "option": "flow_down",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_up"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_up"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_up"
-                  }
-                }
-              },
-              "option": "flow_up",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_max"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_max"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_max"
-                  }
-                }
-              },
-              "option": "flow_max",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_off"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_off"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "pack": "lunatic/tfs:action.iv_drip.flow_off"
-                  }
-                }
-              },
-              "option": "flow_off",
               "section": null
             }
           ]

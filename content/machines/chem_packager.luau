@@ -1,13 +1,13 @@
 -- Dock and product controls; fixtures/chem_packager.luau owns operations.
 -- See docs/PETROCHEMISTRY.md and docs/CHEMISTRY.md.
 -- tg: code/modules/reagents/chemistry/machinery/chem_master.dm:3-8.
-local ui_label = require("@lib/ui_label")
 local dock = require("@lib/dock")
+local native_panel = require("@lib/native_panel")
 
 return {
     id = "chem_packager",
     entity_class = "installed",
-    actions = { dock.action() },
+    actions = { dock.action(), native_panel.action({ tags = { "vessel" } }) },
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.chem_packager.name",
@@ -25,22 +25,8 @@ return {
         device = "slot",
     },
     ui = {
-        modules = { "dock", "actions" },
-        actions = {
-            { key = "package", label = "package" },
-            {
-                key = "make_resin_pellet",
-                label = ui_label.pack("lunatic/tfs:action.chem_packager.make_resin_pellet"),
-            },
-            {
-                key = "mold_plastic_sheet",
-                label = ui_label.pack("lunatic/tfs:action.chem_packager.mold_plastic_sheet"),
-            },
-            {
-                key = "make_toner_cartridge",
-                label = ui_label.pack("lunatic/tfs:action.chem_packager.make_toner_cartridge"),
-            },
-        },
+        modules = { "dock" },
+        opens_on_click = false,
     },
     -- Its own file: a packager is not a vending machine and must never
     -- learn to be one.

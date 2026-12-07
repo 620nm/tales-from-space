@@ -130,11 +130,49 @@ export type LiveProperty =
   | { kind: "number"; value: number; min: number; max: number; step?: number | null; decimals?: number | null }
   | { kind: "choice"; value: string; options: string[] }
   | { kind: "key_set"; value: string[]; options: string[]; names: string[]; groups: (string | null)[] }
-  | { kind: "reading"; value: number | string | boolean | null };
+  | { kind: "reading"; value: Json };
 /** The scrubber window's view (content/lib/scrubber_panel.luau). */
 export interface ScrubberState {
   kind: "scrubber";
   liquid?: boolean;
+}
+/** One option in a pack-owned dial window (content/lib/dial_panel.luau). */
+export interface DialOptionView {
+  value: string;
+  label: string;
+  icon?: string;
+  group?: string;
+  color?: string;
+}
+export interface DialSpecView {
+  key: string;
+  label: string;
+  options: DialOptionView[];
+}
+export interface DialsState {
+  kind: "dials";
+  dials: DialSpecView[];
+}
+/** The status display panel's view (content/fixtures/status_display.luau). */
+export interface StatusDisplayState {
+  kind: "status_display";
+  line1?: string;
+  line2?: string;
+}
+/** One pack-declared button or bounded text input attached to a native module
+ *  panel (`content/lib/native_panel.luau`). */
+export interface ModuleScriptAction {
+  key: string;
+  label: UiLabel;
+  input_label?: UiLabel;
+  max_length?: number;
+}
+/** One fitted component socket streamed under the `parts` live property. */
+export interface PartSlotReading {
+  name: string;
+  item: string;
+  tier: number;
+  efficiency: number;
 }
 /** The node a row is about, for a two-line card; `online` is null once
  *  the member is gone (engine `docs/tgui/device-panels.md`). */
@@ -222,7 +260,7 @@ export interface ModuleState {
   document: "modules";
   status?: number;
   presentation?: Presentation;
-  script?: Pick<ScriptState, "data" | "actions">;
+  script?: Pick<ScriptState, "data" | "actions" | "live">;
   owner_sprite?: string;
   name?: string;
   notice?: UiLabel | null;

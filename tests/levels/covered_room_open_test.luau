@@ -117,7 +117,7 @@ t.click(
     assert(t.target_at(operator, BATTERY.x + 1, BATTERY.y, "grav_smes"))
 )
 t.run_ticks(2)
-ui_controls.toggle(operator, "action", "start")
+ui_controls.script_action(operator, "start")
 t.run_seconds(3.2)
 local battery = tostring(assert(t.structure_at(BATTERY.x, BATTERY.y)).state)
 assert(string.find(battery, "^active") ~= nil, "the battery is up, got " .. battery)

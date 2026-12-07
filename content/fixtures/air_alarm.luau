@@ -2,6 +2,7 @@ local controller = require("@lib/controller")
 local netmsg = require("@lib/netmsg")
 local device_link = require("@lib/device_link")
 local media_drive = require("@lib/media_drive")
+local native_panel = require("@lib/native_panel")
 
 -- The air alarm, and the one thing about it that is not mechanism.
 --
@@ -105,9 +106,20 @@ if sim ~= nil then
     })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    -- A disk into the drive; anything else goes on to the handlers below
-    -- and the rest of the click (lib/media_drive.luau).
-    media_drive.attach(script_definition)
+    -- A disk into the drive, or a bare hand opens the panel with live parts
+    -- and prints the alarm's network summary.
+    media_drive.attach(
+        script_definition,
+        native_panel.opener({
+            live = { "parts" },
+            decline_protos = { "crowbar", "part_replacer", "laptop" },
+            on_open = function(ev)
+                local said = device_link.line(ev.subject, NOUN, MEMBER)
+                    or sim.msg("lunatic/tfs:lib.device_link.no_card", {})
+                sim.message.send({ recipient = ev.actor, message = said })
+            end,
+        })
+    )
     script_definition:handle("link.message.done", { kind = "react" }, controller.message)
     -- The boot knock, the access point's exactly: a fresh host runs its
     -- guest once with the engine's own `map`/`built` word, so a program
@@ -206,22 +218,6 @@ if sim ~= nil then
             },
         })
     end)
-
-    script_definition:handle(
-        "interaction.use.done",
-        { kind = "react", route = "interact" },
-        function(ev)
-            -- An empty hand, and a use that actually resolved: `implement`
-            -- is absent for the crewman reading the box and present for the
-            -- one taking it off the wall, and both arrive here.
-            if ev.implement ~= nil or ev.result ~= "done" then
-                return
-            end
-            local said = device_link.line(ev.subject, NOUN, MEMBER)
-                or sim.msg("lunatic/tfs:lib.device_link.no_card", {})
-            sim.message.send({ recipient = ev.actor, message = said })
-        end
-    )
 end
 
 return content

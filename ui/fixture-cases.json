@@ -51,11 +51,31 @@
       "gesture": "primary",
       "note": "a powered fax with the blood-type reference page loaded"
     },
+    "photocopier": {
+      "thing": "photocopier",
+      "gesture": "primary",
+      "note": "a powered photocopier opened by its primary click"
+    },
     "photocopier-loaded": {
       "thing": "photocopier",
       "props": { "media": "paper.blood_types" },
       "gesture": "primary",
       "note": "a powered photocopier with the blood-type reference original loaded"
+    },
+    "rpd": {
+      "thing": "rpd",
+      "gesture": "primary",
+      "note": "a rapid pipe dispenser picked up on primary click"
+    },
+    "decal-painter": {
+      "thing": "decal_painter",
+      "gesture": "primary",
+      "note": "a decal painter picked up on primary click"
+    },
+    "status-display": {
+      "thing": "status_display",
+      "gesture": "primary",
+      "note": "a status display opened by its primary click"
     },
     "reflection-chamber-engaged": {
       "thing": "reflection_chamber",

@@ -14,6 +14,7 @@ import { documentAction } from "./document-action";
 import { readoutText, renderLabel, structuralLabelId } from "./labels";
 import { matterBlock } from "./matter-block";
 import { subjectBadge, subjectCard, toggleRows } from "./documents-choices";
+import { moduleScriptExtras } from "./documents-extras";
 import { column, entry, press, row, some, text } from "./view";
 import * as S from "./strings";
 
@@ -281,7 +282,9 @@ export function moduleBody(
   if (heading && state.name) out.push(text(`${id}/heading`, state.name, ["mod-head"]));
   if (state.gauge !== null && state.gauge !== undefined)
     out.push(Gauge(`${id}/gauge`, state.gauge));
-  out.push(...moduleSections(id, doc, state, active));
+  const sections = moduleSections(id, doc, state, active);
+  out.push(...sections);
+  out.push(...moduleScriptExtras(id, doc, state.script, active, sections.length));
   if (footer && state.notice)
     out.push(row(`${id}/foot`, [text(`${id}/foot/word`, renderLabel(state.notice))], {
       cls: ["mod-foot"],

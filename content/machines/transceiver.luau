@@ -20,6 +20,7 @@
 -- subspace plumbing.
 local assembly = require("@lib/assembly")
 local media_drive = require("@lib/media_drive")
+local native_panel = require("@lib/native_panel")
 
 return {
     id = "transceiver",
@@ -29,7 +30,13 @@ return {
     name_label = "lunatic/tfs:entity.transceiver.name",
     name = "radio transceiver",
     script = "transceiver",
-    actions = { media_drive.action("floppy"), media_drive.panel_action() },
+    actions = {
+        media_drive.action("floppy"),
+        native_panel.action({
+            protos = { "screwdriver", "crowbar", "part_replacer", "laptop" },
+            tags = { "floppy" },
+        }),
+    },
     -- The running picture is a script var the fixture writes off the
     -- settled sockets; the engine draws `base` by itself whenever the
     -- cord is dead (docs/content-schema/appearance.md, the power gate), so
@@ -39,7 +46,8 @@ return {
         field = "lunatic/tfs:transceiver_look",
         states = { "transceiver_on" },
     },
-    ui = { modules = { "link", "parts", "files", "editor" } },
+    ui = { modules = { "link", "files", "editor" }, opens_on_click = false },
+    properties = native_panel.parts_properties(),
     -- What signs this rack up for the four relay stages: every powered,
     -- unsuspended one of these is walked once per `;` line
     -- (docs/content-schema/radio.md).

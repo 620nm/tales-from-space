@@ -1,5 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local dial_panel = require("@lib/dial_panel")
 local item_actions = require("@lib/item_actions")
 local decal_paints = require("@lib/decal_paints")
 
@@ -74,7 +75,6 @@ local content = {
     -- `icon_state = "decal_sprayer"`, decal_painter.dm:5-7).
     sprite = "decal_painter",
     inhand_sprite = { "held_decal_painter_l", "held_decal_painter_r" },
-    ui = { modules = { "dials" } },
     dials = {
         {
             key = "decal",
@@ -122,6 +122,8 @@ local content = {
     },
 }
 
+content.properties = dial_panel.properties(content.dials)
+
 -- Every deck, not just the ones a decal sits on: a grating refuses in
 -- words rather than offering nothing at all.
 content.actions = {
@@ -133,21 +135,18 @@ if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
-    local function open_interface(ev)
-        ui.open({ viewer = ev.actor, owner = ev.subject })
-        return true
-    end
+    local panel = dial_panel.setup(content.dials)
 
     script_definition:handle(
         "interaction.use",
         { kind = "replace", route = "self" },
-        open_interface
+        panel.open
     )
     item_actions.attach(script_definition, {
         id = content.id,
         sprite = content.sprite,
         label = "lunatic/tfs:ui.actions.decal_painter",
-    }, open_interface)
+    }, panel.open, panel.act)
 
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
         local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice

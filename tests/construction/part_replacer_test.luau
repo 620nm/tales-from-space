@@ -18,18 +18,6 @@
 -- namespaced reference and args. Assertions keep those shapes distinct.
 local ui_controls = require("@helpers/ui_controls")
 
-local word = ui_controls.word
-
-local function rows_in(ui: unknown, section: string)
-    local out = {}
-    for _, r in ipairs(ui_controls.rows(ui_controls.record(ui).readouts)) do
-        if r.section and ui_controls.label_reference(r.section, "structural") == section then
-            table.insert(out, r)
-        end
-    end
-    return out
-end
-
 local function row(ui: unknown, label: string)
     for _, r in ipairs(ui_controls.rows(ui_controls.record(ui).readouts)) do
         if ui_controls.label_reference(r.label, "structural") == label then
@@ -39,24 +27,17 @@ local function row(ui: unknown, label: string)
     error("missing expected panel row")
 end
 
--- A socket row's two numbers ride the structural `parts.tier` label as
--- plain arguments (sim/ui/settings/parts_panel.rs).
-local function worth(raw: unknown): (number, number)
-    local value = ui_controls.record(raw)
-    assert(
-        ui_controls.label_reference(value, "structural") == "parts.tier",
-        "the numbers ride a structural reference: " .. word(value)
-    )
-    return assert(tonumber(ui_controls.label_argument(value, "tier", "plain"))),
-        assert(tonumber(ui_controls.label_argument(value, "efficiency", "plain")))
+-- A socket's two numbers arrive in the live `parts` reading.
+local function worth(slot: ui_controls.Record): (number, number)
+    return ui_controls.number(slot.tier), ui_controls.number(slot.efficiency)
 end
 
 -- The chamber's one part row, read off a panel opened with a BARE hand
 -- -- a click with something in it is that thing being used.
-local function socket(p, x, y)
+local function socket(p, x, y): ui_controls.Record
     t.click(p, x, y, assert(t.target_at(p, x, y)))
     t.tick()
-    local rows = rows_in(t.ui(p), "parts.parts")
+    local rows = ui_controls.parts(t.ui(p))
     assert(#rows == 1, "one socket, one row: got " .. #rows)
     t.ui_close(p)
     return rows[1]
@@ -154,10 +135,10 @@ assert(t.hands(p).held == nil, "and clicking the chamber with it puts it in")
 
 local before = socket(p, 2, 1)
 assert(
-    ui_controls.label_plain(before.label) == "micro-laser",
-    "nobody has upgraded it: " .. ui_controls.label_plain(before.label)
+    ui_controls.text(before.name) == "micro-laser",
+    "nobody has upgraded it: " .. ui_controls.text(before.name)
 )
-local tier, eff = worth(before.value)
+local tier, eff = worth(before)
 assert(
     tier == 1 and math.abs(eff - 1.0) < 1e-9,
     "the plain rung, worth the plain part: " .. tier .. " " .. eff
@@ -242,10 +223,10 @@ assert(
 t.swap_hands(p)
 local after = socket(p, 2, 1)
 assert(
-    ui_controls.label_plain(after.label) == "ultra-high-power micro-laser",
-    "and the panel names what is in there now: " .. ui_controls.label_plain(after.label)
+    ui_controls.text(after.name) == "ultra-high-power micro-laser",
+    "and the panel names what is in there now: " .. ui_controls.text(after.name)
 )
-local after_tier, after_eff = worth(after.value)
+local after_tier, after_eff = worth(after)
 assert(
     after_tier == 3 and math.abs(after_eff - 2.0) < 1e-9,
     "against its rung and what it is worth: " .. after_tier .. " " .. after_eff
@@ -268,7 +249,7 @@ assert(
     "and the refusal is the tool's own line"
 )
 t.swap_hands(p)
-local still_tier, still_eff = worth(socket(p, 2, 1).value)
+local still_tier, still_eff = worth(socket(p, 2, 1))
 assert(still_tier == 3 and math.abs(still_eff - 2.0) < 1e-9, "the socket is where it was")
 
 -- ---------------------------------------------------------------
