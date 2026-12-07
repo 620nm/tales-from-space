@@ -66,6 +66,17 @@ return {
     -- The window is the pack's (lib/scrubber_panel.luau); the native
     -- block stays for the air alarm that draws it.
     ui = { modules = { "scrubber" }, opens_on_click = false },
+    -- The click lib/scrubber_panel.luau answers: an empty hand or anything
+    -- but the wrench opens the window (the hint the native panel verb gave).
+    actions = {
+        {
+            id = "view_interface",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:ui.affordance.view_interface",
+            visible = { ["not"] = { fact = "held.proto", value = "wrench" } },
+        },
+    },
     properties = {
         on = { read = { "panel", "script" }, write = { "script" } },
         whole_air = { read = { "panel", "script" }, write = { "script" } },
