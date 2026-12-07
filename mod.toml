@@ -75,6 +75,7 @@ native_edges = [
     "link.message",
     "atmos.hazard",
     "atmos.pressure_target",
+    "transfer.jammed",
     "access.permission",
     "access.derive",
     "latch.set",

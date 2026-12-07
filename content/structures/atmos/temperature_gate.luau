@@ -85,6 +85,17 @@ return {
         -- be a gate that can never open.
         target_k = 273.15,
         max_k = 4500.0,
+        transfers = {
+            {
+                stage = 34,
+                rule = "relief",
+                phase = "gas",
+                from = { port = "back" },
+                to = { port = "front" },
+                temperature_below = "target_k",
+                invert = "inverted",
+            },
+        },
     },
     build = {
         sound = "smash",

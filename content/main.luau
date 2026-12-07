@@ -197,3 +197,17 @@ shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 
 -- Staff body actions the pack declares and draws (`lib/staff_actions/`).
 body_kill.register()
+
+-- Bypassed pipe transfers that have nowhere open to leak jam, re-engage
+-- their limiters natively, and emit `transfer.jammed`.
+sim.define("message", "lunatic/tfs:structures.transfer.jammed", { placeholders = { "machine" } })
+sim.handle("transfer.jammed", { kind = "react" }, function(ev: TransferJammedPayload)
+    sim.message.broadcast({
+        at = ev.at,
+        radius = 7,
+        message = sim.msg("lunatic/tfs:structures.transfer.jammed", {
+            machine = ev.entity.name or ev.entity.prototype or "?",
+        }),
+    })
+    sim.sound.play({ sound = "click", at = ev.at })
+end)
