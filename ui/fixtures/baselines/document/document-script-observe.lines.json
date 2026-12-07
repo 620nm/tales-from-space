@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/1/action/0": [
+    "lunatic/tfs/doc/script/action/0": [
       {
         "start": 0,
         "x": 174.578125,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/1/heading": [
+    "lunatic/tfs/doc/script/heading": [
       {
         "start": 0,
         "x": 45,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/1/status": [
+    "lunatic/tfs/doc/script/status": [
       {
         "start": 0,
         "x": 45,

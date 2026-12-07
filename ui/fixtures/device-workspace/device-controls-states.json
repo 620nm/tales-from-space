@@ -1,0 +1,543 @@
+{
+  "note": "Control panels cover scaled/partial setpoints, literal readouts, matter blocks, online/offline/gone/unknown and inactive states, and bounded fallback ids.",
+  "viewport": {
+    "width": 1366,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 6,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "7": {
+        "id": 7,
+        "generation": 2,
+        "title": "Air alarm",
+        "state": {
+          "document": "modules",
+          "status": 2,
+          "owner_sprite": "air_alarm_lit_n",
+          "control_panels": [
+            {
+              "address": "mix-01",
+              "name": "Mixer",
+              "online": true,
+              "sprite": "vent_on",
+              "notice": { "plain": "Provider notice" },
+              "readouts": [
+                {
+                  "section": null,
+                  "label": { "plain": "Reported measurement" },
+                  "value": "lunatic/tfs:module.link.state.online"
+                }
+              ],
+              "toggles": [
+                {
+                  "section": null,
+                  "field": "mix-01/on",
+                  "option": null,
+                  "label": { "plain": "Power" },
+                  "on": true,
+                  "on_text": { "plain": "On" },
+                  "off_text": { "plain": "Off" }
+                }
+              ],
+              "labels": [],
+              "setpoints": [
+                {
+                  "section": null,
+                  "field": "mix-01/ratio",
+                  "label": { "plain": "Mix" },
+                  "unit": "",
+                  "value": 0.79,
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.05,
+                  "decimals": 0,
+                  "shown": { "scale": 100, "unit": "%" }
+                },
+                {
+                  "section": null,
+                  "field": "mix-01/floor",
+                  "label": { "plain": "Target" },
+                  "unit": "kPa",
+                  "value": 101.325,
+                  "min": 0,
+                  "step": 10.1325,
+                  "decimals": 2
+                },
+                {
+                  "section": null,
+                  "field": "mix-01/rate",
+                  "label": { "plain": "Rate" },
+                  "unit": "L/s",
+                  "value": 10,
+                  "step": 10
+                }
+              ],
+              "matter": []
+            },
+            {
+              "address": "scr-02",
+              "name": "Air scrubber",
+              "online": true,
+              "sprite": "scrubber_off_n",
+              "readouts": [
+                {
+                  "section": null,
+                  "label": { "plain": "Supply line pressure" },
+                  "value": 300
+                }
+              ],
+              "toggles": [
+                {
+                  "section": null,
+                  "field": "scr-02/filter",
+                  "option": "carbon_dioxide",
+                  "label": { "plain": "Carbon dioxide" },
+                  "on": true,
+                  "on_text": { "plain": "Selected" },
+                  "off_text": { "plain": "Select" }
+                },
+                {
+                  "section": null,
+                  "field": "scr-02/filter",
+                  "option": "plasma",
+                  "label": { "plain": "Plasma" },
+                  "on": false,
+                  "on_text": { "plain": "Selected" },
+                  "off_text": { "plain": "Select" }
+                }
+              ],
+              "labels": [
+                {
+                  "section": null,
+                  "row": "word",
+                  "label": { "plain": "Output" },
+                  "text": { "plain": "Running" }
+                }
+              ],
+              "setpoints": [],
+              "matter": [
+                {
+                  "section": null,
+                  "volume_l": 10,
+                  "headspace_l": 8,
+                  "temperature_k": 293,
+                  "states": [
+                    {
+                      "phase": "gas",
+                      "moles": 1,
+                      "measure": 101,
+                      "mass_g": 0,
+                      "rows": [
+                        {
+                          "key": "oxygen",
+                          "name": "Oxygen",
+                          "moles": 1,
+                          "measure": 21,
+                          "mass_g": 32
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "omitted": [
+      "doc/7/2/controls/mix-01/details/part/0/set/mix-01/rate/range"
+    ],
+    "nodes": {
+      "doc/7/2/controls/mix-01/name": { "text": "Mixer" },
+      "doc/7/2/controls/mix-01/notice": { "text": "Provider notice" },
+      "doc/7/2/controls/mix-01/details/part/0/readouts/0/value": { "text": "lunatic/tfs:module.link.state.online" },
+      "doc/7/2/controls/mix-01/details/part/0/toggle/mix-01/on/switch/press": { "text": "On", "label": "On", "role": "button", "disabled": false },
+      "doc/7/2/controls/mix-01/details/part/0/set/mix-01/ratio/value": { "role": "textbox", "value": "79", "disabled": false },
+      "doc/7/2/controls/mix-01/details/part/0/set/mix-01/ratio/unit": { "text": "%" },
+      "doc/7/2/controls/mix-01/details/part/0/set/mix-01/floor/range": { "text": "from 0.00 kPa" },
+      "doc/7/2/controls/scr-02/name": { "text": "Air scrubber" },
+      "doc/7/2/controls/scr-02/details/part/0/readouts/0/value": { "text": "300" },
+      "doc/7/2/controls/scr-02/details/part/0/label/word-0/word": { "text": "Running" },
+      "doc/7/2/controls/scr-02/details/part/0/matter/0/state/0/row/0/name": { "text": "Oxygen" }
+    }
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/7/2/controls/mix-01/details/part/0/toggle/mix-01/on/switch/press",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 7,
+          "generation": 2,
+          "act": "toggle",
+          "payload": { "field": "mix-01/on" }
+        }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/7/2/controls/scr-02/details/part/0/toggle/scr-02/filter/carbon_dioxide",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 7,
+          "generation": 2,
+          "act": "toggle",
+          "payload": { "field": "scr-02/filter", "option": "carbon_dioxide" }
+        }]
+      }
+    },
+    {
+      "type": "fill",
+      "id": "doc/7/2/controls/mix-01/details/part/0/set/mix-01/ratio/value",
+      "value": "50",
+      "expect": { "value": "50", "actions": [] }
+    },
+    {
+      "type": "key",
+      "id": "doc/7/2/controls/mix-01/details/part/0/set/mix-01/ratio/value",
+      "key": "Enter",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 7,
+          "generation": 2,
+          "act": "set",
+          "payload": { "field": "mix-01/ratio", "value": 0.5 }
+        }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/7/2/controls/mix-01/details/part/0/set/mix-01/ratio/up",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 7,
+          "generation": 2,
+          "act": "set",
+          "payload": { "field": "mix-01/ratio", "adjust": 0.05 }
+        }]
+      }
+    },
+    {
+      "type": "fill",
+      "id": "doc/7/2/controls/mix-01/details/part/0/set/mix-01/floor/value",
+      "value": "202.65",
+      "expect": { "value": "202.65", "actions": [] }
+    },
+    {
+      "type": "key",
+      "id": "doc/7/2/controls/mix-01/details/part/0/set/mix-01/floor/value",
+      "key": "Enter",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 7,
+          "generation": 2,
+          "act": "set",
+          "payload": { "field": "mix-01/floor", "value": 202.65 }
+        }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/7/2/controls/mix-01/details/part/0/set/mix-01/rate/up",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 7,
+          "generation": 2,
+          "act": "set",
+          "payload": { "field": "mix-01/rate", "adjust": 10 }
+        }]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 6,
+        "revision": 2,
+        "body": false,
+        "state": {},
+        "log": [],
+        "documents": {
+          "7": {
+            "id": 7,
+            "generation": 2,
+            "title": "Air alarm",
+            "state": {
+              "document": "modules",
+              "status": 2,
+              "control_panels": [
+                {
+                  "address": "offline",
+                  "name": "Offline unit",
+                  "online": false,
+                  "readouts": [],
+                  "toggles": [{
+                    "section": null,
+                    "field": "offline/on",
+                    "option": null,
+                    "label": { "plain": "Power" },
+                    "on": false,
+                    "on_text": { "plain": "On" },
+                    "off_text": { "plain": "Off" }
+                  }],
+                  "labels": [],
+                  "setpoints": []
+                },
+                {
+                  "address": "gone",
+                  "name": "Gone unit",
+                  "online": null,
+                  "readouts": [],
+                  "toggles": [{
+                    "section": null,
+                    "field": "gone/on",
+                    "option": null,
+                    "label": { "plain": "Power" },
+                    "on": false,
+                    "on_text": { "plain": "On" },
+                    "off_text": { "plain": "Off" }
+                  }],
+                  "labels": [],
+                  "setpoints": []
+                },
+                {
+                  "address": "unknown",
+                  "name": "Unreported unit",
+                  "readouts": [],
+                  "toggles": [{
+                    "section": null,
+                    "field": "unknown/on",
+                    "option": null,
+                    "label": { "plain": "Power" },
+                    "on": true,
+                    "on_text": { "plain": "On" },
+                    "off_text": { "plain": "Off" }
+                  }],
+                  "labels": [],
+                  "setpoints": [{
+                    "section": null,
+                    "field": "unknown/hold",
+                    "label": { "plain": "Hold at" },
+                    "unit": "kPa",
+                    "value": 101.33,
+                    "min": 0,
+                    "max": 4500,
+                    "step": 1,
+                    "decimals": 2
+                  }]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "visible": [
+          "doc/7/2/controls/offline/status",
+          "doc/7/2/controls/offline/disabled",
+          "doc/7/2/controls/gone/status",
+          "doc/7/2/controls/gone/disabled"
+        ],
+        "omitted": [
+          "doc/7/2/controls/unknown/status",
+          "doc/7/2/controls/unknown/disabled"
+        ],
+        "nodes": {
+          "doc/7/2/controls/offline/status": { "text": "Offline", "classes": ["tone-off"], "color": "#e0968a" },
+          "doc/7/2/controls/offline/details/part/0/toggle/offline/on/switch/press": { "disabled": true },
+          "doc/7/2/controls/gone/status": { "text": "gone" },
+          "doc/7/2/controls/gone/details/part/0/toggle/gone/on/switch/press": { "disabled": true },
+          "doc/7/2/controls/unknown/details/part/0/toggle/unknown/on/switch/press": { "disabled": false },
+          "doc/7/2/controls/unknown/details/part/0/set/unknown/hold/value": { "disabled": false }
+        }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 6,
+        "revision": 3,
+        "body": false,
+        "state": {},
+        "log": [],
+        "documents": {
+          "7": {
+            "id": 7,
+            "generation": 2,
+            "title": "Air alarm",
+            "state": {
+              "document": "modules",
+              "status": 0,
+              "control_panels": [
+                {
+                  "address": "unknown",
+                  "name": "Unreported unit",
+                  "readouts": [],
+                  "toggles": [{
+                    "section": null,
+                    "field": "unknown/on",
+                    "option": null,
+                    "label": { "plain": "Power" },
+                    "on": true,
+                    "on_text": { "plain": "On" },
+                    "off_text": { "plain": "Off" }
+                  }],
+                  "labels": [],
+                  "setpoints": [{
+                    "section": null,
+                    "field": "unknown/hold",
+                    "label": { "plain": "Hold at" },
+                    "unit": "kPa",
+                    "value": 101.33,
+                    "min": 0,
+                    "max": 4500,
+                    "step": 1,
+                    "decimals": 2
+                  }]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "visible": ["doc/7/2/controls/unknown/disabled"],
+        "nodes": {
+          "doc/7/2/controls/unknown/details/part/0/toggle/unknown/on/switch/press": { "disabled": true },
+          "doc/7/2/controls/unknown/details/part/0/set/unknown/hold/value": { "disabled": true },
+          "doc/7/2/controls/unknown/details/part/0/set/unknown/hold/up": { "disabled": true }
+        }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 6,
+        "revision": 4,
+        "body": false,
+        "state": {},
+        "log": [],
+        "documents": {
+          "7": {
+            "id": 7,
+            "generation": 2,
+            "title": "Air alarm",
+            "state": {
+              "document": "modules",
+              "status": 2,
+              "control_panels": [
+                {
+                  "address": "same",
+                  "name": "Repeated",
+                  "online": true,
+                  "readouts": [],
+                  "toggles": [],
+                  "labels": [],
+                  "setpoints": []
+                },
+                {
+                  "address": "same",
+                  "name": "Other",
+                  "online": true,
+                  "readouts": [],
+                  "toggles": [],
+                  "labels": [],
+                  "setpoints": []
+                },
+                {
+                  "address": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+                  "name": "Long",
+                  "online": true,
+                  "readouts": [],
+                  "toggles": [{
+                    "section": null,
+                    "field": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "option": null,
+                    "label": { "plain": "Switch" },
+                    "on": true,
+                    "on_text": { "plain": "On" },
+                    "off_text": { "plain": "Off" }
+                  }],
+                  "labels": [],
+                  "setpoints": [{
+                    "section": null,
+                    "field": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "label": { "plain": "Long setpoint" },
+                    "unit": "kPa",
+                    "value": 10,
+                    "min": 0,
+                    "max": 100,
+                    "step": 1,
+                    "decimals": 0
+                  }]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "nodes": {
+          "doc/7/2/controls/index/0/name": { "text": "Repeated" },
+          "doc/7/2/controls/index/1/name": { "text": "Other" },
+          "doc/7/2/controls/index/2/name": { "text": "Long" },
+          "doc/7/2/controls/index/2/details/part/0/index/0/press": { "text": "On", "role": "button", "disabled": false },
+          "doc/7/2/controls/index/2/details/part/0/set/index/0/value": { "role": "textbox", "value": "10", "disabled": false }
+        }
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/7/2/controls/index/2/details/part/0/index/0/press",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 7,
+          "generation": 2,
+          "act": "toggle",
+          "payload": {
+            "field": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        }]
+      }
+    },
+    {
+      "type": "fill",
+      "id": "doc/7/2/controls/index/2/details/part/0/set/index/0/value",
+      "value": "42",
+      "expect": { "value": "42", "actions": [] }
+    },
+    {
+      "type": "key",
+      "id": "doc/7/2/controls/index/2/details/part/0/set/index/0/value",
+      "key": "Enter",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 7,
+          "generation": 2,
+          "act": "set",
+          "payload": {
+            "field": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "value": 42
+          }
+        }]
+      }
+    }
+  ]
+}

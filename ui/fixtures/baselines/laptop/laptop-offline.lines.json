@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/eject_cartridge": [
+    "lunatic/tfs/doc/script/eject_cartridge": [
       {
         "start": 0,
         "x": 858,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/eject_id": [
+    "lunatic/tfs/doc/script/eject_id": [
       {
         "start": 0,
         "x": 742.40625,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/machine-name": [
+    "lunatic/tfs/doc/script/machine-name": [
       {
         "start": 0,
         "x": 57,
@@ -111,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/offline": [
+    "lunatic/tfs/doc/script/offline": [
       {
         "start": 0,
         "x": 24,
@@ -122,7 +122,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/power": [
+    "lunatic/tfs/doc/script/power": [
       {
         "start": 0,
         "x": 989.390625,

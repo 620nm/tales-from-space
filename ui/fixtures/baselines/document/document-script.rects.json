@@ -83,175 +83,175 @@
       "w": 33,
       "h": 15.390625
     },
-    "lunatic/tfs/doc/1/1": {
+    "lunatic/tfs/doc/script": {
       "x": 32,
       "y": 32,
       "w": 420,
       "h": 286
     },
-    "lunatic/tfs/doc/1/1#body": {
+    "lunatic/tfs/doc/script#body": {
       "x": 33,
       "y": 72,
       "w": 418,
       "h": 245
     },
-    "lunatic/tfs/doc/1/1#close": {
+    "lunatic/tfs/doc/script#close": {
       "x": 414,
       "y": 38,
       "w": 28,
       "h": 28
     },
-    "lunatic/tfs/doc/1/1#grip-e": {
+    "lunatic/tfs/doc/script#grip-e": {
       "x": 443,
       "y": 41,
       "w": 8,
       "h": 268
     },
-    "lunatic/tfs/doc/1/1#grip-n": {
+    "lunatic/tfs/doc/script#grip-n": {
       "x": 41,
       "y": 33,
       "w": 402,
       "h": 8
     },
-    "lunatic/tfs/doc/1/1#grip-ne": {
+    "lunatic/tfs/doc/script#grip-ne": {
       "x": 443,
       "y": 33,
       "w": 8,
       "h": 8
     },
-    "lunatic/tfs/doc/1/1#grip-nw": {
+    "lunatic/tfs/doc/script#grip-nw": {
       "x": 33,
       "y": 33,
       "w": 8,
       "h": 8
     },
-    "lunatic/tfs/doc/1/1#grip-s": {
+    "lunatic/tfs/doc/script#grip-s": {
       "x": 41,
       "y": 309,
       "w": 402,
       "h": 8
     },
-    "lunatic/tfs/doc/1/1#grip-se": {
+    "lunatic/tfs/doc/script#grip-se": {
       "x": 443,
       "y": 309,
       "w": 8,
       "h": 8
     },
-    "lunatic/tfs/doc/1/1#grip-sw": {
+    "lunatic/tfs/doc/script#grip-sw": {
       "x": 33,
       "y": 309,
       "w": 8,
       "h": 8
     },
-    "lunatic/tfs/doc/1/1#grip-w": {
+    "lunatic/tfs/doc/script#grip-w": {
       "x": 33,
       "y": 41,
       "w": 8,
       "h": 268
     },
-    "lunatic/tfs/doc/1/1#label": {
+    "lunatic/tfs/doc/script#label": {
       "x": 42,
       "y": 44.3125,
       "w": 364,
       "h": 15.390625
     },
-    "lunatic/tfs/doc/1/1#title": {
+    "lunatic/tfs/doc/script#title": {
       "x": 33,
       "y": 33,
       "w": 418,
       "h": 39
     },
-    "lunatic/tfs/doc/1/1#window": {
+    "lunatic/tfs/doc/script#window": {
       "x": 32,
       "y": 32,
       "w": 420,
       "h": 286
     },
-    "lunatic/tfs/doc/1/1/action/0": {
+    "lunatic/tfs/doc/script/action/0": {
       "x": 49,
       "y": 228.375,
       "w": 374,
       "h": 28
     },
-    "lunatic/tfs/doc/1/1/body": {
+    "lunatic/tfs/doc/script/body": {
       "x": 33,
       "y": 118,
       "w": 418,
       "h": 158.609375
     },
-    "lunatic/tfs/doc/1/1/data/0": {
+    "lunatic/tfs/doc/script/data/0": {
       "x": 49,
       "y": 142,
       "w": 374,
       "h": 80.375
     },
-    "lunatic/tfs/doc/1/1/data/0/title": {
+    "lunatic/tfs/doc/script/data/0/title": {
       "x": 49,
       "y": 142,
       "w": 374,
       "h": 24
     },
-    "lunatic/tfs/doc/1/1/data/0/value/0": {
+    "lunatic/tfs/doc/script/data/0/value/0": {
       "x": 49,
       "y": 169,
       "w": 374,
       "h": 25.1875
     },
-    "lunatic/tfs/doc/1/1/data/0/value/0/label": {
+    "lunatic/tfs/doc/script/data/0/value/0/label": {
       "x": 49,
       "y": 172,
       "w": 295.796875,
       "h": 18.1875
     },
-    "lunatic/tfs/doc/1/1/data/0/value/0/value": {
+    "lunatic/tfs/doc/script/data/0/value/0/value": {
       "x": 352.796875,
       "y": 172,
       "w": 70.203125,
       "h": 18.1875
     },
-    "lunatic/tfs/doc/1/1/data/0/value/1": {
+    "lunatic/tfs/doc/script/data/0/value/1": {
       "x": 49,
       "y": 197.1875,
       "w": 374,
       "h": 25.1875
     },
-    "lunatic/tfs/doc/1/1/data/0/value/1/label": {
+    "lunatic/tfs/doc/script/data/0/value/1/label": {
       "x": 49,
       "y": 200.1875,
       "w": 194.40625,
       "h": 18.1875
     },
-    "lunatic/tfs/doc/1/1/data/0/value/1/value": {
+    "lunatic/tfs/doc/script/data/0/value/1/value": {
       "x": 251.40625,
       "y": 200.1875,
       "w": 171.59375,
       "h": 18.1875
     },
-    "lunatic/tfs/doc/1/1/document": {
+    "lunatic/tfs/doc/script/document": {
       "x": 33,
       "y": 118,
       "w": 406,
       "h": 154.375
     },
-    "lunatic/tfs/doc/1/1/footer": {
+    "lunatic/tfs/doc/script/footer": {
       "x": 33,
       "y": 276.609375,
       "w": 418,
       "h": 40.390625
     },
-    "lunatic/tfs/doc/1/1/heading": {
+    "lunatic/tfs/doc/script/heading": {
       "x": 45,
       "y": 84,
       "w": 128.015625,
       "h": 21
     },
-    "lunatic/tfs/doc/1/1/status": {
+    "lunatic/tfs/doc/script/status": {
       "x": 45,
       "y": 289.609375,
       "w": 30.5625,
       "h": 15.390625
     },
-    "lunatic/tfs/doc/1/1/toolbar": {
+    "lunatic/tfs/doc/script/toolbar": {
       "x": 33,
       "y": 72,
       "w": 418,

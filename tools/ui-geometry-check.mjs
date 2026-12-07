@@ -97,13 +97,13 @@ test("hud-target-doll.rects.json: target doll wraps long labels and aligns anato
 test("the desktop keeps 16:9 content with and without the media pane", () => {
   for (const fixture of ["laptop-files", "laptop-desktop"]) {
     const { boxes } = readJson(`laptop/${fixture}.rects.json`);
-    const content = requiredBox(boxes, "lunatic/tfs/doc/1/1#body");
+    const content = requiredBox(boxes, "lunatic/tfs/doc/modules#body");
     assert.ok(Math.abs(content.w / content.h - 16 / 9) < 0.01, `${fixture} content stays 16:9`);
-    const host = requiredBox(boxes, "lunatic/tfs/doc/1/1/drive/host");
-    const editor = requiredBox(boxes, "lunatic/tfs/doc/1/1/editor");
+    const host = requiredBox(boxes, "lunatic/tfs/doc/modules/drive/host");
+    const editor = requiredBox(boxes, "lunatic/tfs/doc/modules/editor");
     assert.ok(!intersects(host, editor), `${fixture} host and editor occupy separate panes`);
     if (fixture === "laptop-files") {
-      const media = requiredBox(boxes, "lunatic/tfs/doc/1/1/drive/media");
+      const media = requiredBox(boxes, "lunatic/tfs/doc/modules/drive/media");
       assert.ok(!intersects(media, host) && !intersects(media, editor), "media occupies the third pane");
     }
   }
@@ -111,14 +111,39 @@ test("the desktop keeps 16:9 content with and without the media pane", () => {
 
 test("laptop file reader retains its crowded lines and truncation marker", () => {
   const text = readJson("laptop/laptop-files.lines.json").lines;
-  const prefix = "lunatic/tfs/doc/1/1/reader/content/line/";
+  const prefix = "lunatic/tfs/doc/modules/reader/content/line/";
   const lineIds = Object.keys(text).filter((id) =>
     id.startsWith(prefix) && /^\d+$/.test(id.slice(prefix.length)) && text[id]?.length > 0);
   assert.ok(new Set(lineIds).size >= 32,
     `reader line output contains at least 32 distinct entries (found ${lineIds.length})`);
 
-  const markerId = "lunatic/tfs/doc/1/1/reader/content/truncated";
+  const markerId = "lunatic/tfs/doc/modules/reader/content/truncated";
   assert.ok(text[markerId]?.length > 0, "the truncation marker has measured text output");
+});
+
+test("document-unavailable emits no text lines for private object or array readouts", () => {
+  const lines = readJson("document/document-unavailable.lines.json").lines;
+  assert.ok(lines["lunatic/tfs/doc/modules/part/0/stats/3/label"]?.length > 0,
+    "object readout label has measured text output");
+  assert.ok(lines["lunatic/tfs/doc/modules/part/0/readouts/0/label"]?.length > 0,
+    "array readout label has measured text output");
+  assert.equal(lines["lunatic/tfs/doc/modules/part/0/stats/3/value"], undefined,
+    "private object readout produces no measured text line");
+  assert.equal(lines["lunatic/tfs/doc/modules/part/0/readouts/0/value"], undefined,
+    "private array readout produces no measured text line");
+});
+
+test("hover cards preserve declared row and priority ordering", () => {
+  const actions = readJson("hover/hover-actions.rects.json").boxes;
+  const ordered = ["face", "self", "examine", "range", "suggestion"]
+    .map((name) => requiredBox(actions, `lunatic/tfs-overlay/hover/hint/${name}`));
+  for (let i = 1; i < ordered.length; i++) {
+    assert.ok(ordered[i - 1].y < ordered[i].y, `hover action row ${i - 1} sits above row ${i}`);
+  }
+  const custom = readJson("hover/hover-other-and-construction.rects.json").boxes;
+  const wire = requiredBox(custom, "lunatic/tfs-overlay/hover/hint/wire_frame");
+  const view = requiredBox(custom, "lunatic/tfs-overlay/hover/hint/view_interface");
+  assert.ok(wire.y < view.y, "lower order hover row sits above higher order row");
 });
 
 const inventoryControls = ["hand/0/pick", "hand/1/pick", "hand-controls", "carry"];

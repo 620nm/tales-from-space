@@ -807,7 +807,28 @@
       "expect": {
         "visible": [
           "staff/profile"
-        ]
+        ],
+        "nodes": {
+          "staff/header/operator/username": {
+            "text": "Sol"
+          },
+          "staff/header/operator/role": {
+            "text": "Owner"
+          },
+          "staff/profile/identity/username": {
+            "text": "Rowan Vale"
+          },
+          "staff/profile/identity/role": {
+            "text": "Player"
+          },
+          "staff/profile/warning/new": {
+            "role": "textbox"
+          },
+          "staff/profile/warning/save": {
+            "role": "button",
+            "disabled": false
+          }
+        }
       }
     },
     {

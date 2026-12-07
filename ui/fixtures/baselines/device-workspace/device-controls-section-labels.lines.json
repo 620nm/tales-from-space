@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/labels/address/value": [
+    "lunatic/tfs/doc/modules/controls/labels/address/value": [
       {
         "start": 0,
         "x": 58,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/labels/details/part/0/readouts/0/label": [
+    "lunatic/tfs/doc/modules/controls/labels/details/part/0/readouts/0/label": [
       {
         "start": 0,
         "x": 66,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/labels/details/part/0/readouts/0/value": [
+    "lunatic/tfs/doc/modules/controls/labels/details/part/0/readouts/0/value": [
       {
         "start": 0,
         "x": 66,
@@ -111,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/labels/details/part/0/title": [
+    "lunatic/tfs/doc/modules/controls/labels/details/part/0/title": [
       {
         "start": 0,
         "x": 58,
@@ -122,7 +122,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/labels/details/part/1/readouts/1/label": [
+    "lunatic/tfs/doc/modules/controls/labels/details/part/1/readouts/1/label": [
       {
         "start": 0,
         "x": 66,
@@ -133,7 +133,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/labels/details/part/1/readouts/1/value": [
+    "lunatic/tfs/doc/modules/controls/labels/details/part/1/readouts/1/value": [
       {
         "start": 0,
         "x": 66,
@@ -144,7 +144,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/labels/details/part/1/title": [
+    "lunatic/tfs/doc/modules/controls/labels/details/part/1/title": [
       {
         "start": 0,
         "x": 58,
@@ -155,7 +155,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/labels/name": [
+    "lunatic/tfs/doc/modules/controls/labels/name": [
       {
         "start": 0,
         "x": 58,
@@ -166,7 +166,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/labels/status": [
+    "lunatic/tfs/doc/modules/controls/labels/status": [
       {
         "start": 0,
         "x": 874.40625,
@@ -177,7 +177,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/heading": [
+    "lunatic/tfs/doc/modules/heading": [
       {
         "start": 0,
         "x": 45,
@@ -188,7 +188,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/status": [
+    "lunatic/tfs/doc/modules/status": [
       {
         "start": 0,
         "x": 45,

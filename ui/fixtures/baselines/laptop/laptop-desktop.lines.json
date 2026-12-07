@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/capacity": [
+    "lunatic/tfs/doc/modules/drive/host/capacity": [
       {
         "start": 0,
         "x": 49,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/create": [
+    "lunatic/tfs/doc/modules/drive/host/create": [
       {
         "start": 0,
         "x": 86.390625,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/empty": [
+    "lunatic/tfs/doc/modules/drive/host/empty": [
       {
         "start": 0,
         "x": 49,
@@ -111,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/letter": [
+    "lunatic/tfs/doc/modules/drive/host/letter": [
       {
         "start": 0,
         "x": 49,
@@ -122,7 +122,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/drive/host/name": [
+    "lunatic/tfs/doc/modules/drive/host/name": [
       {
         "start": 0,
         "x": 71,
@@ -133,7 +133,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/editor/none": [
+    "lunatic/tfs/doc/modules/editor/none": [
       {
         "start": 0,
         "x": 239,
@@ -144,7 +144,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/eject_id": [
+    "lunatic/tfs/doc/modules/eject_id": [
       {
         "start": 0,
         "x": 1000.40625,
@@ -155,7 +155,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/machine-name": [
+    "lunatic/tfs/doc/modules/machine-name": [
       {
         "start": 0,
         "x": 87,
@@ -166,7 +166,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/machine-status": [
+    "lunatic/tfs/doc/modules/machine-status": [
       {
         "start": 0,
         "x": 953.109375,
@@ -177,7 +177,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/power": [
+    "lunatic/tfs/doc/modules/power": [
       {
         "start": 0,
         "x": 1117.390625,
@@ -188,7 +188,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/workspace/files": [
+    "lunatic/tfs/doc/modules/workspace/files": [
       {
         "start": 0,
         "x": 51,

@@ -317,5 +317,27 @@
         }
       }
     }
-  }
+  },
+  "steps": [
+    {
+      "type": "scroll",
+      "id": "doc/1/1/editor/body",
+      "deltaY": 10000,
+      "expect": {
+        "visible": [
+          "doc/1/1/reader/content/truncated"
+        ]
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "doc/1/1/editor/body",
+      "deltaY": -10000,
+      "expect": {
+        "visible": [
+          "doc/1/1/reader/content/line/0"
+        ]
+      }
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "lines": {
-    "lunatic/tfs/action/90/1/flash": [
+    "lunatic/tfs/action/script/flash": [
       {
         "start": 0,
         "x": 1435.5,
@@ -12,7 +12,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/action/90/1/light": [
+    "lunatic/tfs/action/script/light": [
       {
         "start": 0,
         "x": 1484.3125,

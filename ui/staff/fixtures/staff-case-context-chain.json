@@ -1,0 +1,541 @@
+{
+  "audience": "staff",
+  "note": "Case creation opens the exact case, reads direct anchors in order, and does not query derived evidence.",
+  "viewport": {
+    "width": 1600,
+    "height": 1000,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 7,
+    "body": false,
+    "state": {
+      "staff": {
+        "allowed": true,
+        "active": true,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "operator": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "username": "Sol",
+          "avatar": "portrait-01",
+          "role": "owner"
+        },
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "workspace": "live",
+          "selected": {
+            "target": {
+              "round": "84",
+              "kind": "body",
+              "id": "4294967297"
+            },
+            "found": true,
+            "tombstone": false,
+            "payload": {
+              "reference": {
+                "round": "84",
+                "kind": "body",
+                "id": "4294967297"
+              },
+              "entity_id": "4294967297",
+              "kind": "body",
+              "live": true,
+              "editable": true,
+              "capabilities": [
+                "inspect",
+                "freeze",
+                "restore",
+                "drive",
+                "kill",
+                "delete",
+                "gib",
+                "move",
+                "duplicate",
+                "property"
+              ],
+              "name": "Mara Venn",
+              "position": {
+                "x": 18,
+                "y": 42
+              },
+              "frozen": false,
+              "properties": [],
+              "account_id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "mind_id": "4294967307",
+              "profile_card": {
+                "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "username": "Mara Venn",
+                "avatar": "portrait-04"
+              }
+            },
+            "related": [],
+            "audit": []
+          },
+          "records": {
+            "response": null
+          }
+        }
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "staff/live/read/case/create",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-1",
+              "action": {
+                "Records": {
+                  "request": "{\"op\":\"create_case\",\"anchor\":{\"round\":\"84\",\"kind\":\"body\",\"id\":\"4294967297\"}}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "live",
+              "records": {
+                "response": {
+                  "request_id": "session-2-1",
+                  "query": {
+                    "op": "create_case"
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "case_created",
+                    "case": {
+                      "round": "84",
+                      "kind": "case",
+                      "id": "9001"
+                    }
+                  },
+                  "error": null
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-2",
+              "action": {
+                "Query": {
+                  "query": "{\"op\":\"case\",\"case\":{\"round\":\"84\",\"kind\":\"case\",\"id\":\"9001\"},\"limit\":64}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "live",
+              "records": {
+                "response": {
+                  "request_id": "session-2-2",
+                  "query": {
+                    "op": "case",
+                    "case": {
+                      "round": "84",
+                      "kind": "case",
+                      "id": "9001"
+                    },
+                    "limit": 64
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "case",
+                    "case": {
+                      "reference": {
+                        "round": "84",
+                        "kind": "case",
+                        "id": "9001"
+                      },
+                      "created_at": 1,
+                      "label": "Fresh case",
+                      "direct_anchor_history": [
+                        {
+                          "round": "84",
+                          "kind": "body",
+                          "id": "4294967297"
+                        },
+                        {
+                          "round": "84",
+                          "kind": "item",
+                          "id": "4294967300"
+                        }
+                      ],
+                      "case_addressed_events": [],
+                      "attachments": [],
+                      "notes": [],
+                      "statuses": [],
+                      "outcomes": []
+                    },
+                    "next": null
+                  },
+                  "error": null
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-3",
+              "action": {
+                "Query": {
+                  "query": "{\"op\":\"context\",\"anchor\":{\"round\":\"84\",\"kind\":\"body\",\"id\":\"4294967297\"},\"limit\":64}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "live",
+              "records": {
+                "response": {
+                  "request_id": "session-2-3",
+                  "query": {
+                    "op": "context",
+                    "anchor": {
+                      "round": "84",
+                      "kind": "body",
+                      "id": "4294967297"
+                    },
+                    "limit": 64
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "context",
+                    "context": {
+                      "anchor": {
+                        "round": "84",
+                        "kind": "body",
+                        "id": "4294967297"
+                      },
+                      "source_events": [
+                        {
+                          "round": "84",
+                          "kind": "event",
+                          "id": "11"
+                        }
+                      ],
+                      "historical_owned_bodies": [
+                        {
+                          "round": "84",
+                          "kind": "item",
+                          "id": "4294967300"
+                        }
+                      ],
+                      "next": null
+                    },
+                    "rows": [
+                      {
+                        "reference": {
+                          "round": "84",
+                          "kind": "event",
+                          "id": "11"
+                        },
+                        "event_type": "staff_test",
+                        "server_id": "server",
+                        "created_at_ms": 11,
+                        "tick": 11,
+                        "payload": {
+                          "action": "row 11",
+                          "target_ref": {
+                            "round": "84",
+                            "kind": "body",
+                            "id": "4294967297"
+                          }
+                        },
+                        "refs": [
+                          {
+                            "round": "84",
+                            "kind": "body",
+                            "id": "4294967297"
+                          },
+                          {
+                            "round": "",
+                            "kind": "account",
+                            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                          }
+                        ],
+                        "account": {
+                          "round": "",
+                          "kind": "account",
+                          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                        },
+                        "deleted": false
+                      }
+                    ],
+                    "profiles": [
+                      {
+                        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                        "username": "Rowan",
+                        "avatar": "portrait-02",
+                        "role": "player"
+                      }
+                    ]
+                  },
+                  "error": null
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-4",
+              "action": {
+                "Query": {
+                  "query": "{\"op\":\"context\",\"anchor\":{\"round\":\"84\",\"kind\":\"item\",\"id\":\"4294967300\"},\"limit\":64}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "live",
+              "records": {
+                "response": {
+                  "request_id": "session-2-4",
+                  "query": {
+                    "op": "context",
+                    "anchor": {
+                      "round": "84",
+                      "kind": "item",
+                      "id": "4294967300"
+                    },
+                    "limit": 64
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "context",
+                    "context": {
+                      "anchor": {
+                        "round": "84",
+                        "kind": "item",
+                        "id": "4294967300"
+                      },
+                      "source_events": [
+                        {
+                          "round": "84",
+                          "kind": "event",
+                          "id": "12"
+                        }
+                      ],
+                      "historical_owned_bodies": [
+                        {
+                          "round": "84",
+                          "kind": "body",
+                          "id": "4294967297"
+                        }
+                      ],
+                      "next": null
+                    },
+                    "rows": [
+                      {
+                        "reference": {
+                          "round": "84",
+                          "kind": "event",
+                          "id": "12"
+                        },
+                        "event_type": "staff_test",
+                        "server_id": "server",
+                        "created_at_ms": 12,
+                        "tick": 12,
+                        "payload": {
+                          "action": "row 12",
+                          "target_ref": {
+                            "round": "84",
+                            "kind": "item",
+                            "id": "4294967300"
+                          }
+                        },
+                        "refs": [
+                          {
+                            "round": "84",
+                            "kind": "item",
+                            "id": "4294967300"
+                          },
+                          {
+                            "round": "",
+                            "kind": "account",
+                            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                          }
+                        ],
+                        "account": {
+                          "round": "",
+                          "kind": "account",
+                          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                        },
+                        "deleted": false
+                      }
+                    ],
+                    "profiles": [
+                      {
+                        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                        "username": "Rowan",
+                        "avatar": "portrait-02",
+                        "role": "player"
+                      }
+                    ]
+                  },
+                  "error": null
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "visible": [
+          "staff/cases/event/11",
+          "staff/cases/event/12"
+        ],
+        "nodes": {
+          "staff/cases/event/11/profile/username": {
+            "text": "Rowan"
+          },
+          "staff/cases/event/12/action/name": {
+            "text": "row 12"
+          }
+        },
+        "actions": []
+      }
+    }
+  ]
+}

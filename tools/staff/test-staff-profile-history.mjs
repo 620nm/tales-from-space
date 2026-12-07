@@ -13,7 +13,6 @@ const output = await build({
       "export { readStaff } from './staff/model';",
       "export { eventFrom, readRef } from './staff/cases/records';",
       "export { conversationFor, profileView } from './staff/profile/data';",
-      "export { identityCard } from './staff/shared/identity-card';",
       "export { historicalEventTime } from './staff/shared/presentation';",
     ].join("\n"),
     resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)),
@@ -22,7 +21,7 @@ const output = await build({
   alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") },
   bundle: true, format: "esm", platform: "node", write: false,
 });
-const { readStaff, conversationFor, eventFrom, profileView, readRef, identityCard, historicalEventTime } = await import(
+const { readStaff, conversationFor, eventFrom, profileView, readRef, historicalEventTime } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
 globalThis.__lunaticLocale = {
@@ -173,17 +172,4 @@ test("profile queries retain the server role over ambient identity summaries", (
   const profile = profileView(session, accountId);
   assert(profile);
   assert.equal(profile.profile.role, "owner");
-  const card = identityCard("test/profile", { ...profile.profile, role: "" });
-  assert.equal(findNode(card, "test/profile/role").text, "Player");
-  const owner = identityCard("test/owner", { ...profile.profile, role: "owner" });
-  assert.equal(findNode(owner, "test/owner/role").text, "Owner");
 });
-
-function findNode(node, id) {
-  if (node?.id === id) return node;
-  for (const child of node?.children ?? []) {
-    const found = findNode(child, id);
-    if (found) return found;
-  }
-  return null;
-}

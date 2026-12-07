@@ -11,9 +11,9 @@ const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modul
 const output = await build({
   stdin: {
     contents: [
-      "export { default as ui } from './staff/main';",
       "export { readStaff } from './staff/model';",
       "export { selectedEntity } from './staff/live';",
+      "export { propertyDraftJson } from './staff/shared/property-values';",
     ].join("\n"),
     resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)),
     loader: "ts",
@@ -24,7 +24,7 @@ const output = await build({
   platform: "node",
   write: false,
 });
-const { ui, readStaff, selectedEntity } = await import(
+const { readStaff, selectedEntity, propertyDraftJson } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
 
@@ -32,18 +32,6 @@ const source = JSON.parse(await readFile(new URL("../../ui/staff/fixtures/staff-
 
 function cloneView() {
   return structuredClone(source.view);
-}
-
-function nodes(node) {
-  return [node, ...(node?.children ?? []).flatMap(nodes)];
-}
-
-function node(view, id) {
-  return nodes(ui.render(view)).find((item) => item.id === id) ?? null;
-}
-
-function queryOf(action) {
-  return JSON.parse(action.request.action.Query.query);
 }
 
 test("native selected payload keeps identity, profile card and capability array", () => {
@@ -65,39 +53,11 @@ test("native selected payload keeps identity, profile card and capability array"
   assert.equal(entity.profileCard?.username, "Mara Venn");
   assert.equal(entity.capabilities?.freeze, true);
   assert.equal(entity.capabilities?.duplicate, true);
+  assert.equal(entity.capabilities?.property, true);
   assert.equal(entity.readOnly, false);
-
-  assert.equal(node(view, "staff/live/freeze")?.disabled, undefined);
-  assert.equal(node(view, "staff/live/read/profile/username")?.text, "Mara Venn");
-  const edit = ui.onEvent({ id: "staff/live/tab/edit", type: "activate" }, view);
-  assert.equal(edit.action, undefined);
-  assert.equal(node(view, "staff/live/edit/move/action")?.disabled, undefined);
-  assert.equal(node(view, "staff/live/edit/duplicate")?.disabled, undefined);
 });
 
-test("cached authoritative identity role overrides ambient profile and card", () => {
-  const view = cloneView();
-  const accountId = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
-  view.state.staff.payload.records.response = {
-    request_id: "profile-identity-1",
-    query: { op: "profile", target: { round: "", kind: "account", id: accountId } },
-    refs: [],
-    result: {
-      kind: "profile",
-      profile: { identity: { id: accountId, username: "Mara Canonical", avatar: "portrait-01", role: "staff" } },
-    },
-  };
-  const session = readStaff(view);
-  assert(session);
-  assert.equal(session.profiles.find((profile) => profile.id === accountId)?.role, "player");
-  assert.equal(selectedEntity(session)?.profileCard?.username, "Mara Venn");
-  ui.render(view);
-  ui.onEvent({ id: "staff/live/tab/read", type: "activate" }, view);
-  assert.equal(node(view, "staff/live/read/profile/username")?.text, "Mara Canonical");
-  assert.equal(node(view, "staff/live/read/profile/role")?.text, "Staff");
-});
-
-test("property edits require the native property capability", () => {
+test("missing native property capability omits property permission on projected entity", () => {
   const view = cloneView();
   view.state.staff.payload.selected.payload.capabilities = [
     "inspect", "freeze", "restore", "drive", "kill", "delete", "gib", "move", "duplicate",
@@ -107,148 +67,15 @@ test("property edits require the native property capability", () => {
   const entity = selectedEntity(session);
   assert(entity);
   assert.equal(entity.capabilities?.property, undefined);
-  ui.onEvent({ id: "staff/live/tab/edit", type: "activate" }, view);
-  const control = node(view, "staff/live/edit/property/1");
-  assert(control);
-  assert.equal(control.disabled, true);
-  ui.onEvent({ id: control.id, type: "change", value: "true" }, view);
-  assert.equal(node(view, "staff/live/edit/property/1/apply"), null);
-  assert.equal(ui.onEvent({ id: "staff/live/edit/property/1/apply", type: "activate" }, view).action, undefined);
 });
 
-function liveProperties(view, properties) {
-  view.state.staff.payload.selected.payload.properties = properties;
-  const session = readStaff(view);
-  assert(session);
-  assert(selectedEntity(session));
-  ui.onEvent({ id: "staff/live/tab/edit", type: "activate" }, view);
-}
-
-function propertyAction(reply) {
-  const value = reply.action?.request?.action?.Edit?.edit?.Property?.value;
-  assert.equal(typeof value, "string");
-  return JSON.parse(value);
-}
-
-test("live numeric enum choices preserve primitive values and object labels", () => {
-  const view = cloneView();
-  liveProperties(view, [
-    { path: "service", label: "Service", type: "enum", value: 1, options: [1, 5, 9], editable: true },
-    { path: "dial.speed", label: "Speed", type: "enum", value: 4, options: [
-      { value: 1, label: "Low" }, { value: 4, label: "Medium" }, { value: 8, label: "High" },
-    ], editable: true },
-    { path: "mixed.number", label: "Mixed number", type: "enum", value: 1, options: [1, "1"], editable: true },
-    { path: "mixed.boolean", label: "Mixed boolean", type: "enum", value: true, options: [true, "true"], editable: true },
-  ]);
-  const service = node(view, "staff/live/edit/property/0");
-  const dial = node(view, "staff/live/edit/property/1");
-  const mixedNumber = node(view, "staff/live/edit/property/2");
-  const mixedBoolean = node(view, "staff/live/edit/property/3");
-  assert(service);
-  assert(dial);
-  assert(mixedNumber);
-  assert(mixedBoolean);
-  assert.deepEqual(service.children?.map((option) => [option.value, option.text]), [["staff-option:1", "1"], ["staff-option:5", "5"], ["staff-option:9", "9"]]);
-  assert.deepEqual(dial.children?.map((option) => [option.value, option.text]), [["staff-option:1", "Low"], ["staff-option:4", "Medium"], ["staff-option:8", "High"]]);
-  assert.deepEqual(mixedNumber.children?.map((option) => [option.value, option.text]), [["staff-option:1", "1"], ["staff-option:\"1\"", "1"]]);
-  assert.deepEqual(mixedBoolean.children?.map((option) => [option.value, option.text]), [["staff-option:true", "true"], ["staff-option:\"true\"", "true"]]);
-
-  ui.onEvent({ id: service.id, type: "change", value: service.children[1].value }, view);
-  assert(node(view, "staff/live/edit/property/0/apply"));
-  const serviceReply = ui.onEvent({ id: "staff/live/edit/property/0/apply", type: "activate" }, view);
-  assert.equal(propertyAction(serviceReply), 5);
-  ui.onEvent({ id: dial.id, type: "change", value: dial.children[2].value }, view);
-  assert(node(view, "staff/live/edit/property/1/apply"));
-  const dialReply = ui.onEvent({ id: "staff/live/edit/property/1/apply", type: "activate" }, view);
-  assert.equal(propertyAction(dialReply), 8);
-  ui.onEvent({ id: mixedNumber.id, type: "change", value: mixedNumber.children[1].value }, view);
-  assert(node(view, "staff/live/edit/property/2/apply"));
-  const mixedNumberReply = ui.onEvent({ id: "staff/live/edit/property/2/apply", type: "activate" }, view);
-  assert.equal(propertyAction(mixedNumberReply), "1");
-  ui.onEvent({ id: mixedBoolean.id, type: "change", value: mixedBoolean.children[1].value }, view);
-  assert(node(view, "staff/live/edit/property/3/apply"));
-  const mixedBooleanReply = ui.onEvent({ id: "staff/live/edit/property/3/apply", type: "activate" }, view);
-  assert.equal(propertyAction(mixedBooleanReply), "true");
-});
-
-test("nullable enum choices clear to null and refuse a removed null option", () => {
-  const view = cloneView();
-  const directions = ["north", "east", "south", "west", "northeast", "southeast", "southwest", "northwest"];
-  liveProperties(view, [{ path: "mount", label: "Mount", type: "enum", value: "north", options: directions, nullable: true, editable: true }]);
-  let control = node(view, "staff/live/edit/property/0");
-  assert(control);
-  assert.equal(control.value, "staff-option:\"north\"");
-  const clear = control.children?.find((option) => option.value === "staff-option:null");
-  assert(clear);
-  assert.equal(clear.text, "Unset");
-  ui.onEvent({ id: control.id, type: "change", value: clear.value }, view);
-  let apply = node(view, "staff/live/edit/property/0/apply");
-  assert(apply);
-  assert.equal(propertyAction(ui.onEvent({ id: apply.id, type: "activate" }, view)), null);
-
-  liveProperties(view, [{ path: "mount", label: "Mount", type: "enum", value: "north", options: directions, nullable: true, editable: true }]);
-  control = node(view, "staff/live/edit/property/0");
-  assert(control);
-  assert.equal(control.value, "staff-option:null", "a remounted string value does not discard the null draft");
-
-  liveProperties(view, [{ path: "mount", label: "Mount", type: "enum", value: "north", options: directions, nullable: false, editable: true }]);
-  assert.equal(node(view, "staff/live/edit/property/0")?.children?.some((option) => option.value === "staff-option:null"), false);
-  assert.equal(node(view, "staff/live/edit/property/0/apply"), null, "a removed null option cannot be submitted");
-});
-
-test("enum drafts survive option reorder and reject removed choices", () => {
-  const view = cloneView();
-  liveProperties(view, [{ path: "facing.reorder", type: "enum", value: "north", options: ["north", "east", "south"], editable: true }]);
-  const initial = node(view, "staff/live/edit/property/0");
-  assert(initial);
-  const east = initial.children?.find((option) => option.text === "east");
-  assert(east);
-  assert.equal(east.value, 'staff-option:"east"');
-  ui.onEvent({ id: initial.id, type: "change", value: east.value }, view);
-
-  liveProperties(view, [{ path: "facing.reorder", type: "enum", value: "north", options: ["south", "north", "east"], editable: true }]);
-  const reordered = node(view, "staff/live/edit/property/0");
-  assert(reordered);
-  const apply = node(view, "staff/live/edit/property/0/apply");
-  assert(apply);
-  assert.equal(propertyAction(ui.onEvent({ id: apply.id, type: "activate" }, view)), "east");
-
-  liveProperties(view, [{ path: "facing.reorder", type: "enum", value: "north", options: ["south", "north"], editable: true }]);
-  assert.equal(node(view, "staff/live/edit/property/0/apply"), null);
-  liveProperties(view, [{ path: "facing.reorder", type: "enum", value: "north", options: [], editable: true }]);
-  assert.equal(node(view, "staff/live/edit/property/0/apply"), null);
-});
-
-test("string descriptors quote numeric-looking names and submit the live field draft", () => {
-  const view = cloneView();
-  liveProperties(view, [{ path: "name", label: "Name", type: "string", value: "Mara", editable: true }]);
-  const control = node(view, "staff/live/edit/property/0");
-  assert(control);
-  ui.onEvent({ id: control.id, type: "change", value: "123" }, view);
-  const apply = node(view, "staff/live/edit/property/0/apply");
-  assert(apply);
-  assert.equal(apply.submit, control.id);
-  const reply = ui.onEvent({ id: apply.id, type: "activate", value: "123" }, view);
-  assert.equal(propertyAction(reply), "123");
-});
-
-test("invalid numeric drafts and read-only properties cannot dispatch", () => {
-  const view = cloneView();
-  liveProperties(view, [
-    { path: "rate_lps", label: "Rate", type: "number", value: 1, editable: true },
-    { path: "health.state", label: "Life state", type: "enum", value: "Healthy", options: ["Healthy", "Dead"], editable: false },
-  ]);
-  const numberControl = node(view, "staff/live/edit/property/0");
-  const readonlyControl = node(view, "staff/live/edit/property/1");
-  assert(numberControl);
-  assert(readonlyControl);
-  ui.onEvent({ id: numberControl.id, type: "change", value: "not-a-number" }, view);
-  assert.equal(node(view, "staff/live/edit/property/0/apply"), null);
-  assert.equal(ui.onEvent({ id: "staff/live/edit/property/0/apply", type: "activate" }, view).action, undefined);
-  assert.equal(readonlyControl.disabled, true);
-  ui.onEvent({ id: readonlyControl.id, type: "change", value: "Dead" }, view);
-  assert.equal(node(view, "staff/live/edit/property/1/apply"), null);
-  assert.equal(ui.onEvent({ id: "staff/live/edit/property/1/apply", type: "activate" }, view).action, undefined);
+test("property draft encoder refuses invalid numbers and removed enum choices", () => {
+  assert.equal(propertyDraftJson("number", "not-a-number"), undefined);
+  assert.equal(propertyDraftJson("number", "2.5"), "2.5");
+  assert.equal(propertyDraftJson("string", "123"), '"123"');
+  assert.equal(propertyDraftJson("enum", 'staff-option:"east"', ["south", "north"]), undefined);
+  assert.equal(propertyDraftJson("enum", "staff-option:null", ["north"]), undefined);
+  assert.equal(propertyDraftJson("enum", "staff-option:null", [{ value: null, label: "Unset" }, "north"]), "null");
 });
 
 test("world classification stays separate from its canonical entity reference", () => {

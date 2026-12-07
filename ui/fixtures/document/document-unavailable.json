@@ -45,6 +45,14 @@
     }
   },
   "expect": {
+    "visible": [
+      "doc/1/1/part/0/stats/3/label",
+      "doc/1/1/part/0/readouts/0/label"
+    ],
+    "absent": [
+      "doc/1/1/part/0/stats/3/value",
+      "doc/1/1/part/0/readouts/0/value"
+    ],
     "nodes": {
       "doc/1/1/part/0/stats/1/value": { "text": "42" },
       "doc/1/1/part/0/stats/2/value": { "text": "Explicit value" }

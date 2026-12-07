@@ -651,7 +651,8 @@
       "expect": {
         "nodes": {
           "staff/live/edit/move/action": {
-            "disabled": true
+            "disabled": true,
+            "role": "button"
           }
         }
       }
@@ -1295,6 +1296,14 @@
         },
         "log": [],
         "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/live/edit/move/action": {
+            "role": "button",
+            "disabled": false
+          }
+        }
       }
     },
     {

@@ -76,6 +76,18 @@
       }
     }
   },
+  "expect": {
+    "nodes": {
+      "doc/2/1/loaded/markup/0/heading": { "text": "Blood Type Compatibility" },
+      "doc/2/1/loaded/markup/0/caption": { "text": "Donor" },
+      "doc/2/1/loaded/markup/0/table/head/0/text": { "text": "Receiver" },
+      "doc/2/1/loaded/markup/0/table/head/1/text": { "text": "A+" },
+      "doc/2/1/loaded/markup/0/table/head/9/text": { "text": "L" },
+      "doc/2/1/loaded/markup/0/table/head/10/text": { "text": "U" },
+      "doc/2/1/loaded/markup/0/table/0/0/text": { "text": "A+" },
+      "doc/2/1/loaded/markup/0/table/0/1/text": { "text": "✓" }
+    }
+  },
   "steps": [
     {
       "type": "scroll",
@@ -171,7 +183,11 @@
       "expect": {
         "visible": [
           "doc/2/1/loaded/markup/0/paragraph/0", "doc/2/1/loaded/markup/0/paragraph/1"
-        ]
+        ],
+        "nodes": {
+          "doc/2/1/loaded/markup/0/paragraph/0": { "text": "Blood types not written above can only receive from the same blood type." },
+          "doc/2/1/loaded/markup/0/paragraph/1": { "text": "Certain species do not have blood." }
+        }
       }
     },
     {

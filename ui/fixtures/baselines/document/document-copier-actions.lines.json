@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/3/1/copy": [
+    "lunatic/tfs/doc/script/copy": [
       {
         "start": 0,
         "x": 534.53125,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/3/1/eject": [
+    "lunatic/tfs/doc/script/eject": [
       {
         "start": 0,
         "x": 587.0625,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/3/1/heading": [
+    "lunatic/tfs/doc/script/heading": [
       {
         "start": 0,
         "x": 417,
@@ -111,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/3/1/identity/name": [
+    "lunatic/tfs/doc/script/identity/name": [
       {
         "start": 0,
         "x": 421,
@@ -122,7 +122,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/3/1/identity/paper": [
+    "lunatic/tfs/doc/script/identity/paper": [
       {
         "start": 0,
         "x": 796.125,
@@ -133,7 +133,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/3/1/identity/power": [
+    "lunatic/tfs/doc/script/identity/power": [
       {
         "start": 0,
         "x": 640.4375,
@@ -144,7 +144,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/3/1/identity/toner": [
+    "lunatic/tfs/doc/script/identity/toner": [
       {
         "start": 0,
         "x": 958.75,
@@ -155,7 +155,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/3/1/original/part/0": [
+    "lunatic/tfs/doc/script/original/part/0": [
       {
         "start": 0,
         "x": 433,
@@ -175,7 +175,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/3/1/status": [
+    "lunatic/tfs/doc/script/status": [
       {
         "start": 0,
         "x": 417,

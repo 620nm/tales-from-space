@@ -1,0 +1,961 @@
+{
+  "audience": "staff",
+  "note": "Economy definition refs fetch bounded audit-mirror chunks and render complete, missing, and incomplete tones.",
+  "viewport": {
+    "width": 1600,
+    "height": 1300,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 7,
+    "body": false,
+    "state": {
+      "staff": {
+        "allowed": true,
+        "active": true,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "camera": {
+          "x": 18,
+          "y": 42,
+          "z": 1
+        },
+        "operator": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "username": "Sol",
+          "avatar": "portrait-01",
+          "role": "owner"
+        },
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "workspace": "economy",
+          "selected": null,
+          "audit": [],
+          "profiles": [
+            {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "username": "Rowan Vale",
+              "avatar": "portrait-02",
+              "role": "player",
+              "warnings": [
+                "Restricted role detail is server-visible."
+              ],
+              "message_count": 2
+            },
+            {
+              "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "username": "Mara Venn",
+              "avatar": "portrait-04",
+              "role": "player"
+            }
+          ],
+          "world": {
+            "entities": [
+              {
+                "id": "4294967297",
+                "ref": {
+                  "round": "84",
+                  "kind": "entity",
+                  "id": "4294967297"
+                },
+                "kind": "player",
+                "name": "Mara Venn",
+                "position": {
+                  "x": 18,
+                  "y": 42
+                },
+                "live": true
+              }
+            ]
+          },
+          "records": {
+            "cases": [],
+            "response": null
+          },
+          "roster": {
+            "items": [],
+            "structures": [],
+            "machines": [],
+            "mobs": [],
+            "bodies": []
+          },
+          "station": {
+            "name": "Running station",
+            "shift": "Shift 084",
+            "clock": "20:44:14",
+            "status": "RUNNING"
+          }
+        }
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "fill",
+      "id": "staff/economy/source-db",
+      "value": "0123456789abcdef0123456789abcdef"
+    },
+    {
+      "type": "key",
+      "id": "staff/economy/source-db",
+      "key": "Tab"
+    },
+    {
+      "type": "select",
+      "id": "staff/economy/subject-kind",
+      "value": "item_uuid"
+    },
+    {
+      "type": "fill",
+      "id": "staff/economy/subject",
+      "value": "item-a"
+    },
+    {
+      "type": "key",
+      "id": "staff/economy/subject",
+      "key": "Tab"
+    },
+    {
+      "type": "click",
+      "id": "staff/economy/lookup",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "economy",
+              "selected": null,
+              "audit": [],
+              "profiles": [
+                {
+                  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "username": "Sol",
+                  "avatar": "portrait-01",
+                  "role": "owner"
+                },
+                {
+                  "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "username": "Rowan Vale",
+                  "avatar": "portrait-02",
+                  "role": "player",
+                  "warnings": [
+                    "Restricted role detail is server-visible."
+                  ],
+                  "message_count": 2
+                },
+                {
+                  "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                  "username": "Mara Venn",
+                  "avatar": "portrait-04",
+                  "role": "player"
+                }
+              ],
+              "world": {
+                "entities": [
+                  {
+                    "id": "4294967297",
+                    "ref": {
+                      "round": "84",
+                      "kind": "entity",
+                      "id": "4294967297"
+                    },
+                    "kind": "player",
+                    "name": "Mara Venn",
+                    "position": {
+                      "x": 18,
+                      "y": 42
+                    },
+                    "live": true
+                  }
+                ]
+              },
+              "records": {
+                "cases": [],
+                "response": {
+                  "request_id": "session-2-1",
+                  "query": {
+                    "op": "economy",
+                    "source_db": "0123456789abcdef0123456789abcdef",
+                    "selector": {
+                      "kind": "item_uuid",
+                      "value": "item-a"
+                    },
+                    "after": null,
+                    "limit": 64
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "economy",
+                    "source_db": "0123456789abcdef0123456789abcdef",
+                    "rows": [
+                      {
+                        "sequence": "1",
+                        "receipt": {
+                          "attempt": {
+                            "transaction_id": [
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1,
+                              1
+                            ],
+                            "semantic_digest": [
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11,
+                              11
+                            ]
+                          },
+                          "world_id": [
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21,
+                            21
+                          ],
+                          "account_id": [
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31,
+                            31
+                          ],
+                          "status": "Committed",
+                          "semantic_digest": [
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11,
+                            11
+                          ],
+                          "semantic_inputs": {
+                            "content": [
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41,
+                              41
+                            ],
+                            "definitions": [],
+                            "inputs": []
+                          },
+                          "entitlement": null,
+                          "mutations": [],
+                          "receipt_digest": [
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51,
+                            51
+                          ]
+                        },
+                        "refs": [
+                          {
+                            "round": "84",
+                            "kind": "economy_definition",
+                            "id": "abababababababababababababababababababababababababababababababab"
+                          }
+                        ],
+                        "ref_count": 1,
+                        "refs_more": false
+                      }
+                    ],
+                    "next": null,
+                    "completeness": null,
+                    "anomalies": []
+                  },
+                  "error": null
+                }
+              },
+              "roster": {
+                "items": [],
+                "structures": [],
+                "machines": [],
+                "mobs": [],
+                "bodies": []
+              },
+              "station": {
+                "name": "Running station",
+                "shift": "Shift 084",
+                "clock": "20:44:14",
+                "status": "RUNNING"
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "visible": [
+          "staff/economy/row/1/ref/0"
+        ],
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/economy/row/1/ref/0",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-2",
+              "action": {
+                "Query": {
+                  "query": "{\"op\":\"economy_definition\",\"source_db\":\"0123456789abcdef0123456789abcdef\",\"digest\":\"abababababababababababababababababababababababababababababababab\",\"offset\":\"0\",\"limit\":65536}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "economy",
+              "selected": null,
+              "audit": [],
+              "profiles": [
+                {
+                  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "username": "Sol",
+                  "avatar": "portrait-01",
+                  "role": "owner"
+                },
+                {
+                  "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "username": "Rowan Vale",
+                  "avatar": "portrait-02",
+                  "role": "player",
+                  "warnings": [
+                    "Restricted role detail is server-visible."
+                  ],
+                  "message_count": 2
+                },
+                {
+                  "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                  "username": "Mara Venn",
+                  "avatar": "portrait-04",
+                  "role": "player"
+                }
+              ],
+              "world": {
+                "entities": [
+                  {
+                    "id": "4294967297",
+                    "ref": {
+                      "round": "84",
+                      "kind": "entity",
+                      "id": "4294967297"
+                    },
+                    "kind": "player",
+                    "name": "Mara Venn",
+                    "position": {
+                      "x": 18,
+                      "y": 42
+                    },
+                    "live": true
+                  }
+                ]
+              },
+              "records": {
+                "cases": [],
+                "response": {
+                  "request_id": "session-2-2",
+                  "query": {
+                    "op": "economy_definition",
+                    "source_db": "0123456789abcdef0123456789abcdef",
+                    "digest": "abababababababababababababababababababababababababababababababab",
+                    "offset": "0",
+                    "limit": 65536
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "economy_definition",
+                    "source_db": "0123456789abcdef0123456789abcdef",
+                    "digest": "abababababababababababababababababababababababababababababababab",
+                    "owner": "pack/owner",
+                    "format_version": 3,
+                    "total_bytes": "5",
+                    "offset": "0",
+                    "encoding": "base64",
+                    "payload": "eyJ2ZXJzaW9uIjozfQ",
+                    "next_offset": null,
+                    "state": "complete",
+                    "complete": true,
+                    "available": true,
+                    "error": null
+                  },
+                  "error": null
+                }
+              },
+              "roster": {
+                "items": [],
+                "structures": [],
+                "machines": [],
+                "mobs": [],
+                "bodies": []
+              },
+              "station": {
+                "name": "Running station",
+                "shift": "Shift 084",
+                "clock": "20:44:14",
+                "status": "RUNNING"
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "omitted": [
+          "staff/economy/definition/next",
+          "staff/economy/definition/error"
+        ],
+        "nodes": {
+          "staff/economy/definition/status": {
+            "text": "Complete canonical definition",
+            "color": "#91c9b6"
+          },
+          "staff/economy/definition/payload": {
+            "text": "eyJ2ZXJzaW9uIjozfQ"
+          },
+          "staff/economy/definition/metadata/2/value": {
+            "text": "pack/owner"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/economy/row/1/ref/0",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "economy",
+              "selected": null,
+              "audit": [],
+              "profiles": [
+                {
+                  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "username": "Sol",
+                  "avatar": "portrait-01",
+                  "role": "owner"
+                },
+                {
+                  "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "username": "Rowan Vale",
+                  "avatar": "portrait-02",
+                  "role": "player",
+                  "warnings": [
+                    "Restricted role detail is server-visible."
+                  ],
+                  "message_count": 2
+                },
+                {
+                  "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                  "username": "Mara Venn",
+                  "avatar": "portrait-04",
+                  "role": "player"
+                }
+              ],
+              "world": {
+                "entities": [
+                  {
+                    "id": "4294967297",
+                    "ref": {
+                      "round": "84",
+                      "kind": "entity",
+                      "id": "4294967297"
+                    },
+                    "kind": "player",
+                    "name": "Mara Venn",
+                    "position": {
+                      "x": 18,
+                      "y": 42
+                    },
+                    "live": true
+                  }
+                ]
+              },
+              "records": {
+                "cases": [],
+                "response": {
+                  "request_id": "session-2-3",
+                  "query": {
+                    "op": "economy_definition",
+                    "source_db": "0123456789abcdef0123456789abcdef",
+                    "digest": "abababababababababababababababababababababababababababababababab",
+                    "offset": "0",
+                    "limit": 65536
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "economy_definition",
+                    "source_db": "0123456789abcdef0123456789abcdef",
+                    "digest": "abababababababababababababababababababababababababababababababab",
+                    "offset": "0",
+                    "next_offset": null,
+                    "state": "missing",
+                    "complete": false,
+                    "available": false,
+                    "error": "definition has not been mirrored"
+                  },
+                  "error": null
+                }
+              },
+              "roster": {
+                "items": [],
+                "structures": [],
+                "machines": [],
+                "mobs": [],
+                "bodies": []
+              },
+              "station": {
+                "name": "Running station",
+                "shift": "Shift 084",
+                "clock": "20:44:14",
+                "status": "RUNNING"
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "omitted": [
+          "staff/economy/definition/next",
+          "staff/economy/definition/payload"
+        ],
+        "nodes": {
+          "staff/economy/definition/status": {
+            "text": "Canonical definition unavailable in the audit mirror",
+            "color": "#dcc18a"
+          },
+          "staff/economy/definition/error": {
+            "text": "Economy query failed: definition has not been mirrored",
+            "color": "#dcc18a"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/economy/row/1/ref/0",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "economy",
+              "selected": null,
+              "audit": [],
+              "profiles": [
+                {
+                  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "username": "Sol",
+                  "avatar": "portrait-01",
+                  "role": "owner"
+                },
+                {
+                  "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "username": "Rowan Vale",
+                  "avatar": "portrait-02",
+                  "role": "player",
+                  "warnings": [
+                    "Restricted role detail is server-visible."
+                  ],
+                  "message_count": 2
+                },
+                {
+                  "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                  "username": "Mara Venn",
+                  "avatar": "portrait-04",
+                  "role": "player"
+                }
+              ],
+              "world": {
+                "entities": [
+                  {
+                    "id": "4294967297",
+                    "ref": {
+                      "round": "84",
+                      "kind": "entity",
+                      "id": "4294967297"
+                    },
+                    "kind": "player",
+                    "name": "Mara Venn",
+                    "position": {
+                      "x": 18,
+                      "y": 42
+                    },
+                    "live": true
+                  }
+                ]
+              },
+              "records": {
+                "cases": [],
+                "response": {
+                  "request_id": "session-2-4",
+                  "query": {
+                    "op": "economy_definition",
+                    "source_db": "0123456789abcdef0123456789abcdef",
+                    "digest": "abababababababababababababababababababababababababababababababab",
+                    "offset": "0",
+                    "limit": 65536
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "economy_definition",
+                    "source_db": "0123456789abcdef0123456789abcdef",
+                    "digest": "abababababababababababababababababababababababababababababababab",
+                    "offset": "0",
+                    "next_offset": null,
+                    "state": "incomplete",
+                    "complete": false,
+                    "available": false,
+                    "error": null
+                  },
+                  "error": null
+                }
+              },
+              "roster": {
+                "items": [],
+                "structures": [],
+                "machines": [],
+                "mobs": [],
+                "bodies": []
+              },
+              "station": {
+                "name": "Running station",
+                "shift": "Shift 084",
+                "clock": "20:44:14",
+                "status": "RUNNING"
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "omitted": [
+          "staff/economy/definition/next",
+          "staff/economy/definition/payload",
+          "staff/economy/definition/error"
+        ],
+        "nodes": {
+          "staff/economy/definition/status": {
+            "text": "Canonical definition mirror incomplete",
+            "color": "#dcc18a",
+            "classes": [
+              "staff-warning"
+            ]
+          },
+          "staff/economy/definition/metadata/1/value": {
+            "text": "incomplete"
+          }
+        },
+        "actions": []
+      }
+    }
+  ]
+}

@@ -1334,7 +1334,8 @@
       "expect": {
         "nodes": {
           "staff/live/spawn/place": {
-            "disabled": true
+            "disabled": true,
+            "role": "button"
           }
         }
       }
@@ -2011,6 +2012,14 @@
         },
         "log": [],
         "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/live/spawn/place": {
+            "role": "button",
+            "disabled": false
+          }
+        }
       }
     },
     {

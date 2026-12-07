@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/8/1/action/0/label": [
+    "lunatic/tfs/doc/script/action/0/label": [
       {
         "start": 0,
         "x": 49,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/8/1/action/0/send": [
+    "lunatic/tfs/doc/script/action/0/send": [
       {
         "start": 0,
         "x": 396.53125,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/8/1/heading": [
+    "lunatic/tfs/doc/script/heading": [
       {
         "start": 0,
         "x": 45,
@@ -111,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/8/1/status": [
+    "lunatic/tfs/doc/script/status": [
       {
         "start": 0,
         "x": 45,

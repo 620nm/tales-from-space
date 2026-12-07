@@ -9,118 +9,84 @@ const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw new Error("Set LUNATIC_ENGINE or pass the absolute engine checkout path.");
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
-  stdin: { contents: "export { default as overlay } from './overlay/main';",
-    resolveDir: fileURLToPath(new URL("../ui", import.meta.url)), loader: "ts" },
+  stdin: {
+    contents: "export { renderLabel } from './labels'; export { tfs } from './strings';",
+    resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
+    loader: "ts",
+  },
   alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") },
   bundle: true, format: "esm", platform: "node", write: false,
 });
-const UI = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
-const flatten = (node) => [node, ...(node.children ?? []).flatMap(flatten)];
+const { renderLabel, tfs } = await import(
+  `data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`,
+);
 const plainLabel = (plain) => ({ plain });
 const packLabel = (pack, args = []) => ({ keyed: { reference: { pack }, args } });
-const descriptor = (id, extras = {}) => ({ id, gesture: "primary",
-  label: packLabel(`lunatic/tfs:ui.affordance.${id}`),
-  available: true, group: "action", ...extras });
-const render = (actions, bindings) => flatten(UI.overlay.render({ state: {
-  hover: { name: "laptop", sprite: "laptop", hints: [], actions }, effectiveBindings: bindings,
-} }));
-const icons = (nodes) => nodes.filter((node) => node.class?.includes("hover-implement"));
 
-function withLocale(locale, renderView) {
+function withLocale(locale, run) {
   const previous = globalThis.__lunaticLocale;
   if (locale === undefined) delete globalThis.__lunaticLocale;
   else globalThis.__lunaticLocale = locale;
-  try { return renderView(); }
+  try { return run(); }
   finally { globalThis.__lunaticLocale = previous; }
 }
 
-test("hover labels resolve typed keys while key-shaped plain words stay literal", () => {
+test("typed keys resolve while key-shaped plain words stay literal and missing locale records refusals", () => {
   const key = "lunatic/tfs:ui.look.examine";
-  const actions = [
-    descriptor("literal", { label: plainLabel(key) }),
-    descriptor("keyed", { label: packLabel(key) }),
-  ];
-  const nodes = render(actions);
-  assert.equal(nodes.find((node) => node.id === "hover/label/literal").text, key);
-  assert.equal(nodes.find((node) => node.id === "hover/label/keyed").text, globalThis.__lunaticLocale.catalog[key]);
+  assert.equal(renderLabel(plainLabel(key)), key);
+  assert.equal(renderLabel(packLabel(key)), globalThis.__lunaticLocale.catalog[key]);
   assertLabelOutcomes([]);
 
-  const missing = withLocale(undefined, () => render([actions[1]]));
-  assert.equal(missing.find((node) => node.id === "hover/label/keyed").text, "");
-  assert.equal(missing.find((node) => node.id === "hover/key/keyed/mouse-label").text, "");
+  const missing = withLocale(undefined, () => [
+    renderLabel(packLabel(key)),
+    tfs("ui.key.primary"),
+  ]);
+  assert.deepEqual(missing, ["", ""]);
   assertLabelOutcomes(["unproved_key", "unproved_key"]);
 });
-test("same gesture preserves distinct available, range and suggested rows", () => {
-  const held = { name: plainLabel("wrench"), sprite: "actual_wrench", suggested: false };
-  const nodes = render([
-    descriptor("wire", { label: packLabel("lunatic/tfs:ui.affordance.wire_frame"),
-      available: false, group: "suggestion", implement: { ...held, sprite: "cable", suggested: true } }),
-    descriptor("unfasten_pipe", { available: false, group: "range", implement: held }),
-    descriptor("face", { label: packLabel("lunatic/tfs:ui.look.face") }),
-    descriptor("examine", { gesture: "shift_primary", label: packLabel("lunatic/tfs:ui.look.examine") }),
-  ]);
-  assert.deepEqual(nodes.filter((node) => node.id.startsWith("hover/hint/")).map((node) => node.id),
-    ["hover/hint/face", "hover/hint/examine", "hover/hint/unfasten_pipe", "hover/hint/wire"]);
-  assert.equal(icons(flatten(nodes.find((node) => node.id === "hover/key/face"))).length, 0);
-  assert.equal(icons(nodes)[0].asset, "actual_wrench");
-  assert(nodes.find((node) => node.id === "hover/key/unfasten_pipe").class.includes("hover-unavailable"));
-  assert.equal(nodes.filter((node) => node.id === "hover/group/suggestion").length, 1);
-});
-test("other-hand rows show the use_other keys, the implement and their detail line", () => {
-  const floppy = { name: plainLabel("floppy"), sprite: "floppy_disk", suggested: false };
-  const action = descriptor("other/insert_disk", { gesture: "other", implement: floppy,
-    label: packLabel("lunatic/tfs:ui.affordance.insert_disk"),
-    detail: plainLabel("In other hand") });
-  const keys = (nodes) => nodes.filter((node) => node.id.startsWith("hover/key/other/insert_disk/binding/"));
-  assert.equal(keys(render([action], { use_self: ["P"] })).length, 0);
-  const nodes = render([action], { use_self: ["P"], use_other: ["Shift", "P"] });
-  assert.deepEqual(keys(nodes).map((node) => node.text), ["Shift", "P"]);
-  assert.equal(icons(nodes)[0].asset, "floppy_disk");
-  assert.equal(nodes.find((node) => node.id === "hover/detail/other/insert_disk").text, "In other hand");
-  assert(!nodes.find((node) => node.id === "hover/key/other/insert_disk").class?.includes("hover-unavailable"));
-});
-test("pack group, style, requirements and order stay data-driven", () => {
-  const nodes = render([descriptor("view_interface", { order: 2 }), descriptor("wire_frame", {
-    order: 1, style: "construction", presentation_group: "lunatic/tfs:ui.look.role",
-    requirements: [{ label: packLabel("lunatic/tfs:entity.cable_coil.name"), count: 5 }],
-  })]);
-  assert(nodes.find((node) => node.id === "hover/label/wire_frame").class.includes("hover-construction"));
-  assert(nodes.some((node) => node.id === "hover/group/wire_frame"));
-  assert.equal(nodes.find((node) => node.id === "hover/requirement/wire_frame/0").text, "Requires 5 × cable coil");
-  assert.equal(nodes.find((node) => node.id.startsWith("hover/hint/")).id, "hover/hint/wire_frame");
-});
+
 test("representative catalogs preserve variables and fall back to English", async () => {
   const catalog = async (tag) => JSON.parse(await readFile(new URL(`../locale/${tag}.json`, import.meta.url)));
   const en = globalThis.__lunaticLocale.catalog;
   for (const tag of ["zh-hans", "sr-cyrl", "sr-latn"]) {
     const partial = await catalog(tag), merged = { ...en, ...partial };
     for (const [key, value] of Object.entries(partial)) {
-      if (en[key]) assert.deepEqual([...value.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]).sort(),
-        [...en[key].matchAll(/\{([^}]+)\}/g)].map((m) => m[1]).sort(), `${tag}: ${key}`);
+      if (en[key]) {
+        assert.deepEqual(
+          [...value.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]).sort(),
+          [...en[key].matchAll(/\{([^}]+)\}/g)].map((m) => m[1]).sort(),
+          `${tag}: ${key}`,
+        );
+      }
     }
     assert.notEqual(merged["lunatic/tfs:ui.look.examine"], en["lunatic/tfs:ui.look.examine"]);
     assert.equal(merged["lunatic/tfs:ui.affordance.spray"], en["lunatic/tfs:ui.affordance.spray"]);
-    const nodes = withLocale({ tag, catalog: merged }, () => render([descriptor("wire_frame", {
-      requirements: [{ label: packLabel("lunatic/tfs:ui.affordance.spray"), count: 5 }],
-    })]));
-    assert.equal(nodes.find((node) => node.id === "hover/label/wire_frame").text,
-      merged["lunatic/tfs:ui.affordance.wire_frame"]);
-    assert.equal(nodes.find((node) => node.id === "hover/requirement/wire_frame/0").text,
-      partial["lunatic/tfs:ui.look.requires_quantity"].replace("{quantity}", "5").replace("{item}", "Spray"));
+    const [actionText, reqText] = withLocale({ tag, catalog: merged }, () => [
+      renderLabel(packLabel("lunatic/tfs:ui.affordance.wire_frame")),
+      tfs("ui.look.requires_quantity", {
+        item: renderLabel(packLabel("lunatic/tfs:ui.affordance.spray")),
+        quantity: "5",
+      }),
+    ]);
+    assert.equal(actionText, merged["lunatic/tfs:ui.affordance.wire_frame"]);
+    assert.equal(
+      reqText,
+      partial["lunatic/tfs:ui.look.requires_quantity"].replace("{quantity}", "5").replace("{item}", "Spray"),
+    );
   }
 });
+
 test("literal key-looking player names remain literal and nested catalog args translate", () => {
   const nameKey = "lunatic/tfs:ui.test.name";
   const actionKey = "lunatic/tfs:ui.test.action";
-  const locale = { tag: "en", catalog: { ...globalThis.__lunaticLocale.catalog,
-    [nameKey]: "Translated", [actionKey]: "Give {item}",
-  } };
-  const nodes = withLocale(locale, () => flatten(UI.overlay.render({ state: { hover: {
-    name: nameKey, name_label: plainLabel(nameKey),
-    actions: [descriptor("give", { label: packLabel(actionKey, [
-      { name: "item", value: { ref: { pack: nameKey } } },
-    ]) })],
-  } } })));
-  assert.equal(nodes.find((node) => node.id === "hover/name").text, nameKey);
-  assert.equal(nodes.find((node) => node.id === "hover/label/give").text, "Give Translated");
+  const locale = {
+    tag: "en",
+    catalog: { ...globalThis.__lunaticLocale.catalog, [nameKey]: "Translated", [actionKey]: "Give {item}" },
+  };
+  const [name, action] = withLocale(locale, () => [
+    renderLabel(plainLabel(nameKey)),
+    renderLabel(packLabel(actionKey, [{ name: "item", value: { ref: { pack: nameKey } } }])),
+  ]);
+  assert.equal(name, nameKey);
+  assert.equal(action, "Give Translated");
 });

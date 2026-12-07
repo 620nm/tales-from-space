@@ -122,3 +122,26 @@ for (const malformed of [
 ]) {
   assert.equal(parseWritingMarkup(malformed), undefined);
 }
+
+const bloodTypeFixtures = [
+  ["document-blood-types.json", ["view", "documents", "1", "state", "data", "committed", 0, "text"]],
+  ["document-blood-types-narrow.json", ["view", "documents", "1", "state", "data", "committed", 0, "text"]],
+  ["document-blood-types-appended.json", ["view", "documents", "1", "state", "data", "committed", 0, "text"]],
+  ["document-blood-types-copier.json", ["view", "documents", "3", "state", "data", "original", 0, "text"]],
+  ["document-blood-types-fax.json", ["view", "documents", "2", "state", "data", "loadedpaper", 0, "text"]],
+  ["document-blood-types-file.json", ["view", "documents", "1", "state", "open", "fragments", 0, "text"]],
+];
+const at = (value, parts) => parts.reduce((cur, key) => cur?.[key], value);
+for (const [name, parts] of bloodTypeFixtures) {
+  const fixture = JSON.parse(await readFile(path.join(pack, "ui/fixtures/document", name), "utf8"));
+  assert.equal(at(fixture, parts), source, `${name} embeds the pinned source bytes`);
+  if (name === "document-blood-types-file.json") {
+    assert.equal(at(fixture, ["view", "documents", "1", "state", "open", "body"]), source);
+  }
+  if (name === "document-blood-types-appended.json") {
+    assert.equal(
+      at(fixture, ["view", "documents", "1", "state", "data", "committed", 1, "text"]),
+      "\n\nSupplemental note: Keep the recipient card beside the transfusion record.",
+    );
+  }
+}

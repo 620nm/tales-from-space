@@ -41,6 +41,11 @@
     "height": 768,
     "dpr": 1
   },
+  "expect": {
+    "nodes": {
+      "doc/1/1/paper/draft": { "role": "multiline-textbox", "value": "" }
+    }
+  },
   "steps": [
     {
       "type": "fill",

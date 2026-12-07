@@ -1,0 +1,975 @@
+{
+  "audience": "staff",
+  "note": "Round operator bar correlates replies by request_id, surfaces stale and keyed refusals, and releases held commands.",
+  "viewport": {
+    "width": 1280,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 7,
+    "body": false,
+    "state": {
+      "round": {
+        "round": 84,
+        "phase": "preparing",
+        "remaining_seconds": 42,
+        "ready": 1,
+        "connected": 3,
+        "paused": false,
+        "waiting": false,
+        "fault": null
+      },
+      "staff": {
+        "allowed": true,
+        "active": false,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "records": {
+            "response": null
+          }
+        }
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "omitted": [
+      "staff/round"
+    ],
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "records": {
+                "response": null
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "omitted": [
+          "staff/round"
+        ],
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "preparing",
+            "remaining_seconds": 42,
+            "ready": 1,
+            "connected": 3,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "records": {
+                "response": null
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "omitted": [
+          "staff/round/feedback"
+        ],
+        "nodes": {
+          "staff/round/status": {
+            "text": "Round 84 · Preparing · 42s"
+          },
+          "staff/round/cohort": {
+            "text": "1/3 ready"
+          },
+          "staff/round/pause": {
+            "role": "button",
+            "disabled": false
+          },
+          "staff/round/resume": {
+            "role": "button",
+            "disabled": true
+          },
+          "staff/round/start_now": {
+            "role": "button",
+            "disabled": false
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/round/pause",
+      "expect": {
+        "nodes": {
+          "staff/round/feedback": {
+            "text": "Pending: Pause…"
+          },
+          "staff/round/start_now": {
+            "disabled": true
+          }
+        },
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-1",
+              "round_id": "84",
+              "revision": "7",
+              "action": {
+                "RoundControl": {
+                  "action": "pause"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 8,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "preparing",
+            "remaining_seconds": 42,
+            "ready": 1,
+            "connected": 3,
+            "paused": true,
+            "waiting": false,
+            "fault": null
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "8",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "payload": {
+              "current_round": "84",
+              "revision": "8",
+              "records": {
+                "response": {
+                  "request_id": "session-2-1",
+                  "query": {
+                    "RoundControl": {
+                      "action": "pause"
+                    }
+                  },
+                  "refs": [],
+                  "result": {
+                    "round": 84,
+                    "phase": "preparing",
+                    "remaining_seconds": 42,
+                    "ready": 1,
+                    "connected": 3,
+                    "paused": true,
+                    "waiting": false,
+                    "fault": null
+                  },
+                  "error": null
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "omitted": [
+          "staff/round/feedback"
+        ],
+        "nodes": {
+          "staff/round/pause": {
+            "disabled": true
+          },
+          "staff/round/resume": {
+            "disabled": false
+          },
+          "staff/round/start_now": {
+            "disabled": false
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/round/start_now",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-2",
+              "action": {
+                "RoundControl": {
+                  "action": "start_now"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 8,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "preparing",
+            "remaining_seconds": 42,
+            "ready": 1,
+            "connected": 3,
+            "paused": true,
+            "waiting": false,
+            "fault": null
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "8",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "payload": {
+              "current_round": "84",
+              "revision": "8",
+              "error": "staff.stale_revision",
+              "records": {
+                "response": {
+                  "request_id": "session-2-1",
+                  "query": {
+                    "RoundControl": {
+                      "action": "pause"
+                    }
+                  },
+                  "refs": [],
+                  "result": {
+                    "round": 84,
+                    "phase": "preparing",
+                    "remaining_seconds": 42,
+                    "ready": 1,
+                    "connected": 3,
+                    "paused": true,
+                    "waiting": false,
+                    "fault": null
+                  },
+                  "error": null
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/round/feedback": {
+            "text": "Staff state changed; try again.",
+            "color": "#dcc18a"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 9,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "preparing",
+            "remaining_seconds": 42,
+            "ready": 0,
+            "connected": 3,
+            "paused": false,
+            "waiting": true,
+            "fault": "allocation_failed"
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "9",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "payload": {
+              "current_round": "84",
+              "revision": "9",
+              "records": {
+                "response": null
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/round/status": {
+            "text": "Round 84 · Preparing · 42s · Waiting"
+          },
+          "staff/round/cohort": {
+            "text": "0/3 ready · Allocation failed"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/round/start_now",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 9,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "preparing",
+            "remaining_seconds": 42,
+            "ready": 0,
+            "connected": 3,
+            "paused": false,
+            "waiting": true,
+            "fault": "allocation_failed"
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "9",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "payload": {
+              "current_round": "84",
+              "revision": "9",
+              "error": "staff.rejected",
+              "records": {
+                "response": {
+                  "request_id": "session-2-3",
+                  "query": {
+                    "RoundControl": {
+                      "action": "start_now"
+                    }
+                  },
+                  "refs": [],
+                  "result": null,
+                  "error": "staff.round_no_ready_players"
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/round/feedback": {
+            "text": "At least one ready player is required to start now.",
+            "color": "#dcc18a"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 10,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "preparing",
+            "remaining_seconds": 42,
+            "ready": 1,
+            "connected": 3,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "client": {
+            "lines": [],
+            "time": {
+              "rate": 1
+            },
+            "connection": {
+              "delayed": false
+            },
+            "hold": {
+              "frozen": false,
+              "control_held": false
+            },
+            "presentation": {
+              "assets": null,
+              "drawing": {
+                "stalled": false,
+                "device_lost": false
+              }
+            }
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "10",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "payload": {
+              "current_round": "84",
+              "revision": "10",
+              "records": {
+                "response": null
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/round/pause": {
+            "disabled": false
+          },
+          "staff/round/start_now": {
+            "disabled": false
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/round/pause",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-4",
+              "action": {
+                "RoundControl": {
+                  "action": "pause"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 10,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "preparing",
+            "remaining_seconds": 42,
+            "ready": 1,
+            "connected": 3,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "client": {
+            "lines": [
+              {
+                "seq": 1,
+                "kind": "refused",
+                "key": "engine.client.navigation_refused",
+                "text": "Cannot move to that destination right now.",
+                "repeats": 1
+              }
+            ],
+            "time": {
+              "rate": 1
+            },
+            "connection": {
+              "delayed": false
+            },
+            "hold": {
+              "frozen": false,
+              "control_held": false
+            },
+            "presentation": {
+              "assets": null,
+              "drawing": {
+                "stalled": false,
+                "device_lost": false
+              }
+            }
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "10",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "payload": {
+              "current_round": "84",
+              "revision": "10",
+              "records": {
+                "response": null
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/round/feedback": {
+            "text": "Pending: Pause…"
+          },
+          "staff/round/start_now": {
+            "disabled": true
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 10,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "preparing",
+            "remaining_seconds": 42,
+            "ready": 1,
+            "connected": 3,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "client": {
+            "lines": [
+              {
+                "seq": 2,
+                "kind": "refused",
+                "key": "engine.client.pack.action_not_sent",
+                "text": "Action was not sent.",
+                "repeats": 1
+              }
+            ],
+            "time": {
+              "rate": 1
+            },
+            "connection": {
+              "delayed": false
+            },
+            "hold": {
+              "frozen": false,
+              "control_held": false
+            },
+            "presentation": {
+              "assets": null,
+              "drawing": {
+                "stalled": false,
+                "device_lost": false
+              }
+            }
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "10",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "payload": {
+              "current_round": "84",
+              "revision": "10",
+              "records": {
+                "response": null
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/round/feedback": {
+            "text": "Action was not sent.",
+            "color": "#dcc18a"
+          },
+          "staff/round/pause": {
+            "disabled": false
+          },
+          "staff/round/start_now": {
+            "disabled": false
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/round/pause",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-5",
+              "action": {
+                "RoundControl": {
+                  "action": "pause"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 10,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "preparing",
+            "remaining_seconds": 42,
+            "ready": 1,
+            "connected": 3,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "client": {
+            "lines": [
+              {
+                "seq": 2,
+                "kind": "refused",
+                "key": "engine.client.pack.action_not_sent",
+                "text": "Action was not sent.",
+                "repeats": 1
+              }
+            ],
+            "time": {
+              "rate": 1
+            },
+            "connection": {
+              "delayed": false
+            },
+            "hold": {
+              "frozen": false,
+              "control_held": false
+            },
+            "presentation": {
+              "assets": null,
+              "drawing": {
+                "stalled": false,
+                "device_lost": false
+              }
+            }
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "10",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "payload": {
+              "current_round": "84",
+              "revision": "10",
+              "records": {
+                "response": null
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/round/feedback": {
+            "text": "Pending: Pause…"
+          },
+          "staff/round/start_now": {
+            "disabled": true
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 10,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "preparing",
+            "remaining_seconds": 42,
+            "ready": 1,
+            "connected": 3,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "client": {
+            "lines": [
+              {
+                "seq": 3,
+                "kind": "refused",
+                "key": "engine.client.pack.action_not_sent",
+                "text": "Action was not sent.",
+                "repeats": 2
+              }
+            ],
+            "time": {
+              "rate": 1
+            },
+            "connection": {
+              "delayed": false
+            },
+            "hold": {
+              "frozen": false,
+              "control_held": false
+            },
+            "presentation": {
+              "assets": null,
+              "drawing": {
+                "stalled": false,
+                "device_lost": false
+              }
+            }
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "10",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "payload": {
+              "current_round": "84",
+              "revision": "10",
+              "records": {
+                "response": null
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/round/feedback": {
+            "text": "Action was not sent.",
+            "color": "#dcc18a"
+          },
+          "staff/round/pause": {
+            "disabled": false
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 11,
+        "body": false,
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "preparing",
+            "remaining_seconds": 42,
+            "ready": 1,
+            "connected": 3,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "client": {
+            "lines": [
+              {
+                "seq": 4,
+                "kind": "refused",
+                "key": "engine.client.pack.action_not_sent",
+                "text": "Action was not sent.",
+                "repeats": 1
+              }
+            ],
+            "time": {
+              "rate": 1
+            },
+            "connection": {
+              "delayed": false
+            },
+            "hold": {
+              "frozen": false,
+              "control_held": false
+            },
+            "presentation": {
+              "assets": null,
+              "drawing": {
+                "stalled": false,
+                "device_lost": false
+              }
+            }
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "11",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "payload": {
+              "current_round": "84",
+              "revision": "11",
+              "records": {
+                "response": null
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/round/pause": {
+            "disabled": false
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/round/pause",
+      "expect": {
+        "nodes": {
+          "staff/round/feedback": {
+            "text": "Pending: Pause…"
+          },
+          "staff/round/start_now": {
+            "disabled": true
+          }
+        },
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-6",
+              "action": {
+                "RoundControl": {
+                  "action": "pause"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

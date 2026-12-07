@@ -122,5 +122,48 @@
         "title": "air alarm"
       }
     }
-  }
+  },
+  "expect": {
+    "visible": [
+      "doc/1/1/workspace/details",
+      "doc/1/1/workspace/controls",
+      "doc/1/1/workspace/programs",
+      "doc/1/1/workspace/files",
+      "doc/1/1/controls-body",
+      "doc/1/1/controls/3a-43-ec-2b-4c-aa/name",
+      "doc/1/1/controls/aa-33-36-03-3d-a2/name"
+    ],
+    "nodes": {
+      "doc/1/1/workspace/controls": { "classes": ["workspace-tab-active"] },
+      "doc/1/1/workspace/details": { "lacksClasses": ["workspace-tab-active"] },
+      "doc/1/1/workspace/programs": { "text": "Programs (1)", "lacksClasses": ["workspace-tab-active"] },
+      "doc/1/1/workspace/files": { "text": "Files (0)", "lacksClasses": ["workspace-tab-active"] },
+      "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/0/toggle/3a-43-ec-2b-4c-aa/on/switch/press": { "role": "button", "text": "off", "label": "off" },
+      "doc/1/1/controls/aa-33-36-03-3d-a2/details/part/0/toggle/aa-33-36-03-3d-a2/on/switch/press": { "role": "button", "text": "on", "label": "on" },
+      "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/0/index/4/press": { "role": "button" }
+    }
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/0/toggle/3a-43-ec-2b-4c-aa/on/switch/press",
+      "expect": {
+        "actions": [{ "kind": "document", "document": 1, "generation": 1, "act": "toggle", "payload": { "field": "3a-43-ec-2b-4c-aa/on" } }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/controls/aa-33-36-03-3d-a2/details/part/0/toggle/aa-33-36-03-3d-a2/on/switch/press",
+      "expect": {
+        "actions": [{ "kind": "document", "document": 1, "generation": 1, "act": "toggle", "payload": { "field": "aa-33-36-03-3d-a2/on" } }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/controls/3a-43-ec-2b-4c-aa/details/part/0/index/4/press",
+      "expect": {
+        "actions": [{ "kind": "document", "document": 1, "generation": 1, "act": "toggle", "payload": { "field": "3a-43-ec-2b-4c-aa/whole_air" } }]
+      }
+    }
+  ]
 }

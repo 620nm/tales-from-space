@@ -17,9 +17,10 @@ The engine owns modal isolation; one workspace chooses its active dialog.
 | Guard → Discard | Create continues exactly once; stale repeated event cannot repeat action |
 | Document/media revocation | Pending operation abandoned; no late continuation |
 
-`tools/test-file-workspaces.mjs` renders the real pack components and dispatches
-registered events. `tools/test-file-buffers.mjs` tests receipt and revocation
-boundaries; `tools/test-file-readers.mjs` verifies inert, bounded readers.
+Windowless fixtures in `ui/fixtures/laptop/` and `ui/fixtures/device-workspace/`
+exercise the real pack components through native host input.
+`tools/test-file-buffers.mjs` tests receipt and revocation boundaries;
+`tools/test-file-readers.mjs` verifies ATMO and bitmap parser validation.
 The engine lab runs the laptop fixtures through browser input. The engine's
 `docs/pack-ui/lab.md` and `docs/pack-ui/components.md` own fixture and modal
 contracts. `docs/LAPTOP.md` owns computer operation and file semantics.

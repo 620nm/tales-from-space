@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/heading": [
+    "lunatic/tfs/doc/modules/heading": [
       {
         "start": 0,
         "x": 45,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/link/address": [
+    "lunatic/tfs/doc/modules/link/address": [
       {
         "start": 0,
         "x": 114.609375,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/link/state": [
+    "lunatic/tfs/doc/modules/link/state": [
       {
         "start": 0,
         "x": 232.8125,
@@ -111,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/part/0/toggle/link_lock/switch": [
+    "lunatic/tfs/doc/modules/part/0/toggle/link_lock/switch": [
       {
         "start": 0,
         "x": 378.0625,
@@ -122,7 +122,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/part/0/toggle/link_lock/switch/label": [
+    "lunatic/tfs/doc/modules/part/0/toggle/link_lock/switch/label": [
       {
         "start": 0,
         "x": 49,
@@ -133,7 +133,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/refusal/ok": [
+    "lunatic/tfs/doc/modules/refusal/ok": [
       {
         "start": 0,
         "x": 350.96875,
@@ -144,7 +144,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/refusal/text": [
+    "lunatic/tfs/doc/modules/refusal/text": [
       {
         "start": 0,
         "x": 108.671875,
@@ -155,7 +155,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/refusal/title": [
+    "lunatic/tfs/doc/modules/refusal/title": [
       {
         "start": 0,
         "x": 108.671875,
@@ -166,7 +166,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/1/1/status": [
+    "lunatic/tfs/doc/modules/status": [
       {
         "start": 0,
         "x": 45,

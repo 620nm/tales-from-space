@@ -71,7 +71,7 @@ function strangeDiskReader(id: string, readerOutput?: FileReaderOutput): UiNode[
   })];
 }
 
-function validBitmap(bitmap: FileReaderOutput): boolean {
+export function validBitmap(bitmap: FileReaderOutput): boolean {
   const pixels = bitmap.width * bitmap.height;
   return Number.isInteger(bitmap.width) && bitmap.width > 0 && bitmap.width <= 128 &&
     Number.isInteger(bitmap.height) && bitmap.height > 0 && bitmap.height <= 128 &&
@@ -127,7 +127,14 @@ function nonnegative(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
-function atmosphere(id: string, body: string): UiNode[] | undefined {
+export interface AtmosphereRecord {
+  title?: string;
+  temperature_k: number;
+  pressure_kpa: number;
+  gases: { id: string; moles: number }[];
+}
+
+export function parseAtmosphere(body: string): AtmosphereRecord | undefined {
   if (!body.trim() || body.length > BODY_LIMIT) return undefined;
   let data: unknown;
   try { data = JSON.parse(body); } catch { return undefined; }
@@ -145,10 +152,21 @@ function atmosphere(id: string, body: string): UiNode[] | undefined {
     seen.add(gas.id);
     gases.push({ id: gas.id, moles: gas.moles });
   }
+  return {
+    ...(data.title !== undefined ? { title: data.title } : {}),
+    temperature_k: data.temperature_k,
+    pressure_kpa: data.pressure_kpa,
+    gases,
+  };
+}
+
+function atmosphere(id: string, body: string): UiNode[] | undefined {
+  const data = parseAtmosphere(body);
+  if (!data) return undefined;
   return [
     text(`${id}/title`, data.title || tfs("ui.files.reader.atmo"), undefined, { fontWeight: 700 }),
     text(`${id}/temperature`, tfs("ui.files.reader.temperature", { value: data.temperature_k })),
     text(`${id}/pressure`, tfs("ui.files.reader.pressure", { value: data.pressure_kpa })),
-    ...gases.map((gas, index) => text(`${id}/gas/${index}`, tfs("ui.files.reader.gas", gas))),
+    ...data.gases.map((gas, index) => text(`${id}/gas/${index}`, tfs("ui.files.reader.gas", gas))),
   ];
 }

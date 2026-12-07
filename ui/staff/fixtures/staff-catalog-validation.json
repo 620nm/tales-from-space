@@ -1,0 +1,869 @@
+{
+  "audience": "staff",
+  "note": "Catalog spawn nullable enums, absent options, stale draft revalidation, and exact primitive submission.",
+  "viewport": {
+    "width": 1400,
+    "height": 1400,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 7,
+    "body": false,
+    "state": {
+      "staff": {
+        "allowed": true,
+        "active": true,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "camera": {
+          "x": 18,
+          "y": 42,
+          "z": 1
+        },
+        "operator": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "username": "Sol",
+          "avatar": "portrait-01",
+          "role": "owner"
+        },
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "workspace": "live",
+          "records": {
+            "response": null
+          },
+          "roster": {
+            "items": [],
+            "structures": [],
+            "machines": [],
+            "mobs": [],
+            "bodies": [],
+            "items_truncated": true
+          }
+        }
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "staff/live/spawn"
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "live",
+              "records": {
+                "response": {
+                  "request_id": "session-2-1",
+                  "query": {
+                    "kind": "catalog",
+                    "category": "item",
+                    "search": "",
+                    "after": null,
+                    "limit": 64
+                  },
+                  "refs": [],
+                  "result": {
+                    "kind": "catalog",
+                    "items": [
+                      {
+                        "kind": "item",
+                        "prototype": "nullable",
+                        "name": "Nullable",
+                        "default_properties": {
+                          "name": "Nullable",
+                          "mount": "north"
+                        },
+                        "properties": [
+                          {
+                            "path": "name",
+                            "label": "Name",
+                            "type": "text",
+                            "value": "Nullable",
+                            "editable": true
+                          },
+                          {
+                            "path": "mount",
+                            "label": "Mount",
+                            "type": "enum",
+                            "value": null,
+                            "options": [
+                              "north",
+                              "south"
+                            ],
+                            "nullable": true,
+                            "editable": true
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "item",
+                        "prototype": "without-options",
+                        "name": "Without options",
+                        "default_properties": {
+                          "name": "Without options"
+                        },
+                        "properties": [
+                          {
+                            "path": "name",
+                            "label": "Name",
+                            "type": "text",
+                            "value": "Without options",
+                            "editable": true
+                          },
+                          {
+                            "path": "mount",
+                            "label": "Mount",
+                            "type": "enum",
+                            "value": "north",
+                            "nullable": true,
+                            "editable": true
+                          }
+                        ]
+                      }
+                    ],
+                    "next": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/live/spawn/property/1": {
+            "role": "combobox",
+            "value": "staff-option:null",
+            "text": "Unset"
+          },
+          "staff/live/spawn/place": {
+            "role": "button",
+            "disabled": false
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/live/spawn/place",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "action": {
+                "Edit": {
+                  "edit": {
+                    "Spawn": {
+                      "prototype": "nullable",
+                      "properties": "{\"name\":\"Nullable\"}"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "select",
+      "id": "staff/live/spawn/prototype",
+      "value": "without-options",
+      "expect": {
+        "value": "without-options",
+        "nodes": {
+          "staff/live/spawn/property/1": {
+            "role": "textbox",
+            "disabled": true
+          },
+          "staff/live/spawn/place": {
+            "role": "button",
+            "disabled": true
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "fill",
+      "id": "staff/live/spawn/search",
+      "value": "absent-enum"
+    },
+    {
+      "type": "click",
+      "id": "staff/live/spawn/search/submit",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "live",
+              "records": {
+                "response": {
+                  "request_id": "session-2-3",
+                  "query": {
+                    "kind": "catalog",
+                    "category": "item",
+                    "search": "absent-enum",
+                    "after": null,
+                    "limit": 64
+                  },
+                  "refs": [],
+                  "result": {
+                    "kind": "catalog",
+                    "items": [
+                      {
+                        "kind": "item",
+                        "prototype": "absent-enum",
+                        "name": "Absent enum",
+                        "default_properties": {
+                          "name": "Absent enum"
+                        },
+                        "properties": [
+                          {
+                            "path": "name",
+                            "label": "Name",
+                            "type": "text",
+                            "value": "Absent enum",
+                            "editable": true
+                          },
+                          {
+                            "path": "mount",
+                            "label": "Mount",
+                            "type": "enum",
+                            "value": "north",
+                            "editable": true
+                          }
+                        ]
+                      }
+                    ],
+                    "next": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/live/spawn/property/1": {
+            "role": "textbox",
+            "disabled": true
+          },
+          "staff/live/spawn/place": {
+            "role": "button",
+            "disabled": true
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "fill",
+      "id": "staff/live/spawn/search",
+      "value": "stale-draft"
+    },
+    {
+      "type": "click",
+      "id": "staff/live/spawn/search/submit",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "live",
+              "records": {
+                "response": {
+                  "request_id": "session-2-4",
+                  "query": {
+                    "kind": "catalog",
+                    "category": "item",
+                    "search": "stale-draft",
+                    "after": null,
+                    "limit": 64
+                  },
+                  "refs": [],
+                  "result": {
+                    "kind": "catalog",
+                    "items": [
+                      {
+                        "kind": "item",
+                        "prototype": "validation",
+                        "name": "Validation",
+                        "default_properties": {
+                          "name": "Validation"
+                        },
+                        "properties": [
+                          {
+                            "path": "name",
+                            "label": "Name",
+                            "type": "text",
+                            "value": "Validation",
+                            "editable": true
+                          },
+                          {
+                            "path": "mount",
+                            "label": "Mount",
+                            "type": "enum",
+                            "value": "north",
+                            "options": [
+                              "north",
+                              "south"
+                            ],
+                            "nullable": true,
+                            "editable": true
+                          },
+                          {
+                            "path": "choice",
+                            "label": "Choice",
+                            "type": "enum",
+                            "value": "one",
+                            "options": [
+                              "one",
+                              "two"
+                            ],
+                            "editable": true
+                          },
+                          {
+                            "path": "label",
+                            "label": "Label",
+                            "type": "string",
+                            "value": "seed",
+                            "editable": true
+                          },
+                          {
+                            "path": "flag",
+                            "label": "Flag",
+                            "type": "boolean",
+                            "value": true,
+                            "editable": true
+                          },
+                          {
+                            "path": "count",
+                            "label": "Count",
+                            "type": "number",
+                            "value": 1,
+                            "editable": true
+                          }
+                        ]
+                      }
+                    ],
+                    "next": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/live/spawn/place": {
+            "disabled": false
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "select",
+      "id": "staff/live/spawn/property/1",
+      "value": "staff-option:null",
+      "expect": {
+        "value": "staff-option:null",
+        "nodes": {
+          "staff/live/spawn/property/1": {
+            "text": "Unset"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "select",
+      "id": "staff/live/spawn/property/2",
+      "value": "staff-option:\"two\"",
+      "expect": {
+        "value": "staff-option:\"two\"",
+        "actions": []
+      }
+    },
+    {
+      "type": "fill",
+      "id": "staff/live/spawn/search",
+      "value": "refreshed"
+    },
+    {
+      "type": "click",
+      "id": "staff/live/spawn/search/submit",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-5"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "live",
+              "records": {
+                "response": {
+                  "request_id": "session-2-5",
+                  "query": {
+                    "kind": "catalog",
+                    "category": "item",
+                    "search": "refreshed",
+                    "after": null,
+                    "limit": 64
+                  },
+                  "refs": [],
+                  "result": {
+                    "kind": "catalog",
+                    "items": [
+                      {
+                        "kind": "item",
+                        "prototype": "validation",
+                        "name": "Validation",
+                        "default_properties": {
+                          "name": "Validation"
+                        },
+                        "properties": [
+                          {
+                            "path": "name",
+                            "label": "Name",
+                            "type": "text",
+                            "value": "Validation",
+                            "editable": true
+                          },
+                          {
+                            "path": "mount",
+                            "label": "Mount",
+                            "type": "enum",
+                            "value": "north",
+                            "options": [
+                              "north",
+                              "south"
+                            ],
+                            "nullable": false,
+                            "editable": true
+                          },
+                          {
+                            "path": "choice",
+                            "label": "Choice",
+                            "type": "enum",
+                            "value": "one",
+                            "options": [
+                              "one"
+                            ],
+                            "editable": true
+                          },
+                          {
+                            "path": "label",
+                            "label": "Label",
+                            "type": "string",
+                            "value": "seed",
+                            "editable": true
+                          },
+                          {
+                            "path": "flag",
+                            "label": "Flag",
+                            "type": "boolean",
+                            "value": true,
+                            "editable": true
+                          },
+                          {
+                            "path": "count",
+                            "label": "Count",
+                            "type": "number",
+                            "value": 1,
+                            "editable": true
+                          }
+                        ]
+                      }
+                    ],
+                    "next": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "visible": [
+          "staff/live/spawn/place/reason"
+        ],
+        "nodes": {
+          "staff/live/spawn/place": {
+            "role": "button",
+            "disabled": true
+          },
+          "staff/live/spawn/place/reason": {
+            "text": "Read-only",
+            "color": "#dcc18a"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "fill",
+      "id": "staff/live/spawn/search",
+      "value": "valid-draft"
+    },
+    {
+      "type": "click",
+      "id": "staff/live/spawn/search/submit",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-6"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "live",
+              "records": {
+                "response": {
+                  "request_id": "session-2-6",
+                  "query": {
+                    "kind": "catalog",
+                    "category": "item",
+                    "search": "valid-draft",
+                    "after": null,
+                    "limit": 64
+                  },
+                  "refs": [],
+                  "result": {
+                    "kind": "catalog",
+                    "items": [
+                      {
+                        "kind": "item",
+                        "prototype": "validation",
+                        "name": "Validation",
+                        "default_properties": {
+                          "name": "Validation"
+                        },
+                        "properties": [
+                          {
+                            "path": "name",
+                            "label": "Name",
+                            "type": "text",
+                            "value": "Validation",
+                            "editable": true
+                          },
+                          {
+                            "path": "mount",
+                            "label": "Mount",
+                            "type": "enum",
+                            "value": "north",
+                            "options": [
+                              "north",
+                              "south"
+                            ],
+                            "nullable": true,
+                            "editable": true
+                          },
+                          {
+                            "path": "choice",
+                            "label": "Choice",
+                            "type": "enum",
+                            "value": "one",
+                            "options": [
+                              "one",
+                              "two"
+                            ],
+                            "editable": true
+                          },
+                          {
+                            "path": "label",
+                            "label": "Label",
+                            "type": "string",
+                            "value": "seed",
+                            "editable": true
+                          },
+                          {
+                            "path": "flag",
+                            "label": "Flag",
+                            "type": "boolean",
+                            "value": true,
+                            "editable": true
+                          },
+                          {
+                            "path": "count",
+                            "label": "Count",
+                            "type": "number",
+                            "value": 1,
+                            "editable": true
+                          }
+                        ]
+                      }
+                    ],
+                    "next": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "omitted": [
+          "staff/live/spawn/place/reason"
+        ],
+        "nodes": {
+          "staff/live/spawn/place": {
+            "role": "button",
+            "disabled": false
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "fill",
+      "id": "staff/live/spawn/property/3",
+      "value": "",
+      "expect": {
+        "value": "",
+        "actions": []
+      }
+    },
+    {
+      "type": "key",
+      "id": "staff/live/spawn/property/3",
+      "key": "Tab",
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "select",
+      "id": "staff/live/spawn/property/4",
+      "value": "false",
+      "expect": {
+        "value": "false",
+        "actions": []
+      }
+    },
+    {
+      "type": "fill",
+      "id": "staff/live/spawn/property/5",
+      "value": "0",
+      "expect": {
+        "value": "0",
+        "actions": []
+      }
+    },
+    {
+      "type": "key",
+      "id": "staff/live/spawn/property/5",
+      "key": "Tab",
+      "expect": {
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/live/spawn/place",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "action": {
+                "Edit": {
+                  "edit": {
+                    "Spawn": {
+                      "prototype": "validation",
+                      "properties": "{\"name\":\"Validation\",\"mount\":null,\"choice\":\"two\",\"label\":\"\",\"flag\":false,\"count\":0}"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

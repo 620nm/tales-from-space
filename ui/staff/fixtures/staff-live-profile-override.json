@@ -1,0 +1,185 @@
+{
+  "audience": "staff",
+  "note": "Cached authoritative profile identity role overrides the ambient profile summary in live inspector.",
+  "viewport": {
+    "width": 1280,
+    "height": 900,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 7,
+    "body": false,
+    "state": {
+      "staff": {
+        "allowed": true,
+        "active": true,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "camera": {
+          "x": 18,
+          "y": 42,
+          "z": 1
+        },
+        "operator": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "username": "Sol",
+          "avatar": "portrait-01",
+          "role": "owner"
+        },
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "workspace": "live",
+          "selected": {
+            "target": {
+              "round": "84",
+              "kind": "body",
+              "id": "4294967297"
+            },
+            "found": true,
+            "tombstone": false,
+            "payload": {
+              "reference": {
+                "round": "84",
+                "kind": "body",
+                "id": "4294967297"
+              },
+              "entity_id": "4294967297",
+              "kind": "body",
+              "live": true,
+              "editable": true,
+              "capabilities": [
+                "inspect",
+                "freeze",
+                "restore",
+                "drive",
+                "kill",
+                "delete",
+                "gib",
+                "move",
+                "duplicate",
+                "property"
+              ],
+              "name": "Mara Venn",
+              "position": {
+                "x": 18,
+                "y": 42
+              },
+              "frozen": false,
+              "properties": [],
+              "account_id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "mind_id": "4294967307",
+              "profile_card": {
+                "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "username": "Mara Venn",
+                "avatar": "portrait-04"
+              }
+            },
+            "related": [],
+            "audit": []
+          },
+          "audit": [],
+          "profiles": [
+            {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "username": "Rowan Vale",
+              "avatar": "portrait-02",
+              "role": "player",
+              "warnings": [
+                "Restricted role detail is server-visible."
+              ],
+              "message_count": 2
+            },
+            {
+              "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "username": "Mara Venn",
+              "avatar": "portrait-04",
+              "role": "player"
+            }
+          ],
+          "world": {
+            "entities": [
+              {
+                "id": "4294967297",
+                "ref": {
+                  "round": "84",
+                  "kind": "entity",
+                  "id": "4294967297"
+                },
+                "kind": "player",
+                "name": "Mara Venn",
+                "position": {
+                  "x": 18,
+                  "y": 42
+                },
+                "live": true
+              }
+            ]
+          },
+          "records": {
+            "cases": [],
+            "response": {
+              "request_id": "profile-identity-1",
+              "query": {
+                "op": "profile",
+                "target": {
+                  "round": "",
+                  "kind": "account",
+                  "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                }
+              },
+              "refs": [],
+              "result": {
+                "kind": "profile",
+                "profile": {
+                  "identity": {
+                    "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                    "username": "Mara Canonical",
+                    "avatar": "portrait-01",
+                    "role": "staff"
+                  }
+                }
+              }
+            }
+          },
+          "roster": {
+            "items": [],
+            "structures": [],
+            "machines": [],
+            "mobs": [],
+            "bodies": []
+          },
+          "station": {
+            "name": "Running station",
+            "shift": "Shift 084",
+            "clock": "20:44:14",
+            "status": "RUNNING"
+          }
+        }
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "nodes": {
+      "staff/live/read/profile/username": {
+        "text": "Mara Canonical"
+      },
+      "staff/live/read/profile/role": {
+        "text": "Staff"
+      }
+    },
+    "actions": []
+  }
+}

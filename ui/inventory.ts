@@ -1,9 +1,9 @@
 // Hand, carry and equipment groups share the HUD control row. Individual
 // equipment cells retain their anatomical positions and native item claims.
-import type { UiNode } from "@lunatic/ui";
+import type { UiEvent, UiNode } from "@lunatic/ui";
 import { Pane, Stack } from "@lunatic/ui";
 import { hudSlot } from "./slots";
-import type { GameplayView, InventoryState } from "./model";
+import type { GameplayView, InventoryState, ItemView } from "./model";
 import { bodySeatSite, inventoryEventHandler, openStorageSite } from "./inventory-storage";
 import { bind, column, panel, press, row, some, text, type Command } from "./view";
 import * as S from "./strings";
@@ -50,6 +50,20 @@ function glyphControl(id: string, glyph: AssetMark | string, caption: string, ac
   ), { cls: on ? ["hand-action", "hand-action-on"] : ["hand-action"] });
 }
 
+export function handSlotHandler(
+  index: number, item: ItemView | null | undefined, current: InventoryState,
+): (event: UiEvent) => Command | undefined {
+  const presented: InventoryState = { ...current };
+  return inventoryEventHandler(
+    bodySeatSite(presented, "graspers", index, { Index: 0 }),
+    item ? { ...item, contents: presented.held?.[index] ?? item.contents } : item,
+    presented,
+    () => ({ kind: "hand", index }),
+    presented.active === index,
+    `hand/${index}`,
+  );
+}
+
 function handSquares(current: InventoryState): UiNode[] {
   const hands = current.hands ?? [];
   return hands.map((item, index) => {
@@ -61,19 +75,18 @@ function handSquares(current: InventoryState): UiNode[] {
       empty: !item,
       ...(item?.fill ? { fill: item.fill } : {}),
       item: `held/${index}`,
-      event: bind(id, inventoryEventHandler(bodySeatSite(current, "graspers", index, { Index: 0 }),
-        item ? { ...item, contents: current.held?.[index] ?? item.contents } : item,
-        current, () => ({ kind: "hand", index }), current.active === index, `hand/${index}`)),
+      event: bind(id, handSlotHandler(index, item, current)),
     }, "hand", "hand-slot");
   });
 }
 
 /** The presses that open a held container, floated clear of the cells. */
 function openers(current: InventoryState): UiNode | null {
-  const rows = (current.hands ?? []).flatMap((_item, index) =>
-    current.held?.[index]
+  const snapshot = { ...current };
+  const rows = (snapshot.hands ?? []).flatMap((_item, index) =>
+    snapshot.held?.[index]
       ? [press(`hand/${index}/open`, S.OPEN,
-          () => openStorageSite(bodySeatSite(current, "graspers", index, { Index: 0 }), current, `hand/${index}`),
+          () => openStorageSite(bodySeatSite(snapshot, "graspers", index, { Index: 0 }), snapshot, `hand/${index}`),
           { variant: "ghost" })]
       : [],
   );
@@ -95,6 +108,26 @@ const anatomy: Record<string, [number, number]> = {
   shoes: [1, 2], id: [2, 2],
 };
 
+export function equipmentSlotHandler(
+  slotId: string, index: number, worn: InventoryState["equipment"][number] | undefined, current: InventoryState,
+): (event: UiEvent) => Command | undefined {
+  const presented: InventoryState = { ...current };
+  const site = bodySeatSite(presented, "worn", index, { Index: 0 });
+  return inventoryEventHandler(
+    site,
+    worn?.item ? { ...worn.item, contents: worn.contents } : worn?.item,
+    presented,
+    (): Command | undefined => {
+      if (worn?.contents) return openStorageSite(site, presented, `equipment/${slotId}`);
+      return presented.hands?.[presented.active]
+        ? { kind: "equip" }
+        : { kind: "unequip", slot: slotId };
+    },
+    false,
+    `equipment/${slotId}`,
+  );
+}
+
 export function wornGroup(view: GameplayView, carry = false): UiNode | null {
   const current = view.state.inventory;
   if (!view.body || !current) return null;
@@ -111,15 +144,7 @@ export function wornGroup(view: GameplayView, carry = false): UiNode | null {
       empty: !worn?.item,
       ...(worn?.item?.fill ? { fill: worn.item.fill } : {}),
       item: `equipment/${slot.id}`,
-      event: bind(id, inventoryEventHandler(bodySeatSite(current, "worn", index, { Index: 0 }),
-        worn?.item ? { ...worn.item, contents: worn.contents } : worn?.item, current, (): Command | undefined => {
-        if (worn?.contents) {
-          return openStorageSite(bodySeatSite(current, "worn", index, { Index: 0 }), current, `equipment/${slot.id}`);
-        }
-        return current.hands?.[current.active]
-          ? { kind: "equip" }
-          : { kind: "unequip", slot: slot.id };
-      }, false, `equipment/${slot.id}`)),
+      event: bind(id, equipmentSlotHandler(slot.id, index, worn, current)),
     }, slot.id);
     const position = anatomy[slot.id] ?? [index % 3, Math.floor(index / 3) + 3];
     return [{ ...square, ...(!carry ? { style: { position: "absolute" as const, left: position[0] * 44, top: position[1] * 44 } } : {}) }];

@@ -10,7 +10,6 @@ const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modul
 const output = await build({
   stdin: {
     contents: [
-      "export { default as ui } from './staff/main';",
       "export { createCaseRequest, resetStaffFlows, staffViewAction } from './staff/flows';",
       "export { readStaff } from './staff/model';",
       "export { cachedCase, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PAGES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches, responseProfileFor } from './staff/cases/records';",
@@ -24,7 +23,7 @@ const output = await build({
   platform: "node",
   write: false,
 });
-const { ui, cachedCase, createCaseRequest, readStaff, resetStaffFlows, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PAGES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches, responseProfileFor } = await import(
+const { cachedCase, createCaseRequest, readStaff, resetStaffFlows, staffViewAction, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PAGES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
 globalThis.__lunaticLocale = {
@@ -71,45 +70,6 @@ function cloneView() {
   return structuredClone(fixture);
 }
 
-test("create response opens exact case and reads each explicit anchor in order", { concurrency: false }, () => {
-  resetStaffFlows();
-  resetRecordCaches();
-  const view = cloneView();
-  ui.render(view);
-  const create = ui.onEvent({ id: "staff/live/read/case/create", type: "activate" }, view).action;
-  assert.equal(create.request.action.Records.request.includes('"op":"create_case"'), true);
-
-  const payload = view.state.staff.payload;
-  response(payload, create.request.request_id, { op: "create_case" }, { kind: "case_created", case: caseRecord.reference });
-  const caseQuery = ui.onView(view).action;
-  assert.deepEqual(queryOf(caseQuery), { op: "case", case: caseRecord.reference, limit: 64 });
-
-  response(payload, caseQuery.request.request_id, { op: "case", case: caseRecord.reference, limit: 64 }, { kind: "case", case: caseRecord, next: null });
-  const firstContext = ui.onView(view).action;
-  assert.deepEqual(queryOf(firstContext), { op: "context", anchor, limit: 64 });
-
-  response(payload, firstContext.request.request_id, { op: "context", anchor, limit: 64 }, {
-    kind: "context",
-    context: { anchor, source_events: [row("11").reference], historical_owned_bodies: [secondAnchor], next: null },
-    rows: [row("11")],
-    profiles: [{ id: account, username: "Rowan", avatar: "portrait-02", role: "player" }],
-  });
-  const secondContext = ui.onView(view).action;
-  assert.deepEqual(queryOf(secondContext), { op: "context", anchor: secondAnchor, limit: 64 });
-
-  response(payload, secondContext.request.request_id, { op: "context", anchor: secondAnchor, limit: 64 }, {
-    kind: "context",
-    // The body and account are derived evidence; neither is queried here.
-    context: { anchor: secondAnchor, source_events: [row("12", secondAnchor).reference], historical_owned_bodies: [anchor], next: null },
-    rows: [row("12", secondAnchor)],
-    profiles: [{ id: account, username: "Rowan", avatar: "portrait-02", role: "player" }],
-  });
-  assert.equal(ui.onView(view).action, undefined);
-  const session = view.state.staff;
-  assert.equal(contextFullRows(session, anchor).length, 1);
-  assert.equal(responseProfileFor(session, account)?.username, "Rowan");
-});
-
 test("historical case references stay exact while opening", { concurrency: false }, () => {
   resetStaffFlows();
   resetRecordCaches();
@@ -120,7 +80,7 @@ test("historical case references stay exact while opening", { concurrency: false
   const payload = view.state.staff.payload;
   const create = createCaseRequest(readStaff(view), anchor);
   response(payload, create.request.request_id, { op: "create_case" }, { kind: "case_created", case: caseRecord.reference });
-  const action = ui.onView(view).action;
+  const action = staffViewAction(readStaff(view));
   assert.deepEqual(queryOf(action), { op: "case", case: caseRecord.reference, limit: 64 });
 });
 

@@ -10,17 +10,15 @@ if (!engine) throw Error("Pass the engine checkout path.");
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const output = await build({
   stdin: { contents: [
-    "export { default as ui } from './staff/main';",
     "export { readStaff } from './staff/model';",
     "export { resetStaffFlows } from './staff/flows';",
     "export { beginProfileRender, observeDisplayedConversation, observeDisplayedProfile, profileViewAction, resetProfileFlows, warningRequest, profileNoteRequest, conversationRequest, messageRequest } from './staff/profile/flows';",
-    "export { profileDrill } from './staff/profile';",
     "export { MAX_CONVERSATION_MESSAGES, MAX_PROFILE_ROWS, conversationFor, profileView, resetProfileCaches } from './staff/profile/data';",
   ].join("\n"), resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)), loader: "ts",
   },
   alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") }, bundle: true, format: "esm", platform: "node", write: false,
 });
-const { ui, readStaff, resetStaffFlows, beginProfileRender, observeDisplayedConversation, observeDisplayedProfile, profileViewAction, resetProfileFlows, warningRequest, profileNoteRequest, conversationRequest, messageRequest, profileDrill, conversationFor, MAX_CONVERSATION_MESSAGES, MAX_PROFILE_ROWS, profileView, resetProfileCaches } = await import(
+const { readStaff, resetStaffFlows, beginProfileRender, observeDisplayedConversation, observeDisplayedProfile, profileViewAction, resetProfileFlows, warningRequest, profileNoteRequest, conversationRequest, messageRequest, conversationFor, MAX_CONVERSATION_MESSAGES, MAX_PROFILE_ROWS, profileView, resetProfileCaches } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
 
@@ -96,23 +94,6 @@ test("profile writes use the live submitted value and refresh only after their o
   const profile = profileView(readStaff(view), accountId);
   assert(profile);
   assert.equal(profile.warnings[0].text, "fresh warning");
-});
-
-test("profile submit captures the exact activation value before debounce", { concurrency: false }, () => {
-  resetProfileFlows(); resetProfileCaches(); resetStaffFlows();
-  const view = cloneView();
-  ui.render(view);
-  ui.onEvent({ id: "staff/cases/rail/ref/0", type: "activate" });
-  const initial = ui.render(view);
-  const nodes = (node) => [node, ...(node.children ?? []).flatMap(nodes)];
-  assert(!nodes(initial).find((node) => node.id === "staff/profile/warning/save")?.disabled);
-  // The fixture's profile is already selected by the cases rail. The event
-  // value stands in for the browser's live submit field.
-  const action = ui.onEvent({ id: "staff/profile/warning/save", type: "activate", value: "activation exact" }).action;
-  assert(action);
-  assert.equal(JSON.parse(action.request.action.Records.request).text, "activation exact");
-  const tree = ui.render(view);
-  assert.equal(nodes(tree).find((node) => node.id === "staff/profile/warning/new")?.debounceMs, 120);
 });
 
 test("conversation creation binds the returned reference to its requested account", { concurrency: false }, () => {
@@ -304,27 +285,6 @@ test("incoming conversation updates coalesce and refresh conversation before pro
   assert.equal(profileViewAction(readStaff(view)), undefined);
 });
 
-test("loaded conversations retain a visible first-page manual refresh", { concurrency: false }, () => {
-  resetProfileFlows(); resetProfileCaches(); resetStaffFlows();
-  const view = cloneView();
-  const session = readStaff(view);
-  assert(session);
-  const profileQuery = { op: "profile", target: account, limit: 64 };
-  response(view, { request: { request_id: "manual-profile" } }, profileQuery, profileResult([]));
-  profileView(session, accountId);
-  const conversationQuery = { op: "conversation", conversation, limit: 16, newest: true };
-  response(view, { request: { request_id: "manual-conversation" } }, conversationQuery, conversationResult([{ reference: message, body: "loaded" }]));
-  profileView(session, accountId);
-  beginProfileRender(session);
-  const card = profileDrill(session, accountId);
-  const refresh = findNode(card, "staff/profile/conversation/load");
-  assert(refresh);
-  assert.equal(refresh.text, "Refresh messages");
-  const action = ui.onEvent({ id: refresh.id, type: "activate" }).action;
-  assert(action);
-  assert.deepEqual(queryOf(action), conversationQuery);
-});
-
 test("newest conversation refresh keeps messages and receipts at a shifting page boundary", { concurrency: false }, () => {
   resetProfileFlows(); resetProfileCaches(); resetStaffFlows();
   const view = cloneView();
@@ -384,13 +344,4 @@ test("mixed-round conversation pages follow journal ids and retain exact receipt
   assert.deepEqual(merged.record.delivery_receipts.map((item) => item.message), [olderReceipt.message, boundaryReceipt.message]);
 });
 
-function findNode(node, id) {
-  if (node?.id === id) return node;
-  for (const child of node?.children ?? []) {
-    const found = findNode(child, id);
-    if (found) return found;
-  }
-  return null;
-}
-
-console.log("staff profile flows: exact writes, bounded refresh chains, account binding, debounce submits, and cache pagination");
+console.log("staff profile flows: exact writes, bounded refresh chains, account binding, and cache pagination");

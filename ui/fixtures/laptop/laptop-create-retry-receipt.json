@@ -1,0 +1,275 @@
+{
+  "note": "Canceled save preserves Create for retry; stale canceled receipt cannot release a newer guard, and matching receipt continues once.",
+  "viewport": { "width": 1366, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "1": {
+        "id": 1,
+        "generation": 1,
+        "title": "laptop",
+        "state": {
+          "document": "modules",
+          "owner_sprite": "laptop_on",
+          "stores": [
+            { "key": "host", "binding": "host-1", "label": { "plain": "Local" }, "used": 5, "capacity": 65536, "count": 1, "count_cap": 16 }
+          ],
+          "files": [
+            { "store": "host", "binding": "host-1", "uid": 1, "name": "notes", "ext": "md", "size": 5, "open": true, "fixed": false }
+          ],
+          "create": {
+            "host": ["md", "disl", "atmo", "pem"]
+          },
+          "script": {
+            "status": 2,
+            "data": { "kind": "desktop", "powered": true, "card": true, "cartridge": false },
+            "actions": [{ "id": "power" }, { "id": "close" }]
+          },
+          "open": {
+            "store": "host", "binding": "host-1", "uid": 1, "revision": 3, "name": "notes", "ext": "md", "body": "Saved"
+          },
+          "editor": {
+            "body": "Saved", "revision": 3, "read_only": false, "byte_budget": 65536, "markers": [], "bound": true
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/1/1/editor/mode/edit",
+      "expect": {
+        "visible": ["doc/1/1/editor/body/0"]
+      }
+    },
+    {
+      "type": "fill",
+      "id": "doc/1/1/editor/body/0",
+      "value": "Draft"
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/drive/host/create",
+      "expect": { "focused": "doc/1/1/drive/host/create/stem" }
+    },
+    {
+      "type": "fill",
+      "id": "doc/1/1/drive/host/create/stem",
+      "value": "Air notes"
+    },
+    {
+      "type": "select",
+      "id": "doc/1/1/drive/host/create/ext",
+      "value": "atmo"
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/drive/host/create/confirm",
+      "expect": {
+        "visible": ["doc/1/1/editor/guard"],
+        "omitted": ["doc/1/1/drive/host/create/dialog"]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/editor/guard/save",
+      "expect": {
+        "nodes": {
+          "doc/1/1/editor/guard/save": { "disabled": true },
+          "doc/1/1/editor/guard/discard": { "disabled": true }
+        },
+        "actions": [{
+          "kind": "document", "document": 1, "generation": 1, "act": "text",
+          "payload": { "field": "file_save", "option": "host:1:host-1", "text": "Draft", "revision": 3, "request": "0/0" }
+        }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/editor/guard/cancel",
+      "expect": {
+        "nodes": {
+          "doc/1/1/drive/host/create/stem": { "value": "Air notes" },
+          "doc/1/1/drive/host/create/ext": { "value": "atmo" }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/drive/host/create/confirm",
+      "expect": {
+        "nodes": {
+          "doc/1/1/editor/guard/discard": { "disabled": false },
+          "doc/1/1/editor/guard/save": { "disabled": false }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/editor/guard/save",
+      "expect": {
+        "actions": [{
+          "kind": "document", "document": 1, "generation": 1, "act": "text",
+          "payload": { "field": "file_save", "option": "host:1:host-1", "text": "Draft", "revision": 3, "request": "0/1" }
+        }]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 2,
+        "body": false,
+        "state": {},
+        "log": [],
+        "documents": {
+          "1": {
+            "id": 1,
+            "generation": 1,
+            "title": "laptop",
+            "state": {
+              "document": "modules",
+              "owner_sprite": "laptop_on",
+              "stores": [
+                { "key": "host", "binding": "host-1", "label": { "plain": "Local" }, "used": 5, "capacity": 65536, "count": 1, "count_cap": 16 }
+              ],
+              "files": [
+                { "store": "host", "binding": "host-1", "uid": 1, "name": "notes", "ext": "md", "size": 5, "open": true, "fixed": false }
+              ],
+              "create": { "host": ["md", "disl", "atmo", "pem"] },
+              "script": {
+                "status": 2,
+                "data": { "kind": "desktop", "powered": true, "card": true, "cartridge": false },
+                "actions": [{ "id": "power" }, { "id": "close" }]
+              },
+              "open": {
+                "store": "host", "binding": "host-1", "uid": 1, "revision": 4, "name": "notes", "ext": "md", "body": "Draft"
+              },
+              "save_ack": { "request": "0/0", "binding": "host-1", "uid": 1, "revision": 4 },
+              "editor": {
+                "body": "Draft", "revision": 4, "read_only": false, "byte_budget": 65536, "markers": [], "bound": true
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "visible": ["doc/1/1/editor/guard"],
+        "nodes": {
+          "doc/1/1/editor/guard/discard": { "disabled": false },
+          "doc/1/1/editor/guard/save": { "disabled": false }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/editor/guard/save",
+      "expect": {
+        "actions": [{
+          "kind": "document", "document": 1, "generation": 1, "act": "text",
+          "payload": { "field": "file_save", "option": "host:1:host-1", "text": "Draft", "revision": 4, "request": "0/2" }
+        }]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 3,
+        "body": false,
+        "state": {},
+        "log": [],
+        "documents": {
+          "1": {
+            "id": 1,
+            "generation": 1,
+            "title": "laptop",
+            "state": {
+              "document": "modules",
+              "owner_sprite": "laptop_on",
+              "stores": [
+                { "key": "host", "binding": "host-1", "label": { "plain": "Local" }, "used": 5, "capacity": 65536, "count": 1, "count_cap": 16 }
+              ],
+              "files": [
+                { "store": "host", "binding": "host-1", "uid": 1, "name": "notes", "ext": "md", "size": 5, "open": true, "fixed": false }
+              ],
+              "create": { "host": ["md", "disl", "atmo", "pem"] },
+              "script": {
+                "status": 2,
+                "data": { "kind": "desktop", "powered": true, "card": true, "cartridge": false },
+                "actions": [{ "id": "power" }, { "id": "close" }]
+              },
+              "open": {
+                "store": "host", "binding": "host-1", "uid": 1, "revision": 5, "name": "notes", "ext": "md", "body": "Draft"
+              },
+              "save_ack": { "request": "0/2", "binding": "host-1", "uid": 1, "revision": 5 },
+              "editor": {
+                "body": "Draft", "revision": 5, "read_only": false, "byte_budget": 65536, "markers": [], "bound": true
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "omitted": ["doc/1/1/editor/guard", "doc/1/1/drive/host/create/dialog"],
+        "actions": [{
+          "kind": "document", "document": 1, "generation": 1, "act": "text",
+          "payload": { "field": "file_create", "option": "host:atmo:host-1", "text": "Air notes" }
+        }]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 4,
+        "body": false,
+        "state": {},
+        "log": [],
+        "documents": {
+          "1": {
+            "id": 1,
+            "generation": 1,
+            "title": "laptop",
+            "state": {
+              "document": "modules",
+              "owner_sprite": "laptop_on",
+              "stores": [
+                { "key": "host", "binding": "host-1", "label": { "plain": "Local" }, "used": 5, "capacity": 65536, "count": 1, "count_cap": 16 }
+              ],
+              "files": [
+                { "store": "host", "binding": "host-1", "uid": 1, "name": "notes", "ext": "md", "size": 5, "open": true, "fixed": false }
+              ],
+              "create": { "host": ["md", "disl", "atmo", "pem"] },
+              "script": {
+                "status": 2,
+                "data": { "kind": "desktop", "powered": true, "card": true, "cartridge": false },
+                "actions": [{ "id": "power" }, { "id": "close" }]
+              },
+              "open": {
+                "store": "host", "binding": "host-1", "uid": 1, "revision": 5, "name": "notes", "ext": "md", "body": "Draft"
+              },
+              "save_ack": { "request": "0/2", "binding": "host-1", "uid": 1, "revision": 5 },
+              "editor": {
+                "body": "Draft", "revision": 5, "read_only": false, "byte_budget": 65536, "markers": [], "bound": true
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "omitted": ["doc/1/1/editor/guard", "doc/1/1/drive/host/create/dialog"],
+        "actions": []
+      }
+    }
+  ]
+}

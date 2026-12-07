@@ -1,0 +1,746 @@
+{
+  "audience": "staff",
+  "note": "Profile warning submit sends the exact text, triggers a scoped profile refresh, and retains conversation manual refresh.",
+  "viewport": {
+    "width": 1366,
+    "height": 1300,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 7,
+    "body": false,
+    "state": {
+      "staff": {
+        "allowed": true,
+        "active": true,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "camera": {
+          "x": 18,
+          "y": 42,
+          "z": 1
+        },
+        "operator": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "username": "Sol",
+          "avatar": "portrait-01",
+          "role": "owner"
+        },
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "workspace": "cases",
+          "selected": null,
+          "audit": [],
+          "profiles": [
+            {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "username": "Rowan Vale",
+              "avatar": "portrait-02",
+              "role": "player",
+              "warnings": [
+                "Restricted role detail is server-visible."
+              ],
+              "message_count": 2
+            },
+            {
+              "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "username": "Mara Venn",
+              "avatar": "portrait-04",
+              "role": "player"
+            }
+          ],
+          "world": {
+            "entities": [
+              {
+                "id": "4294967297",
+                "ref": {
+                  "round": "84",
+                  "kind": "entity",
+                  "id": "4294967297"
+                },
+                "kind": "player",
+                "name": "Mara Venn",
+                "position": {
+                  "x": 18,
+                  "y": 42
+                },
+                "live": true
+              }
+            ]
+          },
+          "records": {
+            "cases": [
+              {
+                "reference": {
+                  "round": "84",
+                  "kind": "case",
+                  "id": "1201"
+                },
+                "created_at": 1230,
+                "label": "Profile flow case",
+                "direct_anchor_history": [],
+                "case_addressed_events": [],
+                "attachments": [
+                  {
+                    "round": "",
+                    "kind": "account",
+                    "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                  }
+                ],
+                "notes": [],
+                "statuses": [],
+                "outcomes": []
+              }
+            ],
+            "response": null
+          },
+          "roster": {
+            "items": [],
+            "structures": [],
+            "machines": [],
+            "mobs": [],
+            "bodies": []
+          },
+          "station": {
+            "name": "Running station",
+            "shift": "Shift 084",
+            "clock": "20:44:14",
+            "status": "RUNNING"
+          }
+        }
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "staff/cases/rail/ref/0",
+      "expect": {
+        "visible": [
+          "staff/profile"
+        ],
+        "nodes": {
+          "staff/profile/warning/new": {
+            "role": "textbox"
+          },
+          "staff/profile/warning/save": {
+            "role": "button",
+            "disabled": false
+          }
+        },
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "fill",
+      "id": "staff/profile/warning/new",
+      "value": "activation exact",
+      "expect": {
+        "value": "activation exact",
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/profile/warning/save",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-2",
+              "action": {
+                "Records": {
+                  "request": "{\"op\":\"warning\",\"target\":{\"round\":\"\",\"kind\":\"account\",\"id\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"text\":\"activation exact\"}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "cases",
+              "selected": null,
+              "audit": [],
+              "profiles": [
+                {
+                  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "username": "Sol",
+                  "avatar": "portrait-01",
+                  "role": "owner"
+                },
+                {
+                  "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "username": "Rowan Vale",
+                  "avatar": "portrait-02",
+                  "role": "player",
+                  "warnings": [
+                    "Restricted role detail is server-visible."
+                  ],
+                  "message_count": 2
+                },
+                {
+                  "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                  "username": "Mara Venn",
+                  "avatar": "portrait-04",
+                  "role": "player"
+                }
+              ],
+              "world": {
+                "entities": [
+                  {
+                    "id": "4294967297",
+                    "ref": {
+                      "round": "84",
+                      "kind": "entity",
+                      "id": "4294967297"
+                    },
+                    "kind": "player",
+                    "name": "Mara Venn",
+                    "position": {
+                      "x": 18,
+                      "y": 42
+                    },
+                    "live": true
+                  }
+                ]
+              },
+              "records": {
+                "cases": [
+                  {
+                    "reference": {
+                      "round": "84",
+                      "kind": "case",
+                      "id": "1201"
+                    },
+                    "created_at": 1230,
+                    "label": "Profile flow case",
+                    "direct_anchor_history": [],
+                    "case_addressed_events": [],
+                    "attachments": [
+                      {
+                        "round": "",
+                        "kind": "account",
+                        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                      }
+                    ],
+                    "notes": [],
+                    "statuses": [],
+                    "outcomes": []
+                  }
+                ],
+                "response": {
+                  "request_id": "session-2-2",
+                  "query": {
+                    "op": "warning",
+                    "target": {
+                      "round": "",
+                      "kind": "account",
+                      "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                    },
+                    "text": "activation exact"
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "accepted"
+                  },
+                  "error": null
+                }
+              },
+              "roster": {
+                "items": [],
+                "structures": [],
+                "machines": [],
+                "mobs": [],
+                "bodies": []
+              },
+              "station": {
+                "name": "Running station",
+                "shift": "Shift 084",
+                "clock": "20:44:14",
+                "status": "RUNNING"
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-3",
+              "action": {
+                "Query": {
+                  "query": "{\"op\":\"profile\",\"target\":{\"round\":\"\",\"kind\":\"account\",\"id\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"limit\":64}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "cases",
+              "selected": null,
+              "audit": [],
+              "profiles": [
+                {
+                  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "username": "Sol",
+                  "avatar": "portrait-01",
+                  "role": "owner"
+                },
+                {
+                  "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "username": "Rowan Vale",
+                  "avatar": "portrait-02",
+                  "role": "player",
+                  "warnings": [
+                    "Restricted role detail is server-visible."
+                  ],
+                  "message_count": 2
+                },
+                {
+                  "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                  "username": "Mara Venn",
+                  "avatar": "portrait-04",
+                  "role": "player"
+                }
+              ],
+              "world": {
+                "entities": [
+                  {
+                    "id": "4294967297",
+                    "ref": {
+                      "round": "84",
+                      "kind": "entity",
+                      "id": "4294967297"
+                    },
+                    "kind": "player",
+                    "name": "Mara Venn",
+                    "position": {
+                      "x": 18,
+                      "y": 42
+                    },
+                    "live": true
+                  }
+                ]
+              },
+              "records": {
+                "cases": [
+                  {
+                    "reference": {
+                      "round": "84",
+                      "kind": "case",
+                      "id": "1201"
+                    },
+                    "created_at": 1230,
+                    "label": "Profile flow case",
+                    "direct_anchor_history": [],
+                    "case_addressed_events": [],
+                    "attachments": [
+                      {
+                        "round": "",
+                        "kind": "account",
+                        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                      }
+                    ],
+                    "notes": [],
+                    "statuses": [],
+                    "outcomes": []
+                  }
+                ],
+                "response": {
+                  "request_id": "session-2-3",
+                  "query": {
+                    "op": "profile",
+                    "target": {
+                      "round": "",
+                      "kind": "account",
+                      "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                    },
+                    "limit": 64
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "profile",
+                    "profile": {
+                      "target": {
+                        "round": "",
+                        "kind": "account",
+                        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                      },
+                      "identity": {
+                        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                        "username": "Rowan Vale",
+                        "avatar": "portrait-02",
+                        "role": "player"
+                      },
+                      "warnings": [
+                        {
+                          "target": {
+                            "round": "",
+                            "kind": "account",
+                            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                          },
+                          "author": {
+                            "round": "",
+                            "kind": "account",
+                            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                          },
+                          "at": 2,
+                          "text": "activation exact"
+                        }
+                      ],
+                      "notes": [],
+                      "conversations": [
+                        {
+                          "reference": {
+                            "round": "84",
+                            "kind": "conversation",
+                            "id": "7001"
+                          },
+                          "account": {
+                            "round": "",
+                            "kind": "account",
+                            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                          }
+                        }
+                      ],
+                      "next": null
+                    }
+                  },
+                  "error": null
+                }
+              },
+              "roster": {
+                "items": [],
+                "structures": [],
+                "machines": [],
+                "mobs": [],
+                "bodies": []
+              },
+              "station": {
+                "name": "Running station",
+                "shift": "Shift 084",
+                "clock": "20:44:14",
+                "status": "RUNNING"
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/profile/warning/0/text": {
+            "text": "activation exact",
+            "color": "#dcc18a"
+          },
+          "staff/profile/conversation/load": {
+            "role": "button",
+            "text": "Refresh messages"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/profile/conversation/load",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-4",
+              "action": {
+                "Query": {
+                  "query": "{\"op\":\"conversation\",\"conversation\":{\"round\":\"84\",\"kind\":\"conversation\",\"id\":\"7001\"},\"limit\":16,\"newest\":true}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 7,
+        "body": false,
+        "state": {
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "7",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "camera": {
+              "x": 18,
+              "y": 42,
+              "z": 1
+            },
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "7",
+              "workspace": "cases",
+              "selected": null,
+              "audit": [],
+              "profiles": [
+                {
+                  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "username": "Sol",
+                  "avatar": "portrait-01",
+                  "role": "owner"
+                },
+                {
+                  "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "username": "Rowan Vale",
+                  "avatar": "portrait-02",
+                  "role": "player",
+                  "warnings": [
+                    "Restricted role detail is server-visible."
+                  ],
+                  "message_count": 2
+                },
+                {
+                  "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                  "username": "Mara Venn",
+                  "avatar": "portrait-04",
+                  "role": "player"
+                }
+              ],
+              "world": {
+                "entities": [
+                  {
+                    "id": "4294967297",
+                    "ref": {
+                      "round": "84",
+                      "kind": "entity",
+                      "id": "4294967297"
+                    },
+                    "kind": "player",
+                    "name": "Mara Venn",
+                    "position": {
+                      "x": 18,
+                      "y": 42
+                    },
+                    "live": true
+                  }
+                ]
+              },
+              "records": {
+                "cases": [
+                  {
+                    "reference": {
+                      "round": "84",
+                      "kind": "case",
+                      "id": "1201"
+                    },
+                    "created_at": 1230,
+                    "label": "Profile flow case",
+                    "direct_anchor_history": [],
+                    "case_addressed_events": [],
+                    "attachments": [
+                      {
+                        "round": "",
+                        "kind": "account",
+                        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                      }
+                    ],
+                    "notes": [],
+                    "statuses": [],
+                    "outcomes": []
+                  }
+                ],
+                "response": {
+                  "request_id": "session-2-4",
+                  "query": {
+                    "op": "conversation",
+                    "conversation": {
+                      "round": "84",
+                      "kind": "conversation",
+                      "id": "7001"
+                    },
+                    "limit": 16,
+                    "newest": true
+                  },
+                  "refs": [],
+                  "cursor": null,
+                  "result": {
+                    "kind": "conversation_page",
+                    "conversation": {
+                      "reference": {
+                        "round": "84",
+                        "kind": "conversation",
+                        "id": "7001"
+                      },
+                      "account": {
+                        "round": "",
+                        "kind": "account",
+                        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                      },
+                      "created_at": 1,
+                      "messages": [
+                        {
+                          "reference": {
+                            "round": "84",
+                            "kind": "message",
+                            "id": "7002"
+                          },
+                          "body": "loaded"
+                        }
+                      ],
+                      "delivery_receipts": [],
+                      "next": null
+                    }
+                  },
+                  "error": null
+                }
+              },
+              "roster": {
+                "items": [],
+                "structures": [],
+                "machines": [],
+                "mobs": [],
+                "bodies": []
+              },
+              "station": {
+                "name": "Running station",
+                "shift": "Shift 084",
+                "clock": "20:44:14",
+                "status": "RUNNING"
+              }
+            }
+          }
+        },
+        "log": [],
+        "documents": {}
+      },
+      "expect": {
+        "nodes": {
+          "staff/profile/conversation/message/0": {
+            "text": "loaded"
+          },
+          "staff/profile/conversation/load": {
+            "role": "button",
+            "text": "Refresh messages"
+          }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/profile/conversation/load",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-5",
+              "action": {
+                "Query": {
+                  "query": "{\"op\":\"conversation\",\"conversation\":{\"round\":\"84\",\"kind\":\"conversation\",\"id\":\"7001\"},\"limit\":16,\"newest\":true}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

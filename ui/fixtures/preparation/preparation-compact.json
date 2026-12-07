@@ -198,5 +198,50 @@
         }
       }
     }
-  }
+  },
+  "expect": {
+    "visible": [
+      "chat",
+      "chat-tabs/ooc",
+      "log/0/text"
+    ],
+    "omitted": [
+      "chat-channel",
+      "chat-tabs/all",
+      "chat-tabs/local",
+      "chat-tabs/radio",
+      "chat-tabs/system"
+    ],
+    "nodes": {
+      "chat-pane": { "classes": ["lobby-ooc-screen"] },
+      "chat-tabs/ooc": { "text": "OOC" },
+      "composer-label": { "text": "OOC ›" },
+      "chat": { "role": "textbox", "label": "OOC ›" }
+    }
+  },
+  "steps": [
+    {
+      "type": "fill",
+      "id": "chat",
+      "value": "Lobby OOC.",
+      "expect": {
+        "focused": "chat",
+        "value": "Lobby OOC.",
+        "actionCount": 0,
+        "actions": []
+      }
+    },
+    {
+      "type": "key",
+      "id": "chat",
+      "key": "Enter",
+      "expect": {
+        "value": "",
+        "actionCount": 1,
+        "actions": [
+          { "kind": "ooc", "text": "Lobby OOC." }
+        ]
+      }
+    }
+  ]
 }

@@ -78,7 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/vnt-01/address/value": [
+    "lunatic/tfs/doc/modules/controls/vnt-01/address/value": [
       {
         "start": 0,
         "x": 90,
@@ -89,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/vnt-01/details/part/0/set/vnt-01/hold/down": [
+    "lunatic/tfs/doc/modules/controls/vnt-01/details/part/0/set/vnt-01/hold/down": [
       {
         "start": 0,
         "x": 749.453125,
@@ -100,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/vnt-01/details/part/0/set/vnt-01/hold/label": [
+    "lunatic/tfs/doc/modules/controls/vnt-01/details/part/0/set/vnt-01/hold/label": [
       {
         "start": 0,
         "x": 66,
@@ -111,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/vnt-01/details/part/0/set/vnt-01/hold/range": [
+    "lunatic/tfs/doc/modules/controls/vnt-01/details/part/0/set/vnt-01/hold/range": [
       {
         "start": 0,
         "x": 66,
@@ -122,7 +122,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/vnt-01/details/part/0/set/vnt-01/hold/unit": [
+    "lunatic/tfs/doc/modules/controls/vnt-01/details/part/0/set/vnt-01/hold/unit": [
       {
         "start": 0,
         "x": 854.203125,
@@ -133,7 +133,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/vnt-01/details/part/0/set/vnt-01/hold/up": [
+    "lunatic/tfs/doc/modules/controls/vnt-01/details/part/0/set/vnt-01/hold/up": [
       {
         "start": 0,
         "x": 889.25,
@@ -144,7 +144,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/vnt-01/name": [
+    "lunatic/tfs/doc/modules/controls/vnt-01/name": [
       {
         "start": 0,
         "x": 90,
@@ -155,7 +155,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/controls/vnt-01/status": [
+    "lunatic/tfs/doc/modules/controls/vnt-01/status": [
       {
         "start": 0,
         "x": 874.40625,
@@ -166,7 +166,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/heading": [
+    "lunatic/tfs/doc/modules/heading": [
       {
         "start": 0,
         "x": 45,
@@ -177,7 +177,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/7/2/status": [
+    "lunatic/tfs/doc/modules/status": [
       {
         "start": 0,
         "x": 45,

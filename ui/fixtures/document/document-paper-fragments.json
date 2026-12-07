@@ -1,0 +1,250 @@
+{
+  "note": "Paper committed fragments stay independent across append boundaries, enforce UTF-8 draft caps, and chunk 8192-byte ink cleanly.",
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {},
+    "documents": {
+      "1": {
+        "id": 1,
+        "generation": 1,
+        "title": "Paper",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "kind": "paper",
+            "name": "Fragment check",
+            "revision": 1,
+            "committed": [
+              {
+                "text": "**left",
+                "style": {
+                  "color": "#111111",
+                  "weight": 400
+                }
+              },
+              {
+                "text": "right**",
+                "style": {
+                  "color": "#222222",
+                  "weight": 400
+                }
+              }
+            ],
+            "draft": "**bold** xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "writer_style": {
+              "font_family": "patrick-hand",
+              "color": "#000000",
+              "weight": 400
+            }
+          },
+          "actions": [
+            {
+              "id": "write",
+              "input": 4096
+            }
+          ]
+        }
+      }
+    },
+    "log": []
+  },
+  "expect": {
+    "nodes": {
+      "doc/1/1/paper/committed": {
+        "backgroundColor": "#f1ead4"
+      },
+      "doc/1/1/paper/committed/part/0": {
+        "text": "**left",
+        "color": "#111111"
+      },
+      "doc/1/1/paper/committed/part/1": {
+        "text": "right**",
+        "color": "#222222"
+      },
+      "doc/1/1/paper/draft": {
+        "role": "multiline-textbox",
+        "value": "**bold** xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    }
+  },
+  "steps": [
+    {
+      "type": "scroll",
+      "id": "doc/1/1/body",
+      "deltaY": 10000,
+      "expect": {
+        "visible": [
+          "doc/1/1/paper/draft-truncated"
+        ]
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "doc/1/1/body",
+      "deltaY": -10000,
+      "expect": {
+        "visible": [
+          "doc/1/1/paper/committed/part/0"
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 2,
+        "body": true,
+        "state": {},
+        "documents": {
+          "1": {
+            "id": 1,
+            "generation": 1,
+            "title": "Paper",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "paper",
+                "name": "Fragment check",
+                "revision": 2,
+                "committed": [
+                  {
+                    "text": "**marked** and *italic*",
+                    "style": {
+                      "color": "#333333"
+                    }
+                  }
+                ],
+                "draft": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+                "writer_style": {
+                  "font_family": "patrick-hand",
+                  "color": "#000000",
+                  "weight": 400
+                }
+              },
+              "actions": [
+                {
+                  "id": "write",
+                  "input": 4096
+                }
+              ]
+            }
+          }
+        },
+        "log": []
+      },
+      "expect": {
+        "nodes": {
+          "doc/1/1/paper/committed/part/0": {
+            "text": "marked and italic",
+            "color": "#333333"
+          },
+          "doc/1/1/paper/draft": {
+            "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+          }
+        }
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "doc/1/1/body",
+      "deltaY": 10000,
+      "expect": {
+        "visible": [
+          "doc/1/1/paper/draft-truncated"
+        ]
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "doc/1/1/body",
+      "deltaY": -10000,
+      "expect": {
+        "visible": [
+          "doc/1/1/paper/committed/part/0"
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 3,
+        "body": true,
+        "state": {},
+        "documents": {
+          "1": {
+            "id": 1,
+            "generation": 1,
+            "title": "Paper",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": {
+                "kind": "paper",
+                "name": "Fragment check",
+                "revision": 3,
+                "committed": [
+                  {
+                    "text": "zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz ",
+                    "style": {
+                      "font_family": "patrick-hand",
+                      "color": "#202c2d",
+                      "weight": 400
+                    }
+                  }
+                ],
+                "draft": "",
+                "writer_style": {
+                  "font_family": "patrick-hand",
+                  "color": "#000000",
+                  "weight": 400
+                }
+              },
+              "actions": [
+                {
+                  "id": "write",
+                  "input": 4096
+                }
+              ]
+            }
+          }
+        },
+        "log": []
+      },
+      "expect": {
+        "omitted": [
+          "doc/1/1/paper/draft-truncated"
+        ],
+        "nodes": {
+          "doc/1/1/paper/committed/part/0": {
+            "text": "zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz ",
+            "color": "#202c2d"
+          }
+        }
+      }
+    },
+    {
+      "type": "scroll",
+      "id": "doc/1/1/body",
+      "deltaY": 10000,
+      "expect": {
+        "nodes": {
+          "doc/1/1/paper/committed/part/1": {
+            "text": "zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz zzzzzzz ",
+            "color": "#202c2d"
+          }
+        }
+      }
+    }
+  ]
+}

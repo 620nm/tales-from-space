@@ -45,6 +45,13 @@
       }
     }
   },
+  "expect": {
+    "nodes": {
+      "doc/7/2/controls/vnt-01/details/part/0/set/vnt-01/hold/value": { "role": "textbox", "value": "101.33" },
+      "doc/7/2/controls/vnt-01/details/part/0/set/vnt-01/hold/down": { "role": "button" },
+      "doc/7/2/controls/vnt-01/details/part/0/set/vnt-01/hold/up": { "role": "button" }
+    }
+  },
   "steps": [
     {
       "type": "fill",

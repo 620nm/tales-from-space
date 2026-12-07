@@ -36,6 +36,8 @@
     "omitted": ["doc/1/1/paper/draft-area", "doc/1/1/paper/draft-label"],
     "actions": [],
     "nodes": {
+      "doc/1/1/paper/committed": { "backgroundColor": "#f1ead4" },
+      "doc/1/1/paper/draft": { "role": "multiline-textbox" },
       "doc/1/1/paper/committed/part/0": { "text": "Meet at the airlock. ", "color": "#202c2d" },
       "doc/1/1/paper/committed/part/1": { "text": "Bring the red key.", "color": "#bb2222" }
     }

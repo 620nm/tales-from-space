@@ -689,7 +689,22 @@
   "steps": [
     {
       "type": "click",
-      "id": "staff/live/read/case/create"
+      "id": "staff/live/read/case/create",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "request_id": "session-2-1",
+              "action": {
+                "Records": {
+                  "request": "{\"op\":\"create_case\",\"anchor\":{\"round\":\"84\",\"kind\":\"body\",\"id\":\"4294967297\"}}"
+                }
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "type": "view",
