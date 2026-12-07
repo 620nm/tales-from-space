@@ -32,6 +32,7 @@ row:
 <!-- tree-debt-table -->
 | Directory | Files | Why |
 |---|---|---|
+| `content/lib/` | 53 | The flat lib holds every shared module side by side. Matter handling (`vessel`, `dock`, `matter_examine`, `thermal`, `wading`, `wheeled_tub`) moves into `content/lib/matter/`, and the game pieces (`cards`, `dice`, `paper_plane`) into `content/lib/games/`, as `power/` and `process/` already did. |
 <!-- end -->
 
 ## Running
