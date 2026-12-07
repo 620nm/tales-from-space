@@ -1,5 +1,5 @@
 local conduit_channels = require("@helpers/conduit_channels")
-local ui_controls = require("@helpers/ui_controls")
+local power_window = require("@helpers/power_window")
 
 -- What a fitting on its own cell burns, and what it keeps burning while
 -- the world goes on talking to it.
@@ -85,7 +85,7 @@ local function room_circuit(mode: string)
     assert(t.hands(p).held == nil, "an empty hand at the panel")
     t.click(p, 4, 1, assert(t.target_at(p, 4, 1)))
     t.tick()
-    ui_controls.toggle(p, "ports.mode", "l3:" .. mode)
+    power_window.port_mode(p, "l3", mode)
     t.tick()
     local port = assert(assert(t.ports_at(4, 1, "power")).channels["l3"])
     assert(port.mode == mode, "the room circuit's port is " .. port.mode)

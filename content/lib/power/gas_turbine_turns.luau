@@ -73,7 +73,7 @@ end
 
 -- Takes the rotor's watts off the grid and ends their lease.
 local function zero(rotor: Handle): ()
-    sim.flow.set_output({ subject = rotor, watts = 0 })
+    sim.property.set({ subject = rotor, values = { output_w = 0 } })
 end
 gas_turbine_turns.zero = zero
 
@@ -306,9 +306,9 @@ local function outlet_loop(outlet: Handle, rotor: Handle, run: number, epoch: nu
         record.rpm = rpm
         record.power_w = stages.watts(rpm)
         -- A refused output feeds nothing, so the record reads 0 W.
-        local refused = sim.flow.set_output({
+        local refused = sim.property.set({
             subject = rotor,
-            watts = record.power_w,
+            values = { output_w = record.power_w },
             hold_s = OUTPUT_HOLD_PASSES * record_lib.PASS_SECONDS,
         })
         if refused ~= nil then

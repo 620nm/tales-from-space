@@ -57,10 +57,42 @@ return {
     name_label = "lunatic/tfs:entity.apc.name",
     name = "APC",
     sprite = "apc",
-    -- The bridge's own three modules, then the network half: the
-    -- address, the roster and the candidates, and the socket the card
-    -- sits in.
-    ui = { modules = { "store", "gates", "ports", "link", "parts" } },
+    -- Native device-link and parts modules compose inside the pack's power
+    -- panel (`include_native = true`, fixtures/apc.luau).
+    ui = { modules = { "link", "parts" }, opens_on_click = false },
+    actions = {
+        {
+            id = "view_interface",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:ui.affordance.view_interface",
+            held = { fact = "held.present", value = "false" },
+        },
+    },
+    properties = {
+        ["store.charge_j"] = { read = { "panel", "script" } },
+        ["store.capacity_j"] = { read = { "panel", "script" } },
+        ["store.level"] = { read = { "panel", "script" } },
+        ["store.state"] = { read = { "panel", "script" } },
+        ["store.unlimited"] = { read = { "panel", "script" } },
+        ["store.took"] = { read = { "panel", "script" } },
+        ["store.gave"] = { read = { "panel", "script" } },
+        ["store.fed"] = { read = { "panel", "script" } },
+        ["store.on_reserve"] = { read = { "panel", "script" } },
+        ["gates.master"] = { read = { "panel", "script" }, write = { "script" } },
+        ["gates.delivering"] = { read = { "panel", "script" } },
+        ["gates.tripped"] = { read = { "panel", "script" } },
+        ["gates.equipment"] = { read = { "script" }, write = { "script" } },
+        ["gates.lighting"] = { read = { "script" }, write = { "script" } },
+        ["gates.environment"] = { read = { "script" }, write = { "script" } },
+        ports = { read = { "panel", "script" } },
+        ["ports.0.0.mode"] = { read = { "panel", "script" }, write = { "script" } },
+        ["ports.0.1.mode"] = { read = { "panel", "script" }, write = { "script" } },
+        ["ports.0.2.mode"] = { read = { "panel", "script" }, write = { "script" } },
+        ["ports.0.0.reserve"] = { read = { "panel", "script" }, write = { "script" } },
+        ["ports.0.1.reserve"] = { read = { "panel", "script" }, write = { "script" } },
+        ["ports.0.2.reserve"] = { read = { "panel", "script" }, write = { "script" } },
+    },
     -- The sentence a crewman is told, the ladder, the alarm, and the
     -- flag it raises when it drops to its reserve (fixtures/apc.luau).
     script = "apc",

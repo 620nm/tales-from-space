@@ -1,16 +1,17 @@
 local load_classes = require("@lib/load_classes")
 local netmsg = require("@lib/netmsg")
 local device_link = require("@lib/device_link")
+local power_panel = require("@lib/power/power_panel")
 
--- The APC, and the three things about it that are not mechanism.
+-- The APC: its power panel and the three things about it that are not
+-- mechanism.
 --
--- Everything a player DOES to one is native: the store, the master
--- breaker, the ports and their reserve flags, and the `link` module's
--- address, roster and candidates -- and a press on any of those rows
--- goes through the same helper a script's gesture would
--- (docs/TGUI.md). There is deliberately no handler here that throws the
--- master, joins or releases anything; a second path to those would be
--- a second answer to who may.
+-- `lib/power/power_panel.luau` opens the panel on an empty-hand primary
+-- click (`include_native = true` composes the native `link` and `parts`
+-- modules beside the live power view) and writes the master breaker,
+-- port modes, and reserve flags through `sim.property.set`, which routes
+-- through the same engine helpers as every other power mutation. The
+-- native `link` and `parts` acts remain native (`docs/TGUI.md`).
 --
 -- What is left is a SENTENCE, a LADDER and a FLAG.
 --
@@ -38,10 +39,9 @@ local device_link = require("@lib/device_link")
 -- it is theirs (fixtures/light.luau); all this says is that it
 -- happened.
 --
--- The use handler rides `interaction.use.done` rather than
--- `interaction.use` for the access point's reason: the decision anchor
--- is where a handler REPLACES the click, and replacing this one would
--- eat both the panel and the crowbar.
+-- `power_panel.handle` runs on `interaction.use` with
+-- `empty_hand_only = true`, passing tool clicks through to transitions
+-- (such as the crowbar) and emitting the link summary from `on_open`.
 local content = {
     id = "apc",
 }
@@ -96,21 +96,16 @@ if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
-    script_definition:handle(
-        "interaction.use.done",
-        { kind = "react", route = "interact" },
-        function(ev)
-            -- An empty hand, and a use that actually resolved: `implement`
-            -- is absent for the crewman reading the box and present for the
-            -- one taking it off the wall, and both arrive here.
-            if ev.implement ~= nil or ev.result ~= "done" then
-                return
-            end
+    power_panel.handle(script_definition, {
+        gates = true,
+        include_native = true,
+        empty_hand_only = true,
+        on_open = function(ev)
             local said = device_link.line(ev.subject, NOUN, MEMBER)
                 or sim.msg("lunatic/tfs:lib.device_link.no_card", {})
             sim.message.send({ recipient = ev.actor, message = said })
-        end
-    )
+        end,
+    })
 
     -- THE LADDER, per panel on each pass its report changed. A
     -- gate is thrown only when it disagrees with the ladder, class by
@@ -126,7 +121,10 @@ if sim ~= nil then
         local want = wanted(ev.charge_j, percent)
         for _, class in ipairs(load_classes.power) do
             if gates[class] ~= want[class] then
-                sim.flow.set_gate({ subject = ev.subject, class = class, on = want[class] })
+                sim.property.set({
+                    subject = ev.subject,
+                    values = { ["gates." .. class] = want[class] },
+                })
             end
         end
         -- A tripped network delivers nothing whatever the cell holds,

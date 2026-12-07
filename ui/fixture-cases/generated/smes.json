@@ -1,4 +1,5 @@
 {
+  "note": "the superconducting power storage unit's script power panel",
   "request": {
     "at": {
       "x": 4,
@@ -122,626 +123,124 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": 100.0,
-          "labels": [],
-          "name": "power storage unit",
-          "notice": null,
+          "actions": [
+            {
+              "id": "input_limit_w",
+              "input": 16
+            },
+            {
+              "id": "input_on",
+              "input": 0
+            },
+            {
+              "id": "output_limit_w",
+              "input": 16
+            },
+            {
+              "id": "output_on",
+              "input": 0
+            },
+            {
+              "id": "port_mode",
+              "input": 24
+            }
+          ],
+          "channel": null,
+          "data": {
+            "kind": "power"
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "input_limit_w": {
+              "decimals": 0,
+              "kind": "number",
+              "max": 200000.0,
+              "min": 0.0,
+              "step": 25000.0,
+              "value": 200000.0
+            },
+            "input_on": {
+              "kind": "bool",
+              "value": true
+            },
+            "output_limit_w": {
+              "decimals": 0,
+              "kind": "number",
+              "max": 200000.0,
+              "min": 0.0,
+              "step": 25000.0,
+              "value": 200000.0
+            },
+            "output_on": {
+              "kind": "bool",
+              "value": true
+            },
+            "ports": {
+              "kind": "reading",
+              "value": [
+                {
+                  "cell": 0,
+                  "channel": "l1",
+                  "in_w": 0.0,
+                  "label": "l1",
+                  "layer": 0,
+                  "mode": "output",
+                  "out_w": 0.0
+                },
+                {
+                  "cell": 0,
+                  "channel": "l2",
+                  "in_w": 0.0,
+                  "label": "l2",
+                  "layer": 1,
+                  "mode": "input",
+                  "out_w": 0.0
+                }
+              ]
+            },
+            "store.capacity_j": {
+              "kind": "reading",
+              "value": 5000000.0
+            },
+            "store.charge_j": {
+              "kind": "reading",
+              "value": 5000000.0
+            },
+            "store.fed": {
+              "kind": "reading",
+              "value": true
+            },
+            "store.gave": {
+              "kind": "reading",
+              "value": false
+            },
+            "store.level": {
+              "kind": "reading",
+              "value": 1.0
+            },
+            "store.on_reserve": {
+              "kind": "reading",
+              "value": false
+            },
+            "store.state": {
+              "kind": "reading",
+              "value": "full"
+            },
+            "store.took": {
+              "kind": "reading",
+              "value": false
+            },
+            "store.unlimited": {
+              "kind": "reading",
+              "value": false
+            }
+          },
           "owner_sprite": "smes",
-          "presentation": "modules",
-          "readouts": [
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.stored"
-                  }
-                }
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.store"
-                  }
-                }
-              },
-              "tone": "on",
-              "value": {
-                "plain": "5.00 MJ"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.capacity"
-                  }
-                }
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.store"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "plain": "5.00 MJ"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.state"
-                  }
-                }
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.store"
-                  }
-                }
-              },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.state.full"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.input"
-                  }
-                }
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.throttles"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.line.idle"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.output"
-                  }
-                }
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.throttles"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.line.idle"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.in"
-                  }
-                }
-              },
-              "section": {
-                "plain": "l1"
-              },
-              "tone": "idle",
-              "value": {
-                "plain": "0 W"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.out"
-                  }
-                }
-              },
-              "section": {
-                "plain": "l1"
-              },
-              "tone": "idle",
-              "value": {
-                "plain": "0 W"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.in"
-                  }
-                }
-              },
-              "section": {
-                "plain": "l2"
-              },
-              "tone": "idle",
-              "value": {
-                "plain": "0 W"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.out"
-                  }
-                }
-              },
-              "section": {
-                "plain": "l2"
-              },
-              "tone": "idle",
-              "value": {
-                "plain": "0 W"
-              }
-            }
-          ],
-          "setpoints": [
-            {
-              "decimals": 0,
-              "field": "input_w",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.input_level"
-                  }
-                }
-              },
-              "max": 200000.0,
-              "min": 0.0,
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.throttles"
-                  }
-                }
-              },
-              "step": 25000.0,
-              "unit": "W",
-              "value": 200000.0
-            },
-            {
-              "decimals": 0,
-              "field": "output_w",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.output_level"
-                  }
-                }
-              },
-              "max": 200000.0,
-              "min": 0.0,
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.throttles"
-                  }
-                }
-              },
-              "step": 25000.0,
-              "unit": "W",
-              "value": 200000.0
-            }
-          ],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "input_breaker",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.input_breaker"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.breaker.open"
-                  }
-                }
-              },
-              "on": true,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.breaker.closed"
-                  }
-                }
-              },
-              "option": null,
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.throttles"
-                  }
-                }
-              }
-            },
-            {
-              "color": null,
-              "field": "output_breaker",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.output_breaker"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.breaker.open"
-                  }
-                }
-              },
-              "on": true,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.breaker.closed"
-                  }
-                }
-              },
-              "option": null,
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "throttles.throttles"
-                  }
-                }
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "option": "l1:input",
-              "section": {
-                "plain": "l1"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "on": true,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "option": "l1:output",
-              "section": {
-                "plain": "l1"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "option": "l1:bidirectional",
-              "section": {
-                "plain": "l1"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "option": "l1:ignore",
-              "section": {
-                "plain": "l1"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "on": true,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "option": "l2:input",
-              "section": {
-                "plain": "l2"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "option": "l2:output",
-              "section": {
-                "plain": "l2"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "option": "l2:bidirectional",
-              "section": {
-                "plain": "l2"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "option": "l2:ignore",
-              "section": {
-                "plain": "l2"
-              }
-            }
-          ]
+          "status": 2
         },
         "title": "power storage unit"
       }

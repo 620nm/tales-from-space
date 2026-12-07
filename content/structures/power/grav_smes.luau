@@ -68,10 +68,34 @@ local PORT_ROLES: { [string]: string } = { l1 = "output", l2 = "input", l3 = "ou
 
 local port_cells = {}
 local default_props: { [string]: string } = {}
-for _, port in ipairs(PORTS) do
+local properties: { [string]: { read: { string }, write: { string }? } } = {
+    ["store.charge_j"] = { read = { "panel", "script" } },
+    ["store.capacity_j"] = { read = { "panel", "script" } },
+    ["store.level"] = { read = { "panel", "script" } },
+    ["store.state"] = { read = { "panel", "script" } },
+    ["store.unlimited"] = { read = { "panel", "script" } },
+    ["store.took"] = { read = { "panel", "script" } },
+    ["store.gave"] = { read = { "panel", "script" } },
+    ["store.fed"] = { read = { "panel", "script" } },
+    ["store.on_reserve"] = { read = { "panel", "script" } },
+    input_on = { read = { "panel", "script" }, write = { "script" } },
+    output_on = { read = { "panel", "script" }, write = { "script" } },
+    input_limit_w = { read = { "panel", "script" }, write = { "script" } },
+    output_limit_w = { read = { "panel", "script" }, write = { "script" } },
+    internal_load = { read = { "panel", "script" }, write = { "script" } },
+    ["internal_load.supplied"] = { read = { "panel", "script" } },
+    ["gravity_source.on"] = { read = { "panel", "script" }, write = { "script" } },
+    ["gravity_source.effective"] = { read = { "panel", "script" } },
+    ports = { read = { "panel", "script" } },
+}
+for cell_idx, port in ipairs(PORTS) do
     table.insert(port_cells, port.cell)
     for channel, role in pairs(PORT_ROLES) do
         default_props[`{port.key}.{channel}`] = role
+    end
+    for layer = 0, 2 do
+        properties[`ports.{cell_idx - 1}.{layer}.mode`] =
+            { read = { "panel", "script" }, write = { "script" } }
     end
 end
 
@@ -154,13 +178,16 @@ local entry: { [string]: any } = {
         radius_tiles = 30,
         acceleration_m_s2 = 9.80665,
     },
-    ui = {
-        modules = { "store", "throttles", "ports", "actions" },
-        actions = {
-            { key = "start", label = ui_label.pack("lunatic/tfs:action.grav_smes.start") },
-            { key = "stop", label = ui_label.pack("lunatic/tfs:action.grav_smes.stop") },
+    actions = {
+        {
+            id = "view_interface",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:ui.affordance.view_interface",
+            held = { fact = "held.present", value = "false" },
         },
     },
+    properties = properties,
     transitions = {
         {
             sound = "smash",
