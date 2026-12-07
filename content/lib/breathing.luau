@@ -45,10 +45,12 @@ local SUPPLY_PROPERTY = "supply_kpa"
 local BREATHABLE: { [string]: boolean } = { o2 = true }
 local WASTE: { [string]: boolean } = { co2 = true }
 local TOXIC: { [string]: boolean } = { plasma = true }
-local INHALE_FRACTION: { [string]: number } = {
-    chlorine = 0.9,
-    ammonia = 0.5,
-    hcn = 0.9,
+type InhaleRule = { id: string, fraction: number }
+
+local INHALE_RULES: { InhaleRule } = {
+    { id = "ammonia", fraction = 0.5 },
+    { id = "chlorine", fraction = 0.9 },
+    { id = "hcn", fraction = 0.9 },
 }
 local MASK_PROTOS: { [string]: boolean } = { breath_mask = true }
 local PRESSURE_PROOF_PROTOS: { [string]: boolean } = { eva_suit = true }
@@ -158,7 +160,7 @@ local function tank_view(connected: boolean): JsonObjectInput
                         then "lunatic/tfs:module.tank.internals.connected"
                         else "lunatic/tfs:module.tank.internals.shut"
                 ),
-                tone = if connected then "on" else "off",
+                tone = if connected then "on" else "idle",
             },
         },
     }
@@ -264,6 +266,7 @@ local function revalidate_all_supplies(): ()
     for bkey in pairs(supply_by_body) do
         table.insert(keys, bkey)
     end
+    table.sort(keys)
     for _, bkey in ipairs(keys) do
         local entry = supply_by_body[bkey]
         if entry ~= nil then
@@ -621,8 +624,9 @@ local function on_stroke_done(ev: BellowsStrokeDonePayload): ()
     local lungs = sim.resolve(pending.lungs_ref)
     if lungs ~= nil and lungs.alive then
         local bkey = entity_key(body)
-        for substance, fraction in pairs(INHALE_FRACTION) do
-            local take = drawn_of(substance) * fraction * scale
+        for _, rule in ipairs(INHALE_RULES) do
+            local substance = rule.id
+            local take = drawn_of(substance) * rule.fraction * scale
             if take > INHALE_EPSILON then
                 sim.matter.transfer({
                     from = lungs,
