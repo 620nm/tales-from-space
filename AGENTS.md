@@ -133,12 +133,12 @@ the boundary between the two, and what each proves, is the engine's
 - Reuse existing domain records, primitives and helpers before adding new ones.
   Wrap reusable concepts in typed records instead of loose primitives and keep
   their operations together; coordinate exports through `docs/LIB-CONTRACT.md`.
-- Avoid transient tables, closures and string churn in hot event handlers.
-  Preallocate dense arrays with `table.create` when capacity is known; batch or
-  chunk unavoidable growth where practical. Reuse or `table.clear` only buffers
-  whose ownership excludes retained aliases and reentrant or yielding users;
-  release stale references. These reduce garbage-collection pressure rather
-  than guarantee allocation-free execution.
+- Luau cost and idioms follow the `luau-standards` skill; load it before
+  writing Luau. Cost is counted fuel: bound every loop, cross into the engine
+  once per fact, iterate with `for i, v in t do`, append with `t[#t + 1] = v`,
+  and return refusals instead of raising. A fresh table is the default; reuse
+  one with `table.clear` only when it is large, hot, owned by one function,
+  and that function cannot yield or be re-entered.
 - Keep code human-readable; use distinct, descriptive names for types and shared
   helpers. Avoid generic names (`Data`, `State`) so agents can grep
   definitions and uses.

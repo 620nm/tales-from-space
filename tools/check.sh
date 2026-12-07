@@ -59,7 +59,7 @@
 # stop taking new files (`test --fail-fast`). An interrupted run stops
 # every lane's process tree before it releases its locks.
 #
-# CONCURRENT LANES. The six pre-build lints run beside build and bake;
+# CONCURRENT LANES. The seven pre-build lints run beside build and bake;
 # once bake and pack-ui-build finish, content, hints, maps, lint-assets,
 # roster then placeable, pack-node, ui-fixture-drift (serialized by
 # target/ui-fixture.lock) and specs run side by side, each spawned
@@ -105,7 +105,7 @@ GATE=${GATE:-$PACK/target/gate}
 LOCK=$GATE.lock
 VERBOSE=${VERBOSE:-0}
 ONLY=$*
-PACK_LANES="luau middle-pin lint-units tree-shape terms doc-budget build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live staff-round-live storage-live"
+PACK_LANES="luau luau-idioms middle-pin lint-units tree-shape terms doc-budget build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live staff-round-live storage-live"
 
 # want NAME -- whether this run selected the lane NAME.
 want() {
@@ -320,7 +320,7 @@ release_lock() {
 CARRY_PRODUCERS="build bake roster pack-ui-build"
 # Source-only pre-build lints that read no CARRY_PRODUCERS output and seal on
 # held inputs even when producers were omitted ($ENGINE/tools/gate/carry.sh).
-CARRY_INDEPENDENT="luau middle-pin lint-units tree-shape terms doc-budget"
+CARRY_INDEPENDENT="luau luau-idioms middle-pin lint-units tree-shape terms doc-budget"
 # What these lanes run against beyond this pack's own tree: the engine's
 # checkout and compiled GUI web bundle, plus its pack-ui install and toolchain.
 # An unknown engine tree keeps nothing.
@@ -734,6 +734,33 @@ lane_luau() {
   run luau node "$ENGINE/tools/luau.mjs" check "$PACK"
 }
 
+# The two Luau rules a pattern can see, over content/ and tests/
+# (docs/LUAU-DIALECT.md "Idioms and cost"). A `--!` comment: strict mode
+# is .luaurc's and the compiler level is the engine's, so a file sets
+# neither. A library function cached in a local: nothing fastcalls in
+# the engine's VM, so the cache saves nothing and hides the callee.
+luau_idioms_check() {
+  rc=0
+  hot=$(grep -rnE --include='*.luau' -e '^[[:space:]]*--!' content tests)
+  [ $? -le 1 ] || return 2
+  cached=$(grep -rnE --include='*.luau' \
+    -e '^[[:space:]]*local [A-Za-z_][A-Za-z0-9_, ]*(:[^=]*)? = (math|string|table|bit32|buffer|utf8)\.[a-z0-9_]+[[:space:]]*([;,].*|--.*)?$' \
+    content tests)
+  [ $? -le 1 ] || return 2
+  cached=$(printf '%s\n' "$cached" | grep -vE '= (math\.(huge|pi)|utf8\.charpattern)[[:space:]]*([;,].*|--.*)?$')
+  if [ -n "$hot" ]; then
+    printf '%s\n' "$hot" >&2
+    echo "luau-idioms: remove the --! comment; no trusted file carries one" >&2
+    rc=1
+  fi
+  if [ -n "$cached" ]; then
+    printf '%s\n' "$cached" >&2
+    echo "luau-idioms: call the library function directly (math.floor(x)), or use the operator (a // b)" >&2
+    rc=1
+  fi
+  return $rc
+}
+
 middle_pin() {
   # `middle` is the client's dedicated ranged-tool flag. Pin the exact
   # declaring set; any mention counts, including comments, so another
@@ -1119,6 +1146,7 @@ gate_start=$(now_ms)
 # The lints need no build: they run beside it and the bake, joined before
 # anything reads the bake.
 spawn lane_luau
+spawn run luau-idioms luau_idioms_check
 spawn run middle-pin middle_pin
 spawn run lint-units lint_units_check
 spawn run tree-shape sh "$ENGINE/tools/lint-tree.sh"
