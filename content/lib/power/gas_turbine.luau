@@ -263,8 +263,9 @@ function gas_turbine.inspect(core: Handle): string?
     if turbine.state == OPEN then
         return "turbine_panel_open"
     end
-    -- tg: the two face the same way, which reads as facing apart (:556-559).
-    if facing_of(compressor) ~= facing_of(turbine) then
+    -- tg: all three face the same way, which reads as the ends facing apart
+    -- (:556-559); two reversed ends are not a valid line either.
+    if facing_of(compressor) ~= facing or facing_of(turbine) ~= facing then
         return "not_facing_away"
     end
     return nil

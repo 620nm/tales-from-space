@@ -5,8 +5,18 @@
 -- (`sim.matter_read`); lib/power/gas_turbine_turns.luau sequences the passes.
 local gas_turbine_stages = {}
 
+-- The gas-only view of a mixture: condensed matter contributes no moles,
+-- heat capacity or temperature to the turbine's work.
+export type GasRead = {
+    pressure_kpa: number,
+    temp_k: number,
+    volume_l: number,
+    moles: number,
+    heat_capacity_j_per_k: number,
+}
+
 -- The three stages a pass reads, in flow order.
-export type Stages = { compressor: MatterRead, rotor: MatterRead, outlet: MatterRead }
+export type Stages = { compressor: GasRead, rotor: GasRead, outlet: GasRead }
 
 -- R_IDEAL_GAS_EQUATION, kPa*L/(K*mol) (code/__DEFINES/atmospherics/atmos_core.dm:23).
 local R = 8.31
@@ -32,18 +42,37 @@ end
 
 local round_to = gas_turbine_stages.round_to
 
--- The three sections' gas, or nil while any of them holds none.
+-- A MatterRead as the gas mixture tg's turbine arithmetic expects.
+function gas_turbine_stages.gas_read(reading: MatterRead): GasRead
+    local moles = 0
+    for _, row in pairs(reading.contents) do
+        moles += row.gas or 0
+    end
+    return {
+        pressure_kpa = reading.pressure_kpa,
+        temp_k = if moles > 0 then reading.temp_k else 0,
+        volume_l = reading.headspace_l,
+        moles = moles,
+        heat_capacity_j_per_k = reading.gas_heat_capacity_j_per_k,
+    }
+end
+
+-- The three sections' gas, or nil while any of them cannot be read.
 function gas_turbine_stages.read(compressor: Handle, rotor: Handle, outlet: Handle): Stages?
     local first, second, third =
         sim.matter_read(compressor), sim.matter_read(rotor), sim.matter_read(outlet)
     if first == nil or second == nil or third == nil then
         return nil
     end
-    return { compressor = first, rotor = second, outlet = third }
+    return {
+        compressor = gas_turbine_stages.gas_read(first),
+        rotor = gas_turbine_stages.gas_read(second),
+        outlet = gas_turbine_stages.gas_read(third),
+    }
 end
 
 -- `PRESSURE_MAX` of a holder's pressure.
-function gas_turbine_stages.floored_kpa(reading: MatterRead): number
+function gas_turbine_stages.floored_kpa(reading: GasRead): number
     return math.max(reading.pressure_kpa, MINIMUM_KPA)
 end
 
@@ -51,8 +80,8 @@ end
 -- that bring `output` to `target_kpa`. The engine's pumps skip tg's
 -- quadratic branch too (its docs/atmos/in-line-machines.md).
 function gas_turbine_stages.pump_moles(
-    input: MatterRead,
-    output: MatterRead,
+    input: GasRead,
+    output: GasRead,
     target_kpa: number
 ): number
     if input.moles <= 0 or input.temp_k <= 0 then
@@ -67,6 +96,26 @@ function gas_turbine_stages.pump_moles(
     return math.min(delta * output.volume_l / (input.temp_k * R), input.moles)
 end
 
+-- Yielding between calls keeps same-owner folding from recombining chunks
+-- above the engine's 1 MJ cap without spending one task spawn per chunk.
+local ENERGY_CHUNK_J = 1e6
+local function add_energy(owner: Handle, joules: number): ()
+    if joules ~= joules or math.abs(joules) == math.huge then
+        return
+    end
+    sim.spawn_task(owner, function()
+        local remaining = joules
+        while remaining ~= 0 do
+            local chunk = math.clamp(remaining, -ENERGY_CHUNK_J, ENERGY_CHUNK_J)
+            sim.matter.add_energy({ owner = owner, joules = chunk })
+            remaining -= chunk
+            if remaining ~= 0 then
+                sim.sleep(sim.seconds(1))
+            end
+        end
+    end)
+end
+
 -- `transfer_gases` (turbine.dm:142-162): pump `input` into `output` at
 -- `input`'s pressure times `intake`, heat `output` by the work, and answer
 -- the work less `remove`, capped by the heat the output holds above TCMB
@@ -74,9 +123,9 @@ end
 -- gas_mixture.dm:206). A refused transfer heats nothing and does no work.
 function gas_turbine_stages.transfer(
     from: MatterOwner | Handle,
-    input: MatterRead,
+    input: GasRead,
     to: Handle,
-    output: MatterRead,
+    output: GasRead,
     remove: number,
     intake: number
 ): number
@@ -100,15 +149,15 @@ function gas_turbine_stages.transfer(
     end
     -- tg reads `output_mix` after the pump (:157-161); a handler's reads do
     -- not see its own writes, so the merge is figured: the parcel carries
-    -- its source's heat capacity per mole and its temperature. Never zero
-    -- (an empty reading floors it), so tg's zero-capacity return cannot arise.
+    -- its source's gas heat capacity per mole and its temperature. A moved
+    -- gas parcel has positive capacity, so the merged capacity is not zero.
     local parcel = input.heat_capacity_j_per_k * moles / input.moles
     local capacity = output.heat_capacity_j_per_k + parcel
     local temp_k = (output.heat_capacity_j_per_k * output.temp_k + parcel * input.temp_k)
         / capacity
     work = math.min(work, (capacity * temp_k - capacity * TCMB) / HEAT_CONVERSION)
     local heated_k = math.max((temp_k * capacity + work * HEAT_CONVERSION) / capacity, TCMB)
-    sim.matter.add_energy({ owner = to, joules = capacity * (heated_k - temp_k) })
+    add_energy(to, capacity * (heated_k - temp_k))
     return work
 end
 
@@ -116,7 +165,7 @@ end
 -- compressor's pressure, less the compressor's share and the outlet's work.
 function gas_turbine_stages.ejected_work(
     moles: number,
-    outlet: MatterRead,
+    outlet: GasRead,
     compressor_kpa: number,
     compressor_work: number,
     turbine_work: number
