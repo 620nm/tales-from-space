@@ -122,11 +122,12 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
           "document": "modules",
           "gauge": null,
+          "include_native": true,
           "labels": [],
           "name": "chem dispenser",
           "notice": null,
@@ -172,148 +173,44 @@
                   }
                 }
               }
-            },
-            {
-              "label": {
-                "plain": "matter bin"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "1"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "1.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "matter bin"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "1"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "1.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "capacitor"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "1"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "1.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "micro-servo"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "1"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "1.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
             }
           ],
+          "script": {
+            "actions": [],
+            "channel": null,
+            "data": {},
+            "live": {
+              "parts": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "efficiency": 1.0,
+                    "item": "matter_bin",
+                    "name": "matter bin",
+                    "tier": 1
+                  },
+                  {
+                    "efficiency": 1.0,
+                    "item": "matter_bin",
+                    "name": "matter bin",
+                    "tier": 1
+                  },
+                  {
+                    "efficiency": 1.0,
+                    "item": "capacitor",
+                    "name": "capacitor",
+                    "tier": 1
+                  },
+                  {
+                    "efficiency": 1.0,
+                    "item": "servo",
+                    "name": "micro-servo",
+                    "tier": 1
+                  }
+                ]
+              }
+            }
+          },
           "setpoints": [
             {
               "decimals": 3,

@@ -47,6 +47,8 @@
 --
 --   (12, 5, "apc", { "l2": "input", "l1_reserve": true }),
 --   labels: [(12, 5, "The Commons")]
+local native_panel = require("@lib/native_panel")
+
 return {
     id = "apc",
     occupancy = {},
@@ -60,7 +62,9 @@ return {
     -- The bridge's own three modules, then the network half: the
     -- address, the roster and the candidates, and the socket the card
     -- sits in.
-    ui = { modules = { "store", "gates", "ports", "link", "parts" } },
+    ui = { modules = { "store", "gates", "ports", "link" }, opens_on_click = false },
+    actions = { native_panel.action({ protos = { "part_replacer", "laptop" } }) },
+    properties = native_panel.parts_properties(),
     -- The sentence a crewman is told, the ladder, the alarm, and the
     -- flag it raises when it drops to its reserve (fixtures/apc.luau).
     script = "apc",

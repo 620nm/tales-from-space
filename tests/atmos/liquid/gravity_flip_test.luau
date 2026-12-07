@@ -20,7 +20,7 @@ t.set_store_charge(SMES.x, SMES.y, 1.0)
 local function press(action: string)
     t.click(p, SMES.x + 1, SMES.y, assert(t.target_at(p, SMES.x + 1, SMES.y, "grav_smes")))
     t.tick()
-    ui_controls.toggle(p, "action", action)
+    ui_controls.script_action(p, action)
     t.run_seconds(1.5)
     t.ui_close(p)
 end

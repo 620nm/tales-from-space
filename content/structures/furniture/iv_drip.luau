@@ -1,7 +1,7 @@
 -- A loose, unpowered stand for an IV vessel and line.
 -- tg: code/game/machinery/iv_drip.dm:14-21.
 local dock = require("@lib/dock")
-local ui_label = require("@lib/ui_label")
+local native_panel = require("@lib/native_panel")
 
 return {
     id = "iv_drip",
@@ -40,26 +40,12 @@ return {
         device = "slot",
     },
     ui = {
-        modules = { "dock", "actions" },
-        actions = {
-            { key = "disconnect", label = ui_label.pack("lunatic/tfs:action.iv_drip.disconnect") },
-            { key = "toggle_mode", label = ui_label.pack("lunatic/tfs:action.iv_drip.toggle_mode") },
-            { key = "flow_down", label = ui_label.pack("lunatic/tfs:action.iv_drip.flow_down") },
-            { key = "flow_up", label = ui_label.pack("lunatic/tfs:action.iv_drip.flow_up") },
-            { key = "flow_max", label = ui_label.pack("lunatic/tfs:action.iv_drip.flow_max") },
-            { key = "flow_off", label = ui_label.pack("lunatic/tfs:action.iv_drip.flow_off") },
-            {
-                key = "rate",
-                label = ui_label.pack("lunatic/tfs:action.iv_drip.rate"),
-                input = {
-                    label = ui_label.pack("lunatic/tfs:action.iv_drip.rate_value"),
-                    max_length = 8,
-                },
-            },
-        },
+        modules = { "dock" },
+        opens_on_click = false,
     },
     actions = {
         dock.action(),
+        native_panel.action({ protos = { "wrench" }, tags = { "vessel" } }),
         {
             id = "deconstruct",
             gesture = "primary",

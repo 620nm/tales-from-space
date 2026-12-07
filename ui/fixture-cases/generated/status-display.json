@@ -1,4 +1,5 @@
 {
+  "note": "a status display opened by its primary click",
   "request": {
     "at": {
       "x": 4,
@@ -122,64 +123,33 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": null,
-          "labels": [
+          "actions": [
             {
-              "action": "line1",
-              "label": {
-                "plain": "top line"
-              },
-              "max_length": 40,
-              "row": "input",
-              "section": null,
-              "text": {
-                "plain": "set top line"
-              }
+              "id": "clear",
+              "input": 0
             },
             {
-              "action": "line2",
-              "label": {
-                "plain": "bottom line"
-              },
-              "max_length": 40,
-              "row": "input",
-              "section": null,
-              "text": {
-                "plain": "set bottom line"
-              }
+              "id": "line1",
+              "input": 40
+            },
+            {
+              "id": "line2",
+              "input": 40
             }
           ],
-          "name": "status display",
-          "notice": null,
+          "channel": null,
+          "data": {
+            "kind": "status_display",
+            "line1": "",
+            "line2": ""
+          },
+          "document": "script",
+          "include_native": false,
           "owner_sprite": "status_display",
-          "presentation": "modules",
-          "readouts": [],
-          "setpoints": [],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "action",
-              "group": "actions",
-              "icon": null,
-              "label": {
-                "plain": "clear"
-              },
-              "off_text": {
-                "plain": "clear"
-              },
-              "on": false,
-              "on_text": {
-                "plain": "clear"
-              },
-              "option": "clear",
-              "section": null
-            }
-          ]
+          "status": 2
         },
         "title": "status display"
       }

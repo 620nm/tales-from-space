@@ -155,10 +155,17 @@ local entry: { [string]: any } = {
         acceleration_m_s2 = 9.80665,
     },
     ui = {
-        modules = { "store", "throttles", "ports", "actions" },
-        actions = {
-            { key = "start", label = ui_label.pack("lunatic/tfs:action.grav_smes.start") },
-            { key = "stop", label = ui_label.pack("lunatic/tfs:action.grav_smes.stop") },
+        modules = { "store", "throttles", "ports" },
+        opens_on_click = false,
+    },
+    actions = {
+        {
+            id = "view_interface",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:ui.affordance.view_interface",
+            visible = { fact = "held.present", value = "false" },
+            permission = { fact = "held.present", value = "false" },
         },
     },
     transitions = {

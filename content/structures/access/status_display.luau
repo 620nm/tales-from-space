@@ -8,6 +8,8 @@
 -- The two values are sight-replicated entity fields: content owns what the
 -- board says, while the atlas display declaration owns how those words
 -- become bounded, scrolling pixels. An empty pair is the blank mode.
+local native_panel = require("@lib/native_panel")
+
 return {
     id = "status_display",
     occupancy = {},
@@ -25,22 +27,7 @@ return {
             west = "status_display_w",
         },
     },
-    ui = {
-        modules = { "actions" },
-        actions = {
-            {
-                key = "line1",
-                label = "set top line",
-                input = { label = "top line", max_length = 40 },
-            },
-            {
-                key = "line2",
-                label = "set bottom line",
-                input = { label = "bottom line", max_length = 40 },
-            },
-            { key = "clear", label = "clear" },
-        },
-    },
+    actions = { native_panel.action() },
     script = "status_display",
     examine = {
         flavor = "A two-line public message board in a metal wall frame.",

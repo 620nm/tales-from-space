@@ -122,11 +122,12 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
           "document": "modules",
           "gauge": 25.0,
+          "include_native": true,
           "labels": [],
           "name": "temperature control unit (upgraded)",
           "notice": null,
@@ -187,148 +188,44 @@
                   }
                 }
               }
-            },
-            {
-              "label": {
-                "plain": "bluespace matter bin"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "4"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "3.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "bluespace matter bin"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "4"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "3.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "quad-ultra micro-laser"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "4"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "3.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "quad-ultra micro-laser"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "4"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "3.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
             }
           ],
+          "script": {
+            "actions": [],
+            "channel": null,
+            "data": {},
+            "live": {
+              "parts": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "efficiency": 3.0,
+                    "item": "matter_bin.tier4",
+                    "name": "bluespace matter bin",
+                    "tier": 4
+                  },
+                  {
+                    "efficiency": 3.0,
+                    "item": "matter_bin.tier4",
+                    "name": "bluespace matter bin",
+                    "tier": 4
+                  },
+                  {
+                    "efficiency": 3.0,
+                    "item": "micro_laser.tier4",
+                    "name": "quad-ultra micro-laser",
+                    "tier": 4
+                  },
+                  {
+                    "efficiency": 3.0,
+                    "item": "micro_laser.tier4",
+                    "name": "quad-ultra micro-laser",
+                    "tier": 4
+                  }
+                ]
+              }
+            }
+          },
           "setpoints": [
             {
               "decimals": 1,

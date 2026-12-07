@@ -38,7 +38,7 @@ local function toggle_chamber(player: number)
         click_structure(player, 2, 2, "reflection_chamber")
     end
     assert(t.ui_document(player) ~= nil, "the chamber's tank window opens")
-    ui_controls.toggle(player, "action", "toggle_power")
+    ui_controls.script_action(player, "toggle_power")
     t.run_ticks(2)
 end
 

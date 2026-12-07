@@ -3,6 +3,7 @@ local iv_line = require("@lib/medical/iv_line")
 local iv_drag = require("@lib/medical/iv_drag")
 local deconstruction = require("@lib/closets/deconstruction")
 local dock = require("@lib/dock")
+local native_panel = require("@lib/native_panel")
 
 local content = {
     id = "iv_drip",
@@ -99,17 +100,40 @@ if sim ~= nil then
         )
     end
 
+    local open_panel = native_panel.opener({
+        actions = {
+            { key = "disconnect", label = "lunatic/tfs:action.iv_drip.disconnect" },
+            { key = "toggle_mode", label = "lunatic/tfs:action.iv_drip.toggle_mode" },
+            { key = "flow_down", label = "lunatic/tfs:action.iv_drip.flow_down" },
+            { key = "flow_up", label = "lunatic/tfs:action.iv_drip.flow_up" },
+            { key = "flow_max", label = "lunatic/tfs:action.iv_drip.flow_max" },
+            { key = "flow_off", label = "lunatic/tfs:action.iv_drip.flow_off" },
+            {
+                key = "rate",
+                label = "lunatic/tfs:action.iv_drip.rate",
+                input_label = "lunatic/tfs:action.iv_drip.rate_value",
+                max_length = 8,
+            },
+        },
+    })
+
     definition:handle("entity.transfer.done", { kind = "react", issued_by_me = true }, dock.answer)
     definition:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)
         local drip, actor, implement = ev.subject, ev.actor, ev.implement
-        if drip == nil or actor == nil or implement == nil then
+        if drip == nil or actor == nil then
             return { replaced = false }
+        end
+        if implement == nil then
+            return if open_panel(ev) then true else { replaced = false }
         end
         if not implement.alive then
             return { replaced = false }
         end
         if implement.prototype ~= "wrench" then
-            return if dock.insert(ev) then true else { replaced = false }
+            if dock.insert(ev) then
+                return true
+            end
+            return if open_panel(ev) then true else { replaced = false }
         end
         if not drip.alive or not actor.alive then
             return true

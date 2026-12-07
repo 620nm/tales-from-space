@@ -85,7 +85,7 @@ local function dock()
 end
 
 local function action(key: string)
-    ui_controls.toggle(p, "action", key)
+    ui_controls.script_action(p, key)
     t.run_ticks(2)
 end
 

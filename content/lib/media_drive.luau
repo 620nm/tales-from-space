@@ -141,14 +141,17 @@ function media_drive.insert(ev: InteractionUsePayload, locked: boolean?): boolea
     return true
 end
 
--- Declares the drive's click on `definition`: a medium goes in, anything
--- else declines to the next handler and rung.
-function media_drive.attach(definition: Definition)
+-- Declares the drive's click on `definition`: a medium goes in, an optional
+-- bare-hand opener handles an empty hand, and anything else declines.
+function media_drive.attach(definition: Definition, on_open: ((InteractionUsePayload) -> boolean)?)
     definition:handle(
         "interaction.use",
         { kind = "replace", route = "interact" },
         function(ev: InteractionUsePayload)
             if media_drive.insert(ev) then
+                return true
+            end
+            if on_open ~= nil and on_open(ev) then
                 return true
             end
             return { replaced = false }

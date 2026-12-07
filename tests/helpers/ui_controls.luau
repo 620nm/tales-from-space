@@ -13,6 +13,7 @@ type Target = {
     row: Record,
     index: number,
     child: boolean,
+    panel_address: string?,
 }
 
 function controls.record(value: unknown): Record
@@ -296,6 +297,7 @@ local function setpoint_target(state: Record, field: string): Target?
     for _, panel in ipairs(controls.rows(state.control_panels or {})) do
         target = target_in_rows(panel.setpoints, field, nil, "setpoint", true)
         if target then
+            target.panel_address = if type(panel.address) == "string" then panel.address else nil
             return target
         end
     end
@@ -399,12 +401,45 @@ function controls.set(p: number, field: string, value: number | "min" | "max", c
         controls.details(p, scope)
     end
     local suffix = target_suffix(target)
-    local node = controls.node(p, suffix, scope)
+    local node = controls.find(p, suffix, scope)
+    if not node and target.child and target.panel_address ~= nil then
+        local panel_marker = "/controls/" .. target.panel_address .. "/"
+        local fallback = "/set/index/" .. (target.index - 1) .. "/value"
+        local found: Node? = nil
+        local function visit(value: unknown): ()
+            if type(value) ~= "table" then
+                return
+            end
+            local item = controls.record(value)
+            if scope and item.window then
+                local window = controls.record(item.window)
+                if window.document ~= scope.document or window.generation ~= scope.generation then
+                    return
+                end
+            end
+            if
+                type(item.id) == "string"
+                and string.find(item.id, panel_marker, 1, true) ~= nil
+                and item.id:sub(-#fallback) == fallback
+            then
+                assert(found == nil, "ambiguous rendered setpoint fallback: " .. fallback)
+                found = item :: Node
+            end
+            for _, child in pairs(item) do
+                if type(child) == "table" then
+                    visit(child)
+                end
+            end
+        end
+        visit(t.ui_tree(p))
+        node = found
+    end
+    local resolved = assert(node, "missing rendered control: " .. suffix)
     local stored = if value == "min" or value == "max"
         then controls.number(target.row[value])
         else value :: number
-    t.ui_edit(p, node.id, typed_value(target.row, stored))
-    t.ui_press(p, node.id, "change")
+    t.ui_edit(p, resolved.id, typed_value(target.row, stored))
+    t.ui_press(p, resolved.id, "change")
 end
 
 function controls.product(p: number, product: string): Node
@@ -429,10 +464,40 @@ function controls.has_product(p: number, product: string): boolean
     return false
 end
 
-function controls.input(p: number, field: string, value: string): ()
-    local node = controls.node(p, "/label/" .. field .. "/value")
+-- Press a pack-declared script action rendered by documents-extras.ts or
+-- documents-status-display.ts (`/act/<key>`).
+function controls.script_action(p: number, key: string, channel: string?): ()
+    local scope = assert(t.ui_document(p, channel), "no document observed")
+    controls.press(p, "/act/" .. key, nil, scope)
+end
+
+-- Fill and submit a pack-declared bounded text input (`/act/<key>/value` + `/send`).
+function controls.script_input(p: number, key: string, value: string, channel: string?): ()
+    local scope = assert(t.ui_document(p, channel), "no document observed")
+    local node = controls.node(p, "/act/" .. key .. "/value", scope)
     t.ui_edit(p, node.id, value)
-    controls.press(p, "/label/" .. field .. "/send")
+    controls.press(p, "/act/" .. key .. "/send", nil, scope)
+end
+
+-- Fitted part sockets streamed under `script.live.parts` (or `live.parts`).
+function controls.parts(ui: unknown): { Record }
+    local state = controls.record(ui)
+    local live = state.live
+    if live == nil and type(state.script) == "table" then
+        live = controls.record(state.script).live
+    end
+    if type(live) ~= "table" then
+        return {}
+    end
+    local prop = controls.record(live).parts
+    if type(prop) ~= "table" then
+        return {}
+    end
+    local reading = controls.record(prop)
+    if reading.kind ~= "reading" or type(reading.value) ~= "table" then
+        return {}
+    end
+    return controls.rows(reading.value)
 end
 
 function controls.build(p: number, item: string, recipe: string, x: number, y: number): ()

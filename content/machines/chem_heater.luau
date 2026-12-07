@@ -26,11 +26,18 @@
 -- for the last rung of the ladder is the trade that ladder is tuned for.
 local assembly = require("@lib/assembly")
 local dock = require("@lib/dock")
+local native_panel = require("@lib/native_panel")
 
 return {
     id = "chem_heater",
     entity_class = "installed",
-    actions = { dock.action() },
+    actions = {
+        dock.action(),
+        native_panel.action({
+            protos = { "screwdriver", "crowbar", "part_replacer" },
+            tags = { "vessel" },
+        }),
+    },
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.chem_heater.name",
@@ -40,7 +47,8 @@ return {
     -- is not mechanism, so it is the one thing this file hands to a
     -- script (fixtures/chem_heater.luau).
     script = "chem_heater",
-    ui = { modules = { "thermostat_dock", "parts" } },
+    ui = { modules = { "thermostat_dock" }, opens_on_click = false },
+    properties = native_panel.parts_properties(),
     sounds = { toggle = "click" },
     examine = {
         flavor = "A hotplate with a dial and a cradle for one vessel. It "

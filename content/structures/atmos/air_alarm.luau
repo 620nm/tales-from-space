@@ -73,6 +73,7 @@
 -- in the network socket, and the placement's own `access` word. Neither
 -- is written here and neither can be.
 local media_drive = require("@lib/media_drive")
+local native_panel = require("@lib/native_panel")
 
 return {
     id = "air_alarm",
@@ -90,12 +91,19 @@ return {
     -- The sentence a crewman gets for touching it, which is the only
     -- part of this box that is not mechanism (fixtures/air_alarm.luau).
     script = "air_alarm",
-    actions = { media_drive.action("floppy"), media_drive.panel_action() },
+    actions = {
+        media_drive.action("floppy"),
+        native_panel.action({
+            protos = { "crowbar", "part_replacer", "laptop" },
+            tags = { "floppy" },
+        }),
+    },
     -- `link` is the network half -- the address, the lock, the roster,
     -- what it could take. `reach` is the atmospherics half: one section
     -- per machine joined to it, drawn from that machine's own module.
     -- `parts` is the socket the card sits in.
-    ui = { modules = { "link", "reach", "parts", "files", "editor" } },
+    ui = { modules = { "link", "reach", "files", "editor" }, opens_on_click = false },
+    properties = native_panel.parts_properties(),
     files = { capacity = 65536, files = 16 },
     seats = { drive = { accepts = { tags = { "floppy" } } }, parts = { layout = "list", cap = 1 } },
     drive = { seat = "drive", reads = { "disl" } },

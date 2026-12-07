@@ -12,7 +12,15 @@ import type {
   ModuleState,
   ScriptState,
 } from "./document-model";
-import type { CopierState, FaxState, PaperState, ScrubberState, TurbineState } from "./document-model";
+import type {
+  CopierState,
+  DialsState,
+  FaxState,
+  PaperState,
+  ScrubberState,
+  StatusDisplayState,
+  TurbineState,
+} from "./document-model";
 import { documentAction } from "./document-action";
 import { moduleBody } from "./documents-modules";
 import { controlWorkspace } from "./documents-controls";
@@ -30,6 +38,8 @@ import { faxBody } from "./documents-fax";
 import { copierBody } from "./documents-copier";
 import { turbineBody } from "./documents-turbine";
 import { scrubberBody } from "./documents-scrubber";
+import { dialsBody } from "./documents-dials";
+import { statusDisplayBody } from "./documents-status-display";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -42,6 +52,8 @@ const WIDTH: Record<string, number> = {
   copier: 620,
   turbine: 420,
   scrubber: 460,
+  dials: 520,
+  status_display: 420,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -58,6 +70,14 @@ function scrubberScript(data: Json | undefined): ScrubberState | undefined {
 function turbineScript(data: Json | undefined): TurbineState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "turbine" ? data as unknown as TurbineState : undefined;
+}
+function dialsScript(data: Json | undefined): DialsState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "dials" ? data as unknown as DialsState : undefined;
+}
+function statusDisplayScript(data: Json | undefined): StatusDisplayState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "status_display" ? data as unknown as StatusDisplayState : undefined;
 }
 
 export function documents(view: GameplayView): UiNode[] {
@@ -88,9 +108,17 @@ export function documents(view: GameplayView): UiNode[] {
       const writing = writingScript(state.data);
       const turbine = turbineScript(state.data);
       const scrubber = scrubberScript(state.data);
+      const dials = dialsScript(state.data);
+      const statusDisplay = statusDisplayScript(state.data);
       if (scrubber) {
         width = WIDTH.scrubber;
         body = scrubberBody(id, doc, scrubber, (state as Partial<ScriptState>).live, active);
+      } else if (dials) {
+        width = WIDTH.dials;
+        body = dialsBody(id, doc, dials, (state as Partial<ScriptState>).live, active);
+      } else if (statusDisplay) {
+        width = WIDTH.status_display;
+        body = statusDisplayBody(id, doc, statusDisplay, active);
       } else if (turbine) {
         width = WIDTH.turbine;
         body = turbineBody(id, doc, turbine, active);
@@ -153,6 +181,7 @@ export function documents(view: GameplayView): UiNode[] {
     const script = (doc.state ?? {}) as Partial<ScriptState>;
     const plainScript = script.document === "script"
       && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
+      && !dialsScript(script.data) && !statusDisplayScript(script.data)
       && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }

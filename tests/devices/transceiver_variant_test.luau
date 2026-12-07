@@ -9,10 +9,6 @@ local ui_controls = require("@helpers/ui_controls")
 -- row takes a tier word or the full item id of a part of that
 -- socket's kind).
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function said(p, line)
     for _, m in ipairs(t.messages(p)) do
         if m == line then
@@ -23,9 +19,9 @@ local function said(p, line)
 end
 
 local function part_row(ui: unknown, label: string): ui_controls.Record?
-    for _, r in ipairs(ui_controls.rows(ui_controls.record(ui).readouts)) do
-        if r.section and word(r.section) == "parts.parts" and word(r.label) == label then
-            return r
+    for _, slot in ipairs(ui_controls.parts(ui)) do
+        if slot.name == label then
+            return slot
         end
     end
     return nil

@@ -3,7 +3,7 @@
 // beside the view: the switch, the run behind it with its gauge, the room
 // before it, supply and fault, the reach, the roster and the dials. Every
 // bound is the live machine's; the server judges what it is sent.
-import type { ListRow, UiNode } from "@lunatic/ui";
+import type { Json, ListRow, UiNode } from "@lunatic/ui";
 import { Gauge, LabeledList, Section, Stack } from "@lunatic/ui";
 import type { DocumentIdentity, LiveProperty, ScrubberState } from "./document-model";
 import { documentAction, scriptAction } from "./document-action";
@@ -18,7 +18,7 @@ type NumberRow = Extract<LiveProperty, { kind: "number" }>;
 // The reach factors by the word the window names them with.
 const REACH: Record<string, string> = { "1": "ui.scrubber.reach_tile", "5": "ui.scrubber.reach_cardinals", "9": "ui.scrubber.reach_ring" };
 
-const reading = (live: Live, key: string): number | string | boolean | null | undefined => {
+const reading = (live: Live, key: string): Json | undefined => {
   const row = live[key];
   return row?.kind === "reading" ? row.value : undefined;
 };
