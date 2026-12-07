@@ -28,10 +28,6 @@ local ui_controls = require("@helpers/ui_controls")
 -- consequence the two of them share -- what an UNPLUMBED socket does,
 -- and what happens to it when the plumbing finally arrives.
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function said(p, line)
     for _, m in ipairs(t.messages(p)) do
         if m == line then
@@ -50,21 +46,26 @@ end
 -- Which button on a dial's row wears that word. Looked up rather than
 -- counted, because the fitting roster grows every time a content file
 -- lands.
-local function pick(p: number, field: string, label: string): string
-    for _, tog in ipairs(ui_controls.rows(ui_controls.state(p).toggles)) do
-        if tog.field == field and tog.option ~= nil and word(tog.label) == label then
-            return ui_controls.text(tog.option)
+local function pick(p: number, key: string, label: string): string
+    local data = ui_controls.record(ui_controls.state(p).data)
+    for _, dial in ipairs(ui_controls.rows(data.dials)) do
+        if dial.key == key then
+            for _, opt in ipairs(ui_controls.rows(dial.options)) do
+                if opt.label == label then
+                    return ui_controls.text(opt.value)
+                end
+            end
         end
     end
-    error("no " .. field .. " button labeled " .. label)
+    error("no " .. key .. " button labeled " .. label)
 end
 
-local function set(p, field, index)
-    ui_controls.toggle(p, field, index)
+local function set(p: number, key: string, index: string)
+    ui_controls.press(p, "/dial/" .. key .. "/" .. index)
     t.tick()
 end
 
-local RECIPE = "dial1"
+local RECIPE = "recipe"
 
 -- ---------------------------------------------------------------
 -- One sealed room of bare plating with a bottle standing loose in the

@@ -8,8 +8,6 @@ local ui_controls = require("@helpers/ui_controls")
 -- not. This spec holds both halves of it -- the map's freedom, and the
 -- painter's want of a control to be unfree with.
 
-local word = ui_controls.word
-
 -- ---------------------------------------------------------------
 -- One plated strip, authored with the three kinds of color a decal
 -- row can carry: a palette paint, a raw #RRGGBB, and none at all.
@@ -94,9 +92,12 @@ t.run_ticks(2)
 t.use_self(p)
 t.tick()
 local swatches: { string } = {}
-for _, tog in ipairs(ui_controls.rows(ui_controls.state(p).toggles)) do
-    if ui_controls.text(tog.field) == "dial1" and tog.option ~= nil then
-        table.insert(swatches, word(tog.label))
+local data = ui_controls.record(ui_controls.state(p).data)
+for _, dial in ipairs(ui_controls.rows(data.dials)) do
+    if dial.key == "paint" then
+        for _, opt in ipairs(ui_controls.rows(dial.options)) do
+            table.insert(swatches, ui_controls.text(opt.label))
+        end
     end
 end
 assert(#swatches == 12, "twelve buttons on the paint dial: " .. #swatches)

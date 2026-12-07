@@ -1,5 +1,6 @@
 local blast = require("@lib/blast")
 local bloodshed = require("@lib/bloodshed")
+local breathing = require("@lib/breathing")
 local disinfection = require("@lib/medical/disinfection")
 local fall = require("@lib/fall")
 local ignition = require("@lib/ignition")
@@ -7,6 +8,7 @@ local impact = require("@lib/impact")
 local matter_examine = require("@lib/matter_examine")
 local mind_resume = require("@lib/crew/mind_resume")
 local shift = require("@lib/shift")
+local body_gib = require("@lib/staff_actions/body_gib")
 local body_kill = require("@lib/staff_actions/body_kill")
 
 matter_examine.define()
@@ -148,7 +150,7 @@ end)
 -- thing that burns.
 sim.handle("damage.resolved.done", { kind = "react" }, bloodshed.on_wound)
 
--- Thrown hits, volley pellets, and physical-contact impact damage live in
+-- Thrown hits, shrapnel pellets, and physical-contact impact damage live in
 -- pack policy (`content/lib/impact.luau`).
 sim.handle("attack.hit", { kind = "replace" }, impact.on_attack_hit)
 sim.handle("motion.contact.done", { kind = "react" }, impact.on_contact_done)
@@ -195,5 +197,23 @@ local shift_end_timer = sim.define("timer", shift.END_TIMER, { scope = "round" }
 shift_warning_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 
+-- Breathing, internals, and inhalation (`content/lib/breathing.luau`).
+breathing.register()
+
 -- Staff body actions the pack declares and draws (`lib/staff_actions/`).
 body_kill.register()
+body_gib.register()
+
+-- Bypassed pipe transfers that have nowhere open to leak jam, re-engage
+-- their limiters natively, and emit `transfer.jammed`.
+sim.define("message", "lunatic/tfs:structures.transfer.jammed", { placeholders = { "machine" } })
+sim.handle("transfer.jammed", { kind = "react" }, function(ev: TransferJammedPayload)
+    sim.message.broadcast({
+        at = ev.at,
+        radius = 7,
+        message = sim.msg("lunatic/tfs:structures.transfer.jammed", {
+            machine = ev.entity.name or ev.entity.prototype or "?",
+        }),
+    })
+    sim.sound.play({ sound = "click", at = ev.at })
+end)

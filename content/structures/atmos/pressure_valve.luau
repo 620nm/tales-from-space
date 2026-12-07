@@ -69,6 +69,16 @@ return {
         positions = { "shut", "armed" },
         target_kpa = 101.325,
         max_kpa = 10132.5,
+        transfers = {
+            {
+                stage = 33,
+                rule = "relief",
+                phase = "gas",
+                from = { port = "back" },
+                to = { port = "front" },
+                trigger_from_above = "target_kpa",
+            },
+        },
     },
     build = {
         sound = "smash",

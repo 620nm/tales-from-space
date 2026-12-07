@@ -1,4 +1,4 @@
--- Thrown, volley, and physical-contact impact policy (tg
+-- Thrown, shrapnel, and physical-contact impact policy (tg
 -- `code/modules/mob/living/living_defense.dm:263-280`,
 -- `code/modules/mob/mob_helpers.dm:66-72`).
 local impact = {}
@@ -6,9 +6,9 @@ local impact = {}
 -- tg `get_random_valid_zone` uses 65% for thrown hits
 -- (`code/modules/mob/living/living_defense.dm:263-264`).
 local THROWN_AIM_CHANCE = 65
-local VOLLEY_LEAK_STACKS = 1.0
-local VOLLEY_ORGAN_CHANCE = 0.70
-local VOLLEY_ORGAN_WEAR_SCALE = 0.5
+local SHRAPNEL_LEAK_STACKS = 1.0
+local SHRAPNEL_ORGAN_CHANCE = 0.70
+local SHRAPNEL_ORGAN_WEAR_SCALE = 0.5
 local DEFAULT_ZONE = "chest"
 local PART_WEIGHTS: { [string]: number } = {
     head = 1,
@@ -53,7 +53,7 @@ local function pick_blood_zone(target: Handle, key: string): string?
     table.sort(present)
     if
         has_default
-        and sim.random_keyed("impact.volley.zone_default", key) * 100 < THROWN_AIM_CHANCE
+        and sim.random_keyed("impact.shrapnel.zone_default", key) * 100 < THROWN_AIM_CHANCE
     then
         return DEFAULT_ZONE
     end
@@ -61,7 +61,7 @@ local function pick_blood_zone(target: Handle, key: string): string?
     for _, zone in ipairs(present) do
         total += PART_WEIGHTS[zone] or 4
     end
-    local roll = sim.random_keyed("impact.volley.zone_pick", key) * total
+    local roll = sim.random_keyed("impact.shrapnel.zone_pick", key) * total
     local acc = 0
     for _, zone in ipairs(present) do
         acc += PART_WEIGHTS[zone] or 4
@@ -86,18 +86,18 @@ local function wear_random_organ(target: Handle, amount: number, key: string): (
     if #seated == 0 then
         return
     end
-    if sim.random_keyed("impact.volley.organ_chance", key) >= VOLLEY_ORGAN_CHANCE then
+    if sim.random_keyed("impact.shrapnel.organ_chance", key) >= SHRAPNEL_ORGAN_CHANCE then
         return
     end
     table.sort(seated)
     local index = math.min(
         #seated,
-        math.floor(sim.random_keyed("impact.volley.organ_pick", key) * #seated) + 1
+        math.floor(sim.random_keyed("impact.shrapnel.organ_pick", key) * #seated) + 1
     )
     sim.component.wear({
         host = target,
         selector = seated[index],
-        amount = amount * VOLLEY_ORGAN_WEAR_SCALE,
+        amount = amount * SHRAPNEL_ORGAN_WEAR_SCALE,
     })
 end
 
@@ -147,7 +147,10 @@ local function handle_throw(ev: AttackHitPayload): ()
     })
 end
 
-local function handle_volley(ev: AttackHitPayload): ()
+local function handle_shrapnel(ev: AttackHitPayload): ()
+    if ev.implement ~= nil then
+        sim.entity.despawn({ entity = ev.implement })
+    end
     local target = ev.target
     if target.alive ~= true then
         return
@@ -171,7 +174,7 @@ local function handle_volley(ev: AttackHitPayload): ()
                 entity = target,
                 zone = zone,
                 reservoir = "blood",
-                stacks = VOLLEY_LEAK_STACKS,
+                stacks = SHRAPNEL_LEAK_STACKS,
             })
         end
     end
@@ -185,11 +188,11 @@ function impact.on_attack_hit(ev: AttackHitPayload): { replaced: boolean }
         return { replaced = false }
     end
     if ev.source == "throw" then
-        handle_throw(ev)
-        return { replaced = true }
-    end
-    if ev.source == "volley" then
-        handle_volley(ev)
+        if ev.implement ~= nil and ev.implement.prototype == "shrapnel" then
+            handle_shrapnel(ev)
+        else
+            handle_throw(ev)
+        end
         return { replaced = true }
     end
     return { replaced = false }

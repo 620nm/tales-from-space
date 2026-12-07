@@ -92,7 +92,10 @@ t.run_seconds(5)
 local second_id = t.body_id(actor)
 assert(second_id ~= prior_id, "handler seated actor into second human body leaving living prior")
 
-assert(t.staff_gib(actor), "gib second body while prior human body still lives")
+assert(
+    t.staff_action(actor, "lunatic/tfs:body_gib", { target = t.body_id(actor) }).ok,
+    "gib second body while prior human body still lives"
+)
 t.run_seconds(1)
 assert(not pcall(t.body, actor), "actor has no current body")
 assert(role_taken(actor, "security") == 1, "living prior body holds security slot (1/1)")

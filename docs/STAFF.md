@@ -6,10 +6,12 @@ Character name, Mind, body, job and antagonist state remain distinct.
 
 Live station is the current game world with an independent staff camera.
 The inspector offers input Freeze, full Restore and temporary Drive before
-separate Kill, Delete and Gib actions. Kill is this pack's own staff action
-(`content/lib/staff_actions/body_kill.luau`): its button shows only to a
-profile granted `tfs_staff.kill` (`content/access/tfs_staff.luau`), and the
-panel shows the action's done, declined or refused answer. Property editors show supported writable
+separate Kill, Delete and Gib actions. Kill (`content/lib/staff_actions/body_kill.luau`,
+`tfs_staff.kill`) and pack Gib (`content/lib/staff_actions/body_gib.luau`,
+`tfs_staff.gib`, backed by `content/lib/body_ops.luau`) are this pack's own
+staff actions (`content/access/tfs_staff.luau`): each button shows only to a
+profile granted its word, and the panel shows the action's done, declined or
+refused answer. Property editors show supported writable
 state and distinguish derived readouts. Spawn preparation, Move and Duplicate
 use authoritative live operations rather than local editor undo.
 

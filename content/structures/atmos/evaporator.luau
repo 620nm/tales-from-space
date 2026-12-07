@@ -44,18 +44,26 @@
 -- the one that moves a number, exactly as it does on the reaction
 -- chamber: how hard the element drives.
 local dock = require("@lib/dock")
+local native_panel = require("@lib/native_panel")
 
 return {
     id = "evaporator",
     entity_class = "installed",
-    actions = { dock.action() },
+    actions = {
+        dock.action(),
+        native_panel.action({
+            protos = { "crowbar", "part_replacer" },
+            tags = { "vessel" },
+        }),
+    },
     script = "evaporator",
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.evaporator.name",
     name = "evaporator",
     sprite = "evaporator",
-    ui = { modules = { "line_dock", "parts" } },
+    ui = { modules = { "line_dock" }, opens_on_click = false },
+    properties = native_panel.parts_properties(),
     occupancy = { "machine" },
     examine = {
         flavor = "A boxed element with a cradle for one vessel and a "
@@ -92,6 +100,18 @@ return {
         -- is meant to be delivered somewhere. A mapper who wants it on
         -- the waste line says so on the placement.
         channel = "l3",
+        transfers = {
+            {
+                stage = 51,
+                always = true,
+                rule = "equalize",
+                a = { holder = "docked" },
+                b = { port = "back" },
+                pool = true,
+                a_gives = "dispersed",
+                b_gives = "all",
+            },
+        },
     },
     parts = {
         seat = "parts",

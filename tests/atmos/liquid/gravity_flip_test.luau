@@ -1,6 +1,6 @@
 local bench = require("@helpers/liquid_bench")
 local matter_look = require("@helpers/matter_look")
-local ui_controls = require("@helpers/ui_controls")
+local power_window = require("@helpers/power_window")
 
 -- The same ten liters under a weightless sky: beads while the gravity
 -- battery is down, a puddle that spreads while it runs. The books and the
@@ -20,7 +20,7 @@ t.set_store_charge(SMES.x, SMES.y, 1.0)
 local function press(action: string)
     t.click(p, SMES.x + 1, SMES.y, assert(t.target_at(p, SMES.x + 1, SMES.y, "grav_smes")))
     t.tick()
-    ui_controls.toggle(p, "action", action)
+    power_window.action(p, action)
     t.run_seconds(1.5)
     t.ui_close(p)
 end

@@ -55,21 +55,20 @@ t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "status_display")))
 t.tick()
 local panel = ui_controls.record(assert(t.ui(p)))
 assert(
-    panel and panel.document == "modules" and panel.presentation == "modules",
+    panel
+        and panel.document == "script"
+        and ui_controls.record(panel.data).kind == "status_display",
     "clicking the board opens its declared controls"
 )
-local labels = ui_controls.rows(assert(panel.labels))
-assert(#labels == 2, "the panel offers one input for each line")
-assert(
-    labels[1].row == "input" and labels[1].action == "line1" and labels[1].max_length == 40,
-    "the top line is bounded to forty characters"
-)
-assert(
-    labels[2].row == "input" and labels[2].action == "line2" and labels[2].max_length == 40,
-    "the bottom line is bounded to forty characters"
-)
+local actions: { [string]: number } = {}
+for _, row in ipairs(ui_controls.rows(assert(panel.actions))) do
+    actions[ui_controls.text(row.id)] = ui_controls.number(row.input)
+end
+assert(actions.line1 == 40, "the top line is bounded to forty characters")
+assert(actions.line2 == 40, "the bottom line is bounded to forty characters")
+assert(actions.clear == 0, "Clear takes no text input")
 
-ui_controls.input(p, "line1", "shift #3: go! @ 00:30")
+ui_controls.script_input(p, "line1", "shift #3: go! @ 00:30")
 t.tick()
 status = assert(t.structure_at(3, 1))
 assert(
@@ -81,7 +80,7 @@ assert(
     "programming one line leaves the other blank"
 )
 
-ui_controls.input(p, "line2", "- eta -")
+ui_controls.script_input(p, "line2", "- eta -")
 t.tick()
 status = assert(t.structure_at(3, 1))
 assert(
@@ -90,7 +89,7 @@ assert(
 )
 
 local forty = "0123456789012345678901234567890123456789"
-ui_controls.input(p, "line1", forty)
+ui_controls.script_input(p, "line1", forty)
 t.tick()
 assert(
     assert(t.structure_at(3, 1)).fields["lunatic/tfs:display_line1"] == forty,
@@ -98,7 +97,7 @@ assert(
 )
 
 local forty_one = forty .. "0"
-ui_controls.input(p, "line1", forty_one)
+ui_controls.script_input(p, "line1", forty_one)
 t.tick()
 assert(
     assert(t.structure_at(3, 1)).fields["lunatic/tfs:display_line1"] == forty,
@@ -112,7 +111,7 @@ assert(
 -- so they intentionally reject tab/newline and every other control too.
 local bad_inputs = { "NO/ENTRY", "NO\\ENTRY", "NO<ENTRY", "NO>ENTRY", "NO\nENTRY", "CAFÉ", "   " }
 for _, value in ipairs(bad_inputs) do
-    ui_controls.input(p, "line1", value)
+    ui_controls.script_input(p, "line1", value)
     t.tick()
     assert(
         assert(t.structure_at(3, 1)).fields["lunatic/tfs:display_line1"] == forty,
@@ -120,7 +119,7 @@ for _, value in ipairs(bad_inputs) do
     )
 end
 
-ui_controls.toggle(p, "action", "clear")
+ui_controls.script_action(p, "clear")
 t.tick()
 status = assert(t.structure_at(3, 1))
 assert(

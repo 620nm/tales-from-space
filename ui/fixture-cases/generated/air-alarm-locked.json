@@ -125,7 +125,7 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
           "control_panels": [],
@@ -137,6 +137,7 @@
           "document": "modules",
           "files": [],
           "gauge": null,
+          "include_native": true,
           "labels": [],
           "link": {
             "address": "5a-a9-28-1c-1d-84",
@@ -180,44 +181,26 @@
               "uid": null
             }
           ],
-          "readouts": [
-            {
-              "label": {
-                "plain": "network card"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
+          "readouts": [],
+          "save_ack": null,
+          "script": {
+            "actions": [],
+            "channel": null,
+            "data": {},
+            "live": {
+              "parts": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "efficiency": 1.0,
+                    "item": "network_card",
+                    "name": "network card",
+                    "tier": 1
                   }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "1"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "1.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
+                ]
               }
             }
-          ],
-          "save_ack": null,
+          },
           "setpoints": [],
           "status": 2,
           "stores": [

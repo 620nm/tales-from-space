@@ -176,7 +176,7 @@ assert(#t.ledger_rows("PullStarted") == 2, "healed body can pull again")
 -- oxy = 75 puts consciousness at 0 while health stays 25 > 0 (not crit).
 t.set_health(hauler, { oxy = 75 })
 t.run_seconds(3)
-assert(assert(t.body(hauler)).conscious == false, "high oxy loss keeps the hauler unconscious")
+assert(assert(t.body(hauler)).controllable == false, "high oxy loss keeps the hauler unconscious")
 assert(#t.ledger_rows("PullEnded") == 2, "unconscious body released the tow on its life pass")
 
 assert(

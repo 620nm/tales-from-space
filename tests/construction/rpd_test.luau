@@ -16,7 +16,9 @@ local conduit_channels = require("@helpers/conduit_channels")
 -- `{text=…}` for one content wrote (docs/tgui/labels.md).
 local ui_controls = require("@helpers/ui_controls")
 
-local word = ui_controls.word
+-- Wait past the half-second text-act pacing window between valued writes on a
+-- live-property document (`sim/ui/script_views.rs`).
+local PACE_S = 0.6
 
 local function said(p, line)
     for _, m in ipairs(t.messages(p)) do
@@ -40,22 +42,34 @@ local function walk(p, dir)
     t.run_ticks(5)
 end
 
--- Which dial is which row of buttons in the window: the panel names
--- them positionally on the wire (`dial0`..), and the caption on each
--- row is the dial's own label.
-local MODE, RECIPE, LAYER, PAINT = "dial0", "dial1", "dial2", "dial3"
+-- Which dial is which in the pack dial window (content/lib/dial_panel.luau):
+-- each dial streams its 0-based choice index under `live["dial." .. key]`.
+local MODE, RECIPE, LAYER, PAINT = "mode", "recipe", "layer", "paint"
 
-local function set(p, field, index)
-    ui_controls.toggle(p, field, index)
-    t.tick()
+local function dial_spec(p: number, key: string): ui_controls.Record
+    local data = ui_controls.record(ui_controls.state(p).data)
+    for _, dial in ipairs(ui_controls.rows(data.dials)) do
+        if dial.key == key then
+            return dial
+        end
+    end
+    error("no dial named " .. key)
 end
 
--- What one dial's caption row currently reads, which is also what the
--- device is set to.
-local function shows(p: number, field: string): string?
-    for _, tog in ipairs(ui_controls.rows(ui_controls.state(p).toggles)) do
-        if tog.field == field and tog.option == nil then
-            return word(tog.on_text)
+local function set(p: number, key: string, index: string | number)
+    ui_controls.press(p, "/dial/" .. key .. "/" .. tostring(index))
+    t.run_seconds(PACE_S)
+end
+
+-- What one dial currently reads, mapped from its streamed live index.
+local function shows(p: number, key: string): string?
+    local state = ui_controls.state(p)
+    local live = ui_controls.record(assert(state.live, "dial window streams live properties"))
+    local prop = ui_controls.record(assert(live["dial." .. key], "missing live dial " .. key))
+    local selected = ui_controls.text(prop.value)
+    for _, opt in ipairs(ui_controls.rows(dial_spec(p, key).options)) do
+        if opt.value == selected then
+            return ui_controls.text(opt.label)
         end
     end
     return nil
@@ -65,13 +79,13 @@ end
 -- counted on purpose: the fitting roster GROWS every time a new device
 -- lands, and a spec that hardcoded "recipe 11 is the connector" would
 -- break on somebody else's content file.
-local function pick(p: number, field: string, label: string): string
-    for _, tog in ipairs(ui_controls.rows(ui_controls.state(p).toggles)) do
-        if tog.field == field and tog.option ~= nil and word(tog.label) == label then
-            return ui_controls.text(tog.option)
+local function pick(p: number, key: string, label: string): string
+    for _, opt in ipairs(ui_controls.rows(dial_spec(p, key).options)) do
+        if opt.label == label then
+            return ui_controls.text(opt.value)
         end
     end
-    error("no " .. field .. " button labeled " .. label)
+    error("no " .. key .. " button labeled " .. label)
 end
 
 -- ---------------------------------------------------------------
@@ -126,25 +140,25 @@ t.use_self(p)
 t.tick()
 local ui = ui_controls.state(p)
 assert(ui, "the in-hand key opens the RPD's window")
-assert(
-    ui.document == "modules" and ui.presentation == "visual_choices",
-    "the generic visual-choice document"
-)
-assert(ui.name == "rapid pipe dispenser", "wearing the device's own name")
+local data = ui_controls.record(ui.data)
+assert(ui.document == "script" and data.kind == "dials", "the pack dial window")
+local heading = ui_controls.node(p, "/heading", t.ui_document(p))
+assert(heading.text == "rapid pipe dispenser", "wearing the device's own name")
 
 local captions: { [string]: string } = {}
 local options: { [string]: number } = {}
-local manual_presentation = nil
-local green_swatch = nil
-for _, tog in ipairs(ui_controls.rows(ui.toggles)) do
-    if tog.option == nil then
-        captions[ui_controls.text(tog.field)] = word(tog.label)
-    else
-        options[ui_controls.text(tog.field)] = (options[ui_controls.text(tog.field)] or 0) + 1
-        if tog.field == RECIPE and word(tog.label) == "Manual Valve" then
-            manual_presentation = tog
-        elseif tog.field == PAINT and word(tog.label) == "green" then
-            green_swatch = tog.color
+local manual_presentation: ui_controls.Record? = nil
+local green_swatch: unknown = nil
+for _, dial in ipairs(ui_controls.rows(data.dials)) do
+    local key = ui_controls.text(dial.key)
+    captions[key] = ui_controls.text(dial.label)
+    local opts = ui_controls.rows(dial.options)
+    options[key] = #opts
+    for _, opt in ipairs(opts) do
+        if key == RECIPE and opt.label == "Manual Valve" then
+            manual_presentation = opt
+        elseif key == PAINT and opt.label == "green" then
+            green_swatch = opt.color
         end
     end
 end
@@ -426,18 +440,18 @@ assert(
 -- The window a device is showing IS the whitelist. A position past the
 -- end of a roster, and a dial the device does not have, both turn
 -- nothing at all.
-assert(ui_controls.find(p, "/toggle/" .. PAINT .. "/99") == nil, "no choice beyond the palette")
+assert(ui_controls.find(p, "/dial/" .. PAINT .. "/99") == nil, "no choice beyond the palette")
 assert(shows(p, PAINT) == "red", "no rendered choice extends beyond the roster")
-assert(ui_controls.find(p, "/toggle/dial7/0") == nil, "no invented dial")
+assert(ui_controls.find(p, "/dial/dial7/0") == nil, "no invented dial")
 t.tick()
 assert(shows(p, PAINT) == "red", "nor invent a fifth dial")
-assert(ui_controls.find(p, "/set/dial2/value") == nil, "choices expose no numeric input")
+assert(ui_controls.find(p, "/set/" .. LAYER .. "/value") == nil, "choices expose no numeric input")
 t.tick()
 assert(shows(p, LAYER) == "2", "nor reach a dial through a verb the panel has no controls for")
 
 local before = shows(p, MODE)
 t.ui_close(p)
-assert(ui_controls.find(p, "/toggle/dial0/1") == nil, "closing removes the device control")
+assert(ui_controls.find(p, "/dial/" .. MODE .. "/1") == nil, "closing removes the device control")
 t.tick()
 -- Reopen to observe the device; the closed subtree itself is gone.
 t.use_self(p)

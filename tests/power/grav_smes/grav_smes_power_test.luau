@@ -1,5 +1,5 @@
 local bench = require("@helpers/grav_bench")
-local ui_controls = require("@helpers/ui_controls")
+local power_window = require("@helpers/power_window")
 
 -- The finished gravity battery runs: a start button that wants standby
 -- and charge, 0.8 s of spin-up, weight on deck that starts within thirty
@@ -151,7 +151,7 @@ local function build(supplied: boolean): Bench
     local mid = t.join("medic")
     local far = t.join("security")
     local island = t.join("captain")
-    t.set_breathing(false)
+    t.set_round_flag("lunatic/tfs:breathing", false)
     t.run_ticks(4)
     return {
         operator = operator,
@@ -205,7 +205,7 @@ local function press(b: Bench, key: string)
         assert(t.target_at(b.operator, CENTER_X + 1, CENTER_Y, "grav_smes"))
     )
     t.run_ticks(2)
-    ui_controls.toggle(b.operator, "action", key)
+    power_window.action(b.operator, key)
     t.run_ticks(2)
 end
 

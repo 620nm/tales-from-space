@@ -8,7 +8,7 @@ local matter_look = require("@helpers/matter_look")
 -- pack's floating pictures, which never join. The chlorine look declares no
 -- weightless ladder, so gravity does not change how it is drawn.
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local WATER_TILE, GAS_TILE = 3, 7
 

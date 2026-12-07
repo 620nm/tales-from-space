@@ -60,6 +60,8 @@
 -- baked atlas has no equivalent for. The art is baked at the default
 -- setpoint's color, `COLOR_VIBRANT_LIME` (thermomachine.dm:25) --
 -- see tfs/assets/sprites/71-thermomachine.ron.
+local native_panel = require("@lib/native_panel")
+
 return {
     id = "thermomachine",
     entity_class = "installed",
@@ -70,7 +72,10 @@ return {
     name_label = "lunatic/tfs:entity.thermomachine.name",
     name = "temperature control unit",
     sprite = "thermo_off",
-    ui = { modules = { "thermal", "parts" } },
+    script = "thermomachine",
+    actions = { native_panel.action({ protos = { "crowbar", "part_replacer" } }) },
+    ui = { modules = { "thermal" }, opens_on_click = false },
+    properties = native_panel.parts_properties(),
     sounds = { toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this
@@ -108,6 +113,16 @@ return {
         -- against: bigger bins close the gap faster, which is what the
         -- upgrade path buys in tg and what this number would carry here.
         heat_j_per_k = 5000.0,
+        transfers = {
+            {
+                stage = 42,
+                rule = "bath",
+                port = "back",
+                target_k = "target_k",
+                heat_j_per_k = "heat_j_per_k",
+                floor_k = 2.7,
+            },
+        },
     },
     -- tg's board (machine_circuitboards.dm:411-415): two bins, two
     -- lasers. The sockets live HERE rather than on the board, because

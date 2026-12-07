@@ -76,7 +76,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- is a source and a sink, and the books below are the ATMOSPHERICS
 -- engine's -- so the crew are switched off as scaffolding, the same
 -- standing `t.set_health` has.
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local U = 0.025
 local WATER = 9 * U

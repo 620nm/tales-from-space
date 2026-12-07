@@ -56,7 +56,7 @@ t.world(
     "space_station"
 )
 -- Nobody breathes: lungs would be a source and a sink in the tracer books.
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 type RoomTile = { x: number, y: number }
 

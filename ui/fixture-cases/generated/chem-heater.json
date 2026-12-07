@@ -122,11 +122,12 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
           "document": "modules",
           "gauge": 29.810488318459843,
+          "include_native": true,
           "labels": [],
           "name": "reaction chamber",
           "notice": null,
@@ -172,43 +173,26 @@
                   }
                 }
               }
-            },
-            {
-              "label": {
-                "plain": "micro-laser"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "1"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "1.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
             }
           ],
+          "script": {
+            "actions": [],
+            "channel": null,
+            "data": {},
+            "live": {
+              "parts": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "efficiency": 1.0,
+                    "item": "micro_laser",
+                    "name": "micro-laser",
+                    "tier": 1
+                  }
+                ]
+              }
+            }
+          },
           "setpoints": [
             {
               "decimals": 1,

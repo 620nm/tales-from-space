@@ -73,6 +73,16 @@ return {
         -- the engine stores it in. The panel talks percent because a
         -- technician does.
         ratio = 0.0,
+        transfers = {
+            {
+                stage = 40,
+                rule = "heat_share",
+                from = { port = "back" },
+                to = { port = "front" },
+                share = "ratio",
+                floor_k = 2.7,
+            },
+        },
     },
     build = {
         sound = "smash",

@@ -12,7 +12,16 @@ import type {
   ModuleState,
   ScriptState,
 } from "./document-model";
-import type { CopierState, FaxState, PaperState, ScrubberState, TurbineState } from "./document-model";
+import type {
+  CopierState,
+  DialsState,
+  FaxState,
+  PaperState,
+  PowerState,
+  ScrubberState,
+  StatusDisplayState,
+  TurbineState,
+} from "./document-model";
 import { documentAction } from "./document-action";
 import { moduleBody } from "./documents-modules";
 import { controlWorkspace } from "./documents-controls";
@@ -30,6 +39,9 @@ import { faxBody } from "./documents-fax";
 import { copierBody } from "./documents-copier";
 import { turbineBody } from "./documents-turbine";
 import { scrubberBody } from "./documents-scrubber";
+import { dialsBody } from "./documents/dials";
+import { statusDisplayBody } from "./documents/status-display";
+import { powerBody } from "./documents/power";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -42,6 +54,9 @@ const WIDTH: Record<string, number> = {
   copier: 620,
   turbine: 420,
   scrubber: 460,
+  dials: 520,
+  status_display: 420,
+  power: 460,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -55,9 +70,21 @@ function scrubberScript(data: Json | undefined): ScrubberState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "scrubber" ? data as unknown as ScrubberState : undefined;
 }
+function powerScript(data: Json | undefined): PowerState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "power" ? data as unknown as PowerState : undefined;
+}
 function turbineScript(data: Json | undefined): TurbineState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "turbine" ? data as unknown as TurbineState : undefined;
+}
+function dialsScript(data: Json | undefined): DialsState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "dials" ? data as unknown as DialsState : undefined;
+}
+function statusDisplayScript(data: Json | undefined): StatusDisplayState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "status_display" ? data as unknown as StatusDisplayState : undefined;
 }
 
 export function documents(view: GameplayView): UiNode[] {
@@ -88,9 +115,21 @@ export function documents(view: GameplayView): UiNode[] {
       const writing = writingScript(state.data);
       const turbine = turbineScript(state.data);
       const scrubber = scrubberScript(state.data);
+      const dials = dialsScript(state.data);
+      const statusDisplay = statusDisplayScript(state.data);
+      const power = powerScript(state.data);
       if (scrubber) {
         width = WIDTH.scrubber;
         body = scrubberBody(id, doc, scrubber, (state as Partial<ScriptState>).live, active);
+      } else if (power) {
+        width = WIDTH.power;
+        body = powerBody(id, doc, power, (state as Partial<ScriptState>).live, active);
+      } else if (dials) {
+        width = WIDTH.dials;
+        body = dialsBody(id, doc, dials, (state as Partial<ScriptState>).live, active);
+      } else if (statusDisplay) {
+        width = WIDTH.status_display;
+        body = statusDisplayBody(id, doc, statusDisplay, active);
       } else if (turbine) {
         width = WIDTH.turbine;
         body = turbineBody(id, doc, turbine, active);
@@ -117,8 +156,14 @@ export function documents(view: GameplayView): UiNode[] {
         const tool = programmingTool(module.script?.data);
         if (module.contact_locked) return computerPane(id, lockParts(id, doc, module, active), programmingWallpaper(module.script?.data));
         if (module.stores) return computerPane(id, filePanes(id, doc, module, active, [], tool), programmingWallpaper(module.script?.data));
-        width = module.control_panels !== undefined ? 920 : WIDTH[module.presentation ?? "modules"] ?? WIDTH.modules;
+        const power = powerScript(module.script?.data);
+        width = module.control_panels !== undefined
+          ? 920
+          : power
+            ? WIDTH.power
+            : WIDTH[module.presentation ?? "modules"] ?? WIDTH.modules;
         body = [
+          ...(power ? powerBody(id, doc, power, module.script?.live, active) : []),
           ...moduleBody(id, doc, module, active, false, false),
           ...(module.control_panels !== undefined ? controlWorkspace(id, doc, module, active) : []),
           ...(module.products !== undefined
@@ -153,7 +198,8 @@ export function documents(view: GameplayView): UiNode[] {
     const script = (doc.state ?? {}) as Partial<ScriptState>;
     const plainScript = script.document === "script"
       && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
-      && !isDesktop(script.data);
+      && !dialsScript(script.data) && !statusDisplayScript(script.data)
+      && !powerScript(script.data) && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }
       : {}), window: {

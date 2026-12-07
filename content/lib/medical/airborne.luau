@@ -1,3 +1,4 @@
+local breathing = require("@lib/breathing")
 local illnesses = require("@lib/medical/illnesses")
 local host_illness = require("@lib/medical/host_illness")
 
@@ -10,7 +11,6 @@ local RANGE_QUERY_RADIUS = 3
 type AirborneInventoryRow = {
     item: Handle,
     location: { kind: string, equipment_slot: string? },
-    breath_supply: boolean?,
 }
 
 local function inventory_rows(body: Handle): { AirborneInventoryRow }
@@ -38,15 +38,7 @@ local function can_breathe(body: Handle): boolean
 end
 
 local function uses_internals(body: Handle): boolean
-    for _, inventory_item in ipairs(inventory_rows(body)) do
-        local location_kind = inventory_item.location.kind
-        if (location_kind == "hand" or location_kind == "worn")
-            and inventory_item.breath_supply == true
-        then
-            return true
-        end
-    end
-    return false
+    return breathing.is_using_internals(body)
 end
 
 local function source_is_blocked(masked: boolean, internals_active: boolean): boolean

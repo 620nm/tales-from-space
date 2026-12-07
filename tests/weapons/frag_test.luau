@@ -93,8 +93,32 @@ local function said(p: number): string
     return lines[#lines] or ""
 end
 
+local function destroyed_grenades(): { any }
+    local out = {}
+    for _, row in ipairs(t.ledger_rows("item_destroyed")) do
+        if row.proto == "frag_grenade" then
+            table.insert(out, row)
+        end
+    end
+    return out
+end
+
 local function destroyed(): number
-    return #t.ledger_rows("item_destroyed")
+    return #destroyed_grenades()
+end
+
+local function shrapnel_launches(): { any }
+    return t.ledger_rows("entity_launched")
+end
+
+local function shrapnel_settled_count(): number
+    local count = 0
+    for _, row in ipairs(t.ledger_rows("item_destroyed")) do
+        if row.proto == "shrapnel" then
+            count += 1
+        end
+    end
+    return count
 end
 
 local function at(x: number, y: number): boolean
@@ -112,7 +136,7 @@ end
 local dirt_seen = 0
 local blast_centers = { { 1, 5 }, { 4, 2 }, { 5, 5 }, { 8, 2 } }
 local blast_floors = { 6, 9, 9, 7 }
-local blast_shards = { 12, 5, 5, 6 }
+local blast_shards = { 13, 4, 7, 4 }
 local function is_wall(x: number, y: number): boolean
     if x <= 0 or x >= 10 or y <= 0 or y >= 7 then
         return true
@@ -123,8 +147,8 @@ end
 -- every other mint is blood a wound spilled (`content/lib/bloodshed.luau`
 -- answers every wounding receipt). Blood mints per blast are ballistics
 -- — direct wounds plus pellet strikes — seed-pinned exactly like
--- `blast_shards` below: { 4, 12, 11, 11 }.
-local blood_per_blast = { 4, 12, 11, 11 }
+-- `blast_shards` below.
+local blood_per_blast = { 3, 13, 9, 13 }
 local function ash_mints(): { any }
     local ash = {}
     for _, row in ipairs(blood_books.minted()) do
@@ -156,8 +180,20 @@ local function blood_mints(): number
     return blood
 end
 local function blast_dirt(n: number): ()
-    local discharged = t.ledger_rows("volley_discharged")[n]
-    local settled = t.ledger_rows("volley_settled")[n]
+    local launches = shrapnel_launches()
+    local start_idx = (n - 1) * 15 + 1
+    local first_launch = assert(launches[start_idx], ("blast %d launches fifteen pellets"):format(n))
+    assert(#launches == n * 15, ("blast %d launches %d total, got %d"):format(n, n * 15, #launches))
+    assert(
+        shrapnel_settled_count() == n * 15,
+        ("blast %d settles %d pellets, got %d"):format(n, n * 15, shrapnel_settled_count())
+    )
+    for i = start_idx, n * 15 do
+        local row = launches[i]
+        assert(row.item == "shrapnel", ("blast %d launches shrapnel"):format(n))
+        assert(row.range == 10, ("blast %d is thrown to ten tiles"):format(n))
+        assert(row.bounces == 2, ("blast %d bounces twice"):format(n))
+    end
     local ash = ash_mints()
     assert(#ash == n, ("blast %d mints the %dth ash, got %d"):format(n, n, #ash))
     local want_blood = 0
@@ -167,11 +203,6 @@ local function blast_dirt(n: number): ()
     local blood = blood_mints()
     assert(blood == want_blood, ("blast %d leaves %d blood mints, got %d"):format(n, want_blood, blood))
     local minted = ash[n]
-    assert(discharged.radius == 10, ("blast %d is thrown to ten tiles"):format(n))
-    assert(discharged.fragments == 15, ("blast %d throws fifteen"):format(n))
-    assert(discharged.damage == 14, ("blast %d flies at tg's force"):format(n))
-    assert(settled.fragments == 15, ("blast %d settles fifteen"):format(n))
-    assert(discharged.seq < settled.seq, ("blast %d brackets its flight"):format(n))
     local dirt = t.ledger_rows("residue_settled")
     local center = blast_centers[n]
     local cloudy = 0
@@ -184,7 +215,7 @@ local function blast_dirt(n: number): ()
             local share = ui_controls.number(row.fragments)
             if row.kind == 1 then
                 assert(row.seq > minted.seq, "the fallout grounds after its ash")
-                assert(row.seq < discharged.seq, "and before its volley")
+                assert(row.seq < first_launch.seq, "and before its shrapnel launches")
                 local reach = math.max(math.abs(ax - center[1]), math.abs(ay - center[2]))
                 assert(reach <= 1, ("blast %d keeps its fallout in the 3x3, not (%d, %d)"):format(n, ax, ay))
                 assert(not is_wall(ax, ay), ("blast %d grounds no wall (%d, %d)"):format(n, ax, ay))
@@ -200,7 +231,7 @@ local function blast_dirt(n: number): ()
                 cloudy += 1
             else
                 assert(row.kind == 0, "two kinds rest, no third")
-                assert(row.seq > settled.seq, "shards land after the settle")
+                assert(row.seq > first_launch.seq, "shards land after launch")
                 assert(not is_wall(ax, ay), ("no shard on a wall (%d, %d)"):format(ax, ay))
                 shards += share
             end
@@ -241,29 +272,27 @@ assert(math.abs(burn(p0) - 20) < 0.01, ("the holder takes the center: %g burn"):
 assert(brute(p0) >= 40, ("and the center's brute: %g"):format(brute(p0)))
 assert(burn(v1) == 0, "four tiles off, the spawn stack feels nothing")
 
--- THE ORDER: gone, ash, blast, dirt, volley, settle. The direct
+-- THE ORDER: gone, ash, blast, dirt, launch, settle. The direct
 -- blast's own hurt is the damage already on the record ahead of the
--- discharge -- no strike can precede the volley that threw it -- and
--- it lands between the ash and the volley on the detonation tick,
+-- first shrapnel launch -- no strike can precede the launch that threw it --
+-- and it lands between the ash and the launch on the detonation tick,
 -- with the grounded dirt beside it (`blast_dirt` pins the dirt's own
 -- rows between the same two).
-local gone = t.ledger_rows("item_destroyed")
+local gone = destroyed_grenades()
 local minted = blood_books.minted()
 -- One detonation mints one ash; the holder's direct wound and the
--- three pellets that struck them (15 thrown, 12 settled) mint four
--- blood. The ash lands first: the deposit runs inside the detonate,
--- every wound's receipt after it.
+-- pellets that struck them mint blood. The ash lands first: the deposit
+-- runs inside the detonate, every wound's receipt after it.
 assert(#gone == 1, "one detonation")
 assert(minted[1].substance == "ash", "the ash lands first")
-assert(#minted == 5 and blood_mints() == 4, "one wounding receipt a mint")
 assert(gone[1].seq < minted[1].seq, "gone before the ash")
-local first_discharge = t.ledger_rows("volley_discharged")[1]
-assert(minted[1].seq < first_discharge.seq, "ash before the volley")
+local first_launch = shrapnel_launches()[1]
+assert(minted[1].seq < first_launch.seq, "ash before the shrapnel launches")
 local direct = 0
 for _, row in ipairs(t.ledger_rows("Damaged")) do
-    if row.seq < first_discharge.seq then
+    if row.seq < first_launch.seq then
         direct += 1
-        assert(row.tick == first_discharge.tick, "the blast lands on the detonation tick")
+        assert(row.tick == first_launch.tick, "the blast lands on the detonation tick")
         assert(minted[1].seq < row.seq, "after the ash")
     end
 end
@@ -361,10 +390,7 @@ assert(burn(p2) == 0, "four tiles off, no burn")
 assert(burn(v3) == 0, "five tiles off, no burn")
 assert(math.abs(burn(p0) - 20) < 0.01, "and the first blast's victim is untouched")
 
--- Every blast throws one volley and the tick settles it: intent here,
--- aggregate there.
-assert(#t.ledger_rows("volley_discharged") == 2, "two blasts, two volleys")
-assert(#t.ledger_rows("volley_settled") == 2, "both settled")
+-- Every blast launches fifteen shrapnel pellets and the tick settles them.
 blast_dirt(2)
 
 -- The deck blast's volley shredded its own armer: ten tiles of
@@ -407,8 +433,6 @@ assert(destroyed() == 3, "the thrown grenade went off")
 assert(burn(vl) >= 10, ("the landing tile is the center: %g burn"):format(burn(vl)))
 assert(brute(vl) >= 40, "with the center's brute")
 assert(math.abs(burn(p1) - 20) < 0.01, "three tiles back, the thrower is untouched")
-assert(#t.ledger_rows("volley_discharged") == 3, "the thrown blast threw too")
-assert(#t.ledger_rows("volley_settled") == 3, "and settled")
 blast_dirt(3)
 
 -- ---------------------------------------------------------------
@@ -432,6 +456,4 @@ assert(destroyed() == 4, "the fourth grenade went off")
 assert(math.abs(burn(p2) - 20) < 0.01, "its armer takes the center")
 assert(math.abs(burn(v3) - 10) < 0.01, ("past corner walls, the full ring: %g"):format(burn(v3)))
 assert(burn(v2) == 0, "four tiles down, still no burn")
-assert(#t.ledger_rows("volley_discharged") == 4, "four blasts, four volleys")
-assert(#t.ledger_rows("volley_settled") == 4, "four settles")
 blast_dirt(4)

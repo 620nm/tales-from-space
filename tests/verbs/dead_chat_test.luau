@@ -166,7 +166,10 @@ assert(assert(t.body(living_speaker)).plan == "human", "staff return to their li
 
 -- Removing the body leaves a connected Mind, but does not turn it into a
 -- reconnect viewpoint or a dead-chat speaker.
-assert(t.staff_gib(living_listener), "the test removes one body")
+assert(
+    t.staff_action(living_listener, "lunatic/tfs:body_gib", { target = t.body_id(living_listener) }).ok,
+    "the test removes one body"
+)
 t.run_ticks(2)
 assert_bodiless(living_listener)
 local bodiless_line = "no body is not dead"

@@ -1,7 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
 local blast = require("@lib/blast")
-local bloodshed = require("@lib/bloodshed")
 local residue_kinds = require("@lib/residue_kinds")
 
 -- The frag grenade: tg's `/obj/item/grenade/frag`
@@ -17,9 +16,9 @@ local residue_kinds = require("@lib/residue_kinds")
 -- reader. There is no disarm and no second arming: an armed grenade
 -- answers a second pin-pull with a refusal, and the only thing that
 -- stops the fuse is the grenade coming apart first. The blast is the
--- pack's own two bands plus an engine volley (lib/blast.luau), not
--- tg's explosion radii, and the residue is shards and fallout and ash
--- (lib/residue_kinds.luau).
+-- pack's own two bands plus a shrapnel burst (`lib/blast.luau`,
+-- `items/weapons/shrapnel.luau`), not tg's explosion radii, and the
+-- residue is shards and fallout and ash (`lib/residue_kinds.luau`).
 local FUSE_SECONDS = 5
 
 local content = {
@@ -69,12 +68,13 @@ if sim ~= nil then
 
     -- In order: the grenade is gone first, then the ash on its tile,
     -- the direct blast over the nine tiles round it, the fallout over
-    -- the same nine, the part the room sees, and the volley the tick
-    -- flies home. Every mutation but the fifth is an attributed ledger
-    -- row; the fifth rides the FOV-filtered lanes. The fallout grounds
-    -- at detonate time -- the detonation anchors where the grenade
-    -- sits, so all nine tiles are in reach -- and the shards land
-    -- later, a landing tile at a time off the settle signals below.
+    -- the same nine, the part the room sees, and the shrapnel burst
+    -- launched across subsequent ticks. Every mutation but the fifth is
+    -- an attributed ledger row; the fifth rides the FOV-filtered lanes.
+    -- The fallout grounds at detonate time -- the detonation anchors
+    -- where the grenade sits, so all nine tiles are in reach -- and the
+    -- shards land later as each shrapnel item comes to rest
+    -- (`items/weapons/shrapnel.luau`).
     --
     -- The despawn may be refused (an in-flight exchange holds the
     -- grenade, `reason = "exchange_reserved"`) and the blast goes off
@@ -100,23 +100,6 @@ if sim ~= nil then
         blast.cast(at)
         blast.burst(at)
     end
-
-    -- Where the fragments came DOWN. The engine fires one
-    -- `lunatic/tfs:volley_settled` per landing tile when a volley
-    -- settles -- strikes keep no landing, so struck tiles hear
-    -- nothing -- and each signal anchors on its own tile, so this
-    -- deposit lands in reach however far the pellet flew. Shards at
-    -- landings only; the blast area wears fallout, never these. The
-    -- `from` each signal carries re-notes the epicenter, so wounds
-    -- landing beside the settle still spray away from the blast.
-    sim.event("lunatic/tfs:volley_settled", {
-        family = "notification",
-        payload = { at = "TileAddress", from = "TileAddress", fragments = "u32" },
-    })
-    sim.handle("lunatic/tfs:volley_settled", { kind = "react" }, function(ev)
-        bloodshed.note_blast(ev.from)
-        sim.volley.deposit_residue({ at = ev.at, fragments = ev.fragments })
-    end)
 
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor

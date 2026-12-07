@@ -15,7 +15,7 @@ local vessel = require("@helpers/vessel")
 
 -- Nobody here breathes: the books below are the plumbing's own, and a
 -- crewman's lungs would be a CO2 source in the middle of them.
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 t.world_file("plant_loop.ron", 7)
 t.join()
 t.tick()

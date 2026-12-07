@@ -113,66 +113,82 @@ if sim ~= nil then
     local behavior = sim.define("behavior", "lunatic/tfs:strange_disk", { prototype = "floppy_disk" })
 	strange_disk_reader.register()
 
-    local function sample_tile(samples: { string }, tile: TileAddress?)
-		if tile == nil then
-			table.insert(samples, "edge")
-			return
-		end
-		table.insert(samples, sim.turf.material_at(tile) or "none")
-		local matter = sim.matter_read(tile.matter)
-		if matter == nil then
-			table.insert(samples, "void")
-			return
-		end
-		table.insert(samples, string.format("%.3f:%.3f", matter.temp_k, matter.pressure_kpa))
-		local names = {}
-		for id in pairs(matter.contents) do table.insert(names, id) end
-		table.sort(names)
-		for _, id in ipairs(names) do
-			local row = matter.contents[id]
-			table.insert(samples, string.format("%s:%.4f:%.4f:%.4f", id,
-				row.gas or 0, row.liquid or 0, row.solid or 0))
-		end
-	end
-
-	local function map_fingerprint(self: Handle): string
-		local center = self.site
-        if center == nil then
-			return "placeless:" .. string.format("%.9f", sim.random_for("strange_disk/placeless", self))
-		end
-		local extent = sim.map_extent(center)
-		if extent == nil or extent.width == 0 or extent.height == 0 then
-			return "empty-map:" .. tostring(center.z)
-		end
-		local samples = { "map", tostring(extent.width), tostring(extent.height), "level", tostring(center.z) }
-		for row = 0, 2 do
-			for column = 0, 2 do
-				local x = math.floor((column * 2 + 1) * extent.width / 6)
-				local y = math.floor((row * 2 + 1) * extent.height / 6)
-				table.insert(samples, string.format("global:%d:%d", x, y))
-				sample_tile(samples, sim.map_tile(center, x, y, center.z))
-			end
-		end
-		table.insert(samples, string.format("local:%d:%d", center.x, center.y))
-        for dy = -1, 1 do
-            for dx = -1, 1 do
-				local x, y = center.x + dx, center.y + dy
-				if x < 0 or y < 0 or x >= extent.width or y >= extent.height then
-					table.insert(samples, "local-edge")
-				else
-					sample_tile(samples, sim.map_tile(center, x, y, center.z))
-				end
-            end
-        end
-        return table.concat(samples, "|")
+    local function mix_u32(acc: number, value: number): number
+        return (acc * 33 + value) % 4294967296
     end
 
-    local function seed_for(self: Handle, fingerprint: string, purpose: string): number
-        local seed = math.floor(sim.random_for("strange_disk/" .. purpose, self) * 4294967296)
-        for index = 1, #fingerprint do
-            seed = (seed * 33 + string.byte(fingerprint, index)) % 4294967296
+    local function mix_str(acc: number, value: string): number
+        for index = 1, #value do
+            acc = (acc * 33 + string.byte(value, index)) % 4294967296
         end
-        return seed
+        return acc
+    end
+
+    local function mix_scaled(acc: number, value: number, scale: number): number
+        return mix_u32(acc, math.floor(value * scale + 0.5) % 4294967296)
+    end
+
+    local function sample_tile(acc: number, tile: TileAddress?): number
+        if tile == nil then
+            return mix_u32(acc, 1)
+        end
+        acc = mix_str(acc, sim.turf.material_at(tile) or "none")
+        local matter = sim.matter_read(tile.matter)
+        if matter == nil then
+            return mix_u32(acc, 2)
+        end
+        acc = mix_scaled(acc, matter.temp_k, 1000)
+        acc = mix_scaled(acc, matter.pressure_kpa, 1000)
+        local names = {}
+        for id in pairs(matter.contents) do
+            table.insert(names, id)
+        end
+        table.sort(names)
+        for _, id in ipairs(names) do
+            local row = matter.contents[id]
+            acc = mix_str(acc, id)
+            acc = mix_scaled(acc, row.gas or 0, 10000)
+            acc = mix_scaled(acc, row.liquid or 0, 10000)
+            acc = mix_scaled(acc, row.solid or 0, 10000)
+        end
+        return acc
+    end
+
+    local function map_fingerprint(self: Handle): number
+        local center = self.site
+        if center == nil then
+            return mix_scaled(5381, sim.random_for("strange_disk/placeless", self), 1000000000)
+        end
+        local extent = sim.map_extent(center)
+        if extent == nil or extent.width == 0 or extent.height == 0 then
+            return mix_u32(5381, center.z % 4294967296)
+        end
+        local acc = mix_u32(mix_u32(mix_u32(5381, extent.width), extent.height), center.z % 4294967296)
+        for row = 0, 2 do
+            for column = 0, 2 do
+                local x = math.floor((column * 2 + 1) * extent.width / 6)
+                local y = math.floor((row * 2 + 1) * extent.height / 6)
+                acc = mix_u32(mix_u32(acc, x), y)
+                acc = sample_tile(acc, sim.map_tile(center, x, y, center.z))
+            end
+        end
+        acc = mix_u32(mix_u32(acc, center.x), center.y)
+        for dy = -1, 1 do
+            for dx = -1, 1 do
+                local x, y = center.x + dx, center.y + dy
+                if x < 0 or y < 0 or x >= extent.width or y >= extent.height then
+                    acc = mix_u32(acc, 3)
+                else
+                    acc = sample_tile(acc, sim.map_tile(center, x, y, center.z))
+                end
+            end
+        end
+        return acc
+    end
+
+    local function seed_for(self: Handle, fingerprint: number, purpose: string): number
+        local seed = math.floor(sim.random_for("strange_disk/" .. purpose, self) * 4294967296)
+        return (seed * 33 + fingerprint) % 4294967296
     end
 
     local function draws(initial: number): (count: number) -> number

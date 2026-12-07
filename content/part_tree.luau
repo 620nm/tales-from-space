@@ -14,24 +14,24 @@ return {
     equipment = {
         { id = "id", label = "ID" },
         { id = "uniform", label = "Uniform" },
-        { id = "suit", label = "Suit", seals = true },
+        { id = "suit", label = "Suit" },
         -- tg ITEM_SLOT_EYES: glasses, and the HUDs that ride them. Roster
         -- order is draw order: GLASSES_LAYER sits over SUIT_LAYER and under
         -- BELT_LAYER (code/__DEFINES/mobs.dm:836-840).
         { id = "eyewear", label = "Eyes" },
         { id = "belt", label = "Belt" },
         { id = "back", label = "Back", quick_store = true },
-        { id = "mask", label = "Mask", breathes = true },
+        { id = "mask", label = "Mask" },
     },
 
-    -- TfS names the derived capacities; `port` opts only the three
+    -- TfS names the derived capacities; `port` opts only the two
     -- engine-scaled roles into native consumers. tg separates these same
     -- consumers across movement, senses and carbon life code rather than
     -- declaring a universal body vocabulary
     -- (code/modules/mob/mob_helpers.dm:37-85;
     -- code/modules/mob/living/carbon/carbon.dm:675-692).
     capacity_roles = {
-        { id = "consciousness", port = "consciousness" },
+        { id = "consciousness" },
         { id = "moving", port = "movement_scale" },
         { id = "manipulation" },
         { id = "sight", port = "sight_scale" },
@@ -52,6 +52,7 @@ return {
         { id = "oxy", expr = { pool = "oxy" } },
         { id = "tox", expr = { pool = "tox" } },
         { id = "blood", expr = "fluid_fraction" },
+        { id = "supply_kpa", initial = false },
     },
 
     -- The private HUD is a pack-owned list too. Pools/properties are generic
@@ -68,7 +69,7 @@ return {
             suffix = "C",
             port = "ambient_temperature_c",
         },
-        { id = "tank", label = "Tank", port = "supply_pressure" },
+        { id = "tank", label = "Tank", property = "supply_kpa" },
     },
 
     -- The medical HUD is tg's HEALTH_HUD / STATUS_HUD cell
@@ -136,7 +137,7 @@ return {
         { id = "tox", label = "Toxin load", storage = "owner" },
     },
     -- get_random_valid_zone uses 80% for aimed/default melee and +10 while
-    -- lying (code/_onclick/item_attack.dm:321-326). Thrown and volley
+    -- lying (code/_onclick/item_attack.dm:321-326). Thrown and shrapnel
     -- impacts pass their 65% aim_chance in content/lib/impact.luau
     -- (code/modules/mob/living/living_defense.dm:263-264).
     -- A missing aimed limb falls to the chest: get_bodypart(random_zone) || get_bodypart()

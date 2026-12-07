@@ -10,7 +10,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- record says "a blue trim line is here"; the sprites say what the deck
 -- actually looks like, and the difference between them is the feature.
 
-local word = ui_controls.word
+local PACE_S = 0.6
 
 local function said(p, line)
     for _, m in ipairs(t.messages(p)) do
@@ -37,27 +37,30 @@ local function walk(p, dir)
     t.run_ticks(5)
 end
 
--- Which dial is which row of buttons in the painter's window: the panel
--- names them positionally on the wire, in the order the prototype
--- declares them (content/items/tools/decal_painter.luau).
-local DECAL, PAINT, FACING = "dial0", "dial1", "dial2"
+-- Which dial is which in the painter's pack dial window (content/lib/dial_panel.luau).
+local DECAL, PAINT, FACING = "decal", "paint", "facing"
 
 -- Which button on a dial's row wears that word. Looked up rather than
 -- counted, because the decal roster grows every time somebody imports
 -- another tg family and a spec that hardcoded "decal 4 is the tiling"
 -- would break on their content file.
-local function pick(p: number, field: string, label: string): string
-    for _, tog in ipairs(ui_controls.rows(ui_controls.state(p).toggles)) do
-        if tog.field == field and tog.option ~= nil and word(tog.label) == label then
-            return ui_controls.text(tog.option)
+local function pick(p: number, key: string, label: string): string
+    local data = ui_controls.record(ui_controls.state(p).data)
+    for _, dial in ipairs(ui_controls.rows(data.dials)) do
+        if dial.key == key then
+            for _, opt in ipairs(ui_controls.rows(dial.options)) do
+                if opt.label == label then
+                    return ui_controls.text(opt.value)
+                end
+            end
         end
     end
-    error("no " .. field .. " button labeled " .. label)
+    error("no " .. key .. " button labeled " .. label)
 end
 
-local function set(p: number, field: string, label: string)
-    ui_controls.toggle(p, field, pick(p, field, label))
-    t.tick()
+local function set(p: number, key: string, label: string)
+    ui_controls.press(p, "/dial/" .. key .. "/" .. pick(p, key, label))
+    t.run_seconds(PACE_S)
 end
 
 -- What one tile is painted with, and what that paint draws right now.
@@ -133,18 +136,20 @@ assert(
 t.use_self(p)
 t.tick()
 local ui = ui_controls.state(p)
-assert(ui.name == "decal painter", "the in-hand key opens the painter's own window")
+local data = ui_controls.record(ui.data)
+local heading = ui_controls.node(p, "/heading", t.ui_document(p))
+assert(heading.text == "decal painter", "the in-hand key opens the painter's own window")
 local captions: { [string]: string } = {}
 local options: { [string]: number } = {}
-local blue_swatch = nil
-for _, tog in ipairs(ui_controls.rows(ui.toggles)) do
-    if tog.option == nil then
-        captions[ui_controls.text(tog.field)] = word(tog.label)
-    else
-        local field = ui_controls.text(tog.field)
-        options[field] = (options[field] or 0) + 1
-        if field == PAINT and word(tog.label) == "blue" then
-            blue_swatch = tog.color
+local blue_swatch: unknown = nil
+for _, dial in ipairs(ui_controls.rows(data.dials)) do
+    local key = ui_controls.text(dial.key)
+    captions[key] = ui_controls.text(dial.label)
+    local opts = ui_controls.rows(dial.options)
+    options[key] = #opts
+    for _, opt in ipairs(opts) do
+        if key == PAINT and opt.label == "blue" then
+            blue_swatch = opt.color
         end
     end
 end

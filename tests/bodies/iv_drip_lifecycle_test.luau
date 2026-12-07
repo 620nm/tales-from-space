@@ -42,27 +42,6 @@ local function body_water(player: number): number
     return ui_controls.number(t.circulation(player).water or 0)
 end
 
-local function has_control(state: ui_controls.Record, field: string, option: string?): boolean
-    local function rows_have(value: unknown): boolean
-        for _, row in ipairs(ui_controls.rows(value or {})) do
-            if row.field == field and (option == nil or row.option == option) then
-                return true
-            end
-        end
-        return false
-    end
-
-    if rows_have(state.toggles) or rows_have(state.labels) or rows_have(state.setpoints) then
-        return true
-    end
-    for _, panel in ipairs(ui_controls.rows(state.control_panels or {})) do
-        if rows_have(panel.toggles) or rows_have(panel.labels) or rows_have(panel.setpoints) then
-            return true
-        end
-    end
-    return false
-end
-
 local function wounds(player: number): { brute: number, blood: number, bleeding_parts: number }
     local totals = { brute = 0, blood = 0, bleeding_parts = 0 }
     for _, part in pairs(assert(t.parts(player), "the patient has body parts")) do
@@ -89,12 +68,17 @@ local patient_water = body_water(patient)
 local other_water = body_water(other)
 local panel_scope = assert(t.ui_document(patient), "the first stand panel is open")
 local panel_state = ui_controls.state(patient)
+local script_state = ui_controls.record(assert(panel_state.script, "pack actions ride beside dock"))
+local disclosed_actions: { [string]: number } = {}
+for _, entry in ipairs(ui_controls.rows(script_state.actions or {})) do
+    disclosed_actions[ui_controls.text(entry.id)] = ui_controls.number(entry.input)
+end
 assert(
-    not has_control(panel_state, "action", "connect"),
+    disclosed_actions.connect == nil,
     "Connect is absent from disclosed controls"
 )
 assert(
-    ui_controls.find(patient, "/toggle/action/connect", panel_scope) == nil,
+    ui_controls.find(patient, "/act/connect", panel_scope) == nil,
     "Connect is absent from the rendered panel"
 )
 for _, action in ipairs({
@@ -105,22 +89,15 @@ for _, action in ipairs({
     "flow_max",
     "flow_off",
 }) do
-    assert(has_control(panel_state, "action", action), action .. " remains disclosed")
+    assert(disclosed_actions[action] == 0, action .. " remains disclosed")
     assert(
-        ui_controls.find(patient, "/toggle/action/" .. action, panel_scope) ~= nil,
+        ui_controls.find(patient, "/act/" .. action, panel_scope) ~= nil,
         action .. " remains rendered"
     )
 end
-local rate_input_disclosed = false
-for _, row in ipairs(ui_controls.rows(panel_state.labels or {})) do
-    if row.row == "input" and row.action == "rate" then
-        rate_input_disclosed = true
-        break
-    end
-end
-assert(rate_input_disclosed, "the rate input remains disclosed")
+assert(disclosed_actions.rate == 8, "the rate input remains disclosed")
 assert(
-    ui_controls.find(patient, "/label/rate/value", panel_scope) ~= nil,
+    ui_controls.find(patient, "/act/rate/value", panel_scope) ~= nil,
     "the rate input remains rendered"
 )
 local before_implicit_transfers = #t.ledger_rows("MatterMoved")
@@ -213,9 +190,9 @@ assert(px == 11 and py == 3, "the patient reaches the second station")
 local vessel_b = iv_drip.mount(patient, "water_bottle_large", 12, 3, 11, 2)
 iv_drip.open(patient, 11, 2)
 local second_stand_scope = assert(t.ui_document(patient), "second stand rate document is open")
-local second_stand_rate_input = ui_controls.node(patient, "/label/rate/value", second_stand_scope)
+local second_stand_rate_input = ui_controls.node(patient, "/act/rate/value", second_stand_scope)
 t.ui_edit(patient, second_stand_rate_input.id, "0")
-ui_controls.press(patient, "/label/rate/send", nil, second_stand_scope)
+ui_controls.press(patient, "/act/rate/send", nil, second_stand_scope)
 t.run_ticks(2)
 local before_zero_rate_transfers = #t.ledger_rows("MatterMoved")
 iv_drip.attach(patient, 11, 2, patient)

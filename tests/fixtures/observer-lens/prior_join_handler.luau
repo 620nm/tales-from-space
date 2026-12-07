@@ -1,5 +1,5 @@
 -- In the copied spec pack, seat a player standing on (4, 1) into a second
--- human body at (3, 1) so `t.staff_gib` can destroy the second body while
+-- human body at (3, 1) so `lunatic/tfs:body_gib` can destroy the second body while
 -- `mind.prior` still points at the living body on (4, 1) (L-A).
 local handler = {}
 local spawned = false

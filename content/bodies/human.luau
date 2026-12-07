@@ -86,6 +86,8 @@ local content = {
         -- at zero, a `vital` part or organ gone or failed, blood past
         -- `dead_below`. Losing the head is dying of it.
         { id = "undone", port = "viability", at_most = 0 },
+        -- Knockout threshold: below 0.30 on the rounded 0.01 capacity grid.
+        { id = "unconscious", capacity = "consciousness", at_most = 0.29 },
         -- Sensory and grip gates driven by capacities into body facts.
         { id = "deaf", capacity = "hearing", at_most = 0 },
         { id = "mute", capacity = "speech", at_most = 0 },
@@ -291,19 +293,16 @@ local content = {
         appendix = "organ_appendix",
     },
 
-    -- The capacity graph. `awake_below`, `min_capable` and the `lerp1`
-    -- weights are NOT PORTED: RimWorld's shape with Tales from Space's
-    -- own constants, because tg has no capacity model to copy.
+    -- The capacity graph. `min_capable` and the `lerp1` weights are NOT
+    -- PORTED: RimWorld's shape with Tales from Space's own constants,
+    -- because tg has no capacity model to copy.
     capacities = {
         -- No role: the seat's own pulse. Losing or destroying the brain
         -- is death, and this is the only capacity allowed to say so.
-        -- `awake_only = false` because it must read true while the body
-        -- is under — being asleep is not the same as having no brain.
-        brain = { lethal = true, awake_only = false, formula = { "tag", "brain", absent = 1 } },
+        brain = { lethal = true, formula = { "tag", "brain", absent = 1 } },
 
         consciousness = {
             role = "consciousness",
-            awake_below = 0.30,
             formula = {
                 "product",
                 { "cap", "brain" },
@@ -337,6 +336,7 @@ local content = {
                 "product",
                 { "tag", "leg", absent = 1 },
                 { "cap", "consciousness", max = 1 },
+                { "step", { "cap", "consciousness" }, 0.295, below = 0 },
                 { "lerp1", { "cap", "blood" }, 0.2 },
                 { "lerp1", { "cap", "breathing" }, 0.2 },
             },
@@ -344,17 +344,32 @@ local content = {
 
         manipulation = {
             role = "manipulation",
-            formula = { "product", { "tag", "arm", absent = 1 }, { "cap", "consciousness" } },
+            formula = {
+                "product",
+                { "tag", "arm", absent = 1 },
+                { "cap", "consciousness" },
+                { "step", { "cap", "consciousness" }, 0.295, below = 0 },
+            },
         },
 
         sight = {
             role = "sight",
-            formula = { "product", { "tag", "eye", absent = 1 }, { "cap", "consciousness" } },
+            formula = {
+                "product",
+                { "tag", "eye", absent = 1 },
+                { "cap", "consciousness" },
+                { "step", { "cap", "consciousness" }, 0.295, below = 0 },
+            },
         },
 
         hearing = {
             role = "hearing",
-            formula = { "product", { "tag", "ear", absent = 1 }, { "cap", "consciousness" } },
+            formula = {
+                "product",
+                { "tag", "ear", absent = 1 },
+                { "cap", "consciousness" },
+                { "step", { "cap", "consciousness" }, 0.295, below = 0 },
+            },
         },
 
         speech = {
@@ -364,6 +379,7 @@ local content = {
                 { "tag", "tongue", absent = 1 },
                 { "tag", "lung", absent = 1 },
                 { "cap", "consciousness" },
+                { "step", { "cap", "consciousness" }, 0.295, below = 0 },
             },
         },
 
@@ -380,7 +396,6 @@ local content = {
         -- says a per-tick decision is not a handler's to make.
         breathing = {
             role = "breathing",
-            awake_only = false,
             formula = {
                 "product",
                 { "tag", "lung", absent = 1 },
@@ -389,13 +404,11 @@ local content = {
         },
 
         -- Cardiac arrest, as data: oxy 4/s and brute 1/s spread over
-        -- whatever parts are left, and the body held under for as long
-        -- as it lasts (code/modules/mob/living/carbon/human/life.dm:292-295).
+        -- whatever parts are left (code/modules/mob/living/carbon/human/life.dm:292-295).
         blood = {
             role = "blood",
-            awake_only = false,
             formula = { "tag", "heart", absent = 1 },
-            when_zero = { pools = { oxy = 4, brute = 1 }, unconscious = true },
+            when_zero = { pools = { oxy = 4, brute = 1 } },
         },
 
         -- ...and liverlessness: tox 0.6/s (carbon/life.dm:746). NOT
@@ -403,7 +416,6 @@ local content = {
         -- (carbon/life.dm:746-747).
         metabolism = {
             role = "metabolism",
-            awake_only = false,
             formula = { "tag", "liver", absent = 1 },
             when_zero = { pools = { tox = 0.6 } },
         },
@@ -761,6 +773,7 @@ if sim ~= nil then
     local map_boot = require("@lib/map_boot")
     local blood_identity = require("@lib/blood_identity")
     local blood_harmony = require("@lib/medical/blood_harmony")
+    local breathing = require("@lib/breathing")
     local host_illness = require("@lib/medical/host_illness")
     local airborne = require("@lib/medical/airborne")
     local actor_access = require("@lib/access/actor_access")
@@ -842,6 +855,7 @@ if sim ~= nil then
         { kind = "react", route = "lifecycle" },
         function(ev: { body: Handle }): ()
             blood_identity.stamp(ev.body)
+            breathing.schedule(ev.body)
         end
     )
     -- Whether a body is awake and able to hold or start a tow. Physical
@@ -857,11 +871,11 @@ if sim ~= nil then
         if snapshot.plan == "observer" or snapshot.plan == "room_observer" then
             return false
         end
-        if not snapshot.controllable or not snapshot.animate or not snapshot.conscious then
+        if not snapshot.controllable or not snapshot.animate then
             return false
         end
         for _, id in ipairs(snapshot.thresholds) do
-            if STOP[id] or HOLD[id] then
+            if STOP[id] or HOLD[id] or id == "unconscious" then
                 return false
             end
         end
@@ -898,7 +912,7 @@ if sim ~= nil then
         function(ev)
             local body = ev.body
             local stop, hold, dead = false, false, false
-            local deaf, mute, no_grip = false, false, false
+            local unconscious, deaf, mute, no_grip = false, false, false, false
             local snapshot = sim.body.read(body)
             if snapshot == nil then
                 return
@@ -912,6 +926,8 @@ if sim ~= nil then
                 end
                 if id == "dead" then
                     dead = true
+                elseif id == "unconscious" then
+                    unconscious = true
                 elseif id == "deaf" then
                     deaf = true
                 elseif id == "mute" then
@@ -926,11 +942,12 @@ if sim ~= nil then
             if ev.edge == "dead" and dead then
                 sim.component.fail({ host = body, selector = { tag = "heart" } })
             end
-            local drop_edge = ev.edge == "no_grip"
+            local drop_edge = ev.edge == "unconscious"
+                or ev.edge == "no_grip"
                 or ev.edge == "crit"
                 or ev.edge == "dead"
                 or ev.edge == "undone"
-            if (stop or hold or no_grip) and drop_edge then
+            if (stop or hold or unconscious or no_grip) and drop_edge then
                 local at = body.tile
                 if at ~= nil then
                     for _, row in ipairs(sim.inventory(body, { nested = false })) do
@@ -945,14 +962,21 @@ if sim ~= nil then
                 facts = {
                     lens = if stop then "departed" else false,
                     animate = not stop,
-                    controllable = not stop,
-                    hearing = not deaf,
-                    speech = not mute,
-                    grasping = not no_grip,
-                    label = stop and "Dead" or (hold and "Critical" or ""),
+                    controllable = not stop and not unconscious,
+                    hearing = not stop and not unconscious and not deaf,
+                    speech = not stop and not unconscious and not mute,
+                    grasping = not stop and not unconscious and not no_grip,
+                    label = if stop
+                        then "Dead"
+                        elseif hold then "Critical"
+                        elseif unconscious then "Unconscious"
+                        else "",
                 },
             })
-            if (stop or hold or not snapshot.conscious) and body.pulling ~= nil then
+            if stop then
+                breathing.on_body_stopped(body)
+            end
+            if (stop or hold or unconscious) and body.pulling ~= nil then
                 sim.pull.release({ puller = body })
             end
             -- ...and then the crewman is told, once per life-line crossing.
@@ -969,7 +993,7 @@ if sim ~= nil then
                     recipient = body,
                     message = sim.msg("lunatic/tfs:bodies.human.you_black_out", {}),
                 })
-            elseif recover_edge and not stop and not hold then
+            elseif recover_edge and not stop and not hold and not unconscious then
                 sim.message.send({
                     recipient = body,
                     message = sim.msg("lunatic/tfs:bodies.human.you_come_to", {}),

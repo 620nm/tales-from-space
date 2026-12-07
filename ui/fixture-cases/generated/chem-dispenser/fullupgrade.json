@@ -122,11 +122,12 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
           "document": "modules",
           "gauge": null,
+          "include_native": true,
           "labels": [],
           "name": "chem dispenser (upgraded)",
           "notice": null,
@@ -172,148 +173,44 @@
                   }
                 }
               }
-            },
-            {
-              "label": {
-                "plain": "bluespace matter bin"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "4"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "3.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "bluespace matter bin"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "4"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "3.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "quadratic capacitor"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "4"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "3.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "femto-servo"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "4"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "3.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
             }
           ],
+          "script": {
+            "actions": [],
+            "channel": null,
+            "data": {},
+            "live": {
+              "parts": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "efficiency": 3.0,
+                    "item": "matter_bin.tier4",
+                    "name": "bluespace matter bin",
+                    "tier": 4
+                  },
+                  {
+                    "efficiency": 3.0,
+                    "item": "matter_bin.tier4",
+                    "name": "bluespace matter bin",
+                    "tier": 4
+                  },
+                  {
+                    "efficiency": 3.0,
+                    "item": "capacitor.tier4",
+                    "name": "quadratic capacitor",
+                    "tier": 4
+                  },
+                  {
+                    "efficiency": 3.0,
+                    "item": "servo.tier4",
+                    "name": "femto-servo",
+                    "tier": 4
+                  }
+                ]
+              }
+            }
+          },
           "setpoints": [
             {
               "decimals": 3,

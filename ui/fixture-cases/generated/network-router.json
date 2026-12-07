@@ -122,11 +122,12 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
           "document": "modules",
           "gauge": null,
+          "include_native": true,
           "labels": [],
           "link": {
             "address": "7a-73-da-c6-6b-68",
@@ -144,43 +145,25 @@
           "notice": null,
           "owner_sprite": "network_router",
           "presentation": "modules",
-          "readouts": [
-            {
-              "label": {
-                "plain": "network card"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
+          "readouts": [],
+          "script": {
+            "actions": [],
+            "channel": null,
+            "data": {},
+            "live": {
+              "parts": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "efficiency": 1.0,
+                    "item": "network_card",
+                    "name": "network card",
+                    "tier": 1
                   }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "1"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "1.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
+                ]
               }
             }
-          ],
+          },
           "setpoints": [],
           "status": 2,
           "toggles": [

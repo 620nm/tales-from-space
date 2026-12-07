@@ -83,6 +83,18 @@ return {
         positions = { "off", "running" },
         rate_lps = 200.0,
         max_rate_lps = 200.0,
+        transfers = {
+            {
+                stage = 35,
+                rule = "split",
+                phase = "gas",
+                from = { port = "back" },
+                matched_to = { port = "side", stop_kpa = 4500.0 },
+                rest_to = { port = "front", stop_kpa = 4500.0 },
+                rate_lps = "rate_lps",
+                status = "work",
+            },
+        },
     },
     -- The round trip, exactly as the connector port's is: a fitting
     -- goes down and a wrench stands the machine up as the center

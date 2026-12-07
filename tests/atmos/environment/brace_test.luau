@@ -69,7 +69,7 @@ assert(corpse_x == 8, "a corpse grips nothing and coasts to the edge: " .. corps
 
 local sleeper = launched("w", "")
 t.set_health(sleeper, { oxy = 60 })
-assert(not assert(t.body(sleeper)).conscious, "past fifty the body is out cold")
+assert(not assert(t.body(sleeper)).controllable, "past fifty the body is out cold")
 t.run_seconds(4)
 local sleeper_x = t.pos(sleeper)
 assert(sleeper_x == 8, "a sleeper grips nothing and coasts to the edge: " .. sleeper_x)

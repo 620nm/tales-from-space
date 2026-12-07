@@ -16,6 +16,7 @@ native_edges = [
     "movement.brace",
     "movement.cross",
     "movement.climb",
+    "movement.launch",
     "motion.contact",
     "motion.entity_location",
     "structure.change",
@@ -75,6 +76,7 @@ native_edges = [
     "link.message",
     "atmos.hazard",
     "atmos.pressure_target",
+    "transfer.jammed",
     "access.permission",
     "access.derive",
     "latch.set",
@@ -154,8 +156,8 @@ mind_seat = true
 line_routing = true
 # The observer's and the dead's lenses.
 wide_view = true
-# Staff kill: an operator holding the `tfs_staff.kill` grant may stop a
-# body where it stands (content/lib/staff_actions/body_kill.luau).
+# Staff body actions: operators holding `tfs_staff.kill` or `tfs_staff.gib`
+# run `content/lib/staff_actions/{body_kill,body_gib}.luau`.
 staff_actions = true
 
 # This pack spells no sentence: every player-visible line it sends names

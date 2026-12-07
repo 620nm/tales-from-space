@@ -3,7 +3,7 @@
 // beside the view: the switch, the run behind it with its gauge, the room
 // before it, supply and fault, the reach, the roster and the dials. Every
 // bound is the live machine's; the server judges what it is sent.
-import type { ListRow, UiNode } from "@lunatic/ui";
+import type { Json, ListRow, UiNode } from "@lunatic/ui";
 import { Gauge, LabeledList, Section, Stack } from "@lunatic/ui";
 import type { DocumentIdentity, LiveProperty, ScrubberState } from "./document-model";
 import { documentAction, scriptAction } from "./document-action";
@@ -18,7 +18,7 @@ type NumberRow = Extract<LiveProperty, { kind: "number" }>;
 // The reach factors by the word the window names them with.
 const REACH: Record<string, string> = { "1": "ui.scrubber.reach_tile", "5": "ui.scrubber.reach_cardinals", "9": "ui.scrubber.reach_ring" };
 
-const reading = (live: Live, key: string): number | string | boolean | null | undefined => {
+const reading = (live: Live, key: string): Json | undefined => {
   const row = live[key];
   return row?.kind === "reading" ? row.value : undefined;
 };
@@ -60,16 +60,20 @@ function gauge(id: string, live: Live): UiNode[] {
 }
 
 function dial(id: string, doc: DocumentIdentity, key: string, label: string, unit: string, dial: NumberRow, active: boolean): UiNode {
+  const max = typeof dial.max === "number" ? dial.max : undefined;
   const step = dial.step ?? 1;
   const places = dial.decimals ?? 0;
-  const clamp = (to: number): number => Math.max(dial.min, Math.min(dial.max, to));
+  const clamp = (to: number): number => Math.max(dial.min, max !== undefined ? Math.min(max, to) : to);
+  const rangeLabel = max !== undefined
+    ? S.range(dial.min.toFixed(places), max.toFixed(places), unit)
+    : S.rangeFrom(dial.min.toFixed(places), unit);
   // A step stays on the dial; a typed number goes as typed and the server
   // refuses one off it.
   const send = (to: number) => scriptAction(doc, key, to.toFixed(places));
   return Stack(`${id}/${key}`, [
     row(`${id}/${key}/head`, [
       text(`${id}/${key}/label`, label, ["grow", "list-label"]),
-      text(`${id}/${key}/range`, S.range(dial.min.toFixed(places), dial.max.toFixed(places), unit), ["hint"]),
+      text(`${id}/${key}/range`, rangeLabel, ["hint"]),
     ], { cls: ["list-row"] }),
     Stack(`${id}/${key}/controls`, [
       press(`${id}/${key}/down`, S.LOWER, send(clamp(dial.value - step)), { disabled: !active || dial.value <= dial.min }),
@@ -77,7 +81,9 @@ function dial(id: string, doc: DocumentIdentity, key: string, label: string, uni
         const wanted = Number(typed);
         return Number.isFinite(wanted) ? send(wanted) : undefined;
       }, { cls: ["num"], disabled: !active, label }),
-      press(`${id}/${key}/up`, S.RAISE, send(clamp(dial.value + step)), { disabled: !active || dial.value >= dial.max }),
+      press(`${id}/${key}/up`, S.RAISE, send(clamp(dial.value + step)), {
+        disabled: !active || (max !== undefined && dial.value >= max),
+      }),
     ], { align: "center", gap: 4 }),
   ], { dir: "column", gap: 4, cls: ["card"] });
 }

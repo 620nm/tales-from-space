@@ -7,10 +7,6 @@ local ui_controls = require("@helpers/ui_controls")
 -- a loose meter defaults to layer 3, using it on a raw pipe programs it
 -- to that pipe's layer, and an RPD programs its generated meter before
 -- immediately wrenching it down.
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function said(p: number, line: string): boolean
     for _, message in ipairs(t.messages(p)) do
         if message == line then
@@ -159,19 +155,24 @@ t.run_ticks(2)
 t.use_self(r)
 t.tick()
 
-local RECIPE, LAYER = "dial1", "dial2"
-local function pick(field: string, label: string): string
-    for _, toggle in ipairs(ui_controls.rows(ui_controls.state(r).toggles)) do
-        if toggle.field == field and toggle.option ~= nil and word(toggle.label) == label then
-            return ui_controls.text(toggle.option)
+local RECIPE, LAYER = "recipe", "layer"
+local function pick(key: string, label: string): string
+    local data = ui_controls.record(ui_controls.state(r).data)
+    for _, dial in ipairs(ui_controls.rows(data.dials)) do
+        if dial.key == key then
+            for _, opt in ipairs(ui_controls.rows(dial.options)) do
+                if opt.label == label then
+                    return ui_controls.text(opt.value)
+                end
+            end
         end
     end
-    error("no " .. field .. " button labeled " .. label)
+    error("no " .. key .. " button labeled " .. label)
 end
 
-local function set(field: string, label: string): ()
-    local option = pick(field, label)
-    ui_controls.toggle(r, field, option)
+local function set(key: string, label: string): ()
+    local option = pick(key, label)
+    ui_controls.press(r, "/dial/" .. key .. "/" .. option)
     t.tick()
 end
 

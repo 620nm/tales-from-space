@@ -12,7 +12,7 @@ Tg-cited values follow `../lunatic/docs/PORTING.md`. The pack’s capacity formu
 | `equipment` | `id`, `uniform`, `suit` (`seals`), `eyewear` (label `Eyes`), `belt`, `back` (`quick_store`), `mask` (`breathes`) |
 | `pools` | `brute`/`burn` — attachment storage, ports `impact`/`heat`; `oxy`/`tox` — owner storage, ports `oxygen_loss`/`toxin_load` (carbon.dm:424-433; _bodyparts.dm:780-803) |
 | `properties` | `health` = `health_fraction`, `damage` = `damage_fraction`, `oxy`/`tox` = `{ pool = … }`, `blood` = `fluid_fraction` |
-| `capacity_roles` | `consciousness moving manipulation sight hearing speech breathing blood metabolism`, each bound to the same-meaning native port |
+| `capacity_roles` | `consciousness moving manipulation sight hearing speech breathing blood metabolism`; `moving` binds `movement_scale` and `sight` binds `sight_scale` |
 | `readouts` | `brute burn oxy tox` off pools; `pressure`/`temperature` (suffix `C`)/`tank` off the telemetry ports |
 | `status_displays` | `medhud` off `health`: RoundHealth's 20 steps, `dead` or `undone` forces step 20 and lights `huddead` (else `hudhealthy`); audience `revealed` (the `health_hud` glasses) and `ghosts` (data_huds.dm:107-186) |
 | `aim` | `aimed = 80`, `lying_bonus = 10`, `thrown = 65` (item_attack.dm:321-326; living_defense.dm:263-264) |
@@ -33,10 +33,12 @@ most 60 s a call), `pool_coeff` 1 on all four (basic.dm:51),
 `doll_sprite = "target_doll"`, `height_m = 2.0`, `state_heights = { standing = 2.0, lying = 0.5 }`.
 
 **Thresholds.** `crit` at `health <= 0`, `dead` at `health <= -1`
-(combat.dm:88-90), `undone` at `viability <= 0`. The engine latches the
-crossing; `content/bodies/human.luau`'s own handler answers it.
+(combat.dm:88-90), `undone` at `viability <= 0`, `unconscious` at
+`consciousness <= 0.29`, plus `deaf`/`mute`/`no_grip` at 0. The engine latches
+each crossing; `content/bodies/human.luau`'s own handler answers it.
 `incapacitated_while = { "crit" }` leaves a crit body crawling, unsteerable
-and unfrozen (tg's soft crit, carbon.dm:682-683); `dead`, `undone` freeze it.
+and unfrozen (tg's soft crit, carbon.dm:682-683); `unconscious` sets `controllable = false` and clears sensory/grip facts while keeping
+`animate = true`; `dead`, `undone` stop the body.
 
 **Parts** (declaration order is the ZONE order):
 
@@ -66,15 +68,11 @@ burn, and `robotic = false`.
 Chest organs and the brain behind a saw is tg's `organ_check`
 (operation_organ_manip.dm:279-284).
 
-## Blood types
+## Blood types and illness
 
 See [blood-types.md](biology/blood-types.md) for the roster, selection weights,
-compatibility, and human blood-reservoir tuning.
-
-## Illness
-
-See [illness.md](biology/illness.md) for the contagion roster, carrier and
-host-course contract, and analyzer report.
+compatibility, and human blood-reservoir tuning, and [illness.md](biology/illness.md)
+for the contagion roster, carrier and host-course contract, and analyzer report.
 
 ## Not ported — the capacity constants
 
@@ -83,7 +81,7 @@ RimWorld's; the numbers are not reconstructed from anywhere.
 
 | Constant | Value |
 |---|---|
-| `awake_below` on `consciousness` | 0.30 |
+| `unconscious` threshold on `consciousness` | `<= 0.29` (below 0.30 on the 0.01 capacity grid) |
 | `min_capable` on `moving` | 0.15 |
 | every `lerp1` weight | 0.2 |
 | limb `efficiency` curve | `{{0,1},{1,1}}` (tg's flesh rule, not a curve tg has) |
@@ -98,7 +96,7 @@ RimWorld's; the numbers are not reconstructed from anywhere.
 (`BLOOD_VOLUME_BAD` 224/560, code/__DEFINES/mobs.dm:20-25; converted blood bands are in
 [blood-types.md](biology/blood-types.md)), the `health` step at -0.3
 (`HEALTH_THRESHOLD_FULLCRIT` / `MAX_LIVING_HEALTH`, combat.dm:89), cardiac
-arrest's `when_zero` oxy 4/s + brute 1/s held unconscious
+arrest's `when_zero` oxy 4/s + brute 1/s
 (human/life.dm:292-295), liverlessness' tox 0.6/s (carbon/life.dm:746).
 
 **Not carried from tg**: the `BAD..SURVIVE` 7.5 %/s blackout roll

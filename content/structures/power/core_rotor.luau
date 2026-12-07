@@ -20,6 +20,9 @@ return {
     -- (lib/power/gas_turbine_turns.luau; tg `add_avail`, turbine.dm:685).
     energy_network = "power",
     output_w = 0,
+    properties = {
+        output_w = { read = { "script" }, write = { "script" } },
+    },
     name_label = "lunatic/tfs:entity.core_rotor.name",
     name = "core rotor",
     sprite = "core_rotor_closed_s",

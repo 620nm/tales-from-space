@@ -26,7 +26,7 @@ t.world(
     0,
     "free_build"
 )
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local SOIL = "#5C4033" -- content/substances/ground/soil.luau
 local SAND = "#D9C48F" -- content/substances/ground/sand.luau

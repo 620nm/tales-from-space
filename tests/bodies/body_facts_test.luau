@@ -103,10 +103,10 @@ assert(latched.crit and latched.dead, "four hundred brute crosses both lines")
 assert(latched.undone, "and the stopped heart crosses the viability line too")
 
 -- ---------------------------------------------------------------
--- A faint is not a crossing. Out cold at oxy 60 — past tg's
--- OXYLOSS_PASSOUT_THRESHOLD of 50 (mobs.dm:14) and nowhere near the
--- `crit` line — the crewman keeps breathing and comes back up, which is
--- the knockout-never-death guarantee read from the crew side.
+-- A faint crosses the pack's `unconscious` capacity line without
+-- crossing `crit` or `dead`. Out cold at oxy 60 — past tg's
+-- OXYLOSS_PASSOUT_THRESHOLD of 50 (mobs.dm:14) — the crewman loses
+-- control, keeps breathing, and comes back up when oxy clears.
 -- ---------------------------------------------------------------
 t.world(WARD, 0)
 local r = t.join()
@@ -114,21 +114,17 @@ t.tick()
 
 t.set_health(r, { oxy = 60 })
 local out = assert(t.body(r))
-assert(not out.conscious, "past fifty they are out cold")
-assert(
-    out.controllable and out.animate,
-    "no life line crossed, so animate and controllable stay up"
-)
+assert(not out.controllable and out.animate, "past fifty they are out cold yet still animate")
 local faint_lines = table.concat(out.thresholds, ",")
 assert(
-    faint_lines == "deaf,mute,no_grip",
-    "only sensory and grip capacity lines latch: " .. faint_lines
+    faint_lines == "unconscious,deaf,mute,no_grip",
+    "unconscious, sensory and grip capacity lines latch: " .. faint_lines
 )
 assert(
     not out.hearing and not out.speech and not out.grasping,
     "sensory and grip facts flip false while unconscious"
 )
-assert(out.label == "", "and nothing calls them anything")
+assert(out.label == "Unconscious", "the pack names the knockout")
 
 -- Breathing is the `breathing` role, and a plain knockout does not touch
 -- it: give them a minute of the room's own air and the oxy comes down.
@@ -138,7 +134,8 @@ local after = ui_controls.number(t.health(r).oxy)
 assert(after < before, "a faint in good air recovers its breaths: " .. before .. " -> " .. after)
 local recovered = assert(t.body(r))
 assert(recovered.animate, "and never suffocates to death")
-assert(recovered.conscious, "and comes round on its own")
+assert(recovered.controllable, "and comes round on its own")
+assert(recovered.label == "", "label clears on recovery")
 assert(recovered.posture == "standing", "and gets up")
 assert(#recovered.thresholds == 0, "sensory and grip lines clear")
 assert(

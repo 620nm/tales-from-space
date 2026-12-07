@@ -24,10 +24,6 @@ local ui_controls = require("@helpers/ui_controls")
 -- plant, a controller and a port along the back wall of every world
 -- in this file, two tiles from where the box hangs.
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local NEEDS_LAPTOP = "Its interface answers only a laptop. Click it with an open, running laptop."
 
 local function said(p, line)
@@ -281,13 +277,7 @@ assert(
     #t.ledger_rows("link_denied") == refused,
     "nor a refusal: a row nobody can press is not a gesture"
 )
-local parts = false
-for _, r in ipairs(ui_controls.rows(panel.readouts or {})) do
-    if (r.section and word(r.section) == "parts.parts") or word(r.label) == "parts.tier" then
-        parts = true
-    end
-end
-assert(parts, "and the parts it was built from ride beside them")
+assert(#ui_controls.parts(panel) > 0, "and the parts it was built from ride beside them")
 assert(panel.media_slot == nil, "the box has no disk slot")
 local creatable = ui_controls.record(ui_controls.record(panel.create).host)
 local creatable_count = 0

@@ -77,6 +77,18 @@ return {
         rate_lps = 200.0,
         max_rate_lps = 200.0,
         max_kpa = 9000.0,
+        transfers = {
+            {
+                stage = 31,
+                rule = "draw",
+                phase = "gas",
+                from = { port = "back", min_from_pa = 10.0 },
+                to = { port = "front", stop_kpa = 9000.0 },
+                amount = { port_share = "rate_lps" },
+                bypass = "overclocked",
+                leak = { share = 0.1, to = { tiles = "own" } },
+            },
+        },
     },
     build = {
         sound = "smash",

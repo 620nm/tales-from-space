@@ -76,6 +76,16 @@ return {
         -- family's `MAX_TRANSFER_RATE` on the dial.
         rate_lps = 50.0,
         max_rate_lps = 200.0,
+        transfers = {
+            {
+                stage = 60,
+                rule = "draw",
+                phase = "gas",
+                from = { port = "back" },
+                to = { tiles = "own" },
+                amount = { net_density = "rate_lps" },
+            },
+        },
     },
     build = {
         sound = "smash",

@@ -70,7 +70,7 @@ local AIRLOCK = [==[
 local airlock_cycle = require("@helpers/airlock_cycle")
 local laptop = require("@helpers/laptop")
 local ui_controls = require("@helpers/ui_controls")
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 t.world(AIRLOCK, 0)
 local operator = t.join("assistant")
 t.join("engineer")

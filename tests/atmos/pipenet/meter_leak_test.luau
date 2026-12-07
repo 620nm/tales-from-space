@@ -36,11 +36,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- is a source and a sink, and the books below are the ATMOSPHERICS
 -- engine's -- so the crew are switched off as scaffolding, the same
 -- standing `t.set_health` has.
-t.set_breathing(false)
-
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local function walk(p, dir)
     t.move(p, dir)
@@ -212,22 +208,27 @@ t.run_ticks(2)
 t.use_self(r)
 t.tick()
 
-local function pick(field: string, label: string): string
-    for _, toggle in ipairs(ui_controls.rows(ui_controls.state(r).toggles)) do
-        if toggle.field == field and toggle.option ~= nil and word(toggle.label) == label then
-            return ui_controls.text(toggle.option)
+local function pick(key: string, label: string): string
+    local data = ui_controls.record(ui_controls.state(r).data)
+    for _, dial in ipairs(ui_controls.rows(data.dials)) do
+        if dial.key == key then
+            for _, opt in ipairs(ui_controls.rows(dial.options)) do
+                if opt.label == label then
+                    return ui_controls.text(opt.value)
+                end
+            end
         end
     end
-    error("no " .. field .. " button labeled " .. label)
+    error("no " .. key .. " button labeled " .. label)
 end
 
-local function set(field: string, label: string): ()
-    ui_controls.toggle(r, field, pick(field, label))
+local function set(key: string, label: string): ()
+    ui_controls.press(r, "/dial/" .. key .. "/" .. pick(key, label))
     t.tick()
 end
 
-set("dial1", "Meter")
-set("dial2", "3")
+set("recipe", "Meter")
+set("layer", "3")
 t.click_tile(r, 2, 1, -14, 14)
 t.run_seconds(1.0)
 assert(assert(t.structure_at(2, 1)).id == "meter", "the RPD put a gauge on the main")

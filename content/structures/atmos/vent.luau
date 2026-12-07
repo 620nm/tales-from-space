@@ -178,6 +178,30 @@ return {
         -- it catches is a room somebody is FILLING.
         release_below_kpa = 101.325,
         siphon_above_kpa = 109.431,
+        transfers = {
+            {
+                stage = 70,
+                rule = "to_pressure",
+                phase = "gas",
+                from = { port = "back" },
+                to = { tiles = "spread" },
+                target_kpa = "target_kpa",
+                rate_lps = "rate_lps",
+                when = { own_tile_below = "release_below_kpa" },
+                status = "forward",
+            },
+            {
+                stage = 70,
+                rule = "to_pressure",
+                phase = "gas",
+                from = { tiles = "spread" },
+                to = { port = "front_or_back" },
+                target_kpa = "target_kpa",
+                rate_lps = "rate_lps",
+                when = { own_tile_above = "siphon_above_kpa" },
+                status = "reverse",
+            },
+        },
     },
     build = {
         sound = "smash",

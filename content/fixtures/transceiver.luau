@@ -1,6 +1,7 @@
 local radio = require("@lib/radio")
 local radio_relay = require("@lib/radio_relay")
 local media_drive = require("@lib/media_drive")
+local native_panel = require("@lib/native_panel")
 
 -- The transceiver's behaviors (machines/transceiver.luau): a sentence
 -- for whoever touches it, a lamp that follows its keys, and its three
@@ -26,22 +27,17 @@ if sim ~= nil then
     })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    -- A disk into the drive; anything else goes on to the handlers below
-    -- and the rest of the click (lib/media_drive.luau).
-    media_drive.attach(script_definition)
-
-    -- AN EMPTY HAND, and a use that actually resolved: the panel and
-    -- the crowbar both arrive here too, and both already did their own
-    -- work on the way past.
-    script_definition:handle(
-        "interaction.use.done",
-        { kind = "react", route = "interact" },
-        function(ev)
-            if ev.implement ~= nil or ev.result ~= "done" then
-                return
-            end
-            sim.message.send({ recipient = ev.actor, message = radio.status_line(ev.subject) })
-        end
+    -- A disk into the drive, or a bare hand opens the panel with live parts
+    -- and prints the tower's status line.
+    media_drive.attach(
+        script_definition,
+        native_panel.opener({
+            live = { "parts" },
+            decline_protos = { "screwdriver", "crowbar", "part_replacer", "laptop" },
+            on_open = function(ev)
+                sim.message.send({ recipient = ev.actor, message = radio.status_line(ev.subject) })
+            end,
+        })
     )
 
     -- The lamp follows the SETTLED sockets: `parts.refresh.done` fires

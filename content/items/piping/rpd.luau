@@ -1,5 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local dial_panel = require("@lib/dial_panel")
 local item_actions = require("@lib/item_actions")
 local pipe_paints = require("@lib/pipe_paints")
 local rpd_shelf = require("@lib/rpd_shelf")
@@ -16,7 +17,7 @@ local rpd_shelf = require("@lib/rpd_shelf")
 -- THE THREE QUESTIONS a technician has to answer before any of that is
 -- useful — which fitting, which piping layer, which paint — are more
 -- than a cycling key can carry, so this device wears a window
--- (`sim/ui/settings/dials.rs`) the way tg's does. Press the in-hand key
+-- (`lib/dial_panel.luau`) the way tg's does. Press the in-hand key
 -- to open it; every dial below is a row of buttons in it, and the
 -- caption on each row is also a button that steps to the next position.
 --
@@ -139,7 +140,6 @@ local content = {
     name = "rapid pipe dispenser",
     -- tg's own art off the tool sheet (`icon_state = "rpd"`, RPD.dm:26).
     sprite = "rpd",
-    ui = { modules = { "dials" } },
     inhand_sprite = { "held_pipe_l", "held_pipe_r" },
     -- tg RPD.dm:39-40.
     pickup_sound = "rpd_pickup",
@@ -221,6 +221,8 @@ local content = {
     -- in-hand key or tg-style pickup double-click opens its window.
 }
 
+content.properties = dial_panel.properties(content.dials)
+
 -- tg's breakdown is typed: loose atmos construction, which every recipe's
 -- item declares with this hint tag.
 content.actions = {
@@ -273,21 +275,17 @@ if sim ~= nil then
             })
         end
     )
-    local function open_interface(ev)
-        local self, user = ev.subject, ev.actor
-        ui.open({ viewer = user, owner = self })
-        return true
-    end
+    local panel = dial_panel.setup(content.dials)
     script_definition:handle(
         "interaction.use",
         { kind = "replace", route = "self" },
-        open_interface
+        panel.open
     )
     item_actions.attach(script_definition, {
         id = content.id,
         sprite = content.sprite,
         label = "lunatic/tfs:ui.actions.rpd",
-    }, open_interface)
+    }, panel.open, panel.act)
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
         local self, user, at, x, y, choice = ev.subject, ev.actor, ev.at, ev.at.x, ev.at.y, ev.choice
         local target = ev.claim

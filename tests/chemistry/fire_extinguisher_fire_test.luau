@@ -56,7 +56,7 @@ t.world(
 )
 
 -- Inhalation injury is outside this fire-suppression fixture.
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 local p = t.join()
 t.tick()
 t.run_seconds(2)

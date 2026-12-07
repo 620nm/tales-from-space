@@ -337,6 +337,137 @@ assert(
 )
 
 -- ---------------------------------------------------------------
+-- AN OVERCLOCKED VOLUME PUMP ON A SEALED TILE JAMS AND NOTIFIES.
+--
+-- With nowhere open to leak into, the executor re-engages limiters,
+-- writes the system MachineToggled ledger row, and emits
+-- `transfer.jammed` so `content/main.luau` broadcasts the localized
+-- jam line to in-FOV viewers and plays the click sound without error.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "overclocked_sealed_jam",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'a': (composition: (components: [(component: "station_base")])),
+        'g': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+    },
+    levels: [
+        (
+            rows: [
+                "##########",
+                "#.#.#....#",
+                "#...#..a.#",
+                "#......g.#",
+                "##########",
+            ],
+            items: [(2, 2, "multitool")],
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            ],
+            structures: [
+                (2, 2, "player_spawn"),
+                (2, 1, "volume_pump", "running", { "dir": "east" }),
+                (7, 2, "apc"),
+            ],
+        ),
+    ],
+)]==],
+    7
+)
+
+local far_viewer = t.join()
+t.tick()
+-- Walk `far_viewer` around the dividing wall at x=4 into the far room at (7, 1)
+-- where (2, 1) is occluded from FOV.
+for _ = 1, 5 do
+    t.move(far_viewer, "south")
+    t.run_ticks(4)
+end
+for _ = 1, 5 do
+    t.move(far_viewer, "east")
+    t.run_ticks(4)
+end
+for _ = 1, 2 do
+    t.move(far_viewer, "north")
+    t.run_ticks(4)
+end
+
+local near_viewer = t.join()
+t.run_seconds(2)
+
+-- Pick up the multitool at (2, 2) and overclock the running volume pump on the
+-- sealed wall tile (2, 1).
+t.click(near_viewer, 2, 2, assert(t.target_at(near_viewer, 2, 2, "multitool")))
+t.run_ticks(2)
+assert(t.hands(near_viewer).held == "multitool", "multitool is in hand for jam test")
+-- Clear pre-jam messages/sounds on both viewers.
+local _ = t.messages(near_viewer)
+local _ = t.messages(far_viewer)
+local _ = t.sounds(near_viewer)
+local _ = t.sounds(far_viewer)
+
+t.click(near_viewer, 2, 1, assert(t.target_at(near_viewer, 2, 1, "volume_pump")))
+t.run_seconds(2)
+
+assert(#t.script_errors() == 0, "transfer.jammed handler must run without script errors")
+assert(
+    t.ledger_has("MachineToggled", "overclock", "atmos_device"),
+    "sealed-tile jam must record system MachineToggled(overclock)"
+)
+local near_lines = t.messages(near_viewer)
+local far_lines = t.messages(far_viewer)
+local near_sounds = t.sounds(near_viewer)
+assert(
+    table.find(near_lines, "The volumetric pump jams.") ~= nil,
+    "in-FOV observer sees the jam line"
+)
+assert(
+    table.find(far_lines, "The volumetric pump jams.") == nil,
+    "occluded observer does not see the jam line"
+)
+assert(
+    table.find(near_sounds, "click") ~= nil,
+    "transfer.jammed handler plays the click sound"
+)
+-- Verify limiters re-engaged on the panel.
+t.drop(near_viewer)
+t.run_ticks(2)
+t.click(near_viewer, 2, 1, assert(t.target_at(near_viewer, 2, 1, "volume_pump")))
+t.tick()
+local jam_limits = nil
+for _, r in ipairs(ui_controls.rows(ui_controls.state(near_viewer).readouts)) do
+    if word(r.label) == "flow.limiters" then
+        jam_limits = word(r.value)
+    end
+end
+assert(
+    jam_limits ~= "flow.limiters.defeated",
+    "jam must re-engage limiters: " .. tostring(jam_limits)
+)
+
+-- ---------------------------------------------------------------
 -- A PASSIVE GATE RUNS DOWNHILL AND NEVER UP.
 --
 -- tg's passive gate "can not transfer low pressure to higher pressure"

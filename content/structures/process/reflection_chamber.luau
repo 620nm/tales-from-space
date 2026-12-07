@@ -1,4 +1,5 @@
 local assembly = require("@lib/assembly")
+local native_panel = require("@lib/native_panel")
 local ui_label = require("@lib/ui_label")
 local reflection_chamber = require("@lib/process/reflection_chamber")
 
@@ -11,11 +12,10 @@ return {
     visual_layer = "fixture",
     script = "reflection_chamber",
     ui = {
-        modules = { "tank", "actions" },
-        actions = {
-            { key = "toggle_power", label = ui_label.pack("lunatic/tfs:action.reflection_chamber.toggle_power") },
-        },
+        modules = { "tank" },
+        opens_on_click = false,
     },
+    actions = { native_panel.action({ protos = { "screwdriver", "crowbar", "analyzer" } }) },
     occupancy = { "machine" },
     state_occupancy = { broken = {}, destroyed = {} },
     facings = { "east" },
@@ -102,6 +102,19 @@ return {
         mouth_cap = "chamber",
         volume_l = 1000.0,
         rated_kpa = 4500.0,
+        transfers = {
+            {
+                stage = 50,
+                always = true,
+                rule = "equalize",
+                a = { holder = "own" },
+                b = { port = "all" },
+                pool = true,
+                a_gives = "dispersed",
+                b_gives = "dispersed",
+                when = { intact_or_leaking = true },
+            },
+        },
     },
     failure = {
         integrity = 200,

@@ -10,18 +10,17 @@
 -- ring, sparks, shake, glow, one fire on the blast tile and the blast
 -- itself, every one of them on the FOV-filtered lanes. `apply` and
 -- `cast` take an optional `BlastSize` for a bigger blast; without one
--- each is exactly the grenade's. `burst` throws
--- the volley whose fragments the tick flies home; their own dirt --
--- shards -- lands later, a landing tile at a time off the settle
--- signals (items/weapons/frag_grenade.luau).
+-- each is exactly the grenade's. `burst` spawns shrapnel items and
+-- launches each on a golden-angle spread (`items/weapons/shrapnel.luau`);
+-- their own dirt -- shards -- lands where each pellet comes to rest.
 --
 -- The bands are the pack's own numbers, not tg's: tg's frag grenade
 -- speaks in explosion radii (ex_heavy 1, ex_light 3, ex_flame 4,
 -- syndieminibomb.dm:35-37) and this engine has no such system. 40 is
 -- the most any handler may ask for (the engine's MAX_SCRIPT_HIT), and
--- the ring's 15/10 is a wound, not a kill. The volley is the engine's
--- reference discharge (count 15, range 10, force 14, bounces 2): tg's
--- shrapnel force and ricochets (shrapnel.dm:32,36) thrown to the
+-- the ring's 15/10 is a wound, not a kill. The shrapnel burst uses
+-- count 15, range 10, force 14, bounces 2 (`items/weapons/shrapnel.luau`):
+-- tg's shrapnel force and ricochets (shrapnel.dm:32,36) thrown to the
 -- adjudicated ten tiles at less than a fifth of tg's ring count -- a
 -- radius-10 ring is 80 turfs (pellet_cloud.dm:171-174) -- keeping the
 -- ledger readable while the direct blast carries the kill.
@@ -35,9 +34,10 @@ local CENTER: { [string]: number } = { brute = 40, burn = 20 }
 -- the ring's wound.
 local MIDDLE: { [string]: number } = { brute = 25, burn = 15 }
 local RING: { [string]: number } = { brute = 15, burn = 10 }
-local VOLLEY_RADIUS = 10
-local VOLLEY_DAMAGE = 14
+local SHRAPNEL_RADIUS = 10
+local GOLDEN_ANGLE = 2.399963229728653
 local CROSSING = "blast"
+local burst_seq = 0
 
 local blast = {}
 
@@ -89,17 +89,43 @@ function blast.apply(at: TileAddress, size: BlastSize?): ()
     end
 end
 
--- The volley: fifteen pellets the tick flies home, their shards laid
--- down where they land off the settle signals. The blast area wears
--- its own cloudy dirt instead (ground below), never shards.
+local function round_sym(v: number): number
+    return if v >= 0 then math.floor(v + 0.5) else math.ceil(v - 0.5)
+end
+
+-- Ray target along `angle` within `SHRAPNEL_RADIUS`, stepped inward until a
+-- live map tile exists so launches near a map edge keep their heading.
+local function ray_target(at: TileAddress, angle: number): TileAddress
+    local ca = math.cos(angle)
+    local sa = math.sin(angle)
+    for r = SHRAPNEL_RADIUS, 1, -1 do
+        local tx = at.x + round_sym(ca * r)
+        local ty = at.y + round_sym(sa * r)
+        local tile = sim.map_tile(at, tx, ty, at.z)
+        if tile ~= nil then
+            return tile
+        end
+    end
+    return at
+end
+
+-- The shrapnel burst: fifteen pellets spawned and launched via
+-- `sim.entity.launch` (`items/weapons/shrapnel.luau`), their shards laid
+-- down where each pellet lands. The blast area wears its own cloudy dirt
+-- instead (`ground` below), never shards.
 function blast.burst(at: TileAddress): ()
-    sim.volley.discharge({
-        at = at,
-        radius = VOLLEY_RADIUS,
-        damage = VOLLEY_DAMAGE,
-        fragments = residue_kinds.pellets_per_volley,
-        crossing = CROSSING,
-    })
+    local count = residue_kinds.pellets_per_volley
+    local base_angle = burst_seq * GOLDEN_ANGLE
+    burst_seq += 1
+    local step = (2 * math.pi) / count
+    for i = 0, count - 1 do
+        local target = ray_target(at, base_angle + i * step)
+        sim.entity.spawn({
+            definition = "shrapnel",
+            at = at,
+            token = string.format("%d,%d,%d", target.x, target.y, target.z),
+        })
+    end
 end
 
 -- The fallout, grounded where the blast went off: one blast's worth
@@ -119,7 +145,11 @@ function blast.ground(at: TileAddress): ()
                 then at
                 else sim.map_tile(at, at.x + dx, at.y + dy, at.z)
             if target ~= nil then
-                sim.volley.deposit_fallout({ at = target, fragments = share })
+                sim.residue.deposit({
+                    at = target,
+                    kind = residue_kinds.cloudy_kind,
+                    amount = share,
+                })
             end
         end
     end

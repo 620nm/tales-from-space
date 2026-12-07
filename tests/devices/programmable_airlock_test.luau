@@ -6,7 +6,7 @@ local laptop = require("@helpers/laptop")
 local ui_files = require("@helpers/ui_files")
 local ui_controls = require("@helpers/ui_controls")
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 t.world_file("programmable_airlock.ron", 0)
 t.set_environment({ sink_k = 293.15, insolation = 0 })
 local operator = t.join("assistant")

@@ -122,11 +122,12 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
           "document": "modules",
-          "gauge": 100.0,
+          "gauge": null,
+          "include_native": true,
           "labels": [],
           "link": {
             "address": "5a-a9-28-1c-1d-84",
@@ -144,641 +145,129 @@
           "notice": null,
           "owner_sprite": "apc",
           "presentation": "modules",
-          "readouts": [
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.stored"
-                  }
-                }
+          "readouts": [],
+          "script": {
+            "actions": [
+              {
+                "id": "gates_master",
+                "input": 0
               },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.store"
-                  }
-                }
+              {
+                "id": "port_mode",
+                "input": 24
               },
-              "tone": "on",
-              "value": {
-                "plain": "1.00 MJ"
+              {
+                "id": "port_reserve",
+                "input": 8
               }
+            ],
+            "channel": null,
+            "data": {
+              "kind": "power"
             },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.capacity"
+            "live": {
+              "gates.delivering": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "class": "equipment",
+                    "delivering": true
+                  },
+                  {
+                    "class": "lighting",
+                    "delivering": true
+                  },
+                  {
+                    "class": "environment",
+                    "delivering": true
                   }
-                }
+                ]
               },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.store"
+              "gates.master": {
+                "kind": "bool",
+                "value": true
+              },
+              "gates.tripped": {
+                "kind": "reading",
+                "value": false
+              },
+              "parts": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "efficiency": 1.0,
+                    "item": "network_card",
+                    "name": "network card",
+                    "tier": 1
                   }
-                }
+                ]
               },
-              "tone": "idle",
-              "value": {
-                "plain": "1.00 MJ"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.state"
+              "ports": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "cell": 0,
+                    "channel": "l1",
+                    "in_w": 0.0,
+                    "label": "l1",
+                    "layer": 0,
+                    "mode": "output",
+                    "out_w": 0.0,
+                    "reserve": false
+                  },
+                  {
+                    "cell": 0,
+                    "channel": "l2",
+                    "in_w": 0.0,
+                    "label": "l2",
+                    "layer": 1,
+                    "mode": "input",
+                    "out_w": 0.0,
+                    "reserve": false
                   }
-                }
+                ]
               },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.store"
-                  }
-                }
+              "store.capacity_j": {
+                "kind": "reading",
+                "value": 1000000.0
               },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "store.state.full"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "equipment"
+              "store.charge_j": {
+                "kind": "reading",
+                "value": 1000000.0
               },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "gates.gates"
-                  }
-                }
+              "store.fed": {
+                "kind": "reading",
+                "value": true
               },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "gates.class.fed"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "lighting"
+              "store.gave": {
+                "kind": "reading",
+                "value": false
               },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "gates.gates"
-                  }
-                }
+              "store.level": {
+                "kind": "reading",
+                "value": 1.0
               },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "gates.class.fed"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "plain": "environment"
+              "store.on_reserve": {
+                "kind": "reading",
+                "value": false
               },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "gates.gates"
-                  }
-                }
+              "store.state": {
+                "kind": "reading",
+                "value": "full"
               },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "gates.class.fed"
-                  }
-                }
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.in"
-                  }
-                }
+              "store.took": {
+                "kind": "reading",
+                "value": false
               },
-              "section": {
-                "plain": "l1"
-              },
-              "tone": "idle",
-              "value": {
-                "plain": "0 W"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.out"
-                  }
-                }
-              },
-              "section": {
-                "plain": "l1"
-              },
-              "tone": "idle",
-              "value": {
-                "plain": "0 W"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.in"
-                  }
-                }
-              },
-              "section": {
-                "plain": "l2"
-              },
-              "tone": "idle",
-              "value": {
-                "plain": "0 W"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.out"
-                  }
-                }
-              },
-              "section": {
-                "plain": "l2"
-              },
-              "tone": "idle",
-              "value": {
-                "plain": "0 W"
-              }
-            },
-            {
-              "label": {
-                "plain": "network card"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "1"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "1.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
+              "store.unlimited": {
+                "kind": "reading",
+                "value": false
               }
             }
-          ],
+          },
           "setpoints": [],
           "status": 2,
           "toggles": [
-            {
-              "color": null,
-              "field": "master",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "gates.master"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "gates.master.off"
-                  }
-                }
-              },
-              "on": true,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "gates.master.on"
-                  }
-                }
-              },
-              "option": null,
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "gates.gates"
-                  }
-                }
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "option": "l1:input",
-              "section": {
-                "plain": "l1"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "on": true,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "option": "l1:output",
-              "section": {
-                "plain": "l1"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "option": "l1:bidirectional",
-              "section": {
-                "plain": "l1"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "option": "l1:ignore",
-              "section": {
-                "plain": "l1"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.reserve",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.reserve"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.reserve.off"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.reserve.on"
-                  }
-                }
-              },
-              "option": "l1",
-              "section": {
-                "plain": "l1"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "on": true,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.input"
-                  }
-                }
-              },
-              "option": "l2:input",
-              "section": {
-                "plain": "l2"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.output"
-                  }
-                }
-              },
-              "option": "l2:output",
-              "section": {
-                "plain": "l2"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.bidirectional"
-                  }
-                }
-              },
-              "option": "l2:bidirectional",
-              "section": {
-                "plain": "l2"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.mode",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.mode.ignore"
-                  }
-                }
-              },
-              "option": "l2:ignore",
-              "section": {
-                "plain": "l2"
-              }
-            },
-            {
-              "color": null,
-              "field": "ports.reserve",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.reserve"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.reserve.off"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "ports.reserve.on"
-                  }
-                }
-              },
-              "option": "l2",
-              "section": {
-                "plain": "l2"
-              }
-            },
             {
               "color": null,
               "field": "link_lock",

@@ -27,9 +27,6 @@ local ONE_ATM = 101.325
 local SUPPLIES_UNDER = ONE_ATM * 0.99
 -- tg's five piping layers as a bitmask; 4 is layer 3, the distro run.
 
--- RPD shelf labels are plain authored public names.
-local label_plain = ui_controls.label_plain
-
 local function said(p: number, line: string)
     for _, m in ipairs(t.messages(p)) do
         if m == line then
@@ -54,20 +51,24 @@ end
 -- The RPD's fitting dial, and the button on it wearing a word. Looked
 -- up rather than counted, exactly as rpd_test.luau does: the shelf
 -- grows, and this spec is what growing it is for.
-local RECIPE = "dial1"
+local RECIPE = "recipe"
 
 local function pick(p: number, label: string): string
-    for _, tog in ipairs(ui_controls.rows(ui_controls.state(p).toggles)) do
-        if tog.field == RECIPE and tog.option ~= nil and label_plain(tog.label) == label then
-            assert(type(tog.option) == "string", "a fitting button names its option")
-            return tog.option
+    local data = ui_controls.record(ui_controls.state(p).data)
+    for _, dial in ipairs(ui_controls.rows(data.dials)) do
+        if dial.key == RECIPE then
+            for _, opt in ipairs(ui_controls.rows(dial.options)) do
+                if opt.label == label then
+                    return ui_controls.text(opt.value)
+                end
+            end
         end
     end
     error("no fitting button labeled " .. label)
 end
 
 local function arm(p, label)
-    ui_controls.toggle(p, RECIPE, pick(p, label))
+    ui_controls.press(p, "/dial/" .. RECIPE .. "/" .. pick(p, label))
     t.tick()
 end
 

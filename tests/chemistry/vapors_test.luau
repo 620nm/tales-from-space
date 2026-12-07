@@ -255,8 +255,9 @@ assert(diver_oxy == 0, "who is entirely fine: " .. diver_oxy)
 -- precedent). Ten breaths in a cloud is a crewman who walked into one,
 -- once.
 local rows = 0
-for _, row in ipairs(t.ledger_rows("Inhaled")) do
-    if row.substance == "chlorine" then
+for _, row in ipairs(t.ledger_rows("lunatic/tfs:inhaled")) do
+    local fields = row.fields :: { [string]: unknown }
+    if fields.substance == "chlorine" then
         rows = rows + 1
     end
 end

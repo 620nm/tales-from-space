@@ -252,7 +252,10 @@ step(medic_a, "south")
 
 -- M1: destroying a seated body WITHOUT return to lobby frees the role claim and
 -- lets THAT same player rejoin from their surviving crew screen on the same Mind.
-assert(t.staff_gib(medic_a), "gib destroys seated medic body without return to lobby")
+assert(
+    t.staff_action(medic_a, "lunatic/tfs:body_gib", { target = t.body_id(medic_a) }).ok,
+    "gib destroys seated medic body without return to lobby"
+)
 t.run_seconds(1)
 assert(not pcall(t.body, medic_a), "gibbed player has no body")
 assert(role_taken(medic_a, "medic") == 0, "destroying body frees medic slot for that player")
@@ -277,7 +280,7 @@ step(named, "south")
 
 -- L-A: `join_board.join_refusal` refuses a bodiless Mind whose earlier body still exists
 -- (`mind.prior ~= nil`) with `already_playing` before any claim or spawn, and permits the
--- press once `mind.prior` is nil (full end-to-end Sim seat + staff_gib proof is in
+-- press once `mind.prior` is nil (full end-to-end Sim seat + pack gib proof is in
 -- `tests/fixtures/observer-lens/prior_join_refusal.luau`).
 local join_board_mod = t.content_module("crew/join_board") :: any
 assert(

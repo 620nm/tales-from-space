@@ -1,0 +1,207 @@
+-- Shared script panel handler for power bridges (SMES, gravity battery,
+-- APC): opens a script document (or a combined native+script document
+-- when `include_native = true`) streaming declared live power properties
+-- and writes controls through `sim.property.set`.
+local power_panel = {}
+
+export type Config = {
+    gates: boolean?,
+    throttles: boolean?,
+    gravity_controls: boolean?,
+    parts: boolean?,
+    include_native: boolean?,
+    empty_hand_only: boolean?,
+    on_open: ((ev: any) -> ())?,
+    on_act: ((ev: any) -> (boolean | { replaced: boolean })?)?,
+}
+
+export type Row = { value: any, min: number?, max: number? }
+
+local PORT_MODES: { [string]: boolean } = {
+    ignore = true,
+    input = true,
+    output = true,
+    bidirectional = true,
+}
+
+local BASE_LIVE: { string } = {
+    "store.charge_j",
+    "store.capacity_j",
+    "store.level",
+    "store.state",
+    "store.unlimited",
+    "store.took",
+    "store.gave",
+    "store.fed",
+    "store.on_reserve",
+    "ports",
+}
+
+local function live_keys(cfg: Config): { string }
+    local keys: { string } = {}
+    for _, key in ipairs(BASE_LIVE) do
+        table.insert(keys, key)
+    end
+    if cfg.gates then
+        table.insert(keys, "gates.master")
+        table.insert(keys, "gates.delivering")
+        table.insert(keys, "gates.tripped")
+    end
+    if cfg.throttles then
+        table.insert(keys, "input_on")
+        table.insert(keys, "output_on")
+        table.insert(keys, "input_limit_w")
+        table.insert(keys, "output_limit_w")
+    end
+    if cfg.gravity_controls then
+        table.insert(keys, "internal_load")
+        table.insert(keys, "internal_load.supplied")
+        table.insert(keys, "gravity_source.on")
+        table.insert(keys, "gravity_source.effective")
+    end
+    if cfg.parts then
+        table.insert(keys, "parts")
+    end
+    return keys
+end
+
+local function action_map(cfg: Config): { [string]: number }
+    local actions: { [string]: number } = {
+        port_mode = 24,
+    }
+    if cfg.gates then
+        actions.gates_master = 0
+        actions.port_reserve = 8
+    end
+    if cfg.throttles then
+        actions.input_on = 0
+        actions.output_on = 0
+        actions.input_limit_w = 16
+        actions.output_limit_w = 16
+    end
+    if cfg.gravity_controls then
+        actions.start = 0
+        actions.stop = 0
+    end
+    return actions
+end
+
+local function is_finite(value: number): boolean
+    return value == value and value ~= math.huge and value ~= -math.huge
+end
+
+-- Map one panel action and client-supplied text onto a `sim.property.set`
+-- values table against the unfiltered `sim.property.read(subject)` snapshot.
+-- Undeclared, non-canonical, unwired, or invalid inputs resolve to `nil`.
+function power_panel.resolve_act(
+    cfg: Config,
+    action: string,
+    text: string,
+    now: { [string]: Row }
+): { [string]: any }?
+    if cfg.gates and action == "gates_master" then
+        local row = now["gates.master"]
+        if row ~= nil then
+            return { ["gates.master"] = not row.value }
+        end
+    elseif cfg.throttles and (action == "input_on" or action == "output_on") then
+        local row = now[action]
+        if row ~= nil then
+            return { [action] = not row.value }
+        end
+    elseif cfg.throttles and (action == "input_limit_w" or action == "output_limit_w") then
+        local row = now[action]
+        if row ~= nil then
+            local wanted: number? = if text == "min"
+                then (row.min or 0)
+                elseif text == "max" then row.max
+                else tonumber(text)
+            if wanted ~= nil and is_finite(wanted) then
+                return { [action] = wanted }
+            end
+        end
+    elseif action == "port_mode" then
+        local cell, layer, mode = string.match(text, "^(%d+)%.(%d+):([a-z]+)$")
+        if cell ~= nil and layer ~= nil and mode ~= nil and PORT_MODES[mode] then
+            local key = `ports.{cell}.{layer}.mode`
+            local row = now[key]
+            if row ~= nil and row.value ~= mode then
+                return { [key] = mode }
+            end
+        end
+    elseif cfg.gates and action == "port_reserve" then
+        local cell, layer = string.match(text, "^(%d+)%.(%d+)$")
+        if cell ~= nil and layer ~= nil then
+            local key = `ports.{cell}.{layer}.reserve`
+            local row = now[key]
+            if row ~= nil then
+                return { [key] = not row.value }
+            end
+        end
+    end
+    return nil
+end
+
+-- Attach `interaction.use` and `interaction.act` handlers to `behavior`.
+function power_panel.handle(behavior: any, cfg: Config): ()
+    local keys = live_keys(cfg)
+    local actions = action_map(cfg)
+
+    behavior:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev: any): any
+        if ev.gesture ~= "primary" then
+            return { replaced = false }
+        end
+        if cfg.empty_hand_only and ev.implement ~= nil then
+            return { replaced = false }
+        end
+        local view: { [string]: any } = { kind = "power" }
+        if cfg.gravity_controls then
+            view.gravity_controls = true
+        end
+        ui.open({
+            viewer = ev.actor,
+            owner = ev.subject,
+            view = view,
+            actions = actions,
+            live = { keys = keys },
+            include_native = if cfg.include_native then true else nil,
+        })
+        if cfg.on_open ~= nil then
+            cfg.on_open(ev)
+        end
+        return true
+    end)
+
+    behavior:handle("interaction.act", { kind = "replace", route = "act" }, function(ev: any): any
+        local action = ev.action :: string
+        if actions[action] ~= nil then
+            if cfg.gravity_controls and (action == "start" or action == "stop") then
+                if cfg.on_act ~= nil then
+                    local res = cfg.on_act(ev)
+                    if res ~= nil then
+                        return res
+                    end
+                end
+                return { replaced = false }
+            end
+            local now = sim.property.read(ev.subject) :: { [string]: Row }?
+            if now ~= nil then
+                local text = if type(ev.value) == "string" then ev.value else ""
+                local values = power_panel.resolve_act(cfg, action, text, now)
+                if values ~= nil then
+                    sim.property.set({ subject = ev.subject, values = values })
+                end
+            end
+            return true
+        end
+        if cfg.on_act ~= nil then
+            local res = cfg.on_act(ev)
+            if res ~= nil then
+                return res
+            end
+        end
+        return { replaced = false }
+    end)
+end
+
+return power_panel
