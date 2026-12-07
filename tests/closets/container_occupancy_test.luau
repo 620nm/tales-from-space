@@ -85,6 +85,14 @@ local function assert_open_dump(x: number, y: number, occupants: { number }): ()
     end
 end
 
+-- The staff state edit opens the face without the door gesture's contents dump.
+local function open_with_contents(x: number, y: number): ()
+    local holder = assert(t.structure_at(x, y))
+    t.staff_edit({ Property = { target = holder.entity, path = "state", value = '"open"' } })
+    t.tick()
+    assert(assert(t.structure_at(x, y)).state == "open", "staff opens the loaded holder's face")
+end
+
 t.world(
     [==[ (
         name: "real player container occupancy",
@@ -199,14 +207,25 @@ drag_body(actor, second, 4, 4, 4, 4, "locker")
 t.run_ticks(ENTRY_TICKS + 1)
 assert_closed(4, 4, { first, second }, { second })
 
-click(actor, 4, 4, "locker")
-assert_open_dump(4, 4, { first, second })
-t.run_seconds(4.1)
+open_with_contents(4, 4)
+assert(not tile_has_body(4, 4, first) and not tile_has_body(4, 4, second), "the locker still holds two bodies")
 move_and_settle(third, "west")
-move_and_settle(third, "west")
-drag_body(actor, third, 4, 4, 4, 4, "locker")
+assert(tile_has_body(5, 4, third), "the third body is beside the holder")
+assert(assert(t.body(third)).containment_size == 2, "the third body is at the closet's size limit")
+drag_body(actor, third, 5, 4, 4, 4, "locker")
 t.run_ticks(ENTRY_TICKS + 1)
 assert_closed(4, 4, { first, second, third }, { third })
+assert(not tile_has_body(5, 4, third), "a body at the size limit takes the last body place")
+
+open_with_contents(4, 4)
+assert(#t.bodies_at(4, 4) == 0, "all three bodies remain seated in the open holder")
+assert(tile_has_body(3, 3, fourth), "the fourth body is beside the loaded holder")
+local insert_refusals = #t.ledger_rows("container_insert_refused")
+drag_body(fourth, fourth, 3, 3, 4, 4, "locker")
+t.run_ticks(ENTRY_TICKS + 1)
+assert_closed(4, 4, { first, second, third }, {})
+assert(tile_has_body(3, 3, fourth), "three held bodies leave the dragged fourth outside")
+assert(#t.ledger_rows("container_insert_refused") == insert_refusals, "the pack omits a fourth body from the close request")
 
 click(actor, 4, 4, "locker")
 assert_open_dump(4, 4, { first, second, third })
@@ -306,6 +325,16 @@ assert(#t.items_at(4, 4) == 1, "item-only close still stores exactly thirty item
 for _, player in ipairs({ item_first, item_second, item_third }) do
     assert(assert(t.body(player)).posture == "standing", "item-only close applies no posture")
 end
+
+open_with_contents(4, 4)
+assert(#t.items_at(4, 4) == 1, "thirty held items leave only the earlier overflow on the tile")
+assert(tile_has_body(4, 5, item_first), "the dragged body starts beside the full holder")
+local item_refusals = #t.ledger_rows("container_insert_refused")
+drag_body(item_first, item_first, 4, 5, 4, 4, "locker")
+t.run_ticks(ENTRY_TICKS + 1)
+assert(assert(t.structure_at(4, 4)).state == "closed", "the full locker still closes")
+assert(tile_has_body(4, 5, item_first), "held items use every place, including where a body could go")
+assert(#t.ledger_rows("container_insert_refused") == item_refusals, "the pack omits the drag when the shared cap is full")
 click(item_actor, 4, 4, "locker")
 assert(#t.items_at(4, 4) == 31, "item-only reopening preserves every item")
 

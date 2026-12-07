@@ -11,10 +11,9 @@ export type Family = {
 
 local data = {}
 
--- Tg's closet capacities: things, mobs, and the biggest mob that fits
--- (`closets.dm:54-56`). `storage_capacity` counts every content, mobs
--- included (`closets.dm:56,563`); the engine's `capacity` and `body_capacity`
--- stay independent, so the close gather (`closing.luau`) applies tg's total.
+-- Tg counts mobs and items toward one storage capacity (`closets.dm:54-56,563`).
+-- The holder's list seat and close gather share that total. The gather also
+-- limits how many bodies enter and how large they can be.
 data.item_capacity = 30
 data.body_capacity = 3
 data.max_body_size = 2

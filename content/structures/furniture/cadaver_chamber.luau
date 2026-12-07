@@ -70,7 +70,7 @@ return {
     seats = {
         contents = {
             layout = "list",
-            cap = closet_data.item_capacity + closet_data.body_capacity,
+            cap = closet_data.item_capacity,
         },
     },
     container = {
