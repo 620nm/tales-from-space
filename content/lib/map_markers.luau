@@ -6,41 +6,7 @@ local roles = require("@lib/crew/roles")
 local map_markers = {}
 
 local MAX_WEIGHT = map_rules.MAX_WEIGHT
-
-local function trim(value: string): string
-    return assert(value:match("^%s*(.-)%s*$"))
-end
-
--- A malformed list is unusable as a filter. Returning nil makes the whole
--- marker ineligible, so a typo cannot silently widen a spawn pool.
-local function parse_filter(value: unknown, known: { [string]: boolean }?): { string }?
-    if type(value) ~= "string" then
-        return nil
-    end
-    if value == "" then
-        return {}
-    end
-    local result: { string } = {}
-    local seen: { [string]: boolean } = {}
-    for raw in (value .. ","):gmatch("([^,]*),") do
-        local token = trim(raw)
-        if token == "" then
-            return nil
-        end
-        if not token:match("^[a-z0-9_]+$") then
-            return nil
-        end
-        if known ~= nil and not known[token] then
-            return nil
-        end
-        if seen[token] then
-            return nil
-        end
-        seen[token] = true
-        table.insert(result, token)
-    end
-    return result
-end
+local parse_filter = map_rules.parse_filter
 
 local function matches(tokens: { string }?, value: unknown): boolean
     if tokens == nil or #tokens == 0 then
@@ -151,7 +117,6 @@ function map_markers.on_round_start(): ()
 end
 
 function map_markers.on_round_end(): ()
-    round_started = false
     table.clear(used)
     table.clear(refused)
 end
@@ -239,8 +204,16 @@ local function pick_player_spawn(
         if at == nil or (skip_blocked and not tile_clear(at)) then
             continue
         end
-        local marker_jobs = parse_filter(sim.field.get(marker, JOBS_FIELD) or "", roles.job_filter_tokens)
-        local marker_roles = parse_filter(sim.field.get(marker, ROLES_FIELD) or "")
+        local raw_jobs = sim.field.get(marker, JOBS_FIELD)
+        if raw_jobs == nil then
+            raw_jobs = ""
+        end
+        local raw_roles = sim.field.get(marker, ROLES_FIELD)
+        if raw_roles == nil then
+            raw_roles = ""
+        end
+        local marker_jobs = parse_filter(raw_jobs, roles.job_filter_tokens)
+        local marker_roles = parse_filter(raw_roles)
         if marker_jobs == nil or marker_roles == nil then
             continue
         end

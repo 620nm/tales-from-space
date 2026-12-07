@@ -43,6 +43,20 @@ assert(rows ~= nil and #rows == 1, "a weight-0 fallback is refused")
 assert(rows[1].message == rules.UNWEIGHTED_FALLBACK, "the weight row")
 assert(rows[1].placement.index == 3 and rows[1].property == "weight", "it points at the weight")
 
+-- A fallback with a malformed or unknown filter is unusable at runtime, so
+-- map validation refuses a map whose only fallbacks carry invalid filters.
+rows = rules.fallback_spawn_rows(
+    payload({
+        spawn(1, { fallback = true, jobs = "not_a_job" }),
+        spawn(2, { fallback = true, roles = "bad role!" }),
+    }),
+    keyed
+)
+assert(rows ~= nil and #rows == 1, "malformed-filter fallbacks are refused")
+assert(rows[1].message == rules.NO_FALLBACK_SPAWN, "no usable fallback row")
+
 -- A usable fallback accepts the map and leaves the answer unchanged.
 rows = rules.fallback_spawn_rows(payload({ spawn(0, { fallback = true }) }), keyed)
 assert(rows == nil, "a fallback spawn accepts the map")
+rows = rules.fallback_spawn_rows(payload({ spawn(0, { fallback = true, jobs = "engineering" }) }), keyed)
+assert(rows == nil, "a category-filtered fallback spawn accepts the map")
