@@ -20,6 +20,8 @@ interface StorageContents {
   store?: InventoryStoreSeat;
 }
 
+export const HUD_CONTROLS_ANCHOR = "hud-origin";
+
 let opened: Container[] = [];
 
 export function bodySeatSite(
@@ -445,7 +447,11 @@ export function storageRegion(view: GameplayView, place: Box = {}): UiNode | nul
         title: S.storageTitle(disclosed.label),
         width: 320,
         height: Math.min(420, 100 + Math.max(1, Math.ceil(disclosed.items.length / 7)) * 48),
-        ...(which.route.path.length ? {} : { source: isGround(which.site) ? `ground/${which.site.Ground.target}` : "hud-origin" }),
+        ...(which.route.path.length
+          ? {}
+          : isGround(which.site)
+            ? { source: `ground/${which.site.Ground.target}` }
+            : { source: HUD_CONTROLS_ANCHOR, placement: "above" as const }),
         close: `${id}/close`,
       },
     }];
