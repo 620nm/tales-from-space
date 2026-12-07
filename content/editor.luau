@@ -1,6 +1,8 @@
 -- Editor declaration: the modes the map editor offers and the prototypes it
 -- previews and parameterises. Contract: docs/mapping/editor-declarations.md
 -- in the engine checkout.
+local roles = require("@lib/crew/roles")
+
 local DOOR_FAMILIES = {
     { paint = "engineering", door = "door_eng", bolt = "door_bolt_lights" },
     { paint = "interior", door = "door_int", bolt = "door_int_bolt_lights" },
@@ -81,17 +83,7 @@ local prototypes = {
                 kind = "words",
                 label = "lunatic/tfs:editor.player_spawn.jobs",
                 default = "",
-                options = {
-                    "assistant",
-                    "captain",
-                    "engineer",
-                    "medic",
-                    "security",
-                    "command",
-                    "engineering",
-                    "general",
-                    "medical",
-                },
+                options = roles.job_filter_options,
             },
             {
                 key = "roles",

@@ -102,8 +102,13 @@ if sim ~= nil then
     behavior:handle("round.spawn", { kind = "transform", route = "lifecycle" }, spawn_player)
     behavior:handle("map.validate", { kind = "transform", route = "lifecycle" }, map_markers.validate_map)
 
+    behavior:handle("round.bootstrap", { kind = "react" }, function()
+        map_markers.on_round_bootstrap()
+    end)
+
     behavior:handle("round.start", { kind = "react" }, function()
         shift.on_start(shift_rules)
+        map_markers.on_round_start()
     end)
 
     behavior:handle("clock.second", { kind = "react" }, function(ev)
@@ -113,6 +118,7 @@ if sim ~= nil then
     behavior:handle("round.end", { kind = "react" }, function()
         shift.on_end(shift_rules)
         join_board.on_round_end()
+        map_markers.on_round_end()
     end)
 end
 

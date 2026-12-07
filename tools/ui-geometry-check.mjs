@@ -47,7 +47,7 @@ for (const { file, contact, width, height } of cases) {
   });
 }
 
-test("hud-target-doll.rects.json: target doll label stays within the 64px figure", () => {
+test("hud-target-doll.rects.json: target doll wraps long labels and aligns anatomical limbs", () => {
   const geometry = JSON.parse(
     readFileSync(join(root, "hud", "hud-target-doll.rects.json"), "utf8"),
   );
@@ -71,6 +71,27 @@ test("hud-target-doll.rects.json: target doll label stays within the 64px figure
     label.x >= doll.x && label.x + label.w <= doll.x + doll.w,
     "doll-label stays horizontally within the doll figure",
   );
+
+  const labelLines = readJson("hud/hud-target-doll.lines.json").lines["lunatic/tfs/doll-label"];
+  assert.ok(
+    Array.isArray(labelLines) && labelLines.length >= 2,
+    `long doll-label should wrap instead of eliding (got ${labelLines?.length ?? 0} line(s))`,
+  );
+  for (const line of labelLines) {
+    assert.ok(line.w <= doll.w, `doll-label line width ${line.w} exceeds ${doll.w}px figure`);
+    assert.ok(line.slack >= 0, `doll-label line overflows its box (slack ${line.slack})`);
+  }
+
+  const leftArm = requiredBox(geometry.boxes, "lunatic/tfs/zone/left_arm");
+  const rightArm = requiredBox(geometry.boxes, "lunatic/tfs/zone/right_arm");
+  const leftLeg = requiredBox(geometry.boxes, "lunatic/tfs/zone/left_leg");
+  const rightLeg = requiredBox(geometry.boxes, "lunatic/tfs/zone/right_leg");
+  const dollMidX = doll.x + doll.w / 2;
+  assert.ok(leftArm.x + leftArm.w / 2 > dollMidX, "left_arm sits on viewer-right (figure L)");
+  assert.ok(rightArm.x + rightArm.w / 2 < dollMidX, "right_arm sits on viewer-left (figure R)");
+  assert.ok(leftLeg.x + leftLeg.w / 2 > dollMidX, "left_leg sits on viewer-right (figure L)");
+  assert.ok(rightLeg.x + rightLeg.w / 2 < dollMidX, "right_leg sits on viewer-left (figure R)");
+  assert.ok(leftArm.x > rightArm.x && leftLeg.x > rightLeg.x, "left limbs sit right of right limbs");
 });
 
 test("the desktop keeps 16:9 content with and without the media pane", () => {

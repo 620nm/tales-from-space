@@ -117,9 +117,9 @@ export const hudRules: UiStyleRule[] = [
   rule("dollhit", { position: "absolute", padding: 0, backgroundColor: "transparent", border: none, borderRadius: 2, cursor: "pointer", ...press }),
   rule("dollhit", { backgroundColor: alpha(teal, 0.25) }, "hover"),
   rule("dollon", { backgroundColor: alpha(teal, 0.18), outline: edge(amber), outlineOffset: -1 }),
-  // The aimed zone's name fits the figure's box or elides: a long part
-  // name must not widen the block past the 64px figure.
-  rule("doll-label", { maxWidth: 64, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", textAlign: "center" }),
+  // Wrap the aimed zone's name inside the 64px figure so longer part
+  // names stay legible without widening the block past the figure.
+  rule("doll-label", { maxWidth: 64, textAlign: "center" }),
   // Beside the figure: a slot held for the intent pill, and readouts.
   rule("target-reserve", { width: 56, maxWidth: 56, height: 28, backgroundColor: "transparent", border: none, borderRadius: 0, boxShadow: flat }),
   rule("target-status", {

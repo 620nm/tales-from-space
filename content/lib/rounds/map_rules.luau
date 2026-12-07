@@ -1,6 +1,8 @@
 -- Pure map rules a mode answers `map.validate` with. No `sim`: the caller
 -- supplies the keyed-message constructor, so specs load this as a pure
 -- content module.
+local roles = require("@lib/crew/roles")
+
 local map_rules = {}
 
 -- The largest marker weight the placement schema admits.
@@ -8,6 +10,41 @@ map_rules.MAX_WEIGHT = 1000000
 local REFUSED: MapValidationSeverity = "error"
 map_rules.NO_FALLBACK_SPAWN = "lunatic/tfs:lib.map_markers.no_fallback_spawn"
 map_rules.UNWEIGHTED_FALLBACK = "lunatic/tfs:lib.map_markers.unweighted_fallback"
+
+local function trim(value: string): string
+    return assert(value:match("^%s*(.-)%s*$"))
+end
+
+-- A malformed list is unusable as a filter. Returning nil makes the whole
+-- marker ineligible, so a typo cannot silently widen a spawn pool.
+function map_rules.parse_filter(value: unknown, known: { [string]: boolean }?): { string }?
+    if type(value) ~= "string" then
+        return nil
+    end
+    if value == "" then
+        return {}
+    end
+    local result: { string } = {}
+    local seen: { [string]: boolean } = {}
+    for raw in (value .. ","):gmatch("([^,]*),") do
+        local token = trim(raw)
+        if token == "" then
+            return nil
+        end
+        if not token:match("^[a-z0-9_]+$") then
+            return nil
+        end
+        if known ~= nil and not known[token] then
+            return nil
+        end
+        if seen[token] then
+            return nil
+        end
+        seen[token] = true
+        table.insert(result, token)
+    end
+    return result
+end
 
 -- A placed property's value by key, or nil when the placement omits it.
 local function placed_value(placed: MapValidationPlacement, key: string): unknown
@@ -17,6 +54,19 @@ local function placed_value(placed: MapValidationPlacement, key: string): unknow
         end
     end
     return nil
+end
+
+local function placed_filters_valid(placed: MapValidationPlacement): boolean
+    local raw_jobs = placed_value(placed, "jobs")
+    if raw_jobs == nil then
+        raw_jobs = ""
+    end
+    local raw_roles = placed_value(placed, "roles")
+    if raw_roles == nil then
+        raw_roles = ""
+    end
+    return map_rules.parse_filter(raw_jobs, roles.job_filter_tokens) ~= nil
+        and map_rules.parse_filter(raw_roles) ~= nil
 end
 
 -- The runtime marker weight (`map_markers` `weight`): absent is 1; a
@@ -32,10 +82,10 @@ local function placed_weight(placed: MapValidationPlacement): number
     return value
 end
 
--- A map needs a player spawn marked as the general fallback with a positive
--- weight, so no joiner is left without a body. Nil when one exists;
--- otherwise the prior rows plus a map-wide row, or one row per fallback
--- marker weighted 0, at its weight.
+-- A map needs a player spawn marked as the general fallback with valid
+-- filters and a positive weight, so no joiner is left without a body. Nil
+-- when one exists; otherwise the prior rows plus a map-wide row, or one
+-- row per fallback marker weighted 0, at its weight.
 function map_rules.fallback_spawn_rows(
     ev: MapValidatePayload,
     message: (string) -> Message
@@ -46,6 +96,9 @@ function map_rules.fallback_spawn_rows(
             continue
         end
         if placed_value(placed, "fallback") ~= true then
+            continue
+        end
+        if not placed_filters_valid(placed) then
             continue
         end
         if placed_weight(placed) > 0 then
