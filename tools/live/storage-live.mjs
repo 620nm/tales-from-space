@@ -19,6 +19,8 @@ import {
   waitForLedger,
   waitForSnapshotSince,
   waitForState,
+  waitForStatus,
+  withWatchdog,
 } from "./harness.mjs";
 
 const deps = await loadLiveDeps();
@@ -37,16 +39,25 @@ function backContents(inv) {
   return Array.isArray(row?.contents) ? row.contents : null;
 }
 
-async function runStorageFlow(chrome, runDir) {
-  const srv = await startDev(deps, runDir, "storage", {
+async function runStorageFlow(chrome, scratch) {
+  const srv = await startDev(deps, scratch.dir, "storage", {
     mode: "free_build",
     mapRel: "tests/maps/cold_outpost.ron",
     playtest: true,
+    scratch,
   });
   let cdp;
   try {
     const tab = await openGui(deps, chrome, srv);
     cdp = tab.cdp;
+
+    const initialStatus = await waitForStatus(
+      srv.apiOrigin,
+      (s) => s.phase === "playing" && (s.players ?? 0) >= 1,
+      "playing status with seated player",
+    );
+    assert.equal(initialStatus.item_anomalies ?? 0, 0, `unexpected initial item_anomalies: ${JSON.stringify(initialStatus)}`);
+    assert.equal(initialStatus.ledger_sink_fault ?? null, null, `unexpected ledger_sink_fault: ${JSON.stringify(initialStatus)}`);
 
     const initial = await waitForState(
       deps,
@@ -106,13 +117,16 @@ async function runStorageFlow(chrome, runDir) {
       "hand 0 populated after clicking storage row 0",
     );
     const clickedItemId = seatedPlayer(afterClickState).entity.hands[0];
-    await waitForLedger(
+    const clickLedger = await waitForLedger(
       srv.apiOrigin,
       srv.apiSecret,
       clickSeq,
       (rows) => rows.some((r) => r.event === "item_custody_changed" && r.item_id === clickedItemId && r.to?.holder === playerId),
       `item_custody_changed for clicked item ${clickedItemId}`,
     );
+    const clickRow = clickLedger.find((r) => r.event === "item_custody_changed" && r.item_id === clickedItemId && r.to?.holder === playerId);
+    const backpackId = clickRow?.from?.holder;
+    assert.ok(Number.isInteger(backpackId) && backpackId > 0 && backpackId !== playerId, `missing backpack holder id in ${JSON.stringify(clickRow)}`);
     await waitForSnapshotSince(
       cdp,
       "__inventorySnapshots",
@@ -193,8 +207,8 @@ async function runStorageFlow(chrome, runDir) {
       srv.apiSecret,
       dragInSeq,
       (rows) => rows.some((r) => r.event === "item_custody_changed" && r.item_id === clickedItemId
-        && r.from?.holder === playerId && Number.isInteger(r.to?.holder) && r.to.holder !== playerId),
-      `item_custody_changed for stowed item ${clickedItemId}`,
+        && r.from?.holder === playerId && r.to?.holder === backpackId),
+      `item_custody_changed for stowed item ${clickedItemId} returning to backpack ${backpackId}`,
     );
     await waitForSnapshotSince(
       cdp,
@@ -205,26 +219,33 @@ async function runStorageFlow(chrome, runDir) {
     );
     await waitForBoxKey(deps, cdp, /\/stored\/equipment\/back\/2\/take$/, "storage row 2 restored after drag-in");
 
+    const finalStatus = await waitForStatus(
+      srv.apiOrigin,
+      (s) => s.phase === "playing",
+      "final playing status",
+    );
+    assert.equal(finalStatus.item_anomalies ?? 0, 0, `unexpected final item_anomalies: ${JSON.stringify(finalStatus)}`);
+    assert.equal(finalStatus.ledger_sink_fault ?? null, null, `unexpected final ledger_sink_fault: ${JSON.stringify(finalStatus)}`);
     assertCleanConsole(tab, "storage-live");
   } finally {
     cdp?.close();
+    srv.untrack();
     await deps.stopChild(srv.child).catch(() => {});
   }
 }
 
 async function main() {
-  const wd = setTimeout(() => { console.error("FATAL: storage-live 180s watchdog"); process.exit(2); }, 180_000);
-  wd.unref();
   const scratch = await createLiveScratch("storage-live");
   const chrome = await deps.launchChrome({ profileDir: join(scratch.dir, "chrome") });
   if (!chrome) throw Error("no Chromium binary found (set CHROME)");
+  const untrackChrome = scratch.track(() => { try { chrome.process?.kill("SIGTERM"); } catch {} });
   try {
-    await runStorageFlow(chrome, scratch.dir);
+    await withWatchdog("storage-live", 180_000, () => runStorageFlow(chrome, scratch));
     console.log("ok    storage-live (open backpack tray, click row -> hand 0, drag row -> hand 1, drag hand 0 -> backpack)");
   } finally {
+    untrackChrome();
     await chrome.stop().catch(() => {});
     await scratch.release();
-    clearTimeout(wd);
   }
 }
 

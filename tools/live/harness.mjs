@@ -17,7 +17,8 @@ export const ESCAPE_KEY = { code: "Escape", key: "Escape", windowsVirtualKeyCode
 const BENIGN_CONSOLE = /WebGPU|Dual-source/;
 
 export async function loadLiveDeps(argv = process.argv.slice(2)) {
-  const engine = resolve(argv[0] ?? process.env.LUNATIC_ENGINE ?? join(PACK, "../lunatic"));
+  const firstPositional = argv[0] && !argv[0].startsWith("-") ? argv[0] : null;
+  const engine = resolve(firstPositional ?? process.env.LUNATIC_ENGINE ?? join(PACK, "../lunatic"));
   const webIdx = argv.indexOf("--web");
   const packWeb = resolve(webIdx >= 0 ? argv[webIdx + 1] : process.env.LUNATIC_PACK_WEB ?? join(PACK, "target/web"));
 
@@ -57,20 +58,39 @@ export async function createLiveScratch(prefix) {
   mkdirSync(root, { recursive: true });
   const dir = await mkdtemp(join(root, `${prefix}-`));
   let released = false;
+  const cleanups = new Set();
   const sweep = () => {
     if (released) return;
     released = true;
     try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {}
   };
-  process.once("exit", sweep);
+  const runCleanupsSync = () => {
+    for (const fn of [...cleanups]) {
+      try { fn(); } catch {}
+    }
+    cleanups.clear();
+  };
+  process.once("exit", () => {
+    runCleanupsSync();
+    sweep();
+  });
+  let handlingSignal = false;
   const onSignal = (sig) => {
+    if (handlingSignal) return;
+    handlingSignal = true;
+    runCleanupsSync();
     sweep();
     process.kill(process.pid, sig);
   };
   for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(sig, () => onSignal(sig));
   return {
     dir,
+    track(cleanup) {
+      cleanups.add(cleanup);
+      return () => cleanups.delete(cleanup);
+    },
     async release() {
+      cleanups.clear();
       if (released) return;
       released = true;
       await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});
@@ -78,7 +98,21 @@ export async function createLiveScratch(prefix) {
   };
 }
 
-export async function startDev(deps, runDir, tag, { mode, mapRel, playtest = false }) {
+/** Races `work()` against a hard timeout so caller `finally` blocks still clean up children. */
+export async function withWatchdog(label, timeoutMs, work) {
+  let timer;
+  const deadline = new Promise((_, rej) => {
+    timer = setTimeout(() => rej(Error(`${label} exceeded ${Math.round(timeoutMs / 1000)}s watchdog`)), timeoutMs);
+    timer.unref();
+  });
+  try {
+    return await Promise.race([work(), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function startDev(deps, runDir, tag, { mode, mapRel, playtest = false, scratch = null }) {
   const apiSecret = randomBytes(32).toString("hex");
   const apiKeys = join(runDir, `keys-${tag}.txt`);
   await writeFile(apiKeys, `k ${createHash("sha256").update(apiSecret).digest("hex")}\n`, { mode: 0o600 });
@@ -97,20 +131,27 @@ export async function startDev(deps, runDir, tag, { mode, mapRel, playtest = fal
     ],
     { cwd: deps.ENGINE, env, stdio: ["ignore", "pipe", "pipe"] },
   );
+  const untrack = scratch?.track(() => { try { child.kill("SIGTERM"); } catch {} }) ?? (() => {});
   let buf = "";
-  const origins = await new Promise((res, rej) => {
-    const timer = setTimeout(() => rej(Error(`dev.mjs (${tag}) timeout:\n${buf}`)), 90_000);
-    const onData = (chunk) => {
-      buf += chunk.toString();
-      const mo = buf.match(deps.OPEN_LINE);
-      const ma = buf.match(deps.API_LINE);
-      if (mo && ma) { clearTimeout(timer); res({ gatewayOrigin: mo[1], apiOrigin: ma[1] }); }
-    };
-    child.stdout.on("data", onData);
-    child.stderr.on("data", onData);
-    child.once("exit", (code) => { clearTimeout(timer); rej(Error(`dev.mjs (${tag}) exited ${code}:\n${buf}`)); });
-  });
-  return { child, apiSecret, ...origins };
+  try {
+    const origins = await new Promise((res, rej) => {
+      const timer = setTimeout(() => rej(Error(`dev.mjs (${tag}) timeout:\n${buf}`)), 90_000);
+      const onData = (chunk) => {
+        buf += chunk.toString();
+        const mo = buf.match(deps.OPEN_LINE);
+        const ma = buf.match(deps.API_LINE);
+        if (mo && ma) { clearTimeout(timer); res({ gatewayOrigin: mo[1], apiOrigin: ma[1] }); }
+      };
+      child.stdout.on("data", onData);
+      child.stderr.on("data", onData);
+      child.once("exit", (code) => { clearTimeout(timer); rej(Error(`dev.mjs (${tag}) exited ${code}:\n${buf}`)); });
+    });
+    return { child, untrack, apiSecret, ...origins };
+  } catch (err) {
+    untrack();
+    await deps.stopChild(child).catch(() => {});
+    throw err;
+  }
 }
 
 /** Fetches all ledger rows after `since`, following the 512-row page cap. */
@@ -173,7 +214,11 @@ export async function openGui(deps, chrome, { gatewayOrigin, apiOrigin, apiSecre
   const errors = [];
   const warnings = [];
   const byExceptionId = new Map();
+  const requestUrls = new Map();
+  const isFavicon = (url) => typeof url === "string" && /\/favicon\.ico(?:$|\?)/.test(url);
   const cdp = await deps.Cdp.tab(chrome.endpoint, { timeout: 15_000 });
+  await cdp.call("Network.enable");
+  await cdp.call("Log.enable");
   await cdp.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
   cdp.listeners.add((msg) => {
     const params = msg.params ?? {};
@@ -189,9 +234,24 @@ export async function openGui(deps, chrome, { gatewayOrigin, apiOrigin, apiSecre
       if (at >= 0) errors.splice(at, 1);
     } else if (msg.method === "Runtime.consoleAPICalled") {
       const txt = (params.args ?? []).map((a) => a.value ?? a.description ?? "").join(" ");
-      if (BENIGN_CONSOLE.test(txt)) return;
       if (params.type === "error") errors.push(txt);
-      else if (params.type === "warning") warnings.push(txt);
+      else if (params.type === "warning" && !BENIGN_CONSOLE.test(txt)) warnings.push(txt);
+    } else if (msg.method === "Network.requestWillBeSent") {
+      if (params.requestId && params.request?.url) requestUrls.set(params.requestId, params.request.url);
+    } else if (msg.method === "Network.responseReceived") {
+      const url = params.response?.url ?? requestUrls.get(params.requestId) ?? "";
+      const status = params.response?.status ?? 0;
+      if (status >= 400 && !isFavicon(url)) errors.push(`HTTP ${status} ${url}`);
+    } else if (msg.method === "Network.loadingFailed") {
+      const url = requestUrls.get(params.requestId) ?? "";
+      if (!params.canceled && !isFavicon(url)) {
+        errors.push(`network load failed (${params.errorText ?? "unknown"}) ${url}`);
+      }
+    } else if (msg.method === "Log.entryAdded") {
+      const entry = params.entry ?? {};
+      if (entry.level === "error" && !isFavicon(entry.url)) {
+        errors.push(`browser log error: ${entry.text ?? ""} ${entry.url ?? ""}`.trim());
+      }
     }
   });
   await cdp.call("Page.addScriptToEvaluateOnNewDocument", {
@@ -353,6 +413,7 @@ export async function stepMenuFocusTo(deps, cdp, targetId, { backward = true, ma
     }
     focused = next;
     visited.push(focused);
+    if (focused === targetId) return visited;
     if (visited.length > 1 && focused === visited[0]) break;
   }
   throw Error(`menu focus did not reach ${targetId}; visited=${JSON.stringify(visited)}`);

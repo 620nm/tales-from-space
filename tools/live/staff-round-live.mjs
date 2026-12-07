@@ -26,6 +26,7 @@ import {
   waitForSnapshotSince,
   waitForState,
   waitForStatus,
+  withWatchdog,
 } from "./harness.mjs";
 
 const deps = await loadLiveDeps();
@@ -53,6 +54,8 @@ async function readyLobbyPlayer(cdp, srv) {
   assert.equal(draftSnap.draft?.name, "Operator", `draft name mismatch: ${JSON.stringify(draftSnap)}`);
   assert.ok(draftSnap.draft?.choices?.ranked?.includes("assistant"), `missing ranked assistant: ${JSON.stringify(draftSnap)}`);
 
+  // Wait for the post-draft lobby tree to paint the ranked assistant row before clicking Ready.
+  await waitForBoxKey(deps, cdp, /\/preparation\/ranked\/assistant$/, "preparation/ranked/assistant");
   const readyCtrl = await waitForControl(deps, cdp, /\/preparation\/ready$/, "preparation/ready", 5_000);
   const readySeq = await ledgerCursor(srv.apiOrigin, srv.apiSecret);
   const roundCursor = await snapshotSeq(cdp);
@@ -102,11 +105,28 @@ async function enterStaffViaMenu(cdp, srv) {
   return staffSnap;
 }
 
-async function runStaffRoundFlow(chrome, runDir) {
-  const srv = await startDev(deps, runDir, "staff-round", {
+async function waitForSettledRoundStatusBox(cdp, afterSerial, widthMatches, label, timeoutMs = 8_000) {
+  let last = null;
+  for (const end = Date.now() + timeoutMs; Date.now() < end; await delay(80)) {
+    const snapshot = await deps.packGeometry(cdp);
+    if (!snapshot?.rects || snapshot.serial <= afterSerial) continue;
+    const boxes = JSON.parse(snapshot.rects)?.boxes ?? {};
+    const feedback = Object.entries(boxes).find(([k, b]) => /\/staff\/round\/feedback$/.test(k) && b.w > 0 && b.h > 0);
+    const status = Object.entries(boxes).find(([k, b]) => /\/staff\/round\/status$/.test(k) && b.w > 0 && b.h > 0);
+    last = { serial: snapshot.serial, feedback: Boolean(feedback), width: status?.[1]?.w ?? null };
+    if (!feedback && status && widthMatches(status[1].w)) {
+      return { key: status[0], box: status[1], serial: snapshot.serial };
+    }
+  }
+  throw Error(`timed out waiting for ${label}; last=${JSON.stringify(last)}`);
+}
+
+async function runStaffRoundFlow(chrome, scratch) {
+  const srv = await startDev(deps, scratch.dir, "staff-round", {
     mode: "space_station",
     mapRel: "tests/maps/Box.ron",
     playtest: false,
+    scratch,
   });
   let cdp;
   try {
@@ -152,18 +172,11 @@ async function runStaffRoundFlow(chrome, runDir) {
       (s) => s.active === true && s.revision !== enteredStaff.revision,
       "staff revision bump after Pause",
     );
-    await waitForBoxGone(deps, cdp, /\/staff\/round\/feedback$/, "staff/round/feedback pending after Pause");
-    let statusPaused = null;
-    for (const end = Date.now() + 8_000; Date.now() < end; await delay(80)) {
-      const rect = await readBoxRect(deps, cdp, /\/staff\/round\/status$/);
-      if (rect && rect.serial > statusBeforePause.serial && rect.box.w > statusBeforePause.box.w + 20) {
-        statusPaused = rect;
-        break;
-      }
-    }
-    assert.ok(
-      statusPaused,
-      `staff/round/status did not widen for Paused label (before=${statusBeforePause.box.w})`,
+    const statusPaused = await waitForSettledRoundStatusBox(
+      cdp,
+      statusBeforePause.serial,
+      (w) => w > statusBeforePause.box.w + 20,
+      `settled Pause status width (before=${statusBeforePause.box.w}) and cleared feedback`,
     );
 
     // Resume: verify ledger row, round snapshot paused=false, staff revision settled, and status width shrinks back.
@@ -193,19 +206,13 @@ async function runStaffRoundFlow(chrome, runDir) {
       (s) => s.active === true && s.revision !== staffAfterPause.revision,
       "staff revision bump after Resume",
     );
-    await waitForBoxGone(deps, cdp, /\/staff\/round\/feedback$/, "staff/round/feedback pending after Resume");
-    let statusResumed = null;
-    for (const end = Date.now() + 8_000; Date.now() < end; await delay(80)) {
-      const rect = await readBoxRect(deps, cdp, /\/staff\/round\/status$/);
-      if (rect && rect.serial > statusPaused.serial && rect.box.w < statusPaused.box.w - 20) {
-        statusResumed = rect;
-        break;
-      }
-    }
-    assert.ok(
-      statusResumed,
-      `staff/round/status did not shrink after Resume (paused=${statusPaused.box.w})`,
+    const statusResumed = await waitForSettledRoundStatusBox(
+      cdp,
+      statusPaused.serial,
+      (w) => w < statusPaused.box.w - 20,
+      `settled Resume status width (paused=${statusPaused.box.w}) and cleared feedback`,
     );
+    assert.ok(statusResumed.box.w < statusPaused.box.w - 20);
 
     // Start now: verify round advances out of Preparing into Playing with a seated player entity.
     const startCtrl = await waitForControl(deps, cdp, /\/staff\/round\/start_now$/, "staff/round/start_now", 10_000);
@@ -271,23 +278,23 @@ async function runStaffRoundFlow(chrome, runDir) {
     assertCleanConsole(tab, "staff-round-live");
   } finally {
     cdp?.close();
+    srv.untrack();
     await deps.stopChild(srv.child).catch(() => {});
   }
 }
 
 async function main() {
-  const wd = setTimeout(() => { console.error("FATAL: staff-round-live 180s watchdog"); process.exit(2); }, 180_000);
-  wd.unref();
   const scratch = await createLiveScratch("staff-round-live");
   const chrome = await deps.launchChrome({ profileDir: join(scratch.dir, "chrome") });
   if (!chrome) throw Error("no Chromium binary found (set CHROME)");
+  const untrackChrome = scratch.track(() => { try { chrome.process?.kill("SIGTERM"); } catch {} });
   try {
-    await runStaffRoundFlow(chrome, scratch.dir);
+    await withWatchdog("staff-round-live", 180_000, () => runStaffRoundFlow(chrome, scratch));
     console.log("ok    staff-round-live (staff menu entry, pause, resume, start-now -> playing, staff exit -> HUD)");
   } finally {
+    untrackChrome();
     await chrome.stop().catch(() => {});
     await scratch.release();
-    clearTimeout(wd);
   }
 }
 
