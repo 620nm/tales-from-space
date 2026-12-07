@@ -157,6 +157,7 @@ to `target/gate/log/`, which the next run replaces.
 | `ui-shots` | Every ordinary and staff fixture renders through GPUI and matches its recorded boxes and text lines; missing or incomplete geometry pairs, orphaned recordings and differences fail. |
 | `specs` | `tests/**/*_test.luau` through the engine's spec runner, including the actual boot/step assertions for focused map fixtures; its `--json` report proves each fixture was booted: every named spec ran once, passed, and lists the fixture in an untruncated `maps_loaded` (`tools/map-fixture-coverage.mjs`). |
 | `world-pointer`, `push-motion` | The fixtures in `tests/fixtures/`, driven in the real client against this pack's bake. |
+| `lobby-live`, `staff-round-live`, `storage-live` | Live browser checks in `tools/live/` on the real GPUI wasm client: lobby preparation and chat focus, staff session entry/exit and round operator pause/resume/start-now, and storage tray click and pointer drag. |
 
 The `maps` command checks both roots independently and prints their separate
 counts (`maps: N checked; tests/maps: M checked`); zero shipped maps is legal.

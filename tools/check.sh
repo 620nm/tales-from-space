@@ -105,7 +105,7 @@ GATE=${GATE:-$PACK/target/gate}
 LOCK=$GATE.lock
 VERBOSE=${VERBOSE:-0}
 ONLY=$*
-PACK_LANES="luau middle-pin lint-units tree-shape terms doc-budget build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live"
+PACK_LANES="luau middle-pin lint-units tree-shape terms doc-budget build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live staff-round-live storage-live"
 
 # want NAME -- whether this run selected the lane NAME.
 want() {
@@ -945,6 +945,8 @@ live_pair_skip() {
     || { echo "no compiled GUI client (sh $ENGINE/tools/build-gui-web.sh)"; return; }
   [ -f "$ENGINE/target/gui-web/index.html" ] \
     || { echo "no GUI web entrypoint (sh $ENGINE/tools/build-gui-web.sh)"; return; }
+  [ -f "$ENGINE/target/gui-web/protocol-stamp.json" ] \
+    || { echo "no stamped GUI client (sh $ENGINE/tools/build-gui-web.sh)"; return; }
   browser_skip
 }
 
@@ -1097,7 +1099,8 @@ BAKE=$BUILD
 # that cares and withheld from one that does not.
 wants_the_bake() {
   for reader in content maps lint-assets roster placeable pack-node specs \
-    ui-fixture-drift ui-shots world-pointer push-motion; do
+    ui-fixture-drift ui-shots world-pointer push-motion lobby-live \
+    staff-round-live storage-live; do
     want "$reader" && return 0
   done
   return 1
@@ -1251,13 +1254,23 @@ for lane in world-pointer push-motion; do
   fi
 done
 
-if want lobby-live; then
+for lane in lobby-live staff-round-live storage-live; do
+  want "$lane" || continue
   if [ -n "$UI_BUILT" ]; then
-    blocked lobby-live "$UI_BUILT"
-  else
-    run lobby-live node "$PACK/tools/live/lobby-live.mjs" "$ENGINE" --web "$PACK_WEB"
+    blocked "$lane" "$UI_BUILT"
+    continue
   fi
-fi
+  reason=$(live_pair_skip)
+  if [ -n "$reason" ]; then
+    skip "$lane" "$reason" "$lane browser check ($reason)"
+  else
+    case "$lane" in
+      lobby-live) run lobby-live node "$PACK/tools/live/lobby-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
+      staff-round-live) run staff-round-live node "$PACK/tools/live/staff-round-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
+      storage-live) run storage-live node "$PACK/tools/live/storage-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
+    esac
+  fi
+done
 
 total=$(took "$(( $(now_ms) - gate_start ))")
 
