@@ -109,7 +109,7 @@ test("HUD-anchored storage trays target the real controls region with above plac
     seats,
   };
   const view = {
-    version: 11,
+    version: 12,
     revision: 1,
     body: true,
     state: {

@@ -7,7 +7,7 @@
   },
   "locale": "en",
   "view": {
-    "version": 11,
+    "version": 12,
     "revision": 1,
     "body": true,
     "state": {
@@ -179,7 +179,7 @@
     {
       "type": "view",
       "view": {
-        "version": 11,
+        "version": 12,
         "revision": 2,
         "body": true,
         "state": {
@@ -208,7 +208,7 @@
     {
       "type": "view",
       "view": {
-        "version": 11,
+        "version": 12,
         "revision": 3,
         "body": true,
         "state": {
