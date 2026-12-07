@@ -145,43 +145,7 @@
           "notice": null,
           "owner_sprite": "apc",
           "presentation": "modules",
-          "readouts": [
-            {
-              "label": {
-                "plain": "network card"
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "parts.parts"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "tier",
-                      "value": {
-                        "plain": "1"
-                      }
-                    },
-                    {
-                      "name": "efficiency",
-                      "value": {
-                        "plain": "1.00"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "parts.tier"
-                  }
-                }
-              }
-            }
-          ],
+          "readouts": [],
           "script": {
             "actions": [
               {
@@ -226,6 +190,17 @@
               "gates.tripped": {
                 "kind": "reading",
                 "value": false
+              },
+              "parts": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "efficiency": 1.0,
+                    "item": "network_card",
+                    "name": "network card",
+                    "tier": 1
+                  }
+                ]
               },
               "ports": {
                 "kind": "reading",
