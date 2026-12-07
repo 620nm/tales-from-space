@@ -19,7 +19,7 @@ export interface StaffLocalState {
   query: string;
   recordFilter: string | null;
   /** The target is the exact frozen reference selected by the operator. */
-  review: { verb: "delete" | "gib"; target: StaffRef; name?: string } | null;
+  review: { verb: "delete"; target: StaffRef; name?: string } | null;
   spawnOpen: boolean;
   spawnPrototype: string;
   spawnKind: string;
@@ -211,7 +211,7 @@ function jsonValue(value: string): string {
 }
 
 /** Capture the exact reference at the moment a destructive review opens. */
-export function beginReview(session: StaffSession, entity: StaffEntity, verb: "delete" | "gib"): void {
+export function beginReview(session: StaffSession, entity: StaffEntity, verb: "delete"): void {
   local.review = { verb, target: freezeActionReference(entity.ref), name: entity.name };
   local.selectedRef = freezeActionReference(entity.ref);
   local.selectedId = entity.id;
@@ -227,15 +227,10 @@ export function reviewDialog(session: StaffSession, target: StaffEntity): UiNode
   const close = localPress("staff/review/cancel", S.KEEP_TARGET, () => { local.review = null; }, { variant: "ghost" });
   const confirm = staffPress("staff/review/confirm", S.CONFIRM, session, { kind: "edit", edit: { kind: verb, target: targetRef.id } }, { variant: "danger" });
   return Dialog("staff/review", {
-    title: verb === "delete" ? S.REVIEW_DELETE : S.REVIEW_GIB,
-    body: [text("staff/review/target", S.EXACT_TARGET(pending.name ?? target.name, targetRef.id), ["staff-review-target"]), text("staff/review/effect", effectText(verb), ["staff-muted"])],
+    title: S.REVIEW_DELETE,
+    body: [text("staff/review/target", S.EXACT_TARGET(pending.name ?? target.name, targetRef.id), ["staff-review-target"]), text("staff/review/effect", S.DELETE_EFFECT, ["staff-muted"])],
     actions: [close, confirm],
   }, { dismissEvent: "staff/review/cancel", dismissLabel: S.KEEP_TARGET, initialFocus: "staff/review/cancel" });
-}
-
-function effectText(verb: string): string {
-  if (verb === "gib") return S.GIB_EFFECT;
-  return S.DELETE_EFFECT;
 }
 
 export function accountForEntity(session: StaffSession, entity: StaffEntity): StaffProfile | null {

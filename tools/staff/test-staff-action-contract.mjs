@@ -27,10 +27,10 @@ const fixturePath = resolve(engine, "crates/lunatic-client/tests/fixtures/staff-
 const cases = JSON.parse(await readFile(fixturePath, "utf8"));
 const session = { roundId: "84", revision: "9007199254740993" };
 
-assert.equal(cases.length, 9, "the contract covers every staff edit verb");
+assert.equal(cases.length, 7, "the contract covers every staff edit verb");
 for (const [index, { semantic, wire }] of cases.entries()) {
   const action = staffRequest(session, semantic);
   assert.deepEqual(action.request.action, wire, `staff edit wire case ${index + 1}`);
 }
 
-console.log("staff action contract: all nine pack edit verbs match the native wire shape");
+console.log("staff action contract: all seven pack edit verbs match the native wire shape");

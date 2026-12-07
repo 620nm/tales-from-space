@@ -39,7 +39,7 @@ export interface LiveLocalState {
   inspector: "read" | "edit" | "audit";
   query: string;
   /** A destructive review: a native edit, or a pack action by id. */
-  review: { verb: "delete" | "gib" | "pack"; target: StaffRef; action?: string } | null;
+  review: { verb: "delete" | "pack"; target: StaffRef; action?: string } | null;
   /** The last pack action sent, awaiting or showing its reply. */
   packReply: { requestId: string; action: string } | null;
   spawnOpen: boolean;

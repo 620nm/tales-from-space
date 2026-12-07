@@ -160,7 +160,10 @@ assert(
 
 -- 6b. The tumble staggers for 2 s (stairs.dm:349): stood up at once, each
 -- step costs 0.085 s more (lib/fall.luau), 4 ticks at 20 Hz becoming 6.
-assert(t.staff_restore(p), "staff stands the tumbled body up")
+assert(
+    t.staff_action(p, "lunatic/tfs:body_restore", { target = t.body_id(p) }).ok,
+    "staff stands the tumbled body up"
+)
 local function landing_ticks(direction: Direction, count: number): { number }
     local landed: { number } = {}
     local x, y = t.pos(p)

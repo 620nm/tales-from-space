@@ -1,8 +1,8 @@
 local ui_controls = require("@helpers/ui_controls")
 
--- Staff body actions use the human plan's declared restoration and
--- disassembly recipe. The harness exposes the authenticated staff seam
--- without requiring gateway persistence.
+-- Staff body actions (`lib/staff_actions/{body_kill,body_restore,body_gib}.luau`)
+-- run through the authenticated pack staff action seam without requiring
+-- gateway persistence.
 
 local ARENA = [==[(
     name: "staff body bench",
@@ -35,7 +35,9 @@ assert(t.organ_damage(patient, "heart") == 100, "death stopped the heart")
 
 -- Restore repairs the body resources and clears the pack's failed-heart
 -- latch, while keeping the same session and body handle.
-assert(t.staff_restore(patient), "the human plan permits restoration")
+local restore_first = t.staff_action(patient, "lunatic/tfs:body_restore", { target = t.body_id(patient) })
+assert(restore_first.ok and restore_first.effects > 0, "the pack restore action runs")
+t.tick()
 local restored = assert(t.body(patient))
 assert(
     restored.animate and restored.controllable,
@@ -50,7 +52,13 @@ for _, zone in ipairs({ "head", "chest", "pelvis", "l_arm", "r_arm", "l_leg", "r
     assert(part and part.present, "restore keeps every human part: " .. zone)
     assert(part.brute == 0 and part.burn == 0, "restore clears harm: " .. zone)
 end
-assert(t.ledger_has("Revived", "Operator"), "restoration is audited")
+local found_restore_audit = false
+for _, row in ipairs(t.ledger_rows("staff_pack_action")) do
+    if row.action == "lunatic/tfs:body_restore" and row.outcome == "done" then
+        found_restore_audit = true
+    end
+end
+assert(found_restore_audit, "restoration is audited on StaffPackAction as done")
 
 -- The pack's kill (`lib/staff_actions/body_kill.luau`) fails the vital
 -- organs and keeps the body in the world, so staff can inspect the
@@ -61,7 +69,12 @@ assert(not unknown.ok and unknown.refused == "staff.not_authorized", "an unknown
 assert(t.staff_action(patient, "lunatic/tfs:body_kill", { target = t.body_id(patient) }).ok, "a holder runs the pack's kill")
 assert(not assert(t.body(patient)).animate, "staff kill leaves a stopped corpse")
 assert(t.organ_damage(patient, "heart") == 100, "staff kill fails the vital heart")
-assert(t.staff_restore(patient), "the same body can be restored again")
+assert(
+    t.staff_action(patient, "lunatic/tfs:body_restore", { target = t.body_id(patient) }).ok,
+    "the same body can be restored again"
+)
+t.tick()
+assert(assert(t.body(patient)).animate, "second restore revives the killed body")
 
 -- The pack's gib (`lib/staff_actions/body_gib.luau` -> `lib/body_ops.luau`)
 -- drops carried gear, severs every seated organ and limb onto the tile via
