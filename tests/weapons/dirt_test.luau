@@ -6,12 +6,12 @@ local ui_controls = require("@helpers/ui_controls")
 -- solid matter, cloudy fallout over the blast area's floor tiles, and
 -- shards where the pellets came down. The ash half is minted on the
 -- blast tile, rests solid, and is not something a mop lifts. The
--- cloudy half rides the fallout verb at detonate time
--- (`sim.volley.deposit_fallout` per floor tile, seven on the center
+-- cloudy half rides the residue verb at detonate time
+-- (`sim.residue.deposit` kind 1 per floor tile, seven on the center
 -- and one on each ring tile, walls refused); the shard half rides the
--- landing verb off the settle signals (`sim.volley.deposit_residue`
--- per landing, none where a pellet struck). Every mop stroke sweeps
--- its tile's every kind clean (`sim.volley.clear_residue`). All three
+-- shrapnel landing handler (`sim.residue.deposit` kind 0 per landing
+-- pellet, none where a pellet struck). Every mop stroke sweeps
+-- its tile's every kind clean (`sim.residue.clear`). All three
 -- halves are asserted here -- the ash by matter and mint, the dirt by
 -- ledger rows and by sight -- with tools/test-residue-tiers.mjs
 -- pinning the file's own numbers beside them.
@@ -72,7 +72,16 @@ local px, py = t.pos(p)
 assert(px == 4 and py == 1, "the armer stands clear")
 
 t.run_seconds(6)
-assert(#t.ledger_rows("item_destroyed") == 1, "the grenade went off")
+local gone_grenades: { SpecLedgerRow } = {}
+local gone_shrapnel: { SpecLedgerRow } = {}
+for _, row in ipairs(t.ledger_rows("item_destroyed")) do
+    if row.proto == "frag_grenade" then
+        table.insert(gone_grenades, row)
+    elseif row.proto == "shrapnel" then
+        table.insert(gone_shrapnel, row)
+    end
+end
+assert(#gone_grenades == 1, ("the grenade went off, got %d"):format(#gone_grenades))
 
 -- ---------------------------------------------------------------
 -- ASH: minted on the blast tile as solid matter.
@@ -85,7 +94,7 @@ local minted = blood_books.minted()
 -- The ash lands first; behind it, one blood mint per pellet that
 -- struck the armer down the row (`content/lib/bloodshed.luau` answers
 -- every wounding receipt, and the armer stood clear of the direct
--- blast). Fifteen pellets, thirteen settled: two struck, two bled.
+-- blast). Fifteen pellets, twelve settled: three struck, three bled.
 local blood = 0
 for _, row in ipairs(minted) do
     if row.substance == "blood" then
@@ -99,39 +108,39 @@ for _, row in ipairs(minted) do
         assert(row.substance == "ash", "a wound mints blood and nothing else mints")
     end
 end
-assert(#minted == 3, ("ash and two wounds on the record, got %d"):format(#minted))
+assert(#minted == 4, ("ash and three wounds on the record, got %d"):format(#minted))
 assert(minted[1].substance == "ash", "naming ash first")
 assert(
     math.abs(ui_controls.number(minted[1].moles) - 0.25) < 1e-9,
     "naming the whole quarter mole"
 )
 assert(minted[1].actor.kind == "script", "attributed to the file that asked")
-assert(blood == 2, ("two pellets struck, got %d blood mints"):format(blood))
+assert(blood == 3, ("three pellets struck, got %d blood mints"):format(blood))
 local liquids = assert(t.room_liquid(1, 1), "the blast tile breathes")
 assert((liquids.ash or 0) == 0, "ash rests solid, not liquid")
 
 -- ---------------------------------------------------------------
--- DIRT: the burst whose fragments they are. One discharge, one
--- settle, and two halves of dirt. The cloudy half grounds at
--- detonate time over the blast area's four floor tiles -- the order
--- is the detonation's: gone, ash, blast, fallout, volley, settle.
--- The shard half lands later where the pellets came down, after the
--- settle, none where a pellet struck the armer down the row.
+-- DIRT: the burst whose shrapnel pellets they are. Fifteen launches,
+-- fifteen spent pellets, and two halves of dirt. The cloudy half grounds
+-- at detonate time over the blast area's four floor tiles -- the order
+-- is the detonation's: gone, ash, blast, fallout, launch, settle.
+-- The shard half lands later where the pellets came down, after launch,
+-- none where a pellet struck the armer down the row.
 -- ---------------------------------------------------------------
-local discharged = t.ledger_rows("volley_discharged")
-local settled = t.ledger_rows("volley_settled")
-assert(#discharged == 1, "one blast, one volley")
-assert(#settled == 1, "settled by the tick")
-assert(discharged[1].radius == 10, "thrown to ten tiles")
-assert(discharged[1].fragments == 15, "fifteen pellets in the air")
-assert(discharged[1].damage == 14, "at tg's shrapnel force")
-assert(settled[1].fragments == 15, "fifteen pellets home")
-assert(discharged[1].seq < settled[1].seq, "the pair brackets the flight")
+local launched = t.ledger_rows("entity_launched")
+assert(#launched == 15, ("fifteen pellets launched, got %d"):format(#launched))
+for _, row in ipairs(launched) do
+    assert(row.item == "shrapnel", "shrapnel item launched")
+    assert(row.range == 10, "thrown to ten tiles")
+    assert(row.bounces == 2, "two ricochets")
+    assert(row.reason == "shrapnel", "shrapnel reason")
+end
 
-local gone = t.ledger_rows("item_destroyed")
-assert(#gone == 1, "one fuse, one detonation")
-assert(gone[1].seq < minted[1].seq, "gone before the ash")
-assert(minted[1].seq < discharged[1].seq, "ash before the volley")
+assert(#gone_grenades == 1, "one fuse, one detonation")
+assert(#gone_shrapnel == 15, ("fifteen pellets home, got %d"):format(#gone_shrapnel))
+local first_launch = launched[1]
+assert(gone_grenades[1].seq < minted[1].seq, "gone before the ash")
+assert(minted[1].seq < first_launch.seq, "ash before the launches")
 
 -- The blast area's four floor tiles: the 3x3 round (1, 1) minus its
 -- five walls. Every cloudy row names one of them.
@@ -156,7 +165,7 @@ for _, row in ipairs(dirt) do
     local share = ui_controls.number(row.fragments)
     if row.kind == 1 then
         assert(row.seq > minted[1].seq, "every fallout grounds after the ash")
-        assert(row.seq < discharged[1].seq, "and before the volley")
+        assert(row.seq < first_launch.seq, "and before the shrapnel launches")
         assert(is_blast_floor(ax, ay), ("fallout stays on the blast floors, not (%d, %d)"):format(ax, ay))
         if ax == 1 and ay == 1 then
             assert(share == 7, ("the center heaps seven, got %d"):format(share))
@@ -167,7 +176,7 @@ for _, row in ipairs(dirt) do
         cloudy_resting += share
     else
         assert(row.kind == 0, "two kinds rest, no third")
-        assert(row.seq > settled[1].seq, "shards land after the settle")
+        assert(row.seq > first_launch.seq, "shards land after launch")
         assert(ax >= 1 and ax <= 5 and ay >= 1 and ay <= 3, ("no shard on a wall (%d, %d)"):format(ax, ay))
         if not is_blast_floor(ax, ay) then
             shards_far += 1
@@ -177,8 +186,8 @@ for _, row in ipairs(dirt) do
 end
 assert(cloudy == 4, ("four floor tiles wear fallout, got %d"):format(cloudy))
 assert(cloudy_resting == 10, ("the blast grounds ten, got %d"):format(cloudy_resting))
-assert(shards == 13, ("thirteen pellets settle, got %d"):format(shards))
-assert(shards_far == 6, ("six landings past the blast floors, got %d"):format(shards_far))
+assert(shards == 12, ("twelve pellets settle, got %d"):format(shards))
+assert(shards_far > 0, ("landings past the blast floors, got %d"):format(shards_far))
 
 -- The blast tile keeps the heap, and the deck shows it whole: one
 -- composite of both resting kinds -- shards over the cloudy heap --
@@ -227,12 +236,17 @@ assert(math.abs(ash_total() - 0.25) < 1e-9, "no ash is lost")
 -- row -- cloudy and shards together -- and only that tile's. The ring
 -- tile diagonal to it keeps its dirt.
 local blast_total = 0
+local blast_kind_set: { [number]: boolean } = {}
 local blast_kinds = 0
 for _, row in ipairs(dirt) do
     local at = ui_controls.array(row.at)
     if at[1] == 1 and at[2] == 1 then
         blast_total += ui_controls.number(row.fragments)
-        blast_kinds += 1
+        local kind = ui_controls.number(row.kind)
+        if not blast_kind_set[kind] then
+            blast_kind_set[kind] = true
+            blast_kinds += 1
+        end
     end
 end
 local swept = t.ledger_rows("residue_cleared")

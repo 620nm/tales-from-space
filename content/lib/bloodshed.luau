@@ -20,9 +20,8 @@
 -- the most brute, ties broken toward the alphabetically first zone so
 -- the choice is stable whatever order the rows arrive in. Direction
 -- is correlated, not carried: `lib/blast.luau` notes each epicenter
--- at detonation and the grenade re-notes it off the volley settle,
--- and a wound landing within a tick of one aims its mark along the
--- away sign. Past the window — pellets fly for ticks — a wound leaves
+-- at detonation, and a wound landing within a tick of one aims its mark
+-- along the away sign. Past the window — pellets fly for ticks — a wound leaves
 -- an aimed mark's side alone, and only a bare tile gets the un-aimed
 -- north. The mark stays on the victim's tile either way.
 --
@@ -40,8 +39,8 @@ local EPICENTER_KEEP = 8
 local epicenters: { { tick: number, x: number, y: number } } = {}
 
 -- Note where a blast went off. `blast.apply` and `blast.cast` both
--- call this on the same tick and tile, and the grenade calls it again
--- off each volley settle; repeats on a noted tick and tile are no-ops.
+-- call this on the same tick and tile; repeats on a noted tick and tile
+-- are no-ops.
 function bloodshed.note_blast(at: TileAddress): ()
     local tick = sim.tick()
     local last = epicenters[#epicenters]

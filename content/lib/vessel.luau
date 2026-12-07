@@ -455,7 +455,7 @@ local function soak(
 )
     -- A stroke sweeps settled dust whether or not it lifts anything:
     -- dust rests on the deck, not in the head.
-    sim.volley.clear_residue({ at = at })
+    sim.residue.clear({ at = at })
     if (vessel.headspace_l(self) or 0) <= HEADSPACE_L then
         sim.message.send({ recipient = user, message = said(lines.full) })
         return
