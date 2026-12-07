@@ -26,7 +26,7 @@ t.world(
     0,
     "space_station"
 )
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 local shooter = t.join("security")
 local victim = t.join("assistant")
 t.run_ticks(4)
