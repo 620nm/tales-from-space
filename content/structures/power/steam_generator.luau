@@ -75,6 +75,9 @@ return {
     atmos = {
         conduit = "pipe",
         device = "line_dock",
+        ports = "unary",
+        port_volume_l = 200,
+        powered = true,
         fixed_body = true,
         -- The distribution main, like the vent it is meant to feed.
         channel = "l3",

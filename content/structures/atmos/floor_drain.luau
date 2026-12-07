@@ -40,6 +40,8 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "passive_vent",
+        ports = "unary",
+        port_volume_l = 200,
         mouth_cap = "scrub",
         on = true,
         powered = false,

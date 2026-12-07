@@ -96,12 +96,16 @@ return {
         channel = "l3",
         port_channels = { "l3", "l3" },
         device = "tank",
-        port_layout = "axis",
+        ports = "binary",
+        port_volume_l = 200,
+        powered = false,
         fixed_body = true,
         joined_stubs = true,
         mouth_cap = "chamber",
-        volume_l = 1000.0,
-        rated_kpa = 4500.0,
+        holds = {
+            volume_l = 1000.0,
+            rated_kpa = 4500.0,
+        },
         transfers = {
             {
                 stage = 50,

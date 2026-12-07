@@ -99,6 +99,9 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "thermomachine",
+        ports = "unary",
+        port_volume_l = 200,
+        powered = true,
         fixed_body = true,
         positions = { "off", "running" },
         -- tg's `target_temperature = T20C` out of the crate

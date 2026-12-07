@@ -74,6 +74,9 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "mixer",
+        ports = "trinary",
+        port_volume_l = { 200, 300, 200 },
+        powered = true,
         mouth_cap = "inline",
         positions = { "off", "running" },
         -- tg's ONE_ATMOSPHERE default and its MAX_OUTPUT_PRESSURE
