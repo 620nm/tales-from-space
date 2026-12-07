@@ -38,7 +38,7 @@ assert(t.organ_damage(patient, "heart") == 100, "death stopped the heart")
 assert(t.staff_restore(patient), "the human plan permits restoration")
 local restored = assert(t.body(patient))
 assert(
-    restored.animate and restored.controllable and restored.conscious,
+    restored.animate and restored.controllable,
     "a fully restored human runs again"
 )
 assert(math.abs(restored.health - 100) < 0.01, "all body pools are clear")

@@ -16,7 +16,7 @@ local content = {
     tags = { "lunatic/tfs:observer_body" },
     max_health = 100,
     capacities = {
-        awake = { role = "consciousness", awake_below = 0.30, formula = { "const", 1 } },
+        awake = { role = "consciousness", formula = { "const", 1 } },
     },
 }
 

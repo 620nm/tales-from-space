@@ -185,7 +185,7 @@ t.run_seconds(11)
 assert(oxy(p) >= tanked + 5, `without internals he drowns again, oxy {tanked} -> {oxy(p)}`)
 t.run_seconds(30)
 assert(oxy(p) >= 50, "and keeps drowning, oxy " .. oxy(p))
-assert(not assert(t.body(p)).conscious, "until he passes out")
+assert(not assert(t.body(p)).controllable, "until he passes out")
 
 -- A fall into deep water swims too. A deck on level 1 over the sea has a
 -- hole east of the spawn; the diver steps in, lands in the sea, stands with

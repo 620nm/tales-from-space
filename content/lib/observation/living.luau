@@ -95,7 +95,7 @@ local function direct_tile(body: Handle): TileAddress?
 end
 local function live(body: Handle): boolean
     local read = sim.body.read(body)
-    return read ~= nil and read.animate and read.controllable and read.plan ~= living_observe.PLAN
+    return read ~= nil and read.animate and read.plan ~= living_observe.PLAN
 end
 local function offer_live(mind: Mind, body: Handle, render: Render, opening: boolean): ()
     local player = mind.player
@@ -273,7 +273,6 @@ function living_observe.on_spawned(ev: EntitySpawnDonePayload, is_staff: StaffCh
         and not is_staff(player)
         and source_read ~= nil
         and source_read.animate
-        and source_read.controllable
         and direct_tile(source) == request.at
         and observer ~= nil
         and observer.mind == nil
@@ -321,7 +320,6 @@ function living_observe.on_timer_fire(ev: TimerFirePayload): ()
             and not step.is_staff(current_player)
             and current_source_read ~= nil
             and current_source_read.animate
-            and current_source_read.controllable
             and direct_tile(source) == request.at
             and observer.mind == nil
             and current_read ~= nil

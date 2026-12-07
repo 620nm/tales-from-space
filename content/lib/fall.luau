@@ -154,8 +154,8 @@ end
 
 -- Whether a body caught by a flight tumbles (`can_fall_down_stairs`,
 -- stairs.dm:336-345): never one pulled as it fell (:338; nothing in this
--- pack buckles a body), else one out cold (:340, tg's unconscious is
--- `conscious` here) or one off balance (:342).
+-- pack buckles a body), else one out cold (:340, uncontrollable/inanimate
+-- here) or one off balance (:342).
 local function tumbles(body: Handle, pulled: boolean): boolean
     if pulled then
         return false
@@ -164,7 +164,7 @@ local function tumbles(body: Handle, pulled: boolean): boolean
     if snapshot == nil then
         return false
     end
-    return not snapshot.conscious or is_staggered(body)
+    return not snapshot.controllable or not snapshot.animate or is_staggered(body)
 end
 
 -- A flight catches a one-level fall onto it (stairs.dm:324-334

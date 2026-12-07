@@ -24,14 +24,14 @@ return {
         { id = "mask", label = "Mask", breathes = true },
     },
 
-    -- TfS names the derived capacities; `port` opts only the three
+    -- TfS names the derived capacities; `port` opts only the two
     -- engine-scaled roles into native consumers. tg separates these same
     -- consumers across movement, senses and carbon life code rather than
     -- declaring a universal body vocabulary
     -- (code/modules/mob/mob_helpers.dm:37-85;
     -- code/modules/mob/living/carbon/carbon.dm:675-692).
     capacity_roles = {
-        { id = "consciousness", port = "consciousness" },
+        { id = "consciousness" },
         { id = "moving", port = "movement_scale" },
         { id = "manipulation" },
         { id = "sight", port = "sight_scale" },

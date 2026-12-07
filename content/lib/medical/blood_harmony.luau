@@ -93,7 +93,7 @@ local function pay_for_missing_blood(
     end
     -- `sim.body.read` nests the declared pools under `.pools`.
     local oxy: number = state.pools.oxy or 0
-    if oxy < target or (target >= OXYLOSS_PASSOUT_THRESHOLD and not state.conscious) then
+    if oxy < target or (target >= OXYLOSS_PASSOUT_THRESHOLD and not state.controllable) then
         local per_second = math.floor(OXY_PER_MISSING_MOLE * (normal - blood) / OXY_QUANTUM + 0.5)
             * OXY_QUANTUM
         if per_second > 0 then

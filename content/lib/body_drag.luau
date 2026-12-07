@@ -65,11 +65,11 @@ local function lay_actor_ready(actor: Handle): boolean
     if body == nil or body.plan == "observer" or body.plan == "room_observer" then
         return false
     end
-    if not body.controllable or not body.animate or not body.conscious then
+    if not body.controllable or not body.animate then
         return false
     end
     for _, id in ipairs(body.thresholds) do
-        if id == "dead" or id == "undone" or id == "crit" then
+        if id == "dead" or id == "undone" or id == "crit" or id == "unconscious" then
             return false
         end
     end

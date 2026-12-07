@@ -39,7 +39,7 @@ t.tick()
 
 local body = assert(t.body(p))
 assert(body.plan == "human", "the shift's crew are humans: " .. body.plan)
-assert(body.controllable and body.animate and body.conscious, "and steerable, running and awake")
+assert(body.controllable and body.animate, "and steerable and running")
 assert(body.posture == "standing", "and on their feet")
 assert(math.abs(body.health - 100) < 0.01, "MAX_LIVING_HEALTH, mobs.dm:236: " .. body.health)
 assert(
@@ -157,21 +157,16 @@ local r = t.join()
 t.tick()
 
 t.set_health(r, { oxy = 40 })
-assert(assert(t.body(r)).conscious, "forty is survivable and you stay awake")
-assert(assert(t.body(r)).animate and assert(t.body(r)).controllable)
+assert(assert(t.body(r)).animate and assert(t.body(r)).controllable, "forty is survivable and you stay awake")
 
 t.set_health(r, { oxy = 60 })
 local faint = assert(t.body(r))
-assert(not faint.conscious, "past fifty you are out cold")
-assert(
-    faint.animate and faint.controllable,
-    "a faint is not a crit or death (§3.4): life facts stay up"
-)
-assert(faint.label == "", "and no life-line label is set")
+assert(faint.animate and not faint.controllable, "past fifty you are out cold yet animate")
+assert(faint.label == "Unconscious", "pack names unconscious state")
 local faint_lines = table.concat(faint.thresholds, ",")
 assert(
-    faint_lines == "deaf,mute,no_grip",
-    "sensory and grip capacity lines latch while unconscious: " .. faint_lines
+    faint_lines == "unconscious,deaf,mute,no_grip",
+    "unconscious, sensory and grip capacity lines latch while out cold: " .. faint_lines
 )
 assert(
     not faint.hearing and not faint.speech and not faint.grasping,
@@ -180,18 +175,19 @@ assert(
 assert(faint.posture == "lying", "and you are on the deck")
 assert(
     math.abs(assert(t.capacity(r, "sight"))) < 0.01,
-    "an unconscious body sees nothing (awake_only)"
+    "an unconscious body sees nothing via its consciousness formula"
 )
 assert(math.abs(assert(t.capacity(r, "hearing"))) < 0.01, "and hears nothing")
 assert(
     math.abs(assert(t.capacity(r, "breathing")) - 1.0) < 0.01,
-    "but it still breathes: the vital capacities opt out"
+    "but it still breathes"
 )
 
 -- Coming back up is the same rule read the other way.
 t.set_health(r, { oxy = 10 })
 local awake = assert(t.body(r))
-assert(awake.conscious, "and you come round when it clears")
+assert(awake.controllable and awake.animate, "and you come round when it clears")
+assert(awake.label == "", "label clears")
 assert(awake.posture == "standing", "and get up by yourself")
 assert(#awake.thresholds == 0, "sensory and grip lines clear on recovery")
 assert(
@@ -280,4 +276,64 @@ assert(#t.ledger_rows("said") == 1, "and an unconscious one is not: " .. #t.ledg
 assert(
     table.concat(t.messages(b), "\n"):find("help", 1, true) == nil,
     "nothing reached the crewman standing next to them"
+)
+
+-- ---------------------------------------------------------------
+-- Sub-threshold consciousness (0.01..0.29, e.g. brain damage 184 -> 0.20)
+-- zeroes sight, hearing, speech, moving and manipulation so an unconscious
+-- crewman gets no surrounding FOV and hears no adjacent speech.
+-- ---------------------------------------------------------------
+t.world(ARENA, 0)
+local dazed = t.join()
+local bystander = t.join()
+t.run_ticks(2)
+t.move(bystander, "east")
+t.run_ticks(10)
+t.move(bystander, "east")
+t.run_ticks(10)
+assert(t.body_target(dazed, bystander) ~= nil, "awake crewman sees the bystander two tiles away")
+
+t.set_organ_damage(dazed, "brain", 176)
+t.run_ticks(4)
+assert(assert(t.body(dazed)).controllable, "consciousness 0.30 stays awake")
+assert(
+    assert(t.capacity(dazed, "sight")) > 0.25,
+    "awake consciousness 0.30 keeps non-zero sight, got " .. tostring(t.capacity(dazed, "sight"))
+)
+
+t.set_organ_damage(dazed, "brain", 184)
+t.run_ticks(4)
+local dazed_state = assert(t.body(dazed))
+assert(dazed_state.animate, "brain damage 184 leaves the body alive")
+assert(not dazed_state.controllable, "sub-0.30 consciousness drops controllable")
+assert(
+    math.abs(assert(t.capacity(dazed, "consciousness")) - 0.20) < 0.01,
+    "consciousness reads 0.20, got " .. tostring(t.capacity(dazed, "consciousness"))
+)
+assert(
+    math.abs(assert(t.capacity(dazed, "sight"))) < 0.01,
+    "unconscious sight is zeroed below 0.30, got " .. tostring(t.capacity(dazed, "sight"))
+)
+assert(
+    math.abs(assert(t.capacity(dazed, "hearing"))) < 0.01,
+    "unconscious hearing is zeroed below 0.30, got " .. tostring(t.capacity(dazed, "hearing"))
+)
+assert(
+    math.abs(assert(t.capacity(dazed, "moving"))) < 0.01,
+    "unconscious moving is zeroed below 0.30, got " .. tostring(t.capacity(dazed, "moving"))
+)
+assert(
+    math.abs(assert(t.capacity(dazed, "manipulation"))) < 0.01,
+    "unconscious manipulation is zeroed below 0.30, got " .. tostring(t.capacity(dazed, "manipulation"))
+)
+assert(
+    t.seen(dazed, bystander).kind == "unseen",
+    "unconscious crewman loses surrounding FOV at consciousness 0.20"
+)
+t.messages(dazed)
+t.say(bystander, "can you hear me")
+t.run_ticks(2)
+assert(
+    table.concat(t.messages(dazed), "\n"):find("can you hear me", 1, true) == nil,
+    "unconscious crewman at consciousness 0.20 hears no adjacent speech"
 )

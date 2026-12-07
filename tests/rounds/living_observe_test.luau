@@ -89,6 +89,13 @@ assert(observer_x == home_x and observer_y == home_y, "the observer starts on th
 assert(t.body_target(living, visible) ~= nil, "ordinary sight reaches the room")
 assert(t.seen(living, hidden).kind == "unseen", "a wall blocks the other room")
 assert(t.seen(visible, living).kind == "unseen", "the observer remains concealed from others")
+t.messages(living)
+t.say(visible, "room check")
+t.run_ticks(2)
+assert(
+    table.concat(t.messages(living), "\n"):find("room check", 1, true) ~= nil,
+    "ordinary hearing reaches the immobile room observer"
+)
 
 t.move(living, "south")
 t.run_ticks(4)
