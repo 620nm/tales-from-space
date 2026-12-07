@@ -136,11 +136,23 @@ assert(contents.sealed == true, "a bottle has a lid")
 assert(readout(ui, "holder.supply") == nil, "an ordinary bottle is not inexhaustible")
 assert(readout(ui, "holder.rating") == nil, "and nothing wrote a rating on the side of it")
 assert(ui.gauge == nil, "so there is no needle to draw against one")
+local function pack_readout(ui: ui_controls.Record, key: string): ui_controls.Record?
+    local script = ui.script
+    local data = if type(script) == "table" then (script :: ui_controls.Record).data else nil
+    local rows = if type(data) == "table" then (data :: ui_controls.Record).readouts else nil
+    for _, r in ipairs(ui_controls.rows(rows)) do
+        if ui_controls.label_reference(r.label, "pack") == key then
+            return r
+        end
+    end
+    return nil
+end
+
 assert(
     ui_controls.label_reference(
-        assert(readout(ui, "tank.internals")).value,
-        "structural"
-    ) == "tank.internals.connected",
+        assert(pack_readout(ui, "lunatic/tfs:module.tank.internals")).value,
+        "pack"
+    ) == "lunatic/tfs:module.tank.internals.connected",
     "the key opened the valve too"
 )
 

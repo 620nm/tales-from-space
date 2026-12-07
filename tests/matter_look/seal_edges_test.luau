@@ -15,7 +15,7 @@ local matter_look = require("@helpers/matter_look")
 -- Then the leaf is pried open. The east side stops sealing and the
 -- puddle's quadrants on that side fall back to the soft edge.
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 t.world(
     [==[(

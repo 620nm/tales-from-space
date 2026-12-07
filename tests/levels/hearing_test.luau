@@ -5,7 +5,7 @@
 -- the hand that primed it (tests/weapons/frag_test.luau).
 local FUSE_SECONDS = 5
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 t.world(
     [==[(
     name: "hearing stack",

@@ -8,6 +8,7 @@ import type {
   DocumentIdentity,
   LabelRow,
   ModuleState,
+  Readout,
   Setpoint,
 } from "./document-model";
 import { documentAction } from "./document-action";
@@ -185,7 +186,10 @@ export function moduleSections(
   state: Partial<ModuleState>,
   active: boolean,
 ): UiNode[] {
-  const readouts = state.readouts ?? [];
+  const scriptReadouts = Array.isArray(state.script?.data?.readouts)
+    ? (state.script!.data!.readouts as Readout[])
+    : [];
+  const readouts = [...(state.readouts ?? []), ...scriptReadouts];
   const toggles = state.toggles ?? [];
   const labels = state.labels ?? [];
   const setpoints = state.setpoints ?? [];

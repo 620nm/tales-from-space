@@ -11,7 +11,7 @@ local matter_look = require("@helpers/matter_look")
 -- nothing at all: the spec read returns no parts for it, and none for a
 -- closet behind a wall that holds water and gas of its own.
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local WIDTH = 45
 local SHORT_FROM, SHORT_TO = 2, 4

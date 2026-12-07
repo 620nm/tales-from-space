@@ -4,6 +4,5 @@
   "engine.eat.full": "You can't stomach any more.",
   "engine.radio.none": "You have no radio; you say it out loud.",
   "engine.speech.muffled": "You can only manage a weak mumble.",
-  "engine.tank.no_apparatus": "You have no breathing apparatus on.",
   "lunatic/tfs:fixtures.bio_protection.checks_passed": "Airborne protection gates pass their deterministic checks."
 }

@@ -54,7 +54,6 @@ local content = {
     cv = 33.9,
     phase = { melt = 171.6, boil = 239.1, l_fus = 6406, l_vap = 20410 },
     density = { liquid = 1.468 },
-    inhale = 0.9,
     metabolism_rate = 0.02,
     -- The yellow-green everybody recognizes, and it shows SOONER than
     -- tg's gases do: 0.15 mol/m3 against tg's MOLES_GAS_VISIBLE of 0.25,

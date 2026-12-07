@@ -2,7 +2,7 @@
 -- player-driven boundary.
 -- The same body hits a table while grounded, crosses it while hovering, then
 -- returns to the walk row and is blocked by that table again.
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 t.world(
     [==[(
     name: "hover harness crossing",

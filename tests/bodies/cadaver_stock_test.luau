@@ -3,7 +3,7 @@
 -- bodies, one to a chamber when there are three, each dead, settled, named
 -- and in a crew job's kit. Opening a chamber slides its body onto the tray's
 -- tile (tests/bodies/cadaver_chamber_test.luau), where any crewman sees it.
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 t.bootstrap_world({ host_map = "morgue.ron", mode = "free_build", seed = 7 })
 assert(#t.ledger_rows("lunatic/tfs:map_boot_failed") == 0, "no boot refusal is ledgered")
 

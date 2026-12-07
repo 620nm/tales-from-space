@@ -27,7 +27,7 @@ t.world(
     0,
     "free_build"
 )
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local function liters(x: number, y: number): number
     local liquid = t.room_liquid(x, y)

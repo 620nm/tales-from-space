@@ -25,10 +25,6 @@ return {
     cv = 200.0,
     phase = "gas_only",
     visible = { mol_per_m3 = 0.25, factor = 20, tint = "#BF59F2", visual_layer = "gas_haze" },
-    -- Poison to breathe: past the engine's line every breath costs TOX
-    -- in proportion to how thick it is, with no clock (tg's
-    -- `safe_plasma_max`).
-    breath = { toxic = true },
     -- What a station is built to keep away from itself, as against what
     -- it is merely full of. Nothing in the sim branches on this yet; it
     -- is the substance's own word about itself, and the engine has no

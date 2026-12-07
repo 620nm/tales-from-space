@@ -42,7 +42,7 @@ local MAP = [==[
 ]==]
 local laptop = require("@helpers/laptop")
 local ui_controls = require("@helpers/ui_controls")
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 t.world(MAP, 0)
 local operator = t.join("assistant")
 local engineer = t.join("engineer")

@@ -55,7 +55,7 @@ local atmos_cell = require("@helpers/atmos_cell")
 -- standing `t.set_health` has.
 local ui_controls = require("@helpers/ui_controls")
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local T20C = 293.15
 local R_GAS = 8.314

@@ -42,7 +42,7 @@ t.world(
     0,
     "free_build"
 )
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 local WATER_ML_PER_MOL = 18.015 -- substances/water.luau, 1 g/mL
 

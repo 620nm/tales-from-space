@@ -167,19 +167,19 @@ is `docs/chemistry/rate-law.md`. Applying it here:
 - **`fermentation` 293/303, `base_rate = 0.00025`.** A live culture that
   dies when it boils, tuned slower on purpose.
 
-## The breath columns
+## Breathing and inhalation
 
-The three thresholds and the clock are the engine's; which substances fill
-each column is this pack's, declared per substance:
+Breathing policy, thresholds, the CO2 overload clock, and selective vapor
+inhalation live in `content/lib/breathing.luau` over the engine's
+`sim.bellows.stroke` and `sim.matter.transfer({ substance = ... })` primitives
+(all thresholds verbatim from tg `_lungs.dm`):
 
-| column | substance | numbers |
+| role | substances | numbers |
 |---|---|---|
-| `breath.breathable` | `o2` | tg's `safe_oxygen_min` |
-| `breath.waste` | `co2` | tg's `safe_co2_max` |
-| `breath.toxic` | `plasma` | tg's `safe_plasma_max` |
-
-All three are tg's verbatim. This shelf is where a gas somebody INVENTS is
-calibrated.
+| breathable | `o2` (`breath.breathable = true` also flags atmos hazard checks) | 16 kPa min, 3 suffocation / 5 heal |
+| waste | `co2` | 10 kPa max; 12 s -> +3 oxy, 30 s -> +8 oxy |
+| toxic | `plasma` | 0.05 kPa max; `clamp(moles / 0.05 * 10, 1, 10)` tox |
+| inhalable vapors | `chlorine` (0.9), `ammonia` (0.5), `hcn` (0.9) | transferred to circulation, ledgered `lunatic/tfs:inhaled` |
 
 ## Specs
 

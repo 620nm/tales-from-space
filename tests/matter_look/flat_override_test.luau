@@ -7,7 +7,7 @@ local matter_look = require("@helpers/matter_look")
 -- ash, which keeps the default, becomes a shell at that size; salt never does,
 -- at a spill-size amount or at a heap of it.
 
-t.set_breathing(false)
+t.set_round_flag("lunatic/tfs:breathing", false)
 
 -- Milliliters as moles: ash is 100 g/mol at 2.2 g/mL, salt 58.44 g/mol at
 -- 2.17 g/mL (content/substances).

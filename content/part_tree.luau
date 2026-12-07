@@ -14,14 +14,14 @@ return {
     equipment = {
         { id = "id", label = "ID" },
         { id = "uniform", label = "Uniform" },
-        { id = "suit", label = "Suit", seals = true },
+        { id = "suit", label = "Suit" },
         -- tg ITEM_SLOT_EYES: glasses, and the HUDs that ride them. Roster
         -- order is draw order: GLASSES_LAYER sits over SUIT_LAYER and under
         -- BELT_LAYER (code/__DEFINES/mobs.dm:836-840).
         { id = "eyewear", label = "Eyes" },
         { id = "belt", label = "Belt" },
         { id = "back", label = "Back", quick_store = true },
-        { id = "mask", label = "Mask", breathes = true },
+        { id = "mask", label = "Mask" },
     },
 
     -- TfS names the derived capacities; `port` opts only the three
@@ -52,6 +52,7 @@ return {
         { id = "oxy", expr = { pool = "oxy" } },
         { id = "tox", expr = { pool = "tox" } },
         { id = "blood", expr = "fluid_fraction" },
+        { id = "supply_kpa", initial = false },
     },
 
     -- The private HUD is a pack-owned list too. Pools/properties are generic
@@ -68,7 +69,7 @@ return {
             suffix = "C",
             port = "ambient_temperature_c",
         },
-        { id = "tank", label = "Tank", port = "supply_pressure" },
+        { id = "tank", label = "Tank", property = "supply_kpa" },
     },
 
     -- The medical HUD is tg's HEALTH_HUD / STATUS_HUD cell
