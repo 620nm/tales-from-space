@@ -4,13 +4,11 @@
 -- /obj/machinery/door/airlock/engineering beside /glass beside
 -- /glass/engineering, each one a copy of the same object with a
 -- different sheet name and a different `req_access` (airlock.dm). That
--- ladder is what `paints`, `glass` and `access` exist to refuse. A door
--- is one noun; which livery it wears, whether somebody put a window in
--- it and who may walk through are facts about the leaf somebody bolted
--- into THAT doorway, and a map says them per placement:
+-- ladder collapses into `paints`, placement `access` and glazed variants.
+-- A door is one noun; livery and access belong to the leaf, while a glazed
+-- variant carries both the window art default and its occupancy:
 --
---   (10, 3, "airlock", { "paint": "engineering", "glass": true,
---                        "access": "station.engineering" })
+--   (10, 3, "airlock.engineering_glass")
 --
 -- Four appearances per livery, not two: the two rests and the two
 -- swings between them (tg's AIRLOCK_FRAME_OPENING/CLOSING appended by
@@ -39,7 +37,8 @@ return {
     sprite = "door",
     fixture = "Door",
     occupancy = { "door" },
-    glass_occupancy = { "glass" },
+    states = { "idle" },
+    state_occupancy = { idle = { "door" } },
     -- The swing: tg's airlock, 0.6 s either way, clearing sight at 0.1 s
     -- and passage at 0.5 s opening, sealing passage at 0.2 s and sight at
     -- 0.5 s closing (`animation_segment_delay`,
@@ -164,12 +163,9 @@ return {
         flavor = "A powered leaf on a track. It opens for anyone it "
             .. "recognizes and shuts itself behind them.",
     },
-    -- The doors a mapper reaches for often enough to name. Each is the
-    -- same three properties any placement may already write, said
-    -- once: this is the subtype ladder collapsed rather than rebuilt,
-    -- and a placement may still say otherwise -- `(x, y,
-    -- "airlock.engineering_glass", { "glass": false })` is an
-    -- engineering door somebody left solid.
+    -- The doors a mapper reaches for often enough to name. Each defaults
+    -- placement properties; a glazed variant also replaces the state
+    -- occupancy table, so its crossing mask travels with the prototype.
     variants = {
         engineering = {
             name_label = "lunatic/tfs:entity.airlock.engineering.name",
@@ -180,6 +176,13 @@ return {
             name_label = "lunatic/tfs:entity.airlock.engineering_glass.name",
             name = "engineering airlock",
             props = { paint = "engineering", access = "station.engineering", glass = true },
+            state_occupancy = { idle = { "glass" } },
+        },
+        glass = {
+            name_label = "lunatic/tfs:entity.airlock.interior_glass.name",
+            name = "glass airlock",
+            props = { glass = true },
+            state_occupancy = { idle = { "glass" } },
         },
         -- The windowed interior door, which is the one a hallway wants:
         -- the interior livery with the panes glazed, so a corridor can
@@ -190,6 +193,7 @@ return {
             name_label = "lunatic/tfs:entity.airlock.interior_glass.name",
             name = "glass airlock",
             props = { paint = "interior", glass = true },
+            state_occupancy = { idle = { "glass" } },
         },
     },
 }
