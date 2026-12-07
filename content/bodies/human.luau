@@ -335,6 +335,7 @@ local content = {
                 "product",
                 { "tag", "leg", absent = 1 },
                 { "cap", "consciousness", max = 1 },
+                { "step", { "cap", "consciousness" }, 0.30, below = 0 },
                 { "lerp1", { "cap", "blood" }, 0.2 },
                 { "lerp1", { "cap", "breathing" }, 0.2 },
             },
@@ -342,17 +343,32 @@ local content = {
 
         manipulation = {
             role = "manipulation",
-            formula = { "product", { "tag", "arm", absent = 1 }, { "cap", "consciousness" } },
+            formula = {
+                "product",
+                { "tag", "arm", absent = 1 },
+                { "cap", "consciousness" },
+                { "step", { "cap", "consciousness" }, 0.30, below = 0 },
+            },
         },
 
         sight = {
             role = "sight",
-            formula = { "product", { "tag", "eye", absent = 1 }, { "cap", "consciousness" } },
+            formula = {
+                "product",
+                { "tag", "eye", absent = 1 },
+                { "cap", "consciousness" },
+                { "step", { "cap", "consciousness" }, 0.30, below = 0 },
+            },
         },
 
         hearing = {
             role = "hearing",
-            formula = { "product", { "tag", "ear", absent = 1 }, { "cap", "consciousness" } },
+            formula = {
+                "product",
+                { "tag", "ear", absent = 1 },
+                { "cap", "consciousness" },
+                { "step", { "cap", "consciousness" }, 0.30, below = 0 },
+            },
         },
 
         speech = {
@@ -362,6 +378,7 @@ local content = {
                 { "tag", "tongue", absent = 1 },
                 { "tag", "lung", absent = 1 },
                 { "cap", "consciousness" },
+                { "step", { "cap", "consciousness" }, 0.30, below = 0 },
             },
         },
 
@@ -970,7 +987,7 @@ if sim ~= nil then
                     recipient = body,
                     message = sim.msg("lunatic/tfs:bodies.human.you_black_out", {}),
                 })
-            elseif recover_edge and not stop and not hold then
+            elseif recover_edge and not stop and not hold and not unconscious then
                 sim.message.send({
                     recipient = body,
                     message = sim.msg("lunatic/tfs:bodies.human.you_come_to", {}),

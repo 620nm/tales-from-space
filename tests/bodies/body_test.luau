@@ -277,3 +277,55 @@ assert(
     table.concat(t.messages(b), "\n"):find("help", 1, true) == nil,
     "nothing reached the crewman standing next to them"
 )
+
+-- ---------------------------------------------------------------
+-- Sub-threshold consciousness (0.01..0.29, e.g. brain damage 184 -> 0.20)
+-- zeroes sight, hearing, speech, moving and manipulation so an unconscious
+-- crewman gets no surrounding FOV and hears no adjacent speech.
+-- ---------------------------------------------------------------
+t.world(ARENA, 0)
+local dazed = t.join()
+local bystander = t.join()
+t.run_ticks(2)
+t.move(bystander, "east")
+t.run_ticks(10)
+t.move(bystander, "east")
+t.run_ticks(10)
+assert(t.body_target(dazed, bystander) ~= nil, "awake crewman sees the bystander two tiles away")
+
+t.set_organ_damage(dazed, "brain", 184)
+t.run_ticks(4)
+local dazed_state = assert(t.body(dazed))
+assert(dazed_state.animate, "brain damage 184 leaves the body alive")
+assert(not dazed_state.controllable, "sub-0.30 consciousness drops controllable")
+assert(
+    math.abs(assert(t.capacity(dazed, "consciousness")) - 0.20) < 0.01,
+    "consciousness reads 0.20, got " .. tostring(t.capacity(dazed, "consciousness"))
+)
+assert(
+    math.abs(assert(t.capacity(dazed, "sight"))) < 0.01,
+    "unconscious sight is zeroed below 0.30, got " .. tostring(t.capacity(dazed, "sight"))
+)
+assert(
+    math.abs(assert(t.capacity(dazed, "hearing"))) < 0.01,
+    "unconscious hearing is zeroed below 0.30, got " .. tostring(t.capacity(dazed, "hearing"))
+)
+assert(
+    math.abs(assert(t.capacity(dazed, "moving"))) < 0.01,
+    "unconscious moving is zeroed below 0.30, got " .. tostring(t.capacity(dazed, "moving"))
+)
+assert(
+    math.abs(assert(t.capacity(dazed, "manipulation"))) < 0.01,
+    "unconscious manipulation is zeroed below 0.30, got " .. tostring(t.capacity(dazed, "manipulation"))
+)
+assert(
+    t.seen(dazed, bystander).kind == "unseen",
+    "unconscious crewman loses surrounding FOV at consciousness 0.20"
+)
+t.messages(dazed)
+t.say(bystander, "can you hear me")
+t.run_ticks(2)
+assert(
+    table.concat(t.messages(dazed), "\n"):find("can you hear me", 1, true) == nil,
+    "unconscious crewman at consciousness 0.20 hears no adjacent speech"
+)
