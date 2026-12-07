@@ -138,6 +138,25 @@ test("HUD-anchored storage trays target the real controls region with above plac
     assert.equal(nested?.window.source, undefined);
     assert.equal(nested?.window.placement, undefined);
     assert.equal(ground?.window.placement, undefined);
+
+    // Taking from storage or taking a container targets the active grasper at Index(0), never FirstFit.
+    const emptyHandView = {
+      ...view,
+      state: { ...view.state, inventory: { ...inventory, hands: [null, heldBag] } },
+    };
+    UI.hud.render(emptyHandView);
+    assert.deepEqual(
+      UI.event({ id: "stored/equipment/back/0-0/take", type: "activate" }).action?.to,
+      bodySite("left_grasper"),
+    );
+    assert.deepEqual(
+      UI.event({ id: "storage/ground/91//take", type: "activate" }).action?.to,
+      bodySite("left_grasper"),
+    );
+    assert.deepEqual(
+      UI.event({ id: "storage/equipment/back//store", type: "activate" }).action?.to,
+      bodySite("storage", [{ seat: "back", at: index(0) }], "FirstFit"),
+    );
   } finally {
     UI.closeStorage();
   }
