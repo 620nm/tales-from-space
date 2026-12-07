@@ -35,7 +35,7 @@ t.world(
                 "#######",
             ],
             structures: [
-                (1, 1, "player_spawn"),
+                (1, 2, "player_spawn"),
                 (3, 1, "airlock.engineering_glass"),
                 (3, 2, "airlock.engineering_glass", { "glass": false }),
                 (5, 2, "airlock"),
@@ -62,6 +62,7 @@ t.world(
     7
 )
 
+local p = t.join()
 t.tick()
 
 -- It is a real prototype with a dotted id, placed like any other.
@@ -73,8 +74,10 @@ assert(
     "and it arrived striped and glazed, from the variant's defaults: " .. tostring(glazed.sprite)
 )
 
--- ...and a placement outranks it. Same variant, one property said
--- otherwise, and only that property changes: the stripes stay.
+-- ...and a placement outranks the variant's ART. The prototype still carries
+-- glass occupancy: crossing behavior and appearance are separate contracts.
+-- Same variant, one property said otherwise, and only that property changes:
+-- the stripes stay.
 local solid = assert(t.structure_at(3, 2))
 assert(solid.id == "airlock.engineering_glass", "the same variant")
 assert(
@@ -82,9 +85,14 @@ assert(
     "with the window taken out by the placement, and the livery kept: " .. tostring(solid.sprite)
 )
 
--- The base is untouched by either of them: a variant defaults a
--- PLACEMENT, never the file it came from.
+-- The base entries are untouched by either of them. The solid interior base
+-- at (4, 2) remains visible through the solid-looking glazed variant above,
+-- explicitly pinning that occupancy comes from the prototype, not the art bit.
 local plain = assert(t.structure_at(5, 2))
+assert(
+    t.target_at(p, 4, 2, "airlock") ~= nil,
+    "the solid interior door stays visible through the solid-looking glazed variant"
+)
 assert(plain.id == "airlock", "the base is still the base")
 assert(plain.sprite == "door", "in the station's own livery")
 
