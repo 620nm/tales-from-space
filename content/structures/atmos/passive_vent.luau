@@ -48,6 +48,16 @@ return {
         -- design statement the whole file is about.
         on = true,
         powered = false,
+        transfers = {
+            {
+                stage = 71,
+                rule = "equalize",
+                phase = "gas",
+                a = { tiles = "own" },
+                b = { port = "back" },
+                status = "work",
+            },
+        },
     },
     build = {
         sound = "smash",

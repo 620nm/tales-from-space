@@ -56,6 +56,17 @@ return {
         head_m = 0.5,
         one_way = true,
         rate_lps = 2.0,
+        transfers = {
+            {
+                stage = 71,
+                rule = "equalize",
+                phase = "liquid",
+                a = { tiles = "own" },
+                b = { port = "back", stop_kpa = 5066.25 },
+                full = "blocked",
+                status = "work",
+            },
+        },
     },
     build = {
         sound = "smash",

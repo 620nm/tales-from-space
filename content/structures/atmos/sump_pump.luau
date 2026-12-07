@@ -113,6 +113,7 @@ return {
                 amount = { liters = "rate_lps" },
                 substances = { roster = true, all = "roster_all" },
                 full = "blocked",
+                status = "work",
             },
         },
     },

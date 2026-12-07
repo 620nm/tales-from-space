@@ -47,6 +47,24 @@ return {
         phases = { "gas", "liquid" },
         head_m = 0.01,
         rate_lps = 0.5,
+        transfers = {
+            {
+                stage = 71,
+                rule = "equalize",
+                phase = "liquid",
+                a = { tiles = "own" },
+                b = { port = "back", stop_kpa = 5066.25 },
+                full = "blocked",
+                status = "work",
+            },
+            {
+                stage = 71,
+                rule = "equalize",
+                phase = "gas",
+                a = { tiles = "own" },
+                b = { port = "back" },
+            },
+        },
     },
     build = {
         sound = "smash",
