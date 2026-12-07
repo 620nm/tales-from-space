@@ -9,7 +9,7 @@ local ui_controls = require("@helpers/ui_controls")
 --   2. A panel row: a document carries a typed structural reference and
 --      the pack owns the word (docs/tgui/labels.md).
 --   3. An engine line the pack would rather word itself: the engine
---      renders the mechanism plainly, `locale/en.json` overrides it,
+--      renders the mechanism plainly, `server_locale/en.json` overrides it,
 --      and the override is what a crewman hears.
 --
 -- The three together are the claim the whole effort makes: nothing on
@@ -160,7 +160,7 @@ t.tick()
 -- ---------------------------------------------------------------
 -- 3. AN ENGINE LINE, IN THIS STATION'S WORDS. The engine renders
 --    `engine.door.unpowered` as what stopped -- "It has no power to
---    move." -- and `locale/en.json` overrides it with the fiction. A
+--    move." -- and `server_locale/en.json` overrides it with the fiction. A
 --    crewman hears the override and never the mechanism.
 -- ---------------------------------------------------------------
 local _ = t.messages(p)

@@ -1,0 +1,5 @@
+{
+  "engine.door.refused": "Accès refusé.",
+  "engine.door.unpowered": "Les moteurs du sas sont morts.",
+  "engine.radio.none": "Vous n'avez pas de radio ; vous le dites à voix haute."
+}
