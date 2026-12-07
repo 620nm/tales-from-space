@@ -18,7 +18,7 @@ if sim ~= nil then
     local behavior =
         sim.define("behavior", "lunatic/tfs:reflection_chamber", { prototype = "reflection_chamber" })
     native_panel.attach(behavior, {
-        decline_protos = { "screwdriver", "crowbar" },
+        decline_protos = { "screwdriver", "crowbar", "analyzer" },
         actions = {
             {
                 key = "toggle_power",

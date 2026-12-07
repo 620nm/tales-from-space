@@ -464,12 +464,6 @@ function controls.has_product(p: number, product: string): boolean
     return false
 end
 
-function controls.input(p: number, field: string, value: string): ()
-    local node = controls.node(p, "/label/" .. field .. "/value")
-    t.ui_edit(p, node.id, value)
-    controls.press(p, "/label/" .. field .. "/send")
-end
-
 -- Press a pack-declared script action rendered by documents-extras.ts or
 -- documents-status-display.ts (`/act/<key>`).
 function controls.script_action(p: number, key: string, channel: string?): ()

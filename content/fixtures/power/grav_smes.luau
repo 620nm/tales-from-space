@@ -25,7 +25,7 @@ if sim ~= nil then
             "welder",
             "crowbar",
             "wrench",
-            "cutters",
+            "wirecutters",
             "screwdriver",
         },
         actions = {

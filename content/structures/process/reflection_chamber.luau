@@ -15,7 +15,7 @@ return {
         modules = { "tank" },
         opens_on_click = false,
     },
-    actions = { native_panel.action({ protos = { "screwdriver", "crowbar" } }) },
+    actions = { native_panel.action({ protos = { "screwdriver", "crowbar", "analyzer" } }) },
     occupancy = { "machine" },
     state_occupancy = { broken = {}, destroyed = {} },
     facings = { "east" },
