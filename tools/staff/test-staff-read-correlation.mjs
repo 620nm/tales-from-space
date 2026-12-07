@@ -12,14 +12,14 @@ const output = await build({
     "export { begin, event } from './view';",
     "export { readStaff } from './staff/model';",
     "export { profileCard, resetStaffLocal } from './staff/actions';",
-    "export { staffScreen } from './staff/main';",
+    "export { default as staffUi, staffScreen } from './staff/main';",
     "export { resetRoundPanel, roundControlDisabled, roundRefusalText } from './staff/round';",
     "export { conversationFor, profileView, resetProfileCaches, warningCount, messageCount } from './staff/profile/data';",
     "export { staffRequest, resetActionScope } from './staff/shared/actions';",
   ].join("\n"), resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)), loader: "ts" },
   alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") }, bundle: true, format: "esm", platform: "node", write: false,
 });
-const { begin, event, readStaff, profileCard, resetStaffLocal, staffScreen, resetRoundPanel, roundControlDisabled, roundRefusalText, conversationFor, profileView, resetProfileCaches, warningCount, messageCount, staffRequest, resetActionScope } = await import(
+const { begin, event, readStaff, profileCard, resetStaffLocal, staffUi, staffScreen, resetRoundPanel, roundControlDisabled, roundRefusalText, conversationFor, profileView, resetProfileCaches, warningCount, messageCount, staffRequest, resetActionScope } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
 
