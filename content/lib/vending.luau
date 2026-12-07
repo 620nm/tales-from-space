@@ -92,13 +92,29 @@ function vending.open(viewer: Handle, machine: Handle): ()
     })
 end
 
+type PendingVend = {
+    machine: Handle,
+    slot: number,
+    tile: TileAddress,
+    shelf: shelves.ShelfConfig,
+    infinite: boolean,
+}
+
 function vending.attach(behavior: Definition): ()
     ensure_fields()
+    local next_vend_token = 0
+    local pending_vends: { [number]: PendingVend } = {}
+    local in_flight: { [string]: boolean } = {}
+
     behavior:handle("interaction.act", { kind = "replace", route = "act" }, function(ev)
         if ev.action ~= "vend" then
             return { replaced = false }
         end
         local machine = ev.subject
+        local machine_key = tostring(machine)
+        if in_flight[machine_key] then
+            return true
+        end
         if not sim.is_powered(machine) then
             return true
         end
@@ -128,31 +144,68 @@ function vending.attach(behavior: Definition): ()
                 if not infinite and stock[i] <= 0 then
                     return true
                 end
-                local refused = sim.entity.spawn({ definition = row.item, at = tile })
-                if refused == nil then
-                    if not infinite then
-                        stock[i] -= 1
-                        sim.field.set({ entity = machine, key = STOCK_KEY, value = stock })
-                    end
-                    if shelf.vend_secs ~= nil and shelf.vend_secs > 0 then
-                        sim.field.set({
-                            entity = machine,
-                            key = READY_KEY,
-                            value = now + sim.ticks(shelf.vend_secs),
-                        })
-                    end
-                    sim.sound.play({ sound = "vend", at = tile })
-                    ui.update_all({
-                        owner = machine,
-                        view = build_view(shelf, stock),
-                        actions = ACTIONS,
-                    })
+                next_vend_token += 1
+                local token = next_vend_token
+                pending_vends[token] = {
+                    machine = machine,
+                    slot = i,
+                    tile = tile,
+                    shelf = shelf,
+                    infinite = infinite,
+                }
+                in_flight[machine_key] = true
+                local refused = sim.entity.spawn({ definition = row.item, at = tile, token = token })
+                if refused ~= nil then
+                    pending_vends[token] = nil
+                    in_flight[machine_key] = nil
                 end
                 return true
             end
         end
         return true
     end)
+
+    -- Commit stock deduction, cooldown, sound, and shelf UI refresh only once
+    -- `sim.entity.spawn` actually succeeds at apply time (e.g. standable turf).
+    behavior:handle(
+        "entity.spawn.done",
+        { kind = "react", issued_by_me = true },
+        function(ev: EntitySpawnDonePayload)
+            local token = ev.token
+            if type(token) ~= "number" then
+                return
+            end
+            local pending = pending_vends[token]
+            pending_vends[token] = nil
+            if pending == nil then
+                return
+            end
+            local machine = pending.machine
+            in_flight[tostring(machine)] = nil
+            if ev.result ~= "done" or not machine.alive then
+                return
+            end
+            local shelf = pending.shelf
+            local stock = read_stock(machine, shelf)
+            if not pending.infinite and stock[pending.slot] > 0 then
+                stock[pending.slot] -= 1
+                sim.field.set({ entity = machine, key = STOCK_KEY, value = stock })
+            end
+            if shelf.vend_secs ~= nil and shelf.vend_secs > 0 then
+                sim.field.set({
+                    entity = machine,
+                    key = READY_KEY,
+                    value = sim.tick() + sim.ticks(shelf.vend_secs),
+                })
+            end
+            sim.sound.play({ sound = "vend", at = pending.tile })
+            ui.update_all({
+                owner = machine,
+                view = build_view(shelf, stock),
+                actions = ACTIONS,
+            })
+        end
+    )
 end
 
 return vending

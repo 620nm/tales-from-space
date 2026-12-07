@@ -215,3 +215,63 @@ t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.run_ticks(2)
 assert(t.hands(p).held == "wrench", "the dispenser does not deal in wrenches")
 assert(not t.ledger_has("ItemConsumed", "wrench"), "and wrote no row about one")
+
+-- Multi-player shared cooldown: a second buyer cannot bypass the dispenser's
+-- 1-second cooldown by pressing vend on the next tick.
+t.world(
+    [==[(
+    name: "shared dispenser bench",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Outlet)),
+        'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+    },
+    levels: [
+        (
+            rows: [
+                "#####",
+                "#o..#",
+                "#..g#",
+                "#####",
+            ],
+            structures: [(1, 1, "player_spawn"), (3, 1, "player_spawn"), (1, 2, "apc")],
+            machines: [(2, 1, "pipe_dispenser")],
+            conduits: [
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            ],
+        ),
+    ],
+)]==],
+    7
+)
+local buyer_a = t.join()
+local buyer_b = t.join()
+t.tick()
+t.click(buyer_a, 2, 1, assert(t.target_at(buyer_a, 2, 1)))
+t.click(buyer_b, 2, 1, assert(t.target_at(buyer_b, 2, 1)))
+t.tick()
+
+ui_controls.vend(buyer_a, "pipe")
+t.tick()
+assert(t.count_items("pipe") == 1, "first buyer gets one pipe")
+
+ui_controls.vend(buyer_b, "pipe")
+t.tick()
+assert(t.count_items("pipe") == 1, "second buyer shares the machine's 1s cooldown")
+
+t.run_seconds(1)
+ui_controls.vend(buyer_b, "pipe")
+t.tick()
+assert(t.count_items("pipe") == 2, "once cooldown clears, second buyer can dispense")
