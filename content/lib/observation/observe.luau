@@ -103,7 +103,13 @@ local function offer_on(channel: string, player: Player, choice: Offer, status: 
     -- The view is free JSON, which the command types as an opaque object.
     local json: any = view
     if opening then
-        ui.open_participant({ participant = player, channel = channel, view = json, actions = actions })
+        ui.open_participant({
+            participant = player,
+            channel = channel,
+            title = sim.msg(keys .. "title", {}),
+            view = json,
+            actions = actions,
+        })
     else
         ui.update_participant({ participant = player, channel = channel, view = json, actions = actions })
     end

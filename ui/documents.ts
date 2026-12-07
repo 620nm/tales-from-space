@@ -239,9 +239,8 @@ function splitLabels(data: Json | undefined): { readings: Json | undefined; labe
   return { readings, labels: named };
 }
 
-/** The title a script view declares for its own window: participant
- *  documents arrive with no engine title, so the view's word is the
- *  only one the frame can wear. */
+/** Fallback title a script view declares inside its data when the
+ *  engine `doc.title` is empty (for example in legacy test fixtures). */
 function scriptTitle(state: Partial<DocumentState>): string {
   const data = state.document === "script"
     ? (state as Partial<ScriptState>).data

@@ -53,7 +53,8 @@ export function selectedEntity(session: StaffSession): StaffEntity | null {
       id: inspection.target.id,
       kind: classification,
       ref: inspection.target,
-      readOnly: inspection.tombstone
+      readOnly: !session.active
+        || inspection.tombstone
         || inspection.target.round !== session.roundId
         || inspection.target.kind === "account"
         || !LIVE_REFERENCE_KINDS.has(inspection.target.kind)

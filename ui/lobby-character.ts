@@ -6,6 +6,7 @@ import { clientReport, packageRecord, packageRecordWrite } from "@lunatic/ui";
 import type {
   CharacterDraft,
   GameplayView,
+  PreparationDraftLimits,
   PreparationIssue,
   PreparationState,
   RoundStatus,
@@ -19,8 +20,39 @@ import * as S from "./strings";
 type LobbyView = GameplayView;
 
 const FALLBACK_ROLE = "assistant";
-const MAX_RANKED_CHOICES = 64;
 const EMPTY_DRAFT: CharacterDraft = { name: "", choices: {} };
+
+/** Fallback bounds mirroring engine `PreparationDraftLimits::DEFAULT` for
+ *  fixtures that omit `state.preparation.limits` (checked by `tools/test-lobby-character.mjs`). */
+export const DEFAULT_DRAFT_LIMITS: PreparationDraftLimits = {
+  name_max_scalars: 64,
+  name_max_bytes: 256,
+  choices_max_bytes: 4096,
+  choices_max_depth: 8,
+  choices_max_object_keys: 64,
+  choices_max_array_len: 64,
+  choices_max_key_bytes: 64,
+  choices_max_string_bytes: 256,
+};
+
+function positiveLimit(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : fallback;
+}
+
+export function draftLimitsOf(prep: PreparationState | undefined): PreparationDraftLimits {
+  const raw = prep?.limits;
+  if (!raw || typeof raw !== "object") return DEFAULT_DRAFT_LIMITS;
+  return {
+    name_max_scalars: positiveLimit(raw.name_max_scalars, DEFAULT_DRAFT_LIMITS.name_max_scalars),
+    name_max_bytes: positiveLimit(raw.name_max_bytes, DEFAULT_DRAFT_LIMITS.name_max_bytes),
+    choices_max_bytes: positiveLimit(raw.choices_max_bytes, DEFAULT_DRAFT_LIMITS.choices_max_bytes),
+    choices_max_depth: positiveLimit(raw.choices_max_depth, DEFAULT_DRAFT_LIMITS.choices_max_depth),
+    choices_max_object_keys: positiveLimit(raw.choices_max_object_keys, DEFAULT_DRAFT_LIMITS.choices_max_object_keys),
+    choices_max_array_len: positiveLimit(raw.choices_max_array_len, DEFAULT_DRAFT_LIMITS.choices_max_array_len),
+    choices_max_key_bytes: positiveLimit(raw.choices_max_key_bytes, DEFAULT_DRAFT_LIMITS.choices_max_key_bytes),
+    choices_max_string_bytes: positiveLimit(raw.choices_max_string_bytes, DEFAULT_DRAFT_LIMITS.choices_max_string_bytes),
+  };
+}
 
 interface RoleChoices {
   name: string;
@@ -203,7 +235,7 @@ function characterEditor(view: LobbyView): UiNode {
         cls: ["lobby-name-entry"],
       }),
     ], { cls: ["lobby-field"] }),
-    editable && !draft.name.trim()
+    editable && !serverTrim(draft.name)
       ? text("preparation/name-empty", S.tfs("ui.lobby.preparation.name_empty"), ["hint"])
       : null,
     text("preparation/ranked-title", S.tfs("ui.lobby.preparation.ranked"), ["lobby-section-title"]),
@@ -331,7 +363,7 @@ function serverSpace(cp: number): boolean {
     cp === 0x3000
   );
 }
-function serverTrim(name: string): string {
+export function serverTrim(name: string): string {
   const chars = [...name];
   let lo = 0;
   let hi = chars.length;
@@ -340,10 +372,23 @@ function serverTrim(name: string): string {
   return chars.slice(lo, hi).join("");
 }
 
+function utf8Bytes(text: string): number {
+  let bytes = 0;
+  for (const ch of text) {
+    const cp = ch.codePointAt(0)!;
+    bytes += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
 /** The server's name rule, mirrored so a restore it would refuse is
- *  never sent: at most 64 scalars and 256 UTF-8 bytes, no control
- *  characters (engine `sim/preparation_validation.rs`). */
-function draftNameFits(name: string): boolean {
+ *  never sent: bounded by the disclosed `PreparationDraftLimits` with no
+ *  control characters (engine `crates/lunatic-content/src/gamemode/preparation_validation.rs`
+ *  & `crates/lunatic-network/src/draft_choices.rs`). */
+export function draftNameFits(
+  name: string,
+  limits: PreparationDraftLimits = DEFAULT_DRAFT_LIMITS,
+): boolean {
   let scalars = 0;
   let bytes = 0;
   for (const ch of name) {
@@ -352,7 +397,7 @@ function draftNameFits(name: string): boolean {
     scalars++;
     bytes += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
   }
-  return scalars > 0 && scalars <= 64 && bytes <= 256;
+  return scalars > 0 && scalars <= limits.name_max_scalars && bytes <= limits.name_max_bytes;
 }
 
 /** The stored draft as the server would accept it, or null when no
@@ -363,12 +408,16 @@ function restorableDraft(view: LobbyView): CharacterDraft | null {
   const stored = normalDraft(packageRecord(view)?.value);
   const crew = crewScreenOf(view);
   if (!prep || !stored || !crew) return null;
+  const limits = draftLimitsOf(prep);
   const name = serverTrim(stored.name);
-  if (!draftNameFits(name)) return null;
+  if (!draftNameFits(name, limits)) return null;
   const known = new Set(crew.roles.map((role) => role.id));
   const ranked = [...new Set(stored.ranked.filter((job) => known.has(job)))];
-  if (ranked.length > MAX_RANKED_CHOICES) return null;
-  return withChoices(name, ranked, stored.fallback && known.has(FALLBACK_ROLE));
+  if (ranked.length > limits.choices_max_array_len) return null;
+  if (ranked.some((job) => utf8Bytes(job) > limits.choices_max_string_bytes)) return null;
+  const candidate = withChoices(name, ranked, stored.fallback && known.has(FALLBACK_ROLE));
+  if (utf8Bytes(JSON.stringify(candidate.choices)) > limits.choices_max_bytes) return null;
+  return candidate;
 }
 
 /** A saved setup sits in the device record but no send of it would be

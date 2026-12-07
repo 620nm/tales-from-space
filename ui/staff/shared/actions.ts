@@ -84,7 +84,7 @@ export function localButton(id: string, caption: unknown, action: () => void, op
 function encodeAction(action: StaffAction): Record<string, Json> {
   const kind = typeof action.kind === "string" ? action.kind : "";
   switch (kind) {
-    case "enter": return { Enter: null };
+    // Trusted shell owns staff mode entry (`Enter`); packages never encode it.
     case "exit": return { Exit: null };
     case "release": return { Release: null };
     case "camera": return { Camera: { pos: action.pos ?? {} } };
