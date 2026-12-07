@@ -2,10 +2,10 @@
 // message lines and a clear button over sight-replicated entity fields.
 import type { UiNode } from "@lunatic/ui";
 import { LabeledList, Section } from "@lunatic/ui";
-import type { DocumentIdentity, StatusDisplayState } from "./document-model";
-import { documentAction, scriptAction } from "./document-action";
-import { entry, press, row, text } from "./view";
-import * as S from "./strings";
+import type { DocumentIdentity, StatusDisplayState } from "../document-model";
+import { documentAction, scriptAction } from "../document-action";
+import { entry, press, row, text } from "../view";
+import * as S from "../strings";
 
 const LINE_MAX = 40;
 const capped = (value: string): string => [...value].slice(0, LINE_MAX).join("");

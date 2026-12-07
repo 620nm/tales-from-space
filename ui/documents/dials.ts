@@ -4,10 +4,10 @@
 // steps to the next position and pressing a tile writes that position directly.
 import type { UiNode } from "@lunatic/ui";
 import { Choice, ChoiceGrid, Stack } from "@lunatic/ui";
-import type { DialsState, DialSpecView, DocumentIdentity, LiveProperty } from "./document-model";
-import { documentAction, scriptAction } from "./document-action";
-import { bind, press, row, text } from "./view";
-import * as S from "./strings";
+import type { DialsState, DialSpecView, DocumentIdentity, LiveProperty } from "../document-model";
+import { documentAction, scriptAction } from "../document-action";
+import { bind, press, row, text } from "../view";
+import * as S from "../strings";
 
 type Live = Record<string, LiveProperty>;
 

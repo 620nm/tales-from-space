@@ -39,8 +39,8 @@ import { faxBody } from "./documents-fax";
 import { copierBody } from "./documents-copier";
 import { turbineBody } from "./documents-turbine";
 import { scrubberBody } from "./documents-scrubber";
-import { dialsBody } from "./documents-dials";
-import { statusDisplayBody } from "./documents-status-display";
+import { dialsBody } from "./documents/dials";
+import { statusDisplayBody } from "./documents/status-display";
 import { powerBody } from "./documents/power";
 
 const WIDTH: Record<string, number> = {

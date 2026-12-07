@@ -37,9 +37,8 @@ most 60 s a call), `pool_coeff` 1 on all four (basic.dm:51),
 `consciousness <= 0.29`, plus `deaf`/`mute`/`no_grip` at 0. The engine latches
 each crossing; `content/bodies/human.luau`'s own handler answers it.
 `incapacitated_while = { "crit" }` leaves a crit body crawling, unsteerable
-and unfrozen (tg's soft crit, carbon.dm:682-683); `unconscious` sets
-`controllable = false` and clears sensory/grip facts while keeping `animate =
-true`; `dead`, `undone` stop the body.
+and unfrozen (tg's soft crit, carbon.dm:682-683); `unconscious` sets `controllable = false` and clears sensory/grip facts while keeping
+`animate = true`; `dead`, `undone` stop the body.
 
 **Parts** (declaration order is the ZONE order):
 
@@ -69,15 +68,11 @@ burn, and `robotic = false`.
 Chest organs and the brain behind a saw is tg's `organ_check`
 (operation_organ_manip.dm:279-284).
 
-## Blood types
+## Blood types and illness
 
 See [blood-types.md](biology/blood-types.md) for the roster, selection weights,
-compatibility, and human blood-reservoir tuning.
-
-## Illness
-
-See [illness.md](biology/illness.md) for the contagion roster, carrier and
-host-course contract, and analyzer report.
+compatibility, and human blood-reservoir tuning, and [illness.md](biology/illness.md)
+for the contagion roster, carrier and host-course contract, and analyzer report.
 
 ## Not ported — the capacity constants
 

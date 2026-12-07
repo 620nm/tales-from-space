@@ -1,6 +1,6 @@
 -- Panel opener for structures and machines that combine still-native UI
 -- modules (`include_native = true`) with pack-owned actions and/or live
--- native properties such as `parts` (ui/documents-extras.ts).
+-- native properties such as `parts` (ui/documents/extras.ts).
 local ui_label = require("@lib/ui_label")
 
 local native_panel = {}

@@ -464,8 +464,8 @@ function controls.has_product(p: number, product: string): boolean
     return false
 end
 
--- Press a pack-declared script action rendered by documents-extras.ts or
--- documents-status-display.ts (`/act/<key>`).
+-- Press a pack-declared script action rendered by ui/documents/extras.ts or
+-- ui/documents/status-display.ts (`/act/<key>`).
 function controls.script_action(p: number, key: string, channel: string?): ()
     local scope = assert(t.ui_document(p, channel), "no document observed")
     controls.press(p, "/act/" .. key, nil, scope)

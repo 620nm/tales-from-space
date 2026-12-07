@@ -15,7 +15,7 @@ import { documentAction } from "./document-action";
 import { readoutText, renderLabel, structuralLabelId } from "./labels";
 import { matterBlock } from "./matter-block";
 import { subjectBadge, subjectCard, toggleRows } from "./documents-choices";
-import { moduleScriptExtras } from "./documents-extras";
+import { moduleScriptExtras } from "./documents/extras";
 import { column, entry, press, row, some, text } from "./view";
 import * as S from "./strings";
 

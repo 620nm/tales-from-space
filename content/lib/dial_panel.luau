@@ -33,7 +33,7 @@ function dial_panel.properties(dials: { read [number]: DialDecl }): { [string]: 
 end
 
 -- Build `{ open, act }` callbacks for a carried item's dial window
--- (`ui/documents-dials.ts`). Callers wire `act` as the fallback on their
+-- (`ui/documents/dials.ts`). Callers wire `act` as the fallback on their
 -- single `interaction.act` handler (e.g. `item_actions.attach`).
 function dial_panel.setup(dials: { read [number]: DialDecl }): PanelHandlers
     local view_dials: { { [string]: any } } = {}

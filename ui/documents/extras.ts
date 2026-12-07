@@ -8,11 +8,11 @@ import type {
   ModuleScriptAction,
   ModuleState,
   PartSlotReading,
-} from "./document-model";
-import { documentAction, scriptAction } from "./document-action";
-import { renderLabel } from "./labels";
-import { bind, entry, press, row, text } from "./view";
-import * as S from "./strings";
+} from "../document-model";
+import { documentAction, scriptAction } from "../document-action";
+import { renderLabel } from "../labels";
+import { bind, entry, press, row, text } from "../view";
+import * as S from "../strings";
 
 const capped = (value: string, max: number | undefined): string =>
   max === undefined ? value : [...value].slice(0, Math.max(0, max)).join("");
