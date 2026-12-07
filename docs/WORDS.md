@@ -5,9 +5,11 @@ is the pack's own contract; every other `docs/…` path this repository
 cites is the ENGINE's, in the lunatic checkout.
 
 No player-visible sentence is spelled in this repository's code. `ui/*.ts`
-holds catalog KEYS and `content/**/*.luau` emits them; the words live in
-`locale/<tag>.json`, one flat `{key: template}` object per language whose
-stem is its normalized tag (lunatic's `docs/localization/catalogs.md`).
+holds catalog KEYS and `content/**/*.luau` emits them; public words live in
+`locale/<tag>.json`, and authority-only wording (`engine.*` overrides and
+server-only messages) lives in `server_locale/<tag>.json`, each one flat
+`{key: template}` object per language whose stem is its normalized tag
+(lunatic's `docs/localization/catalogs.md`).
 
 ## A key
 
@@ -15,8 +17,9 @@ A key is `lunatic/tfs:<area>.<name>` — `ui.tray.drop` for the interface,
 `ui.binding.<id>` for a key binding's label, `module.<label id>` for a word
 the server names on a settings panel (lunatic's `docs/tgui/labels.md`), and
 `<dir>.<file>.<slug>` for a line some Luau file sends. A pack may also
-render an `engine.*` key the engine already emits, which is how this
-station words a refusal the engine states plainly; it may not invent one.
+render an `engine.*` key the engine already emits in `server_locale/<tag>.json`,
+which is how this station words a refusal the engine states plainly; it may
+not invent one or place `engine.*` overrides in public `locale/`.
 
 A sentence two files both say is neither file's: it is `lib.<area>.<name>`,
 hoisted once and named by both, the way `lib.vessel.*` is the wording of a

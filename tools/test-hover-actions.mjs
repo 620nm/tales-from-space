@@ -48,7 +48,12 @@ test("hover labels resolve typed keys while key-shaped plain words stay literal"
   const missing = withLocale(undefined, () => render([actions[1]]));
   assert.equal(missing.find((node) => node.id === "hover/label/keyed").text, "");
   assert.equal(missing.find((node) => node.id === "hover/key/keyed/mouse-label").text, "");
-  assertLabelOutcomes(["unproved_key", "unproved_key"]);
+  assertLabelOutcomes([
+    { lookup: { s: 0, r: 0, h: null } },
+    "unproved_key",
+    { lookup: { s: 0, r: 0, h: null } },
+    "unproved_key",
+  ]);
 });
 test("same gesture preserves distinct available, range and suggested rows", () => {
   const held = { name: plainLabel("wrench"), sprite: "actual_wrench", suggested: false };

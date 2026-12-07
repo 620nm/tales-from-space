@@ -95,5 +95,5 @@ test("key-shaped plain text stays literal and a missing reference records a refu
   assert.equal(UI.renderLabel(packLabel(key)), catalog[key]);
   assertLabelOutcomes([]);
   assert.equal(UI.renderLabel(packLabel("lunatic/tfs:ui.actions.missing")), "");
-  assertLabelOutcomes(["unproved_key"]);
+  assertLabelOutcomes([{ lookup: { s: 0, r: 0, h: null } }, "unproved_key"]);
 });
