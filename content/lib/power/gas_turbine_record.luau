@@ -138,12 +138,13 @@ function gas_turbine_record.efficiency(section: Handle?): number
     return if part ~= nil then part.efficiency else 0
 end
 
-function gas_turbine_record.air_at(tile: TileAddress?): MatterRead?
-    return if tile ~= nil then sim.matter_read(tile.matter) else nil
+function gas_turbine_record.air_at(tile: TileAddress?): stages.GasRead?
+    local reading = if tile ~= nil then sim.matter_read(tile.matter) else nil
+    return if reading ~= nil then stages.gas_read(reading) else nil
 end
 
 -- The air behind the compressor (`compress_gases`, turbine.dm:319).
-function gas_turbine_record.intake_air(compressor: Handle?): MatterRead?
+function gas_turbine_record.intake_air(compressor: Handle?): stages.GasRead?
     if compressor == nil then
         return nil
     end

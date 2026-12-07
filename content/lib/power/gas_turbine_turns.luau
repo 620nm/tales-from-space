@@ -226,12 +226,19 @@ end
 local function compressor_loop(compressor: Handle, rotor: Handle, run: number, epoch: number): ()
     while true do
         sleep_to(epoch, COMPRESS_PHASE)
-        if not (compressor.alive and current(rotor, run)) then
+        if not compressor.alive then
+            return
+        end
+        if not current(rotor, run) then
+            if not rotor.alive then
+                record_lib.dress({ compressor }, gas_turbine.CLOSED)
+            end
             return
         end
         local intake_tile = gas_turbine.along(compressor, -1)
         local inlet = air_at(intake_tile)
-        local held = sim.matter_read(compressor)
+        local reading = sim.matter_read(compressor)
+        local held = if reading ~= nil then stages.gas_read(reading) else nil
         if intake_tile ~= nil and inlet ~= nil and held ~= nil then
             local record = read(rotor)
             record.compressor_work =
@@ -260,11 +267,18 @@ end
 local function outlet_loop(outlet: Handle, rotor: Handle, run: number, epoch: number): ()
     while true do
         sleep_to(epoch, EXPEL_PHASE)
-        if not (outlet.alive and current(rotor, run)) then
+        if not outlet.alive then
+            return
+        end
+        if not current(rotor, run) then
+            if not rotor.alive then
+                record_lib.dress({ outlet }, gas_turbine.CLOSED)
+            end
             return
         end
         local record = read(rotor)
-        local held = sim.matter_read(outlet)
+        local reading = sim.matter_read(outlet)
+        local held = if reading ~= nil then stages.gas_read(reading) else nil
         local exhaust_tile = gas_turbine.along(outlet, 1)
         local exhaust = air_at(exhaust_tile)
         local ejected = if held ~= nil and exhaust ~= nil

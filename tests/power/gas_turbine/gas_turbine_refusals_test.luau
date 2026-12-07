@@ -1,10 +1,10 @@
 -- The core rotor's bare-hand line check names the FIRST break in tg's
--- order (`activate_parts`, turbine.dm:497-559). Five broken east-facing lines
+-- order (`activate_parts`, turbine.dm:497-559). Six broken east-facing lines
 -- stand along the north wall, each built so that a check run out of order
 -- names a different break: a reversed line has neither section where it
 -- should be (:512-520), a perpendicular compressor also faces away from its
--- outlet (:526 before :557), and an outlet facing the other way is aligned
--- but not facing away (:543, :557).
+-- outlet (:526 before :557), and reversed ends are aligned but not facing
+-- away, whether one or both are reversed (:543, :557).
 
 local LINKED = "lunatic/tfs:turbine_linked"
 
@@ -18,10 +18,10 @@ t.world([==[(
     levels: [
         (
             rows: [
-                "#####################",
-                "#...................#",
-                "#...................#",
-                "#####################",
+                "########################",
+                "#......................#",
+                "#......................#",
+                "########################",
             ],
             structures: [
                 (2, 2, "player_spawn"),
@@ -38,6 +38,9 @@ t.world([==[(
                 (15, 1, "turbine_outlet", "closed", { "dir": "east" }),
                 (17, 1, "inlet_compressor", "closed", { "dir": "east" }),
                 (18, 1, "core_rotor", "closed", { "dir": "east" }),
+                (20, 1, "inlet_compressor", "closed", { "dir": "west" }),
+                (21, 1, "core_rotor", "closed", { "dir": "east" }),
+                (22, 1, "turbine_outlet", "closed", { "dir": "west" }),
             ],
         ),
     ],
@@ -67,6 +70,7 @@ local cases = {
     { x = 10, says = "The compressor and the outlet have to face the same way." },
     { x = 14, says = "The compressor stands across the line, not along it." },
     { x = 18, says = "There is no outlet ahead of the rotor." },
+    { x = 21, says = "The compressor and the outlet have to face the same way." },
 }
 for _, case in ipairs(cases) do
     walk_to(case.x)
