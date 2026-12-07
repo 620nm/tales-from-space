@@ -764,6 +764,7 @@ if sim ~= nil then
     local airborne = require("@lib/medical/airborne")
     local actor_access = require("@lib/access/actor_access")
     local body_drag = require("@lib/body_drag")
+    local strip = require("@lib/strip")
     local climbing = require("@lib/climbing")
     local wading = require("@lib/wading")
     local fall = require("@lib/fall")
@@ -811,11 +812,16 @@ if sim ~= nil then
         end
     )
     script_definition:handle("interaction.drag", { kind = "replace", route = "drag" }, body_drag.on_drag)
+    script_definition:handle("interaction.act", { kind = "replace", route = "act" }, strip.on_act)
     script_definition:handle(
         "entity.transfer.done",
         { kind = "react", issued_by_me = true },
-        body_drag.on_transfer_done
+        function(ev: EntityTransferDonePayload): ()
+            body_drag.on_transfer_done(ev)
+            strip.on_transfer_done(ev)
+        end
     )
+    sim.handle("entity.location.changed", { kind = "react" }, strip.on_location_changed)
     script_definition:handle(
         "attack.swing",
         { kind = "replace", route = "attack" },

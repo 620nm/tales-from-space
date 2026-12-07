@@ -136,6 +136,21 @@ export interface ScrubberState {
   kind: "scrubber";
   liquid?: boolean;
 }
+/** One equipment slot row in the cross-body strip window (content/lib/strip.luau). */
+export interface StripSlotRow {
+  slot: string;
+  label: string;
+  state: "covered" | "empty" | "worn" | "dress" | "removing" | "dressing";
+  item?: string;
+  enabled?: boolean;
+}
+/** The cross-body strip window's view (content/lib/strip.luau). */
+export interface StripState {
+  kind: "strip";
+  wearer?: string;
+  busy?: boolean;
+  slots?: StripSlotRow[];
+}
 /** The node a row is about, for a two-line card; `online` is null once
  *  the member is gone (engine `docs/tgui/device-panels.md`). */
 export interface Subject {

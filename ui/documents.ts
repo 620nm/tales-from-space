@@ -12,7 +12,14 @@ import type {
   ModuleState,
   ScriptState,
 } from "./document-model";
-import type { CopierState, FaxState, PaperState, ScrubberState, TurbineState } from "./document-model";
+import type {
+  CopierState,
+  FaxState,
+  PaperState,
+  ScrubberState,
+  StripState,
+  TurbineState,
+} from "./document-model";
 import { documentAction } from "./document-action";
 import { moduleBody } from "./documents-modules";
 import { controlWorkspace } from "./documents-controls";
@@ -30,6 +37,7 @@ import { faxBody } from "./documents-fax";
 import { copierBody } from "./documents-copier";
 import { turbineBody } from "./documents-turbine";
 import { scrubberBody } from "./documents-scrubber";
+import { stripBody } from "./documents-strip";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -42,6 +50,7 @@ const WIDTH: Record<string, number> = {
   copier: 620,
   turbine: 420,
   scrubber: 460,
+  strip: 460,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -58,6 +67,10 @@ function scrubberScript(data: Json | undefined): ScrubberState | undefined {
 function turbineScript(data: Json | undefined): TurbineState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "turbine" ? data as unknown as TurbineState : undefined;
+}
+function stripScript(data: Json | undefined): StripState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "strip" ? data as unknown as StripState : undefined;
 }
 
 export function documents(view: GameplayView): UiNode[] {
@@ -88,9 +101,13 @@ export function documents(view: GameplayView): UiNode[] {
       const writing = writingScript(state.data);
       const turbine = turbineScript(state.data);
       const scrubber = scrubberScript(state.data);
+      const strip = stripScript(state.data);
       if (scrubber) {
         width = WIDTH.scrubber;
         body = scrubberBody(id, doc, scrubber, (state as Partial<ScriptState>).live, active);
+      } else if (strip) {
+        width = WIDTH.strip;
+        body = stripBody(id, doc, strip, active);
       } else if (turbine) {
         width = WIDTH.turbine;
         body = turbineBody(id, doc, turbine, active);
@@ -153,7 +170,7 @@ export function documents(view: GameplayView): UiNode[] {
     const script = (doc.state ?? {}) as Partial<ScriptState>;
     const plainScript = script.document === "script"
       && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
-      && !isDesktop(script.data);
+      && !stripScript(script.data) && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }
       : {}), window: {

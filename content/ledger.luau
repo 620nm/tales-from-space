@@ -64,6 +64,14 @@ return {
         ["lunatic/tfs:strange_disk_audio"] = {
             fields = { device = "entity", playing = "bool", notes = "int?" },
         },
+        -- Cross-body equipment removal (lib/strip.luau).
+        ["lunatic/tfs:stripped"] = {
+            fields = { actor = "body", target = "body", slot = "text", item = "entity" },
+        },
+        -- Cross-body equipment placement (lib/strip.luau).
+        ["lunatic/tfs:dressed"] = {
+            fields = { actor = "body", target = "body", slot = "text", item = "entity" },
+        },
     },
     streams = {
         audit = { scope = "round", select = { groups = { "all" } } },

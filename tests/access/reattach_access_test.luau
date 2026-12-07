@@ -55,7 +55,7 @@ t.run_ticks(5)
 assert(t.pos(stripper) == 3, "the stripper stands beside the sleeping body")
 t.drag(stripper, 4, 1, victim, 3, 1, t.body_target(stripper, stripper))
 t.run_ticks(2)
-ui_controls.toggle(stripper, "strip", "id")
+ui_controls.press(stripper, "/strip/id")
 t.run_ticks(clock.deadline_ticks(4.0) + 5) -- the strip's 4 s default, as for a jumpsuit
 assert(
     table.find(t.items_at(4, 1), "id_engineering") ~= nil,

@@ -64,11 +64,12 @@ local word = ui_controls.word
 local function said(who, needle)
     return (" " .. table.concat(t.messages(who), " || ") .. " "):find(needle, 1, true) ~= nil
 end
--- The wearables panel is a row model of its own (docs/TGUI.md): one
--- `labels` row per declared equipment slot, named by the slot's LABEL.
+-- The strip panel is a pack script document (`content/lib/strip.luau`): one
+-- row per declared equipment slot in `data.slots`, named by the slot's label.
 local function slot_row(panel: ui_controls.Record, label: string): ui_controls.Record?
-    for _, r in ipairs(ui_controls.rows(panel.labels or {})) do
-        if word(r.label) == label then
+    local data = ui_controls.record(panel.data)
+    for _, r in ipairs(ui_controls.rows(data.slots or {})) do
+        if r.label == label then
             return r
         end
     end
@@ -132,10 +133,10 @@ t.drag(
     t.body_target(surgeon, surgeon)
 )
 t.run_ticks(2)
-local wardrobe = ui_controls.record(assert(t.ui(surgeon), "the drag opened its wearables"))
+local wardrobe = ui_controls.record(assert(t.ui(surgeon, "strip"), "the drag opened its strip panel"))
 local worn_row = slot_row(wardrobe, "Uniform")
-assert(worn_row ~= nil and worn_row.field == "strip", "it is wearing the jumpsuit")
-ui_controls.toggle(surgeon, "strip", "uniform")
+assert(worn_row ~= nil and worn_row.state == "worn", "it is wearing the jumpsuit")
+ui_controls.press(surgeon, "/strip/uniform")
 t.run_ticks(clock.deadline_ticks(4.0) + 10)
 assert(on_table().worn.uniform == nil, "the jumpsuit is off")
 
