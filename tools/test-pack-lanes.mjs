@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -68,4 +69,16 @@ test("placeable lane delegates selection to LUNATIC_ENGINE tools/gate/placeable.
   });
   assert.equal(run.status, 1);
   assert.match(run.stderr, /tools\/gate\/placeable\.sh is missing/);
+});
+
+test("committed live browser lanes are listed, scripted, and skip-gated", () => {
+  for (const lane of ["lobby-live", "staff-round-live", "storage-live"]) {
+    assert(listed.includes(lane), `PACK_LANES includes ${lane}`);
+    assert(existsSync(join(packRoot, "tools/live", `${lane}.mjs`)), `tools/live/${lane}.mjs exists`);
+  }
+  assert.match(
+    gate,
+    /for lane in lobby-live staff-round-live storage-live;[\s\S]*?live_pair_skip/,
+    "live browser lanes run sequentially behind live_pair_skip",
+  );
 });
