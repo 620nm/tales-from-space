@@ -450,3 +450,47 @@ t.ui_close(h)
 t.run_seconds(30)
 assert(gas(SIDE_X, SIDE_Y, "n2") > hand_main_n2 * 0.5, "and it separates exactly as the preset did")
 near(gas(SIDE_X, SIDE_Y, "o2"), hand_side_o2, 1e-9, "and only nitrogen")
+
+-- ---------------------------------------------------------------
+-- B1 HARDENING: 17th filter substance at cap & non-finite dials stay silent.
+-- ---------------------------------------------------------------
+t.click(h, 3, 1, assert(t.target_at(h, 3, 1, "filter")))
+t.tick()
+local fprop = ui_controls.record(assert(ui_controls.live(ui_controls.state(h)).filter))
+local all_options = fprop.options :: { string }
+assert(#all_options >= 17, "TfS declares at least 17 gas filter options: " .. #all_options)
+local errs0 = #t.script_errors()
+local refs0 = #t.ledger_rows("script_effect_refused")
+local picked = 1 -- `n2` is already selected
+local seventeenth: string? = nil
+for _, opt in ipairs(all_options) do
+    if opt ~= "n2" then
+        if picked < 16 then
+            ui_controls.toggle(h, "filter", opt)
+            t.run_seconds(0.6)
+            picked += 1
+        elseif seventeenth == nil then
+            seventeenth = opt
+        end
+    end
+end
+local after16 = ui_controls.record(assert(ui_controls.live(ui_controls.state(h)).filter)).value :: { string }
+assert(#after16 == 16, "selected up to the 16-substance cap: " .. #after16)
+assert(seventeenth ~= nil, "at least one unselected gas beyond the 16-substance cap")
+ui_controls.toggle(h, "filter", seventeenth)
+t.run_seconds(0.6)
+local after17 = ui_controls.record(assert(ui_controls.live(ui_controls.state(h)).filter)).value :: { string }
+assert(#after17 == 16, "17th substance click stays capped at 16 without faulting: " .. #after17)
+
+local rate_before = ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(h)).rate_lps).value)
+local rate_node = ui_controls.node(h, "/set/rate_lps/value", t.ui_document(h))
+for _, bad in ipairs({ "nan", "inf", "-inf" }) do
+    t.ui_edit(h, rate_node.id, bad)
+    t.ui_press(h, rate_node.id, "change")
+    t.run_seconds(0.6)
+end
+local rate_after = ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(h)).rate_lps).value)
+near(rate_after, rate_before, 1e-9, "non-finite dial edits leave rate unchanged")
+assert(#t.script_errors() == errs0, "zero script errors on 17th filter substance or non-finite dial")
+assert(#t.ledger_rows("script_effect_refused") == refs0, "zero ScriptEffectRefused spam")
+t.ui_close(h)

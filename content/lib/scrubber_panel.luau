@@ -83,6 +83,16 @@ local function flipped(now: { string }, key: string): { string }
     return out
 end
 
+local MAX_FILTER_SUBSTANCES = 16
+
+local function finite_number(text: string): number?
+    local number = tonumber(text)
+    if number == nil or number ~= number or math.abs(number) == math.huge then
+        return nil
+    end
+    return number
+end
+
 local function act(ev: any): any
     local now = sim.property.read(ev.subject)
     if now == nil or ACTIONS[ev.action] == nil then
@@ -103,13 +113,21 @@ local function act(ev: any): any
     if action == "on" or action == "whole_air" then
         values[action] = not row.value
     elseif action == "filter" then
-        values.filter = flipped(row.value, text)
-        changes = table.find(row.options or {}, text) ~= nil
+        if table.find(row.options or {}, text) == nil then
+            return true
+        end
+        local next_filter = flipped(row.value, text)
+        if #next_filter > MAX_FILTER_SUBSTANCES then
+            return true
+        end
+        values.filter = next_filter
     elseif action == "service" then
+        if text == row.value or table.find(row.options or {}, text) == nil then
+            return true
+        end
         values.service = text
-        changes = text ~= row.value and table.find(row.options or {}, text) ~= nil
     else
-        local number = tonumber(text)
+        local number = finite_number(text)
         if number == nil then
             return true
         end

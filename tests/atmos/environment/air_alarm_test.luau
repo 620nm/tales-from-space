@@ -327,8 +327,8 @@ assert(#rows(panel, "link_drop") == 3, "the alarm holds all three")
 local vent_name, vent = proxied(panel, "air vent")
 assert(vent_name == "air vent" and vent ~= nil, "the vent carries its explicit identity")
 assert(#vent == 17, "the control panel carries its address: " .. vent)
-local scrubber_name = proxied(panel, "air scrubber")
-assert(scrubber_name == "air scrubber", "and the scrubber carries its explicit identity")
+local scrubber_name, scrubber = proxied(panel, "air scrubber")
+assert(scrubber_name == "air scrubber" and scrubber ~= nil, "and the scrubber carries its explicit identity")
 local pump_name = proxied(panel, "pump")
 assert(pump_name == "pump", "and the pump carries its explicit identity")
 assert(proxied(panel, "radio transceiver") == nil, "the transceiver is in nobody's reach")
@@ -373,6 +373,95 @@ assert(
     moved,
     "a press through the proxy lands on the record like any other: " .. #turned .. " rows"
 )
+
+-- ---------------------------------------------------------------
+-- 5b. REMOTE FILTER CAP (16) AND FORGED REMOTE PAYLOAD HARDENING.
+-- ---------------------------------------------------------------
+local errs_before = #t.script_errors()
+local refused_before = #t.ledger_rows("script_effect_refused")
+local scrubber_entry: ui_controls.Record? = nil
+for _, entry in ipairs(ui_controls.linked(ui_controls.state(p))) do
+    if entry.address == scrubber then
+        scrubber_entry = entry
+        break
+    end
+end
+local sfilter = ui_controls.record(assert(ui_controls.record(assert(scrubber_entry).live).filter))
+local soptions = sfilter.options :: { string }
+local selected_map: { [string]: boolean } = {}
+local selected_count = 0
+for _, held in ipairs(sfilter.value :: { string }) do
+    selected_map[held] = true
+    selected_count += 1
+end
+local extra_gas: string? = nil
+for _, opt in ipairs(soptions) do
+    if not selected_map[opt] then
+        if selected_count < 16 then
+            ui_controls.toggle(p, assert(scrubber) .. "/filter", opt)
+            t.run_seconds(0.6)
+            selected_map[opt] = true
+            selected_count += 1
+        elseif extra_gas == nil then
+            extra_gas = opt
+        end
+    end
+end
+assert(extra_gas ~= nil, "scrubber has a 17th gas option beyond cap")
+ui_controls.toggle(p, assert(scrubber) .. "/filter", extra_gas)
+t.run_seconds(0.6)
+local latest_scrubber: ui_controls.Record? = nil
+for _, entry in ipairs(ui_controls.linked(ui_controls.state(p))) do
+    if entry.address == scrubber then
+        latest_scrubber = entry
+        break
+    end
+end
+local final_filter = ui_controls.record(assert(ui_controls.record(assert(latest_scrubber).live).filter)).value :: { string }
+assert(#final_filter == 16, "remote 17th filter click stays capped at 16: " .. #final_filter)
+assert(#t.script_errors() == errs_before, "remote 17th filter click raises zero script errors")
+assert(#t.ledger_rows("script_effect_refused") == refused_before, "remote 17th filter click emits zero refusals")
+
+-- Pure resolver checks for forged keys, non-remote properties, unknown options,
+-- 17th filter cap, and non-finite numeric strings.
+local pipe_panel = t.content_module("pipe_panel") :: any
+local sixteen: { string } = {}
+local seventeen_opts: { string } = {}
+for i = 1, 17 do
+    local g = "g" .. tostring(i)
+    table.insert(seventeen_opts, g)
+    if i <= 16 then
+        table.insert(sixteen, g)
+    end
+end
+local sample_now = {
+    on = { value = false },
+    overclocked = { value = false },
+    powered = { value = true },
+    line_kpa = { value = 101.3, min = 0, max = 5000 },
+    controller = { value = nil },
+    service = { value = "1", options = { "1", "5", "9" } },
+    filter = { value = sixteen, options = seventeen_opts },
+    rate_lps = { value = 50, min = 0, max = 200 },
+}
+for _, bad_key in ipairs({ "overclocked", "powered", "line_kpa", "controller", "rate_lps", "bogus" }) do
+    assert(pipe_panel.resolve_remote_write("remote_toggle", bad_key, nil, sample_now) == nil, `remote_toggle rejects {bad_key}`)
+end
+for _, bad_key in ipairs({ "overclocked", "powered", "line_kpa", "on", "bogus" }) do
+    assert(pipe_panel.resolve_remote_write("remote_set", bad_key, "10", sample_now) == nil, `remote_set rejects {bad_key}`)
+end
+assert(pipe_panel.resolve_remote_write("remote_choice", "filter", "not_a_gas", sample_now) == nil, "unknown remote filter option rejected")
+assert(pipe_panel.resolve_remote_write("remote_choice", "filter", "g17", sample_now) == nil, "17th remote filter substance rejected")
+local shrunk = assert(pipe_panel.resolve_remote_write("remote_choice", "filter", "g1", sample_now))
+assert(#shrunk.filter == 15, "deselecting from 16 succeeds with 15")
+assert(pipe_panel.resolve_remote_write("remote_choice", "service", "99", sample_now) == nil, "unknown remote service rejected")
+assert(pipe_panel.resolve_remote_write("remote_choice", "service", "1", sample_now) == nil, "unchanged remote service skipped")
+assert(pipe_panel.resolve_local_write("filter", "not_a_gas", sample_now) == nil, "unknown local filter option rejected")
+assert(pipe_panel.resolve_local_write("filter", "g17", sample_now) == nil, "17th local filter substance rejected")
+for _, bad_num in ipairs({ "nan", "inf", "-inf", "1e400", "abc" }) do
+    assert(pipe_panel.resolve_remote_write("remote_set", "rate_lps", bad_num, sample_now) == nil, `remote_set rejects {bad_num}`)
+    assert(pipe_panel.resolve_local_write("rate_lps", bad_num, sample_now) == nil, `local_write rejects {bad_num}`)
+end
 
 -- ---------------------------------------------------------------
 -- 6. AND THE VENT'S OWN CASING IS READ-ONLY.

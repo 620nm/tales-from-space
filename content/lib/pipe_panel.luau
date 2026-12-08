@@ -17,6 +17,29 @@ type Row = { value: any, min: number?, max: number?, options: { string }? }
 
 local CONTROLLED = "lunatic/tfs:ui.pipe.controlled_elsewhere"
 local CLICK = "click"
+local MAX_FILTER_SUBSTANCES = 16
+
+-- Explicit per-action allowlists for remote endpoint writes: read-only
+-- readings (`powered`, `line_kpa`, ...) and local-only flags (`overclocked`)
+-- never reach `sim.property.set`.
+local REMOTE_TOGGLES: { [string]: boolean } = {
+    on = true,
+    whole_air = true,
+    inverted = true,
+}
+local REMOTE_CHOICES: { [string]: boolean } = {
+    filter = true,
+    service = true,
+}
+local REMOTE_NUMBERS: { [string]: boolean } = {
+    rate_lps = true,
+    floor_kpa = true,
+    target_kpa = true,
+    release_below_kpa = true,
+    siphon_above_kpa = true,
+    ratio = true,
+    target_k = true,
+}
 
 -- Remote properties an air alarm streams for every linked pipe machine.
 pipe_panel.LINKED_KEYS = {
@@ -88,6 +111,98 @@ local function finite_number(text: string): number?
     return number
 end
 
+-- Resolve one local pipe-panel action against `now`. Returns `(values, play_click)`
+-- or `(nil, false)` when the input is unknown, non-finite, unchanged, or exceeds
+-- the 16-substance filter cap (never faulting or spamming refusals).
+function pipe_panel.resolve_local_write(
+    action: string,
+    text: string,
+    now: { [string]: any }
+): ({ [string]: any }?, boolean)
+    local row = now[action] :: Row?
+    if row == nil then
+        return nil, false
+    end
+    if type(row.value) == "boolean" then
+        return { [action] = not row.value }, true
+    elseif action == "filter" and type(row.value) == "table" then
+        if table.find(row.options or {}, text) == nil then
+            return nil, false
+        end
+        local next_filter = flipped(row.value, text)
+        if #next_filter > MAX_FILTER_SUBSTANCES then
+            return nil, false
+        end
+        return { filter = next_filter }, true
+    elseif type(row.value) == "string" then
+        if text == row.value or table.find(row.options or {}, text) == nil then
+            return nil, false
+        end
+        return { [action] = text }, true
+    elseif type(row.value) == "number" then
+        local number = finite_number(text)
+        if number == nil then
+            return nil, false
+        end
+        local clamped = clamp_to_row(number, row)
+        return { [action] = clamped }, clamped ~= row.value
+    end
+    return nil, false
+end
+
+-- Resolve one remote console action against an allowlisted remote key and `now`.
+-- Returns `(values, play_click)` or `(nil, false)` on any forged key, unknown
+-- option, non-finite number, or >16 filter selection.
+function pipe_panel.resolve_remote_write(
+    action: string,
+    key: string,
+    arg: string?,
+    now: { [string]: any }
+): ({ [string]: any }?, boolean)
+    local row = now[key] :: Row?
+    if row == nil then
+        return nil, false
+    end
+    if action == "remote_toggle" then
+        if not REMOTE_TOGGLES[key] or type(row.value) ~= "boolean" then
+            return nil, false
+        end
+        return { [key] = not row.value }, true
+    elseif action == "remote_choice" then
+        if not REMOTE_CHOICES[key] or arg == nil then
+            return nil, false
+        end
+        local chosen: string = arg
+        if key == "filter" and type(row.value) == "table" then
+            if table.find(row.options or {}, chosen) == nil then
+                return nil, false
+            end
+            local next_filter = flipped(row.value, chosen)
+            if #next_filter > MAX_FILTER_SUBSTANCES then
+                return nil, false
+            end
+            return { filter = next_filter }, true
+        elseif type(row.value) == "string" then
+            if chosen == row.value or table.find(row.options or {}, chosen) == nil then
+                return nil, false
+            end
+            return { [key] = chosen }, true
+        end
+        return nil, false
+    elseif action == "remote_set" then
+        if not REMOTE_NUMBERS[key] or arg == nil or type(row.value) ~= "number" then
+            return nil, false
+        end
+        local number = finite_number(arg)
+        if number == nil then
+            return nil, false
+        end
+        local wanted = clamp_to_row(number, row)
+        return { [key] = wanted }, wanted ~= row.value
+    end
+    return nil, false
+end
+
 -- Attach local panel opening and act handling to `behavior`.
 function pipe_panel.handle(behavior: any, spec: PipePanelSpec)
     local declined: { [string]: boolean } = {}
@@ -125,30 +240,9 @@ function pipe_panel.handle(behavior: any, spec: PipePanelSpec)
         if controller ~= nil and controller.value ~= nil then
             return { refused = CONTROLLED }
         end
-        local row = now[action] :: Row?
-        if row == nil then
-            return true
-        end
         local text = if type(ev.value) == "string" then ev.value else ""
-        local values: { [string]: any } = {}
-        local changes = true
-        if type(row.value) == "boolean" then
-            values[action] = not row.value
-        elseif action == "filter" and type(row.value) == "table" then
-            values.filter = flipped(row.value, text)
-            changes = table.find(row.options or {}, text) ~= nil
-        elseif type(row.value) == "string" then
-            values[action] = text
-            changes = text ~= row.value and table.find(row.options or {}, text) ~= nil
-        elseif type(row.value) == "number" then
-            local number = finite_number(text)
-            if number == nil then
-                return true
-            end
-            local clamped = clamp_to_row(number, row)
-            values[action] = clamped
-            changes = clamped ~= row.value
-        else
+        local values, changes = pipe_panel.resolve_local_write(action, text, now)
+        if values == nil then
             return true
         end
         if sim.property.set({ subject = ev.subject, values = values }) == nil and changes then
@@ -178,6 +272,13 @@ function pipe_panel.remote_act(ev: any): any
         return true
     end
     local key = field :: string
+    if
+        (action == "remote_toggle" and not REMOTE_TOGGLES[key])
+        or (action == "remote_choice" and not REMOTE_CHOICES[key])
+        or (action == "remote_set" and not REMOTE_NUMBERS[key])
+    then
+        return true
+    end
     local recipients = sim.link.recipients(ev.subject)
     local target: any = nil
     for _, entry in ipairs(recipients) do
@@ -193,45 +294,8 @@ function pipe_panel.remote_act(ev: any): any
     if now == nil then
         return true
     end
-    local row = now[key] :: Row?
-    if row == nil then
-        return true
-    end
-    local values: { [string]: any } = {}
-    local changes = true
-    if action == "remote_toggle" then
-        if type(row.value) ~= "boolean" then
-            return true
-        end
-        values[key] = not row.value
-    elseif action == "remote_choice" then
-        if arg == nil then
-            return true
-        end
-        local chosen: string = arg
-        if key == "filter" and type(row.value) == "table" then
-            values.filter = flipped(row.value, chosen)
-            changes = table.find(row.options or {}, chosen) ~= nil
-        elseif type(row.value) == "string" then
-            values[key] = chosen
-            changes = chosen ~= row.value and table.find(row.options or {}, chosen) ~= nil
-        else
-            return true
-        end
-    elseif action == "remote_set" then
-        if arg == nil or type(row.value) ~= "number" then
-            return true
-        end
-        local number = finite_number(arg)
-        if number == nil then
-            return true
-        end
-        local wanted = if now.whole_air ~= nil then number else clamp_to_row(number, row)
-        values[key] = wanted
-        changes = wanted ~= row.value
-            and (type(row.min) ~= "number" or wanted >= row.min)
-            and (type(row.max) ~= "number" or wanted <= row.max)
-    else
+    local values, changes = pipe_panel.resolve_remote_write(action, key, arg, now)
+    if values == nil then
         return true
     end
     if sim.property.set({ subject = target, values = values, remote = true }) == nil and changes then
