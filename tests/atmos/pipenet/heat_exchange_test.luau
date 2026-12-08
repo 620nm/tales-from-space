@@ -50,9 +50,6 @@ local function moles(kpa: number, m3: number)
     return kpa * 1000.0 * m3 / (8.314 * T20C)
 end
 
--- Shelf labels are plain authored public names.
-local label_plain = ui_controls.label_plain
-
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end

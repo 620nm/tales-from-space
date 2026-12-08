@@ -58,10 +58,6 @@ local surgeon = t.join("medic")
 local patient = t.join("assistant")
 t.run_ticks(3)
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function said(who, needle)
     return (" " .. table.concat(t.messages(who), " || ") .. " "):find(needle, 1, true) ~= nil
 end

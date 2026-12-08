@@ -1,6 +1,6 @@
 -- Pack-owned dock machine panels (`ui/documents/dock.ts`): plain vessel dock
 -- (`slot`), thermostat dock (`thermostat`), pipe-backed thermostat dock
--- (`line_dock`), and chemical dispenser (`mint`).
+-- (`line_dock`), and substance dispenser (`mint`).
 local dock = require("@lib/dock")
 local native_panel = require("@lib/native_panel")
 local ui_label = require("@lib/ui_label")

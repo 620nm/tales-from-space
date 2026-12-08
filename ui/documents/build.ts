@@ -2,10 +2,10 @@
 // what each recipe costs, which one is armed, and the `select` script action.
 import type { UiNode } from "@lunatic/ui";
 import { Table } from "@lunatic/ui";
-import type { BuildState, DocumentIdentity } from "./document-model";
-import { scriptAction } from "./document-action";
-import { column, icon, press, some, text } from "./view";
-import * as S from "./strings";
+import type { BuildState, DocumentIdentity } from "../document-model";
+import { scriptAction } from "../document-action";
+import { column, icon, press, some, text } from "../view";
+import * as S from "../strings";
 
 /** The construction roster: what a recipe costs, and which one is armed. */
 export function buildBody(

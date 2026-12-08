@@ -2,10 +2,10 @@
 // under their declared group headings, sending `vend` script actions.
 import type { UiNode } from "@lunatic/ui";
 import { Section, Table } from "@lunatic/ui";
-import type { DocumentIdentity, ShelfProduct, ShelfState } from "./document-model";
-import { scriptAction } from "./document-action";
-import { column, icon, press, some, text } from "./view";
-import * as S from "./strings";
+import type { DocumentIdentity, ShelfProduct, ShelfState } from "../document-model";
+import { scriptAction } from "../document-action";
+import { column, icon, press, some, text } from "../view";
+import * as S from "../strings";
 
 const COLUMNS = [32, "1fr", "auto", "auto"] as const;
 

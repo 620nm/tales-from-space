@@ -274,7 +274,7 @@ export interface MeterState {
   kind: "meter";
 }
 export type VesselPanelState = CanisterState | TankState | HeldTankState | MeterState;
-/** Dock machine view: plain slot, thermostat, line dock, or chemical mint. */
+/** Dock machine view: plain slot, thermostat, line dock, or substance mint. */
 export interface DockPanelState {
   kind: "dock";
   mode: "slot" | "thermostat" | "line_dock" | "mint";

@@ -2,10 +2,10 @@
 // Every declared slot keeps its fixed pack order; concealed slots show only
 // their label and a covered marker with no button or item identity.
 import type { UiNode } from "@lunatic/ui";
-import type { DocumentIdentity, StripSlotRow, StripState } from "./document-model";
-import { scriptAction } from "./document-action";
-import { press, row, text } from "./view";
-import * as S from "./strings";
+import type { DocumentIdentity, StripSlotRow, StripState } from "../document-model";
+import { scriptAction } from "../document-action";
+import { press, row, text } from "../view";
+import * as S from "../strings";
 
 function safeSlot(slot: string, index: number): string {
   return /^[a-zA-Z0-9_.-]+$/.test(slot) && !slot.includes("..") ? slot : `slot-${index}`;
