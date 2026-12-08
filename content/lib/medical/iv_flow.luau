@@ -46,8 +46,8 @@ local BEEPS_SOUND = "twobeep_high"
 -- Match the pack's nearby broadcast pattern as a local range judgment;
 -- it does not claim tg hearing fidelity (content/lib/controller.luau:186-190).
 local ROOM_MESSAGE_RADIUS = 5
-local INJECT_PHASES: { "solid" | "liquid" | "gas" } = { "liquid", "solid" }
-local DRAW_PHASES: { "solid" | "liquid" | "gas" } = { "liquid" }
+local INJECT_PHASES: { "solid" | "liquid" | "gas" | "suspended" } = { "liquid", "solid" }
+local DRAW_PHASES: { "solid" | "liquid" | "gas" | "suspended" } = { "liquid" }
 -- Draw strokes carry an integer token so `matter.transfer.done` matches
 -- its exact bag/context without a FIFO queue.
 local next_draw_id = 0
@@ -148,7 +148,7 @@ local function stroke(
     local amount = rate * STROKE_SECONDS * MOL_PER_UNIT
     local donor: number? = nil
     local receiver: number? = nil
-    local phases: { "solid" | "liquid" | "gas" }
+    local phases: { "solid" | "liquid" | "gas" | "suspended" }
     local from: Handle
     local to: Handle
 

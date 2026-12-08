@@ -8,7 +8,7 @@ local body_restore = {}
 
 -- BODYTEMP_NORMAL (code/__DEFINES/atmospherics/atmos_mob_interaction.dm:53).
 local BLOOD_TEMP_K = 310.15
-local ALL_PHASES: { "gas" | "liquid" | "solid" } = { "solid", "liquid", "gas" }
+local ALL_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "solid", "liquid", "gas", "suspended" }
 
 type QueuedOrgan = {
     item_ref: EntityRef,
@@ -25,34 +25,40 @@ type PendingRestore = {
     blood_type: number?,
 }
 
-type PendingFinish = {
-    body_ref: EntityRef,
-    blood_type: number?,
-}
-
 local next_restore_id = 0
 local pending: { [number]: PendingRestore } = {}
-local finish_pending: { [number]: PendingFinish } = {}
 
 local function sorted_keys<V>(map: { [string]: V }): { string }
     local keys: { string } = {}
-    for key in pairs(map) do
-        table.insert(keys, key)
+    for key in map do
+        keys[#keys + 1] = key
     end
     table.sort(keys)
     return keys
 end
 
+local function despawn_if_alive(entity: Handle?): ()
+    if entity ~= nil and entity.alive then
+        sim.entity.despawn({ entity = entity })
+    end
+end
+
+local function despawn_queued(queued: { QueuedOrgan }): ()
+    for _, entry in queued do
+        despawn_if_alive(sim.resolve(entry.item_ref))
+    end
+end
+
 local function repair_seated(body: Handle, blood_type: number?): ()
     local parts = sim.parts(body)
     if parts ~= nil then
-        for _, zone in ipairs(sorted_keys(parts)) do
+        for _, zone in sorted_keys(parts) do
             local part = parts[zone]
             if part.present then
                 local clear_flags: { string } = {}
-                for flag, held in pairs(part.flags) do
+                for flag, held in part.flags do
                     if held then
-                        table.insert(clear_flags, flag)
+                        clear_flags[#clear_flags + 1] = flag
                     end
                 end
                 if #clear_flags > 0 then
@@ -66,13 +72,14 @@ local function repair_seated(body: Handle, blood_type: number?): ()
     sim.leak.clear({ body = body })
     sim.capacity_mod.clear({ body = body })
     sim.posture.clear({ body = body })
+    sim.body.set_temperature({ body = body })
 
     local sockets = sim.sockets(body)
     if sockets ~= nil then
-        for _, id in ipairs(sorted_keys(sockets)) do
+        for _, id in sorted_keys(sockets) do
             local sock = sockets[id]
             if sock.seated ~= false then
-                for _, cond in ipairs(sock.conditions) do
+                for _, cond in sock.conditions do
                     sim.component.set_condition({
                         host = body,
                         selector = id,
@@ -85,15 +92,9 @@ local function repair_seated(body: Handle, blood_type: number?): ()
         end
     end
 
-    next_restore_id += 1
-    local fid = next_restore_id
-    finish_pending[fid] = {
-        body_ref = body:ref(),
-        blood_type = blood_type,
-    }
     sim.healing.apply({
         target = body,
-        token = { kind = "restore_finish", fid = fid },
+        token = { kind = "restore_finish", blood_type = blood_type },
     })
 end
 
@@ -107,6 +108,7 @@ local function maybe_seat_organs(rid: number): ()
     end
     local body = sim.resolve(job.body_ref)
     if body == nil or not body.alive then
+        despawn_queued(job.queued_organs)
         pending[rid] = nil
         return
     end
@@ -114,16 +116,16 @@ local function maybe_seat_organs(rid: number): ()
         local to_seat = job.queued_organs
         job.queued_organs = {}
         local transfers = 0
-        for _, entry in ipairs(to_seat) do
+        for _, entry in to_seat do
             local item = sim.resolve(entry.item_ref)
             if item ~= nil and item.alive then
-                transfers += 1
                 sim.entity.transfer({
                     entity = item,
                     to = { holder = body, seat = entry.seat },
                     reason = "staff_restore",
                     token = { kind = "restore_organ_seat", rid = rid },
                 })
+                transfers += 1
             end
         end
         job.pending_organ_transfers = transfers
@@ -151,25 +153,40 @@ local function on_spawn_done(ev: EntitySpawnDonePayload): ()
     end
     local job = pending[rid]
     if job == nil then
+        if kind == "restore_part_spawn" or kind == "restore_organ_spawn" then
+            despawn_if_alive(ev.entity)
+        end
         return
     end
     if kind == "restore_part_spawn" then
         job.pending_part_spawns -= 1
         local body = sim.resolve(job.body_ref)
-        if ev.result == "done" and ev.entity ~= nil and ev.entity.alive and body ~= nil and body.alive and type(tok.seat) == "string" then
-            job.pending_part_transfers += 1
-            sim.entity.transfer({
-                entity = ev.entity,
-                to = { holder = body, seat = tok.seat },
-                reason = "staff_restore",
-                token = { kind = "restore_part_seat", rid = rid },
-            })
+        if ev.result == "done" and ev.entity ~= nil and ev.entity.alive then
+            if body ~= nil and body.alive and type(tok.seat) == "string" then
+                sim.entity.transfer({
+                    entity = ev.entity,
+                    to = { holder = body, seat = tok.seat },
+                    reason = "staff_restore",
+                    token = { kind = "restore_part_seat", rid = rid },
+                })
+                job.pending_part_transfers += 1
+            else
+                despawn_if_alive(ev.entity)
+            end
         end
         maybe_seat_organs(rid)
     elseif kind == "restore_organ_spawn" then
         job.pending_organ_spawns -= 1
-        if ev.result == "done" and ev.entity ~= nil and ev.entity.alive and type(tok.seat) == "string" then
-            table.insert(job.queued_organs, { item_ref = ev.entity:ref(), seat = tok.seat })
+        if ev.result == "done" and ev.entity ~= nil and ev.entity.alive then
+            local body = sim.resolve(job.body_ref)
+            if body ~= nil and body.alive and type(tok.seat) == "string" then
+                job.queued_organs[#job.queued_organs + 1] = {
+                    item_ref = ev.entity:ref(),
+                    seat = tok.seat,
+                }
+            else
+                despawn_if_alive(ev.entity)
+            end
         end
         maybe_seat_organs(rid)
     end
@@ -184,6 +201,9 @@ local function on_transfer_done(ev: EntityTransferDonePayload): ()
     local rid = tok.rid
     if type(rid) ~= "number" then
         return
+    end
+    if (kind == "restore_part_seat" or kind == "restore_organ_seat") and ev.result ~= "done" then
+        despawn_if_alive(ev.entity)
     end
     local job = pending[rid]
     if job == nil then
@@ -200,15 +220,10 @@ end
 
 local function on_healing_done(ev: HealingApplyDonePayload): ()
     local tok = ev.token
-    if type(tok) ~= "table" or tok.kind ~= "restore_finish" or type(tok.fid) ~= "number" then
+    if type(tok) ~= "table" or tok.kind ~= "restore_finish" then
         return
     end
-    local entry = finish_pending[tok.fid]
-    finish_pending[tok.fid] = nil
-    if entry == nil then
-        return
-    end
-    local body = sim.resolve(entry.body_ref)
+    local body = ev.target
     if body == nil or not body.alive then
         return
     end
@@ -216,9 +231,10 @@ local function on_healing_done(ev: HealingApplyDonePayload): ()
     if snap == nil then
         return
     end
+    local blood_type = if type(tok.blood_type) == "number" then tok.blood_type else nil
     if snap.fluid ~= nil and snap.fluid > 0 then
-        if entry.blood_type ~= nil then
-            blood_identity.stamp_vessel(body, entry.blood_type)
+        if blood_type ~= nil then
+            blood_identity.stamp_vessel(body, blood_type)
         else
             blood_identity.stamp(body)
         end
@@ -245,7 +261,7 @@ local function restore(ev: StaffActionPayload): boolean | { refused: string }
         return { refused = "lunatic/tfs:staff.not_a_body" }
     end
     local snap = sim.body.read(body)
-    if snap == nil then
+    if snap == nil or snap.plan == "observer" or snap.plan == "room_observer" then
         return { refused = "lunatic/tfs:staff.not_a_body" }
     end
 
@@ -271,10 +287,10 @@ local function restore(ev: StaffActionPayload): boolean | { refused: string }
     local missing_parts: { { zone: string, proto: string } } = {}
     local parts = sim.parts(body)
     if parts ~= nil then
-        for _, zone in ipairs(sorted_keys(parts)) do
+        for _, zone in sorted_keys(parts) do
             local part = parts[zone]
             if not part.present and part.default ~= nil then
-                table.insert(missing_parts, { zone = zone, proto = part.default })
+                missing_parts[#missing_parts + 1] = { zone = zone, proto = part.default }
             end
         end
     end
@@ -282,10 +298,10 @@ local function restore(ev: StaffActionPayload): boolean | { refused: string }
     local missing_organs: { { id: string, proto: string } } = {}
     local sockets = sim.sockets(body)
     if sockets ~= nil then
-        for _, id in ipairs(sorted_keys(sockets)) do
+        for _, id in sorted_keys(sockets) do
             local sock = sockets[id]
             if sock.seated == false and sock.default ~= nil then
-                table.insert(missing_organs, { id = id, proto = sock.default })
+                missing_organs[#missing_organs + 1] = { id = id, proto = sock.default }
             end
         end
     end
@@ -294,30 +310,40 @@ local function restore(ev: StaffActionPayload): boolean | { refused: string }
     if (#missing_parts > 0 or #missing_organs > 0) and site ~= nil then
         next_restore_id += 1
         local rid = next_restore_id
-        pending[rid] = {
-            body_ref = body:ref(),
-            pending_part_spawns = #missing_parts,
-            pending_part_transfers = 0,
-            pending_organ_spawns = #missing_organs,
-            pending_organ_transfers = 0,
-            queued_organs = {},
-            blood_type = blood_type,
-        }
-        for _, part in ipairs(missing_parts) do
-            sim.entity.spawn({
+        local part_spawns = 0
+        for _, part in missing_parts do
+            local err = sim.entity.spawn({
                 definition = part.proto,
                 at = site,
                 token = { kind = "restore_part_spawn", rid = rid, seat = part.zone },
             })
+            if err == nil then
+                part_spawns += 1
+            end
         end
-        for _, organ in ipairs(missing_organs) do
-            sim.entity.spawn({
+        local organ_spawns = 0
+        for _, organ in missing_organs do
+            local err = sim.entity.spawn({
                 definition = organ.proto,
                 at = site,
                 token = { kind = "restore_organ_spawn", rid = rid, seat = organ.id },
             })
+            if err == nil then
+                organ_spawns += 1
+            end
         end
-        return true
+        if part_spawns > 0 or organ_spawns > 0 then
+            pending[rid] = {
+                body_ref = body:ref(),
+                pending_part_spawns = part_spawns,
+                pending_part_transfers = 0,
+                pending_organ_spawns = organ_spawns,
+                pending_organ_transfers = 0,
+                queued_organs = {},
+                blood_type = blood_type,
+            }
+            return true
+        end
     end
 
     repair_seated(body, blood_type)
@@ -328,7 +354,6 @@ function body_restore.register(): ()
     sim.handle("round.bootstrap", { kind = "react" }, function()
         next_restore_id = 0
         pending = {}
-        finish_pending = {}
     end)
     local action = sim.define("staff_action", "lunatic/tfs:body_restore", {
         requires = "tfs_staff.restore",

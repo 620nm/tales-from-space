@@ -1,3 +1,4 @@
+local clock = require("@helpers/clock")
 local ui_controls = require("@helpers/ui_controls")
 
 -- Staff body actions (`lib/staff_actions/{body_kill,body_restore,body_gib}.luau`)
@@ -140,3 +141,138 @@ for _, row in ipairs(t.ledger_rows("staff_pack_action")) do
     end
 end
 assert(found_gib_audit, "gib action is audited on StaffPackAction as done")
+
+-- Restore also replaces missing default organs (async spawn -> seat transfer),
+-- clears surgical part flags, clears lying posture, and restores viability.
+local SURGERY_ARENA = [==[(
+    name: "staff restore surgery",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#########",
+                "#.......#",
+                "#########",
+            ],
+            structures: [
+                (1, 1, "player_spawn", { "jobs": "medic" }),
+                (2, 1, "player_spawn", { "jobs": "assistant" }),
+                (2, 1, "optable"),
+            ],
+            items: [
+                (1, 1, "scalpel"),
+                (1, 1, "retractor"),
+                (1, 1, "hemostat"),
+                (1, 1, "circular_saw"),
+            ],
+        ),
+    ],
+)]==]
+
+t.world(SURGERY_ARENA, 0)
+local surgeon = t.join("medic")
+local surgical_patient = t.join("assistant")
+t.run_ticks(3)
+t.rest(surgical_patient, true)
+t.unequip(surgical_patient, "uniform")
+t.run_ticks(2)
+
+local TOOL_X: { [string]: number } = {
+    scalpel = 3,
+    retractor = 4,
+    hemostat = 5,
+    circular_saw = 6,
+}
+local moved_to: { [string]: number } = {}
+
+local function walk_to(destination: number): ()
+    local start = t.pos(surgeon)
+    local step = if destination > start then 1 else -1
+    for _ = 1, math.abs(destination - start) do
+        t.move(surgeon, if step == 1 then "east" else "west")
+        t.run_ticks(5)
+    end
+end
+
+local function hold(id: string): ()
+    local held = t.hands(surgeon).held
+    if held ~= nil then
+        local away = TOOL_X[held]
+        if away ~= nil then
+            walk_to(away)
+            t.drop(surgeon)
+            t.tick()
+            moved_to[held] = away
+            walk_to(1)
+        else
+            t.drop(surgeon)
+            t.tick()
+        end
+    end
+    local pickup = moved_to[id] or 1
+    walk_to(pickup)
+    local target = assert(t.target_at(surgeon, pickup, 1, id), id .. " is visible")
+    t.click(surgeon, pickup, 1, target)
+    t.run_ticks(2)
+    walk_to(1)
+    assert(t.hands(surgeon).held == id, "surgeon holds " .. id)
+end
+
+local function surg_step(tool: string, secs: number, flag: string): ()
+    hold(tool)
+    t.click(surgeon, 2, 1, t.body_target(surgeon, surgical_patient))
+    t.run_ticks(clock.deadline_ticks(secs) + 3)
+    assert(assert(t.parts(surgical_patient)).chest.flags[flag] == true, "chest flag set: " .. flag)
+end
+
+surg_step("scalpel", 1.6, "skin_cut")
+surg_step("retractor", 2.4, "skin_open")
+surg_step("hemostat", 2.4, "vessels_clamped")
+surg_step("circular_saw", 5.4, "bone_sawed")
+surg_step("scalpel", 2.4, "organs_cut")
+
+hold("hemostat")
+t.click(surgeon, 2, 1, t.body_target(surgeon, surgical_patient))
+t.run_ticks(2)
+local win = assert(ui_controls.record(t.ui(surgeon)), "organ choice document opened")
+local heart_pick: string? = nil
+for _, toggle in ui_controls.rows(win.toggles) do
+    local label = toggle.label
+    if type(label) == "table" then
+        local organ = ui_controls.label_argument(label, "organ")
+        if organ == "heart" then
+            heart_pick = ui_controls.text(toggle.option)
+        end
+    end
+end
+assert(heart_pick ~= nil, "heart removal option listed")
+ui_controls.toggle(surgeon, "operation", assert(heart_pick))
+t.run_ticks(clock.deadline_ticks(1.0) + 3)
+
+assert(t.organ_damage(surgical_patient, "heart") == nil, "heart socket is empty before restore")
+assert(not assert(t.body(surgical_patient)).animate, "missing heart leaves a non-viable corpse")
+
+local organ_restore = t.staff_action(
+    surgical_patient,
+    "lunatic/tfs:body_restore",
+    { target = t.body_id(surgical_patient) }
+)
+assert(organ_restore.ok and organ_restore.effects > 0, "restore spawns and reseats missing heart")
+t.run_ticks(5)
+
+local after_organ_restore = assert(t.body(surgical_patient))
+assert(t.organ_damage(surgical_patient, "heart") == 0, "restore respawned and reseated a healthy heart")
+assert(
+    after_organ_restore.animate and after_organ_restore.controllable,
+    "reseated heart and repaired chest bring the patient back to life"
+)
+assert(after_organ_restore.posture == "standing", "restore clears lying posture")
+assert(math.abs(assert(after_organ_restore.fluid) - 14.0) < 1e-9, "blood refilled after surgical restore")
+local chest_flags = assert(t.parts(surgical_patient)).chest.flags
+for _, flag in { "skin_cut", "skin_open", "vessels_clamped", "bone_sawed", "organs_cut" } do
+    assert(not chest_flags[flag], "restore cleared surgical flag: " .. flag)
+end
