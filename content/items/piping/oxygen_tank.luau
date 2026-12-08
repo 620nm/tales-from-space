@@ -1,6 +1,8 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local breathing = require("@lib/breathing")
 local item_actions = require("@lib/item_actions")
+local vessel_panel = require("@lib/vessel_panel")
 
 -- The blue bottle: seventy liters at six atmospheres, worn on the back
 -- in place of a pack. This is the one you take outside -- twenty-odd
@@ -32,7 +34,7 @@ local content = {
     name_label = "lunatic/tfs:entity.oxygen_tank.name",
     name = "oxygen tank",
     sprite = "oxygen_tank",
-    ui = { modules = { "held_tank" } },
+    properties = vessel_panel.held_tank_properties(),
     inhand_sprite = { "held_oxygen_tank_l", "held_oxygen_tank_r" },
     -- tg tanks.dm:26-27.
     pickup_sound = "gas_tank_pickup",
@@ -122,7 +124,7 @@ if sim ~= nil then
         sprite = content.sprite,
         state = "supply",
         label = "lunatic/tfs:ui.actions.internals",
-    }, item_actions.internals)
+    }, item_actions.internals, breathing.handle_tank_act)
 end
 
 return content

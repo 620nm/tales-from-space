@@ -127,170 +127,101 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": 50.000000000000014,
-          "labels": [],
-          "matter": [
+          "actions": [
             {
-              "headspace_l": 2000.0,
-              "sealed": true,
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.contents"
-                  }
-                }
-              },
-              "states": [
-                {
-                  "mass_g": 107908.20273561697,
-                  "measure": 4559.625000000001,
-                  "moles": 3741.6159062280503,
-                  "phase": "gas",
-                  "rows": [
-                    {
-                      "color": "#808080",
-                      "key": "n2",
-                      "mass_g": 82764.54384576448,
-                      "measure": 3602.103750000001,
-                      "moles": 2955.87656592016,
-                      "name": "nitrogen"
-                    },
-                    {
-                      "color": "#808080",
-                      "key": "o2",
-                      "mass_g": 25143.658889852497,
-                      "measure": 957.5212500000001,
-                      "moles": 785.7393403078905,
-                      "name": "oxygen"
-                    }
-                  ]
-                }
-              ],
-              "temperature_k": 293.15000000000003,
-              "volume_l": 2000.0
-            }
-          ],
-          "name": "canister",
-          "notice": null,
-          "owner_sprite": "canister",
-          "presentation": "modules",
-          "readouts": [
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.port"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.port.loose"
-                  }
-                }
-              }
+              "id": "open",
+              "input": 0
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.rating"
-                  }
-                }
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.contents"
-                  }
-                }
-              },
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "rated",
-                      "value": {
-                        "plain": "9119 kPa"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "holder.band.full"
-                  }
-                }
-              }
+              "id": "release_kpa",
+              "input": 16
             }
           ],
-          "setpoints": [
-            {
-              "decimals": 1,
-              "field": "release_kpa",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.release"
+          "channel": null,
+          "data": {
+            "kind": "canister",
+            "liquid": false
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "band": {
+              "kind": "reading",
+              "value": "full"
+            },
+            "holding_kpa": {
+              "kind": "reading",
+              "value": 4559.6
+            },
+            "matter.holder": {
+              "kind": "matter",
+              "value": {
+                "headspace_l": 2000.0,
+                "sealed": true,
+                "states": [
+                  {
+                    "mass_g": 107908.203,
+                    "measure": 4559.63,
+                    "moles": 3741.616,
+                    "phase": "gas",
+                    "rows": [
+                      {
+                        "color": "#808080",
+                        "key": "n2",
+                        "mass_g": 82764.544,
+                        "measure": 3602.1,
+                        "moles": 2955.877,
+                        "name": "nitrogen"
+                      },
+                      {
+                        "color": "#808080",
+                        "key": "o2",
+                        "mass_g": 25143.659,
+                        "measure": 957.52,
+                        "moles": 785.739,
+                        "name": "oxygen"
+                      }
+                    ]
                   }
-                }
-              },
+                ],
+                "temperature_k": 293.2,
+                "volume_l": 2000.0
+              }
+            },
+            "port_connected": {
+              "kind": "reading",
+              "value": false
+            },
+            "rated_kpa": {
+              "kind": "reading",
+              "value": 9119.3
+            },
+            "release_kpa": {
+              "decimals": 1,
+              "kind": "number",
               "max": 2533.125,
               "min": 10.1325,
-              "section": null,
               "step": 10.1325,
-              "unit": "kPa",
               "value": 202.65
+            },
+            "ruptured": {
+              "kind": "reading",
+              "value": false
+            },
+            "unlimited": {
+              "kind": "reading",
+              "value": false
+            },
+            "valve_open": {
+              "kind": "bool",
+              "value": true
             }
-          ],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "open",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.valve"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.valve.shut"
-                  }
-                }
-              },
-              "on": true,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.valve.open"
-                  }
-                }
-              },
-              "option": null,
-              "section": null
-            }
-          ]
+          },
+          "owner_sprite": "canister",
+          "status": 2
         },
         "title": "canister"
       }

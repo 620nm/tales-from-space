@@ -219,24 +219,18 @@ assert(assert(t.structure_at(5, 2)).sprite == "dewar", "80% full loose dewar sta
 t.click(p, 5, 2, assert(t.target_at(p, 5, 2, "dewar")))
 t.tick()
 local ui = ui_controls.record(assert(t.ui(p), "empty-hand click opens dewar inspector"))
-local valve_row = ui_controls.rows(ui.toggles)[1]
-assert(valve_row.field == "open" and valve_row.on == false, "drain valve starts shut")
-local rate_row = ui_controls.rows(ui.setpoints)[1]
-assert(rate_row.field == "rate_lps" and rate_row.unit == "L/s", "liquid dewar setpoint is rate in L/s")
+assert(ui.document == "script", "dewar inspector is a script document")
+assert(ui_controls.live_value(ui, "valve_open") == false, "drain valve starts shut")
+local rate_row = assert(ui_controls.live_row(ui, "rate_lps"), "liquid dewar streams rate_lps")
 near(ui_controls.number(rate_row.value), 10.0, 1e-3, "default drain rate is 10 L/s")
 near(ui_controls.number(rate_row.max), 50.0, 1e-3, "max drain rate is 50 L/s")
-
-local port_word, relief_word = nil, nil
-for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-    local label = ui_controls.word(r.label)
-    if label == "canister.port" then
-        port_word = ui_controls.word(r.value)
-    elseif label == "canister.relief" then
-        relief_word = ui_controls.word(r.value)
-    end
-end
-assert(port_word == "canister.port.loose", "loose dewar reports loose port status")
-assert(relief_word == "1200 kPa", "dewar reports 1200 kPa relief valve: " .. tostring(relief_word))
+assert(ui_controls.live_value(ui, "port_connected") == false, "loose dewar reports loose port status")
+near(
+    ui_controls.number(ui_controls.live_value(ui, "relief_kpa")),
+    1200.0,
+    1e-3,
+    "dewar reports 1200 kPa relief valve"
+)
 
 -- Drain at 50 L/s and step through g2 (40..75%), g1 (10..40%), and g0 (<10% and empty).
 ui_controls.set(p, "rate_lps", 50)
@@ -332,8 +326,7 @@ assert(gas_can.id == "canister", "control gas canister is present")
 t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "canister")))
 t.tick()
 local can_ui = ui_controls.record(assert(t.ui(q)))
-local can_setpoint = ui_controls.rows(can_ui.setpoints)[1]
-assert(can_setpoint.field == "release_kpa" and can_setpoint.unit == "kPa", "ordinary gas canister keeps release kPa setpoint")
+assert(ui_controls.live_row(can_ui, "release_kpa") ~= nil, "ordinary gas canister keeps release kPa setpoint")
 ui_controls.set(q, "release_kpa", 400)
 ui_controls.toggle(q, "open")
 t.run_seconds(3)

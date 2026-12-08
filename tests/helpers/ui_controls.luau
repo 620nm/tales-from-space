@@ -371,6 +371,49 @@ local function live_typed_value(field: string, value: number): string
     return tostring(value)
 end
 
+-- Read one streamed live property row from a script document state.
+function controls.live_row(ui: unknown, key: string): Record?
+    local state = controls.record(ui)
+    local live = state.live
+    if live == nil and type(state.script) == "table" then
+        live = controls.record(state.script).live
+    end
+    if type(live) ~= "table" then
+        return nil
+    end
+    local entry = controls.record(live)[key]
+    if type(entry) ~= "table" then
+        return nil
+    end
+    return controls.record(entry)
+end
+
+-- Read one streamed live property's `value` from a script document state.
+function controls.live_value(ui: unknown, key: string): unknown
+    local entry = controls.live_row(ui, key)
+    return if entry ~= nil then entry.value else nil
+end
+
+local function script_setpoint_live(state: Record, field: string): Record?
+    local live = state.live
+    if type(live) ~= "table" then
+        return nil
+    end
+    local rows = controls.record(live)
+    local candidates: { string } = if field == "temperature"
+        then { "thermostat.target_k", "target_k" }
+        elseif field == "amount" then { "mint.amount" }
+        elseif field == "release_kpa" then { "release_kpa", "tank.release_kpa" }
+        else { field }
+    for _, key in ipairs(candidates) do
+        local entry = rows[key]
+        if type(entry) == "table" then
+            return controls.record(entry)
+        end
+    end
+    return nil
+end
+
 -- `channel` names a script channel's document ("programming" for a laptop
 -- contact); nil is the default document.
 function controls.toggle(p: number, field: string, option: Option?, channel: string?): ()
@@ -378,10 +421,10 @@ function controls.toggle(p: number, field: string, option: Option?, channel: str
     local state = controls.state(p, channel)
     local target = toggle_target(state, field, option)
     if target == nil then
-        local live = controls.live(state)
-        if live[field] ~= nil then
+        if state.document == "script" or controls.live(state)[field] ~= nil then
             local suffix = "/toggle/" .. field .. "/" .. (if option == nil then "switch" else tostring(option))
-            controls.press(p, controls.node(p, suffix, scope).id, nil, scope)
+            local node = assert(controls.find(p, suffix, scope), "missing rendered script switch: " .. suffix)
+            controls.press(p, node.id, nil, scope)
             return
         end
         local address, prop = field:match("^([^/]+)/(.+)$")
@@ -456,12 +499,36 @@ local function typed_value(row: Record, value: number): string
     return string.format("%.10g", value * scale)
 end
 
+local script_set_paced: { [number]: boolean } = {}
+
 -- `value` is in stored units (a ratio as a fraction, 0.79).
 function controls.set(p: number, field: string, value: number | "min" | "max", channel: string?): ()
     local scope = assert(t.ui_document(p, channel), "no document observed")
     local state = controls.state(p, channel)
     local target = setpoint_target(state, field)
     if target == nil then
+        if state.document == "script" then
+            if script_set_paced[p] then
+                -- Valued script-document acts on a live feed are paced at 500 ms
+                -- (`script_views.rs`, `take_text_act_turn`); advancing one exact
+                -- 0.5 s step keeps subsequent calls within the turn budget without
+                -- shifting the 0.5 s atmos pass phase.
+                t.run_seconds(0.5)
+            end
+            local suffix = "/set/" .. field .. "/value"
+            local node = assert(controls.find(p, suffix, scope), "missing rendered script control: " .. suffix)
+            local stored: number
+            if value == "min" or value == "max" then
+                local live_row = assert(script_setpoint_live(state, field), "missing live setpoint: " .. field)
+                stored = controls.number(live_row[value])
+            else
+                stored = value :: number
+            end
+            t.ui_edit(p, node.id, live_typed_value(field, stored))
+            t.ui_press(p, node.id, "change")
+            script_set_paced[p] = true
+            return
+        end
         local live = controls.live(state)
         local live_prop = live[field]
         if type(live_prop) == "table" and controls.record(live_prop).kind == "number" then

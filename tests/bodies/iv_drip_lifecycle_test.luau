@@ -68,9 +68,9 @@ local patient_water = body_water(patient)
 local other_water = body_water(other)
 local panel_scope = assert(t.ui_document(patient), "the first stand panel is open")
 local panel_state = ui_controls.state(patient)
-local script_state = ui_controls.record(assert(panel_state.script, "pack actions ride beside dock"))
+assert(panel_state.document == "script", "IV drip opens as a script dock document")
 local disclosed_actions: { [string]: number } = {}
-for _, entry in ipairs(ui_controls.rows(script_state.actions or {})) do
+for _, entry in ipairs(ui_controls.rows(panel_state.actions or {})) do
     disclosed_actions[ui_controls.text(entry.id)] = ui_controls.number(entry.input)
 end
 assert(

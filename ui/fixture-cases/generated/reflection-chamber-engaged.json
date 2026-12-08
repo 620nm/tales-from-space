@@ -129,107 +129,82 @@
         "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": 3.3333333333333335,
-          "include_native": true,
-          "labels": [],
-          "matter": [
+          "actions": [
             {
-              "headspace_l": 1000.0,
-              "sealed": true,
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.contents"
-                  }
-                }
-              },
-              "states": [
-                {
-                  "mass_g": 5259.422071972935,
-                  "measure": 150.0,
-                  "moles": 191.93465009033724,
-                  "phase": "gas",
-                  "rows": [
-                    {
-                      "color": "#808080",
-                      "key": "n2",
-                      "mass_g": 5105.461692402971,
-                      "measure": 142.5,
-                      "moles": 182.33791758582038,
-                      "name": "nitrogen"
-                    },
-                    {
-                      "color": "#C8D0D8",
-                      "key": "methane",
-                      "mass_g": 153.96037956996403,
-                      "measure": 7.500000000000001,
-                      "moles": 9.596732504516863,
-                      "name": "methane"
-                    }
-                  ]
-                }
-              ],
-              "temperature_k": 94.0,
-              "volume_l": 1000.0
+              "id": "toggle_power",
+              "input": 0
             }
           ],
-          "name": "reflection chamber",
-          "notice": null,
-          "owner_sprite": "reflection_chamber",
-          "presentation": "modules",
-          "readouts": [
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.rating"
-                  }
-                }
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.contents"
-                  }
-                }
-              },
-              "tone": "idle",
-              "value": {
-                "plain": "4500 kPa"
-              }
-            }
-          ],
-          "script": {
+          "channel": null,
+          "data": {
             "actions": [
               {
-                "id": "toggle_power",
-                "input": 0
-              }
-            ],
-            "channel": null,
-            "data": {
-              "actions": [
-                {
-                  "key": "toggle_power",
-                  "label": {
-                    "keyed": {
-                      "args": {},
-                      "reference": {
-                        "pack": "lunatic/tfs:action.reflection_chamber.toggle_power"
-                      }
+                "key": "toggle_power",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:action.reflection_chamber.toggle_power"
                     }
                   }
                 }
-              ]
+              }
+            ],
+            "kind": "tank"
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "holding_kpa": {
+              "kind": "reading",
+              "value": 150.0
+            },
+            "matter.holder": {
+              "kind": "matter",
+              "value": {
+                "headspace_l": 1000.0,
+                "sealed": true,
+                "states": [
+                  {
+                    "mass_g": 5259.422,
+                    "measure": 150.0,
+                    "moles": 191.935,
+                    "phase": "gas",
+                    "rows": [
+                      {
+                        "color": "#808080",
+                        "key": "n2",
+                        "mass_g": 5105.462,
+                        "measure": 142.5,
+                        "moles": 182.338,
+                        "name": "nitrogen"
+                      },
+                      {
+                        "color": "#C8D0D8",
+                        "key": "methane",
+                        "mass_g": 153.96,
+                        "measure": 7.5,
+                        "moles": 9.597,
+                        "name": "methane"
+                      }
+                    ]
+                  }
+                ],
+                "temperature_k": 94.0,
+                "volume_l": 1000.0
+              }
+            },
+            "rated_kpa": {
+              "kind": "reading",
+              "value": 4500.0
+            },
+            "unlimited": {
+              "kind": "reading",
+              "value": false
             }
           },
-          "setpoints": [],
-          "status": 2,
-          "toggles": []
+          "owner_sprite": "reflection_chamber",
+          "status": 2
         },
         "title": "reflection chamber"
       }

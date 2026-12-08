@@ -64,6 +64,7 @@
 -- tank appears in no RPD category, no pipe dispenser and no lathe --
 -- the plasteel stack recipe is its only route in tg, and the metal
 -- stack recipe on the frame beside this file is its only route here.
+local vessel_panel = require("@lib/vessel_panel")
 local welding = require("@lib/welding")
 
 return {
@@ -82,7 +83,9 @@ return {
     -- The window and the knobs keep their own baked color: GAGS
     -- colors the icon, not the overlays over it.
     color = "#B6BEC2",
-    ui = { modules = { "tank" } },
+    script = "stationary_tank",
+    properties = vessel_panel.tank_properties(),
+    actions = { vessel_panel.open_action() },
     occupancy = { "structure" },
     -- One state. A sealed vessel is not an assembly -- cutting it open
     -- does not put it back in a state, it ends it and leaves the frame

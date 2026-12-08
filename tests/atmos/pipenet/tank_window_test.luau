@@ -40,35 +40,15 @@ t.world(
 local p = t.join()
 t.tick()
 
--- UI labels are tagged: `plain` carries display text; `keyed` carries a
--- namespaced reference and args. Assertions keep those shapes distinct.
-local function readout(ui: ui_controls.Record, label: string): ui_controls.Record?
-    for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-        if ui_controls.label_reference(r.label, "structural") == label then
-            return r
-        end
-    end
-    return nil
+-- The contents block: what the vessel is HOLDING, by state, streamed
+-- under the `matter.holder` live property.
+local function matter_body(ui: ui_controls.Record): ui_controls.Record?
+    local value = ui_controls.live_value(ui, "matter.holder")
+    return if type(value) == "table" then ui_controls.record(value) else nil
 end
 
-local function setpoint(ui: ui_controls.Record, field: string): ui_controls.Record?
-    for _, s in ipairs(ui_controls.rows(ui.setpoints)) do
-        if s.field == field then
-            return s
-        end
-    end
-    return nil
-end
-
--- The contents block: what the vessel is HOLDING, by state, in the
--- units each state is read in (docs/tgui/matter-block.md).
-local function block(ui: ui_controls.Record, section: string): ui_controls.Record?
-    for _, b in ipairs(ui_controls.rows(ui.matter or {})) do
-        if ui_controls.label_reference(b.section, "structural") == section then
-            return b
-        end
-    end
-    return nil
+local function release_dial(ui: ui_controls.Record): ui_controls.Record?
+    return ui_controls.live_row(ui, "tank.release_kpa")
 end
 
 local function state(b: ui_controls.Record?, phase: string): ui_controls.Record?
@@ -110,15 +90,15 @@ t.use_self(p)
 t.run_ticks(2)
 local ui = ui_controls.state(p)
 assert(ui, "the in-hand key opens the panel")
-assert(ui.document == "modules" and ui.presentation == "modules", "the shared module document")
-assert(#ui_controls.rows(ui.toggles) == 0, "the valve is a KEY, not a button on the panel")
+assert(ui.document == "script", "the held tank script document")
+assert(ui_controls.find(p, "/toggle/open/switch") == nil, "the valve is a KEY, not a button on the panel")
 
 -- ---------------------------------------------------------------
 -- WHAT IS IN IT. The shared contents block: a row per substance
 -- present, in the state it is in, and the numbers every vessel has.
 -- ---------------------------------------------------------------
-local contents = block(ui, "holder.contents")
-assert(contents, "the vessel's block, under the module's heading")
+local contents = matter_body(ui)
+assert(contents, "the vessel's live matter body")
 local gas = state(contents, "gas")
 assert(gas, "a bottle of oxygen holds a gas")
 assert(named(gas, "oxygen"), "one row PER SUBSTANCE PRESENT, named by the substance")
@@ -133,35 +113,16 @@ assert(
     "and tg's TANK_STANDARD_VOLUME, in liters: " .. tostring(ui_controls.number(contents.volume_l))
 )
 assert(contents.sealed == true, "a bottle has a lid")
-assert(readout(ui, "holder.supply") == nil, "an ordinary bottle is not inexhaustible")
-assert(readout(ui, "holder.rating") == nil, "and nothing wrote a rating on the side of it")
-assert(ui.gauge == nil, "so there is no needle to draw against one")
-local function pack_readout(ui: ui_controls.Record, key: string): ui_controls.Record?
-    local script = ui.script
-    local data = if type(script) == "table" then (script :: ui_controls.Record).data else nil
-    local rows = if type(data) == "table" then (data :: ui_controls.Record).readouts else nil
-    for _, r in ipairs(ui_controls.rows(rows)) do
-        if ui_controls.label_reference(r.label, "pack") == key then
-            return r
-        end
-    end
-    return nil
-end
-
-assert(
-    ui_controls.label_reference(
-        assert(pack_readout(ui, "lunatic/tfs:module.tank.internals")).value,
-        "pack"
-    ) == "lunatic/tfs:module.tank.internals.connected",
-    "the key opened the valve too"
-)
+assert(ui_controls.live_row(ui, "unlimited") == nil, "an ordinary bottle is not inexhaustible")
+assert(ui_controls.live_row(ui, "rated_kpa") == nil, "and nothing wrote a rating on the side of it")
+assert(ui_controls.record(ui.data).internals == true, "the key opened the valve too")
 
 -- ---------------------------------------------------------------
 -- THE ONE KNOB. tg's release pressure, tg's bounds, and the clamp is
 -- the server's -- a client can dial anything it likes and gets the
 -- range back.
 -- ---------------------------------------------------------------
-local dial = setpoint(ui, "release_kpa")
+local dial = release_dial(ui)
 assert(dial, "the release valve is a dial")
 assert(
     math.abs(ui_controls.number(dial.value) - 16.0) < 0.001,
@@ -176,7 +137,7 @@ assert(
 ui_controls.set(p, "release_kpa", 30)
 t.tick()
 assert(
-    math.abs(ui_controls.number(assert(setpoint(ui_controls.state(p), "release_kpa")).value) - 30.0)
+    math.abs(ui_controls.number(assert(release_dial(ui_controls.state(p))).value) - 30.0)
         < 0.001,
     "the valve took 30 kPa"
 )
@@ -184,14 +145,14 @@ ui_controls.set(p, "release_kpa", 9000)
 t.tick()
 assert(
     math.abs(
-        ui_controls.number(assert(setpoint(ui_controls.state(p), "release_kpa")).value) - 3 * 101.325
+        ui_controls.number(assert(release_dial(ui_controls.state(p))).value) - 3 * 101.325
     ) < 0.001,
     "and a client cannot dial past three atmospheres"
 )
 ui_controls.set(p, "release_kpa", "min")
 t.tick()
 assert(
-    ui_controls.number(assert(setpoint(ui_controls.state(p), "release_kpa")).value) == 0.0,
+    ui_controls.number(assert(release_dial(ui_controls.state(p))).value) == 0.0,
     "nor below nothing"
 )
 assert(t.ledger_has("MachineSetpoint"), "and every setting is on the record")
@@ -201,7 +162,7 @@ assert(ui_controls.find(p, "/toggle/open/switch") == nil, "no valve control")
 assert(ui_controls.find(p, "/set/target_kpa/value") == nil, "no pressure dial")
 t.tick()
 assert(
-    ui_controls.number(assert(setpoint(ui_controls.state(p), "release_kpa")).value) == 0.0,
+    ui_controls.number(assert(release_dial(ui_controls.state(p))).value) == 0.0,
     "a field the panel never offered moves nothing"
 )
 
@@ -216,11 +177,8 @@ t.run_seconds(1.5)
 assert(t.worn(p).back == "oxygen_tank", "the bottle is on the back now")
 assert(t.hands(p)[1] == nil and t.hands(p)[2] == nil, "and out of both hands")
 local worn = ui_controls.state(p)
+assert(worn and worn.document == "script", "its document is still up")
 assert(
-    worn and worn.document == "modules" and worn.presentation == "modules",
-    "its document is still up"
-)
-assert(
-    named(state(block(worn, "holder.contents"), "gas"), "oxygen"),
+    named(state(matter_body(worn), "gas"), "oxygen"),
     "and still reading the bottle"
 )

@@ -151,15 +151,18 @@ export interface LinkedLiveEntry {
   live: Record<string, LiveProperty>;
 }
 /** One streamed property: a switch, a bounded number, one option word, a
- *  set of option words (with display names and group headings) or a
- *  read-only reading. */
+ *  set of option words (with display names and group headings), a
+ *  read-only reading, or a structured matter body. */
 export type LiveProperty =
   | { kind: "bool"; value: boolean }
   | { kind: "number"; value: number; min: number; max?: number | null; step?: number | null; decimals?: number | null }
   | { kind: "choice"; value: string; options: string[] }
   | { kind: "key_set"; value: string[]; options: string[]; names: string[]; groups: (string | null)[] }
   | { kind: "reading"; value: Json }
-  | { kind: "entities"; value: NearbyEntity[] };
+  | { kind: "entities"; value: NearbyEntity[] }
+  | { kind: "matter"; value: LiveMatter | null };
+/** Structured read-only matter body streamed under a `Matter` live property. */
+export type LiveMatter = Omit<MatterBlock, "section">;
 export interface NearbyReadout {
   id: string;
   label: string;
@@ -250,6 +253,32 @@ export interface SurgeryChoicesState {
   zone?: string;
   zone_label?: string;
   choices?: SurgeryChoice[];
+}
+/** Portable gas canister or liquid dewar view (content/lib/vessel_panel.luau). */
+export interface CanisterState {
+  kind: "canister";
+  liquid?: boolean;
+}
+/** Stationary tank or chamber reservoir view (content/lib/vessel_panel.luau). */
+export interface TankState {
+  kind: "tank";
+  actions?: ModuleScriptAction[];
+}
+/** Portable breathing tank view (content/lib/breathing.luau). */
+export interface HeldTankState {
+  kind: "held_tank";
+  internals?: boolean;
+}
+/** Pipe flow meter view (content/lib/vessel_panel.luau). */
+export interface MeterState {
+  kind: "meter";
+}
+export type VesselPanelState = CanisterState | TankState | HeldTankState | MeterState;
+/** Dock machine view: plain slot, thermostat, line dock, or chemical mint. */
+export interface DockPanelState {
+  kind: "dock";
+  mode: "slot" | "thermostat" | "line_dock" | "mint";
+  actions?: ModuleScriptAction[];
 }
 /** The scrubber window's view (content/lib/scrubber_panel.luau). */
 export interface ScrubberState {

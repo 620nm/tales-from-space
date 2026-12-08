@@ -37,6 +37,8 @@
 -- wear the same one -- said face by face all the same, because a list
 -- the engine can index beside `faces` is what keeps the needle and the
 -- lamp from drifting apart.
+local vessel_panel = require("@lib/vessel_panel")
+
 local faces = { "meter_p0" }
 local lamps = { "meter_l0" }
 for scale = 1, 3 do
@@ -61,7 +63,9 @@ return {
     -- `PIPING_LAYER_DOUBLE_SHIFT` does (meter.dm:67): a dial on layer 1
     -- is drawn over layer 1's pipe, not over the middle of the tile.
     channel_seat = { "x", "y" },
-    ui = { modules = { "meter" } },
+    script = "meter",
+    properties = vessel_panel.meter_properties(),
+    actions = { vessel_panel.open_action() },
     occupancy = {},
     states = { "attached" },
     build = {

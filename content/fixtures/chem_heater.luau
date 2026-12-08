@@ -15,8 +15,7 @@
 -- boot, a socket swapped, a script asking -- and never per tick, and
 -- the handler answers with DATA the engine then does the arithmetic
 -- with (docs/LUAU-API.md, `parts.refresh`).
-local dock = require("@lib/dock")
-local native_panel = require("@lib/native_panel")
+local dock_panel = require("@lib/dock_panel")
 
 local content = {
     id = "chem_heater",
@@ -58,13 +57,10 @@ if sim ~= nil then
     })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    dock.attach(
-        script_definition,
-        native_panel.opener({
-            live = { "parts" },
-            decline_protos = { "screwdriver", "crowbar", "part_replacer" },
-        })
-    )
+    dock_panel.attach(script_definition, {
+        mode = "thermostat",
+        parts = true,
+    })
 
     -- Return what you changed: a transform works on its own copy and
     -- only the table it RETURNS is merged. Nothing here touches

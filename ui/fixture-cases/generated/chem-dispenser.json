@@ -1,4 +1,5 @@
 {
+  "note": "a powered chem dispenser opened by its primary click",
   "request": {
     "at": {
       "x": 4,
@@ -125,881 +126,318 @@
         "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": null,
-          "include_native": true,
-          "labels": [],
-          "name": "chem dispenser",
-          "notice": null,
-          "owner_sprite": "chem_dispenser",
-          "presentation": "modules",
-          "readouts": [
+          "actions": [
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.vessel"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.vessel.empty"
-                  }
-                }
-              }
+              "id": "amount",
+              "input": 16
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.supply"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.supply.fed"
-                  }
-                }
-              }
+              "id": "dispense.aluminium",
+              "input": 0
+            },
+            {
+              "id": "dispense.ammonia",
+              "input": 0
+            },
+            {
+              "id": "dispense.ash",
+              "input": 0
+            },
+            {
+              "id": "dispense.bromine",
+              "input": 0
+            },
+            {
+              "id": "dispense.carbon",
+              "input": 0
+            },
+            {
+              "id": "dispense.chlorine",
+              "input": 0
+            },
+            {
+              "id": "dispense.copper",
+              "input": 0
+            },
+            {
+              "id": "dispense.ethanol",
+              "input": 0
+            },
+            {
+              "id": "dispense.iron",
+              "input": 0
+            },
+            {
+              "id": "dispense.iron_oxide",
+              "input": 0
+            },
+            {
+              "id": "dispense.lithium",
+              "input": 0
+            },
+            {
+              "id": "dispense.mercury",
+              "input": 0
+            },
+            {
+              "id": "dispense.naphtha",
+              "input": 0
+            },
+            {
+              "id": "dispense.phosphorus",
+              "input": 0
+            },
+            {
+              "id": "dispense.polymer_catalyst",
+              "input": 0
+            },
+            {
+              "id": "dispense.potassium",
+              "input": 0
+            },
+            {
+              "id": "dispense.salt",
+              "input": 0
+            },
+            {
+              "id": "dispense.saltpeter",
+              "input": 0
+            },
+            {
+              "id": "dispense.silicon",
+              "input": 0
+            },
+            {
+              "id": "dispense.sodium",
+              "input": 0
+            },
+            {
+              "id": "dispense.sugar",
+              "input": 0
+            },
+            {
+              "id": "dispense.sulfur",
+              "input": 0
+            },
+            {
+              "id": "dispense.sulfuric_acid",
+              "input": 0
+            },
+            {
+              "id": "dispense.synthesis_catalyst",
+              "input": 0
+            },
+            {
+              "id": "dispense.water",
+              "input": 0
+            },
+            {
+              "id": "eject",
+              "input": 0
+            },
+            {
+              "id": "empty",
+              "input": 0
             }
           ],
-          "script": {
-            "actions": [],
-            "channel": null,
-            "data": {},
-            "live": {
-              "parts": {
-                "kind": "reading",
-                "value": [
-                  {
-                    "efficiency": 1.0,
-                    "item": "matter_bin",
-                    "name": "matter bin",
-                    "tier": 1
-                  },
-                  {
-                    "efficiency": 1.0,
-                    "item": "matter_bin",
-                    "name": "matter bin",
-                    "tier": 1
-                  },
-                  {
-                    "efficiency": 1.0,
-                    "item": "capacitor",
-                    "name": "capacitor",
-                    "tier": 1
-                  },
-                  {
-                    "efficiency": 1.0,
-                    "item": "servo",
-                    "name": "micro-servo",
-                    "tier": 1
-                  }
-                ]
-              }
-            }
+          "channel": null,
+          "data": {
+            "kind": "dock",
+            "mode": "mint"
           },
-          "setpoints": [
-            {
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "dock.powered": {
+              "kind": "reading",
+              "value": true
+            },
+            "dock.vessel": {
+              "kind": "reading",
+              "value": null
+            },
+            "matter.dock": {
+              "kind": "matter",
+              "value": null
+            },
+            "mint.amount": {
               "decimals": 3,
-              "field": "amount",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.amount"
-                  }
-                }
-              },
+              "kind": "number",
               "max": 1.25,
               "min": 0.025,
-              "section": null,
               "step": 0.025,
-              "unit": "mol",
               "value": 0.75
+            },
+            "mint.press_mol": {
+              "kind": "reading",
+              "value": 0.75
+            },
+            "mint.shelf": {
+              "kind": "reading",
+              "value": [
+                {
+                  "key": "carbon",
+                  "name": "carbon",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "chlorine",
+                  "name": "chlorine",
+                  "rest_phase": "gas"
+                },
+                {
+                  "key": "sodium",
+                  "name": "sodium",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "potassium",
+                  "name": "potassium",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "silicon",
+                  "name": "silicon",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "aluminium",
+                  "name": "aluminium",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "iron",
+                  "name": "iron",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "water",
+                  "name": "water",
+                  "rest_phase": "liquid"
+                },
+                {
+                  "key": "ethanol",
+                  "name": "ethanol",
+                  "rest_phase": "liquid"
+                },
+                {
+                  "key": "sugar",
+                  "name": "sugar",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "naphtha",
+                  "name": "naphtha",
+                  "rest_phase": "liquid"
+                },
+                {
+                  "key": "polymer_catalyst",
+                  "name": "polymer catalyst",
+                  "rest_phase": "liquid"
+                },
+                {
+                  "key": "synthesis_catalyst",
+                  "name": "synthesis catalyst",
+                  "rest_phase": "liquid"
+                },
+                {
+                  "key": "bromine",
+                  "name": "bromine",
+                  "rest_phase": "liquid"
+                },
+                {
+                  "key": "copper",
+                  "name": "copper",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "lithium",
+                  "name": "lithium",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "mercury",
+                  "name": "mercury",
+                  "rest_phase": "liquid"
+                },
+                {
+                  "key": "phosphorus",
+                  "name": "phosphorus",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "sulfur",
+                  "name": "sulfur",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "sulfuric_acid",
+                  "name": "sulfuric acid",
+                  "rest_phase": "liquid"
+                },
+                {
+                  "key": "ammonia",
+                  "name": "ammonia",
+                  "rest_phase": "gas"
+                },
+                {
+                  "key": "ash",
+                  "name": "ash",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "saltpeter",
+                  "name": "saltpeter",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "salt",
+                  "name": "salt",
+                  "rest_phase": "solid"
+                },
+                {
+                  "key": "iron_oxide",
+                  "name": "iron oxide",
+                  "rest_phase": "solid"
+                }
+              ]
+            },
+            "mint.temperature_k": {
+              "kind": "reading",
+              "value": 300.0
+            },
+            "parts": {
+              "kind": "reading",
+              "value": [
+                {
+                  "efficiency": 1.0,
+                  "item": "matter_bin",
+                  "name": "matter bin",
+                  "tier": 1
+                },
+                {
+                  "efficiency": 1.0,
+                  "item": "matter_bin",
+                  "name": "matter bin",
+                  "tier": 1
+                },
+                {
+                  "efficiency": 1.0,
+                  "item": "capacitor",
+                  "name": "capacitor",
+                  "tier": 1
+                },
+                {
+                  "efficiency": 1.0,
+                  "item": "servo",
+                  "name": "micro-servo",
+                  "tier": 1
+                }
+              ]
             }
-          ],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "eject",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.vessel"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.eject.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.eject.act"
-                  }
-                }
-              },
-              "option": null,
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "empty",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.contents"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.empty.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.empty.act"
-                  }
-                }
-              },
-              "option": null,
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "carbon"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "carbon",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "chlorine"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "chlorine",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "sodium"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "sodium",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "potassium"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "potassium",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "silicon"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "silicon",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "aluminium"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "aluminium",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "iron"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "iron",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "water"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "water",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "ethanol"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "ethanol",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "sugar"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "sugar",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "naphtha"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "naphtha",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "polymer catalyst"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "polymer_catalyst",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "synthesis catalyst"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "synthesis_catalyst",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "bromine"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "bromine",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "copper"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "copper",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "lithium"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "lithium",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "mercury"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "mercury",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "phosphorus"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "phosphorus",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "sulfur"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "sulfur",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "sulfuric acid"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "sulfuric_acid",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "ammonia"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "ammonia",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "ash"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "ash",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "saltpeter"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "saltpeter",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "salt"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "salt",
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "dispense",
-              "group": "mint_shelf",
-              "icon": null,
-              "label": {
-                "plain": "iron oxide"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "mint.dispense.act"
-                  }
-                }
-              },
-              "option": "iron_oxide",
-              "section": null
-            }
-          ]
+          },
+          "owner_sprite": "chem_dispenser",
+          "status": 2
         },
         "title": "chem dispenser"
       }

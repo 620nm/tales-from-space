@@ -1,6 +1,6 @@
 local assembly = require("@lib/assembly")
-local native_panel = require("@lib/native_panel")
 local ui_label = require("@lib/ui_label")
+local vessel_panel = require("@lib/vessel_panel")
 local reflection_chamber = require("@lib/process/reflection_chamber")
 
 return {
@@ -11,11 +11,8 @@ return {
     sprite = "reflection_chamber",
     visual_layer = "fixture",
     script = "reflection_chamber",
-    ui = {
-        modules = { "tank" },
-        opens_on_click = false,
-    },
-    actions = { native_panel.action({ protos = { "screwdriver", "crowbar", "analyzer" } }) },
+    properties = vessel_panel.tank_properties(),
+    actions = { vessel_panel.open_action() },
     occupancy = { "machine" },
     state_occupancy = { broken = {}, destroyed = {} },
     facings = { "east" },

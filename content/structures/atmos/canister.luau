@@ -1,4 +1,5 @@
 local anchorable = require("@lib/anchorable")
+local vessel_panel = require("@lib/vessel_panel")
 
 local wrench_anchor, wrench_unanchor = anchorable.pair({
     sound = "smash",
@@ -56,7 +57,9 @@ return {
     -- sheet), which is how a rack of bottles reads as oxygen, nitrogen
     -- and plasma at a glance instead of as three identical drums.
     color = "#C6C0B5",
-    ui = { modules = { "canister" } },
+    script = "canister",
+    properties = vessel_panel.canister_properties(false),
+    actions = { vessel_panel.open_action() },
     sounds = { open = "hiss", toggle = "click" },
     -- Claims the canister MECHANISM: the gas, the release arithmetic
     -- and the gauge are per-pass engine work, so the engine keeps a

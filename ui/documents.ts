@@ -16,6 +16,7 @@ import type {
 import type {
   CopierState,
   DialsState,
+  DockPanelState,
   FaxState,
   OperatingComputerState,
   PaperState,
@@ -26,6 +27,7 @@ import type {
   StripState,
   SurgeryChoicesState,
   TurbineState,
+  VesselPanelState,
 } from "./document-model";
 import { documentAction } from "./document-action";
 import { moduleBody } from "./documents-modules";
@@ -52,6 +54,8 @@ import { operatingComputerBody } from "./medical/operating-computer";
 import { surgeryChoicesBody } from "./medical/surgery";
 import { stripBody } from "./documents-strip";
 import { pipePanelBody } from "./documents/pipe-panel";
+import { vesselBody } from "./documents/vessel";
+import { dockBody } from "./documents/dock";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -72,6 +76,8 @@ const WIDTH: Record<string, number> = {
   surgery_choices: 460,
   strip: 460,
   pipe: 460,
+  vessel: 440,
+  dock: 460,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -130,6 +136,17 @@ function pipePanelScript(data: Json | undefined): PipePanelState | undefined {
   const rec = data as { kind?: unknown; machine?: unknown };
   return rec.kind === "pipe" && typeof rec.machine === "string" ? data as unknown as PipePanelState : undefined;
 }
+function vesselScript(data: Json | undefined): VesselPanelState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  const kind = (data as { kind?: unknown }).kind;
+  return kind === "canister" || kind === "tank" || kind === "held_tank" || kind === "meter"
+    ? data as unknown as VesselPanelState
+    : undefined;
+}
+function dockScript(data: Json | undefined): DockPanelState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "dock" ? data as unknown as DockPanelState : undefined;
+}
 
 export function documents(view: GameplayView): UiNode[] {
   const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !isCrewDocument(doc));
@@ -167,6 +184,8 @@ export function documents(view: GameplayView): UiNode[] {
       const surgeryChoices = surgeryChoicesScript(state.data);
       const strip = stripScript(state.data);
       const pipe = pipePanelScript(state.data);
+      const vessel = vesselScript(state.data);
+      const dock = dockScript(state.data);
       if (shelf) {
         width = WIDTH.shelf;
         scriptNotice = shelf.notice || undefined;
@@ -183,6 +202,12 @@ export function documents(view: GameplayView): UiNode[] {
       } else if (power) {
         width = WIDTH.power;
         body = powerBody(id, doc, power, (state as Partial<ScriptState>).live, active);
+      } else if (vessel) {
+        width = WIDTH.vessel;
+        body = vesselBody(id, doc, vessel, (state as Partial<ScriptState>).live, active);
+      } else if (dock) {
+        width = WIDTH.dock;
+        body = dockBody(id, doc, dock, (state as Partial<ScriptState>).live, active);
       } else if (dials) {
         width = WIDTH.dials;
         body = dialsBody(id, doc, dials, (state as Partial<ScriptState>).live, active);
@@ -267,6 +292,7 @@ export function documents(view: GameplayView): UiNode[] {
       && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
       && !dialsScript(script.data) && !statusDisplayScript(script.data)
       && !powerScript(script.data) && !pipePanelScript(script.data)
+      && !vesselScript(script.data) && !dockScript(script.data)
       && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
       && !stripScript(script.data) && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)

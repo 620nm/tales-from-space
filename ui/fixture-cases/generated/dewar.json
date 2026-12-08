@@ -1,4 +1,5 @@
 {
+  "note": "a portable liquid dewar opened by its primary click",
   "request": {
     "at": {
       "x": 4,
@@ -122,159 +123,80 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": 0.0,
-          "labels": [],
-          "matter": [
+          "actions": [
             {
-              "headspace_l": 1000.0,
-              "sealed": true,
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.contents"
-                  }
-                }
-              },
-              "temperature_k": 2.7,
-              "volume_l": 1000.0
-            }
-          ],
-          "name": "liquid dewar",
-          "notice": null,
-          "owner_sprite": "dewar_g0",
-          "presentation": "modules",
-          "readouts": [
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.port"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "idle",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.port.loose"
-                  }
-                }
-              }
+              "id": "open",
+              "input": 0
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.relief"
-                  }
-                }
-              },
-              "section": null,
-              "tone": null,
-              "value": {
-                "plain": "1200 kPa"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.rating"
-                  }
-                }
-              },
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "holder.contents"
-                  }
-                }
-              },
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [
-                    {
-                      "name": "rated",
-                      "value": {
-                        "plain": "2500 kPa"
-                      }
-                    }
-                  ],
-                  "reference": {
-                    "structural": "holder.band.empty"
-                  }
-                }
-              }
+              "id": "rate_lps",
+              "input": 16
             }
           ],
-          "setpoints": [
-            {
+          "channel": null,
+          "data": {
+            "kind": "canister",
+            "liquid": true
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "band": {
+              "kind": "reading",
+              "value": "empty"
+            },
+            "holding_kpa": {
+              "kind": "reading",
+              "value": 0.0
+            },
+            "matter.holder": {
+              "kind": "matter",
+              "value": {
+                "headspace_l": 1000.0,
+                "sealed": true,
+                "states": [],
+                "temperature_k": 2.7,
+                "volume_l": 1000.0
+              }
+            },
+            "port_connected": {
+              "kind": "reading",
+              "value": false
+            },
+            "rate_lps": {
               "decimals": 1,
-              "field": "rate_lps",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.rate"
-                  }
-                }
-              },
+              "kind": "number",
               "max": 50.0,
               "min": 0.0,
-              "section": null,
               "step": 1.0,
-              "unit": "L/s",
               "value": 10.0
+            },
+            "rated_kpa": {
+              "kind": "reading",
+              "value": 2500.0
+            },
+            "relief_kpa": {
+              "kind": "reading",
+              "value": 1200.0
+            },
+            "ruptured": {
+              "kind": "reading",
+              "value": false
+            },
+            "unlimited": {
+              "kind": "reading",
+              "value": false
+            },
+            "valve_open": {
+              "kind": "bool",
+              "value": false
             }
-          ],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "open",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.valve"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.valve.shut"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "canister.valve.open"
-                  }
-                }
-              },
-              "option": null,
-              "section": null
-            }
-          ]
+          },
+          "owner_sprite": "dewar_g0",
+          "status": 2
         },
         "title": "liquid dewar"
       }

@@ -1096,6 +1096,7 @@
   "lunatic/tfs:lib.media_drive.occupied": "There is already {thing} in it.",
   "lunatic/tfs:lib.dock.occupied": "There is already {thing} in it.",
   "lunatic/tfs:lib.dock.refused": "The {thing} does not fit in it.",
+  "lunatic/tfs:lib.dock.gas_escapes": "That would only escape: seal a vessel first.",
   "lunatic/tfs:structures.canister.split": "The canister splits open!",
   "lunatic/tfs:entity.dewar.name": "liquid dewar",
   "lunatic/tfs:action.dewar.pour_in": "Pour into the dewar",

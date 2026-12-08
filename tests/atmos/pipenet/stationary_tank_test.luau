@@ -53,28 +53,10 @@ t.world(
 
 local p = t.join()
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
-local function readout(panel: ui_controls.Record, label: string): string?
-    for _, r in ipairs(ui_controls.rows(panel.readouts)) do
-        if word(r.label) == label then
-            return word(r.value)
-        end
-    end
-    return nil
-end
-
--- The contents block: what the vessel is HOLDING, by state
--- (docs/tgui/matter-block.md).
-local function block(panel: ui_controls.Record, section: string): ui_controls.Record?
-    for _, b in ipairs(ui_controls.rows(panel.matter or {})) do
-        if word(b.section) == section then
-            return b
-        end
-    end
-    return nil
+-- The contents block: what the vessel is HOLDING, streamed under `matter.holder`.
+local function matter_body(panel: ui_controls.Record): ui_controls.Record?
+    local value = ui_controls.live_value(panel, "matter.holder")
+    return if type(value) == "table" then ui_controls.record(value) else nil
 end
 
 local function state(b: ui_controls.Record?, phase: string): ui_controls.Record?
@@ -96,7 +78,7 @@ local function named(st: ui_controls.Record?, name: string): ui_controls.Record?
 end
 
 local function moles(panel: ui_controls.Record, name: string): number
-    local row = named(state(block(panel, "holder.contents"), "gas"), name)
+    local row = named(state(matter_body(panel), "gas"), name)
     return row and ui_controls.number(row.moles) or 0.0
 end
 
@@ -125,15 +107,16 @@ t.click(p, 3, 2, assert(t.target_at(p, 3, 2)))
 t.tick()
 local ui = ui_controls.state(p)
 assert(ui, "clicking the tank opens its window")
-assert(ui.document == "modules" and ui.presentation == "modules", "the generic module document")
-assert(#ui_controls.rows(ui.toggles) == 0, "a tank has no switch")
-assert(#ui_controls.rows(ui.setpoints) == 0, "and no dial -- its ports are its valves")
+assert(ui.document == "script", "the stationary tank script document")
+assert(#ui_controls.rows(ui.actions) == 0, "a tank has no controls -- its ports are its valves")
+local holding = ui_controls.number(ui_controls.live_value(ui, "holding_kpa"))
+local rated = ui_controls.number(ui_controls.live_value(ui, "rated_kpa"))
 assert(
-    ui_controls.number(ui.gauge) > 0.0 and ui_controls.number(ui.gauge) < 100.0,
-    "the gauge reads against the 46 000 kPa sticker: " .. tostring(ui.gauge)
+    holding > 0.0 and holding < rated,
+    "the gauge reads against the 46 000 kPa sticker: " .. tostring(holding) .. " / " .. tostring(rated)
 )
 
-local contents = block(ui, "holder.contents")
+local contents = matter_body(ui)
 assert(contents, "the vessel's contents block")
 local gas = assert(state(contents, "gas"))
 assert(named(gas, "oxygen"), "one row PER SUBSTANCE PRESENT, named by the substance")
@@ -141,7 +124,7 @@ assert(named(gas, "nitrogen") == nil, "and no row for one that is not in there")
 assert(ui_controls.number(gas.measure) > 0.0, "the state's own reading is a pressure")
 assert(ui_controls.number(contents.temperature_k) > 0.0, "a temperature")
 assert(ui_controls.number(contents.volume_l) > 0.0, "and the vessel's own size")
-assert(readout(ui, "holder.rating") == "46000 kPa", "with the sticker beside it")
+assert(math.abs(rated - 46000.0) < 0.1, "with the sticker beside it: " .. tostring(rated))
 
 local tank_o2 = moles(ui, "oxygen")
 assert(tank_o2 > 20000.0, "a full 2500 L vessel is tens of thousands of moles: " .. tank_o2)
@@ -203,7 +186,6 @@ assert(ui_controls.find(p, "/set/target_kpa/value") == nil, "no target dial")
 assert(ui_controls.find(p, "/set/release_kpa/value") == nil, "no release dial")
 t.run_ticks(2)
 assert(
-    #ui_controls.rows(ui_controls.state(p).toggles) == 0
-        and #ui_controls.rows(ui_controls.state(p).setpoints) == 0,
+    #ui_controls.rows(ui_controls.state(p).actions) == 0,
     "no invented control appears on the panel"
 )
