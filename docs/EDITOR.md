@@ -1,41 +1,99 @@
 # Station editor declarations
 
 `content/editor.luau` configures the one editor surface using the engine's
-`docs/mapping/editor-declarations.md` declarative schema. Prototype `previews` are ordered
-rules: the first matching `when` selects a bottom-to-top `layers` stack.
-Conditions read placement properties over the roster's defaults, including
-variant defaults. Editing a placement overrides those defaults directly.
+`docs/mapping/editor-declarations.md` declarative schema, with headings, row
+labels, view names and sample descriptions localized in `locale/en.json`.
 
-Airlock previews cover public, engineering and interior paint, glass, open
-position and bolts. Open rules precede bolted rules: an open leaf has no bolt
-lamp. Closed bolted rules place the paint's bolt lamp over the selected leaf.
-These are authored editor appearances; live power and motion are simulation
-state. `content/structures/access/airlock.luau` owns the corresponding runtime art.
-The same rules are declared for each airlock variant.
+## Palette layout, views and programs
 
-To add a preview for another structure, add its `kind` and `id` to
-`prototypes`, then write specific property combinations before
-broader fallback rules. A rule needs only conditions and atlas layers:
+`palette_layout` declares nine rail sections in order (`lunatic/tfs:editor.section.*`),
+each with an atlas `icon`, ordered `categories`, and optional relevance hints:
+
+| Section | Icon | Relevance hints | Role |
+|---|---|---|---|
+| `build` | `wall` | bands `open_air`, `terrain` | floors, walls, windows, doors, frames, stairs, `roofed_floor` |
+| `natural` | `terrain_silicate_rough_flat_1` | bands `subterrain`, `terrain` | ground brushes, terrain presets, boulders (`outcrop`) |
+| `atmosphere` | `vent_off` | lenses `subfloor`, `blend` | matter blends, air controls, room/inline atmos, vessels |
+| `utilities` | `apc` | lenses `subfloor`, `device_links` | power/pipe conduits, distribution, generation, network hubs |
+| `machines` | `chem_dispenser` | — | medical fixtures, process plants, computers, vendors, comms |
+| `furniture` | `locker` | — | tables, racks, seating, beds, lockers, crates, freezers |
+| `equipment` | `toolbox` | — | ID cards, portable electronics, tools, wearables, gear |
+| `markers` | `marker_player_spawn` | — | spawn markers (`spawns`) |
+| `decor` | `nfpa_704_placard` | — | decals, signs, posters, lighting |
+
+`palette_layout.homes` files built-in sources that name no `section`:
+`compositions` → `build`, `terrain` → `natural`, `matter_blends` → `atmosphere`,
+`conduits` → `utilities`, `decals` → `decor`, `structures` → `build`,
+`machines` → `machines`, and `items` → `equipment`. `composed_tools` ships
+`roofed_floor` (`lunatic/tfs:editor.tool.roofed_floor`) under `build` / `floors`.
+
+`views` declares four Strata presets (`lunatic/tfs:editor.view.*`):
+- `piping`: `subfloor` lens, shows `pipe` conduits, dims `placed` and `decals`.
+- `power`: `subfloor` lens, shows `power` conduits, dims `placed` and `decals`.
+- `links`: `device_links` lens, dims `decals` and `item`.
+- `atmosphere`: `blend` lens, dims `placed` and `decals`.
+
+`programs.slots` supplies guest trial environments and variable reference docs
+(`lunatic/tfs:editor.program.*`) for the two declared program slots:
+- `controller`: four airlock/service trial samples (`boot`, `button`,
+  `door_closed`, `service_reply`) and env docs for `event`, `devices`,
+  `directory`, and `mem` (`docs/scripting/controllers.md`).
+- `carry`: three radio relay samples (`common`, `engineering`, `relay_hop`) and
+  env docs for `content`, `channel`, `source`, `pass`, and `mem`
+  (`content/lib/radio_relay.luau`).
+
+`tools/test-editor-sections.mjs` pins the nine sections, `homes`, staple section
+assignments, four `views`, both `programs.slots`, and zero `misc` prototypes.
+
+## Prototype metadata and previews
+
+Prototype entries in `content/editor.luau` declare `keywords` (lowercase search
+terms served on the roster row), `summary` (compact inspector summary keys), and
+`properties` rows whose `group` (`lunatic/tfs:editor.group.*`) groups inspector
+rows under localized headings alongside `lunatic/tfs:editor.prop.*` labels.
+
+Prototype `previews` are ordered rules: the first matching `when` selects a
+bottom-to-top `layers` stack. Conditions read placement properties over the
+roster's defaults, including variant defaults. Airlock previews cover public,
+engineering and interior paint, glass, open position and bolts. Open rules
+precede bolted rules: an open leaf has no bolt lamp, while closed bolted rules
+layer the paint's bolt lamp over the selected leaf. These are authored editor
+appearances; live power and motion are simulation state, and
+`content/structures/access/airlock.luau` owns runtime art.
+
+To add a preview for another structure, add its `kind` and `id` to `prototypes`
+with specific combinations before broader fallbacks:
 
 ```json
 {"when": {"paint": "engineering", "glass": true, "open": true}, "layers": ["door_eng_glass_open"]}
 ```
 
-Use `state` for a prototype's named state and `direction` for facing when
-needed. No callback or new engine behavior is needed for these combinations.
-Keep the sprite names aligned with the runtime prototype and run
-`node tools/test-editor-previews.mjs`; the matrix checks defaults and explicit
-overrides across the shipped paints and variants.
-
+Use `state` for named states and `direction` for facing. Keep sprite names
+aligned with the runtime prototype and run `node tools/test-editor-previews.mjs`.
 `lattice` and `catwalk` are composition presets (`content/compositions.luau`),
 not manifest prototypes: the palette offers them as turf, the roster supplies
 their art, and no `prototypes` entry admits them to placement checks.
 
-## Levels
+## Levels and natural wall faces
 
 A new level is blank: its tiles stand on the environment's generated ground
 (`docs/turfs/ground.md`) or open onto the level below. `content/editor.luau`
 declares no level fills; `tools/test-editor-previews.mjs` pins that.
+
+The `rock` component in `content/compositions.luau` declares
+`material_face = "wall"` so natural full-height walls take a material-driven
+47-junction strip instead of one fixed mineral tile. Resolution layers three
+pack declarations (`content/matter_appearances.luau` defines all three opaque
+neutral-grayscale wall shells on visual layer `cover`; art contract in
+`docs/art-reference/terrestrial-asset-guide.md`):
+- Pack default: `wall_face = "rock_wall_shell"` in `content/terrain.luau`,
+  tinted by the tile's ground material color.
+- Terrain profile override: `sheet_ice`, `ice_ground`, and `hydrocarbon_sea` in
+  `content/terrain.luau` set `wall_face = "ice_wall_shell"` and
+  `wall_face_tint = "#D4EFF7"`.
+- Blend override: `content/blends/sand_ground.luau` and
+  `content/blends/dug_sand.luau` set `terrain.wall_face = "sandstone_wall_shell"`
+  and `wall_face_tint = "#D9C48F"`.
 
 ## Air in the editor
 
@@ -46,65 +104,60 @@ breathable pack default `breathable_air` (`content/blends/breathable_air.luau`,
 with an explicit entry rather than by inheritance. Blank is the only thing a
 turf stroke fills: painting floor over a painted tile keeps its entry, while a
 `wall`, `reinforced_wall` or bare `space` stroke clears the entry outright
-(`seat_default_air` in the engine's `doc/placed.rs`) — a wall holds no cell and Space is
-boundary vacuum, so the claim cannot legally stay. The engine's
+(`seat_default_air` in the engine's `doc/placed.rs`) — a wall holds no cell and
+Space is boundary vacuum, so the claim cannot legally stay. The engine's
 `docs/map-properties/blends.md` owns the lens and `docs/atmos/blends.md` owns
 what an unpainted tile opens holding.
 
-The Matter Blend lens (Q, `blend`) tints every tile that holds a
-cell, over a dimmed station: painted floor its id-hashed hue with alpha by gas
-moles, unpainted floor the default's faint blue, rowless blends and `Space`
-near-black vacuum. Walls read as nothing — a gas-blocking tile opens with no
-cell, so the lens leaves the dimmed station showing and a sealed room's
-atmosphere reads from its floors alone.
+The Matter Blend lens (Q, `blend`) tints every tile that holds a cell, over a
+dimmed station: painted floor its id-hashed hue with alpha by gas moles,
+unpainted floor the default's faint blue, rowless blends and `Space` near-black
+vacuum. Walls read as nothing — a gas-blocking tile opens with no cell, so the
+lens leaves the dimmed station showing and a sealed room's atmosphere reads from
+its floors alone.
 
-The palette's Matter Blends section folds temperature variants under their
-base: `refrigerated_air` — the same 21/79 mixture held at 259.15 K — is
-offered under the breathable default's foldout rather than as a lone swatch,
+In the `atmosphere` section's Matter Blends category, temperature variants fold
+under their base: `refrigerated_air` — the same 21/79 mixture held at 259.15 K —
+is offered under the breathable default's foldout rather than as a lone swatch,
 so a walk-in is one gesture from the room it chills (roster `variant_of`).
 
 An entry is an explicit override: `painted: [(x, y, id)]` replaces inheritance
 for that tile, and the eraser (unpainted swatch, right button, Delete) removes
-the entry to restore it. Explicit `breathable_air` breathes like unpainted but is
-map data: it survives a default change and counts in `tiles_with`. A placement
-`blend` likewise replaces prototype contents (precedence placement, variant,
-base); a canister ships empty and its `{ "blend": "canister_air", "open": true }`
-is per-map authorship (`content/structures/atmos/canister.luau`).
+the entry to restore it. Explicit `breathable_air` breathes like unpainted but
+is map data: it survives a default change and counts in `tiles_with`. A
+placement `blend` likewise replaces prototype contents (precedence placement,
+variant, base); a canister ships empty and its
+`{ "blend": "canister_air", "open": true }` is per-map authorship
+(`content/structures/atmos/canister.luau`).
 
-Map atmosphere is the eraser: clearing an entry restores
-inherit, which indoors is the pack default, outdoors the map's fixed
-`environment.atmosphere_blend` or the selected profile's ambient, and on Space
-boundary vacuum. The environment panel offers `Game chooses` or one fixed
-recipe, and renaming a blend updates the saved reference (the engine's
-`docs/mapping/environment.md`). There is no inherit swatch to paint — the
-eraser is the inherit: clear the entry and the tile breathes whatever its
-exposure inherits.
+Map atmosphere is the eraser: clearing an entry restores inherit, which indoors
+is the pack default, outdoors the map's fixed `environment.atmosphere_blend` or
+the selected profile's ambient, and on Space boundary vacuum. The environment
+panel offers `Game chooses` or one fixed recipe, and renaming a blend updates
+the saved reference (the engine's `docs/mapping/environment.md`). There is no
+inherit swatch to paint — the eraser is the inherit: clear the entry and the
+tile breathes whatever its exposure inherits.
 
 ## Decals in the editor
 
-The Decal brush paints one of the roster's decals onto a tile; the seam pieces
-are derived from the neighbors it now has, so a room is trimmed by painting the
-room and never by choosing corners. The palette drawer offers the twelve paints
-of `content/lib/decal_paints.luau` in that file's `defaults` order, then the
-rest, and — because `decal_colors.free.map` is true — a free color widget
-beside them. An in-game painter has no such widget: `free.play` is false and a
-raw color from a script effect is refused.
-
-Right-click or the erase modifier removes the decal under the cursor. A decal is
-pickable in the editor and not in play, which is the one place the two pictures
-of a tile deliberately differ.
+The Decal brush (under `decor`) paints one of the roster's decals onto a tile;
+seam pieces derive from neighbors, so rooms trim without choosing corners. The
+palette drawer offers the twelve paints of `content/lib/decal_paints.luau` in
+`defaults` order, then the rest, plus a free color widget (`decal_colors.free.map`
+is true). An in-game painter has no free widget (`free.play` is false) and raw
+colors from scripts are refused. Right-click or erase removes the decal; decals
+are pickable in the editor and not in play.
 
 ## Map markers
 
-`player_spawn` and `threat_spawn` are structures under the top-level
-`Map Markers` section. They use the `clone` and ordinary placement tools, so copy,
-paste, move and undo preserve their properties just like a regular entity.
-Their dummy marker icons are authored in `assets/originals/art/markers/`; the
-runtime structures are invisible and never appear in a player's world view.
+`player_spawn` and `threat_spawn` are structures in the `markers` section
+(`Markers`, category `spawns`). They use `clone` and ordinary placement tools so
+copy, paste, move and undo preserve their properties. Their marker icons live in
+`assets/originals/art/markers/`; the runtime structures are invisible in play.
 
-`player_spawn` exposes `weight`, `jobs`, `roles` and `fallback`. `threat_spawn` exposes
-`weight`. The number rows run from `0` through `1,000,000`; the words rows are
-comma-separated filters and default to empty. These editor defaults match the
-placement declarations in `content/structures/spawns/player_spawn.luau` and
-`content/structures/spawns/threat_spawn.luau`. Runtime selection and handler behavior
-are documented in [`MAP-MARKERS.md`](MAP-MARKERS.md).
+`player_spawn` exposes `weight`, `jobs`, `roles` and `fallback`; `threat_spawn`
+exposes `weight`. Number rows run from `0` through `1,000,000`; words rows are
+comma-separated filters defaulting to empty. These defaults match
+`content/structures/spawns/player_spawn.luau` and
+`content/structures/spawns/threat_spawn.luau`. Runtime selection and validation
+live in [`MAP-MARKERS.md`](MAP-MARKERS.md).

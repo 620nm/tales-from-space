@@ -14,9 +14,10 @@ This pack ships two marker prototypes:
 | `player_spawn` | Candidate location for a crew body | `weight`, `jobs`, `roles`, `fallback` |
 | `threat_spawn` | Candidate location for a later encounter | `weight` |
 
-Both are in the editor's `Map Markers` section and use rough debugging icons
-from `assets/originals/art/markers/`. The icons identify marker intent while a
-map is being authored; the live marker entity is hidden from player views.
+Both are in the editor's `markers` section (`Markers`, category `spawns`) and use
+rough debugging icons from `assets/originals/art/markers/`. The icons identify
+marker intent while a map is being authored; the live marker entity is hidden
+from player views.
 
 ## Player locations
 

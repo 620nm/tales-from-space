@@ -9,29 +9,46 @@ const skip = served.missing ?? false;
 const manifest = served.roster?.editor;
 assert(skip || manifest, "the served roster carries content/editor.luau's editor declaration");
 
-// Station staples file under task headings, not their simulation
-// domains: a mapper building a room thinks doors, power, air and
-// furniture, whatever graph the engine files them under.
-const SECTIONS = {
-  Doors: [
+// Canonical palette rail sections in declared order, with their locale keys,
+// icon sprites, and optional relevance hints (lenses or elevation bands).
+const EXPECTED_SECTIONS = [
+  { key: "build", label: "lunatic/tfs:editor.section.build", icon: "wall", bands: ["open_air", "terrain"] },
+  { key: "natural", label: "lunatic/tfs:editor.section.natural", icon: "terrain_silicate_rough_flat_1", bands: ["subterrain", "terrain"] },
+  { key: "atmosphere", label: "lunatic/tfs:editor.section.atmosphere", icon: "vent_off", lenses: ["subfloor", "blend"] },
+  { key: "utilities", label: "lunatic/tfs:editor.section.utilities", icon: "apc", lenses: ["subfloor", "device_links"] },
+  { key: "machines", label: "lunatic/tfs:editor.section.machines", icon: "chem_dispenser" },
+  { key: "furniture", label: "lunatic/tfs:editor.section.furniture", icon: "locker" },
+  { key: "equipment", label: "lunatic/tfs:editor.section.equipment", icon: "toolbox" },
+  { key: "markers", label: "lunatic/tfs:editor.section.markers", icon: "marker_player_spawn" },
+  { key: "decor", label: "lunatic/tfs:editor.section.decor", icon: "nfpa_704_placard" },
+];
+
+const EXPECTED_HOMES = {
+  compositions: "build",
+  terrain: "natural",
+  matter_blends: "atmosphere",
+  conduits: "utilities",
+  decals: "decor",
+  structures: "build",
+  machines: "machines",
+  items: "equipment",
+};
+
+// Station staples file under declared section keys, not their simulation
+// domains: a mapper building a room navigates Build, Natural, Atmosphere,
+// Utilities, Machines, Furniture, Equipment, Markers, and Decor.
+const STRUCTURE_SECTIONS = {
+  build: [
     "airlock",
     "airlock.engineering",
     "airlock.engineering_glass",
+    "airlock.glass",
     "airlock.interior_glass",
     "airlock_wide",
     "airlock_button",
   ],
-  Power: [
-    "apc",
-    "generator",
-    "light",
-    "smes",
-    "solar",
-    "steam_generator",
-    "utility_outlet_port",
-    "core_rotor",
-  ],
-  Atmos: [
+  natural: ["outcrop", "outcrop.cluster"],
+  atmosphere: [
     "air_alarm",
     "air_injector",
     "air_scrubber",
@@ -48,7 +65,18 @@ const SECTIONS = {
     "floor_drain",
     "connector_port",
   ],
-  Furniture: [
+  utilities: [
+    "apc",
+    "generator",
+    "smes",
+    "solar",
+    "steam_generator",
+    "utility_outlet_port",
+    "core_rotor",
+    "access_point",
+  ],
+  machines: ["cadaver_chamber", "optable", "iv_drip"],
+  furniture: [
     "table",
     "wood_table",
     "reinforced_table",
@@ -57,23 +85,155 @@ const SECTIONS = {
     "freezer",
     "rack",
   ],
-  Medical: ["cadaver_chamber", "optable", "iv_drip"],
+  markers: ["player_spawn", "threat_spawn"],
+  decor: ["light", "hazard_diamond", "status_display", "digital_clock"],
 };
 
-test("station staples declare their palette sections", { skip }, () => {
-  const byId = new Map(manifest.prototypes.map((p) => [p.id, p]));
-  for (const [section, ids] of Object.entries(SECTIONS)) {
-    for (const id of ids) {
-      const entry = byId.get(id);
-      assert(entry, `${id} is declared in the editor manifest`);
-      assert.equal(entry.section, section, `${id} files under ${section}`);
-      assert.equal(entry.kind, "structure", `${id} stays a structure`);
+const MACHINE_SECTIONS = {
+  utilities: ["network_router"],
+  machines: ["transceiver", "chem_dispenser", "vendor"],
+};
+
+const ITEM_SECTIONS = {
+  equipment: [
+    "id_assistant",
+    "id_captain",
+    "id_engineering",
+    "id_medical",
+    "id_security",
+    "laptop",
+    "emergency_tank",
+    "emergency_tank.oxygen",
+    "oxygen_tank",
+  ],
+};
+
+const EXPECTED_VIEWS = [
+  {
+    key: "piping",
+    label: "lunatic/tfs:editor.view.piping",
+    lens: "subfloor",
+    show: { conduits: ["pipe"] },
+    dim: ["placed", "decals"],
+  },
+  {
+    key: "power",
+    label: "lunatic/tfs:editor.view.power",
+    lens: "subfloor",
+    show: { conduits: ["power"] },
+    dim: ["placed", "decals"],
+  },
+  {
+    key: "links",
+    label: "lunatic/tfs:editor.view.links",
+    lens: "device_links",
+    dim: ["decals", "item"],
+  },
+  {
+    key: "atmosphere",
+    label: "lunatic/tfs:editor.view.atmosphere",
+    lens: "blend",
+    dim: ["placed", "decals"],
+  },
+];
+
+const EXPECTED_PROGRAM_ENVS = {
+  controller: ["event", "devices", "directory", "mem"],
+  carry: ["content", "channel", "source", "pass", "mem"],
+};
+
+test("palette_layout declares the nine canonical sections and built-in homes", { skip }, () => {
+  const layout = manifest.palette_layout;
+  assert(layout, "editor manifest declares palette_layout");
+  assert.equal(layout.sections.length, EXPECTED_SECTIONS.length, "nine canonical palette sections");
+  for (const [index, want] of EXPECTED_SECTIONS.entries()) {
+    const got = layout.sections[index];
+    assert.equal(got.key, want.key, `section[${index}] key`);
+    assert.equal(got.label, want.label, `${want.key} locale label`);
+    assert.equal(got.icon, want.icon, `${want.key} icon sprite`);
+    assert(Array.isArray(got.categories) && got.categories.length > 0, `${want.key} orders categories`);
+    assert.deepEqual(got.lenses, want.lenses, `${want.key} relevance lenses`);
+    assert.deepEqual(got.bands, want.bands, `${want.key} relevance bands`);
+  }
+  assert.deepEqual(layout.homes, EXPECTED_HOMES, "built-in palette sources map to declared homes");
+
+  const declaredKeys = new Set(EXPECTED_SECTIONS.map((s) => s.key));
+  for (const proto of manifest.prototypes) {
+    if (proto.section !== undefined && proto.section !== null) {
+      assert(declaredKeys.has(proto.section), `${proto.kind}:${proto.id} uses declared section ${proto.section}`);
     }
   }
 });
 
-test("the spawn markers keep their Map Markers section", { skip }, () => {
-  const byId = new Map(manifest.prototypes.map((p) => [p.id, p]));
-  assert.equal(byId.get("player_spawn")?.section, "Map Markers");
-  assert.equal(byId.get("threat_spawn")?.section, "Map Markers");
+test("station staples declare their palette sections", { skip }, () => {
+  const byKey = new Map(manifest.prototypes.map((p) => [`${p.kind}:${p.id}`, p]));
+  for (const [kind, groups] of [
+    ["structure", STRUCTURE_SECTIONS],
+    ["machine", MACHINE_SECTIONS],
+    ["item", ITEM_SECTIONS],
+  ]) {
+    for (const [section, ids] of Object.entries(groups)) {
+      for (const id of ids) {
+        const entry = byKey.get(`${kind}:${id}`);
+        assert(entry, `${kind}:${id} is declared in the editor manifest`);
+        assert.equal(entry.section, section, `${kind}:${id} files under ${section}`);
+        assert.equal(entry.kind, kind, `${id} keeps kind ${kind}`);
+      }
+    }
+  }
+});
+
+test("spawn markers file under the markers section", { skip }, () => {
+  const byKey = new Map(manifest.prototypes.map((p) => [`${p.kind}:${p.id}`, p]));
+  for (const id of ["player_spawn", "threat_spawn"]) {
+    const entry = byKey.get(`structure:${id}`);
+    assert.equal(entry?.section, "markers", `${id} files under markers`);
+    assert.equal(entry?.category, "spawns", `${id} files under spawns`);
+  }
+});
+
+test("editor views declare piping, power, links, and atmosphere", { skip }, () => {
+  assert.deepEqual(manifest.views, EXPECTED_VIEWS, "four canonical editor view presets");
+});
+
+test("editor programs declare controller and carry slots with samples and env docs", { skip }, () => {
+  const slots = manifest.programs?.slots;
+  assert(slots && typeof slots === "object", "editor manifest declares programs.slots");
+  assert.deepEqual(Object.keys(slots).sort(), Object.keys(EXPECTED_PROGRAM_ENVS).sort());
+  for (const [name, envNames] of Object.entries(EXPECTED_PROGRAM_ENVS)) {
+    const slot = slots[name];
+    assert(Array.isArray(slot.samples) && slot.samples.length > 0, `${name} declares trial samples`);
+    for (const sample of slot.samples) {
+      assert.equal(typeof sample.label, "string", `${name} sample carries a locale label`);
+      assert(
+        sample.label.startsWith(`lunatic/tfs:editor.program.sample.${name}.`),
+        `${name} sample label ${sample.label} uses pack program sample key prefix`,
+      );
+      assert(
+        sample.env && typeof sample.env === "object" && !Array.isArray(sample.env),
+        `${name} sample env is a JSON object`,
+      );
+    }
+    assert(Array.isArray(slot.env) && slot.env.length > 0, `${name} declares env docs`);
+    assert.deepEqual(
+      slot.env.map((doc) => doc.name),
+      envNames,
+      `${name} documents its expected environment globals`,
+    );
+    for (const doc of slot.env) {
+      assert(
+        typeof doc.doc === "string" && doc.doc.startsWith(`lunatic/tfs:editor.program.env.${name}.`),
+        `${name} env doc ${doc.name} uses pack program env key prefix`,
+      );
+    }
+  }
+});
+
+test("zero served prototypes fall back to category misc", { skip }, () => {
+  for (const kind of ["items", "structures", "machines"]) {
+    const entries = served.roster[kind] ?? [];
+    assert(entries.length > 0, `served roster carries ${kind}`);
+    const misc = entries.filter((entry) => entry.category === "misc").map((entry) => entry.id);
+    assert.deepEqual(misc, [], `${kind} has no prototypes in category "misc"`);
+  }
 });
