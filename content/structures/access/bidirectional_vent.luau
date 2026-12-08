@@ -13,6 +13,12 @@ return {
     sprite = "bidirectional_vent_off",
     script = "bidirectional_vent",
     ui = { modules = { "vent" } },
+    properties = {
+        on = { write = { "script" } },
+        target_kpa = { write = { "script" } },
+        release_below_kpa = { write = { "script" } },
+        siphon_above_kpa = { write = { "script" } },
+    },
     sounds = { toggle = "click" },
     link = { device_link_interface = true, role = "endpoint", class = "atmos" },
     occupancy = {},

@@ -98,7 +98,7 @@ reserve or trip): at most every two seconds and never at equilibrium,
 so a full or empty cell is heard once. The boot pass is quiet, so a
 panel booting low sheds on the first. It runs tg's autoset (`apc_main.dm:637-664`, thresholds
 `:11`, `:13`) and throws each class gate that disagrees, in class
-order, with `sim.flow.set_gate`. The ladder is one rung per class of
+order, with `sim.property.set` (`gates.<class>`). The ladder is one rung per class of
 `lib/load_classes.luau`, and the file refuses to load when a class has
 no rung or a rung names no class:
 
