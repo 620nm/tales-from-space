@@ -245,7 +245,7 @@ assert(
     "the tool says which way round the gate now reads"
 )
 assert(
-    t.ledger_has("MachineToggled", "inverted", "Player"),
+    t.ledger_has("MachineToggled", "inverted", "Script"),
     "and reversing a gate's sensor is an attributed act"
 )
 

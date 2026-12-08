@@ -26,10 +26,19 @@
 --
 -- It is NOT dense: atmospherics machinery lies in the deck and you walk
 -- over it, like the pipe either side.
+local pipe_alternate = require("@lib/pipe_alternate")
+
 return {
     id = "volume_pump",
     entity_class = "installed",
     visual_layer = "fixture",
+    script = "volume_pump",
+    actions = {
+        pipe_alternate.action("toggle_limiters", "lunatic/tfs:ui.affordance.toggle_limiters"),
+    },
+    properties = {
+        overclocked = { read = { "script" }, write = { "script" } },
+    },
     energy_network = "power",
     -- tg's AREA_USAGE_ENVIRON, atmosmachinery.dm:18 (docs/POWER.md).
     load_class = "environment",

@@ -295,10 +295,18 @@ local held = supply_before + moles(assert(conduit_matter.pressure(5, 1)), LEAK_O
 t.click(q, 4, 2, assert(t.target_at(q, 4, 2, "multitool")))
 t.run_ticks(2)
 assert(t.hands(q).held == "multitool", "the multitool is in hand")
+local _ = t.messages(q)
 t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "volume_pump")))
 t.run_ticks(2)
 assert(
-    t.ledger_has("MachineToggled", "overclock", "Player"),
+    table.find(
+        t.messages(q),
+        "You disable the volumetric pump's pressure limits. It starts to hiss."
+    ) ~= nil,
+    "defeating the limiters announces itself"
+)
+assert(
+    t.ledger_has("MachineToggled", "overclocked", "Script"),
     "defeating a safety interlock is an attributed act"
 )
 
