@@ -21,6 +21,15 @@ local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
 
+local function dock_data(ui: unknown): ui_controls.Record
+    return ui_controls.record(assert(ui_controls.record(ui).data, "missing script data"))
+end
+
+local function thermostat_target_k(ui: unknown): number
+    local row = ui_controls.record(assert(dock_data(ui).target_k, "missing target_k dial"))
+    return ui_controls.number(row.value)
+end
+
 local function docked_temp_k(ui: unknown): number
     local matter = ui_controls.record(assert(ui_controls.live_value(ui, "matter.dock"), "missing matter.dock"))
     return ui_controls.number(matter.temperature_k)
@@ -81,7 +90,7 @@ assert(ui, "an empty hand opens the panel")
 assert(ui.document == "script", "which is a script dock document")
 assert(ui_controls.live_value(ui, "dock.vessel") == nil, "and it says there is nothing in it")
 near(
-    ui_controls.number(ui_controls.live_value(ui, "thermostat.target_k")),
+    thermostat_target_k(ui),
     300.0,
     1e-9,
     "the dial opens at tg's 300 K"
@@ -123,7 +132,7 @@ assert(
     ui_controls.live_value(ui, "dock.vessel") == "beaker (libital)",
     "the panel names what is in it"
 )
-assert(ui_controls.live_value(ui, "thermostat.on") == false, "and it is switched off out of the crate")
+assert(dock_data(ui).on == false, "and it is switched off out of the crate")
 t.run_seconds(20)
 -- A third of a kelvin of slack, not a hundredth: the beaker is open,
 -- and evaporation into its own headspace carries a little latent heat
@@ -145,9 +154,9 @@ near(assert(t.holder_k(beaker)), T20C, 0.3, "a chamber nobody switched on moves 
 ui_controls.set(p, "temperature", 350)
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
-assert(ui_controls.live_value(ui_controls.state(p), "thermostat.on") == true, "the element is on")
+assert(dock_data(ui_controls.state(p)).on == true, "the element is on")
 near(
-    ui_controls.number(ui_controls.live_value(ui_controls.state(p), "thermostat.target_k")),
+    thermostat_target_k(ui_controls.state(p)),
     350.0,
     1e-9,
     "and the dial is where it was put"

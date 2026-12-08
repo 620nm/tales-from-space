@@ -396,17 +396,23 @@ end
 
 local function script_setpoint_live(state: Record, field: string): Record?
     local live = state.live
-    if type(live) ~= "table" then
-        return nil
+    if type(live) == "table" then
+        local rows = controls.record(live)
+        local candidates: { string } = if field == "temperature"
+            then { "target_k" }
+            elseif field == "release_kpa" then { "release_kpa", "tank.release_kpa" }
+            else { field }
+        for _, key in candidates do
+            local entry = rows[key]
+            if type(entry) == "table" then
+                return controls.record(entry)
+            end
+        end
     end
-    local rows = controls.record(live)
-    local candidates: { string } = if field == "temperature"
-        then { "thermostat.target_k", "target_k" }
-        elseif field == "amount" then { "mint.amount" }
-        elseif field == "release_kpa" then { "release_kpa", "tank.release_kpa" }
-        else { field }
-    for _, key in ipairs(candidates) do
-        local entry = rows[key]
+    if type(state.data) == "table" then
+        local data = controls.record(state.data)
+        local key = if field == "temperature" then "target_k" else field
+        local entry = data[key]
         if type(entry) == "table" then
             return controls.record(entry)
         end

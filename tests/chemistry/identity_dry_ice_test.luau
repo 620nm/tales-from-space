@@ -178,7 +178,7 @@ local function condition(target_k: number, secs: number)
     t.tick()
     ui_controls.set(p, "temperature", target_k)
     t.run_ticks(2)
-    if ui_controls.live_value(ui_controls.state(p), "thermostat.on") ~= true then
+    if ui_controls.record(ui_controls.state(p).data).on ~= true then
         ui_controls.toggle(p, "on")
     end
     t.run_ticks(2)
@@ -186,7 +186,7 @@ local function condition(target_k: number, secs: number)
 end
 
 local function undock()
-    if ui_controls.live_value(ui_controls.state(p), "thermostat.on") == true then
+    if ui_controls.record(ui_controls.state(p).data).on == true then
         ui_controls.toggle(p, "on")
         t.run_ticks(2)
     end

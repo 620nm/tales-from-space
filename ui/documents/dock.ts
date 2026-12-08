@@ -3,7 +3,9 @@
 import type { Json, ListRow, Tone, UiNode } from "@lunatic/ui";
 import { Choice, ChoiceGrid, LabeledList, Section, Stack } from "@lunatic/ui";
 import type {
+  DockDialState,
   DockPanelState,
+  DockShelfEntry,
   DocumentIdentity,
   LiveMatter,
   LiveProperty,
@@ -15,12 +17,6 @@ import * as S from "../strings";
 import { actionNodes, partsSection } from "./extras";
 
 type Live = Record<string, LiveProperty>;
-type NumberRow = Extract<LiveProperty, { kind: "number" }>;
-interface ShelfEntry {
-  key: string;
-  name: string;
-  rest_phase: string;
-}
 
 const MAX_INLINE_SHELF = 29;
 
@@ -39,17 +35,8 @@ const matterOf = (live: Live, key: string): LiveMatter | null => {
   return prop?.kind === "matter" ? prop.value : null;
 };
 
-function shelfEntries(live: Live): ShelfEntry[] {
-  const raw = reading(live, "mint.shelf");
-  if (!Array.isArray(raw)) return [];
-  return raw.filter((item): item is ShelfEntry =>
-    !!item
-    && typeof item === "object"
-    && !Array.isArray(item)
-    && typeof (item as { key?: unknown }).key === "string"
-    && typeof (item as { name?: unknown }).name === "string"
-    && typeof (item as { rest_phase?: unknown }).rest_phase === "string"
-  );
+function shelfEntries(state: DockPanelState): DockShelfEntry[] {
+  return Array.isArray(state.shelf) ? state.shelf : [];
 }
 
 function dialRow(
@@ -58,7 +45,7 @@ function dialRow(
   field: string,
   label: string,
   unit: string,
-  dial: NumberRow,
+  dial: DockDialState,
   active: boolean,
 ): UiNode {
   const max = typeof dial.max === "number" ? dial.max : undefined;
@@ -95,7 +82,8 @@ function temperatureTone(kelvin: number, targetK: number): Tone {
   return kelvin > targetK ? "on" : "off";
 }
 
-function headerReadouts(mode: DockPanelState["mode"], live: Live): ListRow[] {
+function headerReadouts(state: DockPanelState, live: Live): ListRow[] {
+  const mode = state.mode;
   const rows: ListRow[] = [];
   const vesselName = reading(live, "dock.vessel");
   const dockedMatter = matterOf(live, "matter.dock");
@@ -106,8 +94,8 @@ function headerReadouts(mode: DockPanelState["mode"], live: Live): ListRow[] {
   });
 
   if (mode === "thermostat" || mode === "line_dock") {
-    const target = live["thermostat.target_k"];
-    if (dockedMatter && target?.kind === "number") {
+    const target = state.target_k;
+    if (dockedMatter && target && typeof target.value === "number") {
       rows.push({
         label: S.tfs("module.dock.temperature"),
         value: `${dockedMatter.temperature_k.toFixed(1)} K`,
@@ -155,10 +143,10 @@ export function dockBody(
   active: boolean,
 ): UiNode[] {
   if (!live) return [text(`${id}/unavailable`, S.tfs("ui.document.unavailable"), ["notice"])];
-  const out: UiNode[] = [LabeledList(`${id}/readouts`, headerReadouts(state.mode, live))];
+  const out: UiNode[] = [LabeledList(`${id}/readouts`, headerReadouts(state, live))];
 
   if (state.mode === "thermostat" || state.mode === "line_dock") {
-    const on = switched(live, "thermostat.on") === true;
+    const on = switched(live, "on") ?? state.on === true;
     out.push(row(`${id}/toggle/on`, [
       text(`${id}/toggle/on/label`, S.tfs("module.dock.power"), ["grow", "list-label"]),
       press(
@@ -168,8 +156,8 @@ export function dockBody(
         { variant: on ? "selected" : "primary", disabled: !active },
       ),
     ], { cls: ["list-row"] }));
-    const target = live["thermostat.target_k"];
-    if (target?.kind === "number") {
+    const target = state.target_k;
+    if (target) {
       out.push(dialRow(id, doc, "temperature", S.tfs("module.dock.thermostat"), "K", target, active));
     }
   }
@@ -194,11 +182,11 @@ export function dockBody(
         { variant: "ghost", disabled: !active },
       ),
     ], { cls: ["list-row"] }));
-    const amount = live["mint.amount"];
-    if (amount?.kind === "number") {
+    const amount = state.amount;
+    if (amount) {
       out.push(dialRow(id, doc, "amount", S.tfs("module.mint.amount"), "mol", amount, active));
     }
-    const shelf = shelfEntries(live);
+    const shelf = shelfEntries(state);
     if (shelf.length) {
       const useInline = shelf.length <= MAX_INLINE_SHELF;
       out.push(Section(`${id}/shelf`, S.tfs("module.mint.dispense.act"), [

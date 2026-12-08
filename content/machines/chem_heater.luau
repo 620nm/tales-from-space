@@ -36,13 +36,16 @@ return {
     energy_network = "power",
     name_label = "lunatic/tfs:entity.chem_heater.name",
     name = "reaction chamber",
-    sprite = "chem_heater",
+    sprite = {
+        base = "chem_heater",
+        field = "lunatic/tfs:chem_heater_look",
+        states = { "chem_heater_loaded" },
+    },
     -- What the SOCKET is worth is the one thing about this chamber that
     -- is not mechanism, so it is the one thing this file hands to a
     -- script (fixtures/chem_heater.luau).
     script = "chem_heater",
     properties = dock_panel.properties("thermostat", { parts = true }),
-    sounds = { toggle = "click" },
     examine = {
         flavor = "A hotplate with a dial and a cradle for one vessel. It "
             .. "holds a temperature steadier than any hand over a flame.",
@@ -64,21 +67,7 @@ return {
     states = assembly.MACHINE_STATES,
     transitions = assembly.machine_disassembly("machine_frame", "boarded"),
     seats = { dock = { shows = true, accepts = { tags = { "vessel" } } }, parts = { layout = "list", cap = 1 } },
-    chem = {
-        seat = "dock",
-        device = "thermostat",
-        -- tg's `target_temperature = 300` (chem_heater.dm:14): a shade
-        -- over room temperature, so a chamber switched on with nobody
-        -- watching does nearly nothing.
-        target_k = 300,
-        coeff = 0.1,
-        -- Ours, not tg's — tg writes the setpoint straight off the
-        -- interface with no ceiling at all (chem_heater.dm:242-245).
-        -- A thousand kelvin covers every temperature window in the
-        -- reaction registry with room to spare.
-        max_k = 1000,
-        sprite_loaded = "chem_heater_loaded",
-    },
+    dock = { seat = "dock" },
     -- One socket, because tg's board asks for one micro-laser
     -- (machine_circuitboards.dm:807-809). The clamp is tg's own pair of
     -- bookends, so no ladder a pack ships can drive this chamber outside

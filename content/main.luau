@@ -104,6 +104,18 @@ sim.define("entity_field", "lunatic/tfs:marker_fallback", {
     schema = "bool",
     replicate = "server",
 })
+sim.define("entity_field", "lunatic/tfs:dock_on", {
+    schema = "bool",
+    replicate = "server",
+})
+sim.define("entity_field", "lunatic/tfs:dock_target_k", {
+    schema = "float",
+    replicate = "server",
+})
+sim.define("entity_field", "lunatic/tfs:dock_amount", {
+    schema = "float",
+    replicate = "server",
+})
 
 -- A participant resumes their Mind, waits out a refusal that can clear,
 -- or starts over on a fresh one (`lib/crew/mind_resume.luau`).

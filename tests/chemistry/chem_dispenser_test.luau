@@ -52,7 +52,14 @@ local function state(b: ui_controls.Record?, phase): ui_controls.Record?
 end
 
 local function amount_dial(ui: ui_controls.Record): ui_controls.Record?
-    return ui_controls.live_row(ui, "mint.amount")
+    local data = if type(ui.data) == "table" then ui_controls.record(ui.data) else nil
+    local dial = if data ~= nil then data.amount else nil
+    return if type(dial) == "table" then ui_controls.record(dial) else nil
+end
+
+local function shelf_rows(ui: ui_controls.Record): { ui_controls.Record }
+    local data = if type(ui.data) == "table" then ui_controls.record(ui.data) else nil
+    return ui_controls.rows(if data ~= nil and data.shelf ~= nil then data.shelf else {})
 end
 
 local function total(handle)
@@ -126,7 +133,7 @@ near(ui_controls.number(measure.step), NOTCH, 1e-9, "a notch is one tg unit")
 -- The shelf is the machine's own file, and the panel IS the whitelist:
 -- every button on it names something the registry answered to.
 local buttons: { [string]: ui_controls.Record } = {}
-for _, entry in ipairs(ui_controls.rows(ui_controls.live_value(ui, "mint.shelf") or {})) do
+for _, entry in shelf_rows(ui) do
     buttons[ui_controls.text(entry.key)] = entry
 end
 assert(buttons.sodium ~= nil, "sodium is on the shelf")
@@ -360,16 +367,13 @@ near(
     "under the bottom is the bottom"
 )
 
-local knobs = t.ledger_rows("machine_setpoint")
+local knobs = t.ledger_rows("entity_field_set")
 local turns = 0
-for _, r in ipairs(knobs) do
-    if r.field == "amount" then
+for _, r in knobs do
+    if r.key == "lunatic/tfs:dock_amount" then
         turns = turns + 1
-        assert(r.unit == "mol", "the row says what the number is in")
-        assert(
-            ui_controls.number(r.value) >= NOTCH and ui_controls.number(r.value) <= DIAL_MAX,
-            "post-clamp: " .. ui_controls.number(r.value)
-        )
+        local value = assert(tonumber(r.value), "numeric field value: " .. tostring(r.value))
+        assert(value >= NOTCH and value <= DIAL_MAX, "post-clamp: " .. value)
     end
 end
 assert(turns == 3, "three turns of the dial are three rows: " .. turns)

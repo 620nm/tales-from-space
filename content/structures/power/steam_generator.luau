@@ -50,21 +50,15 @@ return {
             .. "about it.",
     },
     seats = { dock = { shows = true, accepts = { tags = { "vessel" } } }, parts = { layout = "list", cap = 3 } },
-    chem = {
-        seat = "dock",
-        device = "line_dock",
-        -- Bay's `T0C+40` (`:190`), read onto the dial: see the header.
-        target_k = 313.15,
-        coeff = 0.1,
-        max_k = 1000,
-        -- Bay's `reagent_whitelist = list(/datum/reagent/water)`
-        -- (`:189`), and the whole difference between this machine and
-        -- the evaporator.
-        roster = { "water" },
-        sprite_loaded = "steam_generator_loaded",
-        sprite_running = "steam_generator_on",
-        sprite_running_loaded = "steam_generator_on_loaded",
+    dock = { seat = "dock" },
+    states = { "empty", "loaded", "running", "running_loaded" },
+    state_sprites = {
+        empty = "steam_generator",
+        loaded = "steam_generator_loaded",
+        running = "steam_generator_on",
+        running_loaded = "steam_generator_on_loaded",
     },
+    scripted_states = { "empty", "loaded", "running", "running_loaded" },
     atmos = {
         conduit = "pipe",
         device = "line_dock",
@@ -72,6 +66,8 @@ return {
         port_volume_l = 200,
         powered = true,
         fixed_body = true,
+        -- Bay's `reagent_whitelist = list(/datum/reagent/water)` (`:189`).
+        filter = { "water" },
         -- The distribution main, like the vent it is meant to feed.
         channel = "l3",
         transfers = {

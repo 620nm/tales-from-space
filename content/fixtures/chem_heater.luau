@@ -33,7 +33,7 @@ local SHIELDED_TIER = 3
 -- nothing in it doing the shielding -- which is what `found` is for.
 local function shielded(slots: { { read kind: string, read tier: number } }): boolean
     local found = false
-    for _, slot in ipairs(slots) do
+    for _, slot in slots do
         if slot.kind == "laser" then
             found = true
             if slot.tier < SHIELDED_TIER then
@@ -45,6 +45,7 @@ local function shielded(slots: { { read kind: string, read tier: number } }): bo
 end
 
 local ELEMENT_FIELD = "lunatic/tfs:element"
+local LOOK_FIELD = "lunatic/tfs:chem_heater_look"
 
 if sim ~= nil then
     -- Which way the last refresh went, in one word. The handler itself is
@@ -55,11 +56,23 @@ if sim ~= nil then
         schema = { kind = "enum", values = { "shielded", "exposed" } },
         replicate = "server",
     })
+    sim.define("entity_field", LOOK_FIELD, {
+        schema = { kind = "enum", values = { "chem_heater_loaded" } },
+        replicate = "sight",
+    })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     dock_panel.attach(script_definition, {
         mode = "thermostat",
         parts = true,
+        thermostat = {
+            target_k = 300,
+            coeff = 0.1,
+            max_k = 1000,
+            has_parts = true,
+            sprite_field = LOOK_FIELD,
+            loaded_sprite = "chem_heater_loaded",
+        },
     })
 
     -- Return what you changed: a transform works on its own copy and

@@ -64,27 +64,15 @@ return {
             .. "leaves down the line.",
     },
     seats = { dock = { shows = true, accepts = { tags = { "vessel" } } }, parts = { layout = "list", cap = 3 } },
-    chem = {
-        seat = "dock",
-        device = "line_dock",
-        -- Water's boiling point at one atmosphere, which is the round
-        -- number an operator would dial for "drive it until something
-        -- happens". Bay has no dial at all -- its machine is a switch --
-        -- so this is the reaction chamber's thermostat, said again on a
-        -- machine with somewhere for the vapor to go.
-        target_k = 373.15,
-        -- The built machine's, exactly as the reaction chamber's is
-        -- (tg `chem_heater.dm:86-90`): the file's number is what neutral
-        -- parts give and the socket below moves it.
-        coeff = 0.1,
-        -- Ours, not Bay's: Bay's machine has no setpoint to cap. A
-        -- thousand kelvin clears the boiling point of everything this
-        -- pack defines.
-        max_k = 1000,
-        sprite_loaded = "evaporator_loaded",
-        sprite_running = "evaporator_on",
-        sprite_running_loaded = "evaporator_on_loaded",
+    dock = { seat = "dock" },
+    states = { "empty", "loaded", "running", "running_loaded" },
+    state_sprites = {
+        empty = "evaporator",
+        loaded = "evaporator_loaded",
+        running = "evaporator_on",
+        running_loaded = "evaporator_on_loaded",
     },
+    scripted_states = { "empty", "loaded", "running", "running_loaded" },
     atmos = {
         conduit = "pipe",
         device = "line_dock",
