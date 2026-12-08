@@ -502,8 +502,9 @@ end
 local script_text_act_at: { [number]: number } = {}
 
 -- Valued script-document acts on a live feed share `take_text_act_turn`
--- (500 ms cooldown, `sim/ui/settings.rs`). Advance only the remaining ticks
--- when a prior valued act landed inside that window in the same world.
+-- (500 ms cooldown, `sim/ui/settings.rs`). Advance one exact 0.5 s step when
+-- a prior valued act landed inside that window in the same world so the turn
+-- clears without shifting the 0.5 s atmos pass phase.
 local function pace_script_valued_act(p: number, state: Record): ()
     if state.document ~= "script" or next(controls.live(state)) == nil then
         return
@@ -512,7 +513,7 @@ local function pace_script_valued_act(p: number, state: Record): ()
     local now = t.now()
     local last = script_text_act_at[p]
     if last ~= nil and now >= last and now < last + every then
-        t.run_ticks(last + every - now)
+        t.run_seconds(0.5)
         now = t.now()
     end
     script_text_act_at[p] = now
