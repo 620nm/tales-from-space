@@ -39,7 +39,7 @@ import { filePanes, guard, retainOpenFileBuffers, retainWorkspaces } from "./fil
 import { linkMeta, refusalDialog, retainRefusals } from "./documents-device";
 import { bind, column, entry, press, row, screen, some, text } from "./view";
 import * as S from "./strings";
-import { readoutText, renderLabel } from "./labels";
+import { readoutText } from "./labels";
 import { actionSurface } from "./actions";
 import { isCrewDocument } from "./lobby";
 import { paperBody } from "./documents-paper";
@@ -250,7 +250,7 @@ export function documents(view: GameplayView): UiNode[] {
         if (module.contact_locked) return computerPane(id, lockParts(id, doc, module, active), programmingWallpaper(module.script?.data));
         if (module.stores) return computerPane(id, filePanes(id, doc, module, active, [], tool), programmingWallpaper(module.script?.data));
         const power = powerScript(module.script?.data);
-        const hasControls = module.control_panels !== undefined || module.script?.linked !== undefined;
+        const hasControls = module.script?.linked !== undefined;
         width = hasControls
           ? 920
           : power
@@ -258,7 +258,7 @@ export function documents(view: GameplayView): UiNode[] {
             : WIDTH[module.presentation ?? "modules"] ?? WIDTH.modules;
         body = [
           ...(power ? powerBody(id, doc, power, module.script?.live, active) : []),
-          ...moduleBody(id, doc, module, active, false, false),
+          ...moduleBody(id, doc, module, active, false),
           ...(hasControls ? controlWorkspace(id, doc, module, active) : []),
         ];
       }
@@ -266,7 +266,7 @@ export function documents(view: GameplayView): UiNode[] {
     // The host window's body is bare: the padding a document reads at
     // belongs to the document, not to every surface the pack opens.
     const module = state as Partial<ModuleState>;
-    const footer = scriptNotice ?? (module.notice ? renderLabel(module.notice) : S.tfs(active ? "ui.document.available" : "ui.document.unavailable"));
+    const footer = scriptNotice ?? S.tfs(active ? "ui.document.available" : "ui.document.unavailable");
     const heading = text(`${id}/heading`, module.name || doc.title || scriptTitle(state), ["doc-heading"]);
     const refusal = refusalDialog(id, doc, module);
     return screen(id, {

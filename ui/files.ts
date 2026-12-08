@@ -3,7 +3,7 @@
 // connection management; Controls owns reached panels (docs/LAPTOP.md).
 import type { ScreenParts, ScrollAxis, UiNode } from "@lunatic/ui";
 import { Stack, Tabs } from "@lunatic/ui";
-import type { ControlPanel, DocumentIdentity, ModuleState, StoreRow } from "./document-model";
+import type { DocumentIdentity, ModuleState, StoreRow } from "./document-model";
 import { driveLetter, drivePane, plainCopy, type CopyTarget } from "./files-drive";
 import { editorGuard, editorPane } from "./files-editor";
 import { createFileDialog } from "./files-create";
@@ -12,7 +12,6 @@ import { moduleBody } from "./documents-modules";
 import { controlWorkspace } from "./documents-controls";
 import { linkMeta, refusalDialog } from "./documents-device";
 import { documentAction } from "./document-action";
-import { renderLabel } from "./labels";
 import { tfs } from "./strings";
 import { bodyId, currentBuffer, fileOption, localGuard, retainOpenFileBuffers, pollContinuation, guard } from "./files-buffer";
 import { bind, column, icon, nodeCount, panel, press, some, text } from "./view";
@@ -84,10 +83,10 @@ export function filePanes(id: string, doc: DocumentIdentity, state: Partial<Modu
   const stores = state.stores ?? [];
   const device = state.name ?? doc.title;
   const memory = `${doc.id}/${doc.generation}`;
-  const hasControls = state.control_panels !== undefined || state.script?.linked !== undefined;
+  const hasControls = state.script?.linked !== undefined;
   const hasPrograms = state.program_slots !== undefined;
   const detailsState = ownState(state);
-  const readings = moduleBody(`${id}/information`, doc, detailsState, active, false, false);
+  const readings = moduleBody(`${id}/information`, doc, detailsState, active, false);
   const hasDetails = readings.length > 0;
   const remembered = selected.get(memory);
   const page: WorkspacePage = remembered === "details" && hasDetails
@@ -152,21 +151,16 @@ export function filePanes(id: string, doc: DocumentIdentity, state: Partial<Modu
     bodyAxis: page === "files" ? "x" : "y",
     toolbar,
     body,
-    ...(state.notice ? { footer: [text(`${id}/notice`, renderLabel(state.notice), ["mod-foot"])] } : {}),
     overlay: refusal ? [refusal] : confirmation ? [confirmation] : stores.map((store) =>
       createFileDialog(id, doc, store, state.create?.[store.key ?? "host"] ?? [], active))
       .filter((node): node is UiNode => node !== null),
   };
 }
 
-type WorkspaceState = Partial<ModuleState> & { control_panels?: ControlPanel[] };
-
-function ownState(state: Partial<ModuleState>): WorkspaceState {
-  // A details renderer may support nested panels, but Details is always the
-  // device's own management view and must never draw them a second time.
+function ownState(state: Partial<ModuleState>): Partial<ModuleState> {
+  // Details is always the device's own management view and excludes linked cards.
   return {
     ...state,
-    control_panels: undefined,
     ...(state.script ? { script: { ...state.script, linked: undefined } } : {}),
     toggles: state.toggles?.filter((toggle) => toggle.field !== "link_lock"),
   };

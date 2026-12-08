@@ -390,29 +390,6 @@ export interface Refusal {
   serial: number;
   text: UiLabel;
 }
-export type LabelRow = { section?: UiLabel | null } & (
-  | { row: "input"; label: UiLabel; text?: UiLabel; action: string; max_length?: number }
-  | { row: "word"; label: UiLabel; text: UiLabel }
-);
-export interface Setpoint {
-  label: UiLabel;
-  unit: string;
-  value: number;
-  field: string;
-  /** Absent when the row has no bound on that side. */
-  min?: number;
-  max?: number;
-  step?: number;
-  /** Places shown, in shown units. */
-  decimals?: number;
-  /** How the stored value reads to a player (a fraction as percent); acts stay in stored units. */
-  shown?: ShownScale;
-  section?: UiLabel | null;
-}
-export interface ShownScale {
-  scale: number;
-  unit: string;
-}
 export interface ModuleState {
   save_ack?: { request: string; binding: string; uid: number; revision: number };
   document: "modules";
@@ -421,19 +398,10 @@ export interface ModuleState {
   script?: Pick<ScriptState, "data" | "actions" | "live" | "linked">;
   owner_sprite?: string;
   name?: string;
-  notice?: UiLabel | null;
   link?: LinkIdentity | null;
   refusal?: Refusal | null;
-  gauge?: number | null;
-  /** Structured panels for devices this document can reach. The engine
-   * keeps each panel's rows together; absent means the reach module is not
-   * declared, while an empty array means it is declared with no target. */
-  control_panels?: ControlPanel[];
   readouts?: Readout[];
   toggles?: Toggle[];
-  labels?: LabelRow[];
-  setpoints?: Setpoint[];
-  matter?: MatterBlock[];
   stores?: StoreRow[];
   media_slot?: UiLabel | null;
   /** The same for a contact's held tool: absent where it has no slot. */
@@ -451,21 +419,6 @@ export interface ModuleState {
   editor?: EditorState | null;
 }
 
-/** One reachable device's disclosed controls, scoped to its address by the
- * native serializer. Rows retain their provider-owned section labels. */
-export interface ControlPanel {
-  address: string;
-  name: string;
-  sprite?: string | null;
-  online?: boolean | null;
-  gauge?: number | null;
-  notice?: UiLabel | null;
-  readouts: Readout[];
-  toggles: Toggle[];
-  labels: LabelRow[];
-  setpoints: Setpoint[];
-  matter?: MatterBlock[];
-}
 export type MatterPhase = "gas" | "liquid" | "solid" | "suspended";
 export interface MatterRow {
   key: string;

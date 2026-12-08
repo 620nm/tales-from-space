@@ -77,7 +77,7 @@
             "revision": 3,
             "bound": true
           },
-          "control_panels": [],
+          "script": { "data": {}, "actions": [], "linked": [] },
           "readouts": [
             {
               "label": {

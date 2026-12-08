@@ -126,9 +126,7 @@
         "id": 1,
         "state": {
           "document": "modules",
-          "gauge": null,
           "include_native": true,
-          "labels": [],
           "link": {
             "address": "7a-73-da-c6-6b-68",
             "online": true,
@@ -142,7 +140,6 @@
             }
           },
           "name": "network router",
-          "notice": null,
           "owner_sprite": "network_router",
           "presentation": "modules",
           "readouts": [],
@@ -164,7 +161,6 @@
               }
             }
           },
-          "setpoints": [],
           "status": 2,
           "toggles": [
             {

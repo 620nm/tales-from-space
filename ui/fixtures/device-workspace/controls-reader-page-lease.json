@@ -17,7 +17,7 @@
           "document": "modules",
           "status": 2,
           "owner_sprite": "air_alarm_lit_n",
-          "control_panels": [],
+          "script": { "data": {}, "actions": [], "linked": [] },
           "stores": [
             { "key": "host", "binding": "host-1", "label": { "plain": "Local" }, "used": 10, "capacity": 65536, "count": 3, "count_cap": 16 }
           ],
