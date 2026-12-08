@@ -62,6 +62,9 @@ if sim ~= nil then
         return true
     end)
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
+        if ev.claim ~= nil and ev.claim.entity ~= nil then
+            return { replaced = false }
+        end
         local self, user, at, x, y, choice = ev.subject, ev.actor, ev.at, ev.at.x, ev.at.y, ev.choice
         local _x, _y, _choice = x, y, choice
         -- Asked first, so every covered tile answers the same way and

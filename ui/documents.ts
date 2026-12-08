@@ -1,9 +1,9 @@
-// One pane per open document. The discriminator picks the body — build,
-// script, or the generic module document — and a module document's
-// `presentation` picks the SHAPE it is drawn in, never a renderer and
-// never an act (docs/tgui/documents.md).
+// One pane per open document. The discriminator picks the body — script,
+// or the generic module document — and a module document's `presentation`
+// picks the SHAPE it is drawn in, never a renderer and never an act
+// (docs/tgui/documents.md).
 import type { Json, UiNode } from "@lunatic/ui";
-import { Section, Table } from "@lunatic/ui";
+import { Section } from "@lunatic/ui";
 import type { GameplayView } from "./model";
 import type {
   BuildState,
@@ -11,25 +11,33 @@ import type {
   DocumentState,
   ModuleState,
   ScriptState,
+  ShelfState,
 } from "./document-model";
 import type {
   CopierState,
   DialsState,
+  DockPanelState,
   FaxState,
+  OperatingComputerState,
   PaperState,
+  PipePanelState,
   PowerState,
   ScrubberState,
   StatusDisplayState,
+  StripState,
+  SurgeryChoicesState,
   TurbineState,
+  VesselPanelState,
 } from "./document-model";
 import { documentAction } from "./document-action";
 import { moduleBody } from "./documents-modules";
 import { controlWorkspace } from "./documents-controls";
-import { shelfRows } from "./documents-shelf";
+import { shelfBody } from "./documents/shelf";
+import { buildBody } from "./documents/build";
 import { computerPane, desktopPane, isDesktop, lockParts, programmingTool, programmingWallpaper } from "./documents-desktop";
 import { filePanes, guard, retainOpenFileBuffers, retainWorkspaces } from "./files";
 import { linkMeta, refusalDialog, retainRefusals } from "./documents-device";
-import { bind, column, entry, icon, press, row, screen, some, text } from "./view";
+import { bind, column, entry, press, row, screen, some, text } from "./view";
 import * as S from "./strings";
 import { readoutText, renderLabel } from "./labels";
 import { actionSurface } from "./actions";
@@ -42,9 +50,16 @@ import { scrubberBody } from "./documents-scrubber";
 import { dialsBody } from "./documents/dials";
 import { statusDisplayBody } from "./documents/status-display";
 import { powerBody } from "./documents/power";
+import { operatingComputerBody } from "./medical/operating-computer";
+import { surgeryChoicesBody } from "./medical/surgery";
+import { stripBody } from "./documents/strip";
+import { pipePanelBody } from "./documents/pipe-panel";
+import { vesselBody } from "./documents/vessel";
+import { dockBody } from "./documents/dock";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
+  build: 420,
   choices: 460,
   visual_choices: 520,
   shelf: 460,
@@ -57,6 +72,12 @@ const WIDTH: Record<string, number> = {
   dials: 520,
   status_display: 420,
   power: 460,
+  operating_computer: 460,
+  surgery_choices: 460,
+  strip: 460,
+  pipe: 460,
+  vessel: 440,
+  dock: 460,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -65,6 +86,14 @@ function writingScript(data: Json | undefined): WritingScriptState | undefined {
   const kind = (data as { kind?: unknown }).kind;
   if (kind !== "paper" && kind !== "fax" && kind !== "copier") return undefined;
   return { ...(data as Record<string, Json>), document: kind } as unknown as WritingScriptState;
+}
+function shelfScript(data: Json | undefined): ShelfState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "shelf" ? data as unknown as ShelfState : undefined;
+}
+function buildScript(data: Json | undefined): BuildState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "build" ? data as unknown as BuildState : undefined;
 }
 function scrubberScript(data: Json | undefined): ScrubberState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
@@ -85,6 +114,38 @@ function dialsScript(data: Json | undefined): DialsState | undefined {
 function statusDisplayScript(data: Json | undefined): StatusDisplayState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "status_display" ? data as unknown as StatusDisplayState : undefined;
+}
+function operatingComputerScript(data: Json | undefined): OperatingComputerState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "operating_computer"
+    ? data as unknown as OperatingComputerState
+    : undefined;
+}
+function surgeryChoicesScript(data: Json | undefined): SurgeryChoicesState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "surgery_choices"
+    ? data as unknown as SurgeryChoicesState
+    : undefined;
+}
+function stripScript(data: Json | undefined): StripState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "strip" ? data as unknown as StripState : undefined;
+}
+function pipePanelScript(data: Json | undefined): PipePanelState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  const rec = data as { kind?: unknown; machine?: unknown };
+  return rec.kind === "pipe" && typeof rec.machine === "string" ? data as unknown as PipePanelState : undefined;
+}
+function vesselScript(data: Json | undefined): VesselPanelState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  const kind = (data as { kind?: unknown }).kind;
+  return kind === "canister" || kind === "tank" || kind === "held_tank" || kind === "meter"
+    ? data as unknown as VesselPanelState
+    : undefined;
+}
+function dockScript(data: Json | undefined): DockPanelState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "dock" ? data as unknown as DockPanelState : undefined;
 }
 
 export function documents(view: GameplayView): UiNode[] {
@@ -109,27 +170,59 @@ export function documents(view: GameplayView): UiNode[] {
     }));
     let body: UiNode[];
     let width = WIDTH.modules;
-    if (state.document === "build") {
-      body = buildRows(id, doc, state, view.state?.armed, active);
-    } else if (state.document === "script") {
+    let scriptNotice: string | undefined;
+    if (state.document === "script") {
+      const shelf = shelfScript(state.data);
+      const build = buildScript(state.data);
       const writing = writingScript(state.data);
       const turbine = turbineScript(state.data);
       const scrubber = scrubberScript(state.data);
       const dials = dialsScript(state.data);
       const statusDisplay = statusDisplayScript(state.data);
       const power = powerScript(state.data);
-      if (scrubber) {
+      const operatingComputer = operatingComputerScript(state.data);
+      const surgeryChoices = surgeryChoicesScript(state.data);
+      const strip = stripScript(state.data);
+      const pipe = pipePanelScript(state.data);
+      const vessel = vesselScript(state.data);
+      const dock = dockScript(state.data);
+      if (shelf) {
+        width = WIDTH.shelf;
+        scriptNotice = shelf.notice || undefined;
+        body = shelfBody(id, doc, shelf, active);
+      } else if (build) {
+        width = WIDTH.build;
+        body = buildBody(id, doc, build, active);
+      } else if (scrubber) {
         width = WIDTH.scrubber;
         body = scrubberBody(id, doc, scrubber, (state as Partial<ScriptState>).live, active);
+      } else if (pipe) {
+        width = WIDTH.pipe;
+        body = pipePanelBody(id, doc, pipe, (state as Partial<ScriptState>).live, active);
       } else if (power) {
         width = WIDTH.power;
         body = powerBody(id, doc, power, (state as Partial<ScriptState>).live, active);
+      } else if (vessel) {
+        width = WIDTH.vessel;
+        body = vesselBody(id, doc, vessel, (state as Partial<ScriptState>).live, active);
+      } else if (dock) {
+        width = WIDTH.dock;
+        body = dockBody(id, doc, dock, (state as Partial<ScriptState>).live, active);
       } else if (dials) {
         width = WIDTH.dials;
         body = dialsBody(id, doc, dials, (state as Partial<ScriptState>).live, active);
       } else if (statusDisplay) {
         width = WIDTH.status_display;
         body = statusDisplayBody(id, doc, statusDisplay, active);
+      } else if (operatingComputer) {
+        width = WIDTH.operating_computer;
+        body = operatingComputerBody(id, doc, operatingComputer, (state as Partial<ScriptState>).live, active);
+      } else if (surgeryChoices) {
+        width = WIDTH.surgery_choices;
+        body = surgeryChoicesBody(id, doc, surgeryChoices, active);
+      } else if (strip) {
+        width = WIDTH.strip;
+        body = stripBody(id, doc, strip, active);
       } else if (turbine) {
         width = WIDTH.turbine;
         body = turbineBody(id, doc, turbine, active);
@@ -157,7 +250,8 @@ export function documents(view: GameplayView): UiNode[] {
         if (module.contact_locked) return computerPane(id, lockParts(id, doc, module, active), programmingWallpaper(module.script?.data));
         if (module.stores) return computerPane(id, filePanes(id, doc, module, active, [], tool), programmingWallpaper(module.script?.data));
         const power = powerScript(module.script?.data);
-        width = module.control_panels !== undefined
+        const hasControls = module.control_panels !== undefined || module.script?.linked !== undefined;
+        width = hasControls
           ? 920
           : power
             ? WIDTH.power
@@ -165,17 +259,14 @@ export function documents(view: GameplayView): UiNode[] {
         body = [
           ...(power ? powerBody(id, doc, power, module.script?.live, active) : []),
           ...moduleBody(id, doc, module, active, false, false),
-          ...(module.control_panels !== undefined ? controlWorkspace(id, doc, module, active) : []),
-          ...(module.products !== undefined
-            ? shelfRows(id, doc, module.products, active)
-            : []),
+          ...(hasControls ? controlWorkspace(id, doc, module, active) : []),
         ];
       }
     }
     // The host window's body is bare: the padding a document reads at
     // belongs to the document, not to every surface the pack opens.
     const module = state as Partial<ModuleState>;
-    const footer = module.notice ? renderLabel(module.notice) : S.tfs(active ? "ui.document.available" : "ui.document.unavailable");
+    const footer = scriptNotice ?? (module.notice ? renderLabel(module.notice) : S.tfs(active ? "ui.document.available" : "ui.document.unavailable"));
     const heading = text(`${id}/heading`, module.name || doc.title || scriptTitle(state), ["doc-heading"]);
     const refusal = refusalDialog(id, doc, module);
     return screen(id, {
@@ -197,9 +288,13 @@ export function documents(view: GameplayView): UiNode[] {
     const save = `doc/${doc.id}/${doc.generation}/editor/save`;
     const script = (doc.state ?? {}) as Partial<ScriptState>;
     const plainScript = script.document === "script"
+      && !shelfScript(script.data) && !buildScript(script.data)
       && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
       && !dialsScript(script.data) && !statusDisplayScript(script.data)
-      && !powerScript(script.data) && !isDesktop(script.data);
+      && !powerScript(script.data) && !pipePanelScript(script.data)
+      && !vesselScript(script.data) && !dockScript(script.data)
+      && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
+      && !stripScript(script.data) && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }
       : {}), window: {
@@ -215,43 +310,6 @@ export function documents(view: GameplayView): UiNode[] {
 function mountedSave(node: UiNode, id: string): boolean {
   return (node.id === id && !!node.submit && !node.disabled)
     || (node.children?.some((child) => mountedSave(child, id)) ?? false);
-}
-
-/** The construction roster: what a recipe costs, and which one is armed. */
-function buildRows(
-  id: string,
-  doc: DocumentIdentity,
-  state: Partial<BuildState>,
-  armed: number | undefined,
-  active: boolean,
-): UiNode[] {
-  const rows = (state.recipes ?? []).map((recipe, index) => {
-    const key = `${id}/recipe/${index}`;
-    return [
-      icon(`${key}/icon`, recipe.sprite) ?? text(`${key}/icon`, ""),
-      column(`${key}/description`, some(
-        text(`${key}/name`, recipe.label, ["pname"]),
-        (recipe.have ?? 0) < (recipe.cost ?? 0) ? text(`${key}/unavailable`, S.tfs("ui.document.materials"), ["hint"]) : null,
-      )),
-      text(
-        `${key}/cost`,
-        S.recipeCost(recipe.have ?? 0, recipe.cost ?? 0, recipe.secs ?? 0),
-        ["stock"],
-      ),
-      press(
-        `${key}/arm`,
-        armed === index ? S.ARMED : S.ARM,
-        { kind: "arm", document: doc.id, generation: doc.generation, index },
-        {
-          variant: armed === index ? "selected" : "primary",
-          disabled: !active || (recipe.have ?? 0) < (recipe.cost ?? 0),
-        },
-      ),
-    ];
-  });
-  return rows.length
-    ? [Table(`${id}/recipes`, [32, "1fr", "auto", "auto"], rows)]
-    : [];
 }
 
 /** Rows a plain script body will draw, counted as `dataRows` walks. */

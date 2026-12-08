@@ -10,6 +10,7 @@
 -- a corner is not.
 
 local ui_controls = require("@helpers/ui_controls")
+local surgery_window = require("@helpers/surgery_window")
 
 local ARENA = [==[(
     name: "theater",
@@ -52,61 +53,23 @@ local ARENA = [==[(
 
 local CX, CY = 3, 3
 
--- UI labels are tagged: `plain` carries display text; `keyed` carries a
--- namespaced reference and args. Assertions keep those shapes distinct.
-local function row(
-    ui: ui_controls.Record,
-    label: string,
-    kind: "plain" | "structural"
-): ui_controls.Record?
-    for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-        local actual = if kind == "structural"
-            then ui_controls.label_reference(r.label, "structural")
-            elseif ui_controls.label_reference(r.label) == nil
-            then ui_controls.label_plain(r.label)
-            else nil
-        if actual == label then
+local function row(rows: { surgery_window.RenderedRow }, label: string): surgery_window.RenderedRow?
+    for _, r in ipairs(rows) do
+        if r.label == label then
             return r
         end
     end
     return nil
 end
 
-local function rows_named(ui: ui_controls.Record, label: string)
+local function rows_named(rows: { surgery_window.RenderedRow }, label: string): number
     local n = 0
-    for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-        local reference = ui_controls.label_reference(r.label)
-        if reference == nil and ui_controls.label_plain(r.label) == label then
+    for _, r in ipairs(rows) do
+        if r.label == label then
             n = n + 1
         end
     end
     return n
-end
-
--- Every heading the document draws, once each, minus the surgeon's own
--- aim block. One per body the panel is willing to talk about.
-local function body_sections(ui: ui_controls.Record)
-    local seen, order = {}, {}
-    local function note(r: ui_controls.Record)
-        if not r.section then
-            return
-        end
-        if ui_controls.label_reference(r.section, "structural") == "procedure.target" then
-            return
-        end
-        local at = ui_controls.label_plain(r.section)
-        if not seen[at] then
-            seen[at] = true
-            order[#order + 1] = at
-        end
-    end
-    for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-        note(r)
-    end
-    for _, r in ipairs(ui_controls.rows(ui.toggles)) do
-        note(r)
-    end
-    return order
 end
 
 local function has(haystack: string?, needle: string)
@@ -145,14 +108,13 @@ t.run_ticks(2)
 t.click(surgeon, CX, CY, assert(t.target_at(surgeon, CX, CY)))
 t.run_ticks(2)
 
-local ui = ui_controls.record(assert(t.ui(surgeon), "the console opened a window"))
-assert(ui.document == "modules", "a clean-room module document")
-
+local patients = surgery_window.console_patients(surgeon)
 -- TWO bodies, not three and not four: the two on orthogonal tiles. The
 -- one on the corner is as absent as somebody in the next room, and the
 -- surgeon -- standing on a corner themselves -- is not a patient either.
-local blocks = body_sections(ui)
-assert(#blocks == 2, "two patients, one block each: got " .. #blocks)
+assert(#patients == 2, "two patients, one block each: got " .. #patients)
+
+local rows = surgery_window.console_rows(surgeon)
 
 -- ---- what the open part is holding ------------------------------------
 -- TWO `chest` rows, one per patient, and for two different reasons: one
@@ -162,13 +124,12 @@ assert(#blocks == 2, "two patients, one block each: got " .. #blocks)
 -- Without that second rule the console has nothing to say about a body
 -- nobody has cut yet, which is no use to a surgeon deciding where to
 -- start (tests/bodies/surgery_cadaver_test.luau).
-assert(rows_named(ui, "chest") == 2, "the open chest and the aimed one")
-local opened: ui_controls.Record? = nil
-local untouched: ui_controls.Record? = nil
-for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-    local reference = ui_controls.label_reference(r.label)
-    if reference == nil and ui_controls.label_plain(r.label) == "chest" then
-        if has(ui_controls.label_plain(r.value), "skin_cut") then
+assert(rows_named(rows, "chest") == 2, "the open chest and the aimed one")
+local opened: surgery_window.RenderedRow? = nil
+local untouched: surgery_window.RenderedRow? = nil
+for _, r in ipairs(rows) do
+    if r.label == "chest" then
+        if has(r.value, "skin_cut") then
             opened = r
         else
             untouched = r
@@ -177,105 +138,79 @@ for _, r in ipairs(ui_controls.rows(ui.readouts)) do
 end
 assert(opened ~= nil, "one chest names the states it is holding")
 assert(
-    has(ui_controls.label_plain(opened.value), "vessels_unclamped"),
-    "both of them: " .. ui_controls.label_plain(opened.value)
+    has(opened.value, "vessels_unclamped"),
+    "both of them: " .. opened.value
 )
 assert(
-    has(ui_controls.label_plain(opened.value), "/s"),
-    "with what it is bleeding: " .. ui_controls.label_plain(opened.value)
+    has(opened.value, "/s"),
+    "with what it is bleeding: " .. opened.value
 )
 assert(
-    untouched ~= nil and ui_controls.label_plain(untouched.value) == "\u{2014}",
+    untouched ~= nil and untouched.value == "\u{2014}",
     "and the other is holding nothing: "
-        .. tostring(untouched and ui_controls.label_plain(untouched.value))
+        .. tostring(untouched and untouched.value)
 )
 -- Each patient's blood row follows its own heading. The cut chest bleeds;
 -- the untouched chest keeps the stable, volume-only reading.
-local blood_by_section: { [string]: ui_controls.Record } = {}
+local blood_by_section: { [string]: surgery_window.RenderedRow } = {}
 local blood_count = 0
-for _, readout in ipairs(ui_controls.rows(ui.readouts)) do
-    if ui_controls.label_reference(readout.label, "structural") == "procedure.fluid" then
-        local section = ui_controls.label_plain(readout.section)
-        assert(blood_by_section[section] == nil, "one blood row per patient")
-        blood_by_section[section] = readout
+for _, readout in ipairs(rows) do
+    if readout.label == "blood" then
+        assert(blood_by_section[readout.section] == nil, "one blood row per patient")
+        blood_by_section[readout.section] = readout
         blood_count += 1
     end
 end
 assert(blood_count == 2, "both patient blocks have blood rows: " .. blood_count)
 
-local bleeding_section = ui_controls.label_plain(assert(opened).section)
-local stable_section = ui_controls.label_plain(assert(untouched).section)
-local bleeding_blood = blood_by_section[bleeding_section]
+local opened_row: surgery_window.RenderedRow = assert(opened)
+local untouched_row: surgery_window.RenderedRow = assert(untouched)
+local bleeding_blood = blood_by_section[opened_row.section]
 assert(bleeding_blood ~= nil, "the cut patient's blood row follows its heading")
-local stable_blood = blood_by_section[stable_section]
+local stable_blood = blood_by_section[untouched_row.section]
 assert(stable_blood ~= nil, "the untouched patient's blood row follows its heading")
-local stable_volume = ui_controls.label_plain(stable_blood.value)
 
--- IN LITERS, and bleeding in milliliters a second. tg counts blood in
--- bare units -- a number with no unit on it, which is only a scale if
--- you already know it -- and a surgeon deciding whether to clamp is
--- deciding about a volume.
--- One row, two facts: `procedure.fluid.leaking` carries the volume and
--- the rate as arguments, and a body that is not losing any carries the
--- volume alone.
-local blood_value = ui_controls.record(bleeding_blood.value)
-assert(
-    ui_controls.label_reference(blood_value, "structural") == "procedure.fluid.leaking",
-    "the bleeding patient carries both measurements in its structural label"
-)
-local volume = assert(ui_controls.label_argument(blood_value, "volume", "plain"))
 local function liters(reading: string): number
-    local digits = assert(reading:match("^(%d+%.%d%d) L$"), "expected liters: " .. reading)
+    local digits = assert(reading:match("^(%d+%.%d%d) L"), "expected liters: " .. reading)
     return assert(tonumber(digits))
 end
-assert(liters(volume) < liters(stable_volume), "the cut patient has lost blood")
-local rate = assert(ui_controls.label_argument(blood_value, "rate", "plain"))
-local rate_value = tonumber(rate:match("^(%d+%.%d+) mL$"))
+assert(liters(bleeding_blood.value) < liters(stable_blood.value), "the cut patient has lost blood")
+local rate_value = tonumber(bleeding_blood.value:match("(%d+%.%d+) mL/s"))
 assert(
     rate_value ~= nil and rate_value > 0,
-    "the bleeding patient has a positive milliliter rate: " .. rate
+    "the bleeding patient has a positive milliliter rate: " .. bleeding_blood.value
 )
 -- Nothing is wrong with the head and nobody is aiming at it, so the head
 -- is not on the panel.
-assert(row(ui, "head", "plain") == nil, "a part with nothing wrong with it is not a row")
+assert(row(rows, "head") == nil, "a part with nothing wrong with it is not a row")
 
 -- ---- and what it admits next ------------------------------------------
 -- tg's `show_as_next_step` beside `get_recommended_tool`
 -- (_operation.dm:596-607, :818-820): the operation's own name, and the
 -- word for the first implement its file declares.
-local retract = row(ui, "retract the skin", "plain")
+local retract = row(rows, "retract the skin")
 assert(retract ~= nil, "an incision may be held open")
-assert(
-    ui_controls.label_plain(retract.value) == "retractor",
-    "with a retractor: " .. ui_controls.label_plain(retract.value)
-)
-local mend = row(ui, "mend the incision", "plain")
+assert(retract.value == "retractor", "with a retractor: " .. retract.value)
+local mend = row(rows, "mend the incision")
 assert(mend ~= nil, "...or closed again")
-assert(ui_controls.label_plain(mend.value) == "cautery", "with a cautery: " .. ui_controls.label_plain(mend.value))
+assert(mend.value == "cautery", "with a cautery: " .. mend.value)
 -- Not this one: clamping wants the skin RETRACTED, and it is only cut.
-assert(row(ui, "clamp the bleeders", "plain") == nil, "the state does not admit it yet")
+assert(row(rows, "clamp the bleeders") == nil, "the state does not admit it yet")
 -- And not this one either, for a different reason: cauterizing your own
 -- wound is `self_only`, and this chest belongs to somebody else. A
 -- catalog that offered it would be offering a click the click chain then
--- refuses (content/operations/close_incision_self.luau).
-assert(row(ui, "cauterize your own wound", "plain") == nil, "a self-only step is nobody else's")
+-- refuses.
+assert(row(rows, "cauterize your own wound") == nil, "a self-only step is nobody else's")
 
 -- ---- the aim ----------------------------------------------------------
 -- One button per part slot of the SURGEON's own plan, and pressing one
 -- is what their next click means.
-local aimed: ui_controls.Record? = nil
-for _, toggle in ipairs(ui_controls.rows(ui.toggles)) do
-    if toggle.field == "zone" and toggle.option == "head" then
-        aimed = toggle
-    end
-end
-assert(aimed ~= nil, "the panel offers the head as a target")
-assert(
-    ui_controls.label_plain(aimed.label) == "head",
-    "labeled out of the plan: " .. ui_controls.label_plain(aimed.label)
-)
+local scope = assert(t.ui_document(surgeon), "console document scope")
+local head_btn = ui_controls.find(surgeon, "/zone/head", scope)
+assert(head_btn ~= nil, "the panel offers the head as a target")
+assert(head_btn.text == "head", "labeled out of the plan: " .. tostring(head_btn.text))
 
-ui_controls.toggle(surgeon, "zone", "head")
+surgery_window.console_set_zone(surgeon, "head")
 t.run_ticks(2)
 
 -- The same scalpel, the same patient, a different part.

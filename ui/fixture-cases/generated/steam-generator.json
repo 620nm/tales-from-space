@@ -1,4 +1,5 @@
 {
+  "note": "a steam generator opened by its primary click",
   "request": {
     "at": {
       "x": 4,
@@ -125,195 +126,90 @@
         "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": 31.129048430763063,
-          "include_native": true,
-          "labels": [],
-          "name": "steam generator",
-          "notice": null,
-          "owner_sprite": "steam_generator",
-          "presentation": "modules",
-          "readouts": [
+          "actions": [
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.vessel"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.vessel.empty"
-                  }
-                }
-              }
+              "id": "eject",
+              "input": 0
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "room.supply"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "room.supply.fed"
-                  }
-                }
-              }
+              "id": "on",
+              "input": 0
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "line_dock.line"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "room.line.none"
-                  }
-                }
-              }
+              "id": "temperature",
+              "input": 16
             }
           ],
-          "script": {
-            "actions": [],
-            "channel": null,
-            "data": {},
-            "live": {
-              "parts": {
-                "kind": "reading",
-                "value": [
-                  {
-                    "efficiency": 1.0,
-                    "item": "micro_laser",
-                    "name": "micro-laser",
-                    "tier": 1
-                  },
-                  {
-                    "efficiency": 1.0,
-                    "item": "capacitor",
-                    "name": "capacitor",
-                    "tier": 1
-                  },
-                  {
-                    "efficiency": 1.0,
-                    "item": "matter_bin",
-                    "name": "matter bin",
-                    "tier": 1
-                  }
-                ]
-              }
-            }
+          "channel": null,
+          "data": {
+            "kind": "dock",
+            "mode": "line_dock"
           },
-          "setpoints": [
-            {
-              "decimals": 1,
-              "field": "temperature",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.thermostat"
-                  }
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "dock.powered": {
+              "kind": "reading",
+              "value": true
+            },
+            "dock.vessel": {
+              "kind": "reading",
+              "value": null
+            },
+            "line_kpa": {
+              "kind": "reading",
+              "value": null
+            },
+            "line_limit_kpa": {
+              "kind": "reading",
+              "value": 5066.3
+            },
+            "matter.dock": {
+              "kind": "matter",
+              "value": null
+            },
+            "matter.port.back": {
+              "kind": "matter",
+              "value": null
+            },
+            "parts": {
+              "kind": "reading",
+              "value": [
+                {
+                  "efficiency": 1.0,
+                  "item": "micro_laser",
+                  "name": "micro-laser",
+                  "tier": 1
+                },
+                {
+                  "efficiency": 1.0,
+                  "item": "capacitor",
+                  "name": "capacitor",
+                  "tier": 1
+                },
+                {
+                  "efficiency": 1.0,
+                  "item": "matter_bin",
+                  "name": "matter bin",
+                  "tier": 1
                 }
-              },
+              ]
+            },
+            "thermostat.on": {
+              "kind": "bool",
+              "value": false
+            },
+            "thermostat.target_k": {
+              "decimals": 1,
+              "kind": "number",
               "max": 1000.0,
               "min": 2.7,
-              "section": null,
               "step": 10.0,
-              "unit": "K",
               "value": 313.15
             }
-          ],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "on",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.power"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "switch.off"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "switch.on"
-                  }
-                }
-              },
-              "option": null,
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "eject",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.vessel"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.eject.act"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "dock.eject.act"
-                  }
-                }
-              },
-              "option": null,
-              "section": null
-            }
-          ]
+          },
+          "owner_sprite": "steam_generator",
+          "status": 2
         },
         "title": "steam generator"
       }

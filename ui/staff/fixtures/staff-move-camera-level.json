@@ -54,10 +54,8 @@
               "capabilities": [
                 "inspect",
                 "freeze",
-                "restore",
                 "drive",
                 "delete",
-                "gib",
                 "move",
                 "duplicate",
                 "property"
@@ -706,10 +704,8 @@
                   "capabilities": [
                     "inspect",
                     "freeze",
-                    "restore",
                     "drive",
                     "delete",
-                    "gib",
                     "move",
                     "duplicate",
                     "property"

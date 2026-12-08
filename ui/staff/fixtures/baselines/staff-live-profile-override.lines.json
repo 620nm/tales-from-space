@@ -145,7 +145,7 @@
     "lunatic/tfs/staff/live/drive": [
       {
         "start": 0,
-        "x": 1075.890625,
+        "x": 1011.203125,
         "y": 455,
         "w": 28.125,
         "h": 14,
@@ -593,34 +593,12 @@
         "need": null
       }
     ],
-    "lunatic/tfs/staff/live/restore": [
-      {
-        "start": 0,
-        "x": 1011.203125,
-        "y": 455,
-        "w": 41.671875,
-        "h": 14,
-        "slack": 0,
-        "need": null
-      }
-    ],
     "lunatic/tfs/staff/live/review/delete": [
       {
         "start": 0,
         "x": 953,
         "y": 499,
         "w": 43.984375,
-        "h": 14,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/staff/live/review/gib": [
-      {
-        "start": 0,
-        "x": 1019.984375,
-        "y": 499,
-        "w": 26.8125,
         "h": 14,
         "slack": 0,
         "need": null

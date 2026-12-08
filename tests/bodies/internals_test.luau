@@ -139,7 +139,7 @@ assert(
 -- the bottle are one gesture.
 local panel = ui_controls.state(diver)
 assert(
-    panel and panel.document == "modules" and panel.presentation == "modules",
+    panel and panel.document == "script" and ui_controls.record(panel.data).kind == "held_tank",
     "the tank reads itself out"
 )
 

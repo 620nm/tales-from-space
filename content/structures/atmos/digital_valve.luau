@@ -27,6 +27,8 @@
 -- Unpowered, like its twin (`use_power = NO_POWER_USE` on the base
 -- valve, valve.dm:18). tg ships a `dvalve_nopower` picture for it that
 -- nothing can reach, which is a leftover rather than a rule.
+local native_panel = require("@lib/native_panel")
+
 return {
     id = "digital_valve",
     entity_class = "installed",
@@ -34,7 +36,14 @@ return {
     name_label = "lunatic/tfs:entity.digital_valve.name",
     name = "digital valve",
     sprite = "dvalve_shut_ns",
-    ui = { modules = { "flow" } },
+    script = "digital_valve",
+    actions = { native_panel.action({ protos = { "wrench" } }) },
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        in_kpa = { read = { "panel", "script" }, remote = true },
+        out_kpa = { read = { "panel", "script" }, remote = true },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this
@@ -101,6 +110,10 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "valve",
+        ports = "binary",
+        fuse = "switch",
+        port_volume_l = 200,
+        powered = false,
         positions = { "shut", "open" },
         switch_secs = 0.0,
     },

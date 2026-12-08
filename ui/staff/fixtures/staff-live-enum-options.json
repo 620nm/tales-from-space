@@ -55,11 +55,9 @@
               "capabilities": [
                 "inspect",
                 "freeze",
-                "restore",
                 "drive",
                 "kill",
                 "delete",
-                "gib",
                 "move",
                 "duplicate",
                 "property"

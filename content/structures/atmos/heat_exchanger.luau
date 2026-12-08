@@ -53,6 +53,9 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "heat_exchanger",
+        ports = "unary",
+        port_volume_l = 200,
+        powered = false,
         fixed_body = true,
         transfers = {
             {

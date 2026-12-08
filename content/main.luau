@@ -10,6 +10,8 @@ local mind_resume = require("@lib/crew/mind_resume")
 local shift = require("@lib/shift")
 local body_gib = require("@lib/staff_actions/body_gib")
 local body_kill = require("@lib/staff_actions/body_kill")
+local body_restore = require("@lib/staff_actions/body_restore")
+local strip = require("@lib/strip")
 
 matter_examine.define()
 
@@ -37,6 +39,14 @@ sim.define("message", "lunatic/tfs:lib.lay_body.done", { placeholders = { "body"
 sim.define("message", "lunatic/tfs:lib.lay_body.done_target", { placeholders = { "who", "onto" } })
 sim.define("message", "lunatic/tfs:lib.lay_body.busy", { placeholders = {} })
 sim.define("message", "lunatic/tfs:lib.lay_body.no_room", { placeholders = {} })
+sim.define("message", "lunatic/tfs:lib.strip.start", { placeholders = { "who", "slot" } })
+sim.define("message", "lunatic/tfs:lib.strip.start_target", { placeholders = { "who", "item" } })
+sim.define("message", "lunatic/tfs:lib.strip.done", { placeholders = { "who", "item" } })
+sim.define("message", "lunatic/tfs:lib.strip.done_target", { placeholders = { "who", "item" } })
+sim.define("message", "lunatic/tfs:lib.strip.dress_start", { placeholders = { "item", "who" } })
+sim.define("message", "lunatic/tfs:lib.strip.dress_start_target", { placeholders = { "who", "item", "slot" } })
+sim.define("message", "lunatic/tfs:lib.strip.dress_done", { placeholders = { "item", "who" } })
+sim.define("message", "lunatic/tfs:lib.strip.dress_done_target", { placeholders = { "who", "item", "slot" } })
 sim.define("message", "lunatic/tfs:lib.thrown_hit.victim", { placeholders = { "thing" } })
 sim.define("message", "lunatic/tfs:lib.thrown_hit.thrower", { placeholders = { "thing", "target" } })
 sim.define("message", "lunatic/tfs:lib.climbing.start", { placeholders = {} })
@@ -106,6 +116,7 @@ local fire_counts: { [string]: number } = { fires_lit = 0, fires_out = 0 }
 sim.handle("round.bootstrap", { kind = "react" }, function()
     fire_counts.fires_lit = 0
     fire_counts.fires_out = 0
+    strip.reset()
 end)
 
 local function tally(key: string)
@@ -203,6 +214,7 @@ breathing.register()
 -- Staff body actions the pack declares and draws (`lib/staff_actions/`).
 body_kill.register()
 body_gib.register()
+body_restore.register()
 
 -- Bypassed pipe transfers that have nowhere open to leak jam, re-engage
 -- their limiters natively, and emit `transfer.jammed`.

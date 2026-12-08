@@ -155,17 +155,6 @@
         "need": null
       }
     ],
-    "lunatic/tfs/item-actions/title": [
-      {
-        "start": 0,
-        "x": 1230,
-        "y": 723.609375,
-        "w": 38,
-        "h": 13,
-        "slack": 0,
-        "need": null
-      }
-    ],
     "lunatic/tfs/log-empty": [
       {
         "start": 0,
@@ -174,17 +163,6 @@
         "w": 92.078125,
         "h": 13,
         "slack": 289.515625,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/open_build": [
-      {
-        "start": 0,
-        "x": 1163.671875,
-        "y": 751.609375,
-        "w": 28.234375,
-        "h": 14,
-        "slack": 1.765625,
         "need": null
       }
     ]

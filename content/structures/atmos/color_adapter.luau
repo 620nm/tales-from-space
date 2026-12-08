@@ -49,6 +49,12 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "color_adapter",
+        ports = "binary",
+        fuse = "always",
+        underfloor = true,
+        fold_cardinal = true,
+        port_volume_l = 35,
+        powered = false,
         joined_stubs = true,
     },
     build = {

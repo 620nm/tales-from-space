@@ -25,15 +25,6 @@ local function worth(slot: ui_controls.Record): (number, number)
     return ui_controls.number(slot.tier), ui_controls.number(slot.efficiency)
 end
 
-local function row(ui: unknown, label: string)
-    for _, r in ipairs(ui_controls.rows(ui_controls.record(ui).readouts)) do
-        if ui_controls.label_reference(r.label, "structural") == label then
-            return r
-        end
-    end
-    error("missing expected panel row")
-end
-
 -- The bench: mains down the west end, two chambers a map stood up, a
 -- build site at the east end with a socket of its own -- a cord only
 -- reaches so far -- and two temperature control units beyond it.
@@ -268,14 +259,13 @@ assert(
     "against its rung and what it is worth: " .. built_tier .. " " .. built_eff
 )
 assert(
-    ui_controls.label_plain(row(ui, "dock.vessel").value) == "beaker (libital)",
+    ui_controls.live_value(ui, "dock.vessel") == "beaker (libital)",
     "a machine out of a frame docks like any other: "
-        .. ui_controls.label_plain(row(ui, "dock.vessel").value)
+        .. tostring(ui_controls.live_value(ui, "dock.vessel"))
 )
 assert(
-    ui_controls.label_reference(row(ui, "dock.supply").value, "structural") == "dock.supply.fed",
-    "and the frame it came out of was wired: "
-        .. tostring(ui_controls.label_reference(row(ui, "dock.supply").value, "structural"))
+    ui_controls.live_value(ui, "dock.powered") == true,
+    "and the frame it came out of was wired"
 )
 ui_controls.set(p, "temperature", 400)
 ui_controls.toggle(p, "on")
@@ -325,7 +315,7 @@ assert(
     "and the neutral part: " .. plain_tier .. " " .. plain_eff
 )
 assert(
-    ui_controls.label_plain(row(t.ui(p), "dock.vessel").value) == "beaker (libital)",
+    ui_controls.live_value(t.ui(p), "dock.vessel") == "beaker (libital)",
     "with a beaker in it"
 )
 ui_controls.set(p, "temperature", 400)
@@ -364,8 +354,7 @@ walk("east", 7)
 t.click(p, 9, 1, assert(t.target_at(p, 9, 1)))
 t.tick()
 ui = ui_controls.state(p)
-local dial = ui_controls.rows(ui.setpoints)[1]
-assert(dial.field == "temperature", "a temperature control unit wears a thermostat")
+local dial = ui_controls.record(assert(ui_controls.live(ui).target_k, "a temperature control unit wears a thermostat"))
 assert(
     math.abs(ui_controls.number(dial.min) - 73.15) < 1e-6,
     "two plain lasers are tg's own cold end: " .. ui_controls.number(dial.min)
@@ -381,7 +370,7 @@ walk("east", 1)
 t.click(p, 10, 1, assert(t.target_at(p, 10, 1)))
 t.tick()
 ui = ui_controls.state(p)
-local upgraded = ui_controls.rows(ui.setpoints)[1]
+local upgraded = ui_controls.record(assert(ui_controls.live(ui).target_k, "upgraded thermostat"))
 assert(
     ui_controls.number(upgraded.min) < ui_controls.number(dial.min) - 50.0,
     "the upgraded unit reaches far colder: "

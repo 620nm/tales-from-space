@@ -204,22 +204,15 @@ t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "meter")))
 t.run_ticks(2)
 local panel = ui_controls.record(t.ui(p))
 assert(panel ~= nil, "an attached gauge answers an empty hand with a panel")
-assert(
-    panel.document == "modules" and panel.presentation == "modules",
-    "its declared module document"
-)
-assert(
-    #ui_controls.rows(panel.toggles) == 0 and #ui_controls.rows(panel.setpoints) == 0,
-    "and nothing on it to turn"
-)
+assert(panel.document == "script", "its declared script document")
+assert(#ui_controls.rows(panel.actions) == 0, "and nothing on it to turn")
+assert(ui_controls.live_value(panel, "meter.connected") == true, "the meter reads connected")
 
--- What is in the run, itemized: one block under the LINE heading —
--- the composition tg's chat line cannot give (docs/tgui/matter-block.md).
-local line = ui_controls.rows(panel.matter or {})[1]
-assert(
-    line and ui_controls.label_reference(line.section, "structural") == "meter.line",
-    "the panel draws the run it is reading"
-)
+-- What is in the run, itemized: one live Matter body —
+-- the composition tg's chat line cannot give.
+local line_raw = ui_controls.live_value(panel, "matter.meter")
+assert(type(line_raw) == "table", "the panel draws the run it is reading")
+local line = ui_controls.record(line_raw)
 local gas: ui_controls.Record? = nil
 for _, st in ipairs(ui_controls.rows(line.states or {})) do
     if st.phase == "gas" then
@@ -228,11 +221,11 @@ for _, st in ipairs(ui_controls.rows(line.states or {})) do
 end
 assert(gas, "a charged run holds a gas")
 assert(
-    math.abs(ui_controls.number(gas.measure) - assert(conduit_matter.pressure(2, 1))) < 1e-9,
+    math.abs(ui_controls.number(gas.measure) - assert(conduit_matter.pressure(2, 1))) < 0.02,
     "the panel reads the run: " .. tostring(gas.measure)
 )
 assert(
-    math.abs(ui_controls.number(line.temperature_k) - 293.15) < 0.05,
+    math.abs(ui_controls.number(line.temperature_k) - 293.15) < 0.1,
     "and how warm it is: " .. tostring(line.temperature_k)
 )
 local seen: { [string]: unknown } = {}

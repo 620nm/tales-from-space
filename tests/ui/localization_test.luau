@@ -53,17 +53,20 @@ t.world(
 local p = t.join()
 t.tick()
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
-local function readout(ui: ui_controls.Record, label: string): ui_controls.Record?
-    for _, r in ipairs(ui_controls.rows(ui.readouts or {})) do
-        if word(r.label) == label then
-            return r
+local function tree_has_text(node: unknown, want: string): boolean
+    if type(node) ~= "table" then
+        return false
+    end
+    local rec = ui_controls.record(node)
+    if rec.text == want or rec.label == want or rec.title == want or rec.value == want then
+        return true
+    end
+    for _, child in pairs(rec) do
+        if type(child) == "table" and tree_has_text(child, want) then
+            return true
         end
     end
-    return nil
+    return false
 end
 
 local function heard(who: number, needle: string): string?
@@ -103,52 +106,30 @@ t.drop(p)
 t.run_ticks(2)
 
 -- ---------------------------------------------------------------
--- 2. A PANEL ROW. Not one word of this document is prose: the engine
---    gives the field, value and heading typed structural references
---    that this pack renders.
+-- 2. A PANEL ROW. Not one word of this document is engine prose: the
+--    pack streams typed live properties and renders its labels from the
+--    pack catalog (`locale/en.json`), while substance names stay the
+--    pack's own nouns.
 -- ---------------------------------------------------------------
 t.click(p, 2, 2, assert(t.target_at(p, 2, 2)))
 t.tick()
 local ui = ui_controls.record(t.ui(p))
-assert(ui ~= nil and ui.document == "modules", "the canister opens its window")
+assert(ui ~= nil and ui.document == "script", "the canister opens its window")
+assert(ui_controls.live_value(ui, "port_connected") == false, "a bottle standing on the deck is loose")
+assert(ui_controls.live_value(ui, "valve_open") == true, "the valve starts open")
 
-local port = readout(ui, "canister.port")
-assert(port ~= nil, "the panel says whether it is plumbed in")
-assert(
-    ui_controls.label_reference(port.label, "structural") == "canister.port",
-    "and it says so as an id, not as a word: " .. tostring(word(port.label))
-)
-assert(
-    ui_controls.label_reference(port.value, "structural") == "canister.port.loose",
-    "a bottle standing on the deck is loose: " .. tostring(word(port.value))
-)
+local tree = t.ui_tree(p)
+assert(tree_has_text(tree, "port"), "port label comes from the pack catalog")
+assert(tree_has_text(tree, "loose"), "loose value comes from the pack catalog")
+assert(tree_has_text(tree, "release valve"), "valve label comes from the pack catalog")
+assert(tree_has_text(tree, "regulator"), "regulator label comes from the pack catalog")
+assert(tree_has_text(tree, "contents"), "contents heading comes from the pack catalog")
 
-local valve = ui_controls.rows(ui.toggles or {})[1]
-assert(
-    valve ~= nil and ui_controls.label_reference(valve.label, "structural") == "canister.valve",
-    "the release valve is a switch, named by id"
-)
-assert(
-    ui_controls.label_reference(valve.on_text, "structural") == "canister.valve.open"
-        and ui_controls.label_reference(valve.off_text, "structural") == "canister.valve.shut",
-    "with both of its positions named the same way"
-)
-
-local dial = ui_controls.rows(ui.setpoints or {})[1]
-assert(
-    dial ~= nil and ui_controls.label_reference(dial.label, "structural") == "canister.release",
-    "the regulator's dial carries an id and a number, never a caption"
-)
-
-local block = ui_controls.rows(ui.matter or {})[1]
-assert(
-    block ~= nil and ui_controls.label_reference(block.section, "structural") == "holder.contents",
-    "and the contents block's heading is one too: " .. tostring(block and word(block.section))
-)
+local matter = ui_controls.record(assert(ui_controls.live_value(ui, "matter.holder"), "matter.holder streams"))
 -- What a substance is CALLED is the pack's own word and travels as
 -- itself: content wrote it, so nothing looks it up.
 local named = false
-for _, state in ipairs(ui_controls.rows(block.states or {})) do
+for _, state in ipairs(ui_controls.rows(matter.states or {})) do
     for _, row in ipairs(ui_controls.rows(state.rows or {})) do
         named = named or row.name == "oxygen"
     end

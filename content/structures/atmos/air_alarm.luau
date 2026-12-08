@@ -99,10 +99,9 @@ return {
         }),
     },
     -- `link` is the network half -- the address, the lock, the roster,
-    -- what it could take. `reach` is the atmospherics half: one section
-    -- per machine joined to it, drawn from that machine's own module.
-    -- `parts` is the socket the card sits in.
-    ui = { modules = { "link", "reach", "files", "editor" }, opens_on_click = false },
+    -- what it could take. Linked pipe-machine controls stream through
+    -- `live.linked` in `fixtures/air_alarm.luau`; `parts` is the card socket.
+    ui = { modules = { "link", "files", "editor" }, opens_on_click = false },
     properties = native_panel.parts_properties(),
     files = { capacity = 65536, files = 16 },
     seats = { drive = { accepts = { tags = { "floppy" } } }, parts = { layout = "list", cap = 1 } },

@@ -8,6 +8,8 @@
 -- row), and each machine's `seats.dock.accepts` admits only that tag, so
 -- a sealed tank never docks. A transfer refused anyway (a reservation)
 -- tells the clicker it does not fit.
+local media_drive = require("@lib/media_drive")
+
 local dock = {}
 
 local SEAT = "dock"
@@ -72,6 +74,12 @@ function dock.answer(ev: EntityTransferDonePayload)
             thing = ev.entity.name or ev.entity.prototype or "?",
         }),
     })
+end
+
+-- Ejects any vessel standing in `machine`'s dock into `actor`'s free hand
+-- or onto `machine.tile`, rowed under the reason `undocked`.
+function dock.eject(machine: Handle, actor: Handle?): boolean
+    return media_drive.eject(machine, SEAT, actor, nil, nil, "undocked")
 end
 
 -- Declares the dock's click on `definition`: a vessel goes in, an optional

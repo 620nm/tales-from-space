@@ -1,7 +1,7 @@
 import type { Json, UiBitmapNode, UiLabel } from "@lunatic/ui";
 
 // Consumed document fields: lunatic crates/lunatic-server/src/sim/ui/settings.rs
-// (`to_json`, `push_json`), ui/settings/files.rs, ui/vending.rs, build.rs,
+// (`to_json`, `push_json`), ui/settings/files.rs,
 // crates/lunatic-network/src/messages/matter.rs and
 // crates/lunatic-core/src/matter_contents.rs; docs/tgui/documents.md.
 export interface DocumentIdentity {
@@ -15,7 +15,7 @@ export interface DocumentIdentity {
 export type PanelDocument = DocumentIdentity & {
   state?: Partial<DocumentState>;
 };
-export type DocumentState = BuildState | ScriptState | ModuleState;
+export type DocumentState = ScriptState | ModuleState;
 
 export interface WritingFragment {
   text: string;
@@ -97,21 +97,39 @@ export interface TurbineState {
 /** The LAYOUT a module list asks for; never a renderer, never an act. */
 export type Presentation =
   | "modules"
-  | "shelf"
   | "visual_choices"
   | "choices"
   | "panes";
 
+/** A pack-owned shelf window's view (`content/lib/vending.luau`). */
+export interface ShelfProduct {
+  item: string;
+  label: string;
+  sprite?: string | null;
+  category?: string | null;
+  stock: number;
+}
+export interface ShelfState {
+  kind: "shelf";
+  notice?: string | null;
+  products?: ShelfProduct[];
+}
+
+/** A pack-owned material build window's view (`content/lib/material_build.luau`). */
+export interface BuildRecipe {
+  item?: string;
+  recipe: string;
+  label: string;
+  sprite?: string | null;
+  have: number;
+  cost: number;
+  secs: number;
+}
 export interface BuildState {
-  document: "build";
-  status?: number;
-  recipes: {
-    sprite?: string | null;
-    label: string;
-    have: number;
-    cost: number;
-    secs: number;
-  }[];
+  kind: "build";
+  material?: string;
+  armed?: string;
+  recipes?: BuildRecipe[];
 }
 export interface ScriptState {
   document: "script";
@@ -121,20 +139,156 @@ export interface ScriptState {
   /** Declared native properties the engine streams beside `data`, by key;
    *  absent while the reader may not act (engine `docs/pack-ui/server.md`). */
   live?: Record<string, LiveProperty>;
+  /** Linked endpoints' remote live properties streamed under `live.linked`. */
+  linked?: LinkedLiveEntry[];
+}
+/** One linked endpoint's remote live properties (`live.linked`). */
+export interface LinkedLiveEntry {
+  address: string;
+  name: string;
+  sprite?: string | null;
+  online: boolean;
+  live: Record<string, LiveProperty>;
 }
 /** One streamed property: a switch, a bounded number, one option word, a
- *  set of option words (with display names and group headings) or a
- *  read-only reading. */
+ *  set of option words (with display names and group headings), a
+ *  read-only reading, or a structured matter body. */
 export type LiveProperty =
   | { kind: "bool"; value: boolean }
   | { kind: "number"; value: number; min: number; max?: number | null; step?: number | null; decimals?: number | null }
   | { kind: "choice"; value: string; options: string[] }
   | { kind: "key_set"; value: string[]; options: string[]; names: string[]; groups: (string | null)[] }
-  | { kind: "reading"; value: Json };
+  | { kind: "reading"; value: Json }
+  | { kind: "entities"; value: NearbyEntity[] }
+  | { kind: "matter"; value: LiveMatter | null };
+/** Structured read-only matter body streamed under a `Matter` live property. */
+export type LiveMatter = Omit<MatterBlock, "section">;
+export interface NearbyReadout {
+  id: string;
+  label: string;
+  value: number;
+}
+export interface NearbyFluid {
+  liters: number;
+  leak_liters_per_s: number;
+}
+export interface NearbyWorn {
+  slot: string;
+  proto: string;
+}
+export interface NearbySocket {
+  id: string;
+  tags: string[];
+  requires: string[];
+  seated: boolean;
+  organ?: string | null;
+  name?: string | null;
+  damaged: boolean;
+  failing: boolean;
+}
+export interface NearbyPart {
+  zone: string;
+  label: string;
+  present: boolean;
+  flags: string[];
+  tags: string[];
+  leak_rate: number;
+  sockets: NearbySocket[];
+}
+export interface NearbyBody {
+  label: string;
+  animate: boolean;
+  controllable: boolean;
+  readouts: NearbyReadout[];
+  fluid?: NearbyFluid | null;
+  worn: NearbyWorn[];
+  parts: NearbyPart[];
+}
+export interface NearbyEntity {
+  kind: string;
+  tile: { x: number; y: number };
+  self: boolean;
+  proto: string;
+  name: string;
+  state?: string | null;
+  posture?: string | null;
+  body?: NearbyBody | null;
+}
+export interface OperatingComputerOp {
+  id: string;
+  name: string;
+  recommended_tool: string;
+  part_any?: string[] | null;
+  part_none?: string[] | null;
+  requires?: string[] | null;
+  any?: string[] | null;
+  blocked?: string[] | null;
+  ignore_clothes?: boolean;
+  self_only?: boolean;
+  dead_only?: boolean;
+  organ?: "insert" | "remove" | "repair" | null;
+  organ_tag?: string | null;
+}
+export interface OperatingComputerZone {
+  id: string;
+  label: string;
+}
+export interface OperatingComputerState {
+  kind: "operating_computer";
+  zone?: string;
+  zones?: OperatingComputerZone[];
+  ops?: OperatingComputerOp[];
+  covers?: Record<string, string[]>;
+}
+export interface SurgeryChoice {
+  id: string;
+  op: string;
+  op_name: string;
+  socket?: string | null;
+  organ_name?: string | null;
+}
+export interface SurgeryChoicesState {
+  kind: "surgery_choices";
+  patient?: string;
+  zone?: string;
+  zone_label?: string;
+  choices?: SurgeryChoice[];
+}
+/** Portable gas canister or liquid dewar view (content/lib/vessel_panel.luau). */
+export interface CanisterState {
+  kind: "canister";
+  liquid?: boolean;
+}
+/** Stationary tank or chamber reservoir view (content/lib/vessel_panel.luau). */
+export interface TankState {
+  kind: "tank";
+  actions?: ModuleScriptAction[];
+}
+/** Portable breathing tank view (content/lib/breathing.luau). */
+export interface HeldTankState {
+  kind: "held_tank";
+  internals?: boolean;
+}
+/** Pipe flow meter view (content/lib/vessel_panel.luau). */
+export interface MeterState {
+  kind: "meter";
+}
+export type VesselPanelState = CanisterState | TankState | HeldTankState | MeterState;
+/** Dock machine view: plain slot, thermostat, line dock, or substance mint. */
+export interface DockPanelState {
+  kind: "dock";
+  mode: "slot" | "thermostat" | "line_dock" | "mint";
+  actions?: ModuleScriptAction[];
+}
 /** The scrubber window's view (content/lib/scrubber_panel.luau). */
 export interface ScrubberState {
   kind: "scrubber";
   liquid?: boolean;
+}
+/** A pipe-network machine's panel view (content/lib/pipe_panel.luau). */
+export interface PipePanelState {
+  kind: "pipe";
+  machine: string;
 }
 /** One option in a pack-owned dial window (content/lib/dial_panel.luau). */
 export interface DialOptionView {
@@ -179,6 +333,21 @@ export interface PowerState {
   kind: "power";
   gravity_controls?: boolean;
 }
+/** One equipment slot row in the cross-body strip window (content/lib/strip.luau). */
+export interface StripSlotRow {
+  slot: string;
+  label: string;
+  state: "covered" | "empty" | "worn" | "dress" | "removing" | "dressing";
+  item?: string;
+  enabled?: boolean;
+}
+/** The cross-body strip window's view (content/lib/strip.luau). */
+export interface StripState {
+  kind: "strip";
+  wearer?: string;
+  busy?: boolean;
+  slots?: StripSlotRow[];
+}
 /** The node a row is about, for a two-line card; `online` is null once
  *  the member is gone (engine `docs/tgui/device-panels.md`). */
 export interface Subject {
@@ -222,14 +391,6 @@ export interface Refusal {
   text: UiLabel;
 }
 export type LabelRow = { section?: UiLabel | null } & (
-  | {
-      row: "press";
-      label: UiLabel;
-      text: UiLabel;
-      field: string;
-      option?: string | null;
-      enabled: boolean;
-    }
   | { row: "input"; label: UiLabel; text?: UiLabel; action: string; max_length?: number }
   | { row: "word"; label: UiLabel; text: UiLabel }
 );
@@ -252,20 +413,12 @@ export interface ShownScale {
   scale: number;
   unit: string;
 }
-export interface Product {
-  sprite?: string | null;
-  category?: string | null;
-  label: UiLabel;
-  stock: number;
-  act: string;
-  payload: Json;
-}
 export interface ModuleState {
   save_ack?: { request: string; binding: string; uid: number; revision: number };
   document: "modules";
   status?: number;
   presentation?: Presentation;
-  script?: Pick<ScriptState, "data" | "actions" | "live">;
+  script?: Pick<ScriptState, "data" | "actions" | "live" | "linked">;
   owner_sprite?: string;
   name?: string;
   notice?: UiLabel | null;
@@ -280,7 +433,6 @@ export interface ModuleState {
   toggles?: Toggle[];
   labels?: LabelRow[];
   setpoints?: Setpoint[];
-  products?: Product[];
   matter?: MatterBlock[];
   stores?: StoreRow[];
   media_slot?: UiLabel | null;

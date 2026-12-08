@@ -19,7 +19,9 @@ export type ExcludeSpec = {
 
 export type PanelOpts = {
     actions: { ActionSpec }?,
+    raw_actions: { [string]: number }?,
     live: { string }?,
+    live_linked: { string }?,
     decline_protos: { string }?,
     on_open: ((ev: InteractionUsePayload) -> ())?,
 }
@@ -87,8 +89,22 @@ function native_panel.opener(opts: PanelOpts): (ev: InteractionUsePayload) -> bo
         end
         actions_view = rows
     end
+    if opts.raw_actions ~= nil then
+        for key, max_len in pairs(opts.raw_actions) do
+            actions_map[key] = max_len
+        end
+    end
     local view: { [string]: any } = if actions_view ~= nil then { actions = actions_view } else {}
-    local live = if opts.live ~= nil and #opts.live > 0 then { keys = opts.live } else nil
+    local live: { [string]: any }? = nil
+    if (opts.live ~= nil and #opts.live > 0) or (opts.live_linked ~= nil and #opts.live_linked > 0) then
+        live = {}
+        if opts.live ~= nil and #opts.live > 0 then
+            live.keys = opts.live
+        end
+        if opts.live_linked ~= nil and #opts.live_linked > 0 then
+            live.linked = { keys = opts.live_linked }
+        end
+    end
     local declined: { [string]: boolean } = {}
     if opts.decline_protos ~= nil then
         for _, proto in ipairs(opts.decline_protos) do

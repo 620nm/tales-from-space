@@ -1,10 +1,11 @@
+local action_rules = require("@lib/action_rules")
+local material_build = require("@lib/material_build")
 local physical_profiles = require("@lib/physical_profiles")
--- Metal sheets, the structural material. What they BUILD is no longer
--- written here: a girder knows two sheets raise it, a machine frame
--- knows five box it up, and both live in tfs/content/structures/. This
--- file is what a sheet IS, which is all a material has ever needed to
--- know about itself.
-return {
+
+-- Metal sheets, the structural material. Self-use opens the pack-driven build
+-- roster (`lib/material_build.luau`); unarmed clicks follow direct structure
+-- transitions under `tfs/content/structures/`.
+local content = {
     id = "metal",
     category = "materials/sheets",
     entity_class = "carried",
@@ -18,4 +19,16 @@ return {
     pickup_sound = "metal_pickup",
     drop_sound = "metal_drop",
     stack = 30,
+    interaction_labels = {
+        self = { label = "lunatic/tfs:ui.affordance.view_interface" },
+    },
+    actions = {
+        action_rules.self_use("view_interface"),
+    },
 }
+
+if sim ~= nil then
+    material_build.attach(content.id)
+end
+
+return content

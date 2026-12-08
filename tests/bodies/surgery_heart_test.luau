@@ -1,5 +1,5 @@
 local clock = require("@helpers/clock")
-local ui_controls = require("@helpers/ui_controls")
+local surgery_window = require("@helpers/surgery_window")
 
 -- The heart swap the charter promises on a proper table (docs/SURGERY.md
 -- §6.3, tg's replace-a-failing-heart workflow). On an operating table the
@@ -48,21 +48,6 @@ local moved_to = {}
 
 local function has(states, name)
     return states[name] == true
-end
-
--- What a candidate button says. An operation ON AN ORGAN is the
--- `procedure.on_organ` id carrying the two words as arguments; a plain
--- one is content's own word (docs/tgui/labels.md).
-local function face(value: unknown): string
-    if type(value) ~= "table" then
-        return tostring(value)
-    end
-    local operation = ui_controls.label_argument(value, "operation")
-    local organ = ui_controls.label_argument(value, "organ")
-    if operation and organ then
-        return operation .. " " .. organ
-    end
-    return ui_controls.word(value)
 end
 
 local function walk_to(destination)
@@ -133,18 +118,10 @@ end, "organs cut")
 hold("hemostat")
 t.click(surgeon, PX, PY, t.body_target(surgeon, patient))
 t.run_ticks(2)
-local win = ui_controls.record(t.ui(surgeon))
-assert(
-    win ~= nil and win.document == "modules" and win.presentation == "choices",
-    "several organs to reach: the choice document opened"
-)
-local pick
-for _, toggle in ipairs(ui_controls.rows(win.toggles)) do
-    if face(toggle.label):find("heart", 1, true) then
-        pick = ui_controls.text(toggle.option)
-    end
-end
-assert(pick, "the window lists the heart among the organs to remove")
+local picked = surgery_window.pick(surgeon, function(choice)
+    return surgery_window.choice_face(choice):find("heart", 1, true) ~= nil
+end)
+assert(picked ~= nil, "the window lists the heart among the organs to remove")
 
 -- Take the heart out, and the patient dies on the table -- because in
 -- this pack the heart IS the boolean life state
@@ -159,7 +136,6 @@ assert(pick, "the window lists the heart among the organs to remove")
 -- are the same procedure with the tension moved: nothing decays while
 -- `animate` is false, so an interrupted swap leaves a corpse that keeps
 -- indefinitely rather than one that spoils.
-ui_controls.toggle(surgeon, "operation", pick)
 t.run_ticks(clock.deadline_ticks(1.0) + 3) -- the 1 s removal
 assert(t.organ_damage(patient, "heart") == nil, "the heart socket is empty")
 assert(not assert(t.body(patient)).controllable, "the heart is out and the patient is under")

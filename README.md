@@ -432,9 +432,9 @@ module switches, setpoints, inputs and stocked products from the rendered
 pack interface, by the row's `field` (the map key: `on`, `target_kpa`).
 `ui_controls.set` takes stored units (a ratio as a fraction, `0.79`) and
 types what the panel shows (`79` %). `ui_controls.build(p, item, recipe, x, y)` opens that
-interface, arms a disclosed recipe through its button, calls
-`t.place_build(p, x, y)`, then closes the window. Native placement accepts
-only the currently armed document and recipe. `laptop` boots and takes a
+material's pack build document (`t.use_self`), arms a disclosed recipe through
+its button, clicks `(x, y)` to dispatch `sim.construction.place`, then disarms
+and closes the window if still open. `laptop` boots and takes a
 laptop, connects it to a device, and works the contact workspace's lock
 screen and rows under the `programming` channel. Negative UI specs assert
 absent or disabled controls.

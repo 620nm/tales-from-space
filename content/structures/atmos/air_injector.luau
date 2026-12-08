@@ -28,6 +28,8 @@
 -- one injects slowly, off one number and with no special case for
 -- either. Fifty out of the crate (tg's `volume_rate = 50`), and the
 -- dial goes to two hundred.
+local native_panel = require("@lib/native_panel")
+
 return {
     id = "air_injector",
     entity_class = "installed",
@@ -38,7 +40,16 @@ return {
     name_label = "lunatic/tfs:entity.air_injector.name",
     name = "air injector",
     sprite = "injector_off_n",
-    ui = { modules = { "flow" } },
+    script = "air_injector",
+    actions = { native_panel.action({ protos = { "wrench" } }) },
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        rate_lps = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        line_kpa = { read = { "panel", "script" }, remote = true },
+        tile_kpa = { read = { "panel", "script" }, remote = true },
+        powered = { read = { "panel", "script" }, remote = true },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this
@@ -70,6 +81,9 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "injector",
+        ports = "unary",
+        port_volume_l = 200,
+        powered = true,
         mouth_cap = "inje",
         positions = { "off", "injecting" },
         -- tg's `volume_rate = 50` (outlet_injector.dm:19), and the

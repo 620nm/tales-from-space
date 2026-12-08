@@ -24,19 +24,6 @@ local ui_controls = require("@helpers/ui_controls")
 -- owns the plumbing fit that shares its name. What is here is only the
 -- reach: one pump inside it, one pump past it, and the same map.
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
-local function readout(p: number, label: string): string?
-    for _, r in ipairs(ui_controls.rows(ui_controls.state(p).readouts)) do
-        if word(r.label) == label then
-            return word(r.value)
-        end
-    end
-    return nil
-end
-
 -- The room circuit stops at the socket at (3, 2) and there is no cable
 -- east of it at all. Two volumetric pumps stand on that bare deck, both
 -- mapped running, both plumbed the same way: a charged main behind them
@@ -112,7 +99,10 @@ assert(assert(t.structure_at(6, 2)).id == "volume_pump", "the map stood one ther
 -- ---------------------------------------------------------------
 t.click(p, 6, 2, assert(t.target_at(p, 6, 2, "volume_pump")))
 t.tick()
-assert(readout(p, "flow.supply") == "flow.supply.fed", "the socket across the room is behind it")
+assert(
+    ui_controls.record(ui_controls.live(ui_controls.state(p)).powered).value == true,
+    "the socket across the room is behind it"
+)
 t.ui_close(p)
 t.tick()
 

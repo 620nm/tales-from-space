@@ -32,6 +32,8 @@
 --
 -- Off out of the box; an empty hand opens the panel, which is where it
 -- gets switched on. No power hookup yet, as with the rest of the kit.
+local native_panel = require("@lib/native_panel")
+
 return {
     id = "mixer",
     entity_class = "installed",
@@ -42,7 +44,19 @@ return {
     name_label = "lunatic/tfs:entity.mixer.name",
     name = "mixer",
     sprite = "mixer_off_n",
-    ui = { modules = { "mixer" } },
+    script = "mixer",
+    actions = { native_panel.action({ protos = { "wrench" } }) },
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        target_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        ratio = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        in_kpa = { read = { "panel", "script" }, remote = true },
+        side_kpa = { read = { "panel", "script" }, remote = true },
+        out_kpa = { read = { "panel", "script" }, remote = true },
+        line_limit_kpa = { read = { "panel", "script" }, remote = true },
+        powered = { read = { "panel", "script" }, remote = true },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this
@@ -74,6 +88,9 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "mixer",
+        ports = "trinary",
+        port_volume_l = { 200, 300, 200 },
+        powered = true,
         mouth_cap = "inline",
         positions = { "off", "running" },
         -- tg's ONE_ATMOSPHERE default and its MAX_OUTPUT_PRESSURE

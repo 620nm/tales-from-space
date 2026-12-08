@@ -1,4 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
+local surgery = require("@lib/medical/surgery")
 -- Clamps a bleeder and lifts an organ out (tg surgery_tools.dm:32-49).
 return {
     id = "hemostat",
@@ -9,6 +10,5 @@ return {
     name = "hemostat",
     sprite = "hemostat",
     tool = "hemostat",
-    tool_speed = 1,
-    surgical = true,
+    actions = surgery.tool_actions("hemostat"),
 }

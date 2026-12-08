@@ -157,11 +157,11 @@ t.click(chemist, 3, 2, heater)
 t.tick()
 ui_controls.set(chemist, "temperature", 530)
 t.run_ticks(2)
-if ui_controls.rows(ui_controls.state(chemist).toggles)[1].on ~= true then
+if ui_controls.live_value(ui_controls.state(chemist), "thermostat.on") ~= true then
     ui_controls.toggle(chemist, "on")
     t.run_ticks(2)
 end
-assert(ui_controls.rows(ui_controls.state(chemist).toggles)[1].on == true, "the element is on")
+assert(ui_controls.live_value(ui_controls.state(chemist), "thermostat.on") == true, "the element is on")
 t.run_seconds(600)
 
 local made = assert(t.vessel(jar)).contents.n2o

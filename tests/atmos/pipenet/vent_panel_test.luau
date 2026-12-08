@@ -31,53 +31,42 @@ local ONE_ATM = 101.325
 local FEEDS_UNDER = 101.325
 local EMPTIES_OVER = 109.431
 
--- Read plain wording or a public key from a typed UI label.
-local word = ui_controls.word
-
 local function near(a: number?, b: number?, slack: number, what: string)
     assert(a ~= nil and b ~= nil, what .. ": both readings are present")
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
 
-local function readout(p: number, label: string): unknown
-    for _, r in ipairs(ui_controls.rows(ui_controls.state(p).readouts)) do
-        if word(r.label) == label then
-            return word(r.value)
-        end
+local function readout(p: number, key: string): unknown
+    local prop = ui_controls.live(ui_controls.state(p))[key]
+    if type(prop) ~= "table" then
+        return nil
     end
-    return nil
+    return ui_controls.record(prop).value
 end
 
 local function toggle(p: number, field: string): ui_controls.Record
-    for _, sw in ipairs(ui_controls.rows(ui_controls.state(p).toggles)) do
-        if sw.field == field then
-            return sw
-        end
-    end
-    error("missing toggle " .. field)
+    local prop = assert(ui_controls.live(ui_controls.state(p))[field], "missing toggle " .. field)
+    return ui_controls.record(prop)
 end
 
 local function dial(
     p: number,
     field: string
-): { unit: unknown, value: number, min: number, max: number }
-    for _, row in ipairs(ui_controls.rows(ui_controls.state(p).setpoints)) do
-        if row.field == field then
-            assert(
-                type(row.value) == "number"
-                    and type(row.min) == "number"
-                    and type(row.max) == "number",
-                "a pressure dial discloses a numeric value and bounds"
-            )
-            return { unit = row.unit, value = row.value, min = row.min, max = row.max }
-        end
-    end
-    error("missing dial " .. field)
+): { value: number, min: number, max: number }
+    local row = ui_controls.record(assert(ui_controls.live(ui_controls.state(p))[field], "missing dial " .. field))
+    assert(
+        row.kind == "number"
+            and type(row.value) == "number"
+            and type(row.min) == "number"
+            and type(row.max) == "number",
+        "a pressure dial discloses a numeric value and bounds"
+    )
+    return { value = row.value, min = row.min, max = row.max }
 end
 
 local function set(p: number, field: string, value: number)
     ui_controls.set(p, field, value)
-    t.run_ticks(2)
+    t.run_seconds(0.6)
 end
 
 -- Everything in the corridor, in moles. A room that is meant to be
@@ -171,20 +160,18 @@ t.tick()
 local panel = t.ui(p)
 assert(panel ~= nil, "an empty hand on a vent opens a panel")
 
-assert(dial(p, "target_kpa").unit == "kPa", "the setpoint is a pressure")
 near(dial(p, "target_kpa").value, ONE_ATM, 0.001, "tg's external_pressure_bound")
 near(dial(p, "release_below_kpa").value, FEEDS_UNDER, 0.001, "the low line of the dead band")
 near(dial(p, "siphon_above_kpa").value, EMPTIES_OVER, 0.001, "and the high one")
 
 -- The switch, which this machine did not have before the panel did. tg
 -- maps every vent on, and so does the pack.
-assert(toggle(p, "on").on == true, "a vent opens the shift running")
+assert(toggle(p, "on").value == true, "a vent opens the shift running")
 
--- The three readouts a room device wears, which are the scrubber's
--- exactly -- one helper, not two copies (sim/ui/settings/room_device.rs).
-assert(readout(p, "room.supply") == "room.supply.fed", "the mains are behind it")
-assert(readout(p, "room.room") ~= nil, "the room it faces is on the panel")
-assert(readout(p, "vent.supply_line") ~= nil, "and so is the run it draws from")
+-- The three readouts a room device wears, streamed as live properties.
+assert(readout(p, "powered") == true, "the mains are behind it")
+assert(readout(p, "tile_kpa") ~= nil, "the room it faces is on the panel")
+assert(readout(p, "line_kpa") ~= nil, "and so is the run it draws from")
 
 -- ---------------------------------------------------------------
 -- THE THREE DIALS ARE A BAND, AND THE PANEL WILL NOT LET IT CROSS.
@@ -236,7 +223,7 @@ local TUNED = 150.0
 -- stops being fed is how people die slowly.
 ui_controls.toggle(p, "on")
 t.run_seconds(2)
-assert(toggle(p, "on").on == false, "the switch is thrown")
+assert(toggle(p, "on").value == false, "the switch is thrown")
 assert(assert(t.structure_at(2, 1)).state == "off", "and the fan is drawn dead")
 assert(t.ledger_has("MachineToggled"), "with the press on the record")
 
@@ -260,7 +247,7 @@ t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "vent")))
 t.tick()
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
-assert(toggle(p, "on").on == true, "the fan is switched back on")
+assert(toggle(p, "on").value == true, "the fan is switched back on")
 t.ui_close(p)
 t.tick()
 

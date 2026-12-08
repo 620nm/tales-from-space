@@ -1,4 +1,5 @@
 {
+  "note": "an N2-preset gas filter's script panel",
   "request": {
     "at": {
       "x": 4,
@@ -122,674 +123,136 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": 100.0,
-          "labels": [],
-          "name": "nitrogen filter",
-          "notice": null,
-          "owner_sprite": "filter_on_n",
-          "presentation": "modules",
-          "readouts": [
+          "actions": [
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.input"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "port.none"
-                  }
-                }
-              }
+              "id": "filter",
+              "input": 32
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.filtered"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "port.none"
-                  }
-                }
-              }
+              "id": "on",
+              "input": 0
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.pass"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "port.none"
-                  }
-                }
-              }
+              "id": "rate_lps",
+              "input": 16
             }
           ],
-          "setpoints": [
-            {
+          "channel": null,
+          "data": {
+            "kind": "pipe",
+            "machine": "filter"
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "controller": {
+              "kind": "reading",
+              "value": null
+            },
+            "filter": {
+              "groups": [
+                "Station atmosphere",
+                "Station atmosphere",
+                "Station atmosphere",
+                "Atmospheric poisons",
+                "Atmospheric poisons",
+                "Atmospheric poisons",
+                "Atmospheric poisons",
+                "Atmospheric poisons",
+                "Atmospheric poisons",
+                "Atmospheric poisons",
+                "Atmospheric poisons",
+                "Atmospheric poisons",
+                "Volatiles",
+                "Volatiles",
+                "Volatiles",
+                "Volatiles",
+                "Volatiles",
+                "Volatiles"
+              ],
+              "kind": "key_set",
+              "names": [
+                "oxygen",
+                "nitrogen",
+                "carbon dioxide",
+                "plasma",
+                "nitrous oxide",
+                "uranium hexafluoride",
+                "tritium",
+                "hydrogen",
+                "ammonia",
+                "chlorine",
+                "hydrogen cyanide",
+                "fluorine",
+                "methane",
+                "water",
+                "ethane",
+                "iodine",
+                "bromine",
+                "ethanol"
+              ],
+              "options": [
+                "o2",
+                "n2",
+                "co2",
+                "plasma",
+                "n2o",
+                "uf6",
+                "tritium",
+                "hydrogen",
+                "ammonia",
+                "chlorine",
+                "hcn",
+                "fluorine",
+                "methane",
+                "water",
+                "ethane",
+                "iodine",
+                "bromine",
+                "ethanol"
+              ],
+              "value": [
+                "n2"
+              ]
+            },
+            "in_kpa": {
+              "kind": "reading",
+              "value": null
+            },
+            "line_limit_kpa": {
+              "kind": "reading",
+              "value": 4500.0
+            },
+            "on": {
+              "kind": "bool",
+              "value": true
+            },
+            "out_kpa": {
+              "kind": "reading",
+              "value": null
+            },
+            "powered": {
+              "kind": "reading",
+              "value": true
+            },
+            "rate_lps": {
               "decimals": 0,
-              "field": "rate_lps",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.transfer_rate"
-                  }
-                }
-              },
+              "kind": "number",
               "max": 200.0,
               "min": 0.0,
-              "section": null,
               "step": 10.0,
-              "unit": "L/s",
               "value": 200.0
+            },
+            "side_kpa": {
+              "kind": "reading",
+              "value": null
             }
-          ],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "on",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "trinary.power"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "switch.off"
-                  }
-                }
-              },
-              "on": true,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "switch.on"
-                  }
-                }
-              },
-              "option": null,
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "oxygen"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "o2",
-              "section": {
-                "plain": "Station atmosphere"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "nitrogen"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": true,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "n2",
-              "section": {
-                "plain": "Station atmosphere"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "carbon dioxide"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "co2",
-              "section": {
-                "plain": "Station atmosphere"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "plasma"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "plasma",
-              "section": {
-                "plain": "Atmospheric poisons"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "nitrous oxide"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "n2o",
-              "section": {
-                "plain": "Atmospheric poisons"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "uranium hexafluoride"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "uf6",
-              "section": {
-                "plain": "Atmospheric poisons"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "tritium"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "tritium",
-              "section": {
-                "plain": "Atmospheric poisons"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "hydrogen"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "hydrogen",
-              "section": {
-                "plain": "Atmospheric poisons"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "ammonia"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "ammonia",
-              "section": {
-                "plain": "Atmospheric poisons"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "chlorine"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "chlorine",
-              "section": {
-                "plain": "Atmospheric poisons"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "hydrogen cyanide"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "hcn",
-              "section": {
-                "plain": "Atmospheric poisons"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "fluorine"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "fluorine",
-              "section": {
-                "plain": "Atmospheric poisons"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "methane"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "methane",
-              "section": {
-                "plain": "Volatiles"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "water"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "water",
-              "section": {
-                "plain": "Volatiles"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "ethane"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "ethane",
-              "section": {
-                "plain": "Volatiles"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "iodine"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "iodine",
-              "section": {
-                "plain": "Volatiles"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "bromine"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "bromine",
-              "section": {
-                "plain": "Volatiles"
-              }
-            },
-            {
-              "color": null,
-              "field": "filter",
-              "group": null,
-              "icon": null,
-              "label": {
-                "plain": "ethanol"
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.passed"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "filter.gas.diverted"
-                  }
-                }
-              },
-              "option": "ethanol",
-              "section": {
-                "plain": "Volatiles"
-              }
-            }
-          ]
+          },
+          "owner_sprite": "filter_on_n",
+          "status": 2
         },
         "title": "nitrogen filter"
       }

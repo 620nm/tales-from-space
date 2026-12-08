@@ -5,6 +5,7 @@ import type { ListRow, Tone, UiNode } from "@lunatic/ui";
 import { Choice, ChoiceGrid, LabeledList, Section, Stack } from "@lunatic/ui";
 import type {
   DocumentIdentity,
+  LiveProperty,
   ModuleScriptAction,
   ModuleState,
   PartSlotReading,
@@ -26,8 +27,8 @@ function scriptActions(data: unknown): ModuleScriptAction[] {
   );
 }
 
-function partSlots(script: NonNullable<ModuleState["script"]>): PartSlotReading[] {
-  const prop = script.live?.parts;
+function partSlots(live: Record<string, LiveProperty> | undefined): PartSlotReading[] {
+  const prop = live?.parts;
   if (prop?.kind !== "reading" || !Array.isArray(prop.value)) return [];
   return prop.value.filter((item): item is PartSlotReading =>
     !!item
@@ -39,7 +40,7 @@ function partSlots(script: NonNullable<ModuleState["script"]>): PartSlotReading[
   );
 }
 
-function actionNodes(
+export function actionNodes(
   id: string,
   doc: DocumentIdentity,
   actions: ModuleScriptAction[],
@@ -82,6 +83,29 @@ function actionNodes(
   return out;
 }
 
+/** Fitted component sockets section streamed under `live.parts`. */
+export function partsSection(
+  id: string,
+  live: Record<string, LiveProperty> | undefined,
+  sectionIndex: number,
+): UiNode[] {
+  const slots = partSlots(live);
+  if (!slots.length) return [];
+  const key = `${id}/part/${sectionIndex}`;
+  const rows: ListRow[] = slots.map((slot) => {
+    const tone: Tone = slot.efficiency > 1 ? "on" : slot.efficiency < 1 ? "off" : "idle";
+    return {
+      label: slot.name,
+      value: S.tfs("module.parts.tier", {
+        tier: slot.tier,
+        efficiency: slot.efficiency.toFixed(2),
+      }),
+      tone,
+    };
+  });
+  return [Section(key, S.tfs("module.parts.parts"), [LabeledList(`${key}/readouts`, rows)])];
+}
+
 /** Pack action rows and live `parts` readings appended to a module body. */
 export function moduleScriptExtras(
   id: string,
@@ -96,21 +120,6 @@ export function moduleScriptExtras(
   if (actions.length) {
     out.push(Stack(`${id}/act`, actionNodes(id, doc, actions, active), { dir: "column", gap: 4 }));
   }
-  const slots = partSlots(script);
-  if (slots.length) {
-    const key = `${id}/part/${sectionIndex}`;
-    const rows: ListRow[] = slots.map((slot) => {
-      const tone: Tone = slot.efficiency > 1 ? "on" : slot.efficiency < 1 ? "off" : "idle";
-      return {
-        label: slot.name,
-        value: S.tfs("module.parts.tier", {
-          tier: slot.tier,
-          efficiency: slot.efficiency.toFixed(2),
-        }),
-        tone,
-      };
-    });
-    out.push(Section(key, S.tfs("module.parts.parts"), [LabeledList(`${key}/readouts`, rows)]));
-  }
+  out.push(...partsSection(id, script.live, sectionIndex));
   return out;
 }

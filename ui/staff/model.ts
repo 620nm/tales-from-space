@@ -46,8 +46,8 @@ export interface StaffProperty {
 }
 
 export type StaffCapability =
-  | "inspect" | "freeze" | "restore" | "drive" | "delete"
-  | "gib" | "move" | "duplicate" | "property";
+  | "inspect" | "freeze" | "drive" | "delete"
+  | "move" | "duplicate" | "property";
 
 /** One ledger row, addressed by `reference`: its round and its `seq` (`id`). */
 export interface StaffEvent {

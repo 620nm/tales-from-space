@@ -193,12 +193,13 @@ local energy0 = assert(conduit_matter.energy(BACK_X, BACK_Y))
 
 t.click(p, 9, 1, assert(t.target_at(p, 9, 1, "mixer")))
 t.tick()
+local panel = ui_controls.state(p)
 assert(
-    ui_controls.state(p).document == "modules" and ui_controls.state(p).presentation == "modules",
-    "the mixer's declared document"
+    panel.document == "script" and ui_controls.record(panel.data).kind == "pipe",
+    "the mixer's pack pipe panel"
 )
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[2].value),
+    ui_controls.number(ui_controls.record(ui_controls.live(panel).ratio).value),
     0.5,
     0.001,
     "half and half out of the box"
@@ -300,6 +301,7 @@ energy0 = assert(conduit_matter.energy(BACK_X, BACK_Y))
 t.click(q, 9, 1, assert(t.target_at(q, 9, 1, "mixer")))
 t.tick()
 ui_controls.set(q, "ratio", 0.8)
+t.run_seconds(0.6)
 ui_controls.set(q, "target_kpa", 200)
 ui_controls.toggle(q, "on")
 t.run_seconds(30)

@@ -1,6 +1,7 @@
 local climbing = require("@lib/climbing")
 local closet_data = require("@lib/closets/data")
 local closing = require("@lib/closets/closing")
+local strip = require("@lib/strip")
 
 local body_drag = {}
 
@@ -315,8 +316,14 @@ end
 
 function body_drag.on_drag(ev: InteractionDragPayload): { replaced: boolean }
     local receiver = ev.target
+    if sim.body.read(ev.subject) == nil then
+        return { replaced = false }
+    end
+    if receiver == ev.actor and ev.subject ~= ev.actor and is_colliding_body(ev.subject) then
+        return { replaced = strip.open(ev.actor, ev.subject) }
+    end
     local prototype = receiver.prototype
-    if type(prototype) ~= "string" or sim.body.read(ev.subject) == nil then
+    if type(prototype) ~= "string" then
         return { replaced = false }
     end
 

@@ -42,32 +42,6 @@ local content = {
         public_contacts = true,
     },
 
-    -- Staff body actions are engine mechanisms selected by this pack's
-    -- recipe. Gib mints every declared remain through the ordinary item
-    -- path, so a pack can add matter by declaring it on an item prototype.
-    staff_body = {
-        restore = true,
-        remains = {
-            "human_head",
-            "human_chest",
-            "human_pelvis",
-            "human_l_arm",
-            "human_r_arm",
-            "human_l_leg",
-            "human_r_leg",
-            "organ_brain",
-            "organ_eyes",
-            "organ_ears",
-            "organ_tongue",
-            "organ_heart",
-            "organ_lungs",
-            "organ_liver",
-            "organ_stomach",
-            "organ_appendix",
-            "staff_remains",
-        },
-    },
-
     max_health = 100, -- MAX_LIVING_HEALTH, code/__DEFINES/mobs.dm:236
 
     -- The lines a crewman's numbers can be on either side of. The engine
@@ -776,8 +750,10 @@ if sim ~= nil then
     local breathing = require("@lib/breathing")
     local host_illness = require("@lib/medical/host_illness")
     local airborne = require("@lib/medical/airborne")
+    local surgery = require("@lib/medical/surgery")
     local actor_access = require("@lib/access/actor_access")
     local body_drag = require("@lib/body_drag")
+    local strip = require("@lib/strip")
     local climbing = require("@lib/climbing")
     local wading = require("@lib/wading")
     local fall = require("@lib/fall")
@@ -826,14 +802,32 @@ if sim ~= nil then
     )
     script_definition:handle("interaction.drag", { kind = "replace", route = "drag" }, body_drag.on_drag)
     script_definition:handle(
+        "interaction.act",
+        { kind = "replace", route = "act" },
+        function(ev: InteractionActPayload): boolean | { replaced: boolean }
+            if ev.channel == "strip" then
+                return strip.on_act(ev)
+            end
+            return surgery.on_choice_act(ev)
+        end
+    )
+    script_definition:handle(
         "entity.transfer.done",
         { kind = "react", issued_by_me = true },
-        body_drag.on_transfer_done
+        function(ev: EntityTransferDonePayload): ()
+            body_drag.on_transfer_done(ev)
+            strip.on_transfer_done(ev)
+        end
     )
+    sim.handle("entity.location.changed", { kind = "react" }, strip.on_location_changed)
     script_definition:handle(
         "attack.swing",
         { kind = "replace", route = "attack" },
         function(ev: AttackSwingPayload)
+            local implement: Handle? = if ev.implement ~= ev.actor then ev.implement else nil
+            if surgery.on_attack_swing(ev.actor, ev.target, implement) then
+                return true
+            end
             sim.message.send({
                 recipient = ev.actor,
                 message = sim.msg("lunatic/tfs:bodies.human.poke", {
@@ -845,6 +839,23 @@ if sim ~= nil then
                 fields = { target = ev.target },
             })
             return true
+        end
+    )
+    script_definition:handle(
+        "interaction.use",
+        {
+            kind = "replace",
+            route = "interact",
+            hidden = "self-cauterize click when holding a heat source",
+        },
+        function(ev)
+            if ev.actor ~= ev.subject then
+                return { replaced = false }
+            end
+            if surgery.on_self_click(ev.actor) then
+                return true
+            end
+            return { replaced = false }
         end
     )
     script_definition:handle("climb.done", { kind = "react" }, climbing.on_done)

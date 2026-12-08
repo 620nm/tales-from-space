@@ -67,14 +67,11 @@ t.click(p, 2, 2, assert(t.target_at(p, 2, 2)))
 t.tick()
 local ui = ui_controls.record(assert(t.ui(p)))
 assert(ui, "clicking a canister opens its window")
-assert(ui.document == "modules" and ui.presentation == "modules", "the generic module document")
+assert(ui.document == "script", "the canister script document")
 
-local valve = ui_controls.rows(ui.toggles)[1]
-assert(valve.field == "open", "the one switch is the release valve")
-assert(valve.on == true, "which starts open")
+assert(ui_controls.live_value(ui, "valve_open") == true, "the valve starts open")
 
-local reg = ui_controls.rows(ui.setpoints)[1]
-assert(reg.field == "release_kpa", "the one knob is the regulator")
+local reg = assert(ui_controls.live_row(ui, "release_kpa"), "the one knob is the regulator")
 assert(
     math.abs(ui_controls.number(reg.value) - 101.325) < 0.001,
     "at tg's CAN_DEFAULT_RELEASE_PRESSURE: " .. ui_controls.number(reg.value)
@@ -91,17 +88,10 @@ assert(
 
 -- The bottle is not plumbed into anything, and the panel says so
 -- rather than leaving it to be inferred from a sprite.
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
-local port = nil
-for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-    if word(r.label) == "canister.port" then
-        port = word(r.value)
-    end
-end
-assert(port == "canister.port.loose", "an unfastened canister reads loose: " .. tostring(port))
+assert(
+    ui_controls.live_value(ui, "port_connected") == false,
+    "an unfastened canister reads loose"
+)
 
 -- ---------------------------------------------------------------
 -- The knob. A room already at the setpoint costs nothing; dial the
@@ -116,10 +106,10 @@ assert(
 ui_controls.set(p, "release_kpa", 400)
 t.tick()
 assert(
-    math.abs(ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value) - 400.0)
+    math.abs(ui_controls.number(ui_controls.live_value(ui_controls.state(p), "release_kpa")) - 400.0)
         < 0.001,
     "the panel reports the new setting: "
-        .. ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value)
+        .. ui_controls.number(ui_controls.live_value(ui_controls.state(p), "release_kpa"))
 )
 
 -- Three seconds, not until the room reaches 400: a 2 m3 bottle brings a
@@ -143,7 +133,7 @@ assert(
 ui_controls.toggle(p, "open")
 t.tick()
 assert(
-    ui_controls.rows(ui_controls.state(p).toggles)[1].on == false,
+    ui_controls.live_value(ui_controls.state(p), "valve_open") == false,
     "the panel reports the valve shut"
 )
 
@@ -205,11 +195,20 @@ assert(
 -- is how a bottle of gas gets into a room somebody is standing in, so
 -- this is the accountability the ledger exists for.
 -- ---------------------------------------------------------------
+local function player_script_row(kind: string, field: string): boolean
+    for _, row in ipairs(t.ledger_rows(kind)) do
+        local actor = ui_controls.record(row.actor)
+        if row.field == field and actor.kind == "script" and actor.triggered_by == t.body_id(p) then
+            return true
+        end
+    end
+    return false
+end
 assert(
-    t.ledger_has("MachineSetpoint", "release_kpa", "Player"),
+    player_script_row("machine_setpoint", "release_kpa"),
     "re-dialing the regulator is an attributed act"
 )
-assert(t.ledger_has("MachineToggled", "open", "Player"), "so is throwing the valve")
+assert(player_script_row("machine_toggled", "valve_open"), "so is throwing the valve")
 
 -- ---------------------------------------------------------------
 -- Out-of-range typed numbers clamp to the published range.
@@ -219,40 +218,40 @@ ui_controls.set(p, "release_kpa", -1000)
 t.tick()
 assert(
     math.abs(
-        ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value) - 10.1325
+        ui_controls.number(ui_controls.live_value(ui_controls.state(p), "release_kpa")) - 10.1325
     ) < 0.001,
     "a client cannot dial below CAN_MIN_RELEASE_PRESSURE: "
-        .. ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value)
+        .. ui_controls.number(ui_controls.live_value(ui_controls.state(p), "release_kpa"))
 )
 
 ui_controls.set(p, "release_kpa", 999999)
 t.tick()
 assert(
     math.abs(
-        ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value) - 2533.125
+        ui_controls.number(ui_controls.live_value(ui_controls.state(p), "release_kpa")) - 2533.125
     ) < 0.001,
     "nor past CAN_MAX_RELEASE_PRESSURE: "
-        .. ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value)
+        .. ui_controls.number(ui_controls.live_value(ui_controls.state(p), "release_kpa"))
 )
 
 -- The pump's rate and an invented action have no rendered controls.
-local before = ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value)
+local before = ui_controls.number(ui_controls.live_value(ui_controls.state(p), "release_kpa"))
 assert(ui_controls.find(p, "/set/rate_lps/value") == nil, "no pump dial is rendered")
 assert(ui_controls.find(p, "/detonate") == nil, "no invented action is rendered")
 t.tick()
 assert(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value) == before,
+    ui_controls.number(ui_controls.live_value(ui_controls.state(p), "release_kpa")) == before,
     "an invented knob turns nothing"
 )
 
 -- NEGATIVE: no window, no verbs -- the same rule the vendor follows.
-local valve_before = ui_controls.rows(ui_controls.state(p).toggles)[1].on
+local valve_before = ui_controls.live_value(ui_controls.state(p), "valve_open")
 t.ui_close(p)
 assert(ui_controls.find(p, "/toggle/open/switch") == nil, "closing removes the valve control")
 t.run_ticks(2)
 t.click(p, 2, 2, assert(t.target_at(p, 2, 2)))
 t.tick()
 assert(
-    ui_controls.rows(ui_controls.state(p).toggles)[1].on == valve_before,
+    ui_controls.live_value(ui_controls.state(p), "valve_open") == valve_before,
     "a closed window cannot throw a valve"
 )

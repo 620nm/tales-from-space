@@ -56,6 +56,12 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "layer_adapter",
+        ports = "every_layer",
+        fuse = "always",
+        underfloor = true,
+        fold_cardinal = true,
+        port_volume_l = 20,
+        powered = false,
     },
     build = {
         sound = "smash",

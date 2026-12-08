@@ -67,17 +67,12 @@ end
 -- ---------------------------------------------------------------
 take("metal")
 
--- A wall across the room never gets as far as the adjacency rule: a
--- build MENU placement is explicit intent, so the reach check answers
--- it first and in its own words. The anti-cheat claim survives either
--- way -- the tile the box would rise on is the server's record of
--- where the builder is standing, never the claim -- and it is the next
--- assertion that proves it, since the box lands underfoot rather than
--- wherever the click named.
+-- A wall across the room never gets as far as the adjacency rule: the click
+-- reach gate stops it before `interaction.use` runs, so nothing rises
+-- anywhere.
 local _ = t.messages(p)
 ui_controls.build(p, "metal", "wall_frame", 3, 3)
 t.run_seconds(4.5)
-assert(said(p, "You can't reach that from here."), "a wall across the room is not one you stand at")
 assert(t.structure_at(3, 3) == nil and t.structure_at(1, 1) == nil, "and nothing rose anywhere")
 
 -- Bare floor is not a wall. `build.on` INVERTS on a mount -- it names
@@ -102,9 +97,9 @@ assert(frame.state == "empty", "and it opens bare")
 assert(frame.sprite == "wall_frame_n", "wearing the face that overhangs the wall it is bolted to")
 assert(t.structure_at(1, 0) == nil, "and nothing whatever stands on the wall itself")
 
--- The same supporting face remains occupied.
+-- The same supporting face remains occupied (click the wall past the overhang).
 local _ = t.messages(p)
-ui_controls.build(p, "metal", "wall_frame", 1, 0)
+ui_controls.build(p, "metal", "wall_frame", 1, 0, -14, -14)
 t.run_seconds(4.5)
 assert(said(p, "Something is already mounted here."), "the same face refuses a second bracket")
 assert(t.structure_at(1, 1) ~= nil, "the original bracket remains present")

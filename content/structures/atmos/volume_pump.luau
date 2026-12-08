@@ -26,6 +26,9 @@
 --
 -- It is NOT dense: atmospherics machinery lies in the deck and you walk
 -- over it, like the pipe either side.
+local native_panel = require("@lib/native_panel")
+local pipe_alternate = require("@lib/pipe_alternate")
+
 return {
     id = "volume_pump",
     entity_class = "installed",
@@ -36,7 +39,20 @@ return {
     name_label = "lunatic/tfs:entity.volume_pump.name",
     name = "volumetric pump",
     sprite = "volpump_off_n",
-    ui = { modules = { "flow" } },
+    script = "volume_pump",
+    actions = {
+        pipe_alternate.action("toggle_limiters", "lunatic/tfs:ui.affordance.toggle_limiters"),
+        native_panel.action({ protos = { "wrench", "multitool" } }),
+    },
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        rate_lps = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        overclocked = { read = { "panel", "script" }, write = { "script" } },
+        in_kpa = { read = { "panel", "script" }, remote = true },
+        out_kpa = { read = { "panel", "script" }, remote = true },
+        powered = { read = { "panel", "script" }, remote = true },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this
@@ -72,6 +88,9 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "volume_pump",
+        ports = "binary",
+        port_volume_l = 200,
+        powered = true,
         alternate_tool = "multitool",
         positions = { "off", "running" },
         rate_lps = 200.0,

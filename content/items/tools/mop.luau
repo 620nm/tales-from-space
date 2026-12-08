@@ -27,8 +27,7 @@ local content = {
         flavor = "A gray head on a long handle. It answers the deck and "
             .. "nothing else, and it is the only answer the deck has.",
     },
-    -- `force`, `throwforce`, `throw_speed`, `throw_range` (mop.dm:10-13).
-    force = 8,
+    -- `throwforce`, `throw_speed`, `throw_range` (mop.dm:10-13).
     throw_force = 10,
     throw_speed = 3,
     throw_range = 7,

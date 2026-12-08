@@ -1,4 +1,5 @@
 {
+  "note": "a powered pipe dispenser showing its pack-driven shelf catalog",
   "request": {
     "at": {
       "x": 4,
@@ -122,368 +123,229 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "notice": {
-            "plain": "Dispenses countless types of pipes. Very useful if you need pipes."
-          },
-          "presentation": "shelf",
-          "products": [
+          "actions": [
             {
-              "act": "vend",
-              "category": "Pipes",
-              "label": {
-                "plain": "Pipe"
-              },
-              "payload": {
-                "product": "pipe"
-              },
-              "sprite": "pipe",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Pipes",
-              "label": {
-                "plain": "Layer Adapter"
-              },
-              "payload": {
-                "product": "layer_adapter_fitting"
-              },
-              "sprite": "layer_adapter_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Pipes",
-              "label": {
-                "plain": "Color Adapter"
-              },
-              "payload": {
-                "product": "color_adapter_fitting"
-              },
-              "sprite": "color_adapter_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Pipes",
-              "label": {
-                "plain": "Multi-Deck Adapter"
-              },
-              "payload": {
-                "product": "pipe_adapter"
-              },
-              "sprite": "pipe_adapter_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Binary",
-              "label": {
-                "plain": "Manual Valve"
-              },
-              "payload": {
-                "product": "manual_valve_fitting"
-              },
-              "sprite": "manual_valve_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Binary",
-              "label": {
-                "plain": "Digital Valve"
-              },
-              "payload": {
-                "product": "digital_valve_fitting"
-              },
-              "sprite": "digital_valve_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Binary",
-              "label": {
-                "plain": "Pump"
-              },
-              "payload": {
-                "product": "pump_fitting"
-              },
-              "sprite": "pump_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Binary",
-              "label": {
-                "plain": "Volume Pump"
-              },
-              "payload": {
-                "product": "volume_pump_fitting"
-              },
-              "sprite": "volume_pump_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Binary",
-              "label": {
-                "plain": "Passive Gate"
-              },
-              "payload": {
-                "product": "passive_gate_fitting"
-              },
-              "sprite": "passive_gate_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Binary",
-              "label": {
-                "plain": "Pressure Valve"
-              },
-              "payload": {
-                "product": "pressure_valve_fitting"
-              },
-              "sprite": "pressure_valve_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Binary",
-              "label": {
-                "plain": "Temperature Gate"
-              },
-              "payload": {
-                "product": "temperature_gate_fitting"
-              },
-              "sprite": "temperature_gate_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Binary",
-              "label": {
-                "plain": "Temperature Pump"
-              },
-              "payload": {
-                "product": "temperature_pump_fitting"
-              },
-              "sprite": "temperature_pump_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Filter"
-              },
-              "payload": {
-                "product": "filter_fitting"
-              },
-              "sprite": "filter_fitting",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Filter (flipped)"
-              },
-              "payload": {
-                "product": "filter_flipped_fitting"
-              },
-              "sprite": "filter_fitting",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Mixer"
-              },
-              "payload": {
-                "product": "mixer_fitting"
-              },
-              "sprite": "mixer_fitting",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Mixer (flipped)"
-              },
-              "payload": {
-                "product": "mixer_flipped_fitting"
-              },
-              "sprite": "mixer_fitting",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Connector"
-              },
-              "payload": {
-                "product": "connector_port_fitting"
-              },
-              "sprite": "connector_port_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Meter"
-              },
-              "payload": {
-                "product": "pipe_meter"
-              },
-              "sprite": "pipe_meter",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Air Scrubber"
-              },
-              "payload": {
-                "product": "air_scrubber_fitting"
-              },
-              "sprite": "air_scrubber_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Air Injector"
-              },
-              "payload": {
-                "product": "air_injector_fitting"
-              },
-              "sprite": "air_injector_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Bidirectional Vent"
-              },
-              "payload": {
-                "product": "bidirectional_vent_fitting"
-              },
-              "sprite": "bidirectional_vent_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Air Vent"
-              },
-              "payload": {
-                "product": "vent_fitting"
-              },
-              "sprite": "vent_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Passive Vent"
-              },
-              "payload": {
-                "product": "passive_vent_fitting"
-              },
-              "sprite": "passive_vent_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Floor Drain"
-              },
-              "payload": {
-                "product": "floor_drain_fitting"
-              },
-              "sprite": "floor_drain",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Scupper"
-              },
-              "payload": {
-                "product": "scupper_fitting"
-              },
-              "sprite": "scupper",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Devices",
-              "label": {
-                "plain": "Sump Pump"
-              },
-              "payload": {
-                "product": "sump_pump_fitting"
-              },
-              "sprite": "sump_pump_off_n",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Heat Exchange",
-              "label": {
-                "plain": "Pipe"
-              },
-              "payload": {
-                "product": "radiator_pipe"
-              },
-              "sprite": "radiator_pipe",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Heat Exchange",
-              "label": {
-                "plain": "Junction"
-              },
-              "payload": {
-                "product": "radiator_junction_fitting"
-              },
-              "sprite": "radiator_junction_loose",
-              "stock": 999
-            },
-            {
-              "act": "vend",
-              "category": "Heat Exchange",
-              "label": {
-                "plain": "Heat Exchanger"
-              },
-              "payload": {
-                "product": "heat_exchanger_fitting"
-              },
-              "sprite": "heat_exchanger_loose",
-              "stock": 999
+              "id": "vend",
+              "input": 64
             }
           ],
-          "readouts": [],
-          "setpoints": [],
-          "status": 2,
-          "toggles": []
+          "channel": null,
+          "data": {
+            "kind": "shelf",
+            "notice": "Dispenses countless types of pipes. Very useful if you need pipes.",
+            "products": [
+              {
+                "category": "Pipes",
+                "item": "pipe",
+                "label": "Pipe",
+                "sprite": "pipe",
+                "stock": 999
+              },
+              {
+                "category": "Pipes",
+                "item": "layer_adapter_fitting",
+                "label": "Layer Adapter",
+                "sprite": "layer_adapter_loose",
+                "stock": 999
+              },
+              {
+                "category": "Pipes",
+                "item": "color_adapter_fitting",
+                "label": "Color Adapter",
+                "sprite": "color_adapter_loose",
+                "stock": 999
+              },
+              {
+                "category": "Pipes",
+                "item": "pipe_adapter",
+                "label": "Multi-Deck Adapter",
+                "sprite": "pipe_adapter_loose",
+                "stock": 999
+              },
+              {
+                "category": "Binary",
+                "item": "manual_valve_fitting",
+                "label": "Manual Valve",
+                "sprite": "manual_valve_loose",
+                "stock": 999
+              },
+              {
+                "category": "Binary",
+                "item": "digital_valve_fitting",
+                "label": "Digital Valve",
+                "sprite": "digital_valve_loose",
+                "stock": 999
+              },
+              {
+                "category": "Binary",
+                "item": "pump_fitting",
+                "label": "Pump",
+                "sprite": "pump_loose",
+                "stock": 999
+              },
+              {
+                "category": "Binary",
+                "item": "volume_pump_fitting",
+                "label": "Volume Pump",
+                "sprite": "volume_pump_loose",
+                "stock": 999
+              },
+              {
+                "category": "Binary",
+                "item": "passive_gate_fitting",
+                "label": "Passive Gate",
+                "sprite": "passive_gate_loose",
+                "stock": 999
+              },
+              {
+                "category": "Binary",
+                "item": "pressure_valve_fitting",
+                "label": "Pressure Valve",
+                "sprite": "pressure_valve_loose",
+                "stock": 999
+              },
+              {
+                "category": "Binary",
+                "item": "temperature_gate_fitting",
+                "label": "Temperature Gate",
+                "sprite": "temperature_gate_loose",
+                "stock": 999
+              },
+              {
+                "category": "Binary",
+                "item": "temperature_pump_fitting",
+                "label": "Temperature Pump",
+                "sprite": "temperature_pump_loose",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "filter_fitting",
+                "label": "Filter",
+                "sprite": "filter_fitting",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "filter_flipped_fitting",
+                "label": "Filter (flipped)",
+                "sprite": "filter_fitting",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "mixer_fitting",
+                "label": "Mixer",
+                "sprite": "mixer_fitting",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "mixer_flipped_fitting",
+                "label": "Mixer (flipped)",
+                "sprite": "mixer_fitting",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "connector_port_fitting",
+                "label": "Connector",
+                "sprite": "connector_port_loose",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "pipe_meter",
+                "label": "Meter",
+                "sprite": "pipe_meter",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "air_scrubber_fitting",
+                "label": "Air Scrubber",
+                "sprite": "air_scrubber_loose",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "air_injector_fitting",
+                "label": "Air Injector",
+                "sprite": "air_injector_loose",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "bidirectional_vent_fitting",
+                "label": "Bidirectional Vent",
+                "sprite": "bidirectional_vent_loose",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "vent_fitting",
+                "label": "Air Vent",
+                "sprite": "vent_loose",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "passive_vent_fitting",
+                "label": "Passive Vent",
+                "sprite": "passive_vent_loose",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "floor_drain_fitting",
+                "label": "Floor Drain",
+                "sprite": "floor_drain",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "scupper_fitting",
+                "label": "Scupper",
+                "sprite": "scupper",
+                "stock": 999
+              },
+              {
+                "category": "Devices",
+                "item": "sump_pump_fitting",
+                "label": "Sump Pump",
+                "sprite": "sump_pump_off_n",
+                "stock": 999
+              },
+              {
+                "category": "Heat Exchange",
+                "item": "radiator_pipe",
+                "label": "Pipe",
+                "sprite": "radiator_pipe",
+                "stock": 999
+              },
+              {
+                "category": "Heat Exchange",
+                "item": "radiator_junction_fitting",
+                "label": "Junction",
+                "sprite": "radiator_junction_loose",
+                "stock": 999
+              },
+              {
+                "category": "Heat Exchange",
+                "item": "heat_exchanger_fitting",
+                "label": "Heat Exchanger",
+                "sprite": "heat_exchanger_loose",
+                "stock": 999
+              }
+            ]
+          },
+          "document": "script",
+          "include_native": false,
+          "owner_sprite": "pipe_dispenser",
+          "status": 2
         },
         "title": "pipe dispenser"
       }

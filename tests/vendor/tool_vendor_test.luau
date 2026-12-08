@@ -59,11 +59,14 @@ assert(table.concat(t.messages(p), "\n"):find("wobbles", 1, true), "the shared m
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.tick()
 local ui = ui_controls.record(assert(t.ui(p), "clicking the tool vendor opens its window"))
-assert(ui.document == "modules" and ui.presentation == "shelf", "the generic shelf document")
-assert(ui_controls.record(ui.notice).plain == "Tools for tools.", "and its own ad copy")
+assert(ui.document == "script", "the generic shelf script document")
+local data = ui_controls.record(ui.data)
+assert(data.kind == "shelf", "the pack shelf view")
+assert(data.notice == "Tools for tools.", "and its own ad copy")
 local shelf: { [string]: ui_controls.Record } = {}
-for _, rec in ipairs(ui_controls.rows(ui.products)) do
-    shelf[ui_controls.text(ui_controls.record(rec.payload).product)] = rec
+local products = ui_controls.rows(data.products)
+for _, rec in ipairs(products) do
+    shelf[ui_controls.text(rec.item)] = rec
 end
 -- This is the complete TfS tool roster, not only tg's base YouTool
 -- stock. Keep the explicit inventory here as the tripwire: every
@@ -173,7 +176,7 @@ for _, item in ipairs(media) do
     assert(ui_controls.number(shelf[item].stock) > 0, item .. " has no displayed stock")
 end
 assert(
-    #ui_controls.rows(ui.products) == #tools + #parts + #media,
+    #products == #tools + #parts + #media,
     "the tool shelf and its asserted roster drifted apart"
 )
 assert(
@@ -213,22 +216,30 @@ local additions = {
 }
 for _, item in ipairs(additions) do
     assert(t.count_items(item) == 0)
+    local spawned_before = #t.ledger_rows("ItemSpawned")
     ui_controls.vend(p, item)
     t.tick()
     assert(t.count_items(item) == 1, item .. " did not dispense")
-    assert(t.ledger_has("ItemSpawned", item, "Player"), item .. " was not attributed to the buyer")
+    local spawned = t.ledger_rows("ItemSpawned")
+    local row = assert(spawned[spawned_before + 1], item .. " spawned row")
+    local actor = row.actor
+    assert(actor.kind == "script", item .. " was attributed to the vendor script")
+    assert(actor.triggered_by ~= nil, item .. " names the buyer who triggered it")
 end
 
--- act('vend') names WHICH shelf; the item lands at the buyer's feet
--- and the ledger names the buyer, not the script that opened the
--- window.
+-- act('vend') names WHICH shelf; the item lands at the machine's feet
+-- and the ledger names the vendor script triggered by the buyer.
 assert(t.count_items("wrench") == 0)
+local wrench_before = #t.ledger_rows("ItemSpawned")
 ui_controls.vend(p, "wrench")
 t.tick()
 assert(t.count_items("wrench") == 1, "the named product dispensed")
 assert(t.count_items("crowbar") == 0, "and only that one")
 assert(table.concat(t.sounds(p), "\n"):find("vend", 1, true), "the vend clunk played")
-assert(t.ledger_has("ItemSpawned", "wrench", "Player"), "a UI act is a direct player action")
+local wrench_row = assert(t.ledger_rows("ItemSpawned")[wrench_before + 1], "wrench spawned row")
+local wrench_actor = wrench_row.actor
+assert(wrench_actor.kind == "script", "UI act attributes the vendor script")
+assert(wrench_actor.triggered_by ~= nil, "and names the buyer who triggered it")
 
 -- NEGATIVE: the client is hostile. A product this machine does not stock
 -- mints nothing at all — not the first product, not a fallback, and
@@ -250,8 +261,9 @@ assert(t.count_items("wrench") == 1, "no window, no vending")
 t.click(p, 2, 2, assert(t.target_at(p, 2, 2)))
 t.tick()
 local cola_ui = ui_controls.record(t.ui(p))
-local cola_product = ui_controls.record(ui_controls.rows(cola_ui.products)[1].payload)
-assert(cola_product.product == "cola", "the softdrinks machine still sells softdrinks")
+local cola_data = ui_controls.record(cola_ui.data)
+local cola_product = ui_controls.rows(cola_data.products)[1]
+assert(cola_product.item == "cola", "the softdrinks machine still sells softdrinks")
 ui_controls.vend(p, "cola")
 t.tick()
 assert(t.count_items("cola") == 1, "and dispenses them")

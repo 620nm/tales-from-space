@@ -1,20 +1,18 @@
-// The stocked board: pictured products under their own group heading,
-// one server-authored act envelope each. Every word and every sprite is
-// the machine prototype's; nothing here names a machine.
+// Pack-authored shelf board (`content/lib/vending.luau`): pictured products
+// under their declared group headings, sending `vend` script actions.
 import type { UiNode } from "@lunatic/ui";
 import { Section, Table } from "@lunatic/ui";
-import type { DocumentIdentity, Product } from "./document-model";
-import { documentAction } from "./document-action";
-import { renderLabel } from "./labels";
-import { column, icon, press, some, text } from "./view";
-import * as S from "./strings";
+import type { DocumentIdentity, ShelfProduct, ShelfState } from "../document-model";
+import { scriptAction } from "../document-action";
+import { column, icon, press, some, text } from "../view";
+import * as S from "../strings";
 
 const COLUMNS = [32, "1fr", "auto", "auto"] as const;
 
 function productRow(
   id: string,
   doc: DocumentIdentity,
-  product: Product,
+  product: ShelfProduct,
   index: number,
   active: boolean,
 ): UiNode[] {
@@ -22,14 +20,14 @@ function productRow(
   return [
     icon(`${key}/icon`, product.sprite) ?? text(`${key}/icon`, ""),
     column(`${key}/description`, some(
-      text(`${key}/name`, renderLabel(product.label), ["pname"]),
+      text(`${key}/name`, product.label, ["pname"]),
       (product.stock ?? 0) <= 0 ? text(`${key}/unavailable`, S.tfs("ui.document.stock_empty"), ["hint"]) : null,
     )),
     text(`${key}/stock`, String(product.stock ?? 0), ["stock"]),
     press(
       `${key}/vend`,
       S.VEND,
-      documentAction(doc, product.act, product.payload),
+      scriptAction(doc, "vend", product.item),
       {
         variant: "primary",
         disabled: !active || (product.stock ?? 0) <= 0,
@@ -38,13 +36,14 @@ function productRow(
   ];
 }
 
-/** One block per category, in the order the machine's file declared. */
-export function shelfRows(
+/** One block per category, in the order the pack's catalog declared. */
+export function shelfBody(
   id: string,
   doc: DocumentIdentity,
-  products: Product[],
+  state: ShelfState,
   active: boolean,
 ): UiNode[] {
+  const products = state.products ?? [];
   if (!products.length) return [text(`${id}/empty`, S.tfs("ui.document.empty"), ["hint"])];
   const groups: { name: string; rows: UiNode[][] }[] = [];
   for (const [index, product] of products.entries()) {

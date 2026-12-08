@@ -55,7 +55,6 @@
               "capabilities": [
                 "inspect",
                 "freeze",
-                "restore",
                 "delete",
                 "move",
                 "duplicate",

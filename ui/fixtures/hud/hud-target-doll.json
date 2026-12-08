@@ -790,7 +790,7 @@
           "chat",
           "swap",
           "drop",
-          "open_build"
+          "use_self"
         ]
       }
     },
@@ -822,7 +822,7 @@
         ],
         "visible": [
           "hand/0/pick",
-          "open_build"
+          "use_self"
         ]
       }
     }

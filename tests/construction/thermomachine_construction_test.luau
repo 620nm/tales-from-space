@@ -22,20 +22,6 @@ local function said(p, line)
     return false
 end
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
-local function readout(value: unknown, label: string): string
-    local panel = ui_controls.record(value)
-    for _, r in ipairs(ui_controls.rows(panel.readouts)) do
-        if word(r.label) == label then
-            return word(r.value)
-        end
-    end
-    error("missing readout: " .. label)
-end
-
 -- The bench: a run reaching in from the west, a bare tile to build on,
 -- and the machine's parts laid out on the nearby floor.
 t.world(
@@ -272,11 +258,11 @@ put_down()
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "thermomachine")))
 t.tick()
 local panel = ui_controls.record(assert(t.ui(p), "a temperature control unit wears a panel"))
-local setpoint = ui_controls.rows(panel.setpoints)[1]
-assert(setpoint.field == "temperature", "with a thermostat on it")
+local live = ui_controls.live(panel)
+assert(ui_controls.record(live.target_k).kind == "number", "with a thermostat on it")
 assert(
-    readout(panel, "thermo.pipe") ~= "thermo.pipe.none",
-    "and its mouth found the run: " .. tostring(readout(panel, "thermo.pipe"))
+    ui_controls.record(live.in_k).value ~= nil,
+    "and its mouth found the run"
 )
 t.ui_close(p)
 t.tick()

@@ -4,8 +4,6 @@
 -- `sim.bellows.stroke`, judges inhaled partial pressures against tg thresholds,
 -- absorbs inhalable vapors into circulation via selective `sim.matter.transfer`,
 -- and manages portable tank internals + the `supply_kpa` HUD property.
-local ui_label = require("@lib/ui_label")
-
 local breathing = {}
 
 -- tg SSmobs (2 s) x next_breath (4) = 8 s (carbon/life.dm:46-57).
@@ -150,19 +148,18 @@ local function directly_carried(body: Handle, item: Handle): boolean
     return false
 end
 
+local HELD_TANK_LIVE = {
+    "matter.holder",
+    "tank.release_kpa",
+}
+local HELD_TANK_ACTIONS: { [string]: number } = {
+    release_kpa = 16,
+}
+
 local function tank_view(connected: boolean): JsonObjectInput
     return {
-        readouts = {
-            {
-                label = ui_label.pack("lunatic/tfs:module.tank.internals"),
-                value = ui_label.pack(
-                    if connected
-                        then "lunatic/tfs:module.tank.internals.connected"
-                        else "lunatic/tfs:module.tank.internals.shut"
-                ),
-                tone = if connected then "on" else "idle",
-            },
-        },
+        kind = "held_tank",
+        internals = connected,
     }
 end
 
@@ -171,9 +168,9 @@ local function update_tank_window(body: Handle, tank: Handle, connected: boolean
         ui.update({
             viewer = body,
             owner = tank,
-            include_native = true,
             view = tank_view(connected),
-            actions = {},
+            actions = HELD_TANK_ACTIONS,
+            live = { keys = HELD_TANK_LIVE },
         })
     end
 end
@@ -303,10 +300,40 @@ function breathing.open_tank_window(body: Handle, tank: Handle): ()
     ui.open({
         viewer = body,
         owner = tank,
-        include_native = true,
         view = breathing.tank_view(body, tank),
-        actions = {},
+        actions = HELD_TANK_ACTIONS,
+        live = { keys = HELD_TANK_LIVE },
     })
+end
+
+function breathing.handle_tank_act(ev: InteractionActPayload): boolean | { replaced: boolean }
+    if ev.action ~= "release_kpa" then
+        return { replaced = false }
+    end
+    local now = sim.property.read(ev.subject)
+    if now == nil then
+        return true
+    end
+    local row = now["tank.release_kpa"] :: { value: number, min: number?, max: number? }?
+    if row == nil then
+        return true
+    end
+    local typed = if type(ev.value) == "string" then tonumber(ev.value) else nil
+    if typed == nil or typed ~= typed or typed == math.huge or typed == -math.huge then
+        return true
+    end
+    local clamped = typed
+    if row.min ~= nil and clamped < row.min then
+        clamped = row.min
+    end
+    if row.max ~= nil and clamped > row.max then
+        clamped = row.max
+    end
+    sim.property.set({
+        subject = ev.subject,
+        values = { ["tank.release_kpa"] = clamped },
+    })
+    return true
 end
 
 function breathing.toggle_internals(body: Handle, tank: Handle): boolean

@@ -1,7 +1,6 @@
--- The scripted vending machine from docs/LUAU-API.md's shipped-content
--- list: sim.sleep demonstrates a plain suspension (no revalidation),
--- sim.spawn_item a script-created entity with Script-actor provenance
--- in the round ledger.
+-- The scripted vending machine: shared pack-driven shelf UI (`lib/vending.luau`),
+-- empty-bottle return trade, and move.bump wobble.
+local vending = require("@lib/vending")
 -- What the machine serves for a returned empty: forty-five of the
 -- bottle's fifty milliliters. Water is 18 g/mol and a milliliter a gram,
 -- so 2.5 mol is 45 mL.
@@ -27,6 +26,7 @@ local content = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    vending.attach(script_definition)
     script_definition:handle(
         "interaction.use",
         { kind = "replace", route = "interact" },
@@ -35,9 +35,9 @@ if sim ~= nil then
             if not sim.is_powered(self) then
                 return { refused = "lunatic/tfs:fixtures.vendor.the_machine_is_dark_and" }
             end
-            -- Clicking the machine opens its content-declared clean-room
-            -- shelf; dispensing happens through its exact action envelopes.
-            ui.open({ viewer = user, owner = self })
+            -- Clicking the machine opens its pack-authored shelf document;
+            -- dispensing happens through `interaction.act` ("vend").
+            vending.open(user, self)
             return true
         end
     )
@@ -95,7 +95,7 @@ if sim ~= nil then
     -- WHICH machine this is is not a list in this file either. The tool
     -- vendor and the games machine run this same script
     -- (machines/tool_vendor.luau), and neither has anywhere to put a
-    -- bottle; `sim.stocks` asks the machine's own shelf whether it sells
+    -- bottle; `vending.stocks` asks the machine's own shelf whether it sells
     -- the drink, so a machine that stops selling one stops taking the
     -- empties back, with no edit here.
     script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
@@ -103,7 +103,7 @@ if sim ~= nil then
         local target, victim, item = ev.target, ev.target, ev.target
         local info = { surgery_refusal = ev.refusal }
         local _self, _victim, _target, _info = self, victim, target, info
-        if not sim.stocks(self, "cola") or (item.base or item.prototype) ~= "bottle" then
+        if not vending.stocks(self, "cola") or (item.base or item.prototype) ~= "bottle" then
             return { replaced = false } -- not ours; the click means whatever else it means
         end
         if not sim.is_powered(self) then

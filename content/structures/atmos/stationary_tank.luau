@@ -64,6 +64,7 @@
 -- tank appears in no RPD category, no pipe dispenser and no lathe --
 -- the plasteel stack recipe is its only route in tg, and the metal
 -- stack recipe on the frame beside this file is its only route here.
+local vessel_panel = require("@lib/vessel_panel")
 local welding = require("@lib/welding")
 
 return {
@@ -82,7 +83,9 @@ return {
     -- The window and the knobs keep their own baked color: GAGS
     -- colors the icon, not the overlays over it.
     color = "#B6BEC2",
-    ui = { modules = { "tank" } },
+    script = "stationary_tank",
+    properties = vessel_panel.tank_properties(),
+    actions = { vessel_panel.open_action() },
     occupancy = { "structure" },
     -- One state. A sealed vessel is not an assembly -- cutting it open
     -- does not put it back in a state, it ends it and leaves the frame
@@ -106,13 +109,18 @@ return {
     atmos = {
         conduit = "pipe",
         device = "tank",
+        ports = "cardinal",
+        port_volume_l = 200,
+        powered = false,
         -- tg's PIPING_LAYER_DEFAULT, the run every dispenser hands out.
         channel = "l3",
         -- tg's `volume = 2500` and `max_pressure = 46000` (tank.dm:37,
         -- 39). The rating is the number on its holographic sticker
         -- (tank.dm:140) and the denominator of the contents gauge.
-        volume_l = 2500.0,
-        rated_kpa = 46000.0,
+        holds = {
+            volume_l = 2500.0,
+            rated_kpa = 46000.0,
+        },
         transfers = {
             {
                 stage = 50,

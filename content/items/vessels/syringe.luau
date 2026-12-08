@@ -68,9 +68,6 @@ local content = {
     -- nothing condenses into it; what is drawn stays drawn until it is
     -- pushed somewhere.
     sealed = true,
-    -- A needle is a sharp thing. It carries no force, so no operation
-    -- whose implement filter asks for one admits it (docs/SURGERY.md 6.2).
-    sharp = "pointy",
     modes = 2,
     mode = DRAW,
     -- What the barrel shows. tg draws the fill from the shared fill

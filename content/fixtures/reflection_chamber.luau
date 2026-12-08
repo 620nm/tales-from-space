@@ -1,4 +1,4 @@
-local native_panel = require("@lib/native_panel")
+local vessel_panel = require("@lib/vessel_panel")
 local reflection_chamber = require("@lib/process/reflection_chamber")
 
 local content = { id = "reflection_chamber" }
@@ -17,8 +17,7 @@ if sim ~= nil then
     })
     local behavior =
         sim.define("behavior", "lunatic/tfs:reflection_chamber", { prototype = "reflection_chamber" })
-    native_panel.attach(behavior, {
-        decline_protos = { "screwdriver", "crowbar", "analyzer" },
+    vessel_panel.attach_tank(behavior, {
         actions = {
             {
                 key = "toggle_power",

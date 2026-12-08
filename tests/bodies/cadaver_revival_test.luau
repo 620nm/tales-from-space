@@ -1,5 +1,6 @@
 local clock = require("@helpers/clock")
 local ui_controls = require("@helpers/ui_controls")
+local surgery_window = require("@helpers/surgery_window")
 
 -- Bringing back a body the surgical way.
 --
@@ -62,28 +63,12 @@ local surgeon = t.join("medic")
 local patient = t.join("assistant")
 t.run_ticks(3)
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
--- The wearables panel is a row model of its own (docs/TGUI.md): one
--- `labels` row per declared equipment slot, named by the slot's LABEL.
--- A candidate button's face: an operation ON AN ORGAN carries the two
--- words as arguments of `procedure.on_organ` (docs/tgui/labels.md).
-local function face(value: unknown)
-    if type(value) == "table" then
-        local operation = ui_controls.label_argument(value, "operation")
-        local organ = ui_controls.label_argument(value, "organ")
-        if operation and organ then
-            return operation .. " " .. organ
-        end
-    end
-    return ui_controls.word(value)
-end
-
-local function slot_row(panel: ui_controls.Record, label): ui_controls.Record?
-    for _, r in ipairs(ui_controls.rows(panel.labels or {})) do
-        if word(r.label) == label then
+-- The strip panel is a pack script document (`content/lib/strip.luau`): one
+-- row per declared equipment slot in `data.slots`, named by the slot's label.
+local function slot_row(panel: ui_controls.Record, label: string): ui_controls.Record?
+    local data = ui_controls.record(panel.data)
+    for _, r in ipairs(ui_controls.rows(data.slots or {})) do
+        if r.label == label then
             return r
         end
     end
@@ -131,8 +116,8 @@ t.drag(
     t.body_target(surgeon, surgeon)
 )
 t.run_ticks(2)
-assert(slot_row(ui_controls.state(surgeon), "Uniform") ~= nil, "the wardrobe opened")
-ui_controls.toggle(surgeon, "strip", "uniform")
+assert(slot_row(ui_controls.state(surgeon, "strip"), "Uniform") ~= nil, "the strip panel opened")
+ui_controls.press(surgeon, "/strip/uniform")
 t.run_ticks(clock.deadline_ticks(4.0) + 10)
 assert(corpse().worn.uniform == nil, "the jumpsuit is off")
 
@@ -194,23 +179,12 @@ end, "organs cut")
 hold("hemostat")
 t.click(surgeon, 3, 2, assert(t.target_at(surgeon, 3, 2, "name:" .. corpse_name)))
 t.run_ticks(2)
-local win = ui_controls.state(surgeon)
-assert(win ~= nil and win.presentation == "choices", "several organs to reach")
 -- Matched on the OPERATION and not on the label, because a stopped
 -- heart is a damaged organ and `repair_heart` is on this window too --
--- which is a third way back, and not the one this spec is about. The
--- option is `<operation>|<socket>`.
-local pick: string? = nil
-for _, toggle in ipairs(ui_controls.rows(win.toggles)) do
-    if
-        ui_controls.text(toggle.option):find("remove_organ", 1, true) == 1
-        and face(toggle.label):find("heart", 1, true)
-    then
-        pick = ui_controls.text(toggle.option)
-    end
-end
-assert(pick, "the window offers to take the heart out: " .. tostring(pick))
-ui_controls.toggle(surgeon, "operation", pick)
+-- which is a third way back, and not the one this spec is about.
+surgery_window.pick(surgeon, function(choice)
+    return choice.op == "remove_organ" and choice.socket == "heart"
+end)
 t.run_ticks(clock.deadline_ticks(3.0))
 assert(assert(corpse().parts).chest.organs.heart == false, "the socket is empty")
 assert(corpse().animate == false, "no heart at all is no more alive than a stopped one")

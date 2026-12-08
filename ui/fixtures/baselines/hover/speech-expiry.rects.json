@@ -5,18 +5,6 @@
     "h": 500
   },
   "boxes": {
-    "lunatic/tfs/action-anchor": {
-      "x": 280,
-      "y": 422.609375,
-      "w": 508,
-      "h": 53.390625
-    },
-    "lunatic/tfs/action-strip": {
-      "x": 280,
-      "y": 422.609375,
-      "w": 508,
-      "h": 53.390625
-    },
     "lunatic/tfs/chat": {
       "x": 183.203125,
       "y": 456,
@@ -139,9 +127,9 @@
     },
     "lunatic/tfs/hud-origin": {
       "x": 280,
-      "y": 422.609375,
+      "y": 488,
       "w": 508,
-      "h": 65.390625
+      "h": 0
     },
     "lunatic/tfs/identity": {
       "x": 675,
@@ -149,77 +137,11 @@
       "w": 111,
       "h": 15.390625
     },
-    "lunatic/tfs/item-actions": {
-      "x": 675.796875,
-      "y": 422.609375,
-      "w": 112.203125,
-      "h": 53.390625
-    },
-    "lunatic/tfs/item-actions/buttons": {
-      "x": 675.796875,
-      "y": 442,
-      "w": 112.203125,
-      "h": 34
-    },
-    "lunatic/tfs/item-actions/buttons#rows": {
-      "x": 675.796875,
-      "y": 442,
-      "w": 44,
-      "h": 34
-    },
-    "lunatic/tfs/item-actions/buttons#toolbar": {
-      "x": 723.796875,
-      "y": 442,
-      "w": 64.203125,
-      "h": 34
-    },
-    "lunatic/tfs/item-actions/buttons/more": {
-      "x": 723.796875,
-      "y": 442,
-      "w": 64.203125,
-      "h": 34
-    },
-    "lunatic/tfs/item-actions/buttons/search": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "lunatic/tfs/item-actions/title": {
-      "x": 750,
-      "y": 422.609375,
-      "w": 38,
-      "h": 15.390625
-    },
     "lunatic/tfs/log-empty": {
       "x": 20,
       "y": 308,
       "w": 292,
       "h": 15.390625
-    },
-    "lunatic/tfs/open_build": {
-      "x": 675.796875,
-      "y": 442,
-      "w": 44,
-      "h": 34
-    },
-    "lunatic/tfs/open_build#earlier": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "lunatic/tfs/open_build#pin": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "lunatic/tfs/open_build#row": {
-      "x": 675.796875,
-      "y": 442,
-      "w": 44,
-      "h": 34
     },
     "lunatic/tfs/speech/1/7": {
       "x": 316,

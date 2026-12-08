@@ -3,8 +3,7 @@
   "sweep": {
     "skip": {
       "access_point": "its interface opens only through an open, running laptop, which the generator viewer cannot hold",
-      "laptop": "world primary picks it up",
-      "meter": "its panel needs a pipe beneath it; a named case uses the host's plumbed tile"
+      "laptop": "world primary picks it up"
     }
   },
   "cases": {
@@ -87,11 +86,191 @@
       "gesture": "primary",
       "note": "the superconducting power storage unit's script power panel"
     },
+    "operating-computer": {
+      "thing": "operating_computer",
+      "gesture": "primary",
+      "note": "an operating computer streaming its nearby-entities live feed and target zone selector"
+    },
     "temperature-gate-inverted": {
       "thing": "temperature_gate",
       "props": { "on": true, "inverted": true },
       "gesture": "primary",
       "note": "an armed temperature gate passing the hotter side of its setpoint"
+    },
+    "vendor": {
+      "thing": "vendor",
+      "gesture": "primary",
+      "note": "a powered snack vendor showing its pack-driven shelf catalog"
+    },
+    "games-vendor": {
+      "thing": "games_vendor",
+      "gesture": "primary",
+      "note": "a powered games vendor showing its pack-driven shelf catalog"
+    },
+    "nanomed-plus": {
+      "thing": "nanomed_plus",
+      "gesture": "primary",
+      "note": "a powered medical vendor showing its pack-driven shelf catalog"
+    },
+    "chemdrobe": {
+      "thing": "chemdrobe",
+      "gesture": "primary",
+      "note": "a powered chemdrobe showing its pack-driven shelf catalog"
+    },
+    "tool-vendor": {
+      "thing": "tool_vendor",
+      "gesture": "primary",
+      "note": "a powered tool vendor showing its pack-driven shelf catalog"
+    },
+    "pipe-dispenser": {
+      "thing": "pipe_dispenser",
+      "gesture": "primary",
+      "note": "a powered pipe dispenser showing its pack-driven shelf catalog"
+    },
+    "air-injector": {
+      "thing": "air_injector",
+      "gesture": "primary",
+      "note": "an air injector's script flow panel"
+    },
+    "air-scrubber": {
+      "thing": "air_scrubber",
+      "gesture": "primary",
+      "note": "an air scrubber's script room-device panel"
+    },
+    "bidirectional-vent": {
+      "thing": "bidirectional_vent",
+      "gesture": "primary",
+      "note": "a bidirectional vent's script room-device panel"
+    },
+    "digital-valve": {
+      "thing": "digital_valve",
+      "gesture": "primary",
+      "note": "a digital valve's script flow panel"
+    },
+    "filter": {
+      "thing": "filter",
+      "gesture": "primary",
+      "note": "a gas filter's script panel"
+    },
+    "filter/co2": {
+      "thing": "filter.co2",
+      "gesture": "primary",
+      "note": "a CO2-preset gas filter's script panel"
+    },
+    "filter/flipped": {
+      "thing": "filter.flipped",
+      "gesture": "primary",
+      "note": "a mirrored gas filter's script panel"
+    },
+    "filter/n2": {
+      "thing": "filter.n2",
+      "gesture": "primary",
+      "note": "an N2-preset gas filter's script panel"
+    },
+    "mixer": {
+      "thing": "mixer",
+      "gesture": "primary",
+      "note": "a gas mixer's script panel"
+    },
+    "mixer/airmix": {
+      "thing": "mixer.airmix",
+      "gesture": "primary",
+      "note": "a breathing-air preset gas mixer's script panel"
+    },
+    "mixer/flipped": {
+      "thing": "mixer.flipped",
+      "gesture": "primary",
+      "note": "a mirrored gas mixer's script panel"
+    },
+    "passive-gate": {
+      "thing": "passive_gate",
+      "gesture": "primary",
+      "note": "a passive gate's script flow panel"
+    },
+    "pressure-valve": {
+      "thing": "pressure_valve",
+      "gesture": "primary",
+      "note": "a pressure valve's script flow panel"
+    },
+    "pump": {
+      "thing": "pump",
+      "gesture": "primary",
+      "note": "a gas pump's script flow panel"
+    },
+    "sump-pump": {
+      "thing": "sump_pump",
+      "gesture": "primary",
+      "note": "a sump pump's script room-device panel"
+    },
+    "temperature-gate": {
+      "thing": "temperature_gate",
+      "gesture": "primary",
+      "note": "a temperature gate's script flow panel"
+    },
+    "temperature-pump": {
+      "thing": "temperature_pump",
+      "gesture": "primary",
+      "note": "a temperature pump's script flow panel"
+    },
+    "thermomachine": {
+      "thing": "thermomachine",
+      "gesture": "primary",
+      "note": "a thermomachine's script thermal panel"
+    },
+    "thermomachine/fullupgrade": {
+      "thing": "thermomachine.fullupgrade",
+      "gesture": "primary",
+      "note": "a fully upgraded thermomachine's script thermal panel"
+    },
+    "vent": {
+      "thing": "vent",
+      "gesture": "primary",
+      "note": "a vent's script room-device panel"
+    },
+    "volume-pump": {
+      "thing": "volume_pump",
+      "gesture": "primary",
+      "note": "a volume pump's script flow panel"
+    },
+    "dewar": {
+      "thing": "dewar",
+      "gesture": "primary",
+      "note": "a portable liquid dewar opened by its primary click"
+    },
+    "stationary-tank": {
+      "thing": "stationary_tank",
+      "gesture": "primary",
+      "note": "a stationary pressure tank opened by its primary click"
+    },
+    "chem-dispenser": {
+      "thing": "chem_dispenser",
+      "gesture": "primary",
+      "note": "a powered chem dispenser opened by its primary click"
+    },
+    "chem-heater": {
+      "thing": "chem_heater",
+      "gesture": "primary",
+      "note": "a powered reaction chamber opened by its primary click"
+    },
+    "chem-packager": {
+      "thing": "chem_packager",
+      "gesture": "primary",
+      "note": "a powered chem packager opened by its primary click"
+    },
+    "iv-drip": {
+      "thing": "iv_drip",
+      "gesture": "primary",
+      "note": "an IV drip stand opened by its primary click"
+    },
+    "evaporator": {
+      "thing": "evaporator",
+      "gesture": "primary",
+      "note": "an evaporator opened by its primary click"
+    },
+    "steam-generator": {
+      "thing": "steam_generator",
+      "gesture": "primary",
+      "note": "a steam generator opened by its primary click"
     }
   }
 }

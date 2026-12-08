@@ -24,10 +24,6 @@ local BRIM = 50e-6 / 18.015e-6
 -- unit at the bottom and a notch, a beaker's brim at the top.
 local NOTCH = 0.025
 
--- UI labels are tagged: `plain` carries display text; `keyed` carries a
--- namespaced reference and args. Assertions keep those shapes distinct.
-local word = ui_controls.word
-
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
@@ -41,24 +37,9 @@ local function said(p, line)
     return false
 end
 
-local function row(ui: ui_controls.Record, label): ui_controls.Record?
-    for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-        if ui_controls.label_reference(r.label, "structural") == label then
-            return r
-        end
-    end
-    return nil
-end
-
--- The contents block: what the docked vessel is HOLDING, by state
--- (docs/tgui/matter-block.md).
-local function block(ui: ui_controls.Record, section): ui_controls.Record?
-    for _, b in ipairs(ui_controls.rows(ui.matter or {})) do
-        if ui_controls.label_reference(b.section, "structural") == section then
-            return b
-        end
-    end
-    return nil
+local function docked_matter(ui: ui_controls.Record): ui_controls.Record?
+    local value = ui_controls.live_value(ui, "matter.dock")
+    return if type(value) == "table" then ui_controls.record(value) else nil
 end
 
 local function state(b: ui_controls.Record?, phase): ui_controls.Record?
@@ -70,13 +51,8 @@ local function state(b: ui_controls.Record?, phase): ui_controls.Record?
     return nil
 end
 
-local function dial(ui: ui_controls.Record, field): ui_controls.Record?
-    for _, s in ipairs(ui_controls.rows(ui.setpoints)) do
-        if s.field == field then
-            return s
-        end
-    end
-    return nil
+local function amount_dial(ui: ui_controls.Record): ui_controls.Record?
+    return ui_controls.live_row(ui, "mint.amount")
 end
 
 local function total(handle)
@@ -135,32 +111,23 @@ t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.tick()
 local ui = ui_controls.state(p)
 assert(ui, "an empty hand opens the panel")
-assert(ui.document == "modules", "which is a clean-room module document")
-assert(
-    ui_controls.label_reference(
-        assert(row(ui, "dock.vessel")).value,
-        "structural"
-    ) == "dock.vessel.empty",
-    "and it says there is nothing in it"
-)
+assert(ui.document == "script", "which is a script dock document")
+assert(ui_controls.live_value(ui, "dock.vessel") == nil, "and it says there is nothing in it")
 
 -- The measure is a DIAL, not a reading: a chemist who wants half a
 -- beaker turns it down rather than pressing and pouring back.
-local measure = dial(ui, "amount")
+local measure = amount_dial(ui)
 assert(measure ~= nil, "the panel offers an amount to dispense")
 near(ui_controls.number(measure.value), PRESS, 1e-9, "opening at tg's 30 u")
 near(ui_controls.number(measure.min), NOTCH, 1e-9, "one tg unit at the bottom")
 near(ui_controls.number(measure.max), DIAL_MAX, 1e-9, "and tg's 50 u at the top")
 near(ui_controls.number(measure.step), NOTCH, 1e-9, "a notch is one tg unit")
-assert(measure.unit == "mol", "in the units the contents are counted in")
 
 -- The shelf is the machine's own file, and the panel IS the whitelist:
 -- every button on it names something the registry answered to.
 local buttons: { [string]: ui_controls.Record } = {}
-for _, toggle in ipairs(ui_controls.rows(ui.toggles)) do
-    if toggle.field == "dispense" then
-        buttons[ui_controls.text(toggle.option)] = toggle
-    end
+for _, entry in ipairs(ui_controls.rows(ui_controls.live_value(ui, "mint.shelf") or {})) do
+    buttons[ui_controls.text(entry.key)] = entry
 end
 assert(buttons.sodium ~= nil, "sodium is on the shelf")
 assert(buttons.chlorine ~= nil, "and so is chlorine, which needs a lid")
@@ -170,10 +137,9 @@ assert(buttons.welding_fuel == nil and buttons.oil == nil, "retired fuel reagent
 assert(buttons.o2 == nil, "the permanent gases are not: they come off canisters (D19)")
 assert(buttons.n2 == nil, "neither of them")
 assert(buttons.hydrogen == nil, "nor hydrogen")
-assert(buttons.sodium.on == false, "a dispense button never latches")
 assert(
-    word(buttons.sodium.on_text) == word(buttons.sodium.off_text),
-    "it says the same thing in both positions, because it has only one"
+    ui_controls.find(p, "/toggle/dispense/sodium") ~= nil,
+    "a shelf button is rendered for sodium"
 )
 t.ui_close(p)
 
@@ -204,7 +170,7 @@ near(assert(t.holder_k(beaker)), NOZZLE_K, 0.1, "arriving at the nozzle's own te
 -- The panel counts the GLASS, in liters: 0.75 mol of water is 13.5 mL
 -- of a fifty milliliter beaker (docs/MATTER.md 5). Capacity is
 -- geometry, so what a crewman reads is the level against the shell.
-local glass = assert(block(ui_controls.state(p), "dock.contents"))
+local glass = assert(docked_matter(ui_controls.state(p)))
 near(
     ui_controls.number(assert(state(glass, "liquid")).measure),
     0.0135,
@@ -258,7 +224,11 @@ local minted = 0
 for _, r in ipairs(rows) do
     minted = minted + ui_controls.number(r.moles)
     assert(r.substance == "water", "the row names the substance: " .. ui_controls.text(r.substance))
-    assert(ui_controls.record(r.actor).kind == "player", "and the crewman who pressed the button")
+    local actor = ui_controls.record(r.actor)
+    assert(
+        actor.kind == "script" and actor.triggered_by == t.body_id(p),
+        "and the crewman who pressed the button"
+    )
 end
 -- Every mole in the glass has a row behind it, and the rows come to a
 -- hair MORE than the glass holds: an open beaker breathes its own
@@ -274,12 +244,9 @@ ui_controls.toggle(p, "eject")
 t.run_ticks(2)
 assert(t.hands(p).held == "beaker", "the eject button hands it back")
 near(total(beaker), BRIM, 1e-5, "still holding what it was given")
-assert(t.ledger_has("Undocked", "beaker"), "and the eject is on the record too")
+assert(#dock.undocked_rows("beaker") > 0, "and the eject is on the record too")
 assert(
-    ui_controls.label_reference(
-        assert(row(ui_controls.state(p), "dock.vessel")).value,
-        "structural"
-    ) == "dock.vessel.empty",
+    ui_controls.live_value(ui_controls.state(p), "dock.vessel") == nil,
     "the panel agrees the slot is clear"
 )
 
@@ -327,7 +294,11 @@ assert(
     flushed[1].owner == "beaker",
     "and naming the vessel: " .. ui_controls.text(flushed[1].owner)
 )
-assert(ui_controls.record(flushed[1].actor).kind == "player", "a window act is the crewman acting")
+local flushed_actor = ui_controls.record(flushed[1].actor)
+assert(
+    flushed_actor.kind == "script" and flushed_actor.triggered_by == t.body_id(p),
+    "a window act attributes the crewman acting"
+)
 
 -- Pressing it again is a refusal in silence: there is nothing to
 -- destroy, and a row saying zero moles went nowhere is not a record of
@@ -342,7 +313,7 @@ assert(#t.ledger_rows("Annihilated") == 1, "an empty vessel flushes nothing")
 ui_controls.set(p, "amount", 0.25)
 t.run_ticks(2)
 near(
-    ui_controls.number(assert(dial(ui_controls.state(p), "amount")).value),
+    ui_controls.number(assert(amount_dial(ui_controls.state(p))).value),
     0.25,
     1e-9,
     "the dial took the number"
@@ -375,7 +346,7 @@ near(total_minted, BRIM + 0.25, 1e-4, "every mole ever minted has a row, flushed
 ui_controls.set(p, "amount", 99)
 t.run_ticks(2)
 near(
-    ui_controls.number(assert(dial(ui_controls.state(p), "amount")).value),
+    ui_controls.number(assert(amount_dial(ui_controls.state(p))).value),
     DIAL_MAX,
     1e-9,
     "past the top is the top"
@@ -383,7 +354,7 @@ near(
 ui_controls.set(p, "amount", -5)
 t.run_ticks(2)
 near(
-    ui_controls.number(assert(dial(ui_controls.state(p), "amount")).value),
+    ui_controls.number(assert(amount_dial(ui_controls.state(p))).value),
     NOTCH,
     1e-9,
     "under the bottom is the bottom"
@@ -418,7 +389,8 @@ local reading = t.vessel(beaker)
 assert(reading ~= nil, "the beaker reads")
 near(assert(reading.contents.water.liquid), 0.25, 1e-3, "a press of water is a liquid")
 assert((reading.contents.water.gas or 0) < 1e-3, "with only its own vapor over it")
-near(reading.temp_k, NOZZLE_K, 0.3, "at the nozzle's temperature")
+-- Two paced dial turns above elapsed ~1 s of cooling toward the 293 K room.
+near(reading.temp_k, NOZZLE_K, 0.6, "at the nozzle's temperature")
 
 -- ...and chlorine is the other half. At 300 K it is a GAS, and a gas
 -- over an open beaker is a press with nothing to show for it: what

@@ -1,6 +1,8 @@
 -- tg unary_devices/airlock_pump.dm: distro L4 and waste L2 share dir (:114-120);
 -- the process fills and siphons its turf and every atmos-adjacent one (:199-254).
 -- Station crews also call it the 'dual-port vent' or 'equalization port'.
+local native_panel = require("@lib/native_panel")
+
 return {
     id = "bidirectional_vent",
     entity_class = "installed",
@@ -12,7 +14,19 @@ return {
     name = "bidirectional vent",
     sprite = "bidirectional_vent_off",
     script = "bidirectional_vent",
-    ui = { modules = { "vent" } },
+    actions = { native_panel.action({ protos = { "wrench" } }) },
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        target_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        release_below_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        siphon_above_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        line_kpa = { read = { "panel", "script" }, remote = true },
+        out_kpa = { read = { "panel", "script" }, remote = true },
+        line_limit_kpa = { read = { "panel", "script" }, remote = true },
+        tile_kpa = { read = { "panel", "script" }, remote = true },
+        powered = { read = { "panel", "script" }, remote = true },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { toggle = "click" },
     link = { device_link_interface = true, role = "endpoint", class = "atmos" },
     occupancy = {},
@@ -22,8 +36,11 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "vent",
+        ports = "binary",
         port_layout = "stacked",
         port_channels = { "l4", "l2" },
+        port_volume_l = 200,
+        powered = true,
         on = false,
         positions = { "off", "blowing", "siphoning" },
         target_kpa = 101.325,

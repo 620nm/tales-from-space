@@ -191,6 +191,35 @@ function controls.state(p: number, channel: string?): Record
     return controls.record(t.ui(p, channel) or {})
 end
 
+-- Declared live properties streamed on a script document (`state.live`) or a
+-- module document carrying a script view (`state.script.live`).
+function controls.live(state: Record): Record
+    if type(state.live) == "table" then
+        return controls.record(state.live)
+    end
+    if type(state.script) == "table" then
+        local script = controls.record(state.script)
+        if type(script.live) == "table" then
+            return controls.record(script.live)
+        end
+    end
+    return {}
+end
+
+-- Linked endpoints' remote live feeds (`state.script.linked` or `state.linked`).
+function controls.linked(state: Record): { Record }
+    if type(state.linked) == "table" then
+        return controls.rows(state.linked)
+    end
+    if type(state.script) == "table" then
+        local script = controls.record(state.script)
+        if type(script.linked) == "table" then
+            return controls.rows(script.linked)
+        end
+    end
+    return {}
+end
+
 function controls.find(p: number, suffix: string, scope: Scope?): Node?
     local found: Node? = nil
     local function visit(value: unknown): ()
@@ -326,12 +355,92 @@ local function fallback_suffix(target: Target): string
     return if target.child and target.row.option == nil then suffix .. "/press" else suffix
 end
 
+local function linked_entry(state: Record, address: string): (Record?, number?)
+    for index, entry in ipairs(controls.linked(state)) do
+        if entry.address == address then
+            return entry, index
+        end
+    end
+    return nil, nil
+end
+
+local function live_typed_value(field: string, value: number): string
+    if field == "ratio" then
+        return string.format("%.10g", value * 100)
+    end
+    return tostring(value)
+end
+
+-- Read one streamed live property row from a script document state.
+function controls.live_row(ui: unknown, key: string): Record?
+    local state = controls.record(ui)
+    local live = state.live
+    if live == nil and type(state.script) == "table" then
+        live = controls.record(state.script).live
+    end
+    if type(live) ~= "table" then
+        return nil
+    end
+    local entry = controls.record(live)[key]
+    if type(entry) ~= "table" then
+        return nil
+    end
+    return controls.record(entry)
+end
+
+-- Read one streamed live property's `value` from a script document state.
+function controls.live_value(ui: unknown, key: string): unknown
+    local entry = controls.live_row(ui, key)
+    return if entry ~= nil then entry.value else nil
+end
+
+local function script_setpoint_live(state: Record, field: string): Record?
+    local live = state.live
+    if type(live) ~= "table" then
+        return nil
+    end
+    local rows = controls.record(live)
+    local candidates: { string } = if field == "temperature"
+        then { "thermostat.target_k", "target_k" }
+        elseif field == "amount" then { "mint.amount" }
+        elseif field == "release_kpa" then { "release_kpa", "tank.release_kpa" }
+        else { field }
+    for _, key in ipairs(candidates) do
+        local entry = rows[key]
+        if type(entry) == "table" then
+            return controls.record(entry)
+        end
+    end
+    return nil
+end
+
 -- `channel` names a script channel's document ("programming" for a laptop
 -- contact); nil is the default document.
 function controls.toggle(p: number, field: string, option: Option?, channel: string?): ()
     local scope = assert(t.ui_document(p, channel), "no document observed")
     local state = controls.state(p, channel)
-    local target = assert(toggle_target(state, field, option), "missing disclosed switch: " .. field)
+    local target = toggle_target(state, field, option)
+    if target == nil then
+        if state.document == "script" or controls.live(state)[field] ~= nil then
+            local suffix = "/toggle/" .. field .. "/" .. (if option == nil then "switch" else tostring(option))
+            local node = assert(controls.find(p, suffix, scope), "missing rendered script switch: " .. suffix)
+            controls.press(p, node.id, nil, scope)
+            return
+        end
+        local address, prop = field:match("^([^/]+)/(.+)$")
+        if address ~= nil and prop ~= nil then
+            local entry, index = linked_entry(state, address)
+            if entry ~= nil and type(entry.live) == "table" and controls.record(entry.live)[prop] ~= nil then
+                controls.controls_page(p, scope)
+                local tail = "/toggle/" .. prop .. "/" .. (if option == nil then "switch" else tostring(option))
+                local node = controls.find(p, "/controls/" .. address .. tail, scope)
+                    or controls.find(p, "/controls/index/" .. (assert(index) - 1) .. tail, scope)
+                controls.press(p, assert(node, "missing rendered linked switch: " .. field).id, nil, scope)
+                return
+            end
+        end
+        error("missing disclosed switch: " .. field)
+    end
     -- The link lock stays in the workspace heading across every page. Use it
     -- directly when present, so toggling the lock never opens Details first.
     if field == "link_lock" then
@@ -390,11 +499,82 @@ local function typed_value(row: Record, value: number): string
     return string.format("%.10g", value * scale)
 end
 
+local script_text_act_at: { [number]: number } = {}
+
+-- Valued script-document acts on a live feed share `take_text_act_turn`
+-- (500 ms cooldown, `sim/ui/settings.rs`). Advance one exact 0.5 s step when
+-- a prior valued act landed inside that window in the same world so the turn
+-- clears without shifting the 0.5 s atmos pass phase.
+local function pace_script_valued_act(p: number, state: Record): ()
+    if state.document ~= "script" or next(controls.live(state)) == nil then
+        return
+    end
+    local every = math.ceil(0.5 * t.tick_hz())
+    local now = t.now()
+    local last = script_text_act_at[p]
+    if last ~= nil and now >= last and now < last + every then
+        t.run_seconds(0.5)
+        now = t.now()
+    end
+    script_text_act_at[p] = now
+end
+
 -- `value` is in stored units (a ratio as a fraction, 0.79).
 function controls.set(p: number, field: string, value: number | "min" | "max", channel: string?): ()
     local scope = assert(t.ui_document(p, channel), "no document observed")
     local state = controls.state(p, channel)
-    local target = assert(setpoint_target(state, field), "missing disclosed setpoint: " .. field)
+    local target = setpoint_target(state, field)
+    if target == nil then
+        if state.document == "script" then
+            pace_script_valued_act(p, state)
+            local suffix = "/set/" .. field .. "/value"
+            local node = assert(controls.find(p, suffix, scope), "missing rendered script control: " .. suffix)
+            local stored: number
+            if value == "min" or value == "max" then
+                local live_row = assert(script_setpoint_live(state, field), "missing live setpoint: " .. field)
+                stored = controls.number(live_row[value])
+            else
+                stored = value :: number
+            end
+            t.ui_edit(p, node.id, live_typed_value(field, stored))
+            t.ui_press(p, node.id, "change")
+            return
+        end
+        local live = controls.live(state)
+        local live_prop = live[field]
+        if type(live_prop) == "table" and controls.record(live_prop).kind == "number" then
+            local row = controls.record(live_prop)
+            local stored = if value == "min" or value == "max"
+                then controls.number(row[value])
+                else value :: number
+            local node = controls.node(p, "/set/" .. field .. "/value", scope)
+            t.ui_edit(p, node.id, live_typed_value(field, stored))
+            t.ui_press(p, node.id, "change")
+            return
+        end
+        local address, prop = field:match("^([^/]+)/(.+)$")
+        if address ~= nil and prop ~= nil then
+            local entry, index = linked_entry(state, address)
+            if entry ~= nil and type(entry.live) == "table" then
+                local linked_prop = controls.record(entry.live)[prop]
+                if type(linked_prop) == "table" and controls.record(linked_prop).kind == "number" then
+                    local row = controls.record(linked_prop)
+                    local stored = if value == "min" or value == "max"
+                        then controls.number(row[value])
+                        else value :: number
+                    controls.controls_page(p, scope)
+                    local tail = "/set/" .. prop .. "/value"
+                    local node = controls.find(p, "/controls/" .. address .. tail, scope)
+                        or controls.find(p, "/controls/index/" .. (assert(index) - 1) .. tail, scope)
+                    local resolved = assert(node, "missing rendered linked setpoint: " .. field)
+                    t.ui_edit(p, resolved.id, live_typed_value(prop, stored))
+                    t.ui_press(p, resolved.id, "change")
+                    return
+                end
+            end
+        end
+        error("missing disclosed setpoint: " .. field)
+    end
     if target.child then
         controls.controls_page(p, scope)
     else
@@ -442,9 +622,21 @@ function controls.set(p: number, field: string, value: number | "min" | "max", c
     t.ui_press(p, resolved.id, "change")
 end
 
+local function script_shelf_products(p: number): { Record }
+    local state = controls.state(p)
+    if state.document ~= "script" or type(state.data) ~= "table" then
+        return {}
+    end
+    local data = controls.record(state.data)
+    if data.kind ~= "shelf" then
+        return {}
+    end
+    return controls.rows(data.products or {})
+end
+
 function controls.product(p: number, product: string): Node
-    for index, row in ipairs(controls.rows(controls.state(p).products or {})) do
-        if controls.record(row.payload).product == product then
+    for index, row in ipairs(script_shelf_products(p)) do
+        if row.item == product then
             return controls.node(p, "/product/" .. (index - 1) .. "/vend", t.ui_document(p))
         end
     end
@@ -456,8 +648,8 @@ function controls.vend(p: number, product: string): ()
 end
 
 function controls.has_product(p: number, product: string): boolean
-    for index, row in ipairs(controls.rows(controls.state(p).products or {})) do
-        if controls.record(row.payload).product == product then
+    for index, row in ipairs(script_shelf_products(p)) do
+        if row.item == product then
             return controls.find(p, "/product/" .. (index - 1) .. "/vend") ~= nil
         end
     end
@@ -474,6 +666,7 @@ end
 -- Fill and submit a pack-declared bounded text input (`/act/<key>/value` + `/send`).
 function controls.script_input(p: number, key: string, value: string, channel: string?): ()
     local scope = assert(t.ui_document(p, channel), "no document observed")
+    pace_script_valued_act(p, controls.state(p, channel))
     local node = controls.node(p, "/act/" .. key .. "/value", scope)
     t.ui_edit(p, node.id, value)
     controls.press(p, "/act/" .. key .. "/send", nil, scope)
@@ -500,14 +693,47 @@ function controls.parts(ui: unknown): { Record }
     return controls.rows(reading.value)
 end
 
-function controls.build(p: number, item: string, recipe: string, x: number, y: number): ()
-    controls.press(p, "open_build")
+function controls.build(
+    p: number,
+    item: string,
+    recipe: string,
+    x: number,
+    y: number,
+    ox: number?,
+    oy: number?
+): ()
+    local hands = t.hands(p)
+    if hands.held ~= item then
+        if hands[1] == item or hands[2] == item then
+            t.swap_hands(p)
+            t.tick()
+            assert(t.hands(p).held == item, "swapped to build material: " .. item)
+        else
+            error("builder does not hold material for build: " .. item)
+        end
+    end
+    t.use_self(p)
+    t.tick()
     local panel = controls.record(assert(t.ui(p), "build window opens"))
-    for index, row in ipairs(controls.rows(panel.recipes or {})) do
-        if row.item == item and row.recipe == recipe then
-            controls.press(p, "/recipe/" .. (index - 1) .. "/arm")
-            t.place_build(p, x, y)
-            t.ui_close(p)
+    assert(panel.document == "script", "pack build document")
+    local data = controls.record(panel.data)
+    assert(data.kind == "build", "pack build view")
+    for index, row in ipairs(controls.rows(data.recipes or {})) do
+        if row.recipe == recipe then
+            local arm = "/recipe/" .. (index - 1) .. "/arm"
+            if data.armed ~= recipe then
+                controls.press(p, arm)
+            end
+            if ox ~= nil and oy ~= nil then
+                t.click_tile(p, x, y, ox, oy)
+            else
+                t.click_tile(p, x, y)
+            end
+            t.tick()
+            if t.ui(p) ~= nil then
+                controls.press(p, arm)
+                t.ui_close(p)
+            end
             return
         end
     end

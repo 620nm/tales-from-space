@@ -35,7 +35,6 @@ export const USE_OTHER = tfs("ui.tray.use_other");
 export const EQUIP = tfs("ui.tray.equip");
 export const THROW = tfs("ui.tray.throw");
 export const THROWING = tfs("ui.tray.throwing");
-export const BUILD = tfs("ui.tray.build");
 export const OPEN = tfs("ui.tray.open");
 export const STORAGE = tfs("ui.tray.storage");
 export const STORE_HELD = tfs("ui.tray.store_held");

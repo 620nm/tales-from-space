@@ -1,4 +1,5 @@
 {
+  "note": "a powered medical vendor showing its pack-driven shelf catalog",
   "request": {
     "at": {
       "x": 4,
@@ -122,236 +123,152 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "notice": {
-            "plain": "Go save some lives!"
-          },
-          "presentation": "shelf",
-          "products": [
+          "actions": [
             {
-              "act": "vend",
-              "category": "Medical",
-              "label": {
-                "plain": "Syringe"
-              },
-              "payload": {
-                "product": "syringe"
-              },
-              "sprite": "syringe",
-              "stock": 12
-            },
-            {
-              "act": "vend",
-              "category": "Medical",
-              "label": {
-                "plain": "Health Analyzer"
-              },
-              "payload": {
-                "product": "health_analyzer"
-              },
-              "sprite": "health_analyzer",
-              "stock": 4
-            },
-            {
-              "act": "vend",
-              "category": "Surgery",
-              "label": {
-                "plain": "Scalpel"
-              },
-              "payload": {
-                "product": "scalpel"
-              },
-              "sprite": "scalpel",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Surgery",
-              "label": {
-                "plain": "Hemostat"
-              },
-              "payload": {
-                "product": "hemostat"
-              },
-              "sprite": "hemostat",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Surgery",
-              "label": {
-                "plain": "Retractor"
-              },
-              "payload": {
-                "product": "retractor"
-              },
-              "sprite": "retractor",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Surgery",
-              "label": {
-                "plain": "Cautery"
-              },
-              "payload": {
-                "product": "cautery"
-              },
-              "sprite": "cautery",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Surgery",
-              "label": {
-                "plain": "Circular Saw"
-              },
-              "payload": {
-                "product": "circular_saw"
-              },
-              "sprite": "circular_saw",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Surgery",
-              "label": {
-                "plain": "Surgical Drill"
-              },
-              "payload": {
-                "product": "surgical_drill"
-              },
-              "sprite": "surgical_drill",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Surgery",
-              "label": {
-                "plain": "Bone Gel"
-              },
-              "payload": {
-                "product": "bone_gel"
-              },
-              "sprite": "bone_gel",
-              "stock": 4
-            },
-            {
-              "act": "vend",
-              "category": "Surgery",
-              "label": {
-                "plain": "Suture"
-              },
-              "payload": {
-                "product": "suture"
-              },
-              "sprite": "suture",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Surgery",
-              "label": {
-                "plain": "Surgical Kit"
-              },
-              "payload": {
-                "product": "surgical_kit"
-              },
-              "sprite": "toolbelt",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Dropper"
-              },
-              "payload": {
-                "product": "dropper"
-              },
-              "sprite": "dropper",
-              "stock": 3
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Beaker"
-              },
-              "payload": {
-                "product": "beaker"
-              },
-              "sprite": "beaker",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Bottle"
-              },
-              "payload": {
-                "product": "bottle"
-              },
-              "sprite": "bottle",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Test Tube"
-              },
-              "payload": {
-                "product": "test_tube"
-              },
-              "sprite": "test_tube",
-              "stock": 6
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Burner"
-              },
-              "payload": {
-                "product": "burner"
-              },
-              "sprite": "burner",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Reaction Chamber)"
-              },
-              "payload": {
-                "product": "machine_board.chem_heater"
-              },
-              "sprite": "board",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Parts",
-              "label": {
-                "plain": "Machine Board (Chem Dispenser)"
-              },
-              "payload": {
-                "product": "machine_board.chem_dispenser"
-              },
-              "sprite": "board",
-              "stock": 2
+              "id": "vend",
+              "input": 64
             }
           ],
-          "readouts": [],
-          "setpoints": [],
-          "status": 2,
-          "toggles": []
+          "channel": null,
+          "data": {
+            "kind": "shelf",
+            "notice": "Go save some lives!",
+            "products": [
+              {
+                "category": "Medical",
+                "item": "syringe",
+                "label": "Syringe",
+                "sprite": "syringe",
+                "stock": 12
+              },
+              {
+                "category": "Medical",
+                "item": "health_analyzer",
+                "label": "Health Analyzer",
+                "sprite": "health_analyzer",
+                "stock": 4
+              },
+              {
+                "category": "Surgery",
+                "item": "scalpel",
+                "label": "Scalpel",
+                "sprite": "scalpel",
+                "stock": 2
+              },
+              {
+                "category": "Surgery",
+                "item": "hemostat",
+                "label": "Hemostat",
+                "sprite": "hemostat",
+                "stock": 2
+              },
+              {
+                "category": "Surgery",
+                "item": "retractor",
+                "label": "Retractor",
+                "sprite": "retractor",
+                "stock": 2
+              },
+              {
+                "category": "Surgery",
+                "item": "cautery",
+                "label": "Cautery",
+                "sprite": "cautery",
+                "stock": 2
+              },
+              {
+                "category": "Surgery",
+                "item": "circular_saw",
+                "label": "Circular Saw",
+                "sprite": "circular_saw",
+                "stock": 2
+              },
+              {
+                "category": "Surgery",
+                "item": "surgical_drill",
+                "label": "Surgical Drill",
+                "sprite": "surgical_drill",
+                "stock": 2
+              },
+              {
+                "category": "Surgery",
+                "item": "bone_gel",
+                "label": "Bone Gel",
+                "sprite": "bone_gel",
+                "stock": 4
+              },
+              {
+                "category": "Surgery",
+                "item": "suture",
+                "label": "Suture",
+                "sprite": "suture",
+                "stock": 2
+              },
+              {
+                "category": "Surgery",
+                "item": "surgical_kit",
+                "label": "Surgical Kit",
+                "sprite": "toolbelt",
+                "stock": 2
+              },
+              {
+                "category": "Chemistry",
+                "item": "dropper",
+                "label": "Dropper",
+                "sprite": "dropper",
+                "stock": 3
+              },
+              {
+                "category": "Chemistry",
+                "item": "beaker",
+                "label": "Beaker",
+                "sprite": "beaker",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "bottle",
+                "label": "Bottle",
+                "sprite": "bottle",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "test_tube",
+                "label": "Test Tube",
+                "sprite": "test_tube",
+                "stock": 6
+              },
+              {
+                "category": "Chemistry",
+                "item": "burner",
+                "label": "Burner",
+                "sprite": "burner",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.chem_heater",
+                "label": "Machine Board (Reaction Chamber)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.chem_dispenser",
+                "label": "Machine Board (Chem Dispenser)",
+                "sprite": "board",
+                "stock": 2
+              }
+            ]
+          },
+          "document": "script",
+          "include_native": false,
+          "owner_sprite": "nanomed_plus",
+          "status": 2
         },
         "title": "NanoMed Plus"
       }

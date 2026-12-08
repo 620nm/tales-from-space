@@ -1,5 +1,6 @@
 local clock = require("@helpers/clock")
 local ui_controls = require("@helpers/ui_controls")
+local surgery_window = require("@helpers/surgery_window")
 
 -- Which organs a surgeon can reach, and self-surgery (docs/SURGERY.md
 -- §6.4/§6.5). A socket's `requires` is the saw lock: the brain and the
@@ -38,21 +39,6 @@ local PX, PY = 2, 1
 -- head), so no strip is needed; the surgeon just aims there.
 t.set_zone(surgeon, "head")
 
--- What a candidate button says. An operation ON AN ORGAN is the
--- `procedure.on_organ` id carrying the two words as arguments; a plain
--- one is content's own word (docs/tgui/labels.md).
-local function face(value: unknown): string
-    if type(value) ~= "table" then
-        return tostring(value)
-    end
-    local operation = ui_controls.label_argument(value, "operation")
-    local organ = ui_controls.label_argument(value, "organ")
-    if operation and organ then
-        return operation .. " " .. organ
-    end
-    return ui_controls.word(value)
-end
-
 local function hold(id: string)
     if t.hands(surgeon).held then
         t.drop(surgeon)
@@ -87,19 +73,15 @@ end, "head organs cut")
 hold("hemostat")
 t.click(surgeon, PX, PY, t.body_target(surgeon, patient))
 t.run_ticks(2)
-local win = ui_controls.record(t.ui(surgeon))
-assert(
-    win and win.document == "modules" and win.presentation == "choices",
-    "several head organs to reach: the choice document opened"
-)
+local choices = surgery_window.choices(surgeon)
 local labels = {}
-for _, tg in ipairs(ui_controls.rows(win.toggles)) do
-    labels[#labels + 1] = face(tg.label)
+for _, choice in ipairs(choices) do
+    labels[#labels + 1] = surgery_window.choice_face(choice)
 end
 local blob = table.concat(labels, " || ")
 assert(blob:find("eyes", 1, true), "the eyes are reachable without a saw: " .. blob)
 assert(not blob:find("brain", 1, true), "the brain is NOT -- it needs the bone sawed: " .. blob)
-t.ui_close(surgeon)
+t.ui_close(surgeon, "surgery")
 
 -- =====================================================================
 -- Self-surgery: a patient cauterizes their OWN incision.

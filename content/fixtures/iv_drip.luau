@@ -3,7 +3,7 @@ local iv_line = require("@lib/medical/iv_line")
 local iv_drag = require("@lib/medical/iv_drag")
 local deconstruction = require("@lib/closets/deconstruction")
 local dock = require("@lib/dock")
-local native_panel = require("@lib/native_panel")
+local dock_panel = require("@lib/dock_panel")
 
 local content = {
     id = "iv_drip",
@@ -100,7 +100,8 @@ if sim ~= nil then
         )
     end
 
-    local open_panel = native_panel.opener({
+    local open_panel = dock_panel.opener({
+        mode = "slot",
         actions = {
             { key = "disconnect", label = "lunatic/tfs:action.iv_drip.disconnect" },
             { key = "toggle_mode", label = "lunatic/tfs:action.iv_drip.toggle_mode" },
@@ -180,6 +181,9 @@ if sim ~= nil then
     end)
 
     local function act(ev): boolean | { replaced: boolean }
+        if dock_panel.act(ev) == true then
+            return true
+        end
         local drip, actor, action = ev.subject, ev.actor, ev.action
         if drip == nil or actor == nil or not drip.alive or not actor.alive then
             return true

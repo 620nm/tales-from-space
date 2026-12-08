@@ -16,19 +16,8 @@ local ui_controls = require("@helpers/ui_controls")
 -- `conduit_matter.gas` / `t.room_gas` in MOLES. A pressure cannot say WHICH gas
 -- it is, and this whole machine is a claim about which one crosses.
 
--- UI labels are tagged: `plain` carries display text; `keyed` carries a
--- namespaced reference and args. Assertions keep those shapes distinct.
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
-end
-
-local function row(ui: ui_controls.Record, label: string): ui_controls.Record
-    for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-        if ui_controls.label_reference(r.label, "structural") == label then
-            return r
-        end
-    end
-    error("missing readout: " .. label)
 end
 
 local function pipe_of(x: number, y: number, which: string)
@@ -125,13 +114,10 @@ t.click(p, 4, 1, assert(t.target_at(p, 4, 1, "steam_generator")))
 t.tick()
 local ui = ui_controls.state(p)
 assert(ui, "an empty hand opens the panel")
-assert(
-    ui_controls.label_reference(row(ui, "dock.vessel").value, "structural") == "dock.vessel.empty",
-    "it says there is nothing in it"
-)
-assert(row(ui, "line_dock.line") ~= nil, "and it reads the run behind the machine")
+assert(ui_controls.live_value(ui, "dock.vessel") == nil, "it says there is nothing in it")
+assert(ui_controls.live_row(ui, "line_kpa") ~= nil, "and it reads the run behind the machine")
 near(
-    ui_controls.number(ui_controls.rows(ui.setpoints)[1].value),
+    ui_controls.number(ui_controls.live_value(ui, "thermostat.target_k")),
     313.15,
     1e-9,
     "the dial opens at Bay's T0C+40"
@@ -157,11 +143,11 @@ near(pipe_of(3, 1, "water"), 0.0, 1e-9, "the run opens dry")
 t.click(p, 4, 1, assert(t.target_at(p, 4, 1, "steam_generator")))
 t.tick()
 assert(
-    ui_controls.record(row(ui_controls.state(p), "dock.vessel").value).plain == "beaker (water)",
+    ui_controls.live_value(ui_controls.state(p), "dock.vessel") == "beaker (water)",
     "the panel names what is in it"
 )
 assert(
-    ui_controls.rows(ui_controls.state(p).toggles)[1].on == false,
+    ui_controls.live_value(ui_controls.state(p), "thermostat.on") == false,
     "and nothing ships switched on"
 )
 
@@ -170,7 +156,7 @@ assert(
 ui_controls.set(p, "temperature", 400)
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
-assert(ui_controls.rows(ui_controls.state(p).toggles)[1].on == true, "the element is on")
+assert(ui_controls.live_value(ui_controls.state(p), "thermostat.on") == true, "the element is on")
 
 t.run_seconds(30)
 local steamed = pipe_of(3, 1, "water")

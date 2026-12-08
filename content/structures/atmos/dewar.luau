@@ -1,4 +1,5 @@
 local anchorable = require("@lib/anchorable")
+local vessel_panel = require("@lib/vessel_panel")
 
 local wrench_anchor, wrench_unanchor = anchorable.pair({
     sound = "smash",
@@ -20,7 +21,8 @@ return {
     name = "liquid dewar",
     sprite = "dewar",
     script = "dewar",
-    ui = { modules = { "canister" } },
+    properties = vessel_panel.canister_properties(true),
+    actions = { vessel_panel.open_action() },
     sounds = { open = "hiss", toggle = "click" },
     fixture = "Canister",
     examine = {

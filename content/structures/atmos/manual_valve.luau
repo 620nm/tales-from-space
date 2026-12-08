@@ -20,14 +20,27 @@
 -- `GAS_PIPE_HIDDEN_LAYER` and inherits `/obj`'s density of false: you
 -- walk over a valve, the way you walk over the pipe either side of it.
 --
--- The two states are the two positions, and naming them here is what
--- gives the engine the words for both the picture and the sentence a
--- player is told ("The manual valve is open."). The engine supplies the
--- frame; every noun in it is from this file.
+-- The two states are the two positions; the fixture script turns the wheel
+-- through `sim.property.set` and voices the landed position in this pack's
+-- own words ("The manual valve is open.").
 return {
     id = "manual_valve",
     entity_class = "installed",
     visual_layer = "fixture",
+    script = "manual_valve",
+    actions = {
+        {
+            id = "turn_valve",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:ui.affordance.turn_valve",
+            held = { fact = "held.present", value = "false" },
+        },
+    },
+    properties = {
+        on = { read = { "script" }, write = { "script" } },
+        switching = { read = { "script" } },
+    },
     name_label = "lunatic/tfs:entity.manual_valve.name",
     name = "manual valve",
     sounds = { toggle = "valve" },
@@ -90,6 +103,10 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "valve",
+        ports = "binary",
+        fuse = "switch",
+        port_volume_l = 200,
+        powered = false,
         positions = { "shut", "open" },
         switch_secs = 1.0,
     },

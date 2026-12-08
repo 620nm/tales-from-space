@@ -169,7 +169,7 @@ ui_controls.set(p, "temperature", 450)
 t.run_ticks(2)
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
-assert(ui_controls.rows(ui_controls.state(p).toggles)[1].on == true, "the element is on")
+assert(ui_controls.live_value(ui_controls.state(p), "thermostat.on") == true, "the element is on")
 
 local before = t.matter_totals()
 

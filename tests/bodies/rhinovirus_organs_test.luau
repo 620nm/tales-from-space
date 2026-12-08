@@ -1,6 +1,6 @@
 local clock = require("@helpers/clock")
 local illness_actions = require("@helpers/illness_actions")
-local ui_controls = require("@helpers/ui_controls")
+local surgery_window = require("@helpers/surgery_window")
 
 local SEED = 3
 local COLD = 0
@@ -128,18 +128,6 @@ local function body_scan(subject: number): ()
     t.run_ticks(2)
 end
 
-local function face(value: unknown): string
-    if type(value) ~= "table" then
-        return tostring(value)
-    end
-    local operation = ui_controls.label_argument(value, "operation")
-    local organ = ui_controls.label_argument(value, "organ")
-    if operation and organ then
-        return operation .. " " .. organ
-    end
-    return ui_controls.word(value)
-end
-
 local function set_syringe_mode(expected: "draw" | "inject"): ()
     local after_sequence = latest_ledger_sequence()
     illness_actions.flip_syringe(surgeon)
@@ -193,19 +181,9 @@ assert(not says(patient_report_messages, BODY_REPORT), "the disease report is pr
 hold_tool("hemostat")
 t.click(surgeon, px, py, t.body_target(surgeon, patient))
 t.run_ticks(2)
-local window = ui_controls.record(t.ui(surgeon))
-assert(
-    window ~= nil and window.document == "modules" and window.presentation == "choices",
-    "the organ choice document opened"
-)
-local lungs_option: string? = nil
-for _, toggle in ipairs(ui_controls.rows(window.toggles)) do
-    if face(toggle.label):find("lungs", 1, true) then
-        lungs_option = ui_controls.text(toggle.option)
-    end
-end
-assert(lungs_option, "the choice UI offers the lungs")
-ui_controls.toggle(surgeon, "operation", lungs_option)
+surgery_window.pick(surgeon, function(choice)
+    return surgery_window.choice_face(choice):find("lungs", 1, true) ~= nil
+end)
 t.run_ticks(clock.deadline_ticks(1.0) + 3)
 
 local empty_lungs = assert(t.sockets(patient)).lungs

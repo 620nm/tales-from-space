@@ -29,6 +29,8 @@
 -- wears, which is why an empty hand on this OPENS something rather than
 -- switching it: tg's `interact()` on a pump is `ui_interact`
 -- (pump.dm:68), where the manual valve's starts the wheel turning.
+local native_panel = require("@lib/native_panel")
+
 return {
     id = "pump",
     entity_class = "installed",
@@ -39,7 +41,16 @@ return {
     name_label = "lunatic/tfs:entity.pump.name",
     name = "pump",
     sprite = "pump_off_n",
-    ui = { modules = { "flow" } },
+    script = "pump",
+    actions = { native_panel.action({ protos = { "wrench" } }) },
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        target_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        in_kpa = { read = { "panel", "script" }, remote = true },
+        out_kpa = { read = { "panel", "script" }, remote = true },
+        powered = { read = { "panel", "script" }, remote = true },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this
@@ -84,6 +95,9 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "pump",
+        ports = "binary",
+        port_volume_l = 200,
+        powered = true,
         positions = { "off", "running" },
         target_kpa = 101.325,
         max_kpa = 4500.0,

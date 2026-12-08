@@ -1,4 +1,5 @@
 {
+  "note": "a vent's script room-device panel",
   "request": {
     "at": {
       "x": 4,
@@ -122,165 +123,86 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": null,
-          "labels": [],
-          "name": "air vent",
-          "notice": null,
-          "owner_sprite": "vent_on",
-          "presentation": "modules",
-          "readouts": [
+          "actions": [
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "vent.supply_line"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "room.line.none"
-                  }
-                }
-              }
+              "id": "on",
+              "input": 0
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "room.room"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "on",
-              "value": {
-                "plain": "101.3 kPa"
-              }
+              "id": "release_below_kpa",
+              "input": 16
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "room.supply"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "room.supply.fed"
-                  }
-                }
-              }
+              "id": "siphon_above_kpa",
+              "input": 16
+            },
+            {
+              "id": "target_kpa",
+              "input": 16
             }
           ],
-          "setpoints": [
-            {
-              "decimals": 2,
-              "field": "target_kpa",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "vent.hold_at"
-                  }
-                }
-              },
-              "max": 109.431,
-              "min": 101.325,
-              "section": null,
-              "step": 10.1325,
-              "unit": "kPa",
-              "value": 101.325
+          "channel": null,
+          "data": {
+            "kind": "pipe",
+            "machine": "vent"
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "controller": {
+              "kind": "reading",
+              "value": null
             },
-            {
+            "line_kpa": {
+              "kind": "reading",
+              "value": null
+            },
+            "line_limit_kpa": {
+              "kind": "reading",
+              "value": 5066.3
+            },
+            "on": {
+              "kind": "bool",
+              "value": true
+            },
+            "powered": {
+              "kind": "reading",
+              "value": true
+            },
+            "release_below_kpa": {
               "decimals": 2,
-              "field": "release_below_kpa",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "vent.feed_under"
-                  }
-                }
-              },
+              "kind": "number",
               "max": 101.325,
               "min": 0.0,
-              "section": null,
               "step": 10.1325,
-              "unit": "kPa",
               "value": 101.325
             },
-            {
+            "siphon_above_kpa": {
               "decimals": 2,
-              "field": "siphon_above_kpa",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "vent.empty_over"
-                  }
-                }
-              },
+              "kind": "number",
               "max": 4500.0,
               "min": 101.325,
-              "section": null,
               "step": 10.1325,
-              "unit": "kPa",
               "value": 109.431
+            },
+            "target_kpa": {
+              "decimals": 2,
+              "kind": "number",
+              "max": 109.431,
+              "min": 101.325,
+              "step": 10.1325,
+              "value": 101.325
+            },
+            "tile_kpa": {
+              "kind": "reading",
+              "value": 101.3
             }
-          ],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "on",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "room.power"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "switch.off"
-                  }
-                }
-              },
-              "on": true,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "switch.on"
-                  }
-                }
-              },
-              "option": null,
-              "section": null
-            }
-          ]
+          },
+          "owner_sprite": "vent_on",
+          "status": 2
         },
         "title": "air vent"
       }

@@ -64,10 +64,10 @@ assert(assert(vessel.canister_pressure(2, 2)) > 4000.0, "the bottle starts full"
 -- would spend itself into the floor instead of straining.
 t.click(p, 2, 2, assert(t.target_at(p, 2, 2)))
 t.tick()
-assert(ui_controls.rows(ui_controls.state(p).toggles)[1].field == "open")
+assert(ui_controls.live_row(ui_controls.state(p), "valve_open") ~= nil)
 ui_controls.toggle(p, "open")
 t.tick()
-assert(ui_controls.rows(ui_controls.state(p).toggles)[1].on == false, "the valve is shut")
+assert(ui_controls.live_value(ui_controls.state(p), "valve_open") == false, "the valve is shut")
 
 -- Sixty times the sticker. tg's damage is the RATIO of pressure to
 -- rating, clamped to 5..50 a pass, so this is the ceiling: 300
@@ -77,9 +77,9 @@ assert(t.charge({ x = 2, y = 2 }, "n2", 30000000.0), "a canister takes a charge"
 -- release setpoint, so this tick must not drain the charged vessel first.
 ui_controls.toggle(p, "open")
 t.tick()
-local opened_rows = ui_controls.rows(ui_controls.state(p).toggles)
-assert(opened_rows[1].field == "open", "the canister valve row should remain visible")
-assert(opened_rows[1].on == true, "the canister must be open immediately before rupture")
+local opened_valve = ui_controls.live_row(ui_controls.state(p), "valve_open")
+assert(opened_valve ~= nil, "the canister valve row should remain visible")
+assert(opened_valve.value == true, "the canister must be open immediately before rupture")
 t.run_seconds(4)
 
 local rupture_rows = t.ledger_rows("pressure_ruptured")
@@ -114,9 +114,9 @@ for _, layer in ipairs(broken_seen.layers) do
 end
 assert(seen_broken_sprite, "the disclosed canister appearance should include its broken sprite")
 
-local closed_rows = ui_controls.rows(ui_controls.state(p).toggles)
-assert(closed_rows[1].field == "open", "the canister valve row should remain visible after rupture")
-assert(closed_rows[1].on == false, "rupture must force the canister valve closed")
+local closed_valve = ui_controls.live_row(ui_controls.state(p), "valve_open")
+assert(closed_valve ~= nil, "the canister valve row should remain visible after rupture")
+assert(closed_valve.value == false, "rupture must force the canister valve closed")
 
 -- A broken canister is no longer dense: the player must be able to enter its
 -- tile, while the vessel entity itself remains present for inspection.

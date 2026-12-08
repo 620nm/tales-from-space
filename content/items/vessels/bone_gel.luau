@@ -1,4 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
+local surgery = require("@lib/medical/surgery")
 -- Sets a bone back together (tg stacks/medical.dm:753). A single tube
 -- here rather than tg's stack -- the count is not what B2 needs.
 return {
@@ -10,6 +11,5 @@ return {
     name = "bone gel",
     sprite = "bone_gel",
     tool = "bonegel",
-    tool_speed = 1,
-    surgical = true,
+    actions = surgery.tool_actions("bone_gel"),
 }

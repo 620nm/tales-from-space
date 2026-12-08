@@ -130,15 +130,15 @@ The engine's bellows stroke is `../lunatic/docs/biology/breathing-and-organs.md`
 
 ## Surgery — the tool words and the set
 
-The engine interns a tool word and never lists one, so this roster is
-entirely ours. Surgical implements: `scalpel`, `hemostat`, `retractor`,
-`cautery`, `saw`, `drill`, `suture`, `bonegel`. Improvised stand-ins reuse
-the construction words and the ordinary item fields — `cutters`,
-`screwdriver`, `crowbar`, lit `welder`, `sharp = "edged" | "pointy"`,
-`force_min`, `heat`. Their multipliers are tg's, tabled in
-`../lunatic/docs/surgery/numbers.md`.
+The engine knows nothing about surgical implements or operations; the entire
+roster and procedure table live in `content/lib/medical/surgery.luau`, paired
+with declared action rows on `content/items/surgery/*` and the operating
+computer's nearby-entities script UI (`content/fixtures/operating_computer.luau`).
+Surgical implements: `scalpel`, `hemostat`, `retractor`, `cautery`, `saw`,
+`drill`, `suture`, `bonegel`, plus improvised stand-ins (`cutters`,
+`screwdriver`, `crowbar`, lit `welder`, `shard`, hot vessels).
 
-`content/operations/` — times in seconds, tg cites in the files:
+`content/lib/medical/surgery.luau` — times in seconds:
 
 | Operation | Time | Numbers |
 |---|---|---|

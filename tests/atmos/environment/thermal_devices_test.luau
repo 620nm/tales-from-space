@@ -30,10 +30,6 @@ local T0C = 273.15
 local PIPE_M3 = 0.070
 local PORT_M3 = 0.200
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function net_m3(lengths: number, ports: number)
     return lengths * PIPE_M3 + ports * PORT_M3
 end
@@ -55,26 +51,14 @@ local function said(p, line)
     return false
 end
 
-local function sensor_toggle(value: unknown, inverted: boolean)
-    local panel = ui_controls.record(value)
-    local toggles = ui_controls.pressable(panel, "inverted")
-    assert(#toggles == 1, "the gate panel has one disclosed sensor switch")
-    local toggle = toggles[1]
-    assert(toggle.on == inverted, "the sensor switch reflects the gate mode")
-    assert(word(toggle.label) == "flow.sensor", "the switch identifies the sensor")
-    assert(word(toggle.on_text) == "flow.sensor.reversed", "on passes hotter")
-    assert(word(toggle.off_text) == "flow.sensor.normal", "off passes colder")
+local function sensor_toggle(player: number, inverted: boolean)
+    local panel = ui_controls.state(player)
+    local toggle = ui_controls.record(assert(ui_controls.live(panel).inverted, "the gate panel has a sensor switch"))
+    assert(toggle.value == inverted, "the sensor switch reflects the gate mode")
+    assert(ui_controls.node(player, "/toggle/inverted/label").text == "Sensor", "the switch identifies the sensor")
+    local want_text = if inverted then "Passes hotter" else "Passes colder"
+    assert(ui_controls.node(player, "/toggle/inverted/switch").text == want_text, "button text matches mode")
     return toggle
-end
-
-local function readout(value: unknown, label: string): string
-    local panel = ui_controls.record(value)
-    for _, r in ipairs(ui_controls.rows(panel.readouts)) do
-        if word(r.label) == label then
-            return word(r.value)
-        end
-    end
-    error("missing readout: " .. label)
 end
 
 -- One step plus the move cooldown, so two calls in a row are two steps.
@@ -212,14 +196,13 @@ local books = moles(supply_0, SUPPLY_M3) + moles(delivery_0, DELIVERY_M3)
 
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "temperature_gate")))
 t.tick()
-local panel = ui_controls.record(assert(t.ui(p), "a temperature gate wears the shared flow panel"))
-local setpoint = ui_controls.rows(panel.setpoints)[1]
-assert(setpoint.field == "temperature", "with a thermometer on it")
-assert(setpoint.unit == "K")
+local panel = ui_controls.record(assert(t.ui(p), "a temperature gate wears the pack pipe panel"))
+local setpoint = ui_controls.record(assert(ui_controls.live(panel).target_k, "with a thermometer on it"))
+assert(setpoint.kind == "number", "target_k is a numeric dial")
 near(ui_controls.number(setpoint.value), T0C, 0.01, "tg's T0C out of the crate")
 near(ui_controls.number(setpoint.max), 4500.0, 0.01, "tg's max_temperature")
 assert(ui_controls.number(setpoint.min) < 3.0, "and its floor is TCMB, not zero")
-sensor_toggle(panel, false)
+sensor_toggle(p, false)
 
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
@@ -245,7 +228,7 @@ assert(
     "the tool says which way round the gate now reads"
 )
 assert(
-    t.ledger_has("MachineToggled", "inverted", "Player"),
+    t.ledger_has("MachineToggled", "inverted", "Script"),
     "and reversing a gate's sensor is an attributed act"
 )
 
@@ -268,7 +251,7 @@ t.run_ticks(2)
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "temperature_gate")))
 t.tick()
 assert(
-    sensor_toggle(ui_controls.state(p), true).on,
+    sensor_toggle(p, true).value == true,
     "the panel shows the multitool's reversed setting"
 )
 
@@ -284,10 +267,10 @@ local authored_supply, authored_delivery = charge_gate_map(authored)
 
 t.click(authored, 3, 1, assert(t.target_at(authored, 3, 1, "temperature_gate")))
 t.tick()
-sensor_toggle(ui_controls.state(authored), true)
+sensor_toggle(authored, true)
 ui_controls.toggle(authored, "inverted")
 t.run_ticks(2)
-sensor_toggle(ui_controls.state(authored), false)
+sensor_toggle(authored, false)
 ui_controls.toggle(authored, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(3, 1)).state == "armed", "the authored gate is armed")
@@ -307,7 +290,7 @@ near(
 
 ui_controls.toggle(authored, "inverted")
 t.run_ticks(2)
-sensor_toggle(ui_controls.state(authored), true)
+sensor_toggle(authored, true)
 local reversed_supply = assert(conduit_matter.pressure(1, 1))
 local reversed_delivery = assert(conduit_matter.pressure(6, 1))
 t.run_seconds(60)
@@ -337,7 +320,7 @@ local cold_books = moles(cold_supply_0, SUPPLY_M3) + moles(cold_delivery_0, DELI
 
 t.click(c, 3, 1, assert(t.target_at(c, 3, 1, "temperature_gate")))
 t.tick()
-ui_controls.set(c, "temperature", 400)
+ui_controls.set(c, "target_k", 400)
 ui_controls.toggle(c, "on")
 t.run_seconds(60)
 
@@ -451,9 +434,9 @@ assert(hot_moles_0 > 0.0 and cold_moles_0 > 0.0, "both sides hold gas")
 t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "temperature_pump")))
 t.tick()
 local pump_panel = ui_controls.record(assert(t.ui(q), "panel opens"))
-local throttle = ui_controls.rows(pump_panel.setpoints)[1]
-assert(throttle.field == "ratio", "the pump's dial is a throttle")
-assert(throttle.unit == "" and ui_controls.record(throttle.shown).unit == "%", "a fraction shown as percent")
+local throttle = ui_controls.record(assert(ui_controls.live(pump_panel).ratio, "the pump's dial is a throttle"))
+assert(throttle.kind == "number", "ratio is a numeric dial")
+assert(ui_controls.node(q, "/set/ratio/range").text == "0 – 100 %", "a fraction shown as percent")
 near(ui_controls.number(throttle.value), 0.0, 0.01, "and tg ships it shut at zero")
 
 -- ---- switched on with the throttle shut: still nothing ----
@@ -543,13 +526,13 @@ local dead_cold = assert(conduit_matter.temperature(5, 1))
 t.click(d, 3, 1, assert(t.target_at(d, 3, 1, "temperature_pump")))
 t.tick()
 assert(
-    readout(ui_controls.state(d), "flow.supply") == "flow.supply.dead",
+    ui_controls.record(ui_controls.live(ui_controls.state(d)).powered).value == false,
     "the panel says the mains are not behind it"
 )
 ui_controls.set(d, "ratio", 1)
 ui_controls.toggle(d, "on")
 t.run_seconds(60)
-assert(ui_controls.rows(ui_controls.state(d).toggles)[1].on == true, "the switch is on")
+assert(ui_controls.record(ui_controls.live(ui_controls.state(d)).on).value == true, "the switch is on")
 assert(
     assert(t.structure_at(3, 1)).state == "off",
     "and the machine is still drawn dead, which is tg's `on &&"

@@ -225,7 +225,6 @@ export function shortcut(id: string, view: GameplayView): Command | undefined {
       "stop_pull",
       "equip",
       "throw_mode",
-      "open_build",
     ].includes(id)
   )
     return { kind: id };

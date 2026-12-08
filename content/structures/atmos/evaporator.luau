@@ -44,26 +44,19 @@
 -- the one that moves a number, exactly as it does on the reaction
 -- chamber: how hard the element drives.
 local dock = require("@lib/dock")
-local native_panel = require("@lib/native_panel")
+local dock_panel = require("@lib/dock_panel")
 
 return {
     id = "evaporator",
     entity_class = "installed",
-    actions = {
-        dock.action(),
-        native_panel.action({
-            protos = { "crowbar", "part_replacer" },
-            tags = { "vessel" },
-        }),
-    },
+    actions = { dock.action(), dock_panel.open_action() },
     script = "evaporator",
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.evaporator.name",
     name = "evaporator",
     sprite = "evaporator",
-    ui = { modules = { "line_dock" }, opens_on_click = false },
-    properties = native_panel.parts_properties(),
+    properties = dock_panel.properties("line_dock", { parts = true }),
     occupancy = { "machine" },
     examine = {
         flavor = "A boxed element with a cradle for one vessel and a "
@@ -95,6 +88,9 @@ return {
     atmos = {
         conduit = "pipe",
         device = "line_dock",
+        ports = "unary",
+        port_volume_l = 200,
+        powered = true,
         fixed_body = true,
         -- The distribution main, because what comes out of this machine
         -- is meant to be delivered somewhere. A mapper who wants it on

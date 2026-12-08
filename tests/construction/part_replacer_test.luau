@@ -18,15 +18,6 @@
 -- namespaced reference and args. Assertions keep those shapes distinct.
 local ui_controls = require("@helpers/ui_controls")
 
-local function row(ui: unknown, label: string)
-    for _, r in ipairs(ui_controls.rows(ui_controls.record(ui).readouts)) do
-        if ui_controls.label_reference(r.label, "structural") == label then
-            return r
-        end
-    end
-    error("missing expected panel row")
-end
-
 -- A socket's two numbers arrive in the live `parts` reading.
 local function worth(slot: ui_controls.Record): (number, number)
     return ui_controls.number(slot.tier), ui_controls.number(slot.efficiency)
@@ -147,7 +138,7 @@ assert(
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.tick()
 assert(
-    ui_controls.label_plain(row(t.ui(p), "dock.vessel").value) == "beaker (libital)",
+    ui_controls.live_value(t.ui(p), "dock.vessel") == "beaker (libital)",
     "with the beaker docked"
 )
 ui_controls.set(p, "temperature", 350)

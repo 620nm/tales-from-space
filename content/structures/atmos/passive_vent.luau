@@ -38,6 +38,8 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "passive_vent",
+        ports = "unary",
+        port_volume_l = 200,
         mouth_cap = "vent",
         -- Layer 3, the distribution layer -- the same run a supply vent
         -- draws from, because that is the line this thing exists to

@@ -120,8 +120,6 @@ function encodeEdit(edit: StaffAction): Record<string, Json> {
   delete body.kind;
   if (kind === "move") return { Move: body };
   if (kind === "delete") return { Delete: body };
-  if (kind === "restore") return { Restore: body };
-  if (kind === "gib") return { Gib: body };
   if (kind === "duplicate") return { Duplicate: body };
   if (kind === "spawn") {
     const spawn = { ...body, kind: body.spawnKind ?? "entity", properties: body.properties ?? "{}" };

@@ -299,6 +299,9 @@ assert(spirit.gas ~= nil and spirit.gas > 0, "and some of it is vapor: " .. tost
 -- the beaker standing on the deck. Everything about it is the bottle's
 -- twin except the cork, so the CO2 has one difference to answer to.
 -- ---------------------------------------------------------------
+-- Clear the 2 s metabolism boundary before the 0.5 s dial-paced fill so the
+-- open mixing glass evaporates once before pouring, matching section ONE.
+t.run_seconds(0.5)
 brew_into(3, 2, twin)
 
 local twin_start = assert(t.vessel(twin))

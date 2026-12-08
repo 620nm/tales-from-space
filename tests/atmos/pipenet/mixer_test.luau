@@ -190,50 +190,30 @@ near(
 -- ---------------------------------------------------------------
 t.click(p, 9, 1, assert(t.target_at(p, 9, 1, "mixer")))
 t.tick()
+local function mix_split_text(player: number): string
+    local list = ui_controls.node(player, "/readouts", t.ui_document(player))
+    for _, row_node in ipairs(ui_controls.rows(list.children or {})) do
+        local cells = ui_controls.rows(row_node.children or {})
+        if cells[1] and cells[1].text == "Mix" and cells[2] then
+            return ui_controls.text(cells[2].text)
+        end
+    end
+    error("missing Mix readout in rendered tree")
+end
+
 local ui = ui_controls.record(t.ui(p))
 assert(ui, "clicking a mixer opens its window")
-assert(ui.document == "modules" and ui.presentation == "modules")
-assert(
-    ui_controls.rows(ui.toggles)[1].field == "on" and ui_controls.rows(ui.toggles)[1].on == false
-)
-assert(#ui_controls.rows(ui.toggles) == 1, "a mixer has one switch and no roster")
+assert(ui.document == "script" and ui_controls.record(ui.data).kind == "pipe")
+local mlive = ui_controls.live(ui)
+assert(ui_controls.record(mlive.on).value == false, "starts off")
+assert(mlive.filter == nil, "a mixer has one switch and no roster")
 
-assert(ui_controls.rows(ui.setpoints)[1].field == "target_kpa", "the output setpoint")
-near(
-    ui_controls.number(ui_controls.rows(ui.setpoints)[1].value),
-    101.325,
-    0.001,
-    "at tg's ONE_ATMOSPHERE"
-)
-near(
-    ui_controls.number(ui_controls.rows(ui.setpoints)[1].max),
-    4500.0,
-    0.001,
-    "up to MAX_OUTPUT_PRESSURE"
-)
-assert(ui_controls.rows(ui.setpoints)[2].field == "ratio", "and the split")
-near(
-    ui_controls.number(ui_controls.rows(ui.setpoints)[2].value),
-    0.5,
-    0.001,
-    "half and half out of the box"
-)
-
--- One number, two views: tg keeps two boxes that must sum to 100, and
--- the second one is a readout here because nobody should have to
--- subtract to read their own machine.
-local mix: ui_controls.Record = {}
-for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-    if ui_controls.label_reference(r.label, "structural") == "mixer.mix" then
-        mix = ui_controls.record(r.value)
-    end
-end
-assert(
-    ui_controls.label_reference(mix, "structural") == "mixer.mix.split"
-        and ui_controls.label_argument(mix, "back", "plain") == "50%"
-        and ui_controls.label_argument(mix, "side", "plain") == "50%",
-    "the panel says both shares: " .. tostring(ui_controls.label_argument(mix, "back", "plain"))
-)
+local mtarget = ui_controls.record(assert(mlive.target_kpa, "the output setpoint"))
+near(ui_controls.number(mtarget.value), 101.325, 0.001, "at tg's ONE_ATMOSPHERE")
+near(ui_controls.number(mtarget.max), 4500.0, 0.001, "up to MAX_OUTPUT_PRESSURE")
+local mratio = ui_controls.record(assert(mlive.ratio, "and the split"))
+near(ui_controls.number(mratio.value), 0.5, 0.001, "half and half out of the box")
+assert(mix_split_text(p) == "50% / 50%", "the panel says both shares: " .. mix_split_text(p))
 
 -- ---------------------------------------------------------------
 -- FIFTY-FIFTY: THE TWO INTAKES PAY EQUALLY, AND IT STOPS AT TARGET.
@@ -273,20 +253,10 @@ near(
 back0 = moles(BACK_X, BACK_Y)
 side0 = moles(SIDE_X, SIDE_Y)
 ui_controls.set(p, "ratio", 0.8)
+t.run_seconds(0.6)
 ui_controls.set(p, "target_kpa", 200)
 t.tick()
-local said_mix: ui_controls.Record = {}
-for _, r in ipairs(ui_controls.rows(ui_controls.state(p).readouts)) do
-    if ui_controls.label_reference(r.label, "structural") == "mixer.mix" then
-        said_mix = ui_controls.record(r.value)
-    end
-end
-assert(
-    ui_controls.label_argument(said_mix, "back", "plain") == "80%"
-        and ui_controls.label_argument(said_mix, "side", "plain") == "20%",
-    "the other share follows: "
-        .. tostring(ui_controls.label_argument(said_mix, "back", "plain"))
-)
+assert(mix_split_text(p) == "80% / 20%", "the other share follows: " .. mix_split_text(p))
 
 t.run_seconds(20)
 gave_back = back0 - moles(BACK_X, BACK_Y)
@@ -305,6 +275,7 @@ near(gave_back / gave_side, 4.0, 0.05, "in the ratio the machine was set to")
 back0 = moles(BACK_X, BACK_Y)
 side0 = moles(SIDE_X, SIDE_Y)
 ui_controls.set(p, "ratio", 1)
+t.run_seconds(0.6)
 ui_controls.set(p, "target_kpa", 220)
 t.run_seconds(20)
 assert(back0 - moles(BACK_X, BACK_Y) > 1.0, "the back intake carried it alone")
@@ -321,10 +292,11 @@ near(moles(SIDE_X, SIDE_Y), side0, 1e-9, "and the idle side never lost a mole")
 -- gas neat into the outlet.
 -- ---------------------------------------------------------------
 ui_controls.set(p, "ratio", 0.5)
+t.run_seconds(0.6)
 ui_controls.set(p, "target_kpa", "max")
 t.tick()
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
+    ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(p)).target_kpa).value),
     4500.0,
     0.001,
     "wound to MAX_OUTPUT_PRESSURE"
@@ -358,25 +330,25 @@ near(
 -- NEGATIVE: the window is the whitelist here too.
 -- ---------------------------------------------------------------
 ui_controls.set(p, "ratio", 4)
-t.tick()
+t.run_seconds(0.6)
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[2].value),
+    ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(p)).ratio).value),
     1.0,
     0.001,
     "a share cannot exceed the whole"
 )
 ui_controls.set(p, "ratio", -0.9)
-t.tick()
+t.run_seconds(0.6)
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[2].value),
+    ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(p)).ratio).value),
     0.0,
     0.001,
     "nor go below nothing"
 )
 ui_controls.set(p, "target_kpa", 99999)
-t.tick()
+t.run_seconds(0.6)
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
+    ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(p)).target_kpa).value),
     4500.0,
     0.001,
     "nor dial past MAX_OUTPUT_PRESSURE"
@@ -384,21 +356,21 @@ near(
 
 -- A knob belonging to the machine next door, and a switch this one does
 -- not have.
-local before = ui_controls.rows(ui_controls.state(p).setpoints)[1].value
+local before = ui_controls.record(ui_controls.live(ui_controls.state(p)).target_kpa).value
 assert(ui_controls.find(p, "/set/rate_lps/value") == nil, "no filter dial is rendered")
 assert(ui_controls.find(p, "/toggle/filter/o2") == nil, "no filter choice is rendered")
 t.tick()
 assert(
-    ui_controls.rows(ui_controls.state(p).setpoints)[1].value == before,
+    ui_controls.record(ui_controls.live(ui_controls.state(p)).target_kpa).value == before,
     "a filter's knobs are not a mixer's"
 )
 assert(
-    ui_controls.rows(ui_controls.state(p).toggles)[1].on == true,
+    ui_controls.record(ui_controls.live(ui_controls.state(p)).on).value == true,
     "and it has no roster to toggle"
 )
 
-assert(t.ledger_has("MachineSetpoint", "ratio", "Player"), "re-splitting the mix is recorded")
-assert(t.ledger_has("MachineSetpoint", "target_kpa", "Player"), "so is the output setpoint")
+assert(t.ledger_has("MachineSetpoint", "ratio", "Script"), "re-splitting the mix is recorded")
+assert(t.ledger_has("MachineSetpoint", "target_kpa", "Script"), "so is the output setpoint")
 
 -- ---------------------------------------------------------------
 -- THE MIRROR IMAGE.
@@ -543,21 +515,8 @@ assert(assert(t.structure_at(9, 1)).state == "running", "and it opens the shift 
 
 t.click(a, 9, 1, assert(t.target_at(a, 9, 1, "mixer.airmix")))
 t.tick()
-local air = ui_controls.record(t.ui(a))
-assert(
-    ui_controls.rows(air.toggles)[1].field == "on" and ui_controls.rows(air.toggles)[1].on,
-    "its switch is thrown"
-)
-near(
-    ui_controls.number(ui_controls.rows(air.setpoints)[1].value),
-    4500.0,
-    0.001,
-    "its dial is at MAX_OUTPUT_PRESSURE"
-)
-near(
-    ui_controls.number(ui_controls.rows(air.setpoints)[2].value),
-    0.79,
-    0.001,
-    "and its blend is tg's N2STANDARD"
-)
+local air = ui_controls.live(ui_controls.record(t.ui(a)))
+assert(ui_controls.record(air.on).value == true, "its switch is thrown")
+near(ui_controls.number(ui_controls.record(air.target_kpa).value), 4500.0, 0.001, "its dial is at MAX_OUTPUT_PRESSURE")
+near(ui_controls.number(ui_controls.record(air.ratio).value), 0.79, 0.001, "and its blend is tg's N2STANDARD")
 t.ui_close(a)
