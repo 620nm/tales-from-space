@@ -114,8 +114,10 @@ assert(
     ui_controls.live_value(ui, "dock.vessel") == "beaker (ethanol)",
     "the panel names what is in it"
 )
+local data = ui_controls.record(assert(ui.data, "missing script data"))
+local dial = ui_controls.record(assert(data.target_k, "missing target_k dial"))
 near(
-    ui_controls.number(ui_controls.live_value(ui, "thermostat.target_k")),
+    ui_controls.number(dial.value),
     373.15,
     1e-9,
     "and its dial opens at water's boil"

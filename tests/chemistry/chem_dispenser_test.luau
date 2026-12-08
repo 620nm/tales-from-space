@@ -52,7 +52,14 @@ local function state(b: ui_controls.Record?, phase): ui_controls.Record?
 end
 
 local function amount_dial(ui: ui_controls.Record): ui_controls.Record?
-    return ui_controls.live_row(ui, "mint.amount")
+    local data = if type(ui.data) == "table" then ui_controls.record(ui.data) else nil
+    local dial = if data ~= nil then data.amount else nil
+    return if type(dial) == "table" then ui_controls.record(dial) else nil
+end
+
+local function shelf_rows(ui: ui_controls.Record): { ui_controls.Record }
+    local data = if type(ui.data) == "table" then ui_controls.record(ui.data) else nil
+    return ui_controls.rows(if data ~= nil and data.shelf ~= nil then data.shelf else {})
 end
 
 local function total(handle)
@@ -126,7 +133,7 @@ near(ui_controls.number(measure.step), NOTCH, 1e-9, "a notch is one tg unit")
 -- The shelf is the machine's own file, and the panel IS the whitelist:
 -- every button on it names something the registry answered to.
 local buttons: { [string]: ui_controls.Record } = {}
-for _, entry in ipairs(ui_controls.rows(ui_controls.live_value(ui, "mint.shelf") or {})) do
+for _, entry in shelf_rows(ui) do
     buttons[ui_controls.text(entry.key)] = entry
 end
 assert(buttons.sodium ~= nil, "sodium is on the shelf")
@@ -360,16 +367,13 @@ near(
     "under the bottom is the bottom"
 )
 
-local knobs = t.ledger_rows("machine_setpoint")
+local knobs = t.ledger_rows("entity_field_set")
 local turns = 0
-for _, r in ipairs(knobs) do
-    if r.field == "amount" then
+for _, r in knobs do
+    if r.key == "lunatic/tfs:dock_amount" then
         turns = turns + 1
-        assert(r.unit == "mol", "the row says what the number is in")
-        assert(
-            ui_controls.number(r.value) >= NOTCH and ui_controls.number(r.value) <= DIAL_MAX,
-            "post-clamp: " .. ui_controls.number(r.value)
-        )
+        local value = assert(tonumber(r.value), "numeric field value: " .. tostring(r.value))
+        assert(value >= NOTCH and value <= DIAL_MAX, "post-clamp: " .. value)
     end
 end
 assert(turns == 3, "three turns of the dial are three rows: " .. turns)
@@ -533,3 +537,74 @@ assert(
     (cooled.contents.chlorine.liquid or 0) > 0.9 * 0.25,
     "and nine tenths of the press is liquid chlorine on the shelf"
 )
+
+-- ---------------------------------------------------------------
+-- NO POWER, NO DISPENSE AND NO DISPOSAL.
+--
+-- A corded dispenser on a dead circuit cannot conjure reagents or
+-- annihilate docked contents; ejecting still returns the vessel.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "dark chem dispenser",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#####",
+                "#...#",
+                "#####",
+            ],
+            structures: [(1, 1, "player_spawn")],
+            items: [(1, 1, "beaker.water")],
+            machines: [(2, 1, "chem_dispenser")],
+        ),
+    ],
+)]==],
+    0
+)
+local dark_p = t.join()
+t.tick()
+local dark_beaker = assert(t.target_at(dark_p, 1, 1, "beaker.water"))
+local dark_start = total(dark_beaker)
+assert(dark_start > 0.5, "the dark bench starts with water in the beaker")
+t.click(dark_p, 1, 1, dark_beaker)
+t.tick()
+t.click(dark_p, 2, 1, assert(t.target_at(dark_p, 2, 1, "chem_dispenser")))
+t.tick()
+assert(t.hands(dark_p).held == nil, "a vessel still docks into a dark dispenser")
+t.click(dark_p, 2, 1, assert(t.target_at(dark_p, 2, 1, "chem_dispenser")))
+t.tick()
+assert(
+    ui_controls.live_value(ui_controls.state(dark_p), "dock.powered") == false,
+    "the panel reports the dispenser is unpowered"
+)
+
+local dark_minted_before = #t.ledger_rows("minted")
+ui_controls.toggle(dark_p, "dispense", "sugar")
+t.run_ticks(2)
+assert(t.ui(dark_p) == nil, "acting on an unpowered corded dispenser closes its panel")
+assert(
+    #t.ledger_rows("minted") == dark_minted_before,
+    "an unpowered dispenser mints nothing"
+)
+assert(
+    (assert(t.contents(dark_beaker)).sugar or 0) == 0,
+    "and no sugar arrives in the beaker"
+)
+
+t.click(dark_p, 2, 1, assert(t.target_at(dark_p, 2, 1, "chem_dispenser")))
+t.tick()
+local dark_flushed_before = #t.ledger_rows("Annihilated")
+ui_controls.toggle(dark_p, "empty")
+t.run_ticks(2)
+assert(t.ui(dark_p) == nil, "flushing an unpowered corded dispenser closes its panel")
+assert(
+    #t.ledger_rows("Annihilated") == dark_flushed_before,
+    "an unpowered dispenser annihilates nothing"
+)
+near(total(dark_beaker), dark_start, 1e-4, "the docked water is untouched")

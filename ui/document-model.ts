@@ -274,10 +274,28 @@ export interface MeterState {
   kind: "meter";
 }
 export type VesselPanelState = CanisterState | TankState | HeldTankState | MeterState;
+/** One dial row carried on a pack-owned dock view (`content/lib/dock_panel.luau`). */
+export interface DockDialState {
+  value: number;
+  min: number;
+  max?: number;
+  step?: number;
+  decimals?: number;
+}
+/** One substance button on a pack-owned dispenser shelf. */
+export interface DockShelfEntry {
+  key: string;
+  name: string;
+  rest_phase: string;
+}
 /** Dock machine view: plain slot, thermostat, line dock, or substance mint. */
 export interface DockPanelState {
   kind: "dock";
   mode: "slot" | "thermostat" | "line_dock" | "mint";
+  on?: boolean;
+  target_k?: DockDialState;
+  amount?: DockDialState;
+  shelf?: DockShelfEntry[];
   actions?: ModuleScriptAction[];
 }
 /** The scrubber window's view (content/lib/scrubber_panel.luau). */

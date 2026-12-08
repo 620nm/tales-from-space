@@ -143,7 +143,15 @@
           "channel": null,
           "data": {
             "kind": "dock",
-            "mode": "line_dock"
+            "mode": "line_dock",
+            "on": false,
+            "target_k": {
+              "decimals": 1,
+              "max": 1000,
+              "min": 2.7,
+              "step": 10,
+              "value": 373.15
+            }
           },
           "document": "script",
           "include_native": false,
@@ -172,6 +180,10 @@
               "kind": "matter",
               "value": null
             },
+            "on": {
+              "kind": "bool",
+              "value": false
+            },
             "parts": {
               "kind": "reading",
               "value": [
@@ -194,18 +206,6 @@
                   "tier": 1
                 }
               ]
-            },
-            "thermostat.on": {
-              "kind": "bool",
-              "value": false
-            },
-            "thermostat.target_k": {
-              "decimals": 1,
-              "kind": "number",
-              "max": 1000.0,
-              "min": 2.7,
-              "step": 10.0,
-              "value": 373.15
             }
           },
           "owner_sprite": "evaporator",

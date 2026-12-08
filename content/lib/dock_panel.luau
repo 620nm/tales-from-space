@@ -2,6 +2,7 @@
 -- (`slot`), thermostat dock (`thermostat`), pipe-backed thermostat dock
 -- (`line_dock`), and substance dispenser (`mint`).
 local dock = require("@lib/dock")
+local dock_thermostat = require("@lib/dock_thermostat")
 local native_panel = require("@lib/native_panel")
 local ui_label = require("@lib/ui_label")
 
@@ -13,29 +14,38 @@ export type PropertyOpts = {
     parts: boolean?,
 }
 
-export type DockOpts = {
-    mode: Mode,
-    parts: boolean?,
-    actions: { native_panel.ActionSpec }?,
-}
-
-type NumberRow = {
-    value: number,
-    min: number?,
-    max: number?,
-}
-
-type BoolRow = {
-    value: boolean,
-}
-
-type ShelfEntry = {
+export type ShelfEntry = {
     key: string,
     name: string,
     rest_phase: string,
 }
 
+export type MintOpts = {
+    dispense_mol: number,
+    dispense_min: number,
+    dispense_max: number,
+    dispense_step: number,
+    temperature_k: number,
+    shelf: { ShelfEntry },
+}
+
+export type DockOpts = {
+    mode: Mode,
+    parts: boolean?,
+    actions: { native_panel.ActionSpec }?,
+    thermostat: dock_thermostat.ThermostatOpts?,
+    mint: MintOpts?,
+    on_parts_refresh: ((ev: PartsRefreshDonePayload) -> ())?,
+}
+
+type ViewOverrides = {
+    on: boolean?,
+    target_k: number?,
+    amount: number?,
+}
+
 local SEAT = "dock"
+local AMOUNT_FIELD = "lunatic/tfs:dock_amount"
 local GAS_ESCAPES = "lunatic/tfs:lib.dock.gas_escapes"
 local MAX_INLINE_SHELF = 29
 -- Runtime `admit_phase_set` accepts `"suspended"` alongside the three IDL phases.
@@ -61,19 +71,110 @@ local function consume_sound_at(token: any): TileAddress?
     return at
 end
 
-local function clamp_number(row: NumberRow, raw: unknown): number?
-    local typed = if type(raw) == "string" then tonumber(raw) else nil
-    if typed == nil or typed ~= typed or typed == math.huge or typed == -math.huge then
-        return nil
+local function mint_bounds(
+    machine: Handle,
+    mint: MintOpts,
+    has_parts: boolean?
+): (number, number, number)
+    local scales = dock_thermostat.read_scales(machine, has_parts)
+    local min_mol = dock_thermostat.scale_knob(scales, "mint_min", mint.dispense_min)
+    local max_mol = math.max(min_mol, dock_thermostat.scale_knob(scales, "mint_max", mint.dispense_max))
+    local step_mol = dock_thermostat.scale_knob(scales, "mint_step", mint.dispense_step)
+    return min_mol, max_mol, step_mol
+end
+
+local function mint_amount(machine: Handle, mint: MintOpts, has_parts: boolean?): number
+    local stored = sim.field.get(machine, AMOUNT_FIELD)
+    local base = if type(stored) == "number" then stored else mint.dispense_mol
+    local min_mol, max_mol = mint_bounds(machine, mint, has_parts)
+    return math.clamp(base, min_mol, max_mol)
+end
+
+local function mint_press_mol(machine: Handle, mint: MintOpts, has_parts: boolean?): number
+    local scales = dock_thermostat.read_scales(machine, has_parts)
+    local min_mol, max_mol = mint_bounds(machine, mint, has_parts)
+    local stored = sim.field.get(machine, AMOUNT_FIELD)
+    local base = if type(stored) == "number" then stored else mint.dispense_mol
+    local scaled = dock_thermostat.scale_knob(scales, "mint_mol", base)
+    return math.clamp(scaled, min_mol, max_mol)
+end
+
+local function build_action_specs(
+    opts: DockOpts
+): ({ [string]: number }, { { [string]: any } }?)
+    local base_actions: { [string]: number } = { eject = 0 }
+    if opts.mode == "thermostat" or opts.mode == "line_dock" then
+        base_actions.on = 0
+        base_actions.temperature = 16
+    elseif opts.mode == "mint" then
+        base_actions.empty = 0
+        base_actions.amount = 16
+        if opts.mint ~= nil then
+            if #opts.mint.shelf <= MAX_INLINE_SHELF then
+                for _, entry in opts.mint.shelf do
+                    base_actions["dispense." .. entry.key] = 0
+                end
+            else
+                base_actions.dispense = 64
+            end
+        end
     end
-    local clamped = typed
-    if row.min ~= nil and clamped < row.min then
-        clamped = row.min
+    local actions_view: { { [string]: any } }? = nil
+    if opts.actions ~= nil and #opts.actions > 0 then
+        local rows: { { [string]: any } } = {}
+        for index, spec in opts.actions do
+            local max_len = spec.max_length or 0
+            base_actions[spec.key] = max_len
+            local row: { [string]: any } = {
+                key = spec.key,
+                label = ui_label.pack(spec.label),
+            }
+            if spec.input_label ~= nil then
+                row.input_label = ui_label.pack(spec.input_label)
+                row.max_length = max_len
+            end
+            rows[index] = row
+        end
+        actions_view = rows
     end
-    if row.max ~= nil and clamped > row.max then
-        clamped = row.max
+    return base_actions, actions_view
+end
+
+local function build_view(
+    machine: Handle,
+    opts: DockOpts,
+    actions_view: { { [string]: any } }?,
+    overrides: ViewOverrides?
+): { [string]: any }
+    local view: { [string]: any } = { kind = "dock", mode = opts.mode }
+    if actions_view ~= nil then
+        view.actions = actions_view
     end
-    return clamped
+    if (opts.mode == "thermostat" or opts.mode == "line_dock") and opts.thermostat ~= nil then
+        local on = if overrides ~= nil and overrides.on ~= nil
+            then overrides.on
+            else dock_thermostat.is_on(machine, opts.thermostat)
+        view.on = on
+        view.target_k = dock_thermostat.dial_view(
+            machine,
+            opts.thermostat,
+            if overrides ~= nil then overrides.target_k else nil
+        )
+    elseif opts.mode == "mint" and opts.mint ~= nil then
+        local min_mol, max_mol, step_mol = mint_bounds(machine, opts.mint, opts.parts)
+        local amount = if overrides ~= nil and overrides.amount ~= nil
+            then math.clamp(overrides.amount, min_mol, max_mol)
+            else mint_amount(machine, opts.mint, opts.parts)
+        view.amount = {
+            value = amount,
+            min = min_mol,
+            max = max_mol,
+            step = step_mol,
+            decimals = 3,
+        }
+        view.shelf = opts.mint.shelf
+    end
+    return view
 end
 
 -- Receiver action row advertising "View interface" on empty-hand primary click,
@@ -93,45 +194,28 @@ function dock_panel.properties(mode: Mode, opts: PropertyOpts?): { [string]: any
     local props: { [string]: any } = {
         ["matter.dock"] = { read = { "panel" } },
         ["dock.vessel"] = { read = { "panel" } },
-        ["dock.powered"] = { read = { "panel" } },
+        ["dock.powered"] = { read = { "panel", "script" } },
     }
-    if mode == "thermostat" or mode == "line_dock" then
-        props["thermostat.on"] = { read = { "panel", "script" }, write = { "script" } }
-        props["thermostat.target_k"] = { read = { "panel", "script" }, write = { "script" } }
-    end
     if mode == "line_dock" then
+        props.on = { read = { "panel", "script" }, write = { "script" } }
         props["matter.port.back"] = { read = { "panel" } }
         props.line_kpa = { read = { "panel" } }
         props.line_limit_kpa = { read = { "panel" } }
     end
-    if mode == "mint" then
-        props["mint.amount"] = { read = { "panel", "script" }, write = { "script" } }
-        props["mint.press_mol"] = { read = { "panel", "script" } }
-        props["mint.temperature_k"] = { read = { "panel", "script" } }
-        props["mint.shelf"] = { read = { "panel", "script" } }
-    end
     if opts ~= nil and opts.parts == true then
         props.parts = { read = { "panel", "script" } }
+        props["parts.scale"] = { read = { "script" } }
     end
     return props
 end
 
 local function live_keys_for(mode: Mode, has_parts: boolean): { string }
     local keys = { "matter.dock", "dock.vessel", "dock.powered" }
-    if mode == "thermostat" or mode == "line_dock" then
-        keys[#keys + 1] = "thermostat.on"
-        keys[#keys + 1] = "thermostat.target_k"
-    end
     if mode == "line_dock" then
+        keys[#keys + 1] = "on"
         keys[#keys + 1] = "matter.port.back"
         keys[#keys + 1] = "line_kpa"
         keys[#keys + 1] = "line_limit_kpa"
-    end
-    if mode == "mint" then
-        keys[#keys + 1] = "mint.amount"
-        keys[#keys + 1] = "mint.press_mol"
-        keys[#keys + 1] = "mint.temperature_k"
-        keys[#keys + 1] = "mint.shelf"
     end
     if has_parts then
         keys[#keys + 1] = "parts"
@@ -139,75 +223,22 @@ local function live_keys_for(mode: Mode, has_parts: boolean): { string }
     return keys
 end
 
-local function shelf_of(now: { [string]: any }): { ShelfEntry }
-    local row = now["mint.shelf"]
-    if type(row) ~= "table" or type(row.value) ~= "table" then
-        return {}
-    end
-    return row.value :: { ShelfEntry }
-end
-
 -- Build a primary-click opener for a dock machine panel.
 -- Declines any held item (after `dock.insert` handles vessels) so tools and
 -- analyzers fall through to their own routes.
 function dock_panel.opener(opts: DockOpts): (ev: InteractionUsePayload) -> boolean
-    local actions_view: { { [string]: any } }? = nil
-    local base_actions: { [string]: number } = { eject = 0 }
-    if opts.mode == "thermostat" or opts.mode == "line_dock" then
-        base_actions.on = 0
-        base_actions.temperature = 16
-    elseif opts.mode == "mint" then
-        base_actions.empty = 0
-        base_actions.amount = 16
-    end
-    if opts.actions ~= nil and #opts.actions > 0 then
-        local rows: { { [string]: any } } = {}
-        for index, spec in opts.actions do
-            local max_len = spec.max_length or 0
-            base_actions[spec.key] = max_len
-            local row: { [string]: any } = {
-                key = spec.key,
-                label = ui_label.pack(spec.label),
-            }
-            if spec.input_label ~= nil then
-                row.input_label = ui_label.pack(spec.input_label)
-                row.max_length = max_len
-            end
-            rows[index] = row
-        end
-        actions_view = rows
-    end
-
-    local view: { [string]: any } = { kind = "dock", mode = opts.mode }
-    if actions_view ~= nil then
-        view.actions = actions_view
-    end
+    local base_actions, actions_view = build_action_specs(opts)
     local live_keys = live_keys_for(opts.mode, opts.parts == true)
 
     return function(ev: InteractionUsePayload): boolean
         if ev.gesture ~= "primary" or ev.implement ~= nil then
             return false
         end
-        local actions_map: { [string]: number } = {}
-        for key, limit in base_actions do
-            actions_map[key] = limit
-        end
-        if opts.mode == "mint" then
-            local now = sim.property.read(ev.subject)
-            local shelf: { ShelfEntry } = if now ~= nil then shelf_of(now) else {}
-            if #shelf <= MAX_INLINE_SHELF then
-                for _, entry in shelf do
-                    actions_map["dispense." .. entry.key] = 0
-                end
-            else
-                actions_map.dispense = 64
-            end
-        end
         ui.open({
             viewer = ev.actor,
             owner = ev.subject,
-            view = view,
-            actions = actions_map,
+            view = build_view(ev.subject, opts, actions_view, nil),
+            actions = base_actions,
             live = { keys = live_keys },
         })
         return true
@@ -216,44 +247,69 @@ end
 
 -- Handle built-in dock acts (`eject`, `on`, `temperature`, `amount`, `empty`,
 -- `dispense.<key>`, `dispense`). Returns `{ replaced = false }` for custom acts.
-function dock_panel.act(ev: InteractionActPayload): boolean | { replaced: boolean }
+function dock_panel.act(
+    ev: InteractionActPayload,
+    opts: DockOpts?
+): boolean | { replaced: boolean }
     local action = ev.action
     if action == "eject" then
         dock.eject(ev.subject, ev.actor)
         return true
     end
 
-    if action == "on" then
-        local now = sim.property.read(ev.subject)
-        local row = if now ~= nil then (now["thermostat.on"] :: BoolRow?) else nil
-        if row == nil then
-            return true
-        end
-        if sim.property.set({ subject = ev.subject, values = { ["thermostat.on"] = not row.value } }) == nil then
-            sim.sound.play({ sound = "click", at = ev.at })
+    if opts == nil then
+        return { replaced = false }
+    end
+
+    local base_actions, actions_view = build_action_specs(opts)
+
+    if action == "on" and opts.thermostat ~= nil then
+        local next_on = dock_thermostat.toggle(ev.subject, opts.thermostat, ev.at)
+        ui.update_all({
+            owner = ev.subject,
+            view = build_view(ev.subject, opts, actions_view, { on = next_on }),
+            actions = base_actions,
+        })
+        return true
+    end
+
+    if action == "temperature" and opts.thermostat ~= nil then
+        local clamped =
+            dock_thermostat.set_temperature(ev.subject, opts.thermostat, ev.value, ev.at)
+        if clamped ~= nil then
+            ui.update_all({
+                owner = ev.subject,
+                view = build_view(ev.subject, opts, actions_view, { target_k = clamped }),
+                actions = base_actions,
+            })
         end
         return true
     end
 
-    if action == "temperature" or action == "amount" then
-        local prop_key = if action == "temperature" then "thermostat.target_k" else "mint.amount"
-        local now = sim.property.read(ev.subject)
-        local row = if now ~= nil then (now[prop_key] :: NumberRow?) else nil
-        if row == nil then
+    if action == "amount" and opts.mint ~= nil then
+        local typed = if type(ev.value) == "string" then tonumber(ev.value) else nil
+        if typed == nil or typed ~= typed or typed == math.huge or typed == -math.huge then
             return true
         end
-        local clamped = clamp_number(row, ev.value)
-        if clamped == nil then
-            return true
-        end
-        local changes = clamped ~= row.value
-        if sim.property.set({ subject = ev.subject, values = { [prop_key] = clamped } }) == nil and changes then
+        local min_mol, max_mol = mint_bounds(ev.subject, opts.mint, opts.parts)
+        local current = mint_amount(ev.subject, opts.mint, opts.parts)
+        local clamped = math.clamp(typed, min_mol, max_mol)
+        sim.field.set({ entity = ev.subject, key = AMOUNT_FIELD, value = clamped })
+        if clamped ~= current and ev.at ~= nil then
             sim.sound.play({ sound = "click", at = ev.at })
         end
+        ui.update_all({
+            owner = ev.subject,
+            view = build_view(ev.subject, opts, actions_view, { amount = clamped }),
+            actions = base_actions,
+        })
         return true
     end
 
-    if action == "empty" then
+    if action == "empty" and opts.mode == "mint" then
+        if not dock_thermostat.is_powered(ev.subject) then
+            return true
+        end
         local vessel = sim.seat.contents(ev.subject, SEAT)[1]
         if vessel ~= nil and vessel.alive then
             local token = track_sound_at(ev.at)
@@ -270,69 +326,101 @@ function dock_panel.act(ev: InteractionActPayload): boolean | { replaced: boolea
         return true
     end
 
-    local dispense_key: string? = nil
-    if string.sub(action, 1, 9) == "dispense." then
-        dispense_key = string.sub(action, 10)
-    elseif action == "dispense" and type(ev.value) == "string" then
-        dispense_key = ev.value
-    end
-    if dispense_key ~= nil then
-        local vessel = sim.seat.contents(ev.subject, SEAT)[1]
-        if vessel == nil or not vessel.alive then
-            return true
+    if opts.mint ~= nil then
+        local dispense_key: string? = nil
+        if string.sub(action, 1, 9) == "dispense." then
+            dispense_key = string.sub(action, 10)
+        elseif action == "dispense" and type(ev.value) == "string" then
+            dispense_key = ev.value
         end
-        local now = sim.property.read(ev.subject)
-        if now == nil then
-            return true
-        end
-        local found: ShelfEntry? = nil
-        for _, entry in shelf_of(now) do
-            if entry.key == dispense_key then
-                found = entry
-                break
+        if dispense_key ~= nil then
+            if not dock_thermostat.is_powered(ev.subject) then
+                return true
             end
-        end
-        if found == nil then
-            return true
-        end
-        local read = sim.matter_read(vessel)
-        if read == nil then
-            return true
-        end
-        if found.rest_phase == "gas" and not read.sealed then
-            sim.message.send({
-                recipient = ev.actor,
-                message = sim.msg(GAS_ESCAPES, {}),
+            local vessel = sim.seat.contents(ev.subject, SEAT)[1]
+            if vessel == nil or not vessel.alive then
+                return true
+            end
+            local found: ShelfEntry? = nil
+            for _, entry in opts.mint.shelf do
+                if entry.key == dispense_key then
+                    found = entry
+                    break
+                end
+            end
+            if found == nil then
+                return true
+            end
+            local read = sim.matter_read(vessel)
+            if read == nil then
+                return true
+            end
+            if found.rest_phase == "gas" and not read.sealed then
+                sim.message.send({
+                    recipient = ev.actor,
+                    message = sim.msg(GAS_ESCAPES, {}),
+                })
+                return true
+            end
+            local token = track_sound_at(ev.at)
+            local refused = sim.matter.deposit({
+                owner = vessel,
+                substance = found.key,
+                moles = mint_press_mol(ev.subject, opts.mint, opts.parts),
+                temp_k = opts.mint.temperature_k,
+                token = token,
             })
+            if refused ~= nil then
+                consume_sound_at(token)
+            end
             return true
         end
-        local press_row = now["mint.press_mol"] :: { value: number }?
-        local temp_row = now["mint.temperature_k"] :: { value: number }?
-        if press_row == nil or temp_row == nil then
-            return true
-        end
-        local token = track_sound_at(ev.at)
-        local refused = sim.matter.deposit({
-            owner = vessel,
-            substance = found.key,
-            moles = press_row.value,
-            temp_k = temp_row.value,
-            token = token,
-        })
-        if refused ~= nil then
-            consume_sound_at(token)
-        end
-        return true
     end
 
     return { replaced = false }
 end
 
--- Attach dock click insertion, panel opening, built-in dock acts, and mint
--- completion sounds to `definition`.
+-- Attach dock click insertion, panel opening, built-in dock acts, appearance
+-- syncing, part-refresh panel updates, and mint completion sounds to `definition`.
 function dock_panel.attach(definition: Definition, opts: DockOpts)
+    local base_actions, actions_view = build_action_specs(opts)
     dock.attach(definition, dock_panel.opener(opts))
-    definition:handle("interaction.act", { kind = "replace", route = "act" }, dock_panel.act)
+    definition:handle("interaction.act", { kind = "replace", route = "act" }, function(ev)
+        return dock_panel.act(ev, opts)
+    end)
+    if opts.thermostat ~= nil then
+        local thermostat = opts.thermostat
+        definition:handle(
+            "entity.transfer.done",
+            { kind = "react", issued_by_me = true },
+            function(ev: EntityTransferDonePayload)
+                if ev.result ~= "done" then
+                    return
+                end
+                if ev.holder ~= nil and ev.seat == SEAT then
+                    dock_thermostat.sync_appearance(ev.holder, thermostat, nil, true)
+                end
+                if ev.from_holder ~= nil and ev.from_seat == SEAT then
+                    dock_thermostat.sync_appearance(ev.from_holder, thermostat, nil, false)
+                end
+            end
+        )
+    end
+    if opts.parts == true and (opts.mode ~= "slot" or opts.on_parts_refresh ~= nil) then
+        local on_refresh = opts.on_parts_refresh
+        definition:handle("parts.refresh.done", { kind = "react", route = "parts" }, function(ev)
+            if on_refresh ~= nil then
+                on_refresh(ev)
+            end
+            if opts.mode ~= "slot" then
+                ui.update_all({
+                    owner = ev.subject,
+                    view = build_view(ev.subject, opts, actions_view, nil),
+                    actions = base_actions,
+                })
+            end
+        end)
+    end
     if opts.mode == "mint" then
         definition:handle("matter.deposit.done", { kind = "react", issued_by_me = true }, function(ev)
             local at = consume_sound_at(ev.token)
