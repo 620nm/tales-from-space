@@ -1,4 +1,5 @@
 {
+  "note": "a powered snack vendor showing its pack-driven shelf catalog",
   "request": {
     "at": {
       "x": 4,
@@ -122,32 +123,33 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "notice": {
-            "plain": "Robust! Refreshing! Occasionally fermented!"
-          },
-          "presentation": "shelf",
-          "products": [
+          "actions": [
             {
-              "act": "vend",
-              "category": "Drinks",
-              "label": {
-                "plain": "Space Cola"
-              },
-              "payload": {
-                "product": "cola"
-              },
-              "sprite": "cola",
-              "stock": 99
+              "id": "vend",
+              "input": 64
             }
           ],
-          "readouts": [],
-          "setpoints": [],
-          "status": 2,
-          "toggles": []
+          "channel": null,
+          "data": {
+            "kind": "shelf",
+            "notice": "Robust! Refreshing! Occasionally fermented!",
+            "products": [
+              {
+                "category": "Drinks",
+                "item": "cola",
+                "label": "Space Cola",
+                "sprite": "cola",
+                "stock": 99
+              }
+            ]
+          },
+          "document": "script",
+          "include_native": false,
+          "owner_sprite": "vendor",
+          "status": 2
         },
         "title": "Robust Softdrinks vending machine"
       }

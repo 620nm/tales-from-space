@@ -97,6 +97,36 @@
       "props": { "on": true, "inverted": true },
       "gesture": "primary",
       "note": "an armed temperature gate passing the hotter side of its setpoint"
+    },
+    "vendor": {
+      "thing": "vendor",
+      "gesture": "primary",
+      "note": "a powered snack vendor showing its pack-driven shelf catalog"
+    },
+    "games-vendor": {
+      "thing": "games_vendor",
+      "gesture": "primary",
+      "note": "a powered games vendor showing its pack-driven shelf catalog"
+    },
+    "nanomed-plus": {
+      "thing": "nanomed_plus",
+      "gesture": "primary",
+      "note": "a powered medical vendor showing its pack-driven shelf catalog"
+    },
+    "chemdrobe": {
+      "thing": "chemdrobe",
+      "gesture": "primary",
+      "note": "a powered chemdrobe showing its pack-driven shelf catalog"
+    },
+    "tool-vendor": {
+      "thing": "tool_vendor",
+      "gesture": "primary",
+      "note": "a powered tool vendor showing its pack-driven shelf catalog"
+    },
+    "pipe-dispenser": {
+      "thing": "pipe_dispenser",
+      "gesture": "primary",
+      "note": "a powered pipe dispenser showing its pack-driven shelf catalog"
     }
   }
 }

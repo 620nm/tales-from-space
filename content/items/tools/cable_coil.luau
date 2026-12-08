@@ -86,6 +86,9 @@ if sim ~= nil then
         return true
     end)
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
+        if ev.claim ~= nil and ev.claim.entity ~= nil then
+            return { replaced = false }
+        end
         local self, user, at, choice = ev.subject, ev.actor, ev.at, ev.choice
         local _choice = choice
         local line = LINES[assert(sim.mode.read(self)).index + 1]

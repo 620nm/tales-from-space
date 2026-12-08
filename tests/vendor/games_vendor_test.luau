@@ -64,10 +64,12 @@ t.tick()
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1)))
 t.tick()
 local ui = ui_controls.state(p)
-assert(ui.document == "modules" and ui.presentation == "shelf", "the clean-room shelf document")
+assert(ui.document == "script", "the pack-authored shelf script document")
+local data = ui_controls.record(ui.data)
+assert(data.kind == "shelf", "the pack shelf view")
 assert(
-    ui_controls.record(ui.notice).plain == "Roll for initiative!",
-    "the content-authored slogan across the top: " .. tostring(ui_controls.record(ui.notice).plain)
+    data.notice == "Roll for initiative!",
+    "the content-authored slogan across the top: " .. tostring(data.notice)
 )
 
 -- Every declared product is on the window, in its declared category,
@@ -80,13 +82,13 @@ local WANT: { [string]: { name: string, category: string, amount: number } } = {
     dice_bag = { name = "Bag of Dice", category = "Other", amount = 10 },
 }
 local found = 0
-local products = ui_controls.rows(ui.products)
+local products = ui_controls.rows(data.products)
 for _, row in ipairs(products) do
-    local product = ui_controls.text(ui_controls.record(row.payload).product)
+    local product = ui_controls.text(row.item)
     local want = WANT[product]
     assert(want ~= nil, "the shelf stocks nothing undeclared: " .. tostring(product))
     assert(
-        ui_controls.label_plain(row.label) == want.name,
+        ui_controls.text(row.label) == want.name,
         product .. " is called " .. want.name
     )
     assert(row.category == want.category, product .. " is on the " .. want.category .. " shelf")

@@ -831,7 +831,7 @@
       "expect": {
         "visible": [
           "actions/tools/buttons/search",
-          "open_build",
+          "use_self",
           "hand/0/pick",
           "swap",
           "action/90/1/tool0"
@@ -863,7 +863,7 @@
         "visible": [
           "action/90/1/tool31",
           "swap",
-          "open_build"
+          "use_self"
         ]
       }
     },
@@ -875,7 +875,7 @@
         "visible": [
           "action/90/1/tool31",
           "swap",
-          "open_build"
+          "use_self"
         ]
       }
     },
@@ -893,7 +893,7 @@
         }],
         "visible": [
           "swap",
-          "open_build"
+          "use_self"
         ]
       }
     },
@@ -913,7 +913,7 @@
         "visible": [
           "action/90/1/tool31",
           "swap",
-          "open_build"
+          "use_self"
         ]
       }
     }

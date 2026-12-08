@@ -160,7 +160,6 @@ export interface GameplayView {
     identity?: { you: number | null; name: string };
     vitals?: { values: { slot: number; value?: number }[] };
     readouts?: { slots: { label: string; suffix?: string }[] };
-    armed?: number;
     inspections?: {
       sequence: number;
       sprite?: string | null;

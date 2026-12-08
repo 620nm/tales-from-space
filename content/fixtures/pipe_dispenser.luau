@@ -1,5 +1,6 @@
 -- What the pipe dispenser DOES, as opposed to what it stocks
--- (machines/pipe_dispenser.luau).
+-- (`lib/vending_shelves.luau`).
+local vending = require("@lib/vending")
 --
 -- Two behaviors, and the second is the one that makes it a dispenser
 -- rather than a vending machine: it takes fittings back.
@@ -12,7 +13,7 @@
 -- happens to be shaped like a shelf, and the only reason to use it over
 -- the floor is that the floor gets crowded.
 --
--- WHAT COUNTS as one of its own is not a list in this file: `sim.stocks`
+-- WHAT COUNTS as one of its own is not a list in this file: `vending.stocks`
 -- asks the machine's own shelf. So the day the heat exchanger joins the
 -- roster it is recyclable too, with no edit here — and a softdrinks
 -- machine, which does not run this script, still cannot swallow a pump.
@@ -35,6 +36,7 @@ local content = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    vending.attach(script_definition)
     script_definition:handle(
         "interaction.use",
         { kind = "replace", route = "interact" },
@@ -43,7 +45,7 @@ if sim ~= nil then
             if not sim.is_powered(self) then
                 return { refused = "lunatic/tfs:fixtures.pipe_dispenser.the_dispenser_is_dark_and" }
             end
-            ui.open({ viewer = user, owner = self })
+            vending.open(user, self)
             return true
         end
     )
@@ -76,7 +78,7 @@ if sim ~= nil then
     script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
         local self, user, item = ev.implement, ev.actor, ev.target
         local id = item.prototype
-        if not id or not sim.stocks(self, id) then
+        if not id or not vending.stocks(self, id) then
             return { replaced = false } -- not ours; let the click mean whatever else it means
         end
         if not sim.is_powered(self) then

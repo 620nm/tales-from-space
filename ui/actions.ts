@@ -48,15 +48,11 @@ export function actionGroups(view: GameplayView): UiNode[] {
   const intents: UiNode[] = [];
   for (const [key, group] of groups)
     (group.intent ? intents : actions).push(strip(`actions/${key}`, key, renderLabel(group.label), group.buttons));
-  // The controls that belong to no document: what the held item does,
-  // and the build roster.
-  if (view.body) actions.unshift(strip("item-actions", "item-controls", S.ITEMS, [
-    ...(view.state.inventory ? [
-      press("use_other", S.USE_OTHER, { kind: "use_other" }, { cls: ["action-button"] }),
-      press("use_self", S.USE, { kind: "use_self" }, { cls: ["action-button"] }),
-      press("equip", S.EQUIP, { kind: "equip" }, { cls: ["action-button"] }),
-    ] : []),
-    press("open_build", S.BUILD, { kind: "open_build" }, { cls: ["action-button"] }),
+  // The controls that belong to no document: what the held item does.
+  if (view.body && view.state.inventory) actions.unshift(strip("item-actions", "item-controls", S.ITEMS, [
+    press("use_other", S.USE_OTHER, { kind: "use_other" }, { cls: ["action-button"] }),
+    press("use_self", S.USE, { kind: "use_self" }, { cls: ["action-button"] }),
+    press("equip", S.EQUIP, { kind: "equip" }, { cls: ["action-button"] }),
   ]));
   if (view.body && view.state.bodyStatus?.state.controllable) actions.push(strip(
     "body-actions", "body-controls", S.tfs("ui.body.posture"), [

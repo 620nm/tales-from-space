@@ -587,21 +587,16 @@ t.tick()
 t.click(e, 2, 1, assert(t.target_at(e, 2, 1)))
 t.tick()
 local shelf: { [string]: ui_controls.Record } = {}
-for _, rec in ipairs(ui_controls.rows(ui_controls.state(e).products)) do
-    local product = ui_controls.record(rec.payload).product
+local shelf_data = ui_controls.record(ui_controls.state(e).data)
+for _, rec in ipairs(ui_controls.rows(shelf_data.products)) do
+    local product = rec.item
     assert(type(product) == "string", "the shelf row names a product")
     shelf[product] = rec
 end
 assert(shelf.radiator_pipe, "the dispenser stocks a length of radiator pipe")
 assert(shelf.radiator_pipe.category == "Heat Exchange", "under tg's own heading")
-assert(
-    label_plain(shelf.radiator_pipe.label) == "Pipe",
-    "by tg's own word for it"
-)
-assert(
-    label_plain(shelf.radiator_junction_fitting.label) == "Junction",
-    "and the junction beside it"
-)
+assert(shelf.radiator_pipe.label == "Pipe", "by tg's own word for it")
+assert(shelf.radiator_junction_fitting.label == "Junction", "and the junction beside it")
 assert(shelf.radiator_junction_fitting.category == "Heat Exchange")
 assert(
     shelf.heat_exchanger_fitting.category == "Heat Exchange",

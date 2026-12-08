@@ -1,4 +1,5 @@
 {
+  "note": "a powered chemdrobe showing its pack-driven shelf catalog",
   "request": {
     "at": {
       "x": 4,
@@ -122,248 +123,159 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "notice": {
-            "plain": "Our clothes are 0.5% more resistant to acid spills! Get yours now!"
-          },
-          "presentation": "shelf",
-          "products": [
+          "actions": [
             {
-              "act": "vend",
-              "category": "Uniforms",
-              "label": {
-                "plain": "Chemist's Jumpsuit"
-              },
-              "payload": {
-                "product": "uniform_chemist"
-              },
-              "sprite": "uniform_chemist",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Storage",
-              "label": {
-                "plain": "Chemistry Backpack"
-              },
-              "payload": {
-                "product": "chemistry_backpack"
-              },
-              "sprite": "chemistry_backpack",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Storage",
-              "label": {
-                "plain": "Chemistry Bag"
-              },
-              "payload": {
-                "product": "chemistry_bag"
-              },
-              "sprite": "chemistry_bag",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Communications",
-              "label": {
-                "plain": "Headset"
-              },
-              "payload": {
-                "product": "headset"
-              },
-              "sprite": "headset",
-              "stock": 2
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Syringe"
-              },
-              "payload": {
-                "product": "syringe"
-              },
-              "sprite": "syringe",
-              "stock": 12
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Dropper"
-              },
-              "payload": {
-                "product": "dropper"
-              },
-              "sprite": "dropper",
-              "stock": 3
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Beaker"
-              },
-              "payload": {
-                "product": "beaker"
-              },
-              "sprite": "beaker",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Bottle"
-              },
-              "payload": {
-                "product": "bottle"
-              },
-              "sprite": "bottle",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Test Tube"
-              },
-              "payload": {
-                "product": "test_tube"
-              },
-              "sprite": "test_tube",
-              "stock": 6
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Large Beaker"
-              },
-              "payload": {
-                "product": "beaker_large"
-              },
-              "sprite": "beaker_large",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "X-Large Beaker"
-              },
-              "payload": {
-                "product": "beaker_plastic"
-              },
-              "sprite": "beaker_plastic",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Metamaterial Beaker"
-              },
-              "payload": {
-                "product": "beaker_metamaterial"
-              },
-              "sprite": "beaker_metamaterial",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Cryostasis Beaker"
-              },
-              "payload": {
-                "product": "beaker_cryostasis"
-              },
-              "sprite": "beaker_cryostasis",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Bluespace Beaker"
-              },
-              "payload": {
-                "product": "beaker_bluespace"
-              },
-              "sprite": "beaker_bluespace",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Bottle of Water"
-              },
-              "payload": {
-                "product": "water_bottle"
-              },
-              "sprite": "water_bottle_small",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Empty Water Bottle"
-              },
-              "payload": {
-                "product": "water_bottle.empty"
-              },
-              "sprite": "water_bottle_small",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Large Bottle of Water"
-              },
-              "payload": {
-                "product": "water_bottle_large"
-              },
-              "sprite": "water_bottle_large",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Empty Large Water Bottle"
-              },
-              "payload": {
-                "product": "water_bottle_large.empty"
-              },
-              "sprite": "water_bottle_large",
-              "stock": 5
-            },
-            {
-              "act": "vend",
-              "category": "Chemistry",
-              "label": {
-                "plain": "Spray Bottle"
-              },
-              "payload": {
-                "product": "spray_bottle"
-              },
-              "sprite": "spray_bottle",
-              "stock": 5
+              "id": "vend",
+              "input": 64
             }
           ],
-          "readouts": [],
-          "setpoints": [],
-          "status": 2,
-          "toggles": []
+          "channel": null,
+          "data": {
+            "kind": "shelf",
+            "notice": "Our clothes are 0.5% more resistant to acid spills! Get yours now!",
+            "products": [
+              {
+                "category": "Uniforms",
+                "item": "uniform_chemist",
+                "label": "Chemist's Jumpsuit",
+                "sprite": "uniform_chemist",
+                "stock": 2
+              },
+              {
+                "category": "Storage",
+                "item": "chemistry_backpack",
+                "label": "Chemistry Backpack",
+                "sprite": "chemistry_backpack",
+                "stock": 2
+              },
+              {
+                "category": "Storage",
+                "item": "chemistry_bag",
+                "label": "Chemistry Bag",
+                "sprite": "chemistry_bag",
+                "stock": 2
+              },
+              {
+                "category": "Communications",
+                "item": "headset",
+                "label": "Headset",
+                "sprite": "headset",
+                "stock": 2
+              },
+              {
+                "category": "Chemistry",
+                "item": "syringe",
+                "label": "Syringe",
+                "sprite": "syringe",
+                "stock": 12
+              },
+              {
+                "category": "Chemistry",
+                "item": "dropper",
+                "label": "Dropper",
+                "sprite": "dropper",
+                "stock": 3
+              },
+              {
+                "category": "Chemistry",
+                "item": "beaker",
+                "label": "Beaker",
+                "sprite": "beaker",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "bottle",
+                "label": "Bottle",
+                "sprite": "bottle",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "test_tube",
+                "label": "Test Tube",
+                "sprite": "test_tube",
+                "stock": 6
+              },
+              {
+                "category": "Chemistry",
+                "item": "beaker_large",
+                "label": "Large Beaker",
+                "sprite": "beaker_large",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "beaker_plastic",
+                "label": "X-Large Beaker",
+                "sprite": "beaker_plastic",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "beaker_metamaterial",
+                "label": "Metamaterial Beaker",
+                "sprite": "beaker_metamaterial",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "beaker_cryostasis",
+                "label": "Cryostasis Beaker",
+                "sprite": "beaker_cryostasis",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "beaker_bluespace",
+                "label": "Bluespace Beaker",
+                "sprite": "beaker_bluespace",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "water_bottle",
+                "label": "Bottle of Water",
+                "sprite": "water_bottle_small",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "water_bottle.empty",
+                "label": "Empty Water Bottle",
+                "sprite": "water_bottle_small",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "water_bottle_large",
+                "label": "Large Bottle of Water",
+                "sprite": "water_bottle_large",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "water_bottle_large.empty",
+                "label": "Empty Large Water Bottle",
+                "sprite": "water_bottle_large",
+                "stock": 5
+              },
+              {
+                "category": "Chemistry",
+                "item": "spray_bottle",
+                "label": "Spray Bottle",
+                "sprite": "spray_bottle",
+                "stock": 5
+              }
+            ]
+          },
+          "document": "script",
+          "include_native": false,
+          "owner_sprite": "chemdrobe",
+          "status": 2
         },
         "title": "ChemDrobe"
       }
