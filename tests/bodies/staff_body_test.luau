@@ -1,4 +1,5 @@
 local clock = require("@helpers/clock")
+local surgery_window = require("@helpers/surgery_window")
 local ui_controls = require("@helpers/ui_controls")
 
 -- Staff body actions (`lib/staff_actions/{body_kill,body_restore,body_gib}.luau`)
@@ -239,19 +240,10 @@ surg_step("scalpel", 2.4, "organs_cut")
 hold("hemostat")
 t.click(surgeon, 2, 1, t.body_target(surgeon, surgical_patient))
 t.run_ticks(2)
-local win = assert(ui_controls.record(t.ui(surgeon)), "organ choice document opened")
-local heart_pick: string? = nil
-for _, toggle in ui_controls.rows(win.toggles) do
-    local label = toggle.label
-    if type(label) == "table" then
-        local organ = ui_controls.label_argument(label, "organ")
-        if organ == "heart" then
-            heart_pick = ui_controls.text(toggle.option)
-        end
-    end
-end
-assert(heart_pick ~= nil, "heart removal option listed")
-ui_controls.toggle(surgeon, "operation", assert(heart_pick))
+local picked = surgery_window.pick(surgeon, function(choice)
+    return surgery_window.choice_face(choice):find("heart", 1, true) ~= nil
+end)
+assert(picked ~= nil, "heart removal option listed")
 t.run_ticks(clock.deadline_ticks(1.0) + 3)
 
 assert(t.organ_damage(surgical_patient, "heart") == nil, "heart socket is empty before restore")

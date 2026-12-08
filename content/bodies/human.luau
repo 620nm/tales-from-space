@@ -801,7 +801,16 @@ if sim ~= nil then
         end
     )
     script_definition:handle("interaction.drag", { kind = "replace", route = "drag" }, body_drag.on_drag)
-    script_definition:handle("interaction.act", { kind = "replace", route = "act" }, strip.on_act)
+    script_definition:handle(
+        "interaction.act",
+        { kind = "replace", route = "act" },
+        function(ev: InteractionActPayload): boolean | { replaced: boolean }
+            if ev.channel == "strip" then
+                return strip.on_act(ev)
+            end
+            return surgery.on_choice_act(ev)
+        end
+    )
     script_definition:handle(
         "entity.transfer.done",
         { kind = "react", issued_by_me = true },
@@ -849,7 +858,6 @@ if sim ~= nil then
             return { replaced = false }
         end
     )
-    script_definition:handle("interaction.act", { kind = "replace", route = "act" }, surgery.on_choice_act)
     script_definition:handle("climb.done", { kind = "react" }, climbing.on_done)
     -- The body's carried access; a body plan added later binds the same handler.
     script_definition:handle("access.derive", { kind = "transform" }, actor_access.derive)

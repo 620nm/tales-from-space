@@ -499,7 +499,24 @@ local function typed_value(row: Record, value: number): string
     return string.format("%.10g", value * scale)
 end
 
-local script_set_paced: { [number]: boolean } = {}
+local script_text_act_at: { [number]: number } = {}
+
+-- Valued script-document acts on a live feed share `take_text_act_turn`
+-- (500 ms cooldown, `sim/ui/settings.rs`). Advance only the remaining ticks
+-- when a prior valued act landed inside that window in the same world.
+local function pace_script_valued_act(p: number, state: Record): ()
+    if state.document ~= "script" or next(controls.live(state)) == nil then
+        return
+    end
+    local every = math.ceil(0.5 * t.tick_hz())
+    local now = t.now()
+    local last = script_text_act_at[p]
+    if last ~= nil and now >= last and now < last + every then
+        t.run_ticks(last + every - now)
+        now = t.now()
+    end
+    script_text_act_at[p] = now
+end
 
 -- `value` is in stored units (a ratio as a fraction, 0.79).
 function controls.set(p: number, field: string, value: number | "min" | "max", channel: string?): ()
@@ -508,13 +525,7 @@ function controls.set(p: number, field: string, value: number | "min" | "max", c
     local target = setpoint_target(state, field)
     if target == nil then
         if state.document == "script" then
-            if script_set_paced[p] then
-                -- Valued script-document acts on a live feed are paced at 500 ms
-                -- (`script_views.rs`, `take_text_act_turn`); advancing one exact
-                -- 0.5 s step keeps subsequent calls within the turn budget without
-                -- shifting the 0.5 s atmos pass phase.
-                t.run_seconds(0.5)
-            end
+            pace_script_valued_act(p, state)
             local suffix = "/set/" .. field .. "/value"
             local node = assert(controls.find(p, suffix, scope), "missing rendered script control: " .. suffix)
             local stored: number
@@ -526,7 +537,6 @@ function controls.set(p: number, field: string, value: number | "min" | "max", c
             end
             t.ui_edit(p, node.id, live_typed_value(field, stored))
             t.ui_press(p, node.id, "change")
-            script_set_paced[p] = true
             return
         end
         local live = controls.live(state)
@@ -655,6 +665,7 @@ end
 -- Fill and submit a pack-declared bounded text input (`/act/<key>/value` + `/send`).
 function controls.script_input(p: number, key: string, value: string, channel: string?): ()
     local scope = assert(t.ui_document(p, channel), "no document observed")
+    pace_script_valued_act(p, controls.state(p, channel))
     local node = controls.node(p, "/act/" .. key .. "/value", scope)
     t.ui_edit(p, node.id, value)
     controls.press(p, "/act/" .. key .. "/send", nil, scope)
