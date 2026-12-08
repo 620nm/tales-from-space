@@ -248,3 +248,52 @@ assert(
     "on the deck it cools towards the room: " .. assert(t.holder_k(beaker))
 )
 assert(assert(t.holder_k(beaker)) > T20C, "though not instantly: " .. assert(t.holder_k(beaker)))
+
+-- ---------------------------------------------------------------
+-- NO POWER, NO HEAT.
+--
+-- A switched-on chamber on a dead outlet drives nothing even when
+-- dialed well above room temperature.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "dark chem heater",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#####",
+                "#...#",
+                "#####",
+            ],
+            structures: [(1, 1, "player_spawn")],
+            items: [(1, 1, "beaker.libital")],
+            machines: [(2, 1, "chem_heater")],
+        ),
+    ],
+)]==],
+    0
+)
+local dark_p = t.join()
+t.tick()
+local dark_beaker = assert(t.target_at(dark_p, 1, 1, "beaker.libital"))
+local dark_heater = assert(t.target_at(dark_p, 2, 1, "chem_heater"))
+t.click(dark_p, 1, 1, dark_beaker)
+t.tick()
+t.click(dark_p, 2, 1, dark_heater)
+t.tick()
+t.click(dark_p, 2, 1, dark_heater)
+t.tick()
+assert(
+    ui_controls.live_value(ui_controls.state(dark_p), "dock.powered") == false,
+    "the panel reports the heater is unpowered"
+)
+ui_controls.toggle(dark_p, "on")
+t.run_ticks(2)
+assert(t.ui(dark_p) == nil, "toggling an unpowered corded heater closes its panel")
+t.run_seconds(15)
+near(assert(t.holder_k(dark_beaker)), T20C, 0.3, "an unpowered heater heats nothing")

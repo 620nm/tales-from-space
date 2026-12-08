@@ -1,14 +1,9 @@
 -- The reaction chamber: a hotplate with a thermostat and a slot for
 -- one beaker. tg's `/obj/machinery/chem_heater` (chem_heater.dm).
 --
--- Almost no script. Everything this machine DOES is mechanism — a
--- vessel goes in, a dial says how hot, the element works towards it —
--- and mechanism is the engine's (AGENTS.md's boundary test). What is
--- content is the whole of this file: what it is called, what it looks
--- like with and without something in it, where its dial opens and how
--- hard it drives. The one verb it owns is what its socket is WORTH,
--- which is a judgment rather than an arithmetic, and that lives in
--- `fixtures/chem_heater.luau`.
+-- Custody (`dock`), power (`dock.powered`), and socket scaling (`parts.scale`)
+-- are engine primitives; `fixtures/chem_heater.luau` + `lib/dock_panel.luau`
+-- drive the thermostat loop, loaded sprite field, and laser shielding rule.
 --
 -- THE COEFFICIENT IS THE LASER. tg's `RefreshParts` sets
 -- `heater_coefficient = 0.1` and multiplies it by the tier of the one

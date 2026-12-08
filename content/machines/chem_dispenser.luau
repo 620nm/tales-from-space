@@ -1,12 +1,9 @@
--- The chem dispenser: twenty-three buttons and a slot for one vessel.
+-- The chem dispenser: twenty-five buttons and a slot for one vessel.
 -- tg's `/obj/machinery/chem_dispenser` (chem_dispenser.dm).
 --
--- No script, for the same reason the reaction chamber has none: a
--- vessel goes in, a button is pressed, matter arrives. That is
--- mechanism, and mechanism is the engine's (AGENTS.md's boundary
--- test). What is content is the whole of this file -- what it is
--- called, what it looks like, how big a press is, and above all THE
--- SHELF, which is a list of nouns and therefore ours.
+-- Custody (`dock`), power (`dock.powered`), and socket scaling (`parts.scale`)
+-- are engine primitives; `fixtures/chem_dispenser.luau`, `lib/dock_panel.luau`,
+-- and `lib/chem_dispenser_shelf.luau` own the shelf, dial, and dispense acts.
 --
 -- THE SHELF is tg's own (`default_dispensable_reagents`,
 -- chem_dispenser.dm:54-79, and `default_upgrade_reagents` at :81-88),

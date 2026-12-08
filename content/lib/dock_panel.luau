@@ -35,6 +35,7 @@ export type DockOpts = {
     actions: { native_panel.ActionSpec }?,
     thermostat: dock_thermostat.ThermostatOpts?,
     mint: MintOpts?,
+    on_parts_refresh: ((ev: PartsRefreshDonePayload) -> ())?,
 }
 
 type ViewOverrides = {
@@ -77,7 +78,7 @@ local function mint_bounds(
 ): (number, number, number)
     local scales = dock_thermostat.read_scales(machine, has_parts)
     local min_mol = dock_thermostat.scale_knob(scales, "mint_min", mint.dispense_min)
-    local max_mol = dock_thermostat.scale_knob(scales, "mint_max", mint.dispense_max)
+    local max_mol = math.max(min_mol, dock_thermostat.scale_knob(scales, "mint_max", mint.dispense_max))
     local step_mol = dock_thermostat.scale_knob(scales, "mint_step", mint.dispense_step)
     return min_mol, max_mol, step_mol
 end
@@ -306,6 +307,9 @@ function dock_panel.act(
     end
 
     if action == "empty" and opts.mode == "mint" then
+        if not dock_thermostat.is_powered(ev.subject) then
+            return true
+        end
         local vessel = sim.seat.contents(ev.subject, SEAT)[1]
         if vessel ~= nil and vessel.alive then
             local token = track_sound_at(ev.at)
@@ -330,6 +334,9 @@ function dock_panel.act(
             dispense_key = ev.value
         end
         if dispense_key ~= nil then
+            if not dock_thermostat.is_powered(ev.subject) then
+                return true
+            end
             local vessel = sim.seat.contents(ev.subject, SEAT)[1]
             if vessel == nil or not vessel.alive then
                 return true
@@ -399,13 +406,19 @@ function dock_panel.attach(definition: Definition, opts: DockOpts)
             end
         )
     end
-    if opts.parts == true and opts.mode == "mint" then
+    if opts.parts == true and (opts.mode ~= "slot" or opts.on_parts_refresh ~= nil) then
+        local on_refresh = opts.on_parts_refresh
         definition:handle("parts.refresh.done", { kind = "react", route = "parts" }, function(ev)
-            ui.update_all({
-                owner = ev.subject,
-                view = build_view(ev.subject, opts, actions_view, nil),
-                actions = base_actions,
-            })
+            if on_refresh ~= nil then
+                on_refresh(ev)
+            end
+            if opts.mode ~= "slot" then
+                ui.update_all({
+                    owner = ev.subject,
+                    view = build_view(ev.subject, opts, actions_view, nil),
+                    actions = base_actions,
+                })
+            end
         end)
     end
     if opts.mode == "mint" then

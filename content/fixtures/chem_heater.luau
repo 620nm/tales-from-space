@@ -31,7 +31,7 @@ local SHIELDED_TIER = 3
 -- Is every laser in this roster good enough to shield the element? A
 -- chamber with no laser socket at all is not shielded -- there is
 -- nothing in it doing the shielding -- which is what `found` is for.
-local function shielded(slots: { { read kind: string, read tier: number } }): boolean
+local function shielded(slots: { read [number]: { read kind: string, read tier: number } }): boolean
     local found = false
     for _, slot in slots do
         if slot.kind == "laser" then
@@ -73,6 +73,17 @@ if sim ~= nil then
             sprite_field = LOOK_FIELD,
             loaded_sprite = "chem_heater_loaded",
         },
+        -- The completion carries the subject and not the draft, so the word
+        -- is written off `Handle.components` -- what the sockets hold NOW,
+        -- which is the settled answer rather than the one being proposed.
+        on_parts_refresh = function(ev)
+            local settled = ev.subject.components
+            sim.field.set({
+                entity = ev.subject,
+                key = ELEMENT_FIELD,
+                value = if settled ~= nil and shielded(settled) then "shielded" else "exposed",
+            })
+        end,
     })
 
     -- Return what you changed: a transform works on its own copy and
@@ -85,18 +96,6 @@ if sim ~= nil then
             ev.environment.temperature = nil
         end
         return { slots = ev.slots, environment = ev.environment }
-    end)
-
-    -- The completion carries the subject and not the draft, so the word
-    -- is written off `Handle.components` -- what the sockets hold NOW,
-    -- which is the settled answer rather than the one being proposed.
-    script_definition:handle("parts.refresh.done", { kind = "react", route = "parts" }, function(ev)
-        local settled = ev.subject.components or {}
-        sim.field.set({
-            entity = ev.subject,
-            key = ELEMENT_FIELD,
-            value = if shielded(settled) then "shielded" else "exposed",
-        })
     end)
 end
 

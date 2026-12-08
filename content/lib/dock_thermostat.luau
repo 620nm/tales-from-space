@@ -142,7 +142,7 @@ function dock_thermostat.dial_view(
     override_target_k: number?
 ): { [string]: any }
     local scales = dock_thermostat.read_scales(machine, opts.has_parts)
-    local max_k = dock_thermostat.scale_knob(scales, "max_k", opts.max_k)
+    local max_k = math.max(TCMB_K, dock_thermostat.scale_knob(scales, "max_k", opts.max_k))
     local target = if override_target_k ~= nil
         then override_target_k
         else dock_thermostat.target_k(machine, opts)
@@ -173,7 +173,7 @@ local function heat_step(machine: Handle, opts: ThermostatOpts)
     end
     local scales = dock_thermostat.read_scales(machine, opts.has_parts)
     local coeff = dock_thermostat.scale_knob(scales, "coeff", opts.coeff)
-    local max_k = dock_thermostat.scale_knob(scales, "max_k", opts.max_k)
+    local max_k = math.max(TCMB_K, dock_thermostat.scale_knob(scales, "max_k", opts.max_k))
     local target = math.clamp(dock_thermostat.target_k(machine, opts), TCMB_K, max_k)
     local fraction = math.clamp(coeff * CADENCE_SECS, 0, 1)
     local energy = (target - read.temp_k) * read.heat_capacity_j_per_k * fraction
@@ -255,7 +255,7 @@ function dock_thermostat.set_temperature(
         return nil
     end
     local scales = dock_thermostat.read_scales(machine, opts.has_parts)
-    local max_k = dock_thermostat.scale_knob(scales, "max_k", opts.max_k)
+    local max_k = math.max(TCMB_K, dock_thermostat.scale_knob(scales, "max_k", opts.max_k))
     local current = math.clamp(dock_thermostat.target_k(machine, opts), TCMB_K, max_k)
     local clamped = math.clamp(typed, TCMB_K, max_k)
     sim.field.set({ entity = machine, key = TARGET_FIELD, value = clamped })

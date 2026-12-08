@@ -537,3 +537,74 @@ assert(
     (cooled.contents.chlorine.liquid or 0) > 0.9 * 0.25,
     "and nine tenths of the press is liquid chlorine on the shelf"
 )
+
+-- ---------------------------------------------------------------
+-- NO POWER, NO DISPENSE AND NO DISPOSAL.
+--
+-- A corded dispenser on a dead circuit cannot conjure reagents or
+-- annihilate docked contents; ejecting still returns the vessel.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "dark chem dispenser",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#####",
+                "#...#",
+                "#####",
+            ],
+            structures: [(1, 1, "player_spawn")],
+            items: [(1, 1, "beaker.water")],
+            machines: [(2, 1, "chem_dispenser")],
+        ),
+    ],
+)]==],
+    0
+)
+local dark_p = t.join()
+t.tick()
+local dark_beaker = assert(t.target_at(dark_p, 1, 1, "beaker.water"))
+local dark_start = total(dark_beaker)
+assert(dark_start > 0.5, "the dark bench starts with water in the beaker")
+t.click(dark_p, 1, 1, dark_beaker)
+t.tick()
+t.click(dark_p, 2, 1, assert(t.target_at(dark_p, 2, 1, "chem_dispenser")))
+t.tick()
+assert(t.hands(dark_p).held == nil, "a vessel still docks into a dark dispenser")
+t.click(dark_p, 2, 1, assert(t.target_at(dark_p, 2, 1, "chem_dispenser")))
+t.tick()
+assert(
+    ui_controls.live_value(ui_controls.state(dark_p), "dock.powered") == false,
+    "the panel reports the dispenser is unpowered"
+)
+
+local dark_minted_before = #t.ledger_rows("minted")
+ui_controls.toggle(dark_p, "dispense", "sugar")
+t.run_ticks(2)
+assert(t.ui(dark_p) == nil, "acting on an unpowered corded dispenser closes its panel")
+assert(
+    #t.ledger_rows("minted") == dark_minted_before,
+    "an unpowered dispenser mints nothing"
+)
+assert(
+    (assert(t.contents(dark_beaker)).sugar or 0) == 0,
+    "and no sugar arrives in the beaker"
+)
+
+t.click(dark_p, 2, 1, assert(t.target_at(dark_p, 2, 1, "chem_dispenser")))
+t.tick()
+local dark_flushed_before = #t.ledger_rows("Annihilated")
+ui_controls.toggle(dark_p, "empty")
+t.run_ticks(2)
+assert(t.ui(dark_p) == nil, "flushing an unpowered corded dispenser closes its panel")
+assert(
+    #t.ledger_rows("Annihilated") == dark_flushed_before,
+    "an unpowered dispenser annihilates nothing"
+)
+near(total(dark_beaker), dark_start, 1e-4, "the docked water is untouched")
