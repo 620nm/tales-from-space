@@ -41,25 +41,6 @@ export function moduleLabelRow(
     "grow",
     "list-label",
   ]);
-  if (entryRow.row === "press") {
-    const pressCaption = renderLabel(entryRow.text);
-    return row(
-      id,
-      [
-        caption,
-        press(
-          `${id}/press`,
-          pressCaption,
-          documentAction(doc, "toggle", {
-            field: entryRow.field,
-            ...(entryRow.option == null ? {} : { option: entryRow.option }),
-          }),
-          { disabled: !active || !entryRow.enabled, label: pressCaption, cls: ["mod-pill"] },
-        ),
-      ],
-      { cls: ["module-row"] },
-    );
-  }
   if (entryRow.row === "input") {
     const box = `${id}/value`;
     const submitCaption = entryRow.text ? renderLabel(entryRow.text) : S.SET;

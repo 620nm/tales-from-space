@@ -76,6 +76,14 @@ return {
         ["lunatic/tfs:internals_closed"] = {
             fields = { target = "body", forced = "bool" },
         },
+        -- Cross-body equipment removal (lib/strip.luau).
+        ["lunatic/tfs:stripped"] = {
+            fields = { actor = "body", target = "body", slot = "text", item = "entity" },
+        },
+        -- Cross-body equipment placement (lib/strip.luau).
+        ["lunatic/tfs:dressed"] = {
+            fields = { actor = "body", target = "body", slot = "text", item = "entity" },
+        },
     },
     streams = {
         audit = { scope = "round", select = { groups = { "all" } } },

@@ -167,7 +167,7 @@ export interface NearbyPart {
 export interface NearbyBody {
   label: string;
   animate: boolean;
-  conscious: boolean;
+  controllable: boolean;
   readouts: NearbyReadout[];
   fluid?: NearbyFluid | null;
   worn: NearbyWorn[];
@@ -271,6 +271,21 @@ export interface PowerState {
   kind: "power";
   gravity_controls?: boolean;
 }
+/** One equipment slot row in the cross-body strip window (content/lib/strip.luau). */
+export interface StripSlotRow {
+  slot: string;
+  label: string;
+  state: "covered" | "empty" | "worn" | "dress" | "removing" | "dressing";
+  item?: string;
+  enabled?: boolean;
+}
+/** The cross-body strip window's view (content/lib/strip.luau). */
+export interface StripState {
+  kind: "strip";
+  wearer?: string;
+  busy?: boolean;
+  slots?: StripSlotRow[];
+}
 /** The node a row is about, for a two-line card; `online` is null once
  *  the member is gone (engine `docs/tgui/device-panels.md`). */
 export interface Subject {
@@ -314,14 +329,6 @@ export interface Refusal {
   text: UiLabel;
 }
 export type LabelRow = { section?: UiLabel | null } & (
-  | {
-      row: "press";
-      label: UiLabel;
-      text: UiLabel;
-      field: string;
-      option?: string | null;
-      enabled: boolean;
-    }
   | { row: "input"; label: UiLabel; text?: UiLabel; action: string; max_length?: number }
   | { row: "word"; label: UiLabel; text: UiLabel }
 );

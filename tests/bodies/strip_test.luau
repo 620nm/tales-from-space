@@ -19,12 +19,12 @@ local ARENA = [==[(
     legend: { ' ': (composition: (substrate: Named("space"))), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])), '#': (composition: (components: [(component: "station_base"), (component: "wall")])) },
     levels: [
         (
-            rows: [ "#####", "#...#", "#####" ],
+            rows: [ "######", "#....#", "######" ],
             structures: [
                 (1, 1, "player_spawn", { "jobs": "engineer" }),
                 (2, 1, "player_spawn", { "jobs": "assistant" }),
             ],
-            items: [ (1, 1, "scalpel") ],
+            items: [ (1, 1, "scalpel"), (2, 1, "eva_suit") ],
         ),
     ],
 )]==]
@@ -37,14 +37,10 @@ t.run_ticks(3)
 local AX, AY = 1, 1 -- the crewman
 local CX, CY = 2, 1 -- the body being worked on
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
-local function said(who, needle)
+local function said(who: number, needle: string): boolean
     return (" " .. table.concat(t.messages(who), " || ") .. " "):find(needle, 1, true) ~= nil
 end
-local function has(list, id)
+local function has(list: { string }, id: string): boolean
     for _, v in ipairs(list) do
         if v == id then
             return true
@@ -52,13 +48,19 @@ local function has(list, id)
     end
     return false
 end
+
+local function strip_slots(panel: ui_controls.Record): { ui_controls.Record }
+    local data = ui_controls.record(panel.data)
+    assert(data.kind == "strip", "strip script document carries kind='strip'")
+    return ui_controls.rows(data.slots or {})
+end
+
 -- One panel row, by the slot LABEL on its left -- which is the only
--- half of a row that never changes.  Every declared slot is a row, in
--- the order content/part_tree.luau declares them, so this never has to
--- ask what the slot currently holds to find it.
+-- half of a row that never changes. Every declared slot is a row, in
+-- the order content/part_tree.luau declares them.
 local function row(panel: ui_controls.Record, label: string): ui_controls.Record?
-    for _, r in ipairs(ui_controls.rows(panel.labels or {})) do
-        if word(r.label) == label then
+    for _, r in ipairs(strip_slots(panel)) do
+        if r.label == label then
             return r
         end
     end
@@ -67,8 +69,8 @@ end
 
 local function row_labels(panel: ui_controls.Record): string
     local out = {}
-    for _, r in ipairs(ui_controls.rows(panel.labels or {})) do
-        table.insert(out, word(r.label))
+    for _, r in ipairs(strip_slots(panel)) do
+        table.insert(out, ui_controls.text(r.label))
     end
     return table.concat(out, ",")
 end
@@ -78,33 +80,77 @@ assert(t.worn(cadaver).uniform ~= nil, "roundstart puts them in a jumpsuit")
 t.drag(crewman, CX, CY, t.body_target(crewman, cadaver), AX, AY, t.body_target(crewman, crewman))
 t.run_ticks(2)
 local panel =
-    ui_controls.record(assert(t.ui(crewman), "dragging a body onto yourself opens its wearables"))
-assert(panel.presentation == "choices", "a slot grid is a list of choices")
+    ui_controls.record(assert(t.ui(crewman, "strip"), "dragging a body onto yourself opens its strip panel"))
+assert(panel.document == "script" and panel.channel == "strip", "strip uses a world-bound script document")
 local order = row_labels(panel)
 local uniform = row(panel, "Uniform")
-assert(uniform ~= nil and uniform.field == "strip", "the filled slot has a strip button")
-assert(word(uniform.text) == "gray jumpsuit", "and the button IS the garment")
--- An empty slot the crewman is not holding anything for is a row that
--- says so, and carries no button at all.
+assert(uniform ~= nil and uniform.state == "worn", "the filled slot is strip-ready")
+assert(uniform.item == "gray jumpsuit", "and names the worn garment")
+-- An empty slot the crewman is not holding anything for says empty and has no button.
 local suit = row(panel, "Suit")
+assert(suit ~= nil and suit.state == "empty", "the empty suit slot is named and bare")
+assert(ui_controls.find(crewman, "/strip/suit") == nil, "empty slot renders no strip button")
+
+-- ---- covered slot hides occupancy & refuses strip ---------------------
+t.click(cadaver, CX, CY, assert(t.target_at(cadaver, CX, CY, "eva_suit")))
+t.run_ticks(2)
+t.equip(cadaver)
+t.run_ticks(2)
+assert(t.worn(cadaver).suit == "eva_suit", "cadaver put on the EVA suit")
+local covered_panel = ui_controls.record(assert(t.ui(crewman, "strip"), "strip panel refreshed"))
+local covered_uniform = row(covered_panel, "Uniform")
 assert(
-    suit ~= nil and suit.row == "word" and word(suit.text) == "wearables.empty",
-    "the empty suit slot is still named, and says it is bare"
+    covered_uniform ~= nil and covered_uniform.state == "covered" and covered_uniform.item == nil,
+    "EVA suit conceals uniform without leaking item name or occupancy"
+)
+assert(ui_controls.find(crewman, "/strip/uniform") == nil, "covered slot renders no strip button")
+
+-- Strip the EVA suit (8.0 s pack delay) to uncover uniform again.
+ui_controls.press(crewman, "/strip/suit")
+t.run_ticks(clock.deadline_ticks(4.0) + 2)
+assert(t.worn(cadaver).suit == "eva_suit", "EVA suit takes 8s, still worn at 4s")
+t.run_ticks(clock.deadline_ticks(4.0) + 6)
+assert(t.worn(cadaver).suit == nil, "EVA suit removed after 8s")
+assert(has(t.items_at(CX, CY), "eva_suit"), "EVA suit landed at feet")
+
+-- ---- mid-wait cover aborts silently -----------------------------------
+local uncovered_panel = ui_controls.record(assert(t.ui(crewman, "strip"), "uniform uncovered"))
+local uncovered_uniform = row(uncovered_panel, "Uniform")
+assert(uncovered_uniform ~= nil and uncovered_uniform.state == "worn", "uniform uncovered again")
+ui_controls.press(crewman, "/strip/uniform")
+t.run_ticks(2)
+t.click(cadaver, CX, CY, assert(t.target_at(cadaver, CX, CY, "eva_suit")))
+t.run_ticks(2)
+t.equip(cadaver)
+t.run_ticks(2)
+local _ = t.messages(crewman)
+local _ = t.messages(cadaver)
+t.run_ticks(clock.deadline_ticks(4.0) + 6)
+assert(t.worn(cadaver).uniform ~= nil, "mid-wait cover must abort stripping uniform")
+assert(
+    #t.messages(crewman) == 0 and #t.messages(cadaver) == 0,
+    "mid-wait cover aborts silently without disclosing chat to actor or wearer"
 )
 
+-- Take the EVA suit back off via self-unequip so we can run the full loop.
+t.unequip(cadaver, "suit")
+t.run_ticks(2)
+t.drop(cadaver)
+t.run_ticks(2)
+
 -- ---- the strip: parked, then landed -----------------------------------
-ui_controls.toggle(crewman, "strip", "uniform")
+local stripped_before = #t.ledger_rows("lunatic/tfs:stripped")
+ui_controls.press(crewman, "/strip/uniform")
 t.run_ticks(2)
 assert(#t.ledger_rows("DoAfterStarted") > 0, "the strip parked")
 assert(t.worn(cadaver).uniform ~= nil, "and nothing has come off yet")
 assert(said(cadaver, "starts taking your"), "the victim is told it is happening")
 
--- The jumpsuit declares no `strip_secs`, so it takes the engine default
--- of four seconds (tg's own `strip_delay` default, items.dm:164).
+-- The jumpsuit takes the pack default of four seconds (tg `strip_delay`, items.dm:164).
 t.run_ticks(clock.deadline_ticks(4.0) + 5)
 assert(t.worn(cadaver).uniform == nil, "the slot is empty")
 assert(has(t.items_at(CX, CY), "uniform_gray"), "and it landed at their feet")
-assert(#t.ledger_rows("Stripped") > 0, "the record names both people")
+assert(#t.ledger_rows("lunatic/tfs:stripped") > stripped_before, "the record names both people")
 assert(said(crewman, "You take"), "and the crewman is told what they did")
 
 -- ---- what it was FOR --------------------------------------------------
@@ -121,11 +167,6 @@ assert(not said(crewman, "covered"), "nothing is in the way any more")
 assert(#t.ledger_rows("DoAfterStarted") > parked, "the incision parked")
 
 -- ---- and back the other way ------------------------------------------
--- tg's strip menu fills an empty slot as readily as it empties a full
--- one, at the garment's `equip_delay_other` (strippable.dm:242).  The
--- scalpel goes down first, which ends the incision we just parked --
--- that is the two-party guard doing its job and not this spec's
--- subject.
 t.drop(crewman)
 t.run_ticks(2)
 t.click(crewman, CX, CY, assert(t.target_at(crewman, CX, CY, "uniform_gray")))
@@ -134,28 +175,34 @@ assert(t.hands(crewman).held == "uniform_gray", "the jumpsuit is back in hand")
 
 t.drag(crewman, CX, CY, t.body_target(crewman, cadaver), AX, AY, t.body_target(crewman, crewman))
 t.run_ticks(2)
-local after = ui_controls.record(t.ui(crewman))
+local after = ui_controls.record(assert(t.ui(crewman, "strip"), "strip panel open for dress"))
 assert(
     row_labels(after) == order,
     "the rows did not move when the jumpsuit came off: " .. row_labels(after) .. " vs " .. order
 )
 local refill = row(after, "Uniform")
-assert(refill ~= nil and refill.field == "dress", "the empty slot offers to be filled")
-assert(
-    ui_controls.label_reference(refill.text, "structural") == "wearables.put_on"
-        and ui_controls.label_argument(refill.text, "item") == "gray jumpsuit",
-    "and a dress button can never be misread as a strip one: " .. tostring(word(refill.text))
-)
+assert(refill ~= nil and refill.state == "dress", "the empty slot offers to be filled")
+assert(refill.item == "gray jumpsuit", "and names the held garment")
+assert(ui_controls.find(crewman, "/dress/uniform") ~= nil, "dress button is rendered")
 
-local dressed = #t.ledger_rows("Dressed")
-ui_controls.toggle(crewman, "dress", "uniform")
+local dressed = #t.ledger_rows("lunatic/tfs:dressed")
+ui_controls.press(crewman, "/dress/uniform")
 t.run_ticks(2)
 assert(t.worn(cadaver).uniform == nil, "still in hand while the do_after runs")
 t.run_ticks(clock.deadline_ticks(4.0) + 5) -- the 4 s dress default, like the strip
 assert(t.worn(cadaver).uniform ~= nil, "and worn again at the end of it")
 assert(t.hands(crewman).held == nil, "out of the hand that carried it")
-assert(#t.ledger_rows("Dressed") > dressed, "the record names who dressed whom")
+assert(#t.ledger_rows("lunatic/tfs:dressed") > dressed, "the record names who dressed whom")
 assert(said(cadaver, "puts"), "and the wearer is told it happened to them")
+
+-- ---- walking out of reach closes the world-bound strip document -------
+t.rest(cadaver, false)
+t.run_ticks(2)
+t.move(cadaver, "east")
+t.run_ticks(8)
+t.move(cadaver, "east")
+t.run_ticks(clock.deadline_ticks(1.0) + 6)
+assert(t.ui(crewman, "strip") == nil, "walking out of reach closes the strip panel")
 
 print(
     "strip: drag opens the wardrobe, the garment hits the deck, surgery follows; and dressing puts it back"

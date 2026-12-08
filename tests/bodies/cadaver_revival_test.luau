@@ -63,15 +63,12 @@ local surgeon = t.join("medic")
 local patient = t.join("assistant")
 t.run_ticks(3)
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
--- The wearables panel is a row model of its own (docs/TGUI.md): one
--- `labels` row per declared equipment slot, named by the slot's LABEL.
-local function slot_row(panel: ui_controls.Record, label): ui_controls.Record?
-    for _, r in ipairs(ui_controls.rows(panel.labels or {})) do
-        if word(r.label) == label then
+-- The strip panel is a pack script document (`content/lib/strip.luau`): one
+-- row per declared equipment slot in `data.slots`, named by the slot's label.
+local function slot_row(panel: ui_controls.Record, label: string): ui_controls.Record?
+    local data = ui_controls.record(panel.data)
+    for _, r in ipairs(ui_controls.rows(data.slots or {})) do
+        if r.label == label then
             return r
         end
     end
@@ -119,8 +116,8 @@ t.drag(
     t.body_target(surgeon, surgeon)
 )
 t.run_ticks(2)
-assert(slot_row(ui_controls.state(surgeon), "Uniform") ~= nil, "the wardrobe opened")
-ui_controls.toggle(surgeon, "strip", "uniform")
+assert(slot_row(ui_controls.state(surgeon, "strip"), "Uniform") ~= nil, "the strip panel opened")
+ui_controls.press(surgeon, "/strip/uniform")
 t.run_ticks(clock.deadline_ticks(4.0) + 10)
 assert(corpse().worn.uniform == nil, "the jumpsuit is off")
 

@@ -21,6 +21,7 @@ import type {
   PowerState,
   ScrubberState,
   StatusDisplayState,
+  StripState,
   SurgeryChoicesState,
   TurbineState,
 } from "./document-model";
@@ -46,6 +47,7 @@ import { statusDisplayBody } from "./documents/status-display";
 import { powerBody } from "./documents/power";
 import { operatingComputerBody } from "./medical/operating-computer";
 import { surgeryChoicesBody } from "./medical/surgery";
+import { stripBody } from "./documents-strip";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -63,6 +65,7 @@ const WIDTH: Record<string, number> = {
   power: 460,
   operating_computer: 460,
   surgery_choices: 460,
+  strip: 460,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -104,6 +107,10 @@ function surgeryChoicesScript(data: Json | undefined): SurgeryChoicesState | und
     ? data as unknown as SurgeryChoicesState
     : undefined;
 }
+function stripScript(data: Json | undefined): StripState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "strip" ? data as unknown as StripState : undefined;
+}
 
 export function documents(view: GameplayView): UiNode[] {
   const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !isCrewDocument(doc));
@@ -138,6 +145,7 @@ export function documents(view: GameplayView): UiNode[] {
       const power = powerScript(state.data);
       const operatingComputer = operatingComputerScript(state.data);
       const surgeryChoices = surgeryChoicesScript(state.data);
+      const strip = stripScript(state.data);
       if (scrubber) {
         width = WIDTH.scrubber;
         body = scrubberBody(id, doc, scrubber, (state as Partial<ScriptState>).live, active);
@@ -156,6 +164,9 @@ export function documents(view: GameplayView): UiNode[] {
       } else if (surgeryChoices) {
         width = WIDTH.surgery_choices;
         body = surgeryChoicesBody(id, doc, surgeryChoices, active);
+      } else if (strip) {
+        width = WIDTH.strip;
+        body = stripBody(id, doc, strip, active);
       } else if (turbine) {
         width = WIDTH.turbine;
         body = turbineBody(id, doc, turbine, active);
@@ -227,7 +238,7 @@ export function documents(view: GameplayView): UiNode[] {
       && !dialsScript(script.data) && !statusDisplayScript(script.data)
       && !powerScript(script.data)
       && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
-      && !isDesktop(script.data);
+      && !stripScript(script.data) && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }
       : {}), window: {
