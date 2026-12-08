@@ -31,7 +31,7 @@
           "editor": {
             "body": "original", "read_only": false, "byte_budget": 65536, "markers": [], "revision": 3, "bound": true
           },
-          "control_panels": [],
+          "script": { "data": {}, "actions": [], "linked": [] },
           "readouts": [
             { "label": { "plain": "Owner" }, "value": "Ready" }
           ],
@@ -289,7 +289,7 @@
               "editor": {
                 "body": "original", "read_only": false, "byte_budget": 65536, "markers": [], "revision": 3, "bound": false
               },
-              "control_panels": [],
+              "script": { "data": {}, "actions": [], "linked": [] },
               "readouts": [
                 { "label": { "plain": "Owner" }, "value": "Ready" }
               ]

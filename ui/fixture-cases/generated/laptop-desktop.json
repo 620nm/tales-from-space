@@ -165,9 +165,7 @@
               "uid": 1
             }
           ],
-          "gauge": null,
           "include_native": true,
-          "labels": [],
           "media_slot": {
             "keyed": {
               "args": [],
@@ -177,7 +175,6 @@
             }
           },
           "name": "laptop",
-          "notice": null,
           "open": null,
           "owner_sprite": "laptop_on",
           "presentation": "panes",
@@ -207,7 +204,6 @@
               "wallpaper": "wallpaper_bliss"
             }
           },
-          "setpoints": [],
           "status": 2,
           "stores": [
             {

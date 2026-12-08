@@ -52,8 +52,6 @@
               "subject": { "name": "access point", "address": "02-4a-1f-00-3c-20", "online": false, "state": {"keyed": {"reference": {"structural": "link.state.unbound"}, "args": []}}, "sprite": "access_point_off" }
             }
           ],
-          "labels": [],
-          "setpoints": [],
           "program_slots": [
             { "id": "relay", "file": "relay.disl", "uid": 1, "runs": 12, "faults": 0, "state": {"keyed": {"reference": {"structural": "program_slots.state.loaded"}, "args": []}} }
           ],

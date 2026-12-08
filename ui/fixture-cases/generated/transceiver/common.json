@@ -132,9 +132,7 @@
           },
           "document": "modules",
           "files": [],
-          "gauge": null,
           "include_native": true,
-          "labels": [],
           "link": {
             "address": "7a-73-da-c6-6b-68",
             "online": false,
@@ -156,7 +154,6 @@
             }
           },
           "name": "radio transceiver (Common)",
-          "notice": null,
           "open": null,
           "owner_sprite": "transceiver_on",
           "presentation": "panes",
@@ -209,7 +206,6 @@
               }
             }
           },
-          "setpoints": [],
           "status": 2,
           "stores": [
             {

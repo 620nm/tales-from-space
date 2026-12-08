@@ -17,7 +17,7 @@
         "generation": 1,
         "id": 1,
         "state": {
-          "control_panels": [],
+          "script": { "data": {}, "actions": [], "linked": [] },
           "create": {
             "host": [
               "disl"
@@ -25,8 +25,6 @@
           },
           "document": "modules",
           "files": [],
-          "gauge": null,
-          "labels": [],
           "link": {
             "address": "7a-36-bf-a2-af-60",
             "online": true,
@@ -34,7 +32,6 @@
           },
           "media_slot": {"keyed": {"reference": {"structural": "files.media.empty"}, "args": []}},
           "name": "air alarm",
-          "notice": null,
           "open": null,
           "owner_sprite": "air_alarm_lit_n",
           "presentation": "panes",
@@ -45,7 +42,6 @@
             {"label": {"plain": "network card"}, "section": {"keyed": {"reference": {"structural": "parts.parts"}, "args": []}}, "tone": "idle", "value": {"keyed": {"reference": {"structural": "parts.tier"}, "args": [{"name": "efficiency", "value": {"plain": "1.00"}}, {"name": "tier", "value": {"plain": "1"}}]}}}
           ],
           "save_ack": null,
-          "setpoints": [],
           "status": 2,
           "stores": [
             {"append_only": false, "binding": "Kc5mRWjih2mepHVS0dJogB", "capacity": 65536, "count": 0, "count_cap": 16, "drive": "host", "key": "host", "label": {"plain": "air alarm"}, "owner": "target", "used": 0}
