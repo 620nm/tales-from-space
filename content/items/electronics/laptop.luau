@@ -81,7 +81,9 @@ local content = {
     drive = { seat = "drive" },
     files = { capacity = 65536, files = 16 },
     ui = { modules = { "files", "editor" } },
-    card_slot = { seat = "card", equipment = "id" },
+    slots = {
+        card = { seat = "card", accepts = { equipment = "id" } },
+    },
     -- What a map may place: a raised lid and a running machine (the
     -- engine's docs/content-schema/placement.md). A mapped disk rides
     -- the engine's own `media` row.
@@ -194,9 +196,9 @@ if sim ~= nil then
     sim.define("entity_field", OPEN_FIELD, { schema = "bool", replicate = "server" })
     local behavior = sim.define("behavior", "lunatic/tfs:laptop", { prototype = "laptop" })
 
-    local SLOT_TO_SEAT: { { slot: string, seat: string, reason: string } } = {
-        { slot = "card", seat = "card", reason = "card_insert" },
-        { slot = "media", seat = "drive", reason = "media_insert" },
+    local SLOT_SEATS: { { seat: string, reason: string } } = {
+        { seat = "card", reason = "card_insert" },
+        { seat = "drive", reason = "media_insert" },
     }
     -- Last hand an actor inserted from, used to break ties when both hands are
     -- empty on eject since Luau has no active-grasper read.
@@ -340,8 +342,8 @@ if sim ~= nil then
         if held == nil then
             return { replaced = false }
         end
-        for _, entry in ipairs(SLOT_TO_SEAT) do
-            if self:item_slot_accepts(entry.slot, held) then
+        for _, entry in ipairs(SLOT_SEATS) do
+            if self:item_slot_accepts(entry.seat, held) then
                 local hand = media_drive.hand_holding(ev.actor, held)
                 if hand ~= nil then
                     last_hand[tostring(ev.actor)] = hand

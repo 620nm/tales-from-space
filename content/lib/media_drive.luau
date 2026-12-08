@@ -120,7 +120,7 @@ end
 -- click is spent. `locked` is the machine's own lock on the seat.
 function media_drive.insert(ev: InteractionUsePayload, locked: boolean?): boolean
     local machine, medium = ev.subject, ev.implement
-    if medium == nil or not machine:item_slot_accepts("media", medium) then
+    if medium == nil or not machine:item_slot_accepts("drive", medium) then
         return false
     end
     if locked then
