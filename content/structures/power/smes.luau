@@ -62,16 +62,19 @@ return {
     -- lamp, and a five-segment charge bar that shows nothing below a
     -- fifth and its last segment only when full (smes.dm:344-346).
     appearance = {
-        states = {
-            output_off = "smes_out0",
-            output_on = "smes_out1",
-            input_off = "smes_in0",
-            input_on = "smes_in1",
-            level_1 = "smes_chg1",
-            level_2 = "smes_chg2",
-            level_3 = "smes_chg3",
-            level_4 = "smes_chg4",
-            level_5 = "smes_chg5",
+        indicators = {
+            { source = "output_flow", off = "smes_out0", on = "smes_out1" },
+            { source = "input_flow", off = "smes_in0", on = "smes_in1" },
+            {
+                source = "charge_level",
+                bands = {
+                    { at = 0.20, sprite = "smes_chg1" },
+                    { at = 0.40, sprite = "smes_chg2" },
+                    { at = 0.60, sprite = "smes_chg3" },
+                    { at = 0.80, sprite = "smes_chg4" },
+                    { at = 1.00, sprite = "smes_chg5" },
+                },
+            },
         },
     },
     category = "power",

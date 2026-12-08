@@ -18,7 +18,7 @@ relevant mode's `prototypes`, then write specific property combinations before
 broader fallback rules. A rule needs only conditions and atlas layers:
 
 ```json
-{"when": {"paint": "engineering", "glass": true, "open": true}, "layers": ["door_eng_glass_open"]}
+{"when": {"paint": "engineering_glass", "open": true}, "layers": ["door_eng_glass_open"]}
 ```
 
 Use `state` for a prototype's named state and `direction` for facing when

@@ -122,29 +122,28 @@ return {
     paints = {
         {
             id = "interior",
-            glass = {
-                lamps = {
-                    bolted = {
-                        south = { "door_wide_bolt_lights_w", "door_wide_bolt_lights_e" },
-                        east = { "door_wide_bolt_lights_s", "door_wide_bolt_lights_n" },
-                    },
+            closed_occupancy = { "glass" },
+            lamps = {
+                bolted = {
+                    south = { "door_wide_bolt_lights_w", "door_wide_bolt_lights_e" },
+                    east = { "door_wide_bolt_lights_s", "door_wide_bolt_lights_n" },
                 },
-                closed = {
-                    south = { "door_wide_w", "door_wide_e" },
-                    east = { "door_wide_s", "door_wide_n" },
-                },
-                open = {
-                    south = { "door_wide_open_w", "door_wide_open_e" },
-                    east = { "door_wide_open_s", "door_wide_open_n" },
-                },
-                opening = {
-                    south = { "door_wide_opening_w", "door_wide_opening_e" },
-                    east = { "door_wide_opening_s", "door_wide_opening_n" },
-                },
-                closing = {
-                    south = { "door_wide_closing_w", "door_wide_closing_e" },
-                    east = { "door_wide_closing_s", "door_wide_closing_n" },
-                },
+            },
+            closed = {
+                south = { "door_wide_w", "door_wide_e" },
+                east = { "door_wide_s", "door_wide_n" },
+            },
+            open = {
+                south = { "door_wide_open_w", "door_wide_open_e" },
+                east = { "door_wide_open_s", "door_wide_open_n" },
+            },
+            opening = {
+                south = { "door_wide_opening_w", "door_wide_opening_e" },
+                east = { "door_wide_opening_s", "door_wide_opening_n" },
+            },
+            closing = {
+                south = { "door_wide_closing_w", "door_wide_closing_e" },
+                east = { "door_wide_closing_s", "door_wide_closing_n" },
             },
         },
     },

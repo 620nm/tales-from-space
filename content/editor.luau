@@ -15,8 +15,9 @@ local function airlock_previews()
     for _, family in DOOR_FAMILIES do
         local door = family.door
         local paint = family.paint
+        local glass_paint = paint .. "_glass"
         table.insert(previews, {
-            when = { paint = paint, glass = true, open = true },
+            when = { paint = glass_paint, open = true },
             layers = { door .. "_glass_open" },
         })
         table.insert(previews, {
@@ -24,7 +25,7 @@ local function airlock_previews()
             layers = { door .. "_open" },
         })
         table.insert(previews, {
-            when = { paint = paint, glass = true, bolted = true },
+            when = { paint = glass_paint, bolted = true },
             layers = { door .. "_glass", family.bolt },
         })
         table.insert(previews, {
@@ -32,7 +33,7 @@ local function airlock_previews()
             layers = { door, family.bolt },
         })
         table.insert(previews, {
-            when = { paint = paint, glass = true },
+            when = { paint = glass_paint },
             layers = { door .. "_glass" },
         })
         table.insert(previews, {

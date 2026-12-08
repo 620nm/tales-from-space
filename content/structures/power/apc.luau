@@ -118,21 +118,38 @@ return {
         },
         -- tg's overlay stack, bottom first (apc_appearance.dm:49-61):
         -- the cover lock, the charge screen, then one lamp per load
-        -- class, which the engine hides whole while the master is off.
-        -- One lock picture for both states: the atlas has only tg's
-        -- `apcox-0` (assets/sprites/10-turf-fixtures-and-tools.ron).
-        states = {
-            locked = "apcov_lock",
-            unlocked = "apcov_lock",
-            store_idle = "apcov_chg0",
-            store_charging = "apcov_chg1",
-            store_full = "apcov_chg2",
-            equipment_on = "apcov_eq_on",
-            equipment_off = "apcov_eq_off",
-            lighting_on = "apcov_lt_on",
-            lighting_off = "apcov_lt_off",
-            environment_on = "apcov_env_on",
-            environment_off = "apcov_env_off",
+        -- class, hidden while the master is off. One lock picture for
+        -- both states: the atlas has only tg's `apcox-0`
+        -- (assets/sprites/10-turf-fixtures-and-tools.ron).
+        indicators = {
+            { source = "lock", locked = "apcov_lock", unlocked = "apcov_lock" },
+            {
+                source = "charge_state",
+                idle = "apcov_chg0",
+                charging = "apcov_chg1",
+                full = "apcov_chg2",
+            },
+            {
+                source = "gate",
+                class = "equipment",
+                off = "apcov_eq_off",
+                on = "apcov_eq_on",
+                hide_when_master_off = true,
+            },
+            {
+                source = "gate",
+                class = "lighting",
+                off = "apcov_lt_off",
+                on = "apcov_lt_on",
+                hide_when_master_off = true,
+            },
+            {
+                source = "gate",
+                class = "environment",
+                off = "apcov_env_off",
+                on = "apcov_env_on",
+                hide_when_master_off = true,
+            },
         },
     },
     category = "power",

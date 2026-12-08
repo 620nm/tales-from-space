@@ -8,15 +8,18 @@ const skip = served.missing ?? false;
 const manifest = served.roster?.editor;
 assert(skip || manifest, "the served roster carries content/editor.luau's editor declaration");
 const defaults = {
-  airlock: { paint: "public", glass: false },
-  "airlock.engineering": { paint: "engineering", glass: false },
-  "airlock.engineering_glass": { paint: "engineering", glass: true },
-  "airlock.interior_glass": { paint: "interior", glass: true },
+  airlock: { paint: "public" },
+  "airlock.engineering": { paint: "engineering" },
+  "airlock.engineering_glass": { paint: "engineering_glass" },
+  "airlock.interior_glass": { paint: "interior_glass" },
 };
 const art = {
   public: ["door", "door_bolt_lights"],
+  public_glass: ["door_glass", "door_bolt_lights"],
   engineering: ["door_eng", "door_bolt_lights"],
+  engineering_glass: ["door_eng_glass", "door_bolt_lights"],
   interior: ["door_int", "door_int_bolt_lights"],
+  interior_glass: ["door_int_glass", "door_int_bolt_lights"],
 };
 function preview(schema, values) {
   return schema.previews.find((rule) => Object.entries(rule.when ?? {}).every(([key, value]) => values[key] === value))?.layers;
@@ -28,18 +31,18 @@ test("the editor declaration serves its revision and no level bands", { skip }, 
   assert.equal(manifest.levels, undefined, "a new level is blank; the environment's ground fills it");
 });
 if (manifest) {
-  test("the editor previews every airlock livery, glazing, position and bolt setting", () => {
+  test("the editor previews every airlock livery, position and bolt setting", () => {
     for (const [id, props] of Object.entries(defaults)) {
       const schema = manifest.prototypes.find((p) => p.kind === "structure" && p.id === id);
       assert(schema, `${id} has a preview`);
-      const base = art[props.paint][0] + (props.glass ? "_glass" : "");
+      const base = art[props.paint][0];
       assert.deepEqual(preview(schema, { open: false, bolted: false, ...props }), [base], `${id} defaults`);
-      for (const [paint, [solid, light]] of Object.entries(art)) {
-        for (const glass of [false, true]) for (const open of [false, true]) for (const bolted of [false, true]) {
-          const expected = [solid + (glass ? "_glass" : "") + (open ? "_open" : "")];
+      for (const [paint, [leaf, light]] of Object.entries(art)) {
+        for (const open of [false, true]) for (const bolted of [false, true]) {
+          const expected = [leaf + (open ? "_open" : "")];
           if (bolted && !open) expected.push(light);
-          assert.deepEqual(preview(schema, { ...props, paint, glass, open, bolted }), expected,
-            JSON.stringify({ id, paint, glass, open, bolted }));
+          assert.deepEqual(preview(schema, { ...props, paint, open, bolted }), expected,
+            JSON.stringify({ id, paint, open, bolted }));
         }
       }
     }

@@ -108,13 +108,15 @@ return {
             open = "door_open",
             opening = "door_opening",
             closing = "door_closing",
-            glass = {
-                closed = "door_glass",
-                lamps = { bolted = "door_bolt_lights" },
-                open = "door_glass_open",
-                opening = "door_glass_opening",
-                closing = "door_glass_closing",
-            },
+        },
+        {
+            id = "public_glass",
+            closed_occupancy = { "glass" },
+            closed = "door_glass",
+            lamps = { bolted = "door_bolt_lights" },
+            open = "door_glass_open",
+            opening = "door_glass_opening",
+            closing = "door_glass_closing",
         },
         -- Engineering's stripes (station/engineering.dmi). The paint is
         -- a LIVERY and nothing else: what stops somebody walking
@@ -127,22 +129,21 @@ return {
             open = "door_eng_open",
             opening = "door_eng_opening",
             closing = "door_eng_closing",
-            glass = {
-                closed = "door_eng_glass",
-                lamps = { bolted = "door_bolt_lights" },
-                open = "door_eng_glass_open",
-                opening = "door_eng_glass_opening",
-                closing = "door_eng_glass_closing",
-            },
+        },
+        {
+            id = "engineering_glass",
+            closed_occupancy = { "glass" },
+            closed = "door_eng_glass",
+            lamps = { bolted = "door_bolt_lights" },
+            open = "door_eng_glass_open",
+            opening = "door_eng_glass_opening",
+            closing = "door_eng_glass_closing",
         },
         -- The interior leaf, for a doorway inside the hull rather than
         -- one onto a maintenance shaft: two tall panes over the height
         -- of the door instead of the station livery's letterbox slot.
         -- tg's /obj/machinery/door/airlock/public
-        -- (code/game/machinery/doors/airlock.dm:2274-2283), which is a
-        -- whole sheet and not a recolor, so the glazed set below reads
-        -- ITS overlays -- panes are only in the right place on the
-        -- frame they were drawn for.
+        -- (code/game/machinery/doors/airlock.dm:2274-2283).
         {
             id = "interior",
             closed = "door_int",
@@ -150,13 +151,15 @@ return {
             open = "door_int_open",
             opening = "door_int_opening",
             closing = "door_int_closing",
-            glass = {
-                closed = "door_int_glass",
-                lamps = { bolted = "door_int_bolt_lights" },
-                open = "door_int_glass_open",
-                opening = "door_int_glass_opening",
-                closing = "door_int_glass_closing",
-            },
+        },
+        {
+            id = "interior_glass",
+            closed_occupancy = { "glass" },
+            closed = "door_int_glass",
+            lamps = { bolted = "door_int_bolt_lights" },
+            open = "door_int_glass_open",
+            opening = "door_int_glass_opening",
+            closing = "door_int_glass_closing",
         },
     },
     examine = {
@@ -164,8 +167,8 @@ return {
             .. "recognizes and shuts itself behind them.",
     },
     -- The doors a mapper reaches for often enough to name. Each defaults
-    -- placement properties; a glazed variant also replaces the state
-    -- occupancy table, so its crossing mask travels with the prototype.
+    -- placement properties; glazed liveries carry `closed_occupancy = { "glass" }`
+    -- directly on their `paints` entry.
     variants = {
         engineering = {
             name_label = "lunatic/tfs:entity.airlock.engineering.name",
@@ -175,14 +178,12 @@ return {
         engineering_glass = {
             name_label = "lunatic/tfs:entity.airlock.engineering_glass.name",
             name = "engineering airlock",
-            props = { paint = "engineering", access = "station.engineering", glass = true },
-            state_occupancy = { idle = { "glass" } },
+            props = { paint = "engineering_glass", access = "station.engineering" },
         },
         glass = {
             name_label = "lunatic/tfs:entity.airlock.interior_glass.name",
             name = "glass airlock",
-            props = { glass = true },
-            state_occupancy = { idle = { "glass" } },
+            props = { paint = "public_glass" },
         },
         -- The windowed interior door, which is the one a hallway wants:
         -- the interior livery with the panes glazed, so a corridor can
@@ -192,8 +193,7 @@ return {
         interior_glass = {
             name_label = "lunatic/tfs:entity.airlock.interior_glass.name",
             name = "glass airlock",
-            props = { paint = "interior", glass = true },
-            state_occupancy = { idle = { "glass" } },
+            props = { paint = "interior_glass" },
         },
     },
 }

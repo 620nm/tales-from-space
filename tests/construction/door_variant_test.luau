@@ -37,7 +37,7 @@ t.world(
             structures: [
                 (1, 2, "player_spawn"),
                 (3, 1, "airlock.engineering_glass"),
-                (3, 2, "airlock.engineering_glass", { "glass": false }),
+                (3, 2, "airlock.engineering_glass", { "paint": "engineering" }),
                 (5, 2, "airlock"),
                 (4, 1, "airlock.interior_glass"),
                 (4, 2, "airlock", { "paint": "interior" }),
@@ -74,24 +74,25 @@ assert(
     "and it arrived striped and glazed, from the variant's defaults: " .. tostring(glazed.sprite)
 )
 
--- ...and a placement outranks the variant's ART. The prototype still carries
--- glass occupancy: crossing behavior and appearance are separate contracts.
--- Same variant, one property said otherwise, and only that property changes:
--- the stripes stay.
+-- ...and a placement outranks the variant's livery. Switching to the solid
+-- `engineering` livery swaps both art and closed occupancy back to solid.
 local solid = assert(t.structure_at(3, 2))
 assert(solid.id == "airlock.engineering_glass", "the same variant")
 assert(
     solid.sprite == "door_eng",
-    "with the window taken out by the placement, and the livery kept: " .. tostring(solid.sprite)
+    "with the solid engineering livery chosen by placement: " .. tostring(solid.sprite)
 )
 
--- The base entries are untouched by either of them. The solid interior base
--- at (4, 2) remains visible through the solid-looking glazed variant above,
--- explicitly pinning that occupancy comes from the prototype, not the art bit.
+-- The glazed leaf at (3, 1) lets sight reach (4, 1), while the solid override
+-- at (3, 2) blocks sight to the interior leaf behind it at (4, 2).
 local plain = assert(t.structure_at(5, 2))
 assert(
-    t.target_at(p, 4, 2, "airlock") ~= nil,
-    "the solid interior door stays visible through the solid-looking glazed variant"
+    t.target_at(p, 4, 1, "airlock.interior_glass") ~= nil,
+    "the glazed engineering door lets sight reach the leaf behind it"
+)
+assert(
+    t.target_at(p, 4, 2, "airlock") == nil,
+    "switching to a solid livery restores sight occlusion"
 )
 assert(plain.id == "airlock", "the base is still the base")
 assert(plain.sprite == "door", "in the station's own livery")
