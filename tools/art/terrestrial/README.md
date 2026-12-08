@@ -1,7 +1,8 @@
 # Terrestrial sprite tools
 
-Authors, exports and audits the 20 neutral-grayscale planetary terrain, flat-variant,
-shoreline, botanical decal and outcrop `.aseprite` sources under `assets/originals/art/terrestrial/`
+Authors, exports and audits the 32 neutral-grayscale planetary terrain, natural wall,
+flat-variant, shoreline, botanical decal and outcrop `.aseprite` sources under
+`assets/originals/art/terrestrial/`
 (paired with `solid_debris_jagged_smooth` under `assets/originals/art/matter/solids/`).
 The art rules are
 [docs/art-reference/terrestrial-asset-guide.md](../../../docs/art-reference/terrestrial-asset-guide.md)
@@ -17,7 +18,7 @@ nothing generated is tracked.
 | `pack_tints.py` | Reads the `PackTint` roles of `schema_contract.py`'s biome presets from the pack's `content/` Luau (substance colors and tints, terrain `face_tint`); a missing address is an error. |
 | `specs/` | Procedural and hand-authored neutral-grayscale layer rows, opacities, frame durations, default biome tints and citations per sprite. |
 | `extract_reference_assets.py` | Extracts read-only pack matter/station sprites and pinned `tgstation` outdoor references into `target/art/terrestrial/cache/` and `manifests/existing.json`. |
-| `plates/render_audit_plates.py` | Renders strip telemetry, 5-point visual refinement and `4×4` anti-repetition audit plates under `target/art/terrestrial/plates/`. |
+| `plates/render_audit_plates.py` | Renders strip telemetry, 5-point visual refinement, `4×4` anti-repetition and natural wall in-situ audit plates (`01`, `02`, `08`, `09`, `10`) under `target/art/terrestrial/plates/`. |
 | `plates/render_biome_plates.py` | Renders Martian ammonia, polar ice and Earth coastal biome dioramas plus 12-frame (`200 ms/f`) shoreline GIF loops under `target/art/terrestrial/plates/`. |
 | `build_workbench.py` | Bundles the terrestrial and reference manifests into the standalone HTML5 diorama painter and live multiply-tint previewer at `target/art/terrestrial/workbench/index.html`. |
 

@@ -26,6 +26,12 @@ if __package__:
         gen_terrain_ice_sheet_smooth,
         gen_terrain_silicate_rough_smooth,
     )
+    from .spec_walls import (
+        WALL_SPRITES,
+        gen_terrain_ice_wall_smooth,
+        gen_terrain_rock_wall_smooth,
+        gen_terrain_sandstone_wall_smooth,
+    )
 else:
     _TERRESTRIAL_DIR = str(Path(__file__).resolve().parents[1])
     if _TERRESTRIAL_DIR not in sys.path:
@@ -47,11 +53,20 @@ else:
         gen_terrain_ice_sheet_smooth,
         gen_terrain_silicate_rough_smooth,
     )
+    from specs.spec_walls import (  # type: ignore[import-not-found]
+        WALL_SPRITES,
+        gen_terrain_ice_wall_smooth,
+        gen_terrain_rock_wall_smooth,
+        gen_terrain_sandstone_wall_smooth,
+    )
 
 _SPRITE_ORDER: tuple[str, ...] = (
     "terrain_silicate_rough_smooth",
     "terrain_ice_sheet_smooth",
     "terrain_cliff_stepped_smooth",
+    "terrain_rock_wall_smooth",
+    "terrain_ice_wall_smooth",
+    "terrain_sandstone_wall_smooth",
     "ocean_body_smooth",
     "ocean_backwash_smooth",
     "ocean_swash_smooth",
@@ -69,10 +84,19 @@ _SPRITE_ORDER: tuple[str, ...] = (
     "terrain_cliff_stepped_flat_1",
     "terrain_cliff_stepped_flat_2",
     "terrain_cliff_stepped_flat_3",
+    "terrain_rock_wall_flat_1",
+    "terrain_rock_wall_flat_2",
+    "terrain_rock_wall_flat_3",
+    "terrain_ice_wall_flat_1",
+    "terrain_ice_wall_flat_2",
+    "terrain_ice_wall_flat_3",
+    "terrain_sandstone_wall_flat_1",
+    "terrain_sandstone_wall_flat_2",
+    "terrain_sandstone_wall_flat_3",
 )
 
 _BY_ID: dict[str, dict[str, Any]] = {
-    sp["id"]: sp for sp in (*TERRAIN_SPRITES, *OCEAN_NATURE_SPRITES)
+    sp["id"]: sp for sp in (*TERRAIN_SPRITES, *WALL_SPRITES, *OCEAN_NATURE_SPRITES)
 }
 
 SPRITES: list[dict[str, Any]] = [_BY_ID[sid] for sid in _SPRITE_ORDER]
@@ -81,6 +105,7 @@ __all__ = [
     "OCEAN_NATURE_SPRITES",
     "SPRITES",
     "TERRAIN_SPRITES",
+    "WALL_SPRITES",
     "gen_solid_grass_smooth",
     "gen_solid_moss_smooth",
     "gen_ocean_backwash_smooth",
@@ -91,5 +116,8 @@ __all__ = [
     "gen_prop_rough_outcrop_2",
     "gen_terrain_cliff_stepped_smooth",
     "gen_terrain_ice_sheet_smooth",
+    "gen_terrain_ice_wall_smooth",
+    "gen_terrain_rock_wall_smooth",
+    "gen_terrain_sandstone_wall_smooth",
     "gen_terrain_silicate_rough_smooth",
 ]

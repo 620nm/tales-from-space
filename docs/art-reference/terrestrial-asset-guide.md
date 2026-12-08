@@ -13,7 +13,7 @@ to the checkout pinned by [assets/tg-revision](../../assets/tg-revision).
 
 ## 1. Scope & Roster
 
-`assets/originals/art/terrestrial/*.aseprite` holds 20 first-party neutral-grayscale
+`assets/originals/art/terrestrial/*.aseprite` holds 32 first-party neutral-grayscale
 originals rostered in [assets/sprites/94-terrestrial.ron](../../assets/sprites/94-terrestrial.ron).
 They pair directly with `solid_debris_jagged_smooth`
 (`assets/originals/art/matter/solids/solid_debris_jagged_smooth.aseprite` in
@@ -26,6 +26,9 @@ scree and rubble blend across planetary shelves.
 | `terrain_silicate_rough_smooth` | `160×32` smooth strip | `idle-s` | `1` | `255` | `68..217` (`#444444..#D9D9D9`) | Silicate regolith shelf with 4-connected plate seams |
 | `terrain_ice_sheet_smooth` | `160×32` smooth strip | `idle-s` | `1` | `160, 255` | `68..255` (`#444444..#FFFFFF`) | Calving ice shelf with `@160` submerged skirt and pale seams |
 | `terrain_cliff_stepped_smooth` | `160×32` smooth strip | `idle-s` | `1` | `96, 255` | `27..255` (`#1B1B1B..#FFFFFF`) | Stepped 3/4 oblique escarpment with `@96` base shadow |
+| `terrain_rock_wall_smooth` | `160×32` smooth strip | `idle-s` | `1` | `255` | `27..238` (`#1B1B1B..#EEEEEE`) | Generic opaque full-height fractured rock wall (tints to basalt, silica, hematite, etc.) |
+| `terrain_ice_wall_smooth` | `160×32` smooth strip | `idle-s` | `1` | `255` | `43..255` (`#2B2B2B..#FFFFFF`) | Opaque crystalline faceted glacial ice wall override with specular flutes |
+| `terrain_sandstone_wall_smooth` | `160×32` smooth strip | `idle-s` | `1` | `255` | `27..238` (`#1B1B1B..#EEEEEE`) | Opaque stratified sedimentary sandstone wall with horizontal canyon strata |
 | `ocean_body_smooth` | `160×32` smooth strip | `idle-s` | `12` (`200 ms`) | `112, 168, 216, 255` | `196..238` (`#C4C4C4..#EEEEEE`) | Cellular caustic liquid body and graded nearshore shallows |
 | `ocean_backwash_smooth` | `160×32` smooth strip | `idle-s` | `12` (`200 ms`) | `44, 78, 110` | `43..98` (`#2B2B2B..#626262`) | Wet-shoreline soak glaze (`@110`), sheen (`@78`) and fringe (`@44`) |
 | `ocean_swash_smooth` | `160×32` smooth strip | `idle-s` | `12` (`200 ms`) | `96, 152, 204, 255` | `170..255` (`#AAAAAA..#FFFFFF`) | Translucent swash tongue and unbroken `#FFFFFF` surf lip |
@@ -37,6 +40,9 @@ scree and rubble blend across planetary shelves.
 | `terrain_silicate_rough_flat_1..3` | `32×32` single | `idle` | `1` | `255` | as its strip's block `4` | Flat variants of `terrain_silicate_rough_smooth` (§6.1) |
 | `terrain_ice_sheet_flat_1..3` | `32×32` single | `idle` | `1` | `255` | as its strip's block `4` | Flat variants of `terrain_ice_sheet_smooth` (§6.1) |
 | `terrain_cliff_stepped_flat_1..3` | `32×32` single | `idle` | `1` | `255` | as its strip's block `4` | Flat variants of the `terrain_cliff_stepped_smooth` plateau (§6.1) |
+| `terrain_rock_wall_flat_1..3` | `32×32` single | `idle` | `1` | `255` | as its strip's block `4` | Flat variants of `terrain_rock_wall_smooth` caprock (§6.1) |
+| `terrain_ice_wall_flat_1..3` | `32×32` single | `idle` | `1` | `255` | as its strip's block `4` | Flat variants of `terrain_ice_wall_smooth` crystal cap (§6.1) |
+| `terrain_sandstone_wall_flat_1..3` | `32×32` single | `idle` | `1` | `255` | as its strip's block `4` | Flat variants of `terrain_sandstone_wall_smooth` caprock (§6.1) |
 
 ---
 
@@ -148,10 +154,10 @@ and over-relaxed point lattices into visible `32 px` grid bands or hexagonal pol
   `icons/turf/floors/grass_damaged.dmi:grass_damaged`, `code/game/turfs/open/grass.dm:20-26`)
   with zero repeating substrate holes and deeply scalloped creeping lobes on blocks `0..3`.
 
-### 6.1 Flat variants for rock, ice and cliff plateau
+### 6.1 Flat variants for rock, ice, cliff plateau and natural walls
 
 Slab grammar (§4) cannot follow the spectral rule: its plates are the picture, so one
-flat block tiles as a `32 px` lattice. Each of the three strips therefore ships three
+flat block tiles as a `32 px` lattice. Each of the six slab/wall strips therefore ships three
 `32×32` flat variants, listed with the strip's own block `4` in its look's `flats`
 (the engine's `docs/looks/matter-rungs.md` §3), so a whole-flat tile picks one of four:
 
