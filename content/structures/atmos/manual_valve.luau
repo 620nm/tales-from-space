@@ -6,7 +6,7 @@
 -- power, it has no window, it has nothing to set. You turn the wheel,
 -- and the two runs it sits between are either one body of gas or two.
 --
--- The `atmos` block is that sentence to the engine. `device = "valve"`
+-- The `atmos` block is that sentence to the engine. `fuse = "switch"`
 -- means an OPEN one does not pump — it fuses (tg's
 -- `custom_reconcilation`), so the two sides equalize by volume and a
 -- valve is a decision about topology rather than a machine that runs.
@@ -102,7 +102,6 @@ return {
     atmos = {
         channel = "l3",
         conduit = "pipe",
-        device = "valve",
         ports = "binary",
         fuse = "switch",
         port_volume_l = 200,

@@ -109,7 +109,6 @@ return {
     atmos = {
         channel = "l3",
         conduit = "pipe",
-        device = "valve",
         ports = "binary",
         fuse = "switch",
         port_volume_l = 200,

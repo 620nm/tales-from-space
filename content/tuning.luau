@@ -10,7 +10,7 @@ return {
     cord_range = 6,
 
     -- Electrical calibration and the default fitting/store-face wash.
-    -- A prototype's own `atmos.watts` still overrides the two device draws.
+    -- A prototype's own `atmos.watts` overrides `pipe_device_w`.
     power = {
         default_light_range = 6,
         default_light_power = 1.0,
@@ -19,7 +19,6 @@ return {
             charging = 0.22,
             on_cell = 0.14,
         },
-        vent_w = 150,
         pipe_device_w = 25,
         door_idle_w = 10,
         light_lit_w = 20,

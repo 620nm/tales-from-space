@@ -55,7 +55,6 @@ return {
     atmos = {
         channel = "l3",
         conduit = "pipe",
-        device = "layer_adapter",
         ports = "every_layer",
         fuse = "always",
         underfloor = true,

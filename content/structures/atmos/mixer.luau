@@ -87,7 +87,6 @@ return {
     atmos = {
         channel = "l3",
         conduit = "pipe",
-        device = "mixer",
         ports = "trinary",
         port_volume_l = { 200, 300, 200 },
         powered = true,

@@ -146,13 +146,14 @@ return {
             west = "vent_shutdown",
         },
     },
+    sense = {},
     atmos = {
         channel = "l3",
         conduit = "pipe",
-        device = "vent",
         ports = "unary",
         port_volume_l = 200,
         powered = true,
+        watts = 150.0,
         mouth_cap = "vent",
         -- LAYER 3, the distribution layer, which is where tg puts
         -- supply vents and where every dispenser hands out plain pipe.

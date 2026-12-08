@@ -84,10 +84,10 @@ return {
             west = "sump_pump_fault_w",
         },
     },
+    sense = {},
     atmos = {
         channel = "l3",
         conduit = "pipe",
-        device = "scrubber",
         ports = "unary",
         port_volume_l = 200,
         powered = true,

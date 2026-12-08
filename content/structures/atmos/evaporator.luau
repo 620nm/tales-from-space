@@ -87,7 +87,6 @@ return {
     },
     atmos = {
         conduit = "pipe",
-        device = "line_dock",
         ports = "unary",
         port_volume_l = 200,
         powered = true,
