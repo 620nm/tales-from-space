@@ -9,7 +9,7 @@ if (!engine) throw new Error("Set LUNATIC_ENGINE or pass the absolute engine che
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
   stdin: {
-    contents: "export { stripBody } from './documents-strip'; export { begin, event } from './view';",
+    contents: "export { stripBody } from './documents/strip'; export { begin, event } from './view';",
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
     loader: "ts",
   },
