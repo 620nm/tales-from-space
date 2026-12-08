@@ -191,6 +191,35 @@ function controls.state(p: number, channel: string?): Record
     return controls.record(t.ui(p, channel) or {})
 end
 
+-- Declared live properties streamed on a script document (`state.live`) or a
+-- module document carrying a script view (`state.script.live`).
+function controls.live(state: Record): Record
+    if type(state.live) == "table" then
+        return controls.record(state.live)
+    end
+    if type(state.script) == "table" then
+        local script = controls.record(state.script)
+        if type(script.live) == "table" then
+            return controls.record(script.live)
+        end
+    end
+    return {}
+end
+
+-- Linked endpoints' remote live feeds (`state.script.linked` or `state.linked`).
+function controls.linked(state: Record): { Record }
+    if type(state.linked) == "table" then
+        return controls.rows(state.linked)
+    end
+    if type(state.script) == "table" then
+        local script = controls.record(state.script)
+        if type(script.linked) == "table" then
+            return controls.rows(script.linked)
+        end
+    end
+    return {}
+end
+
 function controls.find(p: number, suffix: string, scope: Scope?): Node?
     local found: Node? = nil
     local function visit(value: unknown): ()
@@ -326,12 +355,49 @@ local function fallback_suffix(target: Target): string
     return if target.child and target.row.option == nil then suffix .. "/press" else suffix
 end
 
+local function linked_entry(state: Record, address: string): (Record?, number?)
+    for index, entry in ipairs(controls.linked(state)) do
+        if entry.address == address then
+            return entry, index
+        end
+    end
+    return nil, nil
+end
+
+local function live_typed_value(field: string, value: number): string
+    if field == "ratio" then
+        return string.format("%.10g", value * 100)
+    end
+    return tostring(value)
+end
+
 -- `channel` names a script channel's document ("programming" for a laptop
 -- contact); nil is the default document.
 function controls.toggle(p: number, field: string, option: Option?, channel: string?): ()
     local scope = assert(t.ui_document(p, channel), "no document observed")
     local state = controls.state(p, channel)
-    local target = assert(toggle_target(state, field, option), "missing disclosed switch: " .. field)
+    local target = toggle_target(state, field, option)
+    if target == nil then
+        local live = controls.live(state)
+        if live[field] ~= nil then
+            local suffix = "/toggle/" .. field .. "/" .. (if option == nil then "switch" else tostring(option))
+            controls.press(p, controls.node(p, suffix, scope).id, nil, scope)
+            return
+        end
+        local address, prop = field:match("^([^/]+)/(.+)$")
+        if address ~= nil and prop ~= nil then
+            local entry, index = linked_entry(state, address)
+            if entry ~= nil and type(entry.live) == "table" and controls.record(entry.live)[prop] ~= nil then
+                controls.controls_page(p, scope)
+                local tail = "/toggle/" .. prop .. "/" .. (if option == nil then "switch" else tostring(option))
+                local node = controls.find(p, "/controls/" .. address .. tail, scope)
+                    or controls.find(p, "/controls/index/" .. (assert(index) - 1) .. tail, scope)
+                controls.press(p, assert(node, "missing rendered linked switch: " .. field).id, nil, scope)
+                return
+            end
+        end
+        error("missing disclosed switch: " .. field)
+    end
     -- The link lock stays in the workspace heading across every page. Use it
     -- directly when present, so toggling the lock never opens Details first.
     if field == "link_lock" then
@@ -394,7 +460,43 @@ end
 function controls.set(p: number, field: string, value: number | "min" | "max", channel: string?): ()
     local scope = assert(t.ui_document(p, channel), "no document observed")
     local state = controls.state(p, channel)
-    local target = assert(setpoint_target(state, field), "missing disclosed setpoint: " .. field)
+    local target = setpoint_target(state, field)
+    if target == nil then
+        local live = controls.live(state)
+        local live_prop = live[field]
+        if type(live_prop) == "table" and controls.record(live_prop).kind == "number" then
+            local row = controls.record(live_prop)
+            local stored = if value == "min" or value == "max"
+                then controls.number(row[value])
+                else value :: number
+            local node = controls.node(p, "/set/" .. field .. "/value", scope)
+            t.ui_edit(p, node.id, live_typed_value(field, stored))
+            t.ui_press(p, node.id, "change")
+            return
+        end
+        local address, prop = field:match("^([^/]+)/(.+)$")
+        if address ~= nil and prop ~= nil then
+            local entry, index = linked_entry(state, address)
+            if entry ~= nil and type(entry.live) == "table" then
+                local linked_prop = controls.record(entry.live)[prop]
+                if type(linked_prop) == "table" and controls.record(linked_prop).kind == "number" then
+                    local row = controls.record(linked_prop)
+                    local stored = if value == "min" or value == "max"
+                        then controls.number(row[value])
+                        else value :: number
+                    controls.controls_page(p, scope)
+                    local tail = "/set/" .. prop .. "/value"
+                    local node = controls.find(p, "/controls/" .. address .. tail, scope)
+                        or controls.find(p, "/controls/index/" .. (assert(index) - 1) .. tail, scope)
+                    local resolved = assert(node, "missing rendered linked setpoint: " .. field)
+                    t.ui_edit(p, resolved.id, live_typed_value(prop, stored))
+                    t.ui_press(p, resolved.id, "change")
+                    return
+                end
+            end
+        end
+        error("missing disclosed setpoint: " .. field)
+    end
     if target.child then
         controls.controls_page(p, scope)
     else

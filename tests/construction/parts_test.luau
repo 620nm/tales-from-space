@@ -364,8 +364,7 @@ walk("east", 7)
 t.click(p, 9, 1, assert(t.target_at(p, 9, 1)))
 t.tick()
 ui = ui_controls.state(p)
-local dial = ui_controls.rows(ui.setpoints)[1]
-assert(dial.field == "temperature", "a temperature control unit wears a thermostat")
+local dial = ui_controls.record(assert(ui_controls.live(ui).target_k, "a temperature control unit wears a thermostat"))
 assert(
     math.abs(ui_controls.number(dial.min) - 73.15) < 1e-6,
     "two plain lasers are tg's own cold end: " .. ui_controls.number(dial.min)
@@ -381,7 +380,7 @@ walk("east", 1)
 t.click(p, 10, 1, assert(t.target_at(p, 10, 1)))
 t.tick()
 ui = ui_controls.state(p)
-local upgraded = ui_controls.rows(ui.setpoints)[1]
+local upgraded = ui_controls.record(assert(ui_controls.live(ui).target_k, "upgraded thermostat"))
 assert(
     ui_controls.number(upgraded.min) < ui_controls.number(dial.min) - 50.0,
     "the upgraded unit reaches far colder: "

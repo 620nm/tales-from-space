@@ -39,7 +39,11 @@ local scrubber_window = require("@helpers/scrubber_window")
 -- and the engine has never heard of any of them.
 
 local function toggle(p: number, field: string): ui_controls.Record
-    for _, sw in ipairs(ui_controls.rows(ui_controls.state(p).toggles)) do
+    local prop = ui_controls.live(ui_controls.state(p))[field]
+    if type(prop) == "table" then
+        return ui_controls.record(prop)
+    end
+    for _, sw in ipairs(ui_controls.rows(ui_controls.state(p).toggles or {})) do
         if sw.field == field then
             return sw
         end
@@ -497,7 +501,7 @@ ui_controls.set(m, "target_kpa", 4500)
 ui_controls.toggle(m, "on")
 t.run_seconds(1)
 local starved = assert(t.structure_at(3, 1))
-assert(toggle(m, "on").on == true, "the switch is thrown and stays thrown")
+assert(toggle(m, "on").value == true, "the switch is thrown and stays thrown")
 assert(
     starved.state == "off",
     "a mixer that cannot reach one of its two supplies is drawn off: " .. tostring(starved.state)

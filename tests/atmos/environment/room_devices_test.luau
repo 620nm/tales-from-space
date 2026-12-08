@@ -30,10 +30,6 @@ t.set_round_flag("lunatic/tfs:breathing", false)
 local PIPE_M3 = 0.070
 local PORT_M3 = 0.200
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
@@ -385,30 +381,16 @@ assert(room_0 > 90.0 and room_0 < 110.0, "the room opens at about an atmosphere:
 
 t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "air_injector")))
 t.tick()
-local inj = ui_controls.state(q)
-assert(ui_controls.rows(inj.setpoints)[1].field == "rate_lps", "the injector's dial is a volume rate")
-assert(ui_controls.rows(inj.setpoints)[1].unit == "L/s")
-near(
-    ui_controls.number(ui_controls.rows(inj.setpoints)[1].value),
-    50.0,
-    0.001,
-    "tg's volume_rate = 50"
-)
-near(
-    ui_controls.number(ui_controls.rows(inj.setpoints)[1].max),
-    200.0,
-    0.001,
-    "up to MAX_TRANSFER_RATE"
-)
+local inj = ui_controls.live(ui_controls.state(q))
+local inj_rate = ui_controls.record(assert(inj.rate_lps, "the injector's dial is a volume rate"))
+assert(inj_rate.kind == "number", "the injector's dial is a number")
+near(ui_controls.number(inj_rate.value), 50.0, 0.001, "tg's volume_rate = 50")
+near(ui_controls.number(inj_rate.max), 200.0, 0.001, "up to MAX_TRANSFER_RATE")
 -- A unary machine has ONE mouth, and the panel says so rather than
 -- reading "no pipe" forever on a port it does not have.
-local labels: { [string]: unknown } = {}
-for _, r in ipairs(ui_controls.rows(inj.readouts)) do
-    labels[word(r.label)] = r.value
-end
-assert(labels["flow.pipe"] ~= nil, "one port readout, not two")
-assert(labels["flow.output"] == nil, "there is no second mouth to report")
-assert(labels["flow.room"] ~= nil, "and the other end is a ROOM, so it reads one")
+assert(inj.line_kpa ~= nil, "one port readout, not two")
+assert(inj.out_kpa == nil, "there is no second mouth to report")
+assert(inj.tile_kpa ~= nil, "and the other end is a ROOM, so it reads one")
 
 -- ---- gently first, so the switch can be tested at all ----
 --
@@ -534,15 +516,10 @@ for _, job in ipairs(dead_jobs) do
         assert(scrubber_window.value(d, "powered") == false, job.id .. " says the mains are not behind it")
         scrubber_window.press(d, "on")
     else
-        local row = job.supply
-        local ui = ui_controls.state(d)
-        local supply = nil
-        for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-            if word(r.label) == row then
-                supply = word(r.value)
-            end
-        end
-        assert(supply == row .. ".dead", job.id .. " says the mains are not behind it")
+        assert(
+            ui_controls.record(ui_controls.live(ui_controls.state(d)).powered).value == false,
+            job.id .. " says the mains are not behind it"
+        )
         ui_controls.toggle(d, "on")
     end
     t.run_ticks(2)

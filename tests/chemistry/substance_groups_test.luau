@@ -1,4 +1,3 @@
-local ui_controls = require("@helpers/ui_controls")
 local scrubber_window = require("@helpers/scrubber_window")
 
 type GasRow = { id: string, section: string }
@@ -233,16 +232,9 @@ end
 t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "filter")))
 t.tick()
 
-local filter_panel = ui_controls.state(q)
-assert(filter_panel, "a filter wears a panel of its own")
--- A native module's buttons; a document's words are labels
--- (docs/tgui/labels.md).
-local filter_rows: { GasRow } = {}
-for _, sw in ipairs(ui_controls.rows(filter_panel.toggles)) do
-    if sw.field == "filter" then
-        filter_rows[#filter_rows + 1] = { id = ui_controls.text(sw.option), section = ui_controls.word(sw.section) }
-    end
-end
+local filter_roster = scrubber_window.row(q, "filter")
+assert(filter_roster.kind == "key_set", "a filter wears a panel of its own")
+local filter_rows = gas_rows(filter_roster)
 assert(#filter_rows == #rows, "the two machines offer the same roster")
 for index, row in ipairs(filter_rows) do
     assert(

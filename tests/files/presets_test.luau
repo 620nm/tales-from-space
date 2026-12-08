@@ -180,38 +180,32 @@ t.click(p, 5, 1, assert(t.target_at(p, 5, 1, "mixer.airmix")))
 t.tick()
 local ui = ui_controls.state(p)
 assert(
-    ui and ui.document == "modules" and ui.presentation == "modules",
-    "an air mixer is an ordinary module document"
+    ui and ui.document == "script" and ui_controls.record(ui.data).kind == "pipe",
+    "an air mixer opens its pack pipe panel"
 )
-assert(
-    ui_controls.rows(ui.toggles)[1].field == "on" and ui_controls.rows(ui.toggles)[1].on == true,
-    "shipped switched on"
-)
+local mlive = ui_controls.live(ui)
+assert(ui_controls.record(mlive.on).value == true, "shipped switched on")
 near(
-    ui_controls.number(ui_controls.rows(ui.setpoints)[1].value),
+    ui_controls.number(ui_controls.record(mlive.target_kpa).value),
     4500.0,
     0.001,
     "its dial wound to MAX_OUTPUT_PRESSURE"
 )
 near(
-    ui_controls.number(ui_controls.rows(ui.setpoints)[2].value),
+    ui_controls.number(ui_controls.record(mlive.ratio).value),
     0.79,
     0.001,
     "and the split at tg's N2STANDARD"
 )
-local mix: ui_controls.Record? = nil
-for _, r in ipairs(ui_controls.rows(ui.readouts)) do
-    if ui_controls.label_reference(r.label, "structural") == "mixer.mix" then
-        mix = ui_controls.record(r.value)
+local mix_split: string? = nil
+local list = ui_controls.node(p, "/readouts", t.ui_document(p))
+for _, row_node in ipairs(ui_controls.rows(list.children or {})) do
+    local cells = ui_controls.rows(row_node.children or {})
+    if cells[1] and cells[1].text == "Mix" and cells[2] then
+        mix_split = ui_controls.text(cells[2].text)
     end
 end
-assert(mix, "the mixer reports its split")
-assert(
-    ui_controls.label_reference(mix, "structural") == "mixer.mix.split"
-        and ui_controls.label_argument(mix, "back", "plain") == "79%"
-        and ui_controls.label_argument(mix, "side", "plain") == "21%",
-    "which the panel says in both halves: " .. tostring(ui_controls.label_argument(mix, "back", "plain"))
-)
+assert(mix_split == "79% / 21%", "which the panel says in both halves: " .. tostring(mix_split))
 t.ui_close(p)
 
 -- ---- and what it made ----
@@ -354,31 +348,25 @@ t.click(q, 4, 1, assert(t.target_at(q, 4, 1, "filter.co2")))
 t.tick()
 local panel = ui_controls.state(q)
 assert(
-    panel and panel.document == "modules" and panel.presentation == "modules",
-    "the filter's declared module document"
+    panel and panel.document == "script" and ui_controls.record(panel.data).kind == "pipe",
+    "the filter's pack pipe panel"
 )
-assert(
-    ui_controls.rows(panel.toggles)[1].field == "on"
-        and ui_controls.rows(panel.toggles)[1].on == true,
-    "shipped switched on"
-)
+local flive = ui_controls.live(panel)
+assert(ui_controls.record(flive.on).value == true, "shipped switched on")
 near(
-    ui_controls.number(ui_controls.rows(panel.setpoints)[1].value),
+    ui_controls.number(ui_controls.record(flive.rate_lps).value),
     200.0,
     0.001,
     "at tg's MAX_TRANSFER_RATE"
 )
-local roster = 0
-for _, sw in ipairs(ui_controls.rows(panel.toggles)) do
-    if sw.field == "filter" then
-        roster = roster + 1
-        assert(
-            sw.on == (sw.option == "co2"),
-            "the preset selected carbon dioxide and only that, not " .. tostring(sw.option)
-        )
-    end
-end
-assert(roster > 1, "the whole registry is still on offer: " .. roster .. " gases")
+local filter = ui_controls.record(assert(flive.filter, "filter roster property"))
+local options = filter.options :: { string }
+local selected = filter.value :: { string }
+assert(#options > 1, "the whole registry is still on offer: " .. #options .. " gases")
+assert(
+    #selected == 1 and selected[1] == "co2",
+    "the preset selected carbon dioxide and only that"
+)
 t.ui_close(q)
 
 -- ---- and what it did ----

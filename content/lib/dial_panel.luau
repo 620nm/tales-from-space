@@ -78,7 +78,7 @@ function dial_panel.setup(dials: { read [number]: DialDecl }): PanelHandlers
         kind = "dials",
         dials = view_dials,
     }
-    local live = { keys = live_keys }
+    local live: UiLiveFeed = { keys = live_keys }
 
     local function act(ev: any): any
         if ev.channel ~= nil then

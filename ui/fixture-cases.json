@@ -127,6 +127,111 @@
       "thing": "pipe_dispenser",
       "gesture": "primary",
       "note": "a powered pipe dispenser showing its pack-driven shelf catalog"
+    },
+    "air-injector": {
+      "thing": "air_injector",
+      "gesture": "primary",
+      "note": "an air injector's script flow panel"
+    },
+    "air-scrubber": {
+      "thing": "air_scrubber",
+      "gesture": "primary",
+      "note": "an air scrubber's script room-device panel"
+    },
+    "bidirectional-vent": {
+      "thing": "bidirectional_vent",
+      "gesture": "primary",
+      "note": "a bidirectional vent's script room-device panel"
+    },
+    "digital-valve": {
+      "thing": "digital_valve",
+      "gesture": "primary",
+      "note": "a digital valve's script flow panel"
+    },
+    "filter": {
+      "thing": "filter",
+      "gesture": "primary",
+      "note": "a gas filter's script panel"
+    },
+    "filter/co2": {
+      "thing": "filter.co2",
+      "gesture": "primary",
+      "note": "a CO2-preset gas filter's script panel"
+    },
+    "filter/flipped": {
+      "thing": "filter.flipped",
+      "gesture": "primary",
+      "note": "a mirrored gas filter's script panel"
+    },
+    "filter/n2": {
+      "thing": "filter.n2",
+      "gesture": "primary",
+      "note": "an N2-preset gas filter's script panel"
+    },
+    "mixer": {
+      "thing": "mixer",
+      "gesture": "primary",
+      "note": "a gas mixer's script panel"
+    },
+    "mixer/airmix": {
+      "thing": "mixer.airmix",
+      "gesture": "primary",
+      "note": "a breathing-air preset gas mixer's script panel"
+    },
+    "mixer/flipped": {
+      "thing": "mixer.flipped",
+      "gesture": "primary",
+      "note": "a mirrored gas mixer's script panel"
+    },
+    "passive-gate": {
+      "thing": "passive_gate",
+      "gesture": "primary",
+      "note": "a passive gate's script flow panel"
+    },
+    "pressure-valve": {
+      "thing": "pressure_valve",
+      "gesture": "primary",
+      "note": "a pressure valve's script flow panel"
+    },
+    "pump": {
+      "thing": "pump",
+      "gesture": "primary",
+      "note": "a gas pump's script flow panel"
+    },
+    "sump-pump": {
+      "thing": "sump_pump",
+      "gesture": "primary",
+      "note": "a sump pump's script room-device panel"
+    },
+    "temperature-gate": {
+      "thing": "temperature_gate",
+      "gesture": "primary",
+      "note": "a temperature gate's script flow panel"
+    },
+    "temperature-pump": {
+      "thing": "temperature_pump",
+      "gesture": "primary",
+      "note": "a temperature pump's script flow panel"
+    },
+    "thermomachine": {
+      "thing": "thermomachine",
+      "gesture": "primary",
+      "note": "a thermomachine's script thermal panel"
+    },
+    "thermomachine/fullupgrade": {
+      "thing": "thermomachine.fullupgrade",
+      "gesture": "primary",
+      "note": "a fully upgraded thermomachine's script thermal panel"
+    },
+    "vent": {
+      "thing": "vent",
+      "gesture": "primary",
+      "note": "a vent's script room-device panel"
+    },
+    "volume-pump": {
+      "thing": "volume_pump",
+      "gesture": "primary",
+      "note": "a volume pump's script flow panel"
     }
   }
 }

@@ -19,6 +19,7 @@ import type {
   FaxState,
   OperatingComputerState,
   PaperState,
+  PipePanelState,
   PowerState,
   ScrubberState,
   StatusDisplayState,
@@ -50,6 +51,7 @@ import { powerBody } from "./documents/power";
 import { operatingComputerBody } from "./medical/operating-computer";
 import { surgeryChoicesBody } from "./medical/surgery";
 import { stripBody } from "./documents-strip";
+import { pipePanelBody } from "./documents/pipe-panel";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -69,6 +71,7 @@ const WIDTH: Record<string, number> = {
   operating_computer: 460,
   surgery_choices: 460,
   strip: 460,
+  pipe: 460,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -122,6 +125,11 @@ function stripScript(data: Json | undefined): StripState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "strip" ? data as unknown as StripState : undefined;
 }
+function pipePanelScript(data: Json | undefined): PipePanelState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  const rec = data as { kind?: unknown; machine?: unknown };
+  return rec.kind === "pipe" && typeof rec.machine === "string" ? data as unknown as PipePanelState : undefined;
+}
 
 export function documents(view: GameplayView): UiNode[] {
   const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !isCrewDocument(doc));
@@ -158,6 +166,7 @@ export function documents(view: GameplayView): UiNode[] {
       const operatingComputer = operatingComputerScript(state.data);
       const surgeryChoices = surgeryChoicesScript(state.data);
       const strip = stripScript(state.data);
+      const pipe = pipePanelScript(state.data);
       if (shelf) {
         width = WIDTH.shelf;
         scriptNotice = shelf.notice || undefined;
@@ -168,6 +177,9 @@ export function documents(view: GameplayView): UiNode[] {
       } else if (scrubber) {
         width = WIDTH.scrubber;
         body = scrubberBody(id, doc, scrubber, (state as Partial<ScriptState>).live, active);
+      } else if (pipe) {
+        width = WIDTH.pipe;
+        body = pipePanelBody(id, doc, pipe, (state as Partial<ScriptState>).live, active);
       } else if (power) {
         width = WIDTH.power;
         body = powerBody(id, doc, power, (state as Partial<ScriptState>).live, active);
@@ -213,7 +225,8 @@ export function documents(view: GameplayView): UiNode[] {
         if (module.contact_locked) return computerPane(id, lockParts(id, doc, module, active), programmingWallpaper(module.script?.data));
         if (module.stores) return computerPane(id, filePanes(id, doc, module, active, [], tool), programmingWallpaper(module.script?.data));
         const power = powerScript(module.script?.data);
-        width = module.control_panels !== undefined
+        const hasControls = module.control_panels !== undefined || module.script?.linked !== undefined;
+        width = hasControls
           ? 920
           : power
             ? WIDTH.power
@@ -221,7 +234,7 @@ export function documents(view: GameplayView): UiNode[] {
         body = [
           ...(power ? powerBody(id, doc, power, module.script?.live, active) : []),
           ...moduleBody(id, doc, module, active, false, false),
-          ...(module.control_panels !== undefined ? controlWorkspace(id, doc, module, active) : []),
+          ...(hasControls ? controlWorkspace(id, doc, module, active) : []),
         ];
       }
     }
@@ -253,7 +266,7 @@ export function documents(view: GameplayView): UiNode[] {
       && !shelfScript(script.data) && !buildScript(script.data)
       && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
       && !dialsScript(script.data) && !statusDisplayScript(script.data)
-      && !powerScript(script.data)
+      && !powerScript(script.data) && !pipePanelScript(script.data)
       && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
       && !stripScript(script.data) && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)

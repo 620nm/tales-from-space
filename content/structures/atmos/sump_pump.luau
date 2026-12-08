@@ -33,9 +33,6 @@ return {
     name = "sump pump",
     sprite = "sump_pump_off_n",
     script = "sump_pump",
-    -- The window is the pack's (lib/scrubber_panel.luau); the native
-    -- block stays for the air alarm that draws it.
-    ui = { modules = { "scrubber" }, opens_on_click = false },
     -- The click lib/scrubber_panel.luau answers: an empty hand or anything
     -- but the wrench opens the window (the hint the native panel verb gave).
     actions = {

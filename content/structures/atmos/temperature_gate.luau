@@ -32,26 +32,35 @@
 -- deliberate on tg's part and worth keeping: this is a machine with an
 -- opinion, unlike the passive gate beside it, and an opinion needs the
 -- lights on.
+local native_panel = require("@lib/native_panel")
 local pipe_alternate = require("@lib/pipe_alternate")
 
 return {
     id = "temperature_gate",
     entity_class = "installed",
     visual_layer = "fixture",
-    script = "temperature_gate",
-    actions = {
-        pipe_alternate.action("reverse_sensor", "lunatic/tfs:ui.affordance.reverse_sensor"),
-    },
-    properties = {
-        inverted = { read = { "script" }, write = { "script" } },
-    },
     energy_network = "power",
     -- tg's AREA_USAGE_ENVIRON, atmosmachinery.dm:18 (docs/POWER.md).
     load_class = "environment",
     name_label = "lunatic/tfs:entity.temperature_gate.name",
     name = "temperature gate",
     sprite = "tgate_off_n",
-    ui = { modules = { "flow" } },
+    script = "temperature_gate",
+    actions = {
+        pipe_alternate.action("reverse_sensor", "lunatic/tfs:ui.affordance.reverse_sensor"),
+        native_panel.action({ protos = { "wrench", "multitool" } }),
+    },
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        target_k = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        inverted = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        in_kpa = { read = { "panel", "script" }, remote = true },
+        out_kpa = { read = { "panel", "script" }, remote = true },
+        in_k = { read = { "panel", "script" }, remote = true },
+        out_k = { read = { "panel", "script" }, remote = true },
+        powered = { read = { "panel", "script" }, remote = true },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this

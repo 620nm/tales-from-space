@@ -1,4 +1,5 @@
 {
+  "note": "a temperature gate's script flow panel",
   "request": {
     "at": {
       "x": 4,
@@ -122,157 +123,74 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": null,
-          "labels": [],
-          "name": "temperature gate",
-          "notice": null,
-          "owner_sprite": "tgate_off_n",
-          "presentation": "modules",
-          "readouts": [
+          "actions": [
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.input"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "port.none"
-                  }
-                }
-              }
+              "id": "inverted",
+              "input": 0
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.output"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "port.none"
-                  }
-                }
-              }
+              "id": "on",
+              "input": 0
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.supply"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.supply.fed"
-                  }
-                }
-              }
+              "id": "target_k",
+              "input": 16
             }
           ],
-          "setpoints": [
-            {
+          "channel": null,
+          "data": {
+            "kind": "pipe",
+            "machine": "temperature_gate"
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "controller": {
+              "kind": "reading",
+              "value": null
+            },
+            "in_k": {
+              "kind": "reading",
+              "value": null
+            },
+            "in_kpa": {
+              "kind": "reading",
+              "value": null
+            },
+            "inverted": {
+              "kind": "bool",
+              "value": false
+            },
+            "on": {
+              "kind": "bool",
+              "value": false
+            },
+            "out_k": {
+              "kind": "reading",
+              "value": null
+            },
+            "out_kpa": {
+              "kind": "reading",
+              "value": null
+            },
+            "powered": {
+              "kind": "reading",
+              "value": true
+            },
+            "target_k": {
               "decimals": 1,
-              "field": "temperature",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.gate_temperature"
-                  }
-                }
-              },
+              "kind": "number",
               "max": 4500.0,
               "min": 2.7,
-              "section": null,
               "step": 10.0,
-              "unit": "K",
               "value": 273.15
             }
-          ],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "on",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.switch.gate"
-                  }
-                }
-              },
-              "off_text": {
-                "plain": "shut"
-              },
-              "on": false,
-              "on_text": {
-                "plain": "armed"
-              },
-              "option": null,
-              "section": null
-            },
-            {
-              "color": null,
-              "field": "inverted",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.sensor"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.sensor.normal"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "flow.sensor.reversed"
-                  }
-                }
-              },
-              "option": null,
-              "section": null
-            }
-          ]
+          },
+          "owner_sprite": "tgate_off_n",
+          "status": 2
         },
         "title": "temperature gate"
       }

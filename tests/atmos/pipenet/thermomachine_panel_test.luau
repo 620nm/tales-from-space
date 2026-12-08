@@ -37,14 +37,30 @@ local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
 
-local function row(value: unknown, label: string): ui_controls.Record
-    local panel = ui_controls.record(value)
-    for _, r in ipairs(ui_controls.rows(panel.readouts)) do
-        if ui_controls.label_reference(r.label, "structural") == label then
-            return r
+local function thermo_live(player: number): ui_controls.Record
+    return ui_controls.live(ui_controls.state(player))
+end
+
+local function pipe_tone(player: number): string?
+    local list = ui_controls.node(player, "/readouts", t.ui_document(player))
+    for _, row_node in ipairs(ui_controls.rows(list.children or {})) do
+        local cells = ui_controls.rows(row_node.children or {})
+        if cells[1] and cells[1].text == "Pipe temperature" and cells[2] then
+            for _, cls in ipairs((cells[2].class :: { string }?) or {}) do
+                local tone = cls:match("^tone%-(.+)$")
+                if tone ~= nil then
+                    return tone
+                end
+            end
+            return nil
         end
     end
-    error("missing readout: " .. label)
+    error("missing Pipe temperature row in rendered tree")
+end
+
+local function gauge_pct(player: number): number
+    local gauge = ui_controls.node(player, "/thermo/gauge", t.ui_document(player))
+    return assert(tonumber(gauge.value), "gauge value must be numeric") * 100.0
 end
 
 -- A wired department in miniature, the same shape device_power_test
@@ -122,33 +138,24 @@ assert(t.ui(p), "the unit answers an empty hand with its panel")
 -- its setpoint is idle for a reason of its own rather than stopped.
 -- ---------------------------------------------------------------
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
+    ui_controls.number(ui_controls.record(thermo_live(p).target_k).value),
     T20C,
     0.01,
     "the thermostat opens at tg's T20C"
 )
 near(assert(conduit_matter.temperature(3, 1)), T20C, 0.5, "and the run opens there too")
+assert(pipe_tone(p) == "idle", "so the panel says the gas is on the dial")
 assert(
-    row(ui_controls.state(p), "thermo.pipe").tone == "idle",
-    "so the panel says the gas is on the dial"
-)
-assert(
-    ui_controls.label_reference(
-        row(ui_controls.state(p), "thermo.supply").value,
-        "structural"
-    ) == "thermo.supply.fed",
+    ui_controls.record(thermo_live(p).powered).value == true,
     "and that the mains are behind it"
 )
 
 -- Dial well above the gas and the tone flips before a single joule
 -- moves: this is the setpoint's side of the comparison changing, not
 -- the machine's.
-ui_controls.set(p, "temperature", 500)
+ui_controls.set(p, "target_k", 500)
 t.tick()
-assert(
-    row(ui_controls.state(p), "thermo.pipe").tone == "off",
-    "the gas is under the dial, and the panel says so"
-)
+assert(pipe_tone(p) == "off", "the gas is under the dial, and the panel says so")
 near(assert(conduit_matter.temperature(3, 1)), T20C, 0.5, "with nothing switched on and nothing moved")
 
 ui_controls.toggle(p, "on")
@@ -159,18 +166,15 @@ t.run_seconds(14)
 local climbed = assert(conduit_matter.temperature(3, 1))
 assert(climbed > T20C + 100.0, "and heating takes the charged run most of the way: " .. climbed)
 assert(climbed < 500.0 - 5.0, "though not all of it -- the job is not finished: " .. climbed)
-assert(row(ui_controls.state(p), "thermo.pipe").tone == "off", "so the gas is still under the dial")
+assert(pipe_tone(p) == "off", "so the gas is still under the dial")
 
 -- ...and now the dial goes UNDER the gas, which is the third tone and
 -- the one that only a machine that heats AND cools can ever show.
-ui_controls.set(p, "temperature", 300)
+ui_controls.set(p, "target_k", 300)
 t.tick()
-assert(
-    row(ui_controls.state(p), "thermo.pipe").tone == "on",
-    "the gas is over the dial now, and only the dial moved"
-)
+assert(pipe_tone(p) == "on", "the gas is over the dial now, and only the dial moved")
 near(
-    ui_controls.number(ui_controls.state(p).gauge),
+    gauge_pct(p),
     (300.0 - 73.15) / 500.0 * 100.0,
     1e-9,
     "with the needle at the new setting's place"
@@ -234,18 +238,15 @@ near(
 )
 near(assert(conduit_matter.energy(3, 1)), caught_j, 1e-6, "and neither has its joule book")
 assert(
-    ui_controls.rows(ui_controls.state(p).toggles)[1].on == true,
+    ui_controls.record(thermo_live(p).on).value == true,
     "while the switch is exactly where the engineer left it"
 )
 assert(
-    ui_controls.label_reference(
-        row(ui_controls.state(p), "thermo.supply").value,
-        "structural"
-    ) == "thermo.supply.dead",
+    ui_controls.record(thermo_live(p).powered).value == false,
     "the panel says which of the two it is"
 )
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
+    ui_controls.number(ui_controls.record(thermo_live(p).target_k).value),
     300.0,
     1e-9,
     "and the thermostat kept its setting through the fault"
@@ -273,19 +274,16 @@ assert(
 -- A dead machine takes orders perfectly happily -- the panel is fed by
 -- the click that opened it and by nothing else. What it must not do is
 -- act on them.
-ui_controls.set(p, "temperature", 73.15)
+ui_controls.set(p, "target_k", 73.15)
 t.run_ticks(2)
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
+    ui_controls.number(ui_controls.record(thermo_live(p).target_k).value),
     73.15,
     1e-9,
     "the dial goes to the stop while the grid is dark"
 )
-near(ui_controls.number(ui_controls.state(p).gauge), 0.0, 1e-9, "and the needle with it")
-assert(
-    row(ui_controls.state(p), "thermo.pipe").tone == "on",
-    "the tone still reads the two numbers it is given"
-)
+near(gauge_pct(p), 0.0, 1e-9, "and the needle with it")
+assert(pipe_tone(p) == "on", "the tone still reads the two numbers it is given")
 t.run_seconds(30)
 near(assert(conduit_matter.temperature(3, 1)), caught_k, 1e-9, "and not one joule followed the order")
 
@@ -295,7 +293,7 @@ near(assert(conduit_matter.temperature(3, 1)), caught_k, 1e-9, "and not one joul
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
 assert(
-    ui_controls.rows(ui_controls.state(p).toggles)[1].on == false,
+    ui_controls.record(thermo_live(p).on).value == false,
     "the switch went over on a dead grid"
 )
 assert(

@@ -24,6 +24,8 @@
 -- Unpowered, like the gate (`use_power = NO_POWER_USE`,
 -- pressure_valve.dm:130): a safety device that needs the lights on is
 -- not a safety device.
+local native_panel = require("@lib/native_panel")
+
 return {
     id = "pressure_valve",
     entity_class = "installed",
@@ -31,7 +33,15 @@ return {
     name_label = "lunatic/tfs:entity.pressure_valve.name",
     name = "pressure valve",
     sprite = "pvalve_off_n",
-    ui = { modules = { "flow" } },
+    script = "pressure_valve",
+    actions = { native_panel.action({ protos = { "wrench" } }) },
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        target_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        in_kpa = { read = { "panel", "script" }, remote = true },
+        out_kpa = { read = { "panel", "script" }, remote = true },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this

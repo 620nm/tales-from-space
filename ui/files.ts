@@ -84,7 +84,7 @@ export function filePanes(id: string, doc: DocumentIdentity, state: Partial<Modu
   const stores = state.stores ?? [];
   const device = state.name ?? doc.title;
   const memory = `${doc.id}/${doc.generation}`;
-  const hasControls = state.control_panels !== undefined;
+  const hasControls = state.control_panels !== undefined || state.script?.linked !== undefined;
   const hasPrograms = state.program_slots !== undefined;
   const detailsState = ownState(state);
   const readings = moduleBody(`${id}/information`, doc, detailsState, active, false, false);
@@ -167,6 +167,7 @@ function ownState(state: Partial<ModuleState>): WorkspaceState {
   return {
     ...state,
     control_panels: undefined,
+    ...(state.script ? { script: { ...state.script, linked: undefined } } : {}),
     toggles: state.toggles?.filter((toggle) => toggle.field !== "link_lock"),
   };
 }

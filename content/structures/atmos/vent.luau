@@ -40,6 +40,8 @@
 -- coasting, no reserve, no trickle. That is the crisis the whole
 -- atmospherics kit exists for, and its passive twin is what you plumb a
 -- station with if you would rather not have it.
+local native_panel = require("@lib/native_panel")
+
 return {
     id = "vent",
     entity_class = "installed",
@@ -54,11 +56,18 @@ return {
     name_label = "lunatic/tfs:entity.vent.name",
     name = "air vent",
     sprite = "vent_off",
-    -- The panel above: a switch and the three pressures. Same module
-    -- shape the scrubber declares, and the two share every row they
-    -- have in common (the switch, the room, the mains, the line behind
-    -- them) rather than keeping two copies of it.
-    ui = { modules = { "vent" } },
+    actions = { native_panel.action({ protos = { "wrench" } }) },
+    properties = {
+        on = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        target_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        release_below_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        siphon_above_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
+        line_kpa = { read = { "panel", "script" }, remote = true },
+        line_limit_kpa = { read = { "panel", "script" }, remote = true },
+        tile_kpa = { read = { "panel", "script" }, remote = true },
+        powered = { read = { "panel", "script" }, remote = true },
+        controller = { read = { "panel", "script" } },
+    },
     sounds = { toggle = "click" },
     -- ON THE ROOM'S NETWORK. An endpoint carries its own address and
     -- joins one hub, which is how an air alarm comes to draw this

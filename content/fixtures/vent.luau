@@ -1,4 +1,5 @@
 local netmsg = require("@lib/netmsg")
+local pipe_panel = require("@lib/pipe_panel")
 
 -- The air vent, and the one thing about it that is not mechanism.
 --
@@ -35,6 +36,22 @@ if sim ~= nil then
     -- that arrived by it -- which for this anchor is none at all
     -- (crates/lunatic-script-host/src/host/handler_index.rs, the handler filter).
     script_definition:handle("atmos.hazard.done", { kind = "react" }, netmsg.report_hazard)
+    pipe_panel.handle(script_definition, {
+        machine = "vent",
+        live = {
+            "on",
+            "target_kpa",
+            "release_below_kpa",
+            "siphon_above_kpa",
+            "line_kpa",
+            "line_limit_kpa",
+            "tile_kpa",
+            "powered",
+            "controller",
+        },
+        actions = { on = 0, target_kpa = 16, release_below_kpa = 16, siphon_above_kpa = 16 },
+        decline_protos = { "wrench" },
+    })
 end
 
 return content

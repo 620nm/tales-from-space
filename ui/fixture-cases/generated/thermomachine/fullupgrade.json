@@ -1,4 +1,5 @@
 {
+  "note": "a fully upgraded thermomachine's script thermal panel",
   "request": {
     "at": {
       "x": 4,
@@ -125,153 +126,84 @@
         "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": 25.0,
-          "include_native": true,
-          "labels": [],
-          "name": "temperature control unit (upgraded)",
-          "notice": null,
-          "owner_sprite": "thermo_off",
-          "presentation": "modules",
-          "readouts": [
+          "actions": [
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "thermo.pipe"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "off",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "thermo.pipe.none"
-                  }
-                }
-              }
+              "id": "on",
+              "input": 0
             },
             {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "thermo.pressure"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "idle",
-              "value": {
-                "plain": "—"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "thermo.supply"
-                  }
-                }
-              },
-              "section": null,
-              "tone": "on",
-              "value": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "thermo.supply.fed"
-                  }
-                }
-              }
+              "id": "target_k",
+              "input": 16
             }
           ],
-          "script": {
-            "actions": [],
-            "channel": null,
-            "data": {},
-            "live": {
-              "parts": {
-                "kind": "reading",
-                "value": [
-                  {
-                    "efficiency": 3.0,
-                    "item": "matter_bin.tier4",
-                    "name": "bluespace matter bin",
-                    "tier": 4
-                  },
-                  {
-                    "efficiency": 3.0,
-                    "item": "matter_bin.tier4",
-                    "name": "bluespace matter bin",
-                    "tier": 4
-                  },
-                  {
-                    "efficiency": 3.0,
-                    "item": "micro_laser.tier4",
-                    "name": "quad-ultra micro-laser",
-                    "tier": 4
-                  },
-                  {
-                    "efficiency": 3.0,
-                    "item": "micro_laser.tier4",
-                    "name": "quad-ultra micro-laser",
-                    "tier": 4
-                  }
-                ]
-              }
-            }
+          "channel": null,
+          "data": {
+            "kind": "pipe",
+            "machine": "thermomachine"
           },
-          "setpoints": [
-            {
-              "decimals": 1,
-              "field": "temperature",
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "thermo.thermostat"
-                  }
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "controller": {
+              "kind": "reading",
+              "value": null
+            },
+            "in_k": {
+              "kind": "reading",
+              "value": null
+            },
+            "in_kpa": {
+              "kind": "reading",
+              "value": null
+            },
+            "on": {
+              "kind": "bool",
+              "value": false
+            },
+            "parts": {
+              "kind": "reading",
+              "value": [
+                {
+                  "efficiency": 3.0,
+                  "item": "matter_bin.tier4",
+                  "name": "bluespace matter bin",
+                  "tier": 4
+                },
+                {
+                  "efficiency": 3.0,
+                  "item": "matter_bin.tier4",
+                  "name": "bluespace matter bin",
+                  "tier": 4
+                },
+                {
+                  "efficiency": 3.0,
+                  "item": "micro_laser.tier4",
+                  "name": "quad-ultra micro-laser",
+                  "tier": 4
+                },
+                {
+                  "efficiency": 3.0,
+                  "item": "micro_laser.tier4",
+                  "name": "quad-ultra micro-laser",
+                  "tier": 4
                 }
-              },
+              ]
+            },
+            "powered": {
+              "kind": "reading",
+              "value": true
+            },
+            "target_k": {
+              "decimals": 1,
+              "kind": "number",
               "max": 1133.15,
               "min": 13.150000000000006,
-              "section": null,
               "step": 10.0,
-              "unit": "K",
               "value": 293.15
             }
-          ],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "on",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "thermo.power"
-                  }
-                }
-              },
-              "off_text": {
-                "plain": "off"
-              },
-              "on": false,
-              "on_text": {
-                "plain": "running"
-              },
-              "option": null,
-              "section": null
-            }
-          ]
+          },
+          "owner_sprite": "thermo_off",
+          "status": 2
         },
         "title": "temperature control unit (upgraded)"
       }

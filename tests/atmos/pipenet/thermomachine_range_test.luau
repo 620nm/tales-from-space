@@ -31,22 +31,17 @@ local CEILING = 573.15
 local T20C = 293.15
 local SPAN = CEILING - FLOOR
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
 
-local function readout(value: unknown, label: string): string
-    local panel = ui_controls.record(value)
-    for _, r in ipairs(ui_controls.rows(panel.readouts)) do
-        if word(r.label) == label then
-            return word(r.value)
-        end
-    end
-    error("missing readout: " .. label)
+local function gauge_pct(player: number): number
+    local gauge = ui_controls.node(player, "/thermo/gauge", t.ui_document(player))
+    return assert(tonumber(gauge.value), "gauge value must be numeric") * 100.0
+end
+
+local function target_val(player: number): number
+    return ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(player)).target_k).value)
 end
 
 -- One atmos pass: SSair's cadence, and the unit works its port once per
@@ -134,7 +129,7 @@ local charged = moles(1, 1)
 local opening_kpa = assert(conduit_matter.pressure(1, 1))
 near(assert(conduit_matter.temperature(1, 1)), T20C, 0.01, "the run opens at room temperature")
 near(
-    ui_controls.number(ui_controls.state(p).gauge),
+    gauge_pct(p),
     needle(T20C),
     1e-9,
     "and the needle opens at the default setpoint's place in the range"
@@ -148,31 +143,16 @@ near(
 -- numbers under absolute zero are all the same request, answered with
 -- 73.15 K rather than with a refusal or a dead machine.
 -- ---------------------------------------------------------------
-ui_controls.set(p, "temperature", 73.15)
-t.tick()
-near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
-    FLOOR,
-    1e-12,
-    "the stop itself is a settable number"
-)
+ui_controls.set(p, "target_k", 73.15)
+t.run_seconds(0.6)
+near(target_val(p), FLOOR, 1e-12, "the stop itself is a settable number")
 
 for _, asked in ipairs({ 20, 0, -40, -1000 }) do
-    ui_controls.set(p, "temperature", asked)
-    t.tick()
-    near(
-        ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
-        FLOOR,
-        1e-9,
-        asked .. " K is answered with the machine's floor"
-    )
+    ui_controls.set(p, "target_k", asked)
+    t.run_seconds(0.6)
+    near(target_val(p), FLOOR, 1e-9, asked .. " K is answered with the machine's floor")
 end
-near(
-    ui_controls.number(ui_controls.state(p).gauge),
-    0.0,
-    1e-9,
-    "and the needle sits hard against the cold end"
-)
+near(gauge_pct(p), 0.0, 1e-9, "and the needle sits hard against the cold end")
 
 -- ---------------------------------------------------------------
 -- ALL THE WAY DOWN, AND A STOP THAT IS A STOP.
@@ -231,21 +211,11 @@ near(
 -- with the sign of `target - T_port` the only thing that changed.
 -- ---------------------------------------------------------------
 for _, asked in ipairs({ 900, 5000 }) do
-    ui_controls.set(p, "temperature", asked)
-    t.tick()
-    near(
-        ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
-        CEILING,
-        1e-9,
-        asked .. " K is answered with the machine's ceiling"
-    )
+    ui_controls.set(p, "target_k", asked)
+    t.run_seconds(0.6)
+    near(target_val(p), CEILING, 1e-9, asked .. " K is answered with the machine's ceiling")
 end
-near(
-    ui_controls.number(ui_controls.state(p).gauge),
-    100.0,
-    1e-9,
-    "and the needle sits hard against the hot end"
-)
+near(gauge_pct(p), 100.0, 1e-9, "and the needle sits hard against the hot end")
 
 previous = assert(conduit_matter.temperature(1, 1))
 for n = 1, 10 do
@@ -278,7 +248,7 @@ near(
     "and the pressure climbed in that ratio too"
 )
 near(
-    assert(tonumber(readout(ui_controls.state(p), "thermo.pipe"):match("[%d%.]+"))),
+    ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(p)).in_k).value),
     assert(conduit_matter.temperature(1, 1)),
     0.1,
     "with the panel's thermometer reading the run it is plumbed into"
@@ -385,16 +355,11 @@ t.click(e, 6, 1, assert(t.target_at(e, 6, 1, "thermomachine")))
 t.tick()
 assert(t.ui(e), "the unit at the far end of the line answers an empty hand")
 
-ui_controls.set(e, "temperature", 573.15)
+ui_controls.set(e, "target_k", 573.15)
 ui_controls.toggle(e, "on")
 t.run_ticks(2)
-near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(e).setpoints)[1].value),
-    CEILING,
-    1e-9,
-    "dialed to the top"
-)
-near(ui_controls.number(ui_controls.state(e).gauge), 100.0, 1e-9, "and the needle says so")
+near(target_val(e), CEILING, 1e-9, "dialed to the top")
+near(gauge_pct(e), 100.0, 1e-9, "and the needle says so")
 
 for _ = 1, 10 do
     pass()
@@ -403,7 +368,7 @@ local caught = assert(conduit_matter.temperature(5, 1))
 assert(caught > T20C + 40.0, "ten passes in, the line is well up: " .. caught)
 assert(caught < CEILING - 20.0, "and still well short of the target it was given: " .. caught)
 assert(
-    readout(ui_controls.state(e), "thermo.pipe"):find("K", 1, true),
+    ui_controls.record(ui_controls.live(ui_controls.state(e)).in_k).value ~= nil,
     "the panel is reading the line all the way up"
 )
 
@@ -411,20 +376,10 @@ assert(
 -- every time and has no memory of which way it was working last, so
 -- there is no ramp to unwind and no state to flush: the very next pass
 -- is a cooling pass.
-ui_controls.set(e, "temperature", 250)
+ui_controls.set(e, "target_k", 250)
 t.run_ticks(2)
-near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(e).setpoints)[1].value),
-    250.0,
-    1e-9,
-    "the thermostat takes the new number"
-)
-near(
-    ui_controls.number(ui_controls.state(e).gauge),
-    needle(250.0),
-    1e-9,
-    "and the needle walks back down the range with it"
-)
+near(target_val(e), 250.0, 1e-9, "the thermostat takes the new number")
+near(gauge_pct(e), needle(250.0), 1e-9, "and the needle walks back down the range with it")
 
 pass()
 local turned = assert(conduit_matter.temperature(5, 1))
@@ -446,20 +401,10 @@ end
 -- settings in one job, and the panel tracked every one of them.
 local mid = assert(conduit_matter.temperature(5, 1))
 assert(mid > 250.0 + 5.0, "still on its way down when the dial moves again: " .. mid)
-ui_controls.set(e, "temperature", 300)
+ui_controls.set(e, "target_k", 300)
 t.run_ticks(2)
-near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(e).setpoints)[1].value),
-    300.0,
-    1e-9,
-    "the third setting of the shift"
-)
-near(
-    ui_controls.number(ui_controls.state(e).gauge),
-    needle(300.0),
-    1e-9,
-    "with the needle back up the range"
-)
+near(target_val(e), 300.0, 1e-9, "the third setting of the shift")
+near(gauge_pct(e), needle(300.0), 1e-9, "with the needle back up the range")
 
 pass()
 assert(

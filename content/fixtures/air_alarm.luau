@@ -3,6 +3,7 @@ local netmsg = require("@lib/netmsg")
 local device_link = require("@lib/device_link")
 local media_drive = require("@lib/media_drive")
 local native_panel = require("@lib/native_panel")
+local pipe_panel = require("@lib/pipe_panel")
 
 -- The air alarm, and the one thing about it that is not mechanism.
 --
@@ -112,6 +113,8 @@ if sim ~= nil then
         script_definition,
         native_panel.opener({
             live = { "parts" },
+            live_linked = pipe_panel.LINKED_KEYS,
+            raw_actions = pipe_panel.REMOTE_ACTIONS,
             decline_protos = { "crowbar", "part_replacer", "laptop" },
             on_open = function(ev)
                 local said = device_link.line(ev.subject, NOUN, MEMBER)
@@ -120,6 +123,7 @@ if sim ~= nil then
             end,
         })
     )
+    script_definition:handle("interaction.act", { kind = "replace", route = "act" }, pipe_panel.remote_act)
     script_definition:handle("link.message.done", { kind = "react" }, controller.message)
     -- The boot knock, the access point's exactly: a fresh host runs its
     -- guest once with the engine's own `map`/`built` word, so a program

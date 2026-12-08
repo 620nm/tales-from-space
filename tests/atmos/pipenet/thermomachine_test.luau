@@ -24,22 +24,8 @@ local ui_controls = require("@helpers/ui_controls")
 
 local T20C = 293.15
 
--- A document's words are labels: `{id=…}` for one the engine names,
--- `{text=…}` for one content wrote (docs/tgui/labels.md).
-local word = ui_controls.word
-
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
-end
-
-local function readout(value: unknown, label: string): string
-    local panel = ui_controls.record(value)
-    for _, r in ipairs(ui_controls.rows(panel.readouts)) do
-        if word(r.label) == label then
-            return word(r.value)
-        end
-    end
-    error("missing readout: " .. label)
 end
 
 -- One atmos pass: the machine works its port once every half second
@@ -129,32 +115,31 @@ near(
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "thermomachine")))
 t.tick()
 local panel = ui_controls.record(assert(t.ui(p), "a temperature control unit wears its own panel"))
-local setpoint = ui_controls.rows(panel.setpoints)[1]
-assert(setpoint.field == "temperature", "with a thermostat on it")
-assert(setpoint.unit == "K")
+local live = ui_controls.live(panel)
+local setpoint = ui_controls.record(assert(live.target_k, "with a thermostat on it"))
 near(ui_controls.number(setpoint.value), T20C, 0.01, "tg's T20C out of the crate")
 near(ui_controls.number(setpoint.min), 73.15, 0.01, "two tier-1 lasers at the cold end")
 near(ui_controls.number(setpoint.max), 573.15, 0.01, "and at the hot end")
 near(
     assert(conduit_matter.pressure(1, 1)),
-    assert(tonumber(readout(panel, "thermo.pressure"):match("[%d%.]+"))),
+    ui_controls.number(ui_controls.record(live.in_kpa).value),
     0.2,
     "the panel reads the run it is actually plumbed into"
 )
 
 -- ---- the dial cannot be asked for more than the parts can give ----
-ui_controls.set(p, "temperature", 50)
-t.tick()
+ui_controls.set(p, "target_k", 50)
+t.run_seconds(0.6)
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
+    ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(p)).target_k).value),
     73.15,
     0.01,
     "a colder setting is clamped to the machine's floor"
 )
-ui_controls.set(p, "temperature", 900)
-t.tick()
+ui_controls.set(p, "target_k", 900)
+t.run_seconds(0.6)
 near(
-    ui_controls.number(ui_controls.rows(ui_controls.state(p).setpoints)[1].value),
+    ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(p)).target_k).value),
     573.15,
     0.01,
     "and a hotter one to its ceiling"
@@ -163,7 +148,7 @@ near(
 -- ---------------------------------------------------------------
 -- HEATING: monotone towards the dial, and an ARREST on it.
 -- ---------------------------------------------------------------
-ui_controls.set(p, "temperature", 400)
+ui_controls.set(p, "target_k", 400)
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(3, 1)).state == "running", "the unit is running")
@@ -201,9 +186,7 @@ assert(
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "thermomachine")))
 t.tick()
 near(
-    assert(
-        tonumber(word(ui_controls.rows(ui_controls.state(p).readouts)[1].value):match("[%d%.]+"))
-    ),
+    ui_controls.number(ui_controls.record(ui_controls.live(ui_controls.state(p)).in_k).value),
     assert(conduit_matter.temperature(1, 1)),
     0.5,
     "the thermometer on the panel is the run's own"
@@ -216,7 +199,7 @@ near(
 -- switch, and the books freeze exactly where they were -- tg's
 -- `process_atmos` opens with `if(!on) return` (thermomachine.dm:167).
 -- ---------------------------------------------------------------
-ui_controls.set(p, "temperature", 150)
+ui_controls.set(p, "target_k", 150)
 pass()
 local cooling = assert(conduit_matter.temperature(1, 1))
 assert(cooling < 400.0 - 5.0, "the same machine cools: 400 -> " .. cooling)
@@ -261,14 +244,14 @@ local dead_0 = assert(conduit_matter.temperature(1, 1))
 t.click(d, 3, 1, assert(t.target_at(d, 3, 1, "thermomachine")))
 t.tick()
 assert(
-    readout(ui_controls.state(d), "thermo.supply") == "thermo.supply.dead",
+    ui_controls.record(ui_controls.live(ui_controls.state(d)).powered).value == false,
     "the panel says the mains are not behind it"
 )
-ui_controls.set(d, "temperature", 500)
+ui_controls.set(d, "target_k", 500)
 ui_controls.toggle(d, "on")
 t.run_seconds(30)
 
-assert(ui_controls.rows(ui_controls.state(d).toggles)[1].on == true, "the switch is on")
+assert(ui_controls.record(ui_controls.live(ui_controls.state(d)).on).value == true, "the switch is on")
 assert(
     assert(t.structure_at(3, 1)).state == "off",
     "and the machine is still drawn dead, which is tg's `on && is_operational`"

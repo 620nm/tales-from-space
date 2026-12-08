@@ -139,6 +139,16 @@ export interface ScriptState {
   /** Declared native properties the engine streams beside `data`, by key;
    *  absent while the reader may not act (engine `docs/pack-ui/server.md`). */
   live?: Record<string, LiveProperty>;
+  /** Linked endpoints' remote live properties streamed under `live.linked`. */
+  linked?: LinkedLiveEntry[];
+}
+/** One linked endpoint's remote live properties (`live.linked`). */
+export interface LinkedLiveEntry {
+  address: string;
+  name: string;
+  sprite?: string | null;
+  online: boolean;
+  live: Record<string, LiveProperty>;
 }
 /** One streamed property: a switch, a bounded number, one option word, a
  *  set of option words (with display names and group headings) or a
@@ -245,6 +255,11 @@ export interface SurgeryChoicesState {
 export interface ScrubberState {
   kind: "scrubber";
   liquid?: boolean;
+}
+/** A pipe-network machine's panel view (content/lib/pipe_panel.luau). */
+export interface PipePanelState {
+  kind: "pipe";
+  machine: string;
 }
 /** One option in a pack-owned dial window (content/lib/dial_panel.luau). */
 export interface DialOptionView {
@@ -374,7 +389,7 @@ export interface ModuleState {
   document: "modules";
   status?: number;
   presentation?: Presentation;
-  script?: Pick<ScriptState, "data" | "actions" | "live">;
+  script?: Pick<ScriptState, "data" | "actions" | "live" | "linked">;
   owner_sprite?: string;
   name?: string;
   notice?: UiLabel | null;
