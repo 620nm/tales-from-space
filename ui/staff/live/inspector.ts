@@ -49,7 +49,7 @@ export function liveInspector(session: StaffSession, entity: StaffEntity | null)
 
 function intervention(session: StaffSession, entity: StaffEntity): UiNode {
   const state = liveState(session);
-  const destructive = (verb: "delete" | "gib", caption: string): UiNode => {
+  const destructive = (verb: "delete", caption: string): UiNode => {
     const enabled = capability(entity, verb);
     return localButton(`staff/live/review/${verb}`, caption, () => {
       rememberReviewTarget(session, entity);
@@ -64,25 +64,25 @@ function intervention(session: StaffSession, entity: StaffEntity): UiNode {
   return Section("staff/live/intervene", S.INTERVENE, [
     Stack("staff/live/intervene/primary", [
       nativePress("staff/live/freeze", frozen ? S.UNFREEZE : S.FREEZE, session, { kind: "freeze", target: entity.id, on: !frozen }, { variant: frozen ? "selected" : "primary", disabled: !capability(entity, "freeze") }),
-      nativePress("staff/live/restore", S.RESTORE, session, { kind: "edit", edit: { kind: "restore", target: entity.id } }, { variant: "default", disabled: !capability(entity, "restore") }),
+      ...packButtons(session, entity, false),
       nativePress("staff/live/drive", session.driving === entity.id ? S.RELEASE : S.DRIVE, session, { kind: session.driving === entity.id ? "release" : "drive", target: entity.id }, { variant: "ghost", disabled: !capability(entity, "drive") }),
     ], { cls: ["staff-action-row"], gap: 5, wrap: true }),
-    Stack("staff/live/intervene/destructive", [...packButtons(session, entity), destructive("delete", S.DELETE), destructive("gib", S.GIB)], { cls: ["staff-action-row", "staff-destructive"], gap: 5, wrap: true }),
+    Stack("staff/live/intervene/destructive", [...packButtons(session, entity, true), destructive("delete", S.DELETE)], { cls: ["staff-action-row", "staff-destructive"], gap: 5, wrap: true }),
     textNode("staff/live/intervene/explanation", S.EXACT_TARGET_ACTIONS, "staff-muted"),
     packReply ? textNode("staff/live/intervene/pack-reply", packReply, "staff-muted") : null,
-    reason("freeze"), reason("restore"), reason("drive"), reason("delete"), reason("gib"),
+    reason("freeze"), reason("drive"), reason("delete"),
   ].filter(Boolean) as UiNode[], { cls: ["staff-intervene"] });
 }
 
 /** The pack's own body actions on this target, drawn from its declared catalog. */
-function packButtons(session: StaffSession, entity: StaffEntity): UiNode[] {
+function packButtons(session: StaffSession, entity: StaffEntity, confirm: boolean): UiNode[] {
   const state = liveState(session);
   return (session.staff_actions ?? [])
-    .filter((action) => action.target === "entity" && action.group === "body")
+    .filter((action) => action.target === "entity" && action.group === "body" && action.confirm === confirm)
     .map((action) => {
       const id = `staff/live/pack/${action.id.replace(/[^a-z0-9_]/g, "_")}`;
       const caption = t(action.label_key);
-      if (!action.confirm) return press(id, caption, () => packActionRequest(session, action.id, entity.id), { variant: "danger" });
+      if (!action.confirm) return press(id, caption, () => packActionRequest(session, action.id, entity.id), { variant: "default" });
       return localButton(id, caption, () => {
         rememberReviewTarget(session, entity);
         state.review = { verb: "pack", action: action.id, target: freezeReference(entity.ref) };

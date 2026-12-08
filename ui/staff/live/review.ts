@@ -28,8 +28,8 @@ export function reviewDialog(session: StaffSession, target: StaffEntity): UiNode
   if (!pending || refKey(pending.target) !== refKey(target.ref)) return null;
   const declared = pending.verb === "pack" ? packAction(session, pending.action) : null;
   if (pending.verb === "pack" && !declared) return null;
-  const title = declared ? S.REVIEW_PACK(t(declared.label_key)) : pending.verb === "gib" ? S.REVIEW_GIB : S.REVIEW_DELETE;
-  const effect = declared ? (declared.description_key ? t(declared.description_key) : "") : pending.verb === "gib" ? S.GIB_EFFECT : S.DELETE_EFFECT;
+  const title = declared ? S.REVIEW_PACK(t(declared.label_key)) : S.REVIEW_DELETE;
+  const effect = declared ? (declared.description_key ? t(declared.description_key) : "") : S.DELETE_EFFECT;
   return Dialog("staff/review", {
     title,
     body: [

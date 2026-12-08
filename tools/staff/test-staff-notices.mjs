@@ -14,10 +14,9 @@ const output = await build({
 globalThis.__lunaticLocale = { tag: "en", catalog: JSON.parse(await readFile(new URL("../../locale/en.json", import.meta.url))) };
 const { staffNotice } = await import(`data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`);
 const notice = (result, error = null) => staffNotice({ records: { response: { result, error } } });
-assert.equal(notice({ action: "restore", applied: true, revived: true }).message, "Restore applied.");
-const partial = notice({ action: "restore", applied: true, revived: false, reason: "Missing viable anatomy" });
-assert.match(partial.message, /Restore applied; revival did not complete: Missing viable anatomy/);
-assert.equal(partial.tone, "staff-warning");
+assert.match(notice(null, "staff.history_not_recorded").message, /History is not recorded/);
+assert.equal(notice(null, "staff.history_not_recorded").tone, "staff-warning");
+assert.match(notice(null, "staff.storage_failed").message, /Staff storage has failed/);
 assert.match(notice(null, "Target retired").message, /Request failed: Target retired/);
 assert.equal(notice({ kind: "profile" }), null);
-console.log("staff notices: applied restoration, partial revival and refusals remain distinct");
+console.log("staff notices: refusals and storage errors stay distinct");

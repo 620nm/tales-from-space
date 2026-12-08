@@ -10,6 +10,7 @@ local mind_resume = require("@lib/crew/mind_resume")
 local shift = require("@lib/shift")
 local body_gib = require("@lib/staff_actions/body_gib")
 local body_kill = require("@lib/staff_actions/body_kill")
+local body_restore = require("@lib/staff_actions/body_restore")
 local strip = require("@lib/strip")
 
 matter_examine.define()
@@ -213,6 +214,7 @@ breathing.register()
 -- Staff body actions the pack declares and draws (`lib/staff_actions/`).
 body_kill.register()
 body_gib.register()
+body_restore.register()
 
 -- Bypassed pipe transfers that have nowhere open to leak jam, re-engage
 -- their limiters natively, and emit `transfer.jammed`.
