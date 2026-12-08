@@ -3,190 +3,888 @@
 -- in the engine checkout.
 local roles = require("@lib/crew/roles")
 
-local DOOR_FAMILIES = {
+type PropValue = boolean | number | string
+type ShownScale = { scale: number, unit: string }
+type PropRow = {
+    key: string,
+    kind: string,
+    label: string,
+    group: string?,
+    default: PropValue?,
+    options: { string }?,
+    min: number?,
+    max: number?,
+    step: number?,
+    decimals: number?,
+    unit: string?,
+    shown: ShownScale?,
+    whole: boolean?,
+}
+type AirlockWhen = { paint: string, glass: boolean?, open: boolean?, bolted: boolean? }
+type PreviewRule = { when: AirlockWhen, layers: { string } }
+type PrototypeDecl = {
+    kind: string,
+    id: string,
+    section: string?,
+    category: string?,
+    properties: { PropRow }?,
+    previews: { PreviewRule }?,
+    keywords: { string }?,
+    summary: { string }?,
+}
+type DoorFamily = { paint: string, door: string, bolt: string }
+type AirlockSpec = { id: string, paint: string, glass: boolean, access: string, keywords: { string } }
+type EntrySpec = { id: string, keywords: { string }, summary: { string }?, properties: { PropRow }? }
+type ComposedOp = { op: string, dx: number, dy: number, dz: number?, preset: string }
+type ComposedToolDecl = { id: string, label: string, section: string?, category: string?, ops: { ComposedOp } }
+type PaletteSectionDecl = {
+    key: string,
+    label: string,
+    icon: string?,
+    categories: { string }?,
+    lenses: { string }?,
+    bands: { string }?,
+}
+type PaletteLayoutDecl = { sections: { PaletteSectionDecl }, homes: { [string]: string } }
+type StrataFilterDecl = { layers: { string }?, conduits: { string }?, placed: { string }?, decals: boolean? }
+type ViewPresetDecl = { key: string, label: string, lens: string, show: StrataFilterDecl?, dim: { string }? }
+type SampleAirReading = { kpa: number, breathKpa: number, tempK: number, hazard: string }
+type SampleDoorFlags = { open: boolean, bolted: boolean, emergency: boolean, moving: boolean }
+type SampleDeviceRow = {
+    mac: string,
+    kind: string,
+    class: string,
+    door: SampleDoorFlags?,
+    air: { n: SampleAirReading, s: SampleAirReading }?,
+}
+type SampleDirectoryRow = { service: string, mac: string, kind: string }
+type ControllerSampleEvent = {
+    kind: string,
+    origin: string?,
+    mac: string?,
+    sequence: number?,
+    engineering: boolean?,
+    id: string?,
+    operation: string?,
+    success: boolean?,
+    service: string?,
+    request_id: string?,
+    payload: { kind: string }?,
+}
+type ControllerCycleMem = {
+    id: string,
+    phase: string,
+    vent: string,
+    close: string,
+    open: string,
+    inward: boolean,
+    mode: string,
+}
+type ControllerSampleMem = { cy: ControllerCycleMem?, fax: { sequence: number, pending: number }? }
+type ControllerSampleEnv = {
+    event: ControllerSampleEvent,
+    devices: { SampleDeviceRow },
+    directory: { SampleDirectoryRow },
+    mem: ControllerSampleMem?,
+}
+type ControllerSample = { label: string, env: ControllerSampleEnv }
+type CarrySampleEnv = { content: string, channel: string, source: string, pass: number, mem: { relayed: number }? }
+type CarrySample = { label: string, env: CarrySampleEnv }
+type ProgramEnvDoc = { name: string, doc: string }
+
+local GROUP_ACCESS = "lunatic/tfs:editor.group.access"
+local GROUP_APPEARANCE = "lunatic/tfs:editor.group.appearance"
+local GROUP_BEHAVIOR = "lunatic/tfs:editor.group.behavior"
+local GROUP_PLUMBING = "lunatic/tfs:editor.group.plumbing"
+local GROUP_POWER = "lunatic/tfs:editor.group.power"
+local GROUP_SPAWNING = "lunatic/tfs:editor.group.spawning"
+local GROUP_STORAGE = "lunatic/tfs:editor.group.storage"
+
+local PROP_ACCESS = "lunatic/tfs:editor.prop.access"
+local PROP_BOLTED = "lunatic/tfs:editor.prop.bolted"
+local PROP_BROKEN = "lunatic/tfs:editor.prop.broken"
+local PROP_CHANNEL = "lunatic/tfs:editor.prop.channel"
+local PROP_COLOR = "lunatic/tfs:editor.prop.color"
+local PROP_DIR = "lunatic/tfs:editor.prop.dir"
+local PROP_EMERGENCY = "lunatic/tfs:editor.prop.emergency"
+local PROP_FILTER = "lunatic/tfs:editor.prop.filter"
+local PROP_FLIPPED = "lunatic/tfs:editor.prop.flipped"
+local PROP_GLASS = "lunatic/tfs:editor.prop.glass"
+local PROP_GRANTS = "lunatic/tfs:editor.prop.grants"
+local PROP_INVERTED = "lunatic/tfs:editor.prop.inverted"
+local PROP_L1 = "lunatic/tfs:editor.prop.l1"
+local PROP_L1_RESERVE = "lunatic/tfs:editor.prop.l1_reserve"
+local PROP_L2 = "lunatic/tfs:editor.prop.l2"
+local PROP_L2_RESERVE = "lunatic/tfs:editor.prop.l2_reserve"
+local PROP_L3 = "lunatic/tfs:editor.prop.l3"
+local PROP_L3_RESERVE = "lunatic/tfs:editor.prop.l3_reserve"
+local PROP_LOCKED = "lunatic/tfs:editor.prop.locked"
+local PROP_ON = "lunatic/tfs:editor.prop.on"
+local PROP_OPEN = "lunatic/tfs:editor.prop.open"
+local PROP_PAINT = "lunatic/tfs:editor.prop.paint"
+local PROP_PIPE = "lunatic/tfs:editor.prop.pipe"
+local PROP_RATIO = "lunatic/tfs:editor.prop.ratio"
+local PROP_SERVICE = "lunatic/tfs:editor.prop.service"
+local PROP_UNLIMITED = "lunatic/tfs:editor.prop.unlimited"
+local PROP_VALVE_OPEN = "lunatic/tfs:editor.prop.valve_open"
+local PROP_WELDED = "lunatic/tfs:editor.prop.welded"
+local PROP_WHOLE_AIR = "lunatic/tfs:editor.prop.whole_air"
+
+local ACCESS_REQUIREMENT_WORDS: { string } = {
+    "",
+    "station.engineering",
+    "station.medical",
+    "station.security",
+    "station.command",
+    "station.captain",
+    "any:station.captain",
+    "tfs_staff.kill",
+    "tfs_staff.gib",
+}
+local ACCESS_GRANT_WORDS: { string } = {
+    "station.engineering",
+    "station.medical",
+    "station.security",
+    "station.command",
+    "station.captain",
+    "tfs_staff.kill",
+    "tfs_staff.gib",
+}
+local DIR_WORDS: { string } = { "", "north", "south", "east", "west" }
+local WIDE_AIRLOCK_DIRS: { string } = { "", "south", "east" }
+local PIPE_CHANNELS: { string } = { "l1", "l2", "l3", "l4", "l5" }
+local PORT_MODE_WORDS: { string } = { "input", "output", "bidirectional", "ignore" }
+local SERVICE_FACTOR_WORDS: { string } = { "1", "5", "9" }
+local AIRLOCK_PAINTS: { string } = { "public", "engineering", "interior" }
+local WIDE_AIRLOCK_PAINTS: { string } = { "interior" }
+
+local DOOR_FAMILIES: { DoorFamily } = {
     { paint = "engineering", door = "door_eng", bolt = "door_bolt_lights" },
     { paint = "interior", door = "door_int", bolt = "door_int_bolt_lights" },
     { paint = "public", door = "door", bolt = "door_bolt_lights" },
 }
 
--- First match wins, so the most specific condition leads each family.
-local function airlock_previews()
-    local previews = {}
-    for _, family in DOOR_FAMILIES do
-        local door = family.door
-        local paint = family.paint
-        table.insert(previews, {
-            when = { paint = paint, glass = true, open = true },
-            layers = { door .. "_glass_open" },
-        })
-        table.insert(previews, {
-            when = { paint = paint, open = true },
-            layers = { door .. "_open" },
-        })
-        table.insert(previews, {
-            when = { paint = paint, glass = true, bolted = true },
-            layers = { door .. "_glass", family.bolt },
-        })
-        table.insert(previews, {
-            when = { paint = paint, bolted = true },
-            layers = { door, family.bolt },
-        })
-        table.insert(previews, {
-            when = { paint = paint, glass = true },
-            layers = { door .. "_glass" },
-        })
-        table.insert(previews, {
-            when = { paint = paint },
-            layers = { door },
-        })
-    end
-    return previews
+local function flag_row(key: string, label: string, group: string?, default: boolean): PropRow
+    local initial: PropValue? = default
+    return { key = key, kind = "bool", label = label, group = group, default = initial }
 end
 
-local function airlock(id: string)
-    return { kind = "structure", id = id, section = "Doors", previews = airlock_previews() }
+local function choice_row(
+    key: string,
+    label: string,
+    group: string?,
+    options: { string },
+    default: string
+): PropRow
+    local initial: PropValue? = default
+    local choices: { string }? = options
+    return { key = key, kind = "choice", label = label, group = group, options = choices, default = initial }
 end
 
--- Station staples file under task headings, not their simulation
--- domains: a mapper building a room thinks doors, power, air and
--- furniture, whatever graph the engine files them under.
-local function staples(section: string, ids: { string }): { any }
-    local rows: { any } = {}
-    for _, id in ipairs(ids) do
-        table.insert(rows, { kind = "structure", id = id, section = section })
+local function words_row(
+    key: string,
+    label: string,
+    group: string?,
+    default: string,
+    options: { string }?
+): PropRow
+    local initial: PropValue? = default
+    return { key = key, kind = "words", label = label, group = group, default = initial, options = options }
+end
+
+local function number_row(
+    key: string,
+    label: string,
+    group: string?,
+    default: number,
+    min: number,
+    max: number,
+    step: number?,
+    shown: ShownScale?
+): PropRow
+    local initial: PropValue? = default
+    local lo: number? = min
+    local hi: number? = max
+    return {
+        key = key,
+        kind = "number",
+        label = label,
+        group = group,
+        default = initial,
+        min = lo,
+        max = hi,
+        step = step,
+        shown = shown,
+    }
+end
+
+local function color_row(key: string, label: string, group: string?, default: string?): PropRow
+    local initial: PropValue? = default
+    return { key = key, kind = "color", label = label, group = group, default = initial }
+end
+
+local function blend_row(key: string, label: string, group: string?, default: string?): PropRow
+    local initial: PropValue? = default
+    return { key = key, kind = "blend", label = label, group = group, default = initial }
+end
+
+local function access_row(default: string): PropRow
+    return choice_row("access", PROP_ACCESS, GROUP_ACCESS, ACCESS_REQUIREMENT_WORDS, default)
+end
+
+local function grants_row(): PropRow
+    local row_group: string? = GROUP_ACCESS
+    local choices: { string }? = ACCESS_GRANT_WORDS
+    return { key = "grants", kind = "text", label = PROP_GRANTS, group = row_group, options = choices }
+end
+
+local function pipe_row(): PropRow
+    return choice_row("pipe", PROP_PIPE, GROUP_PLUMBING, DIR_WORDS, "")
+end
+
+local function dir_row(options: { string }?, group: string?): PropRow
+    return choice_row("dir", PROP_DIR, group or GROUP_PLUMBING, options or DIR_WORDS, "")
+end
+
+local function channel_row(default: string): PropRow
+    return choice_row("channel", PROP_CHANNEL, GROUP_PLUMBING, PIPE_CHANNELS, default)
+end
+
+local function ratio_row(default: number): PropRow
+    return number_row("ratio", PROP_RATIO, GROUP_BEHAVIOR, default, 0, 1, nil, { scale = 100, unit = "%" })
+end
+
+local function airlock_properties(paint: string, glass: boolean, access: string): { PropRow }
+    return {
+        flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
+        flag_row("bolted", PROP_BOLTED, GROUP_ACCESS, false),
+        flag_row("emergency", PROP_EMERGENCY, GROUP_ACCESS, false),
+        flag_row("glass", PROP_GLASS, GROUP_APPEARANCE, glass),
+        choice_row("paint", PROP_PAINT, GROUP_APPEARANCE, AIRLOCK_PAINTS, paint),
+        access_row(access),
+    }
+end
+
+local function crate_properties(access: string, locked: boolean): { PropRow }
+    return {
+        flag_row("locked", PROP_LOCKED, GROUP_ACCESS, locked),
+        flag_row("welded", PROP_WELDED, GROUP_ACCESS, false),
+        flag_row("broken", PROP_BROKEN, GROUP_BEHAVIOR, false),
+        access_row(access),
+    }
+end
+
+local function closet_properties(): { PropRow }
+    return { flag_row("welded", PROP_WELDED, GROUP_ACCESS, false), access_row("") }
+end
+
+local function unary_atmos_properties(channel: string, running: boolean?): { PropRow }
+    local rows: { PropRow } = { pipe_row(), channel_row(channel) }
+    if running ~= nil then
+        rows[#rows + 1] = flag_row("on", PROP_ON, GROUP_BEHAVIOR, running)
     end
     return rows
 end
 
-local prototypes = {
-    airlock("airlock"),
-    airlock("airlock.engineering"),
-    airlock("airlock.engineering_glass"),
-    airlock("airlock.interior_glass"),
-    {
-        kind = "structure",
-        id = "player_spawn",
-        section = "Map Markers",
-        category = "",
-        properties = {
-            {
-                key = "weight",
-                kind = "number",
-                label = "lunatic/tfs:editor.player_spawn.weight",
-                default = 1,
-                min = 0,
-                max = 1000000,
-                step = 1,
-            },
-            {
-                key = "jobs",
-                kind = "words",
-                label = "lunatic/tfs:editor.player_spawn.jobs",
-                default = "",
-                options = roles.job_filter_options,
-            },
-            {
-                key = "roles",
-                kind = "words",
-                label = "lunatic/tfs:editor.player_spawn.roles",
-                default = "",
-                options = { "antagonist", "builder", "crew" },
-            },
-            {
-                key = "fallback",
-                kind = "bool",
-                label = "lunatic/tfs:editor.player_spawn.fallback",
-                default = false,
-            },
-        },
-    },
-    {
-        kind = "structure",
-        id = "threat_spawn",
-        section = "Map Markers",
-        category = "",
-        properties = {
-            {
-                key = "weight",
-                kind = "number",
-                label = "lunatic/tfs:editor.threat_spawn.weight",
-                default = 1,
-                min = 0,
-                max = 1000000,
-                step = 1,
-            },
-        },
-    },
-    -- Boulders lie on natural ground and file into the Terrain section
-    -- under a Natural category; a cliff is ground, a band of `half` steps
-    -- (content/terrain.luau) the solid brush lays.
-    { kind = "structure", id = "outcrop", section = "terrain", category = "Natural" },
-    { kind = "structure", id = "outcrop.cluster", section = "terrain", category = "Natural" },
-}
+local function binary_atmos_properties(channel: string, running: boolean?): { PropRow }
+    local rows: { PropRow } = { dir_row(DIR_WORDS, GROUP_PLUMBING), channel_row(channel) }
+    if running ~= nil then
+        rows[#rows + 1] = flag_row("on", PROP_ON, GROUP_BEHAVIOR, running)
+    end
+    return rows
+end
 
-for _, row in ipairs(staples("Doors", { "airlock_wide", "airlock_button" })) do
-    table.insert(prototypes, row)
+local function filter_properties(running: boolean, substances: string, flipped: boolean): { PropRow }
+    return {
+        dir_row(DIR_WORDS, GROUP_PLUMBING),
+        channel_row("l3"),
+        flag_row("on", PROP_ON, GROUP_BEHAVIOR, running),
+        flag_row("flipped", PROP_FLIPPED, GROUP_PLUMBING, flipped),
+        words_row("filter", PROP_FILTER, GROUP_BEHAVIOR, substances, nil),
+    }
 end
-for _, row in ipairs(staples("Power", {
-    "apc",
-    "generator",
-    "light",
-    "smes",
-    "solar",
-    "steam_generator",
-    "utility_outlet_port",
-    "core_rotor",
-})) do
-    table.insert(prototypes, row)
+
+local function mixer_properties(running: boolean, share: number, flipped: boolean): { PropRow }
+    return {
+        dir_row(DIR_WORDS, GROUP_PLUMBING),
+        channel_row("l3"),
+        flag_row("on", PROP_ON, GROUP_BEHAVIOR, running),
+        flag_row("flipped", PROP_FLIPPED, GROUP_PLUMBING, flipped),
+        ratio_row(share),
+    }
 end
-for _, row in ipairs(staples("Atmos", {
-    "air_alarm",
-    "air_injector",
-    "air_scrubber",
-    "air_sensor",
-    "canister",
-    "passive_vent",
-    "bidirectional_vent",
-    "vent",
-    "pump",
-    "volume_pump",
-    "manual_valve",
-    "digital_valve",
-    "stationary_tank",
-    "floor_drain",
-    "connector_port",
-})) do
-    table.insert(prototypes, row)
+
+local function scrubber_properties(channel: string, whole_air: boolean, substances: string): { PropRow }
+    return {
+        pipe_row(),
+        channel_row(channel),
+        flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
+        words_row("filter", PROP_FILTER, GROUP_BEHAVIOR, substances, nil),
+        flag_row("whole_air", PROP_WHOLE_AIR, GROUP_BEHAVIOR, whole_air),
+        choice_row("service", PROP_SERVICE, GROUP_BEHAVIOR, SERVICE_FACTOR_WORDS, "1"),
+    }
 end
-for _, row in ipairs(staples("Furniture", {
-    "table",
-    "wood_table",
-    "reinforced_table",
-    "locker",
-    "crate",
-    "freezer",
-    "rack",
-})) do
-    table.insert(prototypes, row)
+
+-- First match wins, so the most specific condition leads each family.
+local function airlock_previews(): { PreviewRule }
+    local previews: { PreviewRule } = {}
+    for _, family in DOOR_FAMILIES do
+        local door, paint = family.door, family.paint
+        previews[#previews + 1] = { when = { paint = paint, glass = true, open = true }, layers = { door .. "_glass_open" } }
+        previews[#previews + 1] = { when = { paint = paint, open = true }, layers = { door .. "_open" } }
+        previews[#previews + 1] = { when = { paint = paint, glass = true, bolted = true }, layers = { door .. "_glass", family.bolt } }
+        previews[#previews + 1] = { when = { paint = paint, bolted = true }, layers = { door, family.bolt } }
+        previews[#previews + 1] = { when = { paint = paint, glass = true }, layers = { door .. "_glass" } }
+        previews[#previews + 1] = { when = { paint = paint }, layers = { door } }
+    end
+    return previews
 end
-for _, row in ipairs(staples("Medical", {
-    "cadaver_chamber",
-    "optable",
-    "iv_drip",
-})) do
-    table.insert(prototypes, row)
+
+local prototypes: { PrototypeDecl } = {}
+
+local function add_proto(entry: PrototypeDecl): ()
+    prototypes[#prototypes + 1] = entry
 end
+
+local function entry(
+    id: string,
+    keywords: { string },
+    summary: { string }?,
+    properties: { PropRow }?
+): EntrySpec
+    return { id = id, keywords = keywords, summary = summary, properties = properties }
+end
+
+local function add_group(kind: string, section: string, category: string?, specs: { EntrySpec }): ()
+    local row_section: string? = section
+    for _, spec in specs do
+        local row_keywords: { string }? = spec.keywords
+        add_proto({
+            kind = kind,
+            id = spec.id,
+            section = row_section,
+            category = category,
+            keywords = row_keywords,
+            summary = spec.summary,
+            properties = spec.properties,
+        })
+    end
+end
+
+-- Build: doors, windows, structural frames, and multi-deck stairs.
+local AIRLOCK_SPECS: { AirlockSpec } = {
+    { id = "airlock", paint = "public", glass = false, access = "", keywords = { "door", "airlock", "hatch", "bulkhead", "access", "public", "bolted" } },
+    { id = "airlock.engineering", paint = "engineering", glass = false, access = "station.engineering", keywords = { "door", "airlock", "engineering", "hatch", "access", "bolted" } },
+    { id = "airlock.engineering_glass", paint = "engineering", glass = true, access = "station.engineering", keywords = { "door", "airlock", "engineering", "glass", "window", "access" } },
+    { id = "airlock.glass", paint = "public", glass = true, access = "", keywords = { "door", "airlock", "glass", "window", "public", "access" } },
+    { id = "airlock.interior_glass", paint = "interior", glass = true, access = "", keywords = { "door", "airlock", "interior", "glass", "window", "access" } },
+}
+for _, spec in AIRLOCK_SPECS do
+    local row_keywords: { string }? = spec.keywords
+    local row_properties: { PropRow }? = airlock_properties(spec.paint, spec.glass, spec.access)
+    local row_previews: { PreviewRule }? = airlock_previews()
+    add_proto({
+        kind = "structure",
+        id = spec.id,
+        section = "build",
+        category = "doors",
+        keywords = row_keywords,
+        summary = { "name", "access", "paint", "bolted" },
+        properties = row_properties,
+        previews = row_previews,
+    })
+end
+
+add_group("structure", "build", "doors", {
+    entry("airlock_wide", { "door", "airlock", "wide", "double", "cargo", "bulkhead", "access" }, { "name", "access", "dir", "bolted" }, {
+        flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
+        flag_row("bolted", PROP_BOLTED, GROUP_ACCESS, false),
+        flag_row("emergency", PROP_EMERGENCY, GROUP_ACCESS, false),
+        choice_row("paint", PROP_PAINT, GROUP_APPEARANCE, WIDE_AIRLOCK_PAINTS, "interior"),
+        access_row(""),
+        dir_row(WIDE_AIRLOCK_DIRS, GROUP_APPEARANCE),
+    }),
+    entry("airlock_button", { "button", "airlock", "door", "cycle", "switch", "control" }, { "name", "mount" }, nil),
+})
+
+add_group("structure", "build", "windows", {
+    entry("grille", { "grille", "window", "barrier", "frame", "metal" }, { "name", "state" }, nil),
+    entry("lead_glass_grille", { "grille", "window", "glass", "lead", "radiation", "shield" }, { "name", "state" }, nil),
+    entry("reinforced_lead_glass_grille", { "grille", "window", "glass", "lead", "reinforced", "radiation" }, { "name", "state" }, nil),
+})
+
+add_group("structure", "build", "frames", {
+    entry("girder", { "girder", "frame", "wall", "construction", "steel" }, { "name", "state" }, nil),
+    entry("reinforced_girder", { "girder", "reinforced", "frame", "wall", "plasteel" }, { "name", "state" }, nil),
+    entry("wall_frame", { "frame", "wall", "mount", "bracket", "construction" }, { "name", "mount", "state" }, nil),
+    entry("reinforced_wall_frame", { "frame", "wall", "reinforced", "construction" }, { "name", "state" }, nil),
+    entry("machine_frame", { "frame", "machine", "chassis", "construction" }, { "name", "state" }, nil),
+    entry("stationary_tank_frame", { "frame", "tank", "storage", "construction", "atmos" }, { "name", "state" }, nil),
+})
+
+add_group("structure", "build", "stairs", {
+    entry("stairs", { "stairs", "staircase", "multiz", "level", "steps", "deck" }, { "name", "dir", "state" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
+})
+
+-- Natural: terrain formations and outcrops.
+add_group("structure", "natural", "natural", {
+    entry("outcrop", { "rock", "boulder", "stone", "terrain", "outcrop", "natural" }, { "name", "color" }, nil),
+    entry("outcrop.cluster", { "rock", "boulder", "cluster", "stone", "terrain", "outcrop" }, { "name", "color" }, nil),
+})
+
+-- Markers: player and threat spawn markers.
+add_group("structure", "markers", "spawns", {
+    entry("player_spawn", { "spawn", "player", "crew", "arrival", "start", "marker" }, { "name", "jobs", "roles", "fallback" }, {
+        number_row("weight", "lunatic/tfs:editor.player_spawn.weight", GROUP_SPAWNING, 1, 0, 1000000, 1, nil),
+        words_row("jobs", "lunatic/tfs:editor.player_spawn.jobs", GROUP_SPAWNING, "", roles.job_filter_options),
+        words_row("roles", "lunatic/tfs:editor.player_spawn.roles", GROUP_SPAWNING, "", { "antagonist", "builder", "crew" }),
+        flag_row("fallback", "lunatic/tfs:editor.player_spawn.fallback", GROUP_SPAWNING, false),
+    }),
+    entry("threat_spawn", { "spawn", "threat", "hazard", "antagonist", "marker" }, { "name", "weight" }, {
+        number_row("weight", "lunatic/tfs:editor.threat_spawn.weight", GROUP_SPAWNING, 1, 0, 1000000, 1, nil),
+    }),
+})
+
+-- Decor: signs, displays, and lighting.
+add_group("structure", "decor", "lighting", {
+    entry("light", { "light", "lamp", "tube", "fixture", "illumination", "power" }, { "name", "mount", "color", "state" }, {
+        color_row("color", PROP_COLOR, GROUP_APPEARANCE, nil),
+    }),
+})
+
+add_group("structure", "decor", "signs", {
+    entry("hazard_diamond", { "sign", "placard", "nfpa", "hazard", "diamond", "warning", "blend" }, { "name", "mount", "blend" }, {
+        blend_row("blend", "lunatic/tfs:editor.hazard_diamond.blend", GROUP_APPEARANCE, ""),
+    }),
+    entry("status_display", { "display", "sign", "screen", "status", "alert", "monitor" }, { "name", "mount" }, nil),
+    entry("digital_clock", { "clock", "time", "display", "sign", "wall" }, { "name", "mount" }, nil),
+})
+
+-- Utilities: power distribution, power generation, and network link hubs.
+add_group("structure", "utilities", "distribution", {
+    entry("apc", { "apc", "power", "breaker", "panel", "battery", "distribution", "hub" }, { "name", "mount", "access", "l1" }, {
+        access_row(""),
+        choice_row("l1", PROP_L1, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
+        choice_row("l2", PROP_L2, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
+        choice_row("l3", PROP_L3, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
+        flag_row("l1_reserve", PROP_L1_RESERVE, GROUP_POWER, false),
+        flag_row("l2_reserve", PROP_L2_RESERVE, GROUP_POWER, false),
+        flag_row("l3_reserve", PROP_L3_RESERVE, GROUP_POWER, false),
+    }),
+    entry("smes", { "smes", "power", "battery", "storage", "capacitor", "grid", "substation" }, { "name", "l1", "l2", "unlimited" }, {
+        flag_row("unlimited", PROP_UNLIMITED, GROUP_POWER, false),
+        choice_row("l1", PROP_L1, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
+        choice_row("l2", PROP_L2, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
+        choice_row("l3", PROP_L3, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
+    }),
+    entry("grav_smes", { "smes", "gravity", "superconducting", "power", "battery", "substation" }, { "name", "unlimited", "state" }, {
+        flag_row("unlimited", PROP_UNLIMITED, GROUP_POWER, false),
+    }),
+    entry("utility_outlet_port", { "outlet", "power", "socket", "cord", "plug", "port" }, { "name", "state" }, nil),
+})
+
+add_group("structure", "utilities", "generation", {
+    entry("generator", { "generator", "power", "source", "electricity", "engine" }, { "name" }, nil),
+    entry("solar", { "solar", "panel", "power", "sun", "array", "generator" }, { "name" }, nil),
+    entry("steam_generator", { "steam", "generator", "turbine", "power", "heat", "pipe" }, { "name", "pipe", "channel" }, unary_atmos_properties("l3", nil)),
+    entry("core_rotor", { "turbine", "rotor", "generator", "power", "gas", "engine" }, { "name", "running", "dir", "state" }, {
+        flag_row("running", "lunatic/tfs:editor.core_rotor.running", GROUP_BEHAVIOR, false),
+    }),
+    entry("inlet_compressor", { "turbine", "compressor", "inlet", "power", "gas" }, { "name", "dir", "state" }, nil),
+    entry("turbine_outlet", { "turbine", "outlet", "exhaust", "power", "gas" }, { "name", "dir", "state" }, nil),
+    entry("grav_emitter", { "emitter", "gravity", "laser", "power", "containment" }, { "name", "dir", "state" }, nil),
+    entry("grav_supermagnet", { "supermagnet", "magnet", "gravity", "power", "containment" }, { "name", "dir", "state" }, nil),
+    entry("grav_supermagnet_ring", { "supermagnet", "ring", "magnet", "gravity", "power" }, { "name", "dir", "state" }, nil),
+})
+
+add_group("structure", "utilities", "links", {
+    entry("access_point", { "access", "point", "ap", "network", "hub", "controller", "disl", "link" }, { "name", "mount", "access" }, { access_row("") }),
+})
+
+add_group("machine", "utilities", "links", {
+    entry("network_router", { "router", "network", "root", "link", "comms", "hub" }, { "name", "access" }, { access_row("") }),
+})
+
+-- Atmosphere: controls, room fixtures, inline pipe hardware, and storage vessels.
+add_group("structure", "atmosphere", "controls", {
+    entry("air_alarm", { "alarm", "air", "atmos", "controller", "hub", "monitor", "disl" }, { "name", "mount", "access" }, { access_row("") }),
+    entry("air_sensor", { "sensor", "air", "atmos", "pressure", "temperature", "detector" }, { "name", "mount" }, nil),
+    entry("meter", { "meter", "gauge", "pipe", "pressure", "flow", "atmos" }, { "name", "channel", "state" }, { channel_row("l3") }),
+})
+
+add_group("structure", "atmosphere", "room", {
+    entry("vent", { "vent", "air", "supply", "atmos", "pipe", "pressure" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", true)),
+    entry("air_scrubber", { "scrubber", "air", "waste", "filter", "co2", "atmos", "pipe" }, { "name", "pipe", "channel", "filter" }, scrubber_properties("l2", false, "co2")),
+    entry("air_injector", { "injector", "air", "atmos", "pipe", "supply", "gas" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
+    entry("passive_vent", { "vent", "passive", "grille", "air", "atmos", "pipe" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", true)),
+    entry("bidirectional_vent", { "vent", "bidirectional", "airlock", "cycle", "atmos", "pump" }, { "name", "dir", "on" }, {
+        dir_row(DIR_WORDS, GROUP_PLUMBING),
+        flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
+    }),
+    entry("floor_drain", { "drain", "floor", "liquid", "water", "plumbing", "atmos" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", true)),
+    entry("scupper", { "scupper", "drain", "wall", "liquid", "plumbing", "atmos" }, { "name", "mount", "pipe", "channel" }, unary_atmos_properties("l3", true)),
+    entry("sump_pump", { "sump", "pump", "drain", "liquid", "water", "atmos" }, { "name", "pipe", "channel", "on" }, scrubber_properties("l3", true, "")),
+})
+
+add_group("structure", "atmosphere", "inline", {
+    entry("pump", { "pump", "pressure", "gas", "pipe", "atmos", "inline" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
+    entry("volume_pump", { "pump", "volume", "volumetric", "gas", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
+    entry("manual_valve", { "valve", "manual", "shutoff", "pipe", "atmos", "hand" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
+    entry("digital_valve", { "valve", "digital", "remote", "shutoff", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
+    entry("filter", { "filter", "sieve", "gas", "pipe", "atmos", "trinary" }, { "name", "dir", "filter", "flipped" }, filter_properties(false, "", false)),
+    entry("filter.co2", { "filter", "co2", "carbon", "gas", "pipe", "atmos" }, { "name", "dir", "filter", "flipped" }, filter_properties(true, "co2", false)),
+    entry("filter.n2", { "filter", "n2", "nitrogen", "gas", "pipe", "atmos" }, { "name", "dir", "filter", "flipped" }, filter_properties(true, "n2", false)),
+    entry("filter.flipped", { "filter", "flipped", "mirrored", "gas", "pipe", "atmos" }, { "name", "dir", "filter", "flipped" }, filter_properties(false, "", true)),
+    entry("mixer", { "mixer", "blend", "gas", "pipe", "atmos", "trinary" }, { "name", "dir", "ratio", "flipped" }, mixer_properties(false, 0.5, false)),
+    entry("mixer.airmix", { "mixer", "airmix", "air", "breathable", "pipe", "atmos" }, { "name", "dir", "ratio", "flipped" }, mixer_properties(true, 0.79, false)),
+    entry("mixer.flipped", { "mixer", "flipped", "mirrored", "gas", "pipe", "atmos" }, { "name", "dir", "ratio", "flipped" }, mixer_properties(false, 0.5, true)),
+    entry("passive_gate", { "gate", "passive", "check", "oneway", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
+    entry("pressure_valve", { "valve", "pressure", "relief", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
+    entry("temperature_gate", { "gate", "temperature", "thermal", "pipe", "atmos" }, { "name", "dir", "channel", "inverted" }, {
+        dir_row(DIR_WORDS, GROUP_PLUMBING),
+        channel_row("l3"),
+        flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
+        flag_row("inverted", PROP_INVERTED, GROUP_BEHAVIOR, false),
+    }),
+    entry("temperature_pump", { "pump", "temperature", "thermal", "heat", "pipe", "atmos" }, { "name", "dir", "channel", "ratio" }, {
+        dir_row(DIR_WORDS, GROUP_PLUMBING),
+        channel_row("l3"),
+        flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
+        ratio_row(0.0),
+    }),
+    entry("heat_exchanger", { "heat", "exchanger", "radiator", "thermal", "pipe", "atmos" }, { "name", "pipe", "channel" }, unary_atmos_properties("l3", nil)),
+    entry("color_adapter", { "adapter", "color", "paint", "pipe", "atmos", "manifold" }, { "name", "dir", "channel" }, binary_atmos_properties("l3", nil)),
+    entry("layer_adapter", { "adapter", "layer", "manifold", "pipe", "atmos" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_PLUMBING) }),
+    entry("radiator_junction", { "radiator", "junction", "adapter", "thermal", "pipe", "atmos" }, { "name", "dir", "channel" }, binary_atmos_properties("l3", nil)),
+    entry("connector_port", { "connector", "port", "canister", "dock", "pipe", "atmos" }, { "name", "pipe", "channel" }, unary_atmos_properties("l3", nil)),
+    entry("thermomachine", { "thermomachine", "freezer", "heater", "cooling", "thermal", "atmos" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
+    entry("thermomachine.fullupgrade", { "thermomachine", "upgraded", "freezer", "heater", "thermal", "atmos" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
+    entry("evaporator", { "evaporator", "condenser", "boil", "distill", "pipe", "atmos" }, { "name", "pipe", "channel" }, unary_atmos_properties("l3", nil)),
+})
+
+add_group("structure", "atmosphere", "storage", {
+    entry("canister", { "canister", "gas", "bottle", "tank", "pressure", "atmos", "portable" }, { "name", "blend", "open", "color" }, {
+        flag_row("open", PROP_VALVE_OPEN, GROUP_PLUMBING, false),
+        color_row("color", PROP_COLOR, GROUP_APPEARANCE, "#C6C0B5"),
+    }),
+    entry("dewar", { "dewar", "cryo", "liquid", "bottle", "tank", "atmos", "portable" }, { "name", "blend", "open", "unlimited" }, {
+        flag_row("open", PROP_VALVE_OPEN, GROUP_PLUMBING, false),
+    }),
+    entry("stationary_tank", { "tank", "stationary", "storage", "gas", "pressure", "atmos" }, { "name", "blend", "channel", "color" }, {
+        dir_row(DIR_WORDS, GROUP_PLUMBING),
+        channel_row("l3"),
+        color_row("color", PROP_COLOR, GROUP_APPEARANCE, "#B6BEC2"),
+        flag_row("unlimited", PROP_UNLIMITED, GROUP_STORAGE, false),
+    }),
+})
+
+-- Furniture: tables, racks, lockers, crates, and freezers.
+add_group("structure", "furniture", "tables", {
+    entry("table", { "table", "desk", "counter", "surface", "furniture" }, { "name" }, nil),
+    entry("wood_table", { "table", "wood", "desk", "furniture" }, { "name" }, nil),
+    entry("reinforced_table", { "table", "reinforced", "steel", "desk", "furniture" }, { "name", "state" }, nil),
+    entry("table_frame", { "table", "frame", "construction", "furniture" }, { "name" }, nil),
+    entry("rack", { "rack", "shelf", "storage", "furniture" }, { "name" }, nil),
+})
+
+add_group("structure", "furniture", "storage", {
+    entry("locker", { "locker", "closet", "cabinet", "storage", "furniture" }, { "name", "access", "state" }, closet_properties()),
+    entry("locker.tools", { "locker", "tools", "closet", "engineering", "storage" }, { "name", "access", "state" }, closet_properties()),
+    entry("crate", { "crate", "box", "cargo", "container", "storage" }, { "name", "access", "locked", "state" }, crate_properties("", false)),
+    entry("crate.medical", { "crate", "medical", "cargo", "storage" }, { "name", "access", "locked", "state" }, crate_properties("", false)),
+    entry("crate.engineering", { "crate", "engineering", "cargo", "storage" }, { "name", "access", "locked", "state" }, crate_properties("", false)),
+    entry("crate.science", { "crate", "science", "research", "cargo", "storage" }, { "name", "access", "locked", "state" }, crate_properties("", false)),
+    entry("crate.hydroponics", { "crate", "hydroponics", "botany", "plants", "cargo", "storage" }, { "name", "access", "locked", "state" }, crate_properties("", false)),
+    entry("crate.internals", { "crate", "internals", "oxygen", "breath", "emergency", "storage" }, { "name", "access", "locked", "state" }, crate_properties("", false)),
+    entry("crate.secure", { "crate", "secure", "locked", "command", "cargo", "storage" }, { "name", "access", "locked", "state" }, crate_properties("station.command", true)),
+    entry("freezer", { "freezer", "cold", "cryo", "storage", "medical" }, { "name", "access", "state" }, closet_properties()),
+    entry("freezer.blood", { "freezer", "blood", "medical", "cold", "storage" }, { "name", "access", "state" }, closet_properties()),
+})
+
+-- Machines: medical fixtures, process plants, computers, vendors, and comms.
+add_group("structure", "machines", "medical", {
+    entry("cadaver_chamber", { "cadaver", "morgue", "tray", "medical", "storage", "body" }, { "name", "access", "state" }, { access_row("") }),
+    entry("optable", { "operating", "table", "surgery", "medical", "bed" }, { "name" }, nil),
+    entry("iv_drip", { "iv", "drip", "medical", "infusion", "blood" }, { "name", "state" }, nil),
+})
+
+add_group("structure", "machines", "process", {
+    entry("electrolyzer", { "electrolyzer", "electrolysis", "water", "hydrogen", "oxygen", "process" }, { "name", "state" }, nil),
+    entry("pyrolyzer", { "pyrolyzer", "furnace", "thermal", "burner", "process" }, { "name", "state" }, nil),
+    entry("reflection_chamber", { "reflection", "chamber", "optics", "process", "atmos" }, { "name", "engaged", "dir", "state" }, {
+        flag_row("engaged", "lunatic/tfs:editor.reflection_chamber.engaged", GROUP_BEHAVIOR, false),
+    }),
+})
+
+-- Leave `category` nil on machine and item entries so each prototype's own
+-- file owns its category path inside the declared section.
+add_group("machine", "machines", nil, {
+    entry("transceiver", { "transceiver", "radio", "relay", "comms", "tower", "disl", "carry" }, { "name" }, nil),
+    entry("transceiver.common", { "transceiver", "radio", "common", "relay", "comms", "tower" }, { "name" }, nil),
+    entry("transceiver.engineering", { "transceiver", "radio", "engineering", "wrench", "relay", "comms" }, { "name" }, nil),
+    entry("transceiver.medical", { "transceiver", "radio", "medical", "lifeline", "relay", "comms" }, { "name" }, nil),
+    entry("transceiver.security", { "transceiver", "radio", "security", "watchline", "relay", "comms" }, { "name" }, nil),
+    entry("transceiver.command", { "transceiver", "radio", "command", "charter", "relay", "comms" }, { "name" }, nil),
+    entry("programming_terminal", { "terminal", "computer", "programming", "disl", "editor", "script" }, { "name" }, nil),
+    entry("operating_computer", { "computer", "operating", "surgery", "medical", "console" }, { "name" }, nil),
+    entry("turbine_computer", { "computer", "turbine", "power", "generator", "console", "control" }, { "name" }, nil),
+    entry("chem_dispenser", { "dispenser", "chemistry", "beaker", "medical", "mixer", "substances" }, { "name" }, nil),
+    entry("chem_dispenser.fullupgrade", { "dispenser", "chemistry", "upgraded", "medical", "substances" }, { "name" }, nil),
+    entry("chem_heater", { "heater", "chemistry", "beaker", "thermal", "medical" }, { "name" }, nil),
+    entry("chem_heater.fullupgrade", { "heater", "chemistry", "upgraded", "thermal", "medical" }, { "name" }, nil),
+    entry("chem_packager", { "packager", "chemistry", "pills", "patches", "medical" }, { "name" }, nil),
+    entry("fax", { "fax", "paper", "office", "comms", "message", "printer" }, { "name" }, nil),
+    entry("photocopier", { "photocopier", "copier", "paper", "office", "printer" }, { "name" }, nil),
+    entry("vendor", { "vendor", "vending", "snack", "food", "machine" }, { "name" }, nil),
+    entry("tool_vendor", { "vendor", "vending", "tools", "engineering" }, { "name" }, nil),
+    entry("games_vendor", { "vendor", "vending", "games", "arcade", "recreation" }, { "name" }, nil),
+    entry("nanomed_plus", { "vendor", "medical", "nanomed", "supplies", "firstaid" }, { "name" }, nil),
+    entry("chemdrobe", { "vendor", "wardrobe", "chemistry", "clothing", "medical" }, { "name" }, nil),
+    entry("pipe_dispenser", { "dispenser", "pipe", "atmos", "plumbing", "fittings" }, { "name" }, nil),
+    entry("tv", { "tv", "television", "screen", "monitor", "media" }, { "name" }, nil),
+})
+
+-- Equipment: ID cards with access grants, portable electronics, and gas bottles.
+add_group("item", "equipment", nil, {
+    entry("id_assistant", { "id", "card", "badge", "access", "assistant", "crew" }, { "name", "grants" }, { grants_row() }),
+    entry("id_captain", { "id", "card", "badge", "access", "captain", "command" }, { "name", "grants" }, { grants_row() }),
+    entry("id_engineering", { "id", "card", "badge", "access", "engineering", "engineer" }, { "name", "grants" }, { grants_row() }),
+    entry("id_medical", { "id", "card", "badge", "access", "medical", "doctor" }, { "name", "grants" }, { grants_row() }),
+    entry("id_security", { "id", "card", "badge", "access", "security", "officer" }, { "name", "grants" }, { grants_row() }),
+    entry("laptop", { "laptop", "computer", "portable", "programming", "disl", "terminal" }, { "name", "open", "powered" }, {
+        flag_row("open", "lunatic/tfs:editor.laptop.open", GROUP_BEHAVIOR, false),
+        flag_row("powered", "lunatic/tfs:editor.laptop.powered", GROUP_BEHAVIOR, false),
+    }),
+    entry("emergency_tank", { "tank", "emergency", "internals", "air", "breath", "gas" }, { "name", "blend", "unlimited" }, nil),
+    entry("emergency_tank.oxygen", { "tank", "emergency", "oxygen", "o2", "internals", "breath" }, { "name", "blend", "unlimited" }, nil),
+    entry("oxygen_tank", { "tank", "oxygen", "o2", "internals", "breath", "gas" }, { "name", "blend", "unlimited" }, nil),
+})
 
 -- One click lays a tiled floor here and the plating that roofs it on the
 -- level above (`dz = 1`); refused whole on the top level.
-local composed_tools = {
+local composed_tools: { ComposedToolDecl } = {
     {
         id = "roofed_floor",
-        label = "Floor, Roofed",
+        label = "lunatic/tfs:editor.tool.roofed_floor",
+        section = "build",
+        category = "floors",
         ops = {
             { op = "composition_preset", dx = 0, dy = 0, preset = "floor" },
             { op = "composition_preset", dx = 0, dy = 0, dz = 1, preset = "plating" },
         },
+    },
+}
+
+local palette_layout: PaletteLayoutDecl = {
+    sections = {
+        {
+            key = "build",
+            label = "lunatic/tfs:editor.section.build",
+            icon = "wall",
+            categories = { "floors", "walls", "windows", "doors", "frames", "stairs" },
+            bands = { "open_air", "terrain" },
+        },
+        {
+            key = "natural",
+            label = "lunatic/tfs:editor.section.natural",
+            icon = "terrain_silicate_rough_flat_1",
+            categories = { "ground/level", "ground/material", "ground/cover", "ground/shape", "floor", "natural" },
+            bands = { "subterrain", "terrain" },
+        },
+        {
+            key = "atmosphere",
+            label = "lunatic/tfs:editor.section.atmosphere",
+            icon = "vent_off",
+            categories = { "matter_blends", "controls", "room", "inline", "storage" },
+            lenses = { "subfloor", "blend" },
+        },
+        {
+            key = "utilities",
+            label = "lunatic/tfs:editor.section.utilities",
+            icon = "apc",
+            categories = {
+                "power/cable",
+                "power/hub",
+                "pipe/standard",
+                "pipe/adapter",
+                "pipe/radiator_pipe",
+                "distribution",
+                "generation",
+                "links",
+            },
+            lenses = { "subfloor", "device_links" },
+        },
+        {
+            key = "machines",
+            label = "lunatic/tfs:editor.section.machines",
+            icon = "chem_dispenser",
+            categories = { "medical", "chemistry", "process", "computers", "vendors", "office", "fabrication", "comms", "kitchen" },
+        },
+        {
+            key = "furniture",
+            label = "lunatic/tfs:editor.section.furniture",
+            icon = "locker",
+            categories = { "tables", "seating", "beds", "storage" },
+        },
+        {
+            key = "equipment",
+            label = "lunatic/tfs:editor.section.equipment",
+            icon = "toolbox",
+            categories = {
+                "tools",
+                "wearables",
+                "medical",
+                "security",
+                "fittings",
+                "machine components",
+                "parts",
+                "containers",
+                "food",
+                "weapons",
+            },
+        },
+        {
+            key = "markers",
+            label = "lunatic/tfs:editor.section.markers",
+            icon = "marker_player_spawn",
+            categories = { "spawns" },
+        },
+        {
+            key = "decor",
+            label = "lunatic/tfs:editor.section.decor",
+            icon = "nfpa_704_placard",
+            categories = { "decals", "signs", "posters", "lighting" },
+        },
+    },
+    homes = {
+        compositions = "build",
+        terrain = "natural",
+        matter_blends = "atmosphere",
+        conduits = "utilities",
+        decals = "decor",
+        structures = "build",
+        machines = "machines",
+        items = "equipment",
+    },
+}
+
+local views: { ViewPresetDecl } = {
+    { key = "piping", label = "lunatic/tfs:editor.view.piping", lens = "subfloor", show = { conduits = { "pipe" } }, dim = { "placed", "decals" } },
+    { key = "power", label = "lunatic/tfs:editor.view.power", lens = "subfloor", show = { conduits = { "power" } }, dim = { "placed", "decals" } },
+    { key = "links", label = "lunatic/tfs:editor.view.links", lens = "device_links", dim = { "decals", "item" } },
+    { key = "atmosphere", label = "lunatic/tfs:editor.view.atmosphere", lens = "blend", dim = { "placed", "decals" } },
+}
+
+local SAMPLE_AIRLOCK_DEVICES: { SampleDeviceRow } = {
+    {
+        mac = "02-00-00-00-00-01",
+        kind = "door",
+        class = "atmos",
+        door = { open = false, bolted = false, emergency = false, moving = false },
+        air = {
+            n = { kpa = 101.3, breathKpa = 21.3, tempK = 293.15, hazard = "none" },
+            s = { kpa = 101.3, breathKpa = 21.3, tempK = 293.15, hazard = "none" },
+        },
+    },
+    {
+        mac = "02-00-00-00-00-02",
+        kind = "door",
+        class = "atmos",
+        door = { open = false, bolted = false, emergency = false, moving = false },
+        air = {
+            n = { kpa = 101.3, breathKpa = 21.3, tempK = 293.15, hazard = "none" },
+            s = { kpa = 0.0, breathKpa = 0.0, tempK = 2.7, hazard = "none" },
+        },
+    },
+    { mac = "02-00-00-00-00-03", kind = "vent", class = "atmos" },
+    { mac = "02-00-00-00-00-04", kind = "button", class = "control_button" },
+    { mac = "02-00-00-00-00-05", kind = "button", class = "control_button" },
+}
+
+local SAMPLE_DIRECTORY: { SampleDirectoryRow } = {
+    { service = "fax.print", mac = "02-00-00-00-00-10", kind = "fax" },
+    { service = "fax.send", mac = "02-00-00-00-00-10", kind = "fax" },
+    { service = "fax.send", mac = "02-00-00-00-00-11", kind = "fax" },
+    { service = "turbine.control", mac = "02-00-00-00-00-12", kind = "turbine" },
+}
+
+local controller_samples: { ControllerSample } = {
+    {
+        label = "lunatic/tfs:editor.program.sample.controller.boot",
+        env = { event = { kind = "boot", origin = "map" }, devices = SAMPLE_AIRLOCK_DEVICES, directory = SAMPLE_DIRECTORY },
+    },
+    {
+        label = "lunatic/tfs:editor.program.sample.controller.button",
+        env = {
+            event = { kind = "button", mac = "02-00-00-00-00-04", sequence = 1, engineering = true },
+            devices = SAMPLE_AIRLOCK_DEVICES,
+            directory = SAMPLE_DIRECTORY,
+        },
+    },
+    {
+        label = "lunatic/tfs:editor.program.sample.controller.door_closed",
+        env = {
+            event = { kind = "door", mac = "02-00-00-00-00-02", id = "1:close", operation = "close", success = true },
+            devices = SAMPLE_AIRLOCK_DEVICES,
+            directory = SAMPLE_DIRECTORY,
+            mem = {
+                cy = {
+                    id = "1",
+                    phase = "close",
+                    vent = "02-00-00-00-00-03",
+                    close = "02-00-00-00-00-02",
+                    open = "02-00-00-00-00-01",
+                    inward = true,
+                    mode = "pump",
+                },
+            },
+        },
+    },
+    {
+        label = "lunatic/tfs:editor.program.sample.controller.service_reply",
+        env = {
+            event = { kind = "service", service = "fax.print", request_id = "fax:1", payload = { kind = "fax.printed" } },
+            devices = SAMPLE_AIRLOCK_DEVICES,
+            directory = SAMPLE_DIRECTORY,
+            mem = { fax = { sequence = 1, pending = 1 } },
+        },
+    },
+}
+
+local controller_env_docs: { ProgramEnvDoc } = {
+    { name = "event", doc = "lunatic/tfs:editor.program.env.controller.event" },
+    { name = "devices", doc = "lunatic/tfs:editor.program.env.controller.devices" },
+    { name = "directory", doc = "lunatic/tfs:editor.program.env.controller.directory" },
+    { name = "mem", doc = "lunatic/tfs:editor.program.env.controller.mem" },
+}
+
+local carry_samples: { CarrySample } = {
+    {
+        label = "lunatic/tfs:editor.program.sample.carry.common",
+        env = { content = "All decks report nominal pressure.", channel = "Common", source = "Chief Engineer", pass = 1 },
+    },
+    {
+        label = "lunatic/tfs:editor.program.sample.carry.engineering",
+        env = { content = "Distribution line pressure low in aft corridor.", channel = "Wrench", source = "Station Engineer", pass = 1 },
+    },
+    {
+        label = "lunatic/tfs:editor.program.sample.carry.relay_hop",
+        env = { content = "Check in on north wing bulkhead.", channel = "Watchline", source = "Security Officer", pass = 2, mem = { relayed = 1 } },
+    },
+}
+
+local carry_env_docs: { ProgramEnvDoc } = {
+    { name = "content", doc = "lunatic/tfs:editor.program.env.carry.content" },
+    { name = "channel", doc = "lunatic/tfs:editor.program.env.carry.channel" },
+    { name = "source", doc = "lunatic/tfs:editor.program.env.carry.source" },
+    { name = "pass", doc = "lunatic/tfs:editor.program.env.carry.pass" },
+    { name = "mem", doc = "lunatic/tfs:editor.program.env.carry.mem" },
+}
+
+local programs = {
+    slots = {
+        controller = { samples = controller_samples, env = controller_env_docs },
+        carry = { samples = carry_samples, env = carry_env_docs },
     },
 }
 
@@ -196,8 +894,11 @@ return {
     revision = "13",
     tools = { "select", "paint", "fill", "erase", "clone", "link", "area" },
     lenses = { "surface", "subfloor", "blend", "device_links" },
+    palette_layout = palette_layout,
     prototypes = prototypes,
     composed_tools = composed_tools,
+    views = views,
+    programs = programs,
     -- A column hinted with a ground role draws as bare rock in the editor.
     ground_roles = { rock = { sprite = "terrain_silicate_rough_flat_1" } },
 }
