@@ -9,7 +9,6 @@ if sim ~= nil then
         {
             mode = "line_dock",
             parts = true,
-            decline_protos = { "crowbar", "part_replacer" },
         }
     )
 end

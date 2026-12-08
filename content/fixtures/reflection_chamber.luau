@@ -18,8 +18,6 @@ if sim ~= nil then
     local behavior =
         sim.define("behavior", "lunatic/tfs:reflection_chamber", { prototype = "reflection_chamber" })
     vessel_panel.attach_tank(behavior, {
-        decline_protos = { "screwdriver", "crowbar", "analyzer" },
-        decline_vessels = false,
         actions = {
             {
                 key = "toggle_power",

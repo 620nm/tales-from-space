@@ -60,7 +60,6 @@ if sim ~= nil then
     dock_panel.attach(script_definition, {
         mode = "thermostat",
         parts = true,
-        decline_protos = { "screwdriver", "crowbar", "part_replacer" },
     })
 
     -- Return what you changed: a transform works on its own copy and

@@ -5,7 +5,7 @@ local content = { id = "stationary_tank" }
 
 if sim ~= nil then
     local definition = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    vessel_panel.attach_tank(definition, { decline_protos = { "welder" } })
+    vessel_panel.attach_tank(definition)
 end
 
 return content

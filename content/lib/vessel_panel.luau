@@ -8,13 +8,10 @@ local vessel_panel = {}
 
 export type CanisterOpts = {
     liquid: boolean?,
-    decline_protos: { string }?,
 }
 
 export type TankOpts = {
     actions: { native_panel.ActionSpec }?,
-    decline_protos: { string }?,
-    decline_vessels: boolean?,
 }
 
 type NumberRow = {
@@ -88,6 +85,18 @@ local function clamp_number(row: NumberRow, raw: unknown): number?
         clamped = row.max
     end
     return clamped
+end
+
+-- Receiver action row advertising "View interface" on empty-hand primary click,
+-- matching `vessel_panel`'s empty-hand openers.
+function vessel_panel.open_action(): { [string]: any }
+    return {
+        id = "view_interface",
+        gesture = "primary",
+        route = "receiver",
+        label = "lunatic/tfs:ui.affordance.view_interface",
+        held = { fact = "held.present", value = "false" },
+    }
 end
 
 -- Declared `properties` block for a portable gas canister or liquid dewar.
@@ -223,7 +232,7 @@ function vessel_panel.attach_tank(definition: Definition, opts: TankOpts?)
     local actions_map: { [string]: number } = {}
     if opts ~= nil and opts.actions ~= nil and #opts.actions > 0 then
         local rows: { { [string]: any } } = {}
-        for index, spec in ipairs(opts.actions) do
+        for index, spec in opts.actions do
             local max_len = spec.max_length or 0
             actions_map[spec.key] = max_len
             local row: { [string]: any } = {

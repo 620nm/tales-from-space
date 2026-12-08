@@ -27,18 +27,11 @@
 local assembly = require("@lib/assembly")
 local dock = require("@lib/dock")
 local dock_panel = require("@lib/dock_panel")
-local native_panel = require("@lib/native_panel")
 
 return {
     id = "chem_heater",
     entity_class = "installed",
-    actions = {
-        dock.action(),
-        native_panel.action({
-            protos = { "screwdriver", "crowbar", "part_replacer" },
-            tags = { "vessel" },
-        }),
-    },
+    actions = { dock.action(), dock_panel.open_action() },
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.chem_heater.name",

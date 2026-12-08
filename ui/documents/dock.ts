@@ -114,6 +114,9 @@ function headerReadouts(mode: DockPanelState["mode"], live: Live): ListRow[] {
         tone: temperatureTone(dockedMatter.temperature_k, target.value),
       });
     }
+  }
+
+  if (mode === "thermostat" || mode === "line_dock" || mode === "mint") {
     const powered = reading(live, "dock.powered");
     if (typeof powered === "boolean") {
       rows.push({

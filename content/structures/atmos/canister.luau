@@ -1,5 +1,4 @@
 local anchorable = require("@lib/anchorable")
-local native_panel = require("@lib/native_panel")
 local vessel_panel = require("@lib/vessel_panel")
 
 local wrench_anchor, wrench_unanchor = anchorable.pair({
@@ -60,7 +59,7 @@ return {
     color = "#C6C0B5",
     script = "canister",
     properties = vessel_panel.canister_properties(false),
-    actions = { native_panel.action({ protos = { "wrench" }, tags = { "vessel" } }) },
+    actions = { vessel_panel.open_action() },
     sounds = { open = "hiss", toggle = "click" },
     -- Claims the canister MECHANISM: the gas, the release arithmetic
     -- and the gauge are per-pass engine work, so the engine keeps a

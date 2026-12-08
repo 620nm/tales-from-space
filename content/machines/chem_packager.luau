@@ -3,12 +3,11 @@
 -- tg: code/modules/reagents/chemistry/machinery/chem_master.dm:3-8.
 local dock = require("@lib/dock")
 local dock_panel = require("@lib/dock_panel")
-local native_panel = require("@lib/native_panel")
 
 return {
     id = "chem_packager",
     entity_class = "installed",
-    actions = { dock.action(), native_panel.action({ tags = { "vessel" } }) },
+    actions = { dock.action(), dock_panel.open_action() },
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.chem_packager.name",

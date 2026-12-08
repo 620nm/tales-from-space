@@ -9,7 +9,6 @@ if sim ~= nil then
         {
             mode = "mint",
             parts = true,
-            decline_protos = { "screwdriver", "crowbar", "part_replacer" },
         }
     )
 end

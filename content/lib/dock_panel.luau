@@ -17,7 +17,6 @@ export type DockOpts = {
     mode: Mode,
     parts: boolean?,
     actions: { native_panel.ActionSpec }?,
-    decline_protos: { string }?,
 }
 
 type NumberRow = {
@@ -39,6 +38,8 @@ type ShelfEntry = {
 local SEAT = "dock"
 local GAS_ESCAPES = "lunatic/tfs:lib.dock.gas_escapes"
 local MAX_INLINE_SHELF = 29
+-- Runtime `admit_phase_set` accepts `"suspended"` alongside the three IDL phases.
+local ALL_PHASES: any = { "solid", "liquid", "gas", "suspended" }
 local pending_sound_at: { [number]: TileAddress } = {}
 local next_sound_token = 0
 
@@ -75,6 +76,18 @@ local function clamp_number(row: NumberRow, raw: unknown): number?
     return clamped
 end
 
+-- Receiver action row advertising "View interface" on empty-hand primary click,
+-- matching `dock_panel.opener`'s empty-hand guard.
+function dock_panel.open_action(): { [string]: any }
+    return {
+        id = "view_interface",
+        gesture = "primary",
+        route = "receiver",
+        label = "lunatic/tfs:ui.affordance.view_interface",
+        held = { fact = "held.present", value = "false" },
+    }
+end
+
 -- Declared `properties` block for a dock machine of `mode`.
 function dock_panel.properties(mode: Mode, opts: PropertyOpts?): { [string]: any }
     local props: { [string]: any } = {
@@ -106,22 +119,22 @@ end
 local function live_keys_for(mode: Mode, has_parts: boolean): { string }
     local keys = { "matter.dock", "dock.vessel", "dock.powered" }
     if mode == "thermostat" or mode == "line_dock" then
-        table.insert(keys, "thermostat.on")
-        table.insert(keys, "thermostat.target_k")
+        keys[#keys + 1] = "thermostat.on"
+        keys[#keys + 1] = "thermostat.target_k"
     end
     if mode == "line_dock" then
-        table.insert(keys, "matter.port.back")
-        table.insert(keys, "line_kpa")
-        table.insert(keys, "line_limit_kpa")
+        keys[#keys + 1] = "matter.port.back"
+        keys[#keys + 1] = "line_kpa"
+        keys[#keys + 1] = "line_limit_kpa"
     end
     if mode == "mint" then
-        table.insert(keys, "mint.amount")
-        table.insert(keys, "mint.press_mol")
-        table.insert(keys, "mint.temperature_k")
-        table.insert(keys, "mint.shelf")
+        keys[#keys + 1] = "mint.amount"
+        keys[#keys + 1] = "mint.press_mol"
+        keys[#keys + 1] = "mint.temperature_k"
+        keys[#keys + 1] = "mint.shelf"
     end
     if has_parts then
-        table.insert(keys, "parts")
+        keys[#keys + 1] = "parts"
     end
     return keys
 end
@@ -149,7 +162,7 @@ function dock_panel.opener(opts: DockOpts): (ev: InteractionUsePayload) -> boole
     end
     if opts.actions ~= nil and #opts.actions > 0 then
         local rows: { { [string]: any } } = {}
-        for index, spec in ipairs(opts.actions) do
+        for index, spec in opts.actions do
             local max_len = spec.max_length or 0
             base_actions[spec.key] = max_len
             local row: { [string]: any } = {
@@ -176,14 +189,14 @@ function dock_panel.opener(opts: DockOpts): (ev: InteractionUsePayload) -> boole
             return false
         end
         local actions_map: { [string]: number } = {}
-        for key, limit in pairs(base_actions) do
+        for key, limit in base_actions do
             actions_map[key] = limit
         end
         if opts.mode == "mint" then
             local now = sim.property.read(ev.subject)
             local shelf: { ShelfEntry } = if now ~= nil then shelf_of(now) else {}
             if #shelf <= MAX_INLINE_SHELF then
-                for _, entry in ipairs(shelf) do
+                for _, entry in shelf do
                     actions_map["dispense." .. entry.key] = 0
                 end
             else
@@ -243,12 +256,16 @@ function dock_panel.act(ev: InteractionActPayload): boolean | { replaced: boolea
     if action == "empty" then
         local vessel = sim.seat.contents(ev.subject, SEAT)[1]
         if vessel ~= nil and vessel.alive then
-            sim.matter.extract({
+            local token = track_sound_at(ev.at)
+            local refused = sim.matter.extract({
                 owner = vessel,
                 amount = "all",
-                phases = { "solid", "liquid", "gas" },
-                token = track_sound_at(ev.at),
+                phases = ALL_PHASES,
+                token = token,
             })
+            if refused ~= nil then
+                consume_sound_at(token)
+            end
         end
         return true
     end
@@ -269,7 +286,7 @@ function dock_panel.act(ev: InteractionActPayload): boolean | { replaced: boolea
             return true
         end
         local found: ShelfEntry? = nil
-        for _, entry in ipairs(shelf_of(now)) do
+        for _, entry in shelf_of(now) do
             if entry.key == dispense_key then
                 found = entry
                 break
@@ -294,13 +311,17 @@ function dock_panel.act(ev: InteractionActPayload): boolean | { replaced: boolea
         if press_row == nil or temp_row == nil then
             return true
         end
-        sim.matter.deposit({
+        local token = track_sound_at(ev.at)
+        local refused = sim.matter.deposit({
             owner = vessel,
             substance = found.key,
             moles = press_row.value,
             temp_k = temp_row.value,
-            token = track_sound_at(ev.at),
+            token = token,
         })
+        if refused ~= nil then
+            consume_sound_at(token)
+        end
         return true
     end
 

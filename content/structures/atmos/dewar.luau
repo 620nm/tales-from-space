@@ -1,5 +1,4 @@
 local anchorable = require("@lib/anchorable")
-local native_panel = require("@lib/native_panel")
 local vessel_panel = require("@lib/vessel_panel")
 
 local wrench_anchor, wrench_unanchor = anchorable.pair({
@@ -23,7 +22,7 @@ return {
     sprite = "dewar",
     script = "dewar",
     properties = vessel_panel.canister_properties(true),
-    actions = { native_panel.action({ protos = { "wrench" }, tags = { "vessel" } }) },
+    actions = { vessel_panel.open_action() },
     sounds = { open = "hiss", toggle = "click" },
     fixture = "Canister",
     examine = {

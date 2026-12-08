@@ -2,7 +2,6 @@
 -- tg: code/game/machinery/iv_drip.dm:14-21.
 local dock = require("@lib/dock")
 local dock_panel = require("@lib/dock_panel")
-local native_panel = require("@lib/native_panel")
 
 return {
     id = "iv_drip",
@@ -43,7 +42,7 @@ return {
     properties = dock_panel.properties("slot"),
     actions = {
         dock.action(),
-        native_panel.action({ protos = { "wrench" }, tags = { "vessel" } }),
+        dock_panel.open_action(),
         {
             id = "deconstruct",
             gesture = "primary",

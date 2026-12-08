@@ -37,7 +37,6 @@
 -- wear the same one -- said face by face all the same, because a list
 -- the engine can index beside `faces` is what keeps the needle and the
 -- lamp from drifting apart.
-local native_panel = require("@lib/native_panel")
 local vessel_panel = require("@lib/vessel_panel")
 
 local faces = { "meter_p0" }
@@ -66,7 +65,7 @@ return {
     channel_seat = { "x", "y" },
     script = "meter",
     properties = vessel_panel.meter_properties(),
-    actions = { native_panel.action({ protos = { "wrench" } }) },
+    actions = { vessel_panel.open_action() },
     occupancy = {},
     states = { "attached" },
     build = {

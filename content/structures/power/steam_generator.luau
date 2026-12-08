@@ -31,18 +31,11 @@
 -- and warm rather than to boil a beaker dry.
 local dock = require("@lib/dock")
 local dock_panel = require("@lib/dock_panel")
-local native_panel = require("@lib/native_panel")
 
 return {
     id = "steam_generator",
     entity_class = "installed",
-    actions = {
-        dock.action(),
-        native_panel.action({
-            protos = { "crowbar", "part_replacer" },
-            tags = { "vessel" },
-        }),
-    },
+    actions = { dock.action(), dock_panel.open_action() },
     script = "steam_generator",
     visual_layer = "fixture",
     energy_network = "power",
