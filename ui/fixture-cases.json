@@ -87,6 +87,11 @@
       "gesture": "primary",
       "note": "the superconducting power storage unit's script power panel"
     },
+    "operating-computer": {
+      "thing": "operating_computer",
+      "gesture": "primary",
+      "note": "an operating computer streaming its nearby-entities live feed and target zone selector"
+    },
     "temperature-gate-inverted": {
       "thing": "temperature_gate",
       "props": { "on": true, "inverted": true },

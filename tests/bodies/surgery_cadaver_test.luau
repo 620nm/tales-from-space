@@ -1,5 +1,6 @@
 local clock = require("@helpers/clock")
 local ui_controls = require("@helpers/ui_controls")
+local surgery_window = require("@helpers/surgery_window")
 
 -- Surgery on a corpse.
 --
@@ -75,10 +76,10 @@ local function slot_row(panel: ui_controls.Record, label: string): ui_controls.R
     return nil
 end
 
--- ...and the operating computer is the ordinary readout model.
-local function row(panel: ui_controls.Record, label: string): ui_controls.Record?
-    for _, r in ipairs(ui_controls.rows(panel.readouts or {})) do
-        if word(r.label) == label then
+-- ...and the operating computer renders labeled rows from its script UI.
+local function row(rows: { surgery_window.RenderedRow }, label: string): surgery_window.RenderedRow?
+    for _, r in ipairs(rows) do
+        if r.label == label then
             return r
         end
     end
@@ -154,19 +155,19 @@ assert(t.set_zone(surgeon, "chest"), "aiming at the chest")
 t.click(surgeon, 2, 2, assert(t.target_at(surgeon, 2, 2)))
 t.run_ticks(2)
 
-local console = ui_controls.record(assert(t.ui(surgeon), "the console opened a window"))
-local aimed = row(console, "chest")
+local console_rows = surgery_window.console_rows(surgeon)
+local aimed = row(console_rows, "chest")
 assert(aimed ~= nil, "the part the next click lands on is on the panel")
 assert(
-    word(aimed.value) == "\u{2014}",
-    "with nothing holding it yet: " .. tostring(word(aimed.value))
+    aimed.value == "\u{2014}",
+    "with nothing holding it yet: " .. tostring(aimed.value)
 )
-local first = row(console, "make an incision")
+local first = row(console_rows, "make an incision")
 assert(first ~= nil, "and the console says how to begin")
-assert(word(first.value) == "scalpel", "naming the tool: " .. tostring(word(first.value)))
+assert(first.value == "scalpel", "naming the tool: " .. tostring(first.value))
 -- A part nothing is wrong with and nobody is aiming at is still not a
 -- row: the panel is a readout, not a catalog of everything possible.
-assert(row(console, "left leg") == nil, "an unaimed, untouched part is not a row")
+assert(row(console_rows, "left leg") == nil, "an unaimed, untouched part is not a row")
 
 t.move(surgeon, "east")
 t.run_ticks(8)

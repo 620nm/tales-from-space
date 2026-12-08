@@ -39,10 +39,6 @@ local content = {
     name_label = "lunatic/tfs:entity.defib.name",
     name = "defibrillator",
     sprite = "defib",
-    force = 5, -- defib.dm:16
-    -- Not `surgical`: this is not an operation and must not be caught by
-    -- the surgical-tool refusal (docs/SURGERY.md §6.3). A defibrillator
-    -- with nothing to do is a swing, exactly as tg's is.
 }
 
 -- tg's `can_defib` in this pack's own words, in tg's own order

@@ -39,7 +39,6 @@ return {
     sprite = "optable",
     occupancy = {},
     surface = true,
-    surgery_surface = 1.0,
     examine = {
         flavor = "A padded slab with a drain channel around its rim. "
             .. "Somebody laid out on it is exactly where a surgeon "

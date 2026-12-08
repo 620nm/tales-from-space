@@ -1,4 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
+local surgery = require("@lib/medical/surgery")
 -- Seals a wound with heat (tg surgery_tools.dm:65-83).
 return {
     id = "cautery",
@@ -9,6 +10,5 @@ return {
     name = "cautery",
     sprite = "cautery",
     tool = "cautery",
-    tool_speed = 1,
-    surgical = true,
+    actions = surgery.tool_actions("cautery"),
 }

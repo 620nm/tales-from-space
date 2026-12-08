@@ -1,4 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
+local surgery = require("@lib/medical/surgery")
 -- Stitches an incision shut (tg stacks/medical.dm:582).
 return {
     id = "suture",
@@ -9,6 +10,5 @@ return {
     name = "suture",
     sprite = "suture",
     tool = "suture",
-    tool_speed = 1,
-    surgical = true,
+    actions = surgery.tool_actions("suture"),
 }

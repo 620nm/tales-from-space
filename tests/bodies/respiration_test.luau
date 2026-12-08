@@ -31,6 +31,7 @@
 
 local clock = require("@helpers/clock")
 local ui_controls = require("@helpers/ui_controls")
+local surgery_window = require("@helpers/surgery_window")
 
 local ARENA = [==[(
     name: "closet",
@@ -198,21 +199,6 @@ t.run_ticks(2)
 
 local PX, PY = 2, 1
 
--- What a candidate button says. An operation ON AN ORGAN is the
--- `procedure.on_organ` id carrying the two words as arguments; a plain
--- one is content's own word (docs/tgui/labels.md).
-local function face(label: unknown): string
-    if type(label) ~= "table" then
-        return tostring(label)
-    end
-    local operation = ui_controls.label_argument(label, "operation")
-    local organ = ui_controls.label_argument(label, "organ")
-    if operation and organ then
-        return operation .. " " .. organ
-    end
-    return ui_controls.word(label)
-end
-
 local function hold(id: string)
     if t.hands(surgeon).held ~= nil then
         t.drop(surgeon)
@@ -239,15 +225,9 @@ step("scalpel", 2.4, "organs_cut")
 hold("hemostat")
 t.click(surgeon, PX, PY, t.body_target(surgeon, patient))
 t.run_ticks(2)
-local win = ui_controls.state(surgeon)
-local pick
-for _, toggle in ipairs(ui_controls.rows(win.toggles)) do
-    if face(toggle.label):find("lungs", 1, true) then
-        pick = ui_controls.text(toggle.option)
-    end
-end
-assert(pick, "the window offers the lungs")
-ui_controls.toggle(surgeon, "operation", pick)
+surgery_window.pick(surgeon, function(choice)
+    return surgery_window.choice_face(choice):find("lungs", 1, true) ~= nil
+end)
 t.run_ticks(clock.deadline_ticks(1.0) + 3) -- the 1 s removal
 
 assert(assert(t.sockets(patient)).lungs.seated == false, "the lungs are out")

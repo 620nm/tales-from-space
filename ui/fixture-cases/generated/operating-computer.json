@@ -1,4 +1,5 @@
 {
+  "note": "an operating computer streaming its nearby-entities live feed and target zone selector",
   "request": {
     "at": {
       "x": 4,
@@ -122,298 +123,341 @@
         "title": "Crew manifest"
       },
       "1": {
-        "generation": 3,
+        "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "gauge": null,
-          "labels": [],
-          "name": "operating computer",
-          "notice": null,
-          "owner_sprite": "operating_computer",
-          "presentation": "modules",
-          "readouts": [
+          "actions": [
             {
-              "label": {
-                "plain": "Brute"
-              },
-              "section": {
-                "plain": "player-1"
-              },
-              "tone": null,
-              "value": {
-                "plain": "0.0"
-              }
-            },
-            {
-              "label": {
-                "plain": "Burn"
-              },
-              "section": {
-                "plain": "player-1"
-              },
-              "tone": null,
-              "value": {
-                "plain": "0.0"
-              }
-            },
-            {
-              "label": {
-                "plain": "Oxygen loss"
-              },
-              "section": {
-                "plain": "player-1"
-              },
-              "tone": null,
-              "value": {
-                "plain": "0.0"
-              }
-            },
-            {
-              "label": {
-                "plain": "Toxin load"
-              },
-              "section": {
-                "plain": "player-1"
-              },
-              "tone": null,
-              "value": {
-                "plain": "0.0"
-              }
-            },
-            {
-              "label": {
-                "plain": "Pressure"
-              },
-              "section": {
-                "plain": "player-1"
-              },
-              "tone": null,
-              "value": {
-                "plain": "101.3"
-              }
-            },
-            {
-              "label": {
-                "plain": "Temperature"
-              },
-              "section": {
-                "plain": "player-1"
-              },
-              "tone": null,
-              "value": {
-                "plain": "20.0"
-              }
-            },
-            {
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "procedure.fluid"
-                  }
-                }
-              },
-              "section": {
-                "plain": "player-1"
-              },
-              "tone": "on",
-              "value": {
-                "plain": "5.60 L"
-              }
-            },
-            {
-              "label": {
-                "plain": "chest"
-              },
-              "section": {
-                "plain": "player-1"
-              },
-              "tone": "off",
-              "value": {
-                "plain": "—"
-              }
+              "id": "set_zone",
+              "input": 32
             }
           ],
-          "setpoints": [],
-          "status": 2,
-          "toggles": [
-            {
-              "color": null,
-              "field": "zone",
-              "group": "target",
-              "icon": null,
-              "label": {
-                "plain": "head"
-              },
-              "off_text": {
-                "plain": "head"
-              },
-              "on": false,
-              "on_text": {
-                "plain": "head"
-              },
-              "option": "head",
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "procedure.target"
-                  }
-                }
-              }
+          "channel": null,
+          "data": {
+            "covers": {
+              "uniform_cap": [
+                "chest",
+                "pelvis",
+                "l_arm",
+                "r_arm",
+                "l_leg",
+                "r_leg"
+              ],
+              "uniform_chemist": [
+                "chest",
+                "pelvis",
+                "l_arm",
+                "r_arm",
+                "l_leg",
+                "r_leg"
+              ],
+              "uniform_eng": [
+                "chest",
+                "pelvis",
+                "l_arm",
+                "r_arm",
+                "l_leg",
+                "r_leg"
+              ],
+              "uniform_gray": [
+                "chest",
+                "pelvis",
+                "l_arm",
+                "r_arm",
+                "l_leg",
+                "r_leg"
+              ],
+              "uniform_med": [
+                "chest",
+                "pelvis",
+                "l_arm",
+                "r_arm",
+                "l_leg",
+                "r_leg"
+              ],
+              "uniform_sec": [
+                "chest",
+                "pelvis",
+                "l_arm",
+                "r_arm",
+                "l_leg",
+                "r_leg"
+              ]
             },
-            {
-              "color": null,
-              "field": "zone",
-              "group": "target",
-              "icon": null,
-              "label": {
-                "plain": "chest"
+            "kind": "operating_computer",
+            "ops": [
+              {
+                "dead_only": false,
+                "id": "clamp_bleeders",
+                "ignore_clothes": false,
+                "name": "clamp the bleeders",
+                "recommended_tool": "hemostat",
+                "requires": [
+                  "skin_open",
+                  "vessels_unclamped"
+                ],
+                "self_only": false
               },
-              "off_text": {
-                "plain": "chest"
+              {
+                "any": [
+                  "skin_cut",
+                  "skin_open"
+                ],
+                "dead_only": false,
+                "id": "close_incision",
+                "ignore_clothes": false,
+                "name": "mend the incision",
+                "recommended_tool": "cautery",
+                "self_only": false
               },
-              "on": true,
-              "on_text": {
-                "plain": "chest"
+              {
+                "any": [
+                  "skin_cut",
+                  "skin_open"
+                ],
+                "dead_only": false,
+                "id": "close_incision_self",
+                "ignore_clothes": false,
+                "name": "cauterize your own wound",
+                "recommended_tool": "heat",
+                "self_only": true
               },
-              "option": "chest",
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "procedure.target"
-                  }
-                }
+              {
+                "blocked": [
+                  "bone_sawed",
+                  "bone_drilled"
+                ],
+                "dead_only": false,
+                "id": "drill_bone",
+                "ignore_clothes": false,
+                "name": "drill the bone",
+                "recommended_tool": "drill",
+                "requires": [
+                  "skin_open"
+                ],
+                "self_only": false
+              },
+              {
+                "any": [
+                  "bone_drilled",
+                  "bone_sawed"
+                ],
+                "dead_only": false,
+                "id": "fix_bone",
+                "ignore_clothes": false,
+                "name": "set the bone",
+                "recommended_tool": "bone gel",
+                "requires": [
+                  "skin_open"
+                ],
+                "self_only": false
+              },
+              {
+                "blocked": [
+                  "organs_cut"
+                ],
+                "dead_only": false,
+                "id": "incise_organs",
+                "ignore_clothes": false,
+                "name": "incise the organs",
+                "recommended_tool": "scalpel",
+                "requires": [
+                  "skin_open"
+                ],
+                "self_only": false
+              },
+              {
+                "blocked": [
+                  "skin_cut",
+                  "skin_open"
+                ],
+                "dead_only": false,
+                "id": "incise_skin",
+                "ignore_clothes": false,
+                "name": "make an incision",
+                "part_any": [
+                  "flesh"
+                ],
+                "part_none": [
+                  "robotic"
+                ],
+                "recommended_tool": "scalpel",
+                "self_only": false
+              },
+              {
+                "dead_only": false,
+                "id": "insert_organ",
+                "ignore_clothes": false,
+                "name": "insert the organ",
+                "organ": "insert",
+                "recommended_tool": "organ",
+                "requires": [
+                  "skin_open",
+                  "organs_cut"
+                ],
+                "self_only": false
+              },
+              {
+                "dead_only": false,
+                "id": "remove_organ",
+                "ignore_clothes": false,
+                "name": "remove an organ",
+                "organ": "remove",
+                "recommended_tool": "hemostat",
+                "requires": [
+                  "skin_open",
+                  "organs_cut"
+                ],
+                "self_only": false
+              },
+              {
+                "dead_only": false,
+                "id": "repair_brain",
+                "ignore_clothes": false,
+                "name": "perform neurosurgery",
+                "organ": "repair",
+                "organ_tag": "brain",
+                "recommended_tool": "hemostat",
+                "requires": [
+                  "skin_open"
+                ],
+                "self_only": false
+              },
+              {
+                "dead_only": false,
+                "id": "repair_heart",
+                "ignore_clothes": false,
+                "name": "graft a coronary bypass",
+                "organ": "repair",
+                "organ_tag": "heart",
+                "recommended_tool": "hemostat",
+                "requires": [
+                  "skin_open",
+                  "organs_cut"
+                ],
+                "self_only": false
+              },
+              {
+                "dead_only": false,
+                "id": "repair_liver",
+                "ignore_clothes": false,
+                "name": "remove the damaged section",
+                "organ": "repair",
+                "organ_tag": "liver",
+                "recommended_tool": "scalpel",
+                "requires": [
+                  "skin_open",
+                  "organs_cut"
+                ],
+                "self_only": false
+              },
+              {
+                "dead_only": false,
+                "id": "repair_lungs",
+                "ignore_clothes": false,
+                "name": "excise the damaged lobe",
+                "organ": "repair",
+                "organ_tag": "lung",
+                "recommended_tool": "scalpel",
+                "requires": [
+                  "skin_open",
+                  "organs_cut"
+                ],
+                "self_only": false
+              },
+              {
+                "dead_only": false,
+                "id": "retract_skin",
+                "ignore_clothes": false,
+                "name": "retract the skin",
+                "recommended_tool": "retractor",
+                "requires": [
+                  "skin_cut"
+                ],
+                "self_only": false
+              },
+              {
+                "blocked": [
+                  "bone_sawed",
+                  "bone_drilled"
+                ],
+                "dead_only": false,
+                "id": "saw_bone",
+                "ignore_clothes": false,
+                "name": "saw through the bone",
+                "recommended_tool": "saw",
+                "requires": [
+                  "skin_open"
+                ],
+                "self_only": false
+              },
+              {
+                "blocked": [
+                  "skin_cut",
+                  "skin_open"
+                ],
+                "dead_only": false,
+                "id": "tend_wounds",
+                "ignore_clothes": true,
+                "name": "tend the wounds",
+                "recommended_tool": "hemostat",
+                "self_only": false
+              },
+              {
+                "dead_only": false,
+                "id": "unclamp_bleeders",
+                "ignore_clothes": false,
+                "name": "unclamp the bleeders",
+                "recommended_tool": "hemostat",
+                "requires": [
+                  "skin_open",
+                  "vessels_clamped"
+                ],
+                "self_only": false
               }
-            },
-            {
-              "color": null,
-              "field": "zone",
-              "group": "target",
-              "icon": null,
-              "label": {
-                "plain": "pelvis"
+            ],
+            "zone": "chest",
+            "zones": [
+              {
+                "id": "head",
+                "label": "head"
               },
-              "off_text": {
-                "plain": "pelvis"
+              {
+                "id": "chest",
+                "label": "chest"
               },
-              "on": false,
-              "on_text": {
-                "plain": "pelvis"
+              {
+                "id": "pelvis",
+                "label": "pelvis"
               },
-              "option": "pelvis",
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "procedure.target"
-                  }
-                }
+              {
+                "id": "l_arm",
+                "label": "left arm"
+              },
+              {
+                "id": "r_arm",
+                "label": "right arm"
+              },
+              {
+                "id": "l_leg",
+                "label": "left leg"
+              },
+              {
+                "id": "r_leg",
+                "label": "right leg"
               }
-            },
-            {
-              "color": null,
-              "field": "zone",
-              "group": "target",
-              "icon": null,
-              "label": {
-                "plain": "left arm"
-              },
-              "off_text": {
-                "plain": "left arm"
-              },
-              "on": false,
-              "on_text": {
-                "plain": "left arm"
-              },
-              "option": "l_arm",
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "procedure.target"
-                  }
-                }
-              }
-            },
-            {
-              "color": null,
-              "field": "zone",
-              "group": "target",
-              "icon": null,
-              "label": {
-                "plain": "right arm"
-              },
-              "off_text": {
-                "plain": "right arm"
-              },
-              "on": false,
-              "on_text": {
-                "plain": "right arm"
-              },
-              "option": "r_arm",
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "procedure.target"
-                  }
-                }
-              }
-            },
-            {
-              "color": null,
-              "field": "zone",
-              "group": "target",
-              "icon": null,
-              "label": {
-                "plain": "left leg"
-              },
-              "off_text": {
-                "plain": "left leg"
-              },
-              "on": false,
-              "on_text": {
-                "plain": "left leg"
-              },
-              "option": "l_leg",
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "procedure.target"
-                  }
-                }
-              }
-            },
-            {
-              "color": null,
-              "field": "zone",
-              "group": "target",
-              "icon": null,
-              "label": {
-                "plain": "right leg"
-              },
-              "off_text": {
-                "plain": "right leg"
-              },
-              "on": false,
-              "on_text": {
-                "plain": "right leg"
-              },
-              "option": "r_leg",
-              "section": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "procedure.target"
-                  }
-                }
-              }
+            ]
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "nearby": {
+              "kind": "entities",
+              "value": []
             }
-          ]
+          },
+          "owner_sprite": "operating_computer",
+          "status": 2
         },
         "title": "operating computer"
       }

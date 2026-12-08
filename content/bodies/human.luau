@@ -776,6 +776,7 @@ if sim ~= nil then
     local breathing = require("@lib/breathing")
     local host_illness = require("@lib/medical/host_illness")
     local airborne = require("@lib/medical/airborne")
+    local surgery = require("@lib/medical/surgery")
     local actor_access = require("@lib/access/actor_access")
     local body_drag = require("@lib/body_drag")
     local climbing = require("@lib/climbing")
@@ -834,6 +835,10 @@ if sim ~= nil then
         "attack.swing",
         { kind = "replace", route = "attack" },
         function(ev: AttackSwingPayload)
+            local implement: Handle? = if ev.implement ~= ev.actor then ev.implement else nil
+            if surgery.on_attack_swing(ev.actor, ev.target, implement) then
+                return true
+            end
             sim.message.send({
                 recipient = ev.actor,
                 message = sim.msg("lunatic/tfs:bodies.human.poke", {
@@ -847,6 +852,24 @@ if sim ~= nil then
             return true
         end
     )
+    script_definition:handle(
+        "interaction.use",
+        {
+            kind = "replace",
+            route = "interact",
+            hidden = "self-cauterize click when holding a heat source",
+        },
+        function(ev)
+            if ev.actor ~= ev.subject then
+                return { replaced = false }
+            end
+            if surgery.on_self_click(ev.actor) then
+                return true
+            end
+            return { replaced = false }
+        end
+    )
+    script_definition:handle("interaction.act", { kind = "replace", route = "act" }, surgery.on_choice_act)
     script_definition:handle("climb.done", { kind = "react" }, climbing.on_done)
     -- The body's carried access; a body plan added later binds the same handler.
     script_definition:handle("access.derive", { kind = "transform" }, actor_access.derive)
