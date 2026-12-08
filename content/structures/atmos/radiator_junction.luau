@@ -62,10 +62,6 @@ return {
     atmos = {
         channel = "l3",
         conduit = "pipe",
-        -- The engine's word for the mechanism, not for this fitting: an
-        -- adapter whose two ends admit different KINDS, sibling of the
-        -- one whose ends admit different colors.
-        device = "kind_adapter",
         ports = "binary",
         fuse = "always",
         underfloor = true,

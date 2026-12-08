@@ -108,7 +108,6 @@ return {
     },
     atmos = {
         conduit = "pipe",
-        device = "tank",
         ports = "cardinal",
         port_volume_l = 200,
         powered = false,

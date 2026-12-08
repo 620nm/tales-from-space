@@ -9,13 +9,12 @@
 -- apart into bottles, which is the whole of tg's atmospherics
 -- department.
 --
--- `device = "filter"` is that sentence to the engine, and the third
--- port comes with it: a trinary's mouths are behind the facing, the
--- facing, and `turn(dir, -90)` (trinary_devices.dm:43-51). Point one
--- into a straight run and the side port stares at bare deck, and a
--- filter with a mouth on nothing does not run at all -- tg refuses the
--- same way (`nodes[1] && nodes[2] && nodes[3]`, filter.dm:58). It wants
--- a T.
+-- `ports = "trinary"` plus a `sort` transfer row is that sentence to the
+-- engine: a trinary's mouths are behind the facing, the facing, and
+-- `turn(dir, -90)` (trinary_devices.dm:43-51). Point one into a straight
+-- run and the side port stares at bare deck, and a filter with a mouth on
+-- nothing does not run at all -- tg refuses the same way (`nodes[1] &&
+-- nodes[2] && nodes[3]`, filter.dm:58). It wants a T.
 --
 -- `rate_lps` is tg's `MAX_TRANSFER_RATE`, and it is a rate over the
 -- input mouth's own 200 L rather than an absolute flow: at 200 L/s the
@@ -92,7 +91,6 @@ return {
     atmos = {
         channel = "l3",
         conduit = "pipe",
-        device = "filter",
         ports = "trinary",
         port_volume_l = 200,
         powered = true,

@@ -127,9 +127,9 @@ return {
             west = "scrubber_purge_w",
         },
     },
+    sense = {},
     atmos = {
         conduit = "pipe",
-        device = "scrubber",
         ports = "unary",
         port_volume_l = 200,
         powered = true,

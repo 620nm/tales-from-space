@@ -92,7 +92,6 @@ return {
         conduit = "pipe",
         channel = "l3",
         port_channels = { "l3", "l3" },
-        device = "tank",
         ports = "binary",
         port_volume_l = 200,
         powered = false,
