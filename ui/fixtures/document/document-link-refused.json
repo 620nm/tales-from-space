@@ -30,8 +30,6 @@
             "online": false
           },
           "readouts": [],
-          "labels": [],
-          "setpoints": [],
           "toggles": [
             {
               "field": "link_lock",

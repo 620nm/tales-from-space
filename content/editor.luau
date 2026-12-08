@@ -20,7 +20,7 @@ type PropRow = {
     shown: ShownScale?,
     whole: boolean?,
 }
-type AirlockWhen = { paint: string, glass: boolean?, open: boolean?, bolted: boolean? }
+type AirlockWhen = { paint: string, open: boolean?, bolted: boolean? }
 type PreviewRule = { when: AirlockWhen, layers: { string } }
 type PrototypeDecl = {
     kind: string,
@@ -33,7 +33,7 @@ type PrototypeDecl = {
     summary: { string }?,
 }
 type DoorFamily = { paint: string, door: string, bolt: string }
-type AirlockSpec = { id: string, paint: string, glass: boolean, access: string, keywords: { string } }
+type AirlockSpec = { id: string, paint: string, access: string, keywords: { string } }
 type EntrySpec = { id: string, keywords: { string }, summary: { string }?, properties: { PropRow }? }
 type ComposedOp = { op: string, dx: number, dy: number, dz: number?, preset: string }
 type ComposedToolDecl = { id: string, label: string, section: string?, category: string?, ops: { ComposedOp } }
@@ -109,7 +109,6 @@ local PROP_DIR = "lunatic/tfs:editor.prop.dir"
 local PROP_EMERGENCY = "lunatic/tfs:editor.prop.emergency"
 local PROP_FILTER = "lunatic/tfs:editor.prop.filter"
 local PROP_FLIPPED = "lunatic/tfs:editor.prop.flipped"
-local PROP_GLASS = "lunatic/tfs:editor.prop.glass"
 local PROP_GRANTS = "lunatic/tfs:editor.prop.grants"
 local PROP_INVERTED = "lunatic/tfs:editor.prop.inverted"
 local PROP_L1 = "lunatic/tfs:editor.prop.l1"
@@ -155,7 +154,14 @@ local WIDE_AIRLOCK_DIRS: { string } = { "", "south", "east" }
 local PIPE_CHANNELS: { string } = { "l1", "l2", "l3", "l4", "l5" }
 local PORT_MODE_WORDS: { string } = { "input", "output", "bidirectional", "ignore" }
 local SERVICE_FACTOR_WORDS: { string } = { "1", "5", "9" }
-local AIRLOCK_PAINTS: { string } = { "public", "engineering", "interior" }
+local AIRLOCK_PAINTS: { string } = {
+    "public",
+    "public_glass",
+    "engineering",
+    "engineering_glass",
+    "interior",
+    "interior_glass",
+}
 local WIDE_AIRLOCK_PAINTS: { string } = { "interior" }
 
 local DOOR_FAMILIES: { DoorFamily } = {
@@ -254,12 +260,11 @@ local function ratio_row(default: number): PropRow
     return number_row("ratio", PROP_RATIO, GROUP_BEHAVIOR, default, 0, 1, nil, { scale = 100, unit = "%" })
 end
 
-local function airlock_properties(paint: string, glass: boolean, access: string): { PropRow }
+local function airlock_properties(paint: string, access: string): { PropRow }
     return {
         flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
         flag_row("bolted", PROP_BOLTED, GROUP_ACCESS, false),
         flag_row("emergency", PROP_EMERGENCY, GROUP_ACCESS, false),
-        flag_row("glass", PROP_GLASS, GROUP_APPEARANCE, glass),
         choice_row("paint", PROP_PAINT, GROUP_APPEARANCE, AIRLOCK_PAINTS, paint),
         access_row(access),
     }
@@ -330,11 +335,12 @@ local function airlock_previews(): { PreviewRule }
     local previews: { PreviewRule } = {}
     for _, family in DOOR_FAMILIES do
         local door, paint = family.door, family.paint
-        previews[#previews + 1] = { when = { paint = paint, glass = true, open = true }, layers = { door .. "_glass_open" } }
+        local glass_paint = paint .. "_glass"
+        previews[#previews + 1] = { when = { paint = glass_paint, open = true }, layers = { door .. "_glass_open" } }
         previews[#previews + 1] = { when = { paint = paint, open = true }, layers = { door .. "_open" } }
-        previews[#previews + 1] = { when = { paint = paint, glass = true, bolted = true }, layers = { door .. "_glass", family.bolt } }
+        previews[#previews + 1] = { when = { paint = glass_paint, bolted = true }, layers = { door .. "_glass", family.bolt } }
         previews[#previews + 1] = { when = { paint = paint, bolted = true }, layers = { door, family.bolt } }
-        previews[#previews + 1] = { when = { paint = paint, glass = true }, layers = { door .. "_glass" } }
+        previews[#previews + 1] = { when = { paint = glass_paint }, layers = { door .. "_glass" } }
         previews[#previews + 1] = { when = { paint = paint }, layers = { door } }
     end
     return previews
@@ -373,15 +379,15 @@ end
 
 -- Build: doors, windows, structural frames, and multi-deck stairs.
 local AIRLOCK_SPECS: { AirlockSpec } = {
-    { id = "airlock", paint = "public", glass = false, access = "", keywords = { "door", "airlock", "hatch", "bulkhead", "access", "public", "bolted" } },
-    { id = "airlock.engineering", paint = "engineering", glass = false, access = "station.engineering", keywords = { "door", "airlock", "engineering", "hatch", "access", "bolted" } },
-    { id = "airlock.engineering_glass", paint = "engineering", glass = true, access = "station.engineering", keywords = { "door", "airlock", "engineering", "glass", "window", "access" } },
-    { id = "airlock.glass", paint = "public", glass = true, access = "", keywords = { "door", "airlock", "glass", "window", "public", "access" } },
-    { id = "airlock.interior_glass", paint = "interior", glass = true, access = "", keywords = { "door", "airlock", "interior", "glass", "window", "access" } },
+    { id = "airlock", paint = "public", access = "", keywords = { "door", "airlock", "hatch", "bulkhead", "access", "public", "bolted" } },
+    { id = "airlock.engineering", paint = "engineering", access = "station.engineering", keywords = { "door", "airlock", "engineering", "hatch", "access", "bolted" } },
+    { id = "airlock.engineering_glass", paint = "engineering_glass", access = "station.engineering", keywords = { "door", "airlock", "engineering", "glass", "window", "access" } },
+    { id = "airlock.glass", paint = "public_glass", access = "", keywords = { "door", "airlock", "glass", "window", "public", "access" } },
+    { id = "airlock.interior_glass", paint = "interior_glass", access = "", keywords = { "door", "airlock", "interior", "glass", "window", "access" } },
 }
 for _, spec in AIRLOCK_SPECS do
     local row_keywords: { string }? = spec.keywords
-    local row_properties: { PropRow }? = airlock_properties(spec.paint, spec.glass, spec.access)
+    local row_properties: { PropRow }? = airlock_properties(spec.paint, spec.access)
     local row_previews: { PreviewRule }? = airlock_previews()
     add_proto({
         kind = "structure",

@@ -42,8 +42,6 @@
               "section": null
             }
           ],
-          "labels": [],
-          "setpoints": [],
           "include_native": true,
           "script": {
             "data": {

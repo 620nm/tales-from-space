@@ -35,10 +35,7 @@ return {
         public_contacts = true,
     },
     seats = { dock = { shows = true, accepts = { tags = { "vessel" } } } },
-    chem = {
-        seat = "dock",
-        device = "slot",
-    },
+    dock = { seat = "dock" },
     properties = dock_panel.properties("slot"),
     actions = {
         dock.action(),

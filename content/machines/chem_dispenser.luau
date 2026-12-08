@@ -1,12 +1,9 @@
--- The chem dispenser: twenty-three buttons and a slot for one vessel.
+-- The chem dispenser: twenty-five buttons and a slot for one vessel.
 -- tg's `/obj/machinery/chem_dispenser` (chem_dispenser.dm).
 --
--- No script, for the same reason the reaction chamber has none: a
--- vessel goes in, a button is pressed, matter arrives. That is
--- mechanism, and mechanism is the engine's (AGENTS.md's boundary
--- test). What is content is the whole of this file -- what it is
--- called, what it looks like, how big a press is, and above all THE
--- SHELF, which is a list of nouns and therefore ours.
+-- Custody (`dock`), power (`dock.powered`), and socket scaling (`parts.scale`)
+-- are engine primitives; `fixtures/chem_dispenser.luau`, `lib/dock_panel.luau`,
+-- and `lib/chem_dispenser_shelf.luau` own the shelf, dial, and dispense acts.
 --
 -- THE SHELF is tg's own (`default_dispensable_reagents`,
 -- chem_dispenser.dm:54-79, and `default_upgrade_reagents` at :81-88),
@@ -115,7 +112,6 @@ return {
     name = "chem dispenser",
     sprite = "chem_dispenser",
     properties = dock_panel.properties("mint", { parts = true }),
-    sounds = { dispense = "click", adjust = "click" },
     examine = {
         flavor = "A shelf of taps over a single dock. Every button on it "
             .. "is somewhere a shift's chemistry could start.",
@@ -137,70 +133,7 @@ return {
     states = assembly.MACHINE_STATES,
     transitions = assembly.machine_disassembly("machine_frame", "boarded"),
     seats = { dock = { shows = true, accepts = { tags = { "vessel" } } }, parts = { layout = "list", cap = 4 } },
-    chem = {
-        seat = "dock",
-        device = "mint",
-        -- The nozzle's temperature, and the whole of what this machine
-        -- gets to say about what comes out of it: what PHASE a press
-        -- lands in is the substance's own at this temperature, off the
-        -- registry (docs/CONTENT-SCHEMA.md, `chem`). Carbon arrives as
-        -- a powder, water as water, and a gas has to be pressed into
-        -- something with a lid on it or the machine refuses.
-        mint_temperature_k = 300,
-        -- tg's `amount = 30` (chem_dispenser.dm:18) through the
-        -- documented unit bridge of 1 u = 0.025 mol: 0.75 mol, which is
-        -- three fifths of a beaker. The dial's OPENING position: the
-        -- panel can turn it, and this is where it starts.
-        dispense_mol = 0.75,
-        -- The dial itself. One tg unit at the bottom and one tg unit a
-        -- notch, because a whole unit is the smallest amount tg's own
-        -- interface can ask for; a beaker's 50 u at the top, because
-        -- the vessel is the honest ceiling on a single press and
-        -- anything past it would be trimmed at the brim anyway.
-        dispense_min = 0.025,
-        dispense_max = 1.25,
-        dispense_step = 0.025,
-        dispenses = {
-            -- tg's base shelf (chem_dispenser.dm:54-79), minus the
-            -- permanent gases.
-            { key = "carbon", name = "carbon" },
-            { key = "chlorine", name = "chlorine" },
-            { key = "sodium", name = "sodium" },
-            { key = "potassium", name = "potassium" },
-            { key = "silicon", name = "silicon" },
-            { key = "aluminium", name = "aluminium" },
-            { key = "iron", name = "iron" },
-            { key = "water", name = "water" },
-            { key = "ethanol", name = "ethanol" },
-            { key = "sugar", name = "sugar" },
-            -- Naphtha is the pack's liquid fuel/feedstock. The process
-            -- catalysts are also stock liquids so a basic lab can start
-            -- each route without a separate industrial supply chain.
-            { key = "naphtha", name = "naphtha" },
-            { key = "polymer_catalyst", name = "polymer catalyst" },
-            { key = "synthesis_catalyst", name = "synthesis catalyst" },
-            -- The rest of tg's base shelf, the day this pack got
-            -- substance files for them (chem_dispenser.dm:54-79). None
-            -- of them is a leg of anything here yet except the acid,
-            -- which is half of aiuri; the other six are the buttons a
-            -- recipe will find already fitted.
-            { key = "bromine", name = "bromine" },
-            { key = "copper", name = "copper" },
-            { key = "lithium", name = "lithium" },
-            { key = "mercury", name = "mercury" },
-            { key = "phosphorus", name = "phosphorus" },
-            { key = "sulfur", name = "sulfur" },
-            { key = "sulfuric_acid", name = "sulfuric acid" },
-            -- tg's upgrade tier (chem_dispenser.dm:81-88), on the base
-            -- shelf here because this pack has no upgrade parts.
-            { key = "ammonia", name = "ammonia" },
-            { key = "ash", name = "ash" },
-            { key = "saltpeter", name = "saltpeter" },
-            -- On no tg shelf: this pack's own two, for pacing (D1).
-            { key = "salt", name = "salt" },
-            { key = "iron_oxide", name = "iron oxide" },
-        },
-    },
+    dock = { seat = "dock" },
     -- WHAT THIS MACHINE IS MADE OF, off tg's board verbatim: two matter
     -- bins, a capacitor and a servo (machine_circuitboards.dm:756-760).
     -- The cell tg also asks for has no twin here and the board's file

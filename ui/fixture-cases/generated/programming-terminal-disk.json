@@ -163,8 +163,6 @@
               "uid": 1
             }
           ],
-          "gauge": null,
-          "labels": [],
           "media_slot": {
             "keyed": {
               "args": [],
@@ -174,13 +172,11 @@
             }
           },
           "name": "programming terminal",
-          "notice": null,
           "open": null,
           "owner_sprite": "programming_terminal",
           "presentation": "panes",
           "readouts": [],
           "save_ack": null,
-          "setpoints": [],
           "status": 2,
           "stores": [
             {

@@ -20,7 +20,7 @@
         "state": {
           "document": "modules",
           "status": 2,
-          "control_panels": []
+          "script": { "data": {}, "actions": [], "linked": [] }
         }
       }
     }

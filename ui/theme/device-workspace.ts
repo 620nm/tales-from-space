@@ -48,10 +48,6 @@ export const deviceWorkspaceStyles: UiStyleRule[] = [
     width: "100%", minWidth: 0, minHeight: 0, flexShrink: 0, gap: 6, padding: 8,
     backgroundColor: alpha(field, 0.95), border: edge(line), borderRadius: 0,
   }),
-  rule("gauge", {
-    height: 4, marginTop: 1, marginBottom: 1, backgroundColor: screen,
-    border: edge(ruleLine), accentColor: teal,
-  }, { within: "workspace-control-card" }),
   rule("workspace-control-header", {
     width: "100%", minWidth: 0, minHeight: 40, alignItems: "center", gap: 8,
     paddingBottom: 6, borderBottom: edge(ruleLine),
@@ -68,69 +64,9 @@ export const deviceWorkspaceStyles: UiStyleRule[] = [
     whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
   }),
   rule("workspace-control-status", { flexShrink: 0, fontFamily: "mono", fontSize: 11, whiteSpace: "nowrap" }),
-  rule("workspace-control-status-gone", { color: dim }),
   rule("workspace-control-disabled", {
     color: dim, fontSize: 11, paddingTop: 4, paddingBottom: 4,
     borderBottom: edge(ruleLine),
   }),
-  rule("workspace-control-notice", { color: dim, fontSize: 11, paddingTop: 3, paddingBottom: 3 }),
-  rule("workspace-readout-grid", {
-    display: "grid", width: "100%", minWidth: 0, gap: 5,
-    gridTemplateColumns: { repeat: "auto-fit", min: 110, max: "1fr" },
-  }),
-  rule("workspace-readout-tile", {
-    minWidth: 0, minHeight: 54, justifyContent: "center", gap: 2, padding: 7,
-    backgroundColor: alpha(screen, 0.72), border: edge(ruleLine),
-  }),
-  rule("workspace-readout-label", {
-    minWidth: 0, color: dim, fontFamily: "mono", fontSize: 11,
-    lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-  }),
-  rule("workspace-readout-value", {
-    minWidth: 0, color: ink, fontFamily: "mono", fontSize: 18,
-    lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-  }),
-  rule("workspace-control-section", { minWidth: 0, flexShrink: 0, gap: 4, marginTop: 2 }),
-  rule("workspace-control-section-title", {
-    color: bright, fontFamily: "mono", fontSize: 11, fontWeight: "bold",
-    paddingTop: 3, paddingBottom: 3, borderBottom: edge(ruleLine),
-  }),
-  rule("workspace-control-group-label", {
-    color: dim, fontFamily: "mono", fontSize: 11, paddingTop: 3,
-  }),
-  rule("workspace-control-row", {
-    width: "100%", minWidth: 0, minHeight: 40, alignItems: "center", gap: 8,
-    paddingTop: 5, paddingBottom: 5, paddingLeft: 7, paddingRight: 7,
-    backgroundColor: alpha(surface, 0.42), border: edge(ruleLine), borderRadius: 0,
-  }),
-  rule("workspace-control-label", {
-    minWidth: 0, color: ink, fontSize: 12, lineHeight: 1.3,
-    whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-  }),
-  rule("workspace-control-label-block", { minWidth: 0, flexGrow: 1, gap: 1 }),
-  rule("workspace-control-range", {
-    minWidth: 0, color: dim, fontFamily: "mono", fontSize: 11,
-    lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-  }),
-  rule("workspace-control-value", { flexShrink: 0, color: ink, fontFamily: "mono", fontSize: 12 }),
-  rule("workspace-control-actions", { flexShrink: 0, alignItems: "center", gap: 4 }),
-  rule("workspace-control-action", {
-    minWidth: 28, minHeight: 28, fontSize: 11, whiteSpace: "nowrap",
-  }),
-  rule("workspace-control-step-button", {
-    width: 28, minWidth: 28, minHeight: 28, paddingLeft: 2, paddingRight: 2,
-    fontSize: 11, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-  }),
-  rule("workspace-control-input", { width: 80, minWidth: 80, flexGrow: 0 }),
-  rule("workspace-setpoint-row", { minHeight: 44 }),
-  rule("workspace-setpoint-controls", { flexShrink: 0, alignItems: "center", gap: 4 }),
-  rule("workspace-setpoint-input", { width: 80, minWidth: 80, flexGrow: 0, textAlign: "right" }),
-  rule("workspace-control-unit", { flexShrink: 0, color: dim, fontFamily: "mono", fontSize: 11 }),
-  rule("workspace-choice-strip", { width: "100%", minWidth: 0, gap: 4, alignItems: "stretch" }),
-  rule("workspace-choice-grid", { width: "100%", minWidth: 0, gap: 4 }),
-  rule("choice", { minHeight: 32, paddingTop: 4, paddingBottom: 4 }, { within: "workspace-choice-strip" }),
-  rule("choice", { minHeight: 32, paddingTop: 4, paddingBottom: 4 }, { within: "workspace-choice-grid" }),
-  rule("choice-label", { lineHeight: 1.2 }, { within: "workspace-choice-strip" }),
-  rule("choice-label", { lineHeight: 1.2, whiteSpace: "normal", textOverflow: "clip" }, { within: "workspace-choice-grid" }),
   rule("workspace-details-body", { width: "100%", minWidth: 0, minHeight: 0, gap: 6 }),
 ];

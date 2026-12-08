@@ -116,8 +116,10 @@ local ui = ui_controls.state(p)
 assert(ui, "an empty hand opens the panel")
 assert(ui_controls.live_value(ui, "dock.vessel") == nil, "it says there is nothing in it")
 assert(ui_controls.live_row(ui, "line_kpa") ~= nil, "and it reads the run behind the machine")
+local data = ui_controls.record(assert(ui.data, "missing script data"))
+local dial = ui_controls.record(assert(data.target_k, "missing target_k dial"))
 near(
-    ui_controls.number(ui_controls.live_value(ui, "thermostat.target_k")),
+    ui_controls.number(dial.value),
     313.15,
     1e-9,
     "the dial opens at Bay's T0C+40"
@@ -147,7 +149,7 @@ assert(
     "the panel names what is in it"
 )
 assert(
-    ui_controls.live_value(ui_controls.state(p), "thermostat.on") == false,
+    ui_controls.live_value(ui_controls.state(p), "on") == false,
     "and nothing ships switched on"
 )
 
@@ -156,7 +158,7 @@ assert(
 ui_controls.set(p, "temperature", 400)
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
-assert(ui_controls.live_value(ui_controls.state(p), "thermostat.on") == true, "the element is on")
+assert(ui_controls.live_value(ui_controls.state(p), "on") == true, "the element is on")
 
 t.run_seconds(30)
 local steamed = pipe_of(3, 1, "water")

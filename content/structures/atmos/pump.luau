@@ -94,7 +94,6 @@ return {
     atmos = {
         channel = "l3",
         conduit = "pipe",
-        device = "pump",
         ports = "binary",
         port_volume_l = 200,
         powered = true,

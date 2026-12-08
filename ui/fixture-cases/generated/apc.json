@@ -126,9 +126,7 @@
         "id": 1,
         "state": {
           "document": "modules",
-          "gauge": null,
           "include_native": true,
-          "labels": [],
           "link": {
             "address": "5a-a9-28-1c-1d-84",
             "online": true,
@@ -142,7 +140,6 @@
             }
           },
           "name": "APC",
-          "notice": null,
           "owner_sprite": "apc",
           "presentation": "modules",
           "readouts": [],
@@ -265,7 +262,6 @@
               }
             }
           },
-          "setpoints": [],
           "status": 2,
           "toggles": [
             {

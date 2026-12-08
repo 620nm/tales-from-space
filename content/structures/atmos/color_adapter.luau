@@ -48,7 +48,6 @@ return {
     atmos = {
         channel = "l3",
         conduit = "pipe",
-        device = "color_adapter",
         ports = "binary",
         fuse = "always",
         underfloor = true,

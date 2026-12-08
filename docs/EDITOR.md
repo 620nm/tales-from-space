@@ -65,7 +65,7 @@ To add a preview for another structure, add its `kind` and `id` to `prototypes`
 with specific combinations before broader fallbacks:
 
 ```json
-{"when": {"paint": "engineering", "glass": true, "open": true}, "layers": ["door_eng_glass_open"]}
+{"when": {"paint": "engineering_glass", "open": true}, "layers": ["door_eng_glass_open"]}
 ```
 
 Use `state` for named states and `direction` for facing. Keep sprite names

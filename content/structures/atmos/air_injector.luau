@@ -80,7 +80,6 @@ return {
     atmos = {
         channel = "l3",
         conduit = "pipe",
-        device = "injector",
         ports = "unary",
         port_volume_l = 200,
         powered = true,

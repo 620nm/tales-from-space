@@ -157,9 +157,7 @@
               "uid": 1
             }
           ],
-          "gauge": null,
           "include_native": true,
-          "labels": [],
           "link": {
             "address": "5a-a9-28-1c-1d-84",
             "online": true,
@@ -181,7 +179,6 @@
             }
           },
           "name": "air alarm",
-          "notice": null,
           "open": null,
           "owner_sprite": "air_alarm_lit",
           "presentation": "panes",
@@ -236,7 +233,6 @@
               }
             }
           },
-          "setpoints": [],
           "status": 2,
           "stores": [
             {

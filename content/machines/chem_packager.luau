@@ -21,10 +21,7 @@ return {
     occupancy = { "machine" },
     corded = true,
     seats = { dock = { shows = true, accepts = { tags = { "vessel" } } } },
-    chem = {
-        seat = "dock",
-        device = "slot",
-    },
+    dock = { seat = "dock" },
     properties = dock_panel.properties("slot"),
     -- Its own file: a packager is not a vending machine and must never
     -- learn to be one.

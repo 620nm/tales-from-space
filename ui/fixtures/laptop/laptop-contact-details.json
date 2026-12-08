@@ -115,8 +115,6 @@
               "unavailable": {"keyed": {"reference": {"structural": "link.unavailable.would_cycle"}, "args": []}}
             }
           ],
-          "labels": [],
-          "setpoints": [],
           "program_slots": [
             {
               "id": "relay",

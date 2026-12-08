@@ -9,6 +9,14 @@ if sim ~= nil then
         {
             mode = "line_dock",
             parts = true,
+            thermostat = {
+                target_k = 373.15,
+                coeff = 0.1,
+                max_k = 1000,
+                has_parts = true,
+                pipe_switch = true,
+                state_driven = true,
+            },
         }
     )
 end
