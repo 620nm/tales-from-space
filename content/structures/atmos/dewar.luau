@@ -37,7 +37,17 @@ return {
         rate_step_lps = 1.0,
         relief_kpa = 1200.0,
         relief_rate_lps = 20.0,
-        gauge_sprites = { "dewar_g0", "dewar_g1", "dewar_g2", "dewar" },
+        gauge = {
+            mode = "sprite",
+            below_sprite = "dewar_g0",
+            below_band = "empty",
+            bands = {
+                { at = 1e-6, sprite = "dewar_g0", band = "nearly_empty" },
+                { at = 0.10, sprite = "dewar_g1", band = "low" },
+                { at = 0.40, sprite = "dewar_g2", band = "holding" },
+                { at = 0.75, sprite = "dewar", band = "full" },
+            },
+        },
     },
     occupancy = { "structure" },
     state_occupancy = { broken = {} },

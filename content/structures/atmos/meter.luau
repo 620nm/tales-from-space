@@ -39,16 +39,47 @@
 -- lamp from drifting apart.
 local vessel_panel = require("@lib/vessel_panel")
 
-local faces = { "meter_p0" }
-local lamps = { "meter_l0" }
-for scale = 1, 3 do
-    for stop = 1, 6 do
-        table.insert(faces, string.format("meter_p%d_%d", scale, stop))
-        table.insert(lamps, string.format("meter_l%d", scale))
-    end
-end
-table.insert(faces, "meter_p4")
-table.insert(lamps, "meter_l4")
+local ATM = 101.325
+
+-- tg's twenty stops (meter.dm:82-94): peg <= 0.15 atm, six per scale
+-- (<= 1.8, <= 30, <= 59 atm), and one off the top; lamps drawn above and untinted.
+local stops = {
+    { at = 0.0, face = "meter_p0", lamp = "meter_l0" },
+    { at = 0.15 * ATM, face = "meter_p1_1", lamp = "meter_l1" },
+    { at = 0.45 * ATM, face = "meter_p1_2", lamp = "meter_l1" },
+    { at = 0.75 * ATM, face = "meter_p1_3", lamp = "meter_l1" },
+    { at = 1.05 * ATM, face = "meter_p1_4", lamp = "meter_l1" },
+    { at = 1.35 * ATM, face = "meter_p1_5", lamp = "meter_l1" },
+    { at = 1.65 * ATM, face = "meter_p1_6", lamp = "meter_l1" },
+    { at = 1.8 * ATM, face = "meter_p2_1", lamp = "meter_l2" },
+    { at = 6.75 * ATM, face = "meter_p2_2", lamp = "meter_l2" },
+    { at = 11.75 * ATM, face = "meter_p2_3", lamp = "meter_l2" },
+    { at = 16.75 * ATM, face = "meter_p2_4", lamp = "meter_l2" },
+    { at = 21.75 * ATM, face = "meter_p2_5", lamp = "meter_l2" },
+    { at = 26.75 * ATM, face = "meter_p2_6", lamp = "meter_l2" },
+    { at = 30.0 * ATM, face = "meter_p3_1", lamp = "meter_l3" },
+    { at = 35.0 * ATM, face = "meter_p3_2", lamp = "meter_l3" },
+    { at = 40.0 * ATM, face = "meter_p3_3", lamp = "meter_l3" },
+    { at = 45.0 * ATM, face = "meter_p3_4", lamp = "meter_l3" },
+    { at = 50.0 * ATM, face = "meter_p3_5", lamp = "meter_l3" },
+    { at = 55.0 * ATM, face = "meter_p3_6", lamp = "meter_l3" },
+    { at = 59.0 * ATM, face = "meter_p4", lamp = "meter_l4" },
+}
+
+-- tg's temperature colors (meter.dm:96-115) on BODYTEMP_*_WARNING_* offsets
+-- from BODYTEMP_NORMAL = 310.15 K (atmos_mob_interaction.dm:53,81,87,97-107).
+local tints = {
+    zero = "#808080",
+    below = "#B900F7",
+    bands = {
+        { at = 120.15, color = "#0000FF" },
+        { at = 200.15, color = "#00FFFF" },
+        { at = 270.15, color = "#00FF00" },
+        { at = 340.15, color = "#FFFF00" },
+        { at = 460.15, color = "#FF9900" },
+        { at = 700.15, color = "#FF0000" },
+    },
+}
 
 return {
     id = "meter",
@@ -108,11 +139,8 @@ return {
         -- a dialled RPD.
         conduit = "pipe",
         channel = "l3",
-        faces = faces,
-        -- Drawn above the needle and never tinted, which is tg's own
-        -- split: `buttonsN` gets no `color_ids` in the grayscale config
-        -- while the needle beneath it gets `[1]`.
-        lamps = lamps,
+        stops = stops,
+        tints = tints,
         blank = "meter_off",
         drops = "pipe_meter",
         reads = "The pressure gauge reads {kpa} kPa; {k} K ({c}°C).",

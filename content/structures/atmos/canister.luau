@@ -82,6 +82,17 @@ return {
         release_kpa = 101.325,
         release_min_kpa = 0.1 * 101.325,
         release_max_kpa = 25 * 101.325,
+        -- tg's `get_pressure_state` bands (canister.dm): 10 kPa, 5/10/40 atm.
+        gauge = {
+            overlay = "canister_lights",
+            below_band = "empty",
+            bands = {
+                { at = 10.0, sprite = "canister_g0", band = "nearly_empty" },
+                { at = 5 * 101.325, sprite = "canister_g1", band = "low" },
+                { at = 10 * 101.325, sprite = "canister_g2", band = "holding" },
+                { at = 40 * 101.325, sprite = "canister_g3", band = "full" },
+            },
+        },
     },
     occupancy = { "structure" },
     state_occupancy = { broken = {} },
