@@ -5,7 +5,7 @@ import type { UiStyleRule } from "@lunatic/ui";
 import { rule } from "@lunatic/ui";
 import { edge, none, stroke } from "./parts";
 import {
-  alpha, amberLine, dim, face, faceLine, faint, field, ink, raised, surface, teal,
+  alpha, amberLine, dim, face, faceLine, field, ink, raised, surface, teal,
   titleFace, titleLine,
   paper, paperInk,
 } from "./tokens";
@@ -57,7 +57,6 @@ export const documentRules: UiStyleRule[] = [
     minWidth: 64, fontSize: 11, paddingTop: 4, paddingBottom: 4, paddingLeft: 13, paddingRight: 13,
     borderRadius: 2, color: ink, backgroundColor: face, border: edge(faceLine),
   }),
-  rule("mod-foot", { justifyContent: "space-between", gap: 8, borderTop: edge(titleLine), paddingTop: 11, marginTop: 13, fontFamily: "mono", fontSize: 11, fontStyle: "normal", color: faint }),
 
   // Action groups wrap within the control region above the hands.
   rule("action-strip", { width: "100%", flexWrap: "wrap", alignItems: "end", justifyContent: "end", gap: 8, pointerEvents: "none" }),

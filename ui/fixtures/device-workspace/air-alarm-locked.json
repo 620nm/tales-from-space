@@ -17,7 +17,24 @@
         "generation": 1,
         "id": 1,
         "state": {
-          "script": { "data": {}, "actions": [], "linked": [] },
+          "script": {
+            "data": {},
+            "actions": [],
+            "linked": [],
+            "live": {
+              "parts": {
+                "kind": "reading",
+                "value": [
+                  {
+                    "efficiency": 1.0,
+                    "item": "network_card",
+                    "name": "network card",
+                    "tier": 1
+                  }
+                ]
+              }
+            }
+          },
           "create": {
             "host": [
               "disl"
@@ -38,9 +55,7 @@
           "program_slots": [
             {"faults": 0, "file": null, "id": "controller", "runs": 0, "state": {"keyed": {"reference": {"structural": "program_slots.state.empty"}, "args": []}}, "uid": null}
           ],
-          "readouts": [
-            {"label": {"plain": "network card"}, "section": {"keyed": {"reference": {"structural": "parts.parts"}, "args": []}}, "tone": "idle", "value": {"keyed": {"reference": {"structural": "parts.tier"}, "args": [{"name": "efficiency", "value": {"plain": "1.00"}}, {"name": "tier", "value": {"plain": "1"}}]}}}
-          ],
+          "readouts": [],
           "save_ack": null,
           "status": 2,
           "stores": [
