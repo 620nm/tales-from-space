@@ -30,6 +30,7 @@ local native_panel = require("@lib/native_panel")
 
 return {
     id = "chem_heater",
+    category = "chemistry/machines",
     entity_class = "installed",
     actions = {
         dock.action(),

@@ -221,6 +221,50 @@ return {
                 } },
             },
         },
+        -- Natural full-height wall faces (content/terrain.luau `wall_face` and
+        -- blends/*.luau `terrain.wall_face`): opaque neutral-grayscale 47-junction
+        -- strips drawn over material-faced wall components (`rock` in
+        -- compositions.luau). The pack generic `wall_face` takes the material's
+        -- own color; profile and blend overrides supply their own tint.
+        {
+            key = "rock_wall_shell",
+            visual_layer = "cover",
+            phase = "solid",
+            alpha = { min = 1, max = 1 },
+            rungs = {
+                { at_ml = 1, shell = {
+                    still = "terrain_rock_wall_smooth",
+                    flats = { "terrain_rock_wall_smooth_0_4", "terrain_rock_wall_flat_1",
+                              "terrain_rock_wall_flat_2", "terrain_rock_wall_flat_3" },
+                } },
+            },
+        },
+        {
+            key = "ice_wall_shell",
+            visual_layer = "cover",
+            phase = "solid",
+            alpha = { min = 1, max = 1 },
+            rungs = {
+                { at_ml = 1, shell = {
+                    still = "terrain_ice_wall_smooth",
+                    flats = { "terrain_ice_wall_smooth_0_4", "terrain_ice_wall_flat_1",
+                              "terrain_ice_wall_flat_2", "terrain_ice_wall_flat_3" },
+                } },
+            },
+        },
+        {
+            key = "sandstone_wall_shell",
+            visual_layer = "cover",
+            phase = "solid",
+            alpha = { min = 1, max = 1 },
+            rungs = {
+                { at_ml = 1, shell = {
+                    still = "terrain_sandstone_wall_smooth",
+                    flats = { "terrain_sandstone_wall_smooth_0_4", "terrain_sandstone_wall_flat_1",
+                              "terrain_sandstone_wall_flat_2", "terrain_sandstone_wall_flat_3" },
+                } },
+            },
+        },
         {
             key = "mist",
             visual_layer = "gas_haze",

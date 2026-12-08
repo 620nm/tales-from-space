@@ -15,6 +15,7 @@
 -- than becoming decorative or mechanically dishonest rows.
 return {
     id = "chemdrobe",
+    category = "vending",
     entity_class = "installed",
     visual_layer = "fixture",
     energy_network = "power",

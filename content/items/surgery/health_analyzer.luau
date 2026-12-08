@@ -167,6 +167,7 @@ local self_action: action_rules.Action = {
 
 local content = {
     id = "health_analyzer",
+    category = "medical/devices",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

@@ -6,6 +6,7 @@
 -- name of nothing on it.
 return {
     id = "vendor",
+    category = "vending",
     entity_class = "installed",
     visual_layer = "fixture",
     energy_network = "power",

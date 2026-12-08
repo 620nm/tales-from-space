@@ -7,6 +7,7 @@ local vessel = require("@lib/vessel")
 -- for a useful syngas batch.
 local content = {
     id = "lab_flask",
+    category = "chemistry/vessels",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

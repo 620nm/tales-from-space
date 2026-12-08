@@ -6,6 +6,7 @@ local SPRAY, STREAM = 0, 1
 local REFILL_MOL = 1.25
 local content = {
     id = "spray_bottle",
+    category = "cleaning",
     entity_class = "carried",
     visual_layer = "item",
     name_label = "lunatic/tfs:entity.spray_bottle.name",

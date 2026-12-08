@@ -5,6 +5,7 @@ local printing = require("@lib/printing")
 
 return {
     id = "fax",
+    category = "office/machines",
     entity_class = "installed",
     actions = printing.actions(),
     visual_layer = "fixture",

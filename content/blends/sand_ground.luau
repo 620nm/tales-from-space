@@ -17,4 +17,5 @@ return {
     },
     temperature_k = 293.15,
     amount = "per_m3",
+    terrain = { wall_face = "sandstone_wall_shell", wall_face_tint = "#D9C48F" },
 }

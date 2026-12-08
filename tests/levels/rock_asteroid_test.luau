@@ -6,10 +6,18 @@
 -- carved room holds the body without any station base.
 local composition = require("@helpers/composition")
 
--- Rock wears `rock-<junction>`; the arithmetic is in rock_basement_test.luau (the
--- carved room is no rock, so it counts like the open room there).
+-- On material-less space tiles rock falls back to `rock-<junction>` (tg
+-- `smoothrocks-<junction>`, minerals.dm:10-12,21). The junction packs cardinal
+-- rock neighbors (N=1 S=2 E=4 W=8) plus corner bits (NE=16 SE=32 SW=64 NW=128)
+-- only when both flanking cardinals and the diagonal are rock.
 local ROCK_FLOOR_SPRITE = "rock_floor"
 local BASEMENT = -1
+
+local function rock_at(player: number, x: number, y: number): string
+    local seen = composition.seen_sprites(player, x, y, BASEMENT)
+    assert(#seen.components == 1, "tile (" .. x .. ", " .. y .. ") shows one rock row, got " .. #seen.components)
+    return seen.components[1]
+end
 
 t.world(
     [==[(
@@ -70,9 +78,25 @@ assert(#t.seen_composition(p, 1, 0, BASEMENT) == 0, "the rock behind the near ro
 local edge = composition.seen_sprites(p, 0, 2, BASEMENT)
 assert(edge.components[1] == "rock-3", "rock at the map edge joins only N and S, got " .. tostring(edge.components[1]))
 
--- 3b. A rock's picture follows its neighbors; digging changes them (step 5).
-local east = composition.seen_sprites(p, 2, 1, BASEMENT)
-assert(east.components[1] == "rock-157", "the rock east of the future dig joins W, N, E and both upper corners")
+-- 3b. A rock's picture follows its neighbors; painting and digging update them.
+assert(rock_at(p, 2, 1) == "rock-157", "the rock east of the future dig joins W, N, E and both upper corners")
+assert(rock_at(p, 0, 1) == "rock-23", "rock above the edge joins N, S, E and the NE corner only")
+assert(rock_at(p, 1, 3) == "rock-110", "rock below the room joins S, E, W and both lower corners")
+assert(rock_at(p, 4, 1) == "rock-157", "rock above the painted tile's spot has an open south")
+assert(rock_at(p, 4, 3) == "rock-110", "rock below the painted tile's spot has an open north")
+
+-- 4. Painting rock into the room updates its own and its neighbors' junctions.
+assert(t.set_composition(4, 2, "rock", BASEMENT), "an empty room tile accepts the rock preset")
+t.run_ticks(2)
+local painted = composition.seen_sprites(p, 4, 2, BASEMENT)
+assert(
+    painted.components[1] == "rock-55",
+    "the painted tile shows the rock row joined N, S, E and the upper and lower east corners, got "
+        .. tostring(painted.components[1])
+)
+assert(#painted.substrates == 0, "the painted rock hides the ground under it")
+assert(rock_at(p, 4, 1) == "rock-191", "the rock above the painted tile gains its south and SE bits")
+assert(rock_at(p, 4, 3) == "rock-127", "the rock below the painted tile gains its north and NE bits")
 
 -- 5. The rock floor preset digs to rock floor, which holds the body; the bare
 -- preset writes the inherited substrate, which in a groundless environment
@@ -82,8 +106,8 @@ t.run_ticks(2)
 local dug = composition.seen_sprites(p, 1, 1, BASEMENT)
 assert(dug.substrates[1] == ROCK_FLOOR_SPRITE, "the dug tile shows rock floor, got " .. tostring(dug.substrates[1]))
 assert(#dug.components == 0, "the dug tile has no rock row")
-east = composition.seen_sprites(p, 2, 1, BASEMENT)
-assert(east.components[1] == "rock-21", "the rock east of the dug tile loses its W and NW bits, got " .. tostring(east.components[1]))
+assert(rock_at(p, 2, 1) == "rock-21", "the rock east of the dug tile loses its W and NW bits")
+assert(rock_at(p, 0, 1) == "rock-3", "the rock west of the dug tile loses its E and NE bits")
 t.move(p, "north")
 t.run_seconds(1)
 x, y = t.pos(p)

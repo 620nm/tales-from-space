@@ -27,6 +27,7 @@ local FIXED_COLOR = { radiator_pipe = true, adapter = true }
 
 local content = {
     id = "pipe_painter",
+    category = "atmos/tools",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

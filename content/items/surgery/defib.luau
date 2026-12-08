@@ -33,6 +33,7 @@ local action_rules = require("@lib/action_rules")
 -- three clips that say which of the three things happened.
 local content = {
     id = "defib",
+    category = "medical/devices",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

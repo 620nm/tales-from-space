@@ -6,6 +6,7 @@ local physical_profiles = require("@lib/physical_profiles")
 -- know about itself.
 return {
     id = "metal",
+    category = "materials/sheets",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

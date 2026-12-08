@@ -59,6 +59,7 @@ local cards = require("@lib/cards")
 
 local content = {
     id = "card",
+    category = "leisure/cards",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

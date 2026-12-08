@@ -17,9 +17,12 @@
 -- millimeter. A seabed shows sand under the liquid (`face_tint`).
 local SEABED = "#CBB68C"
 local HYDROCARBON_SEABED = "#8A7458"
+-- Pale glacial ice blue (substances/water.luau `appearance.solid.tint`).
+local ICE_WALL = "#D4EFF7"
 
 return {
     defaults = { solid = "bare_ground", liquid = "deep_liquid" },
+    wall_face = "rock_wall_shell",
     profiles = {
         {
             key = "bare_ground",
@@ -70,6 +73,8 @@ return {
             phase = "solid",
             floor = "ice_floor",
             face = "ice_shell",
+            wall_face = "ice_wall_shell",
+            wall_face_tint = ICE_WALL,
             under_shade = 0.7,
             fill = true,
             depth_m = 1,
@@ -82,6 +87,8 @@ return {
             phase = "solid",
             floor = "ice_floor",
             face = "ice_shell",
+            wall_face = "ice_wall_shell",
+            wall_face_tint = ICE_WALL,
             under_shade = 0.7,
         },
         -- A methane-ethane sea on ice (blends/hydrocarbon_sea.luau): the
@@ -94,6 +101,8 @@ return {
             floor = "ice_floor",
             face = "ice_shell",
             face_tint = HYDROCARBON_SEABED,
+            wall_face = "ice_wall_shell",
+            wall_face_tint = ICE_WALL,
             fill = true,
             depth_m = 1.5,
             evaporation = 0,

@@ -36,6 +36,7 @@ local content = {
         self = { label = "lunatic/tfs:ui.affordance.toggle_internals" },
     },
     id = "emergency_tank",
+    category = "atmos/tanks",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

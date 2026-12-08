@@ -26,6 +26,7 @@ end
 
 local content = {
     id = "d8",
+    category = "leisure/dice",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

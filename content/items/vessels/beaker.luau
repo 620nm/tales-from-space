@@ -16,6 +16,7 @@ local vessel = require("@lib/vessel")
 -- nouns that make it a beaker.
 local content = {
     id = "beaker",
+    category = "chemistry/vessels",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

@@ -6,6 +6,7 @@ local native_panel = require("@lib/native_panel")
 
 return {
     id = "chem_packager",
+    category = "chemistry/machines",
     entity_class = "installed",
     actions = { dock.action(), native_panel.action({ tags = { "vessel" } }) },
     visual_layer = "fixture",

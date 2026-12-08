@@ -26,6 +26,7 @@
 -- The group order below is the window's stable order between rounds.
 local content = {
     id = "pipe_dispenser",
+    category = "atmos/machinery",
     entity_class = "installed",
     visual_layer = "fixture",
     energy_network = "power",

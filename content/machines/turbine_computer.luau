@@ -17,6 +17,7 @@ local assembly = require("@lib/assembly")
 
 return {
     id = "turbine_computer",
+    category = "computers",
     entity_class = "installed",
     visual_layer = "fixture",
     energy_network = "power",
