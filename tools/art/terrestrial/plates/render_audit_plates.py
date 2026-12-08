@@ -5,6 +5,7 @@ Render the 4 Terrestrial Art audit & reference spotcheck plates into `<out-dir>/
   - `02_terrestrial_strips_audit.png` (raw grayscale strips, Mars/Earth tints, 12f surf & props)
   - `08_feedback_fixes_spotcheck.png` (12f 4-layer surf, silky ocean, flat decals, outcrops & seams)
   - `09_anti_repetition_spotcheck.png` (4x4 tiling anti-repetition at 2x pixel & 1x game scale)
+  - `10_natural_walls_spotcheck.png` (natural rock, ice & sandstone walls over matching pack floors)
 """
 from __future__ import annotations
 
@@ -354,6 +355,9 @@ def render_plate_02(bank: AssetBank, out_dir: Path) -> Path:
         "terrain_silicate_rough_smooth": (mars["silicate"], earth["silicate"], mars_ground_low, earth_sand),
         "terrain_ice_sheet_smooth": (mars["ice"], earth["ice"], mars_ground_low, earth_rock),
         "terrain_cliff_stepped_smooth": (mars["cliff"], earth["cliff"], mars_ground_mid, earth_sand),
+        "terrain_rock_wall_smooth": (mars["wall_rock"], earth["wall_rock"], mars_ground_mid, earth_rock),
+        "terrain_ice_wall_smooth": (mars["wall_ice"], earth["wall_ice"], mars_ground_low, earth_rock),
+        "terrain_sandstone_wall_smooth": (mars["wall_sandstone"], earth["wall_sandstone"], mars_ground_mid, earth_sand),
         "ocean_body_smooth": (mars["ocean"], earth["ocean"], mars_ground_mid, earth_sand),
         "ocean_backwash_smooth": (mars["backwash"], earth["backwash"], mars_ground_mid, earth_sand),
         "ocean_swash_smooth": (mars["swash"], earth["swash"], mars_ground_mid, earth_sand),
@@ -434,7 +438,10 @@ def render_plate_02(bank: AssetBank, out_dir: Path) -> Path:
 
         cx0 = 1036
         j_zoom_val = (
-            2 if sid in ("terrain_cliff_stepped_smooth", "terrain_ice_sheet_smooth")
+            2 if sid in (
+                "terrain_cliff_stepped_smooth", "terrain_ice_sheet_smooth",
+                "terrain_rock_wall_smooth", "terrain_ice_wall_smooth", "terrain_sandstone_wall_smooth",
+            )
             else 110 if sid in surf_overlay_ids
             else 255 if sid in ("terrain_silicate_rough_smooth", "ocean_body_smooth")
             else 0
@@ -745,12 +752,17 @@ def render_plate_09(bank: AssetBank, out_dir: Path) -> Path:
         ("REF: tg_grass_damaged (4x4)", _tile_4x4(get_ex_32("tg_grass_damaged_smooth")), (168, 206, 238, 255)),
     ]
     mars = BIOME_TINT_PRESETS["mars_cryo_ammonia"]
-    for strip_id, short, role in (
-        ("terrain_silicate_rough_smooth", "rock", "silicate"),
-        ("terrain_ice_sheet_smooth", "ice", "ice"),
-        ("terrain_cliff_stepped_smooth", "cliff plateau", "cliff"),
+    earth_p = BIOME_TINT_PRESETS["earth_coastal_meadow"]
+    polar = BIOME_TINT_PRESETS["mars_polar_ice"]
+    for strip_id, short, tint_hex in (
+        ("terrain_silicate_rough_smooth", "rock", mars["silicate"]),
+        ("terrain_ice_sheet_smooth", "ice", mars["ice"]),
+        ("terrain_cliff_stepped_smooth", "cliff plateau", mars["cliff"]),
+        ("terrain_rock_wall_smooth", "rock wall", polar["wall_rock"]),
+        ("terrain_ice_wall_smooth", "ice wall", earth_p["wall_ice"]),
+        ("terrain_sandstone_wall_smooth", "sandstone wall", earth_p["wall_sandstone"]),
     ):
-        pics = _flat_pictures(bank, strip_id, mars[role])
+        pics = _flat_pictures(bank, strip_id, tint_hex)
         panels.append((f"OLD: {short} block 4 only (4x4)", _tile_4x4(pics[0]), (238, 170, 120, 255)))
         panels.append((f"NEW: {short} flats x{len(pics)} (4x4)", _flat_field_4x4(pics), (134, 234, 172, 255)))
 
@@ -778,13 +790,151 @@ def render_plate_09(bank: AssetBank, out_dir: Path) -> Path:
     return out_path
 
 
+# ---------------------------------------------------------------------------
+# Plate 10: Natural Wall Faces (Rock, Ice, Sandstone) In-Situ Spotcheck Board
+# ---------------------------------------------------------------------------
+def _render_wall_scene(
+    bank: AssetBank,
+    wall_id: str,
+    wall_tint: str,
+    floor_id: str,
+    floor_tint: str,
+    mask: list[list[int]],
+) -> Image.Image:
+    gh, gw = len(mask), len(mask[0])
+    canvas = Image.new("RGBA", (gw * 32, gh * 32), (18, 20, 28, 255))
+    fl_pics = _flat_pictures(bank, floor_id, floor_tint)
+    wl_atlas = bank.atlas(wall_id)
+    wl_flats = _flat_pictures(bank, wall_id, wall_tint)
+    for gy in range(gh):
+        for gx in range(gw):
+            h = ((gx * 374761393 + gy * 668265263 + 0x2545F491) & 0xFFFFFFFF) * 1274126177 & 0xFFFFFFFF
+            canvas.alpha_composite(fl_pics[(h >> 16) % len(fl_pics)], (gx * 32, gy * 32))
+    for gy in range(gh):
+        for gx in range(gw):
+            if not mask[gy][gx]:
+                continue
+            jv = compute_junction(lambda nx, ny: bool(mask[ny][nx]), gx, gy, gw, gh)
+            if jv == 255:
+                h = ((gx * 374761393 + gy * 668265263 + 0x2545F491) & 0xFFFFFFFF) * 1274126177 & 0xFFFFFFFF
+                tile = wl_flats[(h >> 16) % len(wl_flats)]
+            else:
+                tile = tint_srgb_multiply(cell_47(wl_atlas, jv, 0), wall_tint)
+            canvas.alpha_composite(tile, (gx * 32, gy * 32))
+    return canvas
+
+
+def render_plate_10(bank: AssetBank, out_dir: Path) -> Path:
+    mars = BIOME_TINT_PRESETS["mars_cryo_ammonia"]
+    polar = BIOME_TINT_PRESETS["mars_polar_ice"]
+    earth = BIOME_TINT_PRESETS["earth_coastal_meadow"]
+
+    f_h1 = load_font(20, bold=True)
+    f_sub = load_font(12, mono=True)
+    f_sec = load_font(14, bold=True)
+    f_lbl = load_font(12, bold=True, mono=True)
+    f_tiny = load_font(10, mono=True)
+
+    W, H = 1860, 1418
+    board = Image.new("RGBA", (W, H), (16, 19, 28, 255))
+    draw = ImageDraw.Draw(board)
+    draw.text((24, 16), "PLATE 10 — NATURAL WALL FACES (ROCK, ICE, SANDSTONE): GRAYSCALE READ, PACK TINTS & IN-SITU CAVE SCENES", font=f_h1, fill=(238, 244, 252, 255))
+    draw.text((24, 44), "100% opaque 160x32 5-block smooth strips + 3 interior flat variants each • Neutral grayscale (R==G==B) multiplied by PackTint colors", font=f_sub, fill=(166, 182, 208, 255))
+
+    # Band 1: Raw Grayscale Strips (3x)
+    y0 = 74
+    draw.rounded_rectangle((20, y0, W - 20, y0 + 188), radius=8, fill=(24, 29, 40, 255), outline=(52, 62, 86, 255))
+    draw.text((34, y0 + 10), "1. RAW NEUTRAL-GRAYSCALE STRIPS (3x) — MUST READ APART BEFORE HUE IS APPLIED", font=f_sec, fill=(134, 212, 246, 255))
+    for i, (sid, cap) in enumerate([
+        ("terrain_rock_wall_smooth", "Generic Rock Wall (fractured boulders)"),
+        ("terrain_ice_wall_smooth", "Ice Wall Override (crystalline shards)"),
+        ("terrain_sandstone_wall_smooth", "Sandstone Wall (horizontal strata)"),
+    ]):
+        bx = 34 + i * 604
+        by = y0 + 38
+        st = bank.strip(sid).crop((0, 0, 160, 32))
+        board.alpha_composite(scale_nn(st, 3), (bx, by))
+        for b in range(5):
+            draw.rectangle((bx + b * 96, by, bx + (b + 1) * 96, by + 96), outline=(74, 86, 114, 255))
+        tel = bank.meta(sid)["telemetry"]
+        j0, j255, sm = tel["j0_isolated"], tel["j255_interior"], tel["seams"]
+        draw.text((bx, by + 102), f"{sid} — {cap}", font=f_lbl, fill=(232, 238, 250, 255))
+        draw.text(
+            (bx, by + 120),
+            f"j0 T/B={j0['luma']['top']}/{j0['luma']['bottom']}  j255_avg={j255['luma']['avg']}  dom={j255['dominant_rgb_share']}  seamRatio={sm['max_seam_ratio']:.2f}",
+            font=f_tiny,
+            fill=(164, 224, 180, 255),
+        )
+
+    # Cave layout (6x5 tiles): solid interior, exposed south face, L-corridor, concave corner, isolated pillar!
+    cave_mask = [
+        [1, 1, 1, 1, 0, 0],
+        [1, 1, 1, 1, 0, 1],
+        [1, 1, 0, 0, 0, 0],
+        [1, 1, 0, 1, 1, 0],
+        [0, 0, 0, 0, 0, 0],
+    ]
+
+    # Band 2: Generic Rock Wall across pack material tints (Basalt, Silica, Mars Rust, Sand)
+    y1 = y0 + 202
+    draw.rounded_rectangle((20, y1, W - 20, y1 + 558), radius=8, fill=(24, 29, 40, 255), outline=(52, 62, 86, 255))
+    draw.text((34, y1 + 10), "2. GENERIC ROCK WALL (`terrain_rock_wall_smooth`) TINTED BY PACK MATERIALS OVER MATCHING FLOORS (2x + 1x)", font=f_sec, fill=(242, 206, 136, 255))
+    row2 = [
+        ("Basalt Rock Wall (#5E626E)", "terrain_rock_wall_smooth", polar["wall_rock"], "terrain_silicate_rough_smooth", polar["silicate"]),
+        ("Silica Rock Wall (#C8C4BC)", "terrain_rock_wall_smooth", earth["wall_rock"], "terrain_silicate_rough_smooth", earth["wall_rock"]),
+        ("Mars Rust Rock Wall (#9E482C)", "terrain_rock_wall_smooth", mars["wall_rock"], "terrain_silicate_rough_smooth", mars["silicate"]),
+        ("Generic Rock Tinted Sand (#D9C48F)", "terrain_rock_wall_smooth", earth["wall_sandstone"], "terrain_silicate_rough_smooth", earth["wall_sandstone"]),
+    ]
+    for idx, (lbl, wid, wt, fid, ft) in enumerate(row2):
+        bx, by = 34 + idx * 452, y1 + 40
+        sc = _render_wall_scene(bank, wid, wt, fid, ft, cave_mask)
+        sc2x = scale_nn(sc, 2)
+        board.alpha_composite(sc2x, (bx, by))
+        draw.rectangle((bx - 1, by - 1, bx + sc2x.width, by + sc2x.height), outline=(82, 96, 128, 255))
+        draw.text((bx, by + sc2x.height + 6), lbl, font=f_lbl, fill=(232, 238, 250, 255))
+        iy = by + sc2x.height + 26
+        board.alpha_composite(sc, (bx, iy))
+        draw.rectangle((bx - 1, iy - 1, bx + sc.width, iy + sc.height), outline=(72, 84, 112, 255))
+        draw.text((bx + sc.width + 10, iy + 6), "1x game scale", font=f_tiny, fill=(166, 182, 208, 255))
+        draw.text((bx + sc.width + 10, iy + 22), f"wall:  {wt}", font=f_tiny, fill=(184, 198, 220, 255))
+        draw.text((bx + sc.width + 10, iy + 36), f"floor: {ft}", font=f_tiny, fill=(184, 198, 220, 255))
+
+    # Band 3: Ice Wall Override & Sandstone Wall Override In Situ
+    y2 = y1 + 572
+    draw.rounded_rectangle((20, y2, W - 20, y2 + 558), radius=8, fill=(24, 29, 40, 255), outline=(52, 62, 86, 255))
+    draw.text((34, y2 + 10), "3. ICE WALL OVERRIDE & SANDSTONE WALL OVERRIDE OVER MATCHING FLOORS (2x + 1x)", font=f_sec, fill=(146, 232, 212, 255))
+    row3 = [
+        ("Ice Wall on Ice Sheet (#D4EFF7)", "terrain_ice_wall_smooth", earth["wall_ice"], "terrain_ice_sheet_smooth", earth["wall_ice"]),
+        ("Ice Wall on Basalt (#DCF2FA)", "terrain_ice_wall_smooth", polar["wall_ice"], "terrain_silicate_rough_smooth", polar["silicate"]),
+        ("Sandstone Wall on Sand (#D9C48F)", "terrain_sandstone_wall_smooth", earth["wall_sandstone"], "terrain_silicate_rough_smooth", earth["wall_sandstone"]),
+        ("Red Canyon Sandstone (#C47D54)", "terrain_sandstone_wall_smooth", mars["wall_sandstone"], "terrain_silicate_rough_smooth", mars["silicate"]),
+    ]
+    for idx, (lbl, wid, wt, fid, ft) in enumerate(row3):
+        bx, by = 34 + idx * 452, y2 + 40
+        sc = _render_wall_scene(bank, wid, wt, fid, ft, cave_mask)
+        sc2x = scale_nn(sc, 2)
+        board.alpha_composite(sc2x, (bx, by))
+        draw.rectangle((bx - 1, by - 1, bx + sc2x.width, by + sc2x.height), outline=(82, 96, 128, 255))
+        draw.text((bx, by + sc2x.height + 6), lbl, font=f_lbl, fill=(232, 238, 250, 255))
+        iy = by + sc2x.height + 26
+        board.alpha_composite(sc, (bx, iy))
+        draw.rectangle((bx - 1, iy - 1, bx + sc.width, iy + sc.height), outline=(72, 84, 112, 255))
+        draw.text((bx + sc.width + 10, iy + 6), "1x game scale", font=f_tiny, fill=(166, 182, 208, 255))
+        draw.text((bx + sc.width + 10, iy + 22), f"wall:  {wt}", font=f_tiny, fill=(184, 198, 220, 255))
+        draw.text((bx + sc.width + 10, iy + 36), f"floor: {ft}", font=f_tiny, fill=(184, 198, 220, 255))
+
+    out_path = assert_plate_output(out_dir / "plates" / "10_natural_walls_spotcheck.png", out_dir)
+    board.save(out_path, format="PNG", optimize=True)
+    return out_path
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render Terrestrial Art audit & reference spotcheck plates (01, 02, 08, 09).")
+    parser = argparse.ArgumentParser(description="Render Terrestrial Art audit & reference spotcheck plates (01, 02, 08, 09, 10).")
     parser.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR), help="output root containing manifests/ and receiving plates/")
     args = parser.parse_args()
     out_dir = Path(args.out_dir).resolve()
     bank = AssetBank(out_dir)
-    for fn in (render_plate_01, render_plate_02, render_plate_08, render_plate_09):
+    for fn in (render_plate_01, render_plate_02, render_plate_08, render_plate_09, render_plate_10):
         print(f"Wrote {fn(bank, out_dir)}")
 
 
