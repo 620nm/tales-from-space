@@ -10,6 +10,7 @@ local physical_profiles = require("@lib/physical_profiles")
 -- is stocked, not made.
 return {
     id = "rglass",
+    category = "materials/sheets",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

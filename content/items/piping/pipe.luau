@@ -22,6 +22,7 @@ local action_rules = require("@lib/action_rules")
 
 local content = {
     id = "pipe",
+    category = "atmos/pipes",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

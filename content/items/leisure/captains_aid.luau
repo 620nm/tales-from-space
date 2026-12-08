@@ -33,6 +33,7 @@ local DIRECTIONS = { "off", "port", "starboard", "fore", "aft" }
 
 local content = {
     id = "captains_aid",
+    category = "leisure/toys",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

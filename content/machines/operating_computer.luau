@@ -22,6 +22,7 @@
 -- screen (tg closes the window outright on `!is_operational`, :112-114).
 return {
     id = "operating_computer",
+    category = "computers",
     entity_class = "installed",
     visual_layer = "fixture",
     energy_network = "power",

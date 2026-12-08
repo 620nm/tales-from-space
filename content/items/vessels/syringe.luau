@@ -45,6 +45,7 @@ local DRAW, INJECT = 0, 1
 
 local content = {
     id = "syringe",
+    category = "medical/supplies",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

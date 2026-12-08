@@ -10,6 +10,7 @@ local WALLPAPERS = { "wallpaper_bliss", "wallpaper_moonlake" }
 
 local content = {
     id = "laptop",
+    category = "devices/computing",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

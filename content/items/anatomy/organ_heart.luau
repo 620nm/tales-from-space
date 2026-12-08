@@ -41,6 +41,7 @@ local preserved_organ = require("@lib/medical/preserved_organ")
 --     exactly the latch this needs.
 return {
     id = "organ_heart",
+    category = "anatomy/organs",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

@@ -3,6 +3,7 @@ local assembly = require("@lib/assembly")
 
 return {
     id = "tv",
+    category = "recreation",
     entity_class = "installed",
     actions = {
         {

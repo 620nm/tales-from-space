@@ -66,6 +66,7 @@ local content = {
         self = { label = "lunatic/tfs:ui.affordance.view_interface" },
     },
     id = "decal_painter",
+    category = "tools/engineering",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

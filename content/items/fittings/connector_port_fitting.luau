@@ -25,6 +25,7 @@ local turning = require("@lib/turning")
 -- in structures/connector_port.luau where the target is the expert.
 local content = {
     id = "connector_port_fitting",
+    category = "fittings",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

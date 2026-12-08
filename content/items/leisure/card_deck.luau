@@ -97,6 +97,7 @@ end
 
 local content = {
     id = "card_deck",
+    category = "leisure/cards",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

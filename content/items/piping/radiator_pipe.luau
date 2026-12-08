@@ -30,6 +30,7 @@ local LAYERS = { 2, 3, 4 }
 
 local content = {
     id = "radiator_pipe",
+    category = "atmos/pipes",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

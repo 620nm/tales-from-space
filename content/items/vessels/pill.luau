@@ -27,6 +27,7 @@ type PillSwallow = { user: Handle, at: TileAddress }
 
 local content = {
     id = "pill",
+    category = "medical/supplies",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

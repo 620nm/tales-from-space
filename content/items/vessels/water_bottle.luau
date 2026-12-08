@@ -4,6 +4,7 @@ local vessel = require("@lib/vessel")
 
 local content = {
     id = "water_bottle",
+    category = "food/drinks",
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,

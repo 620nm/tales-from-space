@@ -26,6 +26,7 @@ local media_drive = require("@lib/media_drive")
 
 return {
     id = "programming_terminal",
+    category = "computers",
     entity_class = "installed",
     visual_layer = "fixture",
     energy_network = "power",
