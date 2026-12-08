@@ -60,6 +60,7 @@ for _, row in ipairs(t.ledger_rows("staff_pack_action")) do
     end
 end
 assert(found_restore_audit, "restoration is audited on StaffPackAction as done")
+assert(#t.ledger_rows("script_effect_refused") == 0, "restore emits no script_effect_refused rows")
 
 -- The pack's kill (`lib/staff_actions/body_kill.luau`) fails the vital
 -- organs and keeps the body in the world, so staff can inspect the
@@ -276,3 +277,7 @@ local chest_flags = assert(t.parts(surgical_patient)).chest.flags
 for _, flag in { "skin_cut", "skin_open", "vessels_clamped", "bone_sawed", "organs_cut" } do
     assert(not chest_flags[flag], "restore cleared surgical flag: " .. flag)
 end
+assert(
+    #t.ledger_rows("script_effect_refused") == 0,
+    "surgical restore emits no script_effect_refused rows"
+)

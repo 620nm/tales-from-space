@@ -17,8 +17,10 @@ type QueuedOrgan = {
 
 type PendingRestore = {
     body_ref: EntityRef,
+    admitted_part_spawns: { [number]: boolean },
     pending_part_spawns: number,
     pending_part_transfers: number,
+    admitted_organ_spawns: { [number]: boolean },
     pending_organ_spawns: number,
     pending_organ_transfers: number,
     queued_organs: { QueuedOrgan },
@@ -72,7 +74,6 @@ local function repair_seated(body: Handle, blood_type: number?): ()
     sim.leak.clear({ body = body })
     sim.capacity_mod.clear({ body = body })
     sim.posture.clear({ body = body })
-    sim.body.set_temperature({ body = body })
 
     local sockets = sim.sockets(body)
     if sockets ~= nil then
@@ -148,7 +149,8 @@ local function on_spawn_done(ev: EntitySpawnDonePayload): ()
     end
     local kind = tok.kind
     local rid = tok.rid
-    if type(rid) ~= "number" then
+    local seq = tok.seq
+    if type(rid) ~= "number" or type(seq) ~= "number" then
         return
     end
     local job = pending[rid]
@@ -159,6 +161,10 @@ local function on_spawn_done(ev: EntitySpawnDonePayload): ()
         return
     end
     if kind == "restore_part_spawn" then
+        if not job.admitted_part_spawns[seq] then
+            return
+        end
+        job.admitted_part_spawns[seq] = nil
         job.pending_part_spawns -= 1
         local body = sim.resolve(job.body_ref)
         if ev.result == "done" and ev.entity ~= nil and ev.entity.alive then
@@ -176,6 +182,10 @@ local function on_spawn_done(ev: EntitySpawnDonePayload): ()
         end
         maybe_seat_organs(rid)
     elseif kind == "restore_organ_spawn" then
+        if not job.admitted_organ_spawns[seq] then
+            return
+        end
+        job.admitted_organ_spawns[seq] = nil
         job.pending_organ_spawns -= 1
         if ev.result == "done" and ev.entity ~= nil and ev.entity.alive then
             local body = sim.resolve(job.body_ref)
@@ -310,33 +320,39 @@ local function restore(ev: StaffActionPayload): boolean | { refused: string }
     if (#missing_parts > 0 or #missing_organs > 0) and site ~= nil then
         next_restore_id += 1
         local rid = next_restore_id
+        local admitted_part_spawns: { [number]: boolean } = {}
         local part_spawns = 0
-        for _, part in missing_parts do
+        for seq, part in missing_parts do
             local err = sim.entity.spawn({
                 definition = part.proto,
                 at = site,
-                token = { kind = "restore_part_spawn", rid = rid, seat = part.zone },
+                token = { kind = "restore_part_spawn", rid = rid, seat = part.zone, seq = seq },
             })
             if err == nil then
+                admitted_part_spawns[seq] = true
                 part_spawns += 1
             end
         end
+        local admitted_organ_spawns: { [number]: boolean } = {}
         local organ_spawns = 0
-        for _, organ in missing_organs do
+        for seq, organ in missing_organs do
             local err = sim.entity.spawn({
                 definition = organ.proto,
                 at = site,
-                token = { kind = "restore_organ_spawn", rid = rid, seat = organ.id },
+                token = { kind = "restore_organ_spawn", rid = rid, seat = organ.id, seq = seq },
             })
             if err == nil then
+                admitted_organ_spawns[seq] = true
                 organ_spawns += 1
             end
         end
         if part_spawns > 0 or organ_spawns > 0 then
             pending[rid] = {
                 body_ref = body:ref(),
+                admitted_part_spawns = admitted_part_spawns,
                 pending_part_spawns = part_spawns,
                 pending_part_transfers = 0,
+                admitted_organ_spawns = admitted_organ_spawns,
                 pending_organ_spawns = organ_spawns,
                 pending_organ_transfers = 0,
                 queued_organs = {},
