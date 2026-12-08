@@ -106,13 +106,18 @@ return {
     atmos = {
         conduit = "pipe",
         device = "tank",
+        ports = "cardinal",
+        port_volume_l = 200,
+        powered = false,
         -- tg's PIPING_LAYER_DEFAULT, the run every dispenser hands out.
         channel = "l3",
         -- tg's `volume = 2500` and `max_pressure = 46000` (tank.dm:37,
         -- 39). The rating is the number on its holographic sticker
         -- (tank.dm:140) and the denominator of the contents gauge.
-        volume_l = 2500.0,
-        rated_kpa = 46000.0,
+        holds = {
+            volume_l = 2500.0,
+            rated_kpa = 46000.0,
+        },
         transfers = {
             {
                 stage = 50,

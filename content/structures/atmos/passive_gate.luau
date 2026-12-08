@@ -60,6 +60,9 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "passive_gate",
+        ports = "binary",
+        port_volume_l = 200,
+        powered = false,
         positions = { "shut", "open" },
         -- tg's `target_pressure = ONE_ATMOSPHERE` and its dial's
         -- `MAX_OUTPUT_PRESSURE` (passive_gate.dm:21,45).

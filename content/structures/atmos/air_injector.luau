@@ -70,6 +70,9 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "injector",
+        ports = "unary",
+        port_volume_l = 200,
+        powered = true,
         mouth_cap = "inje",
         positions = { "off", "injecting" },
         -- tg's `volume_rate = 50` (outlet_injector.dm:19), and the

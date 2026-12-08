@@ -66,6 +66,11 @@ return {
         -- adapter whose two ends admit different KINDS, sibling of the
         -- one whose ends admit different colors.
         device = "kind_adapter",
+        ports = "binary",
+        fuse = "always",
+        underfloor = true,
+        port_volume_l = 35,
+        powered = false,
         -- Back mouth, then front. Back is behind the facing, which is
         -- tg's `REVERSE_DIR(dir)`: ordinary pipe. Front is the facing:
         -- radiator pipe.

@@ -133,6 +133,9 @@ return {
     atmos = {
         conduit = "pipe",
         device = "scrubber",
+        ports = "unary",
+        port_volume_l = 200,
+        powered = true,
         mouth_cap = "scrub",
         -- LAYER 2, which is where tg puts scrubbers and very nearly
         -- only where: counted across every map file it ships,

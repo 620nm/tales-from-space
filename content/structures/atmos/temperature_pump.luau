@@ -68,6 +68,9 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "temperature_pump",
+        ports = "binary",
+        port_volume_l = 200,
+        powered = true,
         positions = { "off", "running" },
         -- tg's `heat_transfer_rate = 0` out of the crate, as the share
         -- the engine stores it in. The panel talks percent because a

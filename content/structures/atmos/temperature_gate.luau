@@ -77,6 +77,9 @@ return {
         channel = "l3",
         conduit = "pipe",
         device = "temperature_gate",
+        ports = "binary",
+        port_volume_l = 200,
+        powered = true,
         alternate_tool = "multitool",
         positions = { "shut", "armed" },
         -- tg's `target_temperature = T0C` and `max_temperature = 4500`
