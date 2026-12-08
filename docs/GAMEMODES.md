@@ -20,7 +20,7 @@ spells only `neutral`, and everything below is a name this pack invented.
 | Dead speech | The `Dead` channel reaches dead listeners | The same `Dead` channel reaches dead listeners |
 | Vending | Roundstart quantities deplete | Every shelf remains stocked forever |
 | Sky | Rolled (below) | Rolled (below) |
-| Playtesting | — | Default mode for a posted map |
+| Playtesting | — | Default mode for standalone editor playtest (`playtest = true`) |
 | Shift | One hour | One hour — the same hour |
 
 Space Station is the home for imported station systems and the station shift
@@ -118,11 +118,12 @@ the map's physical preferences: [Skies](gamemodes/skies.md).
 
 ## Playtesting
 
-`free_build` sets `playtest = true`, making it the default for
-`POST /maps/playtest` when the server runs no mode of its own; otherwise the
-posted map uses the mode the server runs. At most one mode may claim the
-flag. The server's `--playtest` flag exposes this route; launcher startup
-still uses its ordinary mode.
+`free_build` sets `playtest = true`, making it the default for standalone
+editor playtesting (`--local-playtest`, local-session map playtest, and
+headless `validate-map`) when neither `--playtest-mode` nor `--mode` is
+given. On a running `--playtest` server, `POST /maps/playtest` uses the
+server's booted mode (`space_station` by default, or `--mode <id>`) unless
+`--playtest-mode <id>` overrides it. At most one mode may claim `playtest`.
 
 Posted rounds bypass preparation and begin `playing` at once. Both modes answer
 `round.playtest_assign` via `content/lib/rounds/playtest_entry.luau`: `free_build`

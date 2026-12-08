@@ -195,6 +195,6 @@ the boundary between the two, and what each proves, is the engine's
   evidence. `docs/UI.md` owns pack composition and authoring rules; the
   engine's `docs/pack-ui/authoring.md` owns the SDK. Native providers expose
   disclosed readouts and validated actions. Layout findings fail validation.
-- `content/editor.luau` declares pack/mode palettes, property schemas, previews
+- `content/editor.luau` declares the pack's palette, property schemas, previews
   and bounded compositions of native edit operations. The trusted editor owns
   documents and undo; UI guests never receive editor drafts.

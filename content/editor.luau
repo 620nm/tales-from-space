@@ -1,5 +1,5 @@
--- Editor declaration: the modes the map editor offers and the prototypes it
--- previews and parameterises. Contract: docs/mapping/editor-declarations.md
+-- Editor declaration: the pack's single editor surface and the prototypes it
+-- previews and parameterizes. Contract: docs/mapping/editor-declarations.md
 -- in the engine checkout.
 local roles = require("@lib/crew/roles")
 

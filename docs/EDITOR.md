@@ -11,10 +11,10 @@ position and bolts. Open rules precede bolted rules: an open leaf has no bolt
 lamp. Closed bolted rules place the paint's bolt lamp over the selected leaf.
 These are authored editor appearances; live power and motion are simulation
 state. `content/structures/access/airlock.luau` owns the corresponding runtime art.
-The same rules are declared for each airlock variant in both modes.
+The same rules are declared for each airlock variant.
 
-To add a preview for another structure, add its `kind` and `id` to each
-relevant mode's `prototypes`, then write specific property combinations before
+To add a preview for another structure, add its `kind` and `id` to
+`prototypes`, then write specific property combinations before
 broader fallback rules. A rule needs only conditions and atlas layers:
 
 ```json
@@ -51,7 +51,7 @@ boundary vacuum, so the claim cannot legally stay. The engine's
 `docs/map-properties/blends.md` owns the lens and `docs/atmos/blends.md` owns
 what an unpainted tile opens holding.
 
-The Matter Blend lens (Q, `blend` in both modes) tints every tile that holds a
+The Matter Blend lens (Q, `blend`) tints every tile that holds a
 cell, over a dimmed station: painted floor its id-hashed hue with alpha by gas
 moles, unpainted floor the default's faint blue, rowless blends and `Space`
 near-black vacuum. Walls read as nothing — a gas-blocking tile opens with no
