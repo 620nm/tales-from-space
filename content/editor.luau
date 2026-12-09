@@ -175,12 +175,14 @@ local function flag_row(key: string, label: string, group: string?, default: boo
     return { key = key, kind = "bool", label = label, group = group, default = initial }
 end
 
+-- A nil default leaves the value to the prototype's `default_props`, which
+-- boot reads; a declared default that differs from it fails the load.
 local function choice_row(
     key: string,
     label: string,
     group: string?,
     options: { string },
-    default: string
+    default: string?
 ): PropRow
     local initial: PropValue? = default
     local choices: { string }? = options
@@ -470,18 +472,18 @@ add_group("structure", "decor", "signs", {
 add_group("structure", "utilities", "distribution", {
     entry("apc", { "apc", "power", "breaker", "panel", "battery", "distribution", "hub" }, { "name", "mount", "access", "l1" }, {
         access_row(""),
-        choice_row("l1", PROP_L1, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
-        choice_row("l2", PROP_L2, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
-        choice_row("l3", PROP_L3, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
+        choice_row("l1", PROP_L1, GROUP_POWER, PORT_MODE_WORDS, nil),
+        choice_row("l2", PROP_L2, GROUP_POWER, PORT_MODE_WORDS, nil),
+        choice_row("l3", PROP_L3, GROUP_POWER, PORT_MODE_WORDS, nil),
         flag_row("l1_reserve", PROP_L1_RESERVE, GROUP_POWER, false),
         flag_row("l2_reserve", PROP_L2_RESERVE, GROUP_POWER, false),
         flag_row("l3_reserve", PROP_L3_RESERVE, GROUP_POWER, false),
     }),
     entry("smes", { "smes", "power", "battery", "storage", "capacitor", "grid", "substation" }, { "name", "l1", "l2", "unlimited" }, {
         flag_row("unlimited", PROP_UNLIMITED, GROUP_POWER, false),
-        choice_row("l1", PROP_L1, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
-        choice_row("l2", PROP_L2, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
-        choice_row("l3", PROP_L3, GROUP_POWER, PORT_MODE_WORDS, "ignore"),
+        choice_row("l1", PROP_L1, GROUP_POWER, PORT_MODE_WORDS, nil),
+        choice_row("l2", PROP_L2, GROUP_POWER, PORT_MODE_WORDS, nil),
+        choice_row("l3", PROP_L3, GROUP_POWER, PORT_MODE_WORDS, nil),
     }),
     entry("grav_smes", { "smes", "gravity", "superconducting", "power", "battery", "substation" }, { "name", "unlimited", "state" }, {
         flag_row("unlimited", PROP_UNLIMITED, GROUP_POWER, false),
