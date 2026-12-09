@@ -1,68 +1,101 @@
 {
   "version": 1,
   "lines": {
-    "trusted/editor/inspector/tab/areas": [
+    "trusted/editor/inspector/tab/areas/caption": [
       {
         "start": 0,
-        "x": 60,
-        "y": 11.5,
-        "w": 33,
+        "x": 99.59375,
+        "y": 12.5,
+        "w": 39,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "trusted/editor/inspector/tab/areas/kbd": [
+      {
+        "start": 0,
+        "x": 149.59375,
+        "y": 12.53125,
+        "w": 6.59375,
         "h": 13,
         "slack": 0,
         "need": null
       }
     ],
-    "trusted/editor/inspector/tab/map": [
+    "trusted/editor/inspector/tab/map/caption": [
       {
         "start": 0,
-        "x": 109,
-        "y": 11.5,
-        "w": 19.796875,
+        "x": 181.203125,
+        "y": 12.5,
+        "w": 23.40625,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "trusted/editor/inspector/tab/map/kbd": [
+      {
+        "start": 0,
+        "x": 215.59375,
+        "y": 12.53125,
+        "w": 6.59375,
         "h": 13,
         "slack": 0,
         "need": null
       }
     ],
-    "trusted/editor/inspector/tab/stack": [
+    "trusted/editor/inspector/tab/stack/caption": [
       {
         "start": 0,
-        "x": 11,
-        "y": 11.5,
-        "w": 33,
+        "x": 18,
+        "y": 13,
+        "w": 39,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "trusted/editor/inspector/tab/stack/kbd": [
+      {
+        "start": 0,
+        "x": 68,
+        "y": 13.03125,
+        "w": 6.59375,
         "h": 13,
         "slack": 0,
         "need": null
       }
     ],
-    "trusted/editor/stack/action/delete": [
+    "trusted/editor/stack/action/delete/caption": [
       {
         "start": 0,
-        "x": 13,
-        "y": 109.5,
-        "w": 39.59375,
-        "h": 13,
-        "slack": 14.40625,
+        "x": 26,
+        "y": 119,
+        "w": 43.203125,
+        "h": 14,
+        "slack": 0,
         "need": null
       }
     ],
     "trusted/editor/stack/action/delete/kbd": [
       {
         "start": 0,
-        "x": 81,
-        "y": 109.5,
+        "x": 80.203125,
+        "y": 118.53125,
         "w": 19.796875,
         "h": 13,
         "slack": 0,
         "need": null
       }
     ],
-    "trusted/editor/stack/action/duplicate": [
+    "trusted/editor/stack/action/duplicate/caption": [
       {
         "start": 0,
-        "x": 101.59375,
-        "y": 79.5,
-        "w": 59.40625,
-        "h": 13,
+        "x": 99.40625,
+        "y": 87,
+        "w": 64.796875,
+        "h": 14,
         "slack": 0,
         "need": null
       }
@@ -70,30 +103,30 @@
     "trusted/editor/stack/action/duplicate/kbd": [
       {
         "start": 0,
-        "x": 175,
-        "y": 79.5,
+        "x": 175.203125,
+        "y": 86.53125,
         "w": 39.59375,
         "h": 13,
         "slack": 0,
         "need": null
       }
     ],
-    "trusted/editor/stack/action/move": [
+    "trusted/editor/stack/action/move/caption": [
       {
         "start": 0,
-        "x": 13,
-        "y": 79.5,
-        "w": 26.40625,
-        "h": 13,
-        "slack": 27.59375,
+        "x": 26,
+        "y": 87,
+        "w": 28.796875,
+        "h": 14,
+        "slack": 0,
         "need": null
       }
     ],
     "trusted/editor/stack/action/move/kbd": [
       {
         "start": 0,
-        "x": 81,
-        "y": 79.5,
+        "x": 65.796875,
+        "y": 86.53125,
         "w": 6.59375,
         "h": 13,
         "slack": 0,
@@ -103,54 +136,54 @@
     "trusted/editor/stack/group-heading/0": [
       {
         "start": 0,
-        "x": 4,
-        "y": 134,
-        "w": 46.203125,
+        "x": 9,
+        "y": 165,
+        "w": 53.203125,
         "h": 13,
-        "slack": 253.796875,
+        "slack": 245.796875,
         "need": null
       }
     ],
     "trusted/editor/stack/group-heading/1": [
       {
         "start": 0,
-        "x": 4,
-        "y": 358,
-        "w": 52.796875,
+        "x": 9,
+        "y": 459,
+        "w": 60.796875,
         "h": 13,
-        "slack": 247.203125,
+        "slack": 238.203125,
         "need": null
       }
     ],
     "trusted/editor/stack/group-heading/2": [
       {
         "start": 0,
-        "x": 4,
-        "y": 407,
-        "w": 66,
+        "x": 9,
+        "y": 522,
+        "w": 76,
         "h": 13,
-        "slack": 234,
+        "slack": 223,
         "need": null
       }
     ],
     "trusted/editor/stack/pin": [
       {
         "start": 0,
-        "x": 120.59375,
-        "y": 47.5,
-        "w": 52.796875,
-        "h": 13,
-        "slack": 1.203125,
+        "x": 142.796875,
+        "y": 47,
+        "w": 57.59375,
+        "h": 14,
+        "slack": 0,
         "need": null
       }
     ],
     "trusted/editor/stack/prop-action/color/write-clear-": [
       {
         "start": 0,
-        "x": 122,
-        "y": 431.5,
-        "w": 66,
-        "h": 13,
+        "x": 221,
+        "y": 549.5,
+        "w": 78,
+        "h": 15,
         "slack": 0,
         "need": null
       }
@@ -158,19 +191,19 @@
     "trusted/editor/stack/prop-action/open/write-toggle-false": [
       {
         "start": 0,
-        "x": 81,
-        "y": 382.5,
-        "w": 13.203125,
-        "h": 13,
-        "slack": 40.796875,
+        "x": 110,
+        "y": 486.5,
+        "w": 15.59375,
+        "h": 15,
+        "slack": 0,
         "need": null
       }
     ],
     "trusted/editor/stack/prop-action/release_kpa/write-down-192.5175": [
       {
         "start": 0,
-        "x": 67.203125,
-        "y": 269.5,
+        "x": 72.203125,
+        "y": 320.5,
         "w": 6.59375,
         "h": 13,
         "slack": 11.40625,
@@ -180,8 +213,8 @@
     "trusted/editor/stack/prop-action/release_kpa/write-max-2533.125": [
       {
         "start": 0,
-        "x": 223,
-        "y": 269.5,
+        "x": 228,
+        "y": 320.5,
         "w": 46.203125,
         "h": 13,
         "slack": 0,
@@ -191,8 +224,8 @@
     "trusted/editor/stack/prop-action/release_kpa/write-min-10.1325": [
       {
         "start": 0,
-        "x": 9,
-        "y": 269.5,
+        "x": 14,
+        "y": 320.5,
         "w": 46.203125,
         "h": 13,
         "slack": 0,
@@ -202,8 +235,8 @@
     "trusted/editor/stack/prop-action/release_kpa/write-up-212.7825": [
       {
         "start": 0,
-        "x": 193,
-        "y": 269.5,
+        "x": 198,
+        "y": 320.5,
         "w": 6.59375,
         "h": 13,
         "slack": 11.40625,
@@ -213,21 +246,21 @@
     "trusted/editor/stack/prop-action/unlimited/write-toggle-true": [
       {
         "start": 0,
-        "x": 100.796875,
-        "y": 333.5,
-        "w": 19.796875,
-        "h": 13,
-        "slack": 34.203125,
+        "x": 110,
+        "y": 423.5,
+        "w": 23.40625,
+        "h": 15,
+        "slack": 0,
         "need": null
       }
     ],
     "trusted/editor/stack/prop-blend/blend": [
       {
         "start": 0,
-        "x": 203.40625,
-        "y": 301.5,
-        "w": 66,
-        "h": 13,
+        "x": 18,
+        "y": 389.5,
+        "w": 78,
+        "h": 15,
         "slack": 0,
         "need": null
       }
@@ -235,10 +268,10 @@
     "trusted/editor/stack/prop-label/blend": [
       {
         "start": 0,
-        "x": 4,
-        "y": 301.5,
-        "w": 52.796875,
-        "h": 13,
+        "x": 9,
+        "y": 353.5,
+        "w": 62.40625,
+        "h": 15,
         "slack": 0,
         "need": null
       }
@@ -246,10 +279,10 @@
     "trusted/editor/stack/prop-label/color": [
       {
         "start": 0,
-        "x": 4,
-        "y": 431.5,
-        "w": 33,
-        "h": 13,
+        "x": 9,
+        "y": 549.5,
+        "w": 39,
+        "h": 15,
         "slack": 0,
         "need": null
       }
@@ -257,10 +290,10 @@
     "trusted/editor/stack/prop-label/id": [
       {
         "start": 0,
-        "x": 4,
-        "y": 158.5,
-        "w": 59.40625,
-        "h": 13,
+        "x": 9,
+        "y": 191.5,
+        "w": 70.203125,
+        "h": 15,
         "slack": 0,
         "need": null
       }
@@ -268,21 +301,30 @@
     "trusted/editor/stack/prop-label/name": [
       {
         "start": 0,
-        "x": 4,
-        "y": 190.5,
-        "w": 85.796875,
-        "h": 13,
-        "slack": 0,
+        "x": 9,
+        "y": 218,
+        "w": 62.40625,
+        "h": 15,
+        "slack": 21.59375,
+        "need": 17.40625
+      },
+      {
+        "start": 9,
+        "x": 9,
+        "y": 233,
+        "w": 31.203125,
+        "h": 15,
+        "slack": 52.796875,
         "need": null
       }
     ],
     "trusted/editor/stack/prop-label/open": [
       {
         "start": 0,
-        "x": 4,
-        "y": 382.5,
-        "w": 66,
-        "h": 13,
+        "x": 9,
+        "y": 486.5,
+        "w": 78,
+        "h": 15,
         "slack": 0,
         "need": null
       }
@@ -290,10 +332,10 @@
     "trusted/editor/stack/prop-label/release_kpa": [
       {
         "start": 0,
-        "x": 4,
-        "y": 247,
-        "w": 59.40625,
-        "h": 13,
+        "x": 9,
+        "y": 290,
+        "w": 70.203125,
+        "h": 15,
         "slack": 0,
         "need": null
       }
@@ -301,30 +343,39 @@
     "trusted/editor/stack/prop-label/state": [
       {
         "start": 0,
-        "x": 4,
-        "y": 222.5,
-        "w": 92.40625,
-        "h": 13,
-        "slack": 0,
+        "x": 9,
+        "y": 254,
+        "w": 62.40625,
+        "h": 15,
+        "slack": 21.59375,
+        "need": 25.203125
+      },
+      {
+        "start": 9,
+        "x": 9,
+        "y": 269,
+        "w": 39,
+        "h": 15,
+        "slack": 45,
         "need": null
       }
     ],
     "trusted/editor/stack/prop-label/unlimited": [
       {
         "start": 0,
-        "x": 4,
-        "y": 333.5,
-        "w": 85.796875,
-        "h": 13,
-        "slack": 0,
+        "x": 9,
+        "y": 423.5,
+        "w": 101.40625,
+        "h": 15,
+        "slack": -17.40625,
         "need": null
       }
     ],
     "trusted/editor/stack/prop-unit/release_kpa": [
       {
         "start": 0,
-        "x": 166.203125,
-        "y": 269.5,
+        "x": 171.203125,
+        "y": 320.5,
         "w": 19.796875,
         "h": 13,
         "slack": 0,
@@ -334,10 +385,10 @@
     "trusted/editor/stack/title": [
       {
         "start": 0,
-        "x": 4,
-        "y": 47.5,
-        "w": 105.59375,
-        "h": 13,
+        "x": 9,
+        "y": 46.5,
+        "w": 124.796875,
+        "h": 15,
         "slack": 0,
         "need": null
       }
