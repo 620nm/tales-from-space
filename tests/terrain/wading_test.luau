@@ -1,42 +1,44 @@
 -- Wading, swimming, drowning, viscosity and standing height
--- (content/lib/wading.luau, content/bodies/human.luau). A step off dry sand or
--- deck costs the plan's own 200 ms; off 0.5 m shallows 0.1 s more (scaled by
--- liquid viscosity); off 1.5 m deep water 0.8 s more. A standing crewman keeps
--- his head out at 1.5 m (`height_m = 2.0`) and drowns when lying (`0.5 m`) or
--- fully over his head (`>= 2.0 m`), unless on internals. Leaving deep water
--- cancels the swim timer immediately; weightless liquid neither slows nor
--- drowns; falling or flooding in place starts the pass.
---
--- Exercises: (1) sand/shallows/sea corridor, wire `height_m`, drowning, leave-
--- and-reenter timer reset, and internals; (2) falling into sea; (3) dry,
--- shallow (< 0.2 m), 0.5 m water, and 0.5 m viscous acid decks; (4) flooding in
--- place at 2.5 m (standing drowns under gravity, safe in zero gravity).
+-- (content/lib/wading.luau, content/bodies/human.luau).
+-- A 1.5 m pool meets the raised sand rim. A standing crewman's head stays
+-- above the water and lying submerges it. A fall below the shoreline into
+-- a full 3 m basin submerges even a standing crewman.
 t.world(
     [==[(
     name: "wading",
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(293.15)),
     legend: {
-        'a': (outdoors: true, composition: (substrate: Named("ground"), material: Named("sand_ground"), components: [])),
-        's': (outdoors: true, composition: (substrate: Named("ground"), material: Named("sea_shallows"), components: [])),
-        'w': (outdoors: true, composition: (substrate: Named("ground"), material: Named("sea_water"), components: [])),
+        '.': (outdoors: true, composition: ()),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
     },
     levels: [
         (
             rows: [
-                "aaaasssswwwwww",
-                "aaaasssswwwwww",
-                "aaaasssswwwwww",
+                "###########",
+                "..........#",
+                "###########",
             ],
             structures: [(0, 1, "player_spawn")],
+            solid: [
+                (0, 1, StepOf("half", Blend("sand_ground"))), (1, 1, StepOf("half", Blend("sand_ground"))),
+                (2, 1, StepOf("half", Blend("sand_ground"))), (3, 1, StepOf("half", Blend("sand_ground"))),
+            ],
+            painted: [
+                (4, 1, "pool"), (5, 1, "pool"), (6, 1, "pool"), (7, 1, "pool"), (8, 1, "pool"), (9, 1, "pool"),
+            ],
         ),
     ],
+    blends: {
+        "pool": (rows: [("water:liquid", 83263.95), ("o2", 13.096), ("n2", 49.265)], temperature_k: 293.15, amount: total),
+    },
 )]==],
     0,
     "free_build"
 )
 
-local LAST_X = 13
+local FIRST_WATER_X = 4
+local LAST_X = 9
 local BASE_MS = 200 -- content/bodies/human.luau `pace`
 local WADE_S = 0.1
 local SWIM_S = 0.8
@@ -52,6 +54,11 @@ end
 
 local function oxy(p: number): number
     return (assert(t.body(p)).oxy :: number?) or 0
+end
+
+local function water_liters(x: number, y: number): number
+    local liquid = t.room_liquid(x, y)
+    return if liquid then liquid.water or 0 else 0
 end
 
 local p = t.join()
@@ -70,32 +77,26 @@ for tick = 1, 40 * step_ticks(SWIM_S) do
     t.tick()
     local now = t.pos(p)
     if now ~= x then
-        table.insert(landings, { tick = tick, from = x })
+        landings[#landings + 1] = { tick = tick, from = x }
         x = now
     end
 end
-assert(x == LAST_X, "the crewman walked into the sea, reached " .. x)
+assert(x == LAST_X, "the crewman crossed the pool, reached " .. x)
 
 -- A step's cooldown is the gap to the next landing, priced by the tile it left.
-local seen: { [string]: number } = { dry = 0, wade = 0, swim = 0 }
+assert(#landings == LAST_X, "one landing per column, got " .. #landings)
 for i = 1, #landings - 1 do
     local from = landings[i].from
     local gap = landings[i + 1].tick - landings[i].tick
-    local zone, add = "dry", 0
-    if from >= 8 then
-        zone, add = "swim", SWIM_S
-    elseif from >= 4 then
-        zone, add = "wade", WADE_S
-    end
-    seen[zone] += 1
-    local want = step_ticks(add)
-    assert(gap == want, `a step off column {from} ({zone}) takes {want} ticks, took {gap}`)
+    local want = step_ticks(if from >= FIRST_WATER_X then SWIM_S else 0)
+    assert(gap == want, `a step off column {from} takes {want} ticks, took {gap}`)
 end
-assert(seen.dry >= 3 and seen.wade == 4 and seen.swim >= 4, "every band was walked")
 assert(step_ticks(0) < step_ticks(WADE_S) and step_ticks(WADE_S) < step_ticks(SWIM_S), "deeper is slower")
 
--- Standing in deep water the head stays out: no oxygen loss.
--- Human standing height (2.0 m) crosses the wire via HeightFacet.
+-- The sill holds the water below standing head height and above lying height.
+assert(water_liters(FIRST_WATER_X - 1, 1) < 1, "the raised sand stays dry")
+local pool_liters = water_liters(LAST_X, 1)
+assert(math.abs(pool_liters - 1500) < 50, "the pool holds about 1.5 m of water, got " .. pool_liters .. " L")
 assert(t.seen(p).height_m == 2.0, "standing human height is 2.0 m, got " .. tostring(t.seen(p).height_m))
 t.run_seconds(12)
 assert(oxy(p) == 0, "a crewman standing in deep water does not drown, oxy " .. oxy(p))
@@ -110,12 +111,12 @@ local function lie(down: boolean): ()
     assert(got_height == want_height, `posture {posture} height is {want_height} m, got {tostring(got_height)}`)
 end
 
--- Hold one direction until he stands on column `goal`; every step lands.
-local function walk_to(goal: number): ()
+-- Hold one direction, letting the ledge climb complete when returning to sand.
+local function walk_to(goal: number): number
     local dir = if goal > t.pos(p) then "east" else "west"
-    for _ = 1, 40 * step_ticks(SWIM_S) do
+    for ticks = 0, 40 * step_ticks(SWIM_S) do
         if t.pos(p) == goal then
-            return
+            return ticks
         end
         t.move(p, dir)
         t.tick()
@@ -136,16 +137,19 @@ lie(true)
 t.run_seconds(11)
 assert(oxy(p) <= drowned, `lying on dry sand does not drown, oxy {drowned} -> {oxy(p)}`)
 
--- Leaving deep water cancels the running timer immediately: stepping into
--- column 8, waiting 3.5 s, stepping out to shallows (7), stepping right back
--- to 8, lying down and waiting 3.5 s must NOT fire a stale timer.
+-- Leave and re-enter before the old pass is due. The climb takes 2 s, so
+-- start it after a short wait. Lying down crosses the old deadline while
+-- the new timer still has time left.
 lie(false)
-walk_to(8)
+walk_to(FIRST_WATER_X)
 local before_reset = oxy(p)
-t.run_seconds(3.5)
-walk_to(7)
-walk_to(8)
+t.run_seconds(1)
+local exit_ticks = walk_to(FIRST_WATER_X - 1)
+local reentry_ticks = walk_to(FIRST_WATER_X)
 lie(true)
+local hz = t.tick_hz()
+local elapsed_ticks = hz + exit_ticks + reentry_ticks + 2
+assert(elapsed_ticks < 5 * hz and elapsed_ticks + 3.5 * hz > 5 * hz, "the next wait crosses the old deadline")
 t.run_seconds(3.5)
 assert(
     oxy(p) <= before_reset,
@@ -154,16 +158,23 @@ assert(
 t.run_seconds(3)
 assert(oxy(p) >= before_reset + 5, `fresh 5 s timer fires after re-entry, oxy {before_reset} -> {oxy(p)}`)
 
--- On internals he lies in the sea and breathes (swimming_tile.dm:164).
+-- On internals he lies in the pool and breathes (swimming_tile.dm:164).
 local function bottle_row(): number
-    for index, id in ipairs(t.stored(p, "back")) do
+    for index, id in t.stored(p, "back") do
         if id == "emergency_tank.oxygen" then
             return index
         end
     end
     error("the crewman carries a pocket oxygen tank")
 end
+
+-- Lost breaths from the previous swim pass can last 16 s. Recover on the
+-- sand so the tank check starts with functioning lungs.
 lie(false)
+walk_to(0)
+t.run_seconds(16)
+assert((t.capacity(p, "breathing") or 0) > 0, "breathing recovered on the sand")
+assert(t.worn(p).mask == "breath_mask", "the crewman wears his breathing mask")
 t.take_from(p, "back", bottle_row())
 t.run_ticks(2)
 t.use_self(p)
@@ -172,7 +183,14 @@ assert(assert(t.vitals(p)).tank ~= nil, "the valve is open")
 walk_to(LAST_X)
 lie(true)
 local tanked = oxy(p)
+local tank_before = assert(assert(t.vitals(p)).tank, "internals stay open after entering the pool")
+local strokes_before = #t.ledger_rows("bellows_stroked")
 t.run_seconds(11)
+local tank_after = assert(assert(t.vitals(p)).tank, "internals stay open throughout the swim")
+assert(
+    #t.ledger_rows("bellows_stroked") > strokes_before and tank_after > 0 and tank_after < tank_before,
+    `a breath draws from the active tank, {tank_before} -> {tank_after} kPa`
+)
 assert(oxy(p) <= tanked, `internals keep him from drowning, oxy {tanked} -> {oxy(p)}`)
 
 -- Letting go of the bottle shuts it, and the running pass drowns him: past
@@ -187,32 +205,21 @@ t.run_seconds(30)
 assert(oxy(p) >= 50, "and keeps drowning, oxy " .. oxy(p))
 assert(not assert(t.body(p)).controllable, "until he passes out")
 
--- A fall into deep water swims too. A deck on level 1 over the sea has a
--- hole east of the spawn; the diver steps in, lands in the sea, stands with
--- his head out, then lies down and drowns as a walker in would.
+-- The shoreline opens into a full carved basin. A step falls to level -1 and
+-- starts the swim pass, which drowns even the standing diver in 3 m of water.
 t.world(
     [==[(
     name: "wading fall",
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), gravity_m_s2: Exact(9.80665), surface_temperature_k: Exact(293.15)),
-    legend: {
-        'w': (outdoors: true, composition: (substrate: Named("ground"), material: Named("sea_water"), components: [])),
-        '.': (outdoors: true, composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
-        'o': (outdoors: true, composition: (substrate: Open)),
-    },
+    legend: { '.': (outdoors: true, composition: ()) },
+    ground: (legend: { '~': (liquid: Some("sea_water")) }, rows: ["....", ".~..", "...."]),
     levels: [
         (
             rows: [
-                "wwww",
-                "wwww",
-                "wwww",
-            ],
-        ),
-        (
-            rows: [
-                "oooo",
-                ".ooo",
-                "oooo",
+                "....",
+                "....",
+                "....",
             ],
             structures: [(0, 1, "player_spawn")],
         ),
@@ -222,21 +229,44 @@ t.world(
     "free_build"
 )
 
+-- Isolate damage from the swim pass from low oxygen in the fully flooded cell.
+t.set_round_flag("lunatic/tfs:breathing", false)
 local diver = t.join()
 t.run_ticks(4)
+local basin_liters = assert(t.tile()).cell_volume_m3 * 1000
+local lower_liters = assert(t.room_liquid(1, 1, -1)).water or 0
+local upper_liters = assert(t.room_liquid(1, 1, 0)).water or 0
+assert(math.abs(lower_liters - basin_liters) < 1, `the lower cell is full, got {lower_liters} L of {basin_liters} L`)
+assert(upper_liters < 1, `the opening above the basin is dry, got {upper_liters} L`)
 t.move(diver, "east")
 t.run_seconds(3)
 local falls = t.ledger_rows("level_changed")
-assert(#falls == 1 and falls[1].via == "fall", "the diver fell into the sea, got " .. #falls .. " rows")
+assert(#falls == 1, "the diver changed level once, got " .. #falls .. " rows")
+local fall = falls[1]
+assert(fall.via == "fall" and fall.levels == 1, "the diver fell one level")
+local left = assert(fall.pos)
+local destination = fall.to
+assert(type(destination) == "table", "the fall names its destination")
+local landed = destination :: { number }
+assert(left[3] == 0 and landed[3] == -1, "the fall goes from the shoreline to level -1")
+local fall_landings = t.ledger_rows("physical_motion_landed")
+assert(#fall_landings == 1, "the diver settled on the basin floor")
+local swim_timer: SpecLedgerRow? = nil
+for _, row in t.ledger_rows("timer_scheduled") do
+    if row.timer == "lunatic/tfs:wading_swim" then
+        swim_timer = row
+        break
+    end
+end
+assert(swim_timer ~= nil, "landing starts a swim timer")
+assert(swim_timer.tick == fall_landings[1].tick and swim_timer.delay_ms == 5000, "landing starts a 5 s swim timer")
 local dx, dy = t.pos(diver)
-assert(dx == 1 and dy == 1, `the diver lies under the hole, at ({dx}, {dy})`)
-t.run_seconds(12)
-assert(oxy(diver) == 0, "standing in the sea he keeps his head out, oxy " .. oxy(diver))
-t.rest(diver, true)
-t.run_ticks(2)
-assert(assert(t.body(diver)).posture == "lying", "the diver lies down")
-t.run_seconds(11)
-assert(oxy(diver) >= 15, "the fall started his swim: lying in it drowns, oxy " .. oxy(diver))
+assert(dx == 1 and dy == 1, `the diver lands below the opening, at ({dx}, {dy})`)
+assert(t.seen(diver).height_m == 2.0, "the diver stands after landing")
+assert(oxy(diver) == 0, "no oxygen loss before the first swim pass")
+t.run_seconds(8)
+assert(oxy(diver) >= 15, "a fall into water over his head starts drowning, oxy " .. oxy(diver))
+t.set_round_flag("lunatic/tfs:breathing", true)
 
 -- Wading applies on flooded decks (no ground material) and scales with liquid
 -- viscosity: < 0.2 m stays dry pace, 0.5 m water wades slower, and 0.5 m
@@ -282,7 +312,7 @@ local function measure_deck_corridor(blend_name: string?): number
         t.tick()
         local now = t.pos(walker)
         if now ~= cur then
-            table.insert(ticks, tick)
+            ticks[#ticks + 1] = tick
             cur = now
         end
     end
