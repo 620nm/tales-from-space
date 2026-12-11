@@ -106,6 +106,11 @@ test("specs and ui-fixture-drift overlap post-bake lanes after pack-ui-build and
   }
 });
 
+test("initial-tree lint reuse stamps live only for the current gate run", () => {
+  assert.match(gate, /stamp=\$RUN_DIR\/ui-layout-lint-\$audience\.ok/);
+  assert.doesNotMatch(gate, /stamp=\$GATE\/ui-layout-lint-/);
+});
+
 test("spawn_stop escalates TERM-ignoring descendants to KILL before returning", { skip: process.platform !== "linux" }, async (t) => {
   const targetDir = join(packRoot, "target");
   await mkdir(targetDir, { recursive: true });

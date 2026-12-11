@@ -996,14 +996,14 @@ ui_shot_trees() {
 }
 
 # Dump and lint initial guest trees for one audience with no GPU. A green
-# run stamps $GATE so a later lane in the same gate (the ui-shots no-GPU
+# run stamps $RUN_DIR so a later lane in the same gate (the ui-shots no-GPU
 # fallback after pack-node already linted) does not dump and lint twice.
 ui_layout_lint_audience() {
   audience=$1
   fixtures=$2
   out=$3
   shift 3
-  stamp=$GATE/ui-layout-lint-$audience.ok
+  stamp=$RUN_DIR/ui-layout-lint-$audience.ok
   [ -f "$stamp" ] && return 0
   rm -rf "$out"
   rm -f "$out.out"
