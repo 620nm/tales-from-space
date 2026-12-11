@@ -27,18 +27,38 @@ local ARENA = [==[(
 
 t.world(ARENA, 0)
 local patient = t.join()
+local initial_core_k = assert(t.body(patient)).properties.core_temperature_k
 t.run_ticks(3)
+if initial_core_k ~= nil then
+    t.run_seconds(4)
+end
 
 -- The pack's death handler stops the heart when the dead line is crossed.
 t.set_health(patient, { brute = 200, burn = 0, oxy = 0, tox = 0 })
 t.run_ticks(2)
-assert(not assert(t.body(patient)).animate, "the damaged human is a corpse")
+local corpse = assert(t.body(patient))
+assert(not corpse.animate, "the damaged human is a corpse")
 assert(t.organ_damage(patient, "heart") == 100, "death stopped the heart")
 
 -- Restore repairs the body resources and clears the pack's failed-heart
 -- latch, while keeping the same session and body handle.
-local restore_first = t.staff_action(patient, "lunatic/tfs:body_restore", { target = t.body_id(patient) })
+local patient_id = t.body_id(patient)
+local restore_first = t.staff_action(patient, "lunatic/tfs:body_restore", { target = patient_id })
 assert(restore_first.ok and restore_first.effects > 0, "the pack restore action runs")
+local restored_core_k = assert(t.body(patient)).properties.core_temperature_k
+assert(restored_core_k == initial_core_k, "restore returns the core to its initial reading")
+local core_resets = t.ledger_rows("CoreTemperatureSet")
+if initial_core_k == nil then
+    assert(#core_resets == 0, "heatless restore records no core reset")
+else
+    assert(corpse.properties.core_temperature_k ~= initial_core_k, "the heated fixture drifted before restore")
+    assert(#core_resets == 1 and core_resets[1].target == patient_id, "the reset names the patient")
+    -- The body reading rounds to f32, while the ledger holds the authored kelvin.
+    assert(
+        math.abs(ui_controls.number(core_resets[1].kelvin) - initial_core_k) <= initial_core_k * 1e-7,
+        "the reset records the patient's initial temperature"
+    )
+end
 t.tick()
 local restored = assert(t.body(patient))
 assert(
@@ -61,7 +81,7 @@ for _, row in ipairs(t.ledger_rows("staff_pack_action")) do
     end
 end
 assert(found_restore_audit, "restoration is audited on StaffPackAction as done")
-assert(#t.ledger_rows("script_effect_refused") == 0, "restore emits no script_effect_refused rows")
+assert(#t.ledger_rows("script_effect_refused") == 0, "restore emits no script effect refusals")
 
 -- The pack's kill (`lib/staff_actions/body_kill.luau`) fails the vital
 -- organs and keeps the body in the world, so staff can inspect the
@@ -247,7 +267,9 @@ assert(picked ~= nil, "heart removal option listed")
 t.run_ticks(clock.deadline_ticks(1.0) + 3)
 
 assert(t.organ_damage(surgical_patient, "heart") == nil, "heart socket is empty before restore")
-assert(not assert(t.body(surgical_patient)).animate, "missing heart leaves a non-viable corpse")
+local surgical_corpse = assert(t.body(surgical_patient))
+assert(not surgical_corpse.animate, "missing heart leaves a non-viable corpse")
+local resets_before_reseat = #t.ledger_rows("CoreTemperatureSet")
 
 local organ_restore = t.staff_action(
     surgical_patient,
@@ -258,6 +280,14 @@ assert(organ_restore.ok and organ_restore.effects > 0, "restore spawns and resea
 t.run_ticks(5)
 
 local after_organ_restore = assert(t.body(surgical_patient))
+local reseat_resets = t.ledger_rows("CoreTemperatureSet")
+if surgical_corpse.properties.core_temperature_k ~= nil then
+    assert(surgical_corpse.properties.core_temperature_k ~= initial_core_k, "the heated surgical patient drifted")
+    assert(#reseat_resets == resets_before_reseat + 1, "reseating resets the heated patient's core")
+    assert(reseat_resets[#reseat_resets].target == t.body_id(surgical_patient), "the reseated patient owns the reset")
+else
+    assert(#reseat_resets == resets_before_reseat, "the heatless surgical patient has no reset")
+end
 assert(t.organ_damage(surgical_patient, "heart") == 0, "restore respawned and reseated a healthy heart")
 assert(
     after_organ_restore.animate and after_organ_restore.controllable,

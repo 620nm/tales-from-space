@@ -1,7 +1,7 @@
 -- Staff restore: replace missing default parts and organs, clear leaks,
 -- capacity modifiers, posture holds, part flags, organ conditions and organ
--- damage, refill circulation blood, clear all damage pools, and restore
--- living body facts once viable.
+-- damage, refill circulation blood, reset core temperature when present,
+-- clear all damage pools, and restore living body facts once viable.
 local blood_identity = require("@lib/blood_identity")
 
 local body_restore = {}
@@ -51,7 +51,7 @@ local function despawn_queued(queued: { QueuedOrgan }): ()
     end
 end
 
-local function repair_seated(body: Handle, blood_type: number?): ()
+local function repair_seated(body: Handle, blood_type: number?, snapshot: BodyRead?): ()
     local parts = sim.parts(body)
     if parts ~= nil then
         for _, zone in sorted_keys(parts) do
@@ -91,6 +91,11 @@ local function repair_seated(body: Handle, blood_type: number?): ()
                 sim.component.mend({ host = body, selector = id, amount = "all" })
             end
         end
+    end
+
+    local current = snapshot or sim.body.read(body)
+    if current ~= nil and current.properties.core_temperature_k ~= nil then
+        sim.body.set_temperature({ body = body })
     end
 
     sim.healing.apply({
@@ -362,7 +367,7 @@ local function restore(ev: StaffActionPayload): boolean | { refused: string }
         end
     end
 
-    repair_seated(body, blood_type)
+    repair_seated(body, blood_type, snap)
     return true
 end
 
