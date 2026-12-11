@@ -110,6 +110,10 @@ local function room_sum(room: { { number } }, f: (number, number) -> number?)
     return sum
 end
 
+local function ground_air_temperature(x: number, y: number): number?
+    return t.room_temperature(x, y, 0)
+end
+
 local function gas_moles(room: { { number } })
     return room_sum(room, function(x, y)
         local gases = t.room_gas(x, y)
@@ -174,8 +178,8 @@ near(liquid_liters(ROOM_B), 0.0, 1e-12, "and nothing melted: there is no liquid 
 
 local book_a0 = room_book(ROOM_A)
 local book_b0 = room_book(ROOM_B)
-local air_a0 = room_sum(ROOM_A, t.room_temperature) / 4.0
-local air_b0 = room_sum(ROOM_B, t.room_temperature) / 4.0
+local air_a0 = room_sum(ROOM_A, ground_air_temperature) / 4.0
+local air_b0 = room_sum(ROOM_B, ground_air_temperature) / 4.0
 local deck_a = room_sum(ROOM_A, function(x, y)
     return assert(t.deck(x, y)).capacity
 end)
@@ -217,8 +221,8 @@ near(
 -- air and deck together, the mixture's capacity summed over the phase
 -- split as it stands. Wide slack: the air's lag over the deck is only
 -- bounded, and the hull's leak grows as the room warms.
-local air_a1 = room_sum(ROOM_A, t.room_temperature) / 4.0
-local air_b1 = room_sum(ROOM_B, t.room_temperature) / 4.0
+local air_a1 = room_sum(ROOM_A, ground_air_temperature) / 4.0
+local air_b1 = room_sum(ROOM_B, ground_air_temperature) / 4.0
 local c_mix_a = gas_moles(ROOM_A) * CV_GAS + (fill_a - gas_moles(ROOM_A)) * CV_SOLID
 local c_mix_b = gas_moles(ROOM_B) * CV_GAS + (fill_b - gas_moles(ROOM_B)) * CV_SOLID
 local predicted_a = expected_a / (c_mix_a + deck_a)
