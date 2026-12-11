@@ -1,7 +1,7 @@
 -- The cryo-hydrocarbon world's ground stands at 94 K under its own sky, and
--- the methane in that sky stays gas: the upper air's 7.5 kPa is under
--- methane's 17.15 kPa saturation at 94 K, so ten minutes outdoors condense
--- none of it (content/blends/cryo_air.luau has the arithmetic).
+-- the upper air's 7.5 kPa of methane stays gaseous for at least ten minutes.
+-- That partial pressure is below the saturation pressure at 94 K derived
+-- in `content/substances/petrochemicals/methane.luau`.
 --
 -- A free-build map pinned to 94 K rolls the world; every tile is blank
 -- outdoor ground over the generated sheet-ice surface. Nobody joins, so no

@@ -18,10 +18,12 @@
 -- The ramp runs from methane's flash point, -188 C = 85.15 K (CRC), so a
 -- spark lights a plume at 94 K, to its autoignition point, 537 C =
 -- 810.15 K (CRC), where the burn is at full speed.
+local ignition = require("@lib/ignition")
+
 local DH_F_METHANE = -74.87e3
 local DH_F_CO2 = -393.51e3
 local DH_F_WATER_GAS = -241.826e3
-local FLASH_K = 85.15
+local WINDOW = ignition.WINDOWS.methane_fire
 local AUTOIGNITION_K = 810.15
 
 return {
@@ -33,14 +35,14 @@ return {
         { column = { "alight", 0.5 } },
         { column_below = { "atmos_resin", 0.1 } },
     },
-    temp_window = { lo = FLASH_K, hi = math.huge },
+    temp_window = WINDOW,
     reactants = { ["methane:gas"] = 1.0, ["o2:gas"] = 2.0 },
     products = { ["co2:gas"] = 1.0, ["water:gas"] = 2.0 },
     rate = {
         burn = {
             limiting = "methane:gas",
             divisor = 9.0,
-            ramp = { floor_k = FLASH_K, ceiling_k = AUTOIGNITION_K },
+            ramp = { floor_k = WINDOW.lo, ceiling_k = AUTOIGNITION_K },
         },
     },
     energy = DH_F_METHANE - DH_F_CO2 - 2 * DH_F_WATER_GAS,

@@ -1,7 +1,7 @@
 local composition = require("@helpers/composition")
 local ui_controls = require("@helpers/ui_controls")
 
--- Shared setup for the ignition specs: a sealed room with ethanol spilled
+-- Shared setup for the ignition specs: a sealed room with fuel painted
 -- on chosen tiles, every other floor tile painted with dry air, and
 -- readers for the latch rows (`ColumnChanged` on `alight`) and the fire
 -- rows (`IgnitionAt`, `ExtinguishedAt`). Specs cannot read a cell's
@@ -20,7 +20,9 @@ ignition_room.FUEL_FLOOR_MOL = 0.01
 export type Spill = {
     x: number,
     y: number,
-    ethanol_mol: number,
+    ethanol_mol: number?,
+    -- Additional blend rows in RON, each ending in a comma.
+    fuel_rows: string?,
     temperature_k: number?,
 }
 
@@ -88,7 +90,11 @@ function ignition_room.build(room: Room): number
                 local fuel = ""
                 local kelvin = 293.15
                 if spill ~= nil then
-                    fuel = string.format('("ethanol", %.4f), ', spill.ethanol_mol)
+                    local ethanol_mol = spill.ethanol_mol
+                    if ethanol_mol ~= nil then
+                        fuel = string.format('("ethanol", %.4f), ', ethanol_mol)
+                    end
+                    fuel ..= spill.fuel_rows or ""
                     kelvin = spill.temperature_k or kelvin
                 end
                 table.insert(painted, string.format('(%d, %d, "%s")', tile_x, tile_y, name))

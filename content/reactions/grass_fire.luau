@@ -12,6 +12,9 @@
 -- Energy is cellulose's lower heating value, 16.1 MJ/kg x 162.14 g/mol
 -- (the water leaves as gas). Ash is 5 % of the dry mass, at ash's
 -- 100 g/mol (substances/ash.luau): 0.05 x 162.14 / 100.
+local ignition = require("@lib/ignition")
+local WINDOW = ignition.WINDOWS.grass_fire
+
 return {
     id = "grass_fire",
     priority = "fire",
@@ -21,14 +24,14 @@ return {
         { column = { "alight", 0.5 } },
         { column_below = { "atmos_resin", 0.1 } },
     },
-    temp_window = { lo = 250, hi = math.huge },
+    temp_window = WINDOW,
     reactants = { ["grass:solid"] = 1.0, ["o2:gas"] = 6.0 },
     products = { ["co2:gas"] = 6.0, ["water:gas"] = 5.0, ["ash:solid"] = 0.081 },
     rate = {
         burn = {
             limiting = "grass:solid",
             divisor = 9.0,
-            ramp = { floor_k = 250, ceiling_k = 1000 },
+            ramp = { floor_k = WINDOW.lo, ceiling_k = 1000 },
         },
     },
     energy = 2.6e6,

@@ -46,9 +46,10 @@ left out, and so is a ledger with no rows at all.
 
 ## Which file carries a row
 
-- **A reaction file** carries exactly one row: its own, under `use` or
-  `catalysts`. It is the home of the reaction's numbers (gates, window,
-  enthalpy); the row is its index line.
+- **A reaction file** lists its own row under `use` or `catalysts` and
+  declares its gates, temperature window and enthalpy. Reactions that
+  require `alight` share their window with the ignition handler through
+  `ignition.WINDOWS`.
 - **A substance file** repeats, word for word, the `use` and `catalysts`
   rows of the reactions it is most about: the fuel a fire burns, the
   feedstock a synthesis consumes, the reactant the reaction exists for.
@@ -77,5 +78,5 @@ The head of `content/substances/petrochemicals/methane.luau`:
 -- Numbers are the NIST WebBook's ...
 ```
 
-Its reaction file, `content/reactions/methane_fire.luau`, opens with the
+Its reaction file, `content/reactions/organics/methane_fire.luau`, opens with the
 same row under the same heading.

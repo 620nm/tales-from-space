@@ -16,10 +16,12 @@
 -- Rate: tg's gas-fire shape and divisor (reactions/plasma_fire.luau). The
 -- ramp runs from the flash point, -18 C = 255.15 K (CRC), to the
 -- autoignition point, 538 C = 811.15 K (CRC).
+local ignition = require("@lib/ignition")
+
 local DH_F_HCN = 135.14e3
 local DH_F_CO2 = -393.51e3
 local DH_F_WATER_GAS = -241.826e3
-local FLASH_K = 255.15
+local WINDOW = ignition.WINDOWS.hcn_fire
 local AUTOIGNITION_K = 811.15
 
 return {
@@ -31,14 +33,14 @@ return {
         { column = { "alight", 0.5 } },
         { column_below = { "atmos_resin", 0.1 } },
     },
-    temp_window = { lo = FLASH_K, hi = math.huge },
+    temp_window = WINDOW,
     reactants = { ["hcn:gas"] = 1.0, ["o2:gas"] = 1.25 },
     products = { ["co2:gas"] = 1.0, ["water:gas"] = 0.5, ["n2:gas"] = 0.5 },
     rate = {
         burn = {
             limiting = "hcn:gas",
             divisor = 9.0,
-            ramp = { floor_k = FLASH_K, ceiling_k = AUTOIGNITION_K },
+            ramp = { floor_k = WINDOW.lo, ceiling_k = AUTOIGNITION_K },
         },
     },
     energy = DH_F_HCN - DH_F_CO2 - 0.5 * DH_F_WATER_GAS,

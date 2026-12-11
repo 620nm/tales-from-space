@@ -1,17 +1,24 @@
--- Ignition: what lights a tile. Every source calls one verb on the tile
--- and the tile decides at that instant; a spark that finds nothing
--- leaves nothing (tg LINDA_fire.dm:23-58 `hotspot_expose`).
---
--- A spark sets the cell column `alight` to 1; every burn rule in FIRES
--- requires it. One task tends each latched cell: it spreads to the
--- cardinals once the cell has burned and clears the column when the cell
--- cannot burn, or when `QUIET_SPREADS` pass with no fire at all (a spark
--- that lit nothing is gone; a fire paused over its ceiling is not). The
--- scratch table below is Lua heap, not world state: a stale entry ages
--- out (the engine's docs/scripting/execution-model.md §1.4).
+-- A hot source sets `alight` when a cell has oxidizer and an available
+-- fuel inside its reaction window (tg LINDA_fire.dm:23-58 `hotspot_expose`).
+-- Fire onsets, including self-igniting plasma, tend the cell and spread
+-- to its neighbors. Tending clears spent latches and those that never
+-- catch, and keeps established fires latched through temperature pauses.
+-- Tending rows are transient (the engine's docs/scripting/execution-model.md §1.4).
 local ignition = {}
 
--- tg __DEFINES/atmospherics/atmos_core.dm:130 (fire needs 373.15 K).
+type TemperatureWindow = { read lo: number, read hi: number }
+type BurnCheck = "exposure" | "tending"
+
+-- A fuel is available when this phase holds more than nothing and at
+-- least `min_mol`. Exposure also needs the rule's temperature window.
+type Fuel = {
+    id: string,
+    phase: "gas" | "liquid" | "solid",
+    min_mol: number,
+    temp_window: TemperatureWindow,
+}
+
+-- Source heat floor in kelvin (tg __DEFINES/atmospherics/atmos_core.dm:130).
 local IGNITE_K = 373.15
 -- tg effects_sparks.dm:94 (a spark exposes at 1000 K).
 local SPARK_K = 1000
@@ -25,29 +32,37 @@ local MIN_FUEL_MOL = 0.01
 local MIN_PLANT_MOL = 0.1
 local RESIN_FLOOR = 0.1
 
--- A substance in one phase the latch can light: present when it holds
--- more than nothing and at least `min_mol`.
-type Fuel = { id: string, phase: "gas" | "liquid" | "solid", min_mol: number }
+-- Inclusive cell temperature windows in kelvin, shared with the rules
+-- in `reactions/` that explain their tuning.
+local WINDOWS = table.freeze({
+    ethanol_fire = table.freeze({ lo = 250, hi = 312 }),
+    grass_fire = table.freeze({ lo = 250, hi = math.huge }),
+    moss_fire = table.freeze({ lo = 250, hi = math.huge }),
+    methane_fire = table.freeze({ lo = 85.15, hi = math.huge }),
+    ethane_fire = table.freeze({ lo = 138.15, hi = math.huge }),
+    hcn_fire = table.freeze({ lo = 255.15, hi = math.huge }),
+    lox_detonation = table.freeze({ lo = 54.33, hi = math.huge }),
+})
 
 -- Liquids burn as vapor over their pool; plants burn where they stand.
 -- Acetone and naphtha are unmodeled.
 local FUELS: { Fuel } = {
-    { id = "ethanol", phase = "gas", min_mol = MIN_FUEL_MOL },
-    { id = "ethanol", phase = "liquid", min_mol = 0 },
-    { id = "methane", phase = "gas", min_mol = MIN_FUEL_MOL },
-    { id = "methane", phase = "liquid", min_mol = 0 },
-    { id = "ethane", phase = "gas", min_mol = MIN_FUEL_MOL },
-    { id = "ethane", phase = "liquid", min_mol = 0 },
-    { id = "hcn", phase = "gas", min_mol = MIN_FUEL_MOL },
-    { id = "hcn", phase = "liquid", min_mol = 0 },
-    { id = "grass", phase = "solid", min_mol = MIN_PLANT_MOL },
-    { id = "moss", phase = "solid", min_mol = MIN_PLANT_MOL },
+    { id = "ethanol", phase = "gas", min_mol = MIN_FUEL_MOL, temp_window = WINDOWS.ethanol_fire },
+    { id = "ethanol", phase = "liquid", min_mol = 0, temp_window = WINDOWS.ethanol_fire },
+    { id = "methane", phase = "gas", min_mol = MIN_FUEL_MOL, temp_window = WINDOWS.methane_fire },
+    { id = "methane", phase = "liquid", min_mol = 0, temp_window = WINDOWS.methane_fire },
+    { id = "ethane", phase = "gas", min_mol = MIN_FUEL_MOL, temp_window = WINDOWS.ethane_fire },
+    { id = "ethane", phase = "liquid", min_mol = 0, temp_window = WINDOWS.ethane_fire },
+    { id = "hcn", phase = "gas", min_mol = MIN_FUEL_MOL, temp_window = WINDOWS.hcn_fire },
+    { id = "hcn", phase = "liquid", min_mol = 0, temp_window = WINDOWS.hcn_fire },
+    { id = "grass", phase = "solid", min_mol = MIN_PLANT_MOL, temp_window = WINDOWS.grass_fire },
+    { id = "moss", phase = "solid", min_mol = MIN_PLANT_MOL, temp_window = WINDOWS.moss_fire },
 }
 -- What the latch lights against liquid oxygen with no air at all: the
 -- `requires` of reactions/organics/lox_detonation.luau.
 local MIN_LOX_MOL = MIN_FUEL_MOL
 local LOX_FUELS: { Fuel } = {
-    { id = "methane", phase = "liquid", min_mol = MIN_FUEL_MOL },
+    { id = "methane", phase = "liquid", min_mol = MIN_FUEL_MOL, temp_window = WINDOWS.lox_detonation },
 }
 -- Rules whose firing lights the neighbors; other reactions also raise
 -- `matter.ignition.done` (the engine's docs/reactions/fire.md).
@@ -88,7 +103,11 @@ ignition.FLAME_K = FLAME_K
 ignition.MIN_O2_MOL = MIN_O2_MOL
 ignition.MIN_FUEL_MOL = MIN_FUEL_MOL
 ignition.RESIN_FLOOR = RESIN_FLOOR
-ignition.FUELS = FUELS
+for _, fuel in FUELS do
+    table.freeze(fuel)
+end
+ignition.FUELS = table.freeze(FUELS)
+ignition.WINDOWS = WINDOWS
 ignition.SPREAD_SECONDS = SPREAD_SECONDS
 ignition.TEND_SECONDS = TEND_SECONDS
 
@@ -118,19 +137,20 @@ local CARDINALS = {
     { dx = 0, dy = -1 },
 }
 
-local function holds_any(reading: MatterRead, fuels: { Fuel }): boolean
+local function holds_any(reading: MatterRead, fuels: { Fuel }, check: BurnCheck): boolean
+    local temp_k = reading.temp_k
     for _, fuel in fuels do
         local held = reading.contents[fuel.id]
-        local moles: number? = nil
         if held == nil then
-            moles = nil
-        elseif fuel.phase == "gas" then
-            moles = held.gas
-        elseif fuel.phase == "liquid" then
-            moles = held.liquid
-        else
-            moles = held.solid
+            continue
         end
+        local window = fuel.temp_window
+        if check == "exposure" and not (temp_k >= window.lo and temp_k <= window.hi) then
+            continue
+        end
+        local moles = if fuel.phase == "gas" then held.gas
+            elseif fuel.phase == "liquid" then held.liquid
+            else held.solid
         if moles ~= nil and moles > 0 and moles >= fuel.min_mol then
             return true
         end
@@ -138,8 +158,9 @@ local function holds_any(reading: MatterRead, fuels: { Fuel }): boolean
     return false
 end
 
--- Air with a fuel in it, or liquid oxygen with a liquid fuel.
-local function burnable(reading: MatterRead): boolean
+-- Exposure checks the temperature. Tending uses the supply and resin
+-- gates so a fire keeps its latch through a temperature pause.
+local function burnable(reading: MatterRead, check: BurnCheck): boolean
     if (reading.columns.atmos_resin or 0) >= RESIN_FLOOR then
         return false
     end
@@ -147,10 +168,10 @@ local function burnable(reading: MatterRead): boolean
     if oxygen == nil then
         return false
     end
-    if (oxygen.gas or 0) >= MIN_O2_MOL and holds_any(reading, FUELS) then
+    if (oxygen.gas or 0) >= MIN_O2_MOL and holds_any(reading, FUELS, check) then
         return true
     end
-    return (oxygen.liquid or 0) >= MIN_LOX_MOL and holds_any(reading, LOX_FUELS)
+    return (oxygen.liquid or 0) >= MIN_LOX_MOL and holds_any(reading, LOX_FUELS, check)
 end
 
 -- Nil past the map's edge.
@@ -244,7 +265,7 @@ local function ensure_tending(at: TileAddress, anchored: boolean): Tending
                 return
             end
             local quiet = not row.lit and sim.tick() - row.latched >= spread_ticks * QUIET_SPREADS
-            if quiet or not burnable(reading) then
+            if quiet or not burnable(reading, "tending") then
                 clear_latch(at, reading)
                 stop_tending(row)
                 return
@@ -258,18 +279,21 @@ local function ensure_tending(at: TileAddress, anchored: boolean): Tending
     return row
 end
 
--- A tile that burns and is not yet latched takes the latch; true when the
--- tile is (now) latched. Read before writing: a wall has no cell.
+-- A hot-enough source can expose an eligible tile. Returns true when
+-- the tile is eligible and holds the latch or accepts the write.
 function ignition.expose(at: TileAddress, heat_k: number): boolean
     if heat_k < IGNITE_K then
         return false
     end
-    local reading = sim.matter_read(at.matter)
-    if reading == nil or not burnable(reading) then
+    local owner = at.matter
+    local reading = sim.matter_read(owner)
+    if reading == nil or not burnable(reading, "exposure") then
         return false
     end
     if (reading.columns[LATCH_COLUMN] or 0) < LATCH_ON then
-        sim.matter.set_column({ owner = at.matter, column = LATCH_COLUMN, value = 1 })
+        if sim.matter.set_column({ owner = owner, column = LATCH_COLUMN, value = 1 }) ~= nil then
+            return false
+        end
     end
     ensure_tending(at, false)
     return true
@@ -282,14 +306,9 @@ end
 
 -- A lit tool clicked on a tile: lights it when it burns, else declines.
 function ignition.act(self: Handle, user: Handle, ev: InteractionUsePayload): { replaced: boolean }
-    if self.state ~= LIT_STATE then
+    if self.state ~= LIT_STATE or not ignition.expose(ev.at, FLAME_K) then
         return { replaced = false }
     end
-    local reading = sim.matter_read(ev.at.matter)
-    if reading == nil or not burnable(reading) then
-        return { replaced = false }
-    end
-    ignition.expose(ev.at, FLAME_K)
     sim.message.send({
         recipient = user,
         message = sim.msg("lunatic/tfs:ui.message.ignite", {}),

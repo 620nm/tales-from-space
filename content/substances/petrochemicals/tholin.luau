@@ -1,9 +1,9 @@
--- Tholin: the brown tar HCN polymerizes into, and a cold world's dust.
+-- Tholin: the brown tar HCN polymerizes into.
 --
 -- interactions we know exist but don't need:
 --   tholin made in the air by ultraviolet light on N2 and CH4: the
---     world has no insolation and no airborne particles, so tholin comes
---     only from the bench, by polymerizing liquid HCN
+--     cryo world receives zero insolation, so the pack makes tholin
+--     on the bench by polymerizing liquid HCN
 --
 -- Tholin is not a molecule: it is a family of nitrogen-rich polymers, so
 -- every figure here is a stated convention (docs/CHEMISTRY.md, D2).

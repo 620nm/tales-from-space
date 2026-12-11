@@ -1,6 +1,7 @@
--- The cryo-hydrocarbon world's low country, level -1 and below: HCN snow
--- falls on its open sky, blinds whoever stands in it, and piles to 1 cm of
--- frost a tile and no deeper (content/environments/cryo_hydrocarbon.luau).
+-- The cryo-hydrocarbon world's low country, level -1 and below, has
+-- methane-rich air and HCN snowfall. The snow reduces visibility under
+-- open sky and deposits up to 1 cm of frost on a tile
+-- (content/environments/cryo_hydrocarbon.luau).
 --
 -- Sight: the snow's extinction is 0.87 per m, so Koschmieder's 3.912 / 0.87
 -- = 4.50 m caps a viewer at four tiles (the engine's

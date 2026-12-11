@@ -7,26 +7,15 @@
 -- 113 K), so an unsuffixed row would paint the sky with a puddle. Nitrogen
 -- boils near 77 K and rests gas here without one.
 --
--- 7.5 kPa of methane is about 44 % of its saturation at 94 K, so the air
--- holds it. The line the engine condenses against is methane's triple-form
--- curve (the `methane` substance: triple 90.69 K at 11.70 kPa, l_vap
--- 8190 J/mol):
---   p_sat(94) = 11700 * exp(-8190/8.314 * (1/94 - 1/90.69)) = 17.15 kPa.
--- The engine refuses an ambient row above that line at load.
+-- The 7.5 kPa of methane is well below saturation at 94 K. The loader
+-- checks the air against the phase curve in
+-- `content/substances/petrochemicals/methane.luau`.
 --
--- `per_m3`: moles per cubic meter, p/RT. n = 150000 / (8.314 * 94)
--- = 191.93 mol/m3, of which methane 9.597 and nitrogen 182.34.
+-- `per_m3` gives the molar density of each gas from its partial pressure, p/RT.
 local R = 8.314
 local T = 94.0
 local TOTAL_PA = 150000.0
 local METHANE_PA = 7500.0
-
-local METHANE_TRIPLE_K = 90.69
-local METHANE_TRIPLE_PA = 11700.0
-local METHANE_L_VAP = 8190.0
-local saturation_pa = METHANE_TRIPLE_PA
-    * math.exp(-METHANE_L_VAP / R * (1.0 / T - 1.0 / METHANE_TRIPLE_K))
-assert(METHANE_PA < saturation_pa)
 
 return {
     id = "cryo_air",

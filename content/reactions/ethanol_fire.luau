@@ -8,6 +8,9 @@
 --
 -- Atmos resin keeps new fires from starting, as it does for plasma
 -- fire (reactions/plasma_fire.luau): its column must be under 0.1.
+local ignition = require("@lib/ignition")
+local WINDOW = ignition.WINDOWS.ethanol_fire
+
 return {
     id = "ethanol_fire",
     priority = "fire",
@@ -17,15 +20,15 @@ return {
         { column = { "alight", 0.5 } },
         { column_below = { "atmos_resin", 0.1 } },
     },
-    temp_window = { lo = 250, hi = 312 },
+    temp_window = WINDOW,
     reactants = { ["ethanol:gas"] = 1.0, ["o2:gas"] = 3.0 },
     products = { ["co2:gas"] = 2.0, ["water:gas"] = 3.0 },
     rate = {
         bell = {
-            temp_min = 250,
+            temp_min = WINDOW.lo,
             opt_lo = 290,
             opt_hi = 306,
-            temp_max = 312,
+            temp_max = WINDOW.hi,
             exponent = 1.0,
             base_rate = 0.09,
         },
