@@ -64,11 +64,10 @@ local station_engineer = t.join("engineer")
 x, y = t.pos(station_engineer)
 assert(x == 2 and y == 1, "the exact job beats a default-role-tagged general marker")
 
--- Unused first counts round-start draws only: two players in one
--- round-start cohort spread across unused points even against a
--- million-to-one weight bias, while respawns and late-joins after
--- `round.start` draw by weight without consuming or being forced by
--- round-start unused tracking.
+-- Unused and unoccupied first, all round: two players in one cohort
+-- spread across unused points even against a million-to-one weight
+-- bias, and a later distinct joiner (or a respawn) is likewise not
+-- stacked onto a point already given out while a free one exists.
 local WEIGHTED_PAIR = string.format(
     [==[(
     name: "spawn choice unused",
@@ -98,30 +97,49 @@ local fx, _ = t.pos(first)
 local sx, _ = t.pos(second)
 assert(fx ~= sx, "the second round-start cohort draw takes the unused point")
 
--- In Free Build (`round.start` fires on boot), respawning does not mark
--- tiles as round-start-used or get forced off the weighted point.
+-- In Free Build every spawn is post-start: a second joiner still
+-- spreads to the unused point despite the weight bias.
 t.world(WEIGHTED_PAIR, 0, "free_build")
 local builder = t.join()
 local bx, _ = t.pos(builder)
 assert(bx == 1, "initial Free Build spawn takes the high-weight point")
-t.set_health(builder, { oxy = 500 })
-t.respawn(builder)
-local rx, _ = t.pos(builder)
-assert(rx == 1, "Free Build respawn does not consume round-start unused tracking")
+local second_builder = t.join()
+local rx, _ = t.pos(second_builder)
+assert(rx == 2, "post-start joiner takes the unused point, not the occupied weighted one")
 
--- In Space Station, once `round.start` has fired, a death-and-rejoin
--- respawn is not forced onto the low-weight point by the round-start
--- `used` set.
+-- In Space Station, a distinct late joiner after `round.start`
+-- likewise spreads while the first body stands on the weighted point.
 t.world(WEIGHTED_PAIR, 0, "space_station")
 local starter = t.join("assistant")
 local stx, _ = t.pos(starter)
 assert(stx == 1, "single round-start draw takes the high-weight point")
-t.set_health(starter, { oxy = 500 })
-t.respawn(starter)
-t.ui_press(starter, "job/assistant")
-t.run_ticks(1)
-local rjx, _ = t.pos(starter)
-assert(rjx == 1, "post-round-start respawn draws by weight rather than round-start unused")
+local late = t.join("assistant")
+local rjx, _ = t.pos(late)
+assert(rjx == 2, "post-start joiner takes the unused point while the weighted one is occupied")
+
+-- A blocked high-weight marker never answers: the clear low-weight
+-- marker takes the joiner instead of the engine refusing the spawn.
+local BLOCKED_PAIR = string.format(
+    [==[(
+    name: "spawn choice blocked",
+%s
+    levels: [
+        (
+            rows: ["##############", "#............#", "##############"],
+            structures: [
+                (2, 0, "player_spawn", { "weight": 1000000 }),
+                (1, 1, "player_spawn", { "weight": 1 }),
+            ],
+        ),
+    ],
+)]==],
+    LEGEND
+)
+
+t.world(BLOCKED_PAIR, 0, "free_build")
+local unblocked = t.join()
+local ux, uy = t.pos(unblocked)
+assert(ux == 1 and uy == 1, "the clear marker answers when the weighted one is inside a wall")
 
 -- Fallback last: a bare fallback marker never enters the general tier
 -- (even at a million-to-one weight over a normal general marker), a job

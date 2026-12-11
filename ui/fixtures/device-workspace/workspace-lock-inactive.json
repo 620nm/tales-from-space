@@ -1,5 +1,5 @@
 {
-  "note": "An inactive device workspace disables the heading lock switch.",
+  "note": "An inactive device workspace disables the heading lock switch; its Details page still opens and discloses no offline or locked diagnosis.",
   "viewport": {
     "width": 1280,
     "height": 800,
@@ -77,7 +77,11 @@
             "revision": 3,
             "bound": true
           },
-          "script": { "data": {}, "actions": [], "linked": [] },
+          "script": {
+            "data": {},
+            "actions": [],
+            "linked": []
+          },
           "toggles": [
             {
               "label": {
@@ -93,6 +97,14 @@
               "field": "link_lock",
               "option": "target"
             }
+          ],
+          "readouts": [
+            {
+              "label": {
+                "plain": "temperature"
+              },
+              "value": "stable"
+            }
           ]
         }
       }
@@ -102,7 +114,27 @@
     "nodes": {
       "doc/5/1/toggle/link_lock/switch": {
         "disabled": true
+      },
+      "doc/5/1/workspace/controls": {
+        "classes": [
+          "workspace-tab-active"
+        ]
       }
     }
-  }
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/5/1/workspace/details",
+      "expect": {
+        "visible": [
+          "doc/5/1/details-body"
+        ],
+        "omitted": [
+          "doc/5/1/offline",
+          "doc/5/1/link/state"
+        ]
+      }
+    }
+  ]
 }

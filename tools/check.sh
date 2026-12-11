@@ -822,7 +822,13 @@ bake_check() {
 # as an object in `$PACK_WEB/assets/obj`, or the build fails naming the
 # font (the engine's crates/xtask/src/ui/package.rs, `pack_fonts`).
 pack_ui_build_check() {
-  xtask build-ui --pack "$PACK" --web "$PACK_WEB"
+  if xtask build-ui --pack "$PACK" --web "$PACK_WEB"; then
+    return 0
+  fi
+  # A stale bundle from an earlier green build must not let UI-pressing
+  # specs pass against code that no longer compiles.
+  rm -f "$PACK/ui/bundle.json" "$PACK/ui/staff.json"
+  return 1
 }
 
 # The binaries the live browser runners launch with `--no-build`, and
@@ -912,7 +918,7 @@ spec_fixture_check() {
   if spec_takes --order-by && [ -f "$order" ]; then
     set -- "$@" --order-by "$order"
   fi
-  if [ "$GATE_FAIL_FAST" = 1 ] && spec_takes --fail-fast; then
+  if [ "$GATE_FAIL_FAST" = 1 ] && [ -z "$UI_BUILT" ] && spec_takes --fail-fast; then
     set -- "$@" --fail-fast
   fi
   (export LUNATIC_CUSTODY_INVARIANT=1; server test "$PACK" "$@")
@@ -989,17 +995,28 @@ ui_shot_trees() {
   return "$rc"
 }
 
-# Dump and lint initial guest trees for ordinary and staff audiences with no GPU.
-ui_layout_lint_check() {
-  rm -rf "$GATE/ui-trees" "$GATE/ui-trees-staff"
-  rm -f "$GATE/ui-trees.out" "$GATE/ui-trees-staff.out"
-  ui_shot_trees "$PACK/ui/fixtures" "$GATE/ui-trees" || return $?
+# Dump and lint initial guest trees for one audience with no GPU. A green
+# run stamps $GATE so a later lane in the same gate (the ui-shots no-GPU
+# fallback after pack-node already linted) does not dump and lint twice.
+ui_layout_lint_audience() {
+  audience=$1
+  fixtures=$2
+  out=$3
+  shift 3
+  stamp=$GATE/ui-layout-lint-$audience.ok
+  [ -f "$stamp" ] && return 0
+  rm -rf "$out"
+  rm -f "$out.out"
+  ui_shot_trees "$fixtures" "$out" "$@" || return $?
   LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
-    --initial-trees "$GATE/ui-trees" --audience ordinary || return $?
+    --initial-trees "$out" --audience "$audience" || return $?
+  touch "$stamp"
+}
+
+ui_layout_lint_check() {
+  ui_layout_lint_audience ordinary "$PACK/ui/fixtures" "$GATE/ui-trees" || return $?
   if [ -d "$PACK/ui/staff/fixtures" ]; then
-    ui_shot_trees "$PACK/ui/staff/fixtures" "$GATE/ui-trees-staff" --audience staff || return $?
-    LUNATIC_ENGINE="$ENGINE" node "$PACK/tools/test-ui-fixtures.mjs" \
-      --initial-trees "$GATE/ui-trees-staff" --audience staff || return $?
+    ui_layout_lint_audience staff "$PACK/ui/staff/fixtures" "$GATE/ui-trees-staff" --audience staff || return $?
   fi
 }
 
@@ -1251,7 +1268,7 @@ spawn roster_chain
 ROSTER_PID=$SPAWN_PID
 spawn ui_chain
 spawn gated "$UI_BUILT" ui-fixture-drift ui_fixture_drift_check
-spawn gated "$UI_BUILT" specs spec_fixture_check
+spawn gated "$BAKE" specs spec_fixture_check
 join_spawned
 [ -f "$RUN_DIR/roster.ok" ] && export LUNATIC_ROSTER=$ROSTER
 
