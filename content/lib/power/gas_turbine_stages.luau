@@ -3,7 +3,11 @@
 -- turbine.dm:142-162), and the shaft speed and grid watts the ejected gas
 -- makes (:677-685). Each stage is a section read as a gas holder
 -- (`sim.matter_read`); lib/power/gas_turbine_turns.luau sequences the passes.
+local progress_lib = require("@lib/power/gas_turbine_progress")
+
 local gas_turbine_stages = {}
+
+export type TransferProgress = { rotor: Handle, run: number, hold_s: number }
 
 -- The gas-only view of a mixture: condensed matter contributes no moles,
 -- heat capacity or temperature to the turbine's work.
@@ -99,19 +103,23 @@ end
 -- Yielding between calls keeps same-owner folding from recombining chunks
 -- above the engine's 1 MJ cap without spending one task spawn per chunk.
 local ENERGY_CHUNK_J = 1e6
-local function add_energy(owner: Handle, joules: number): ()
+local function add_energy(owner: Handle, joules: number, progress: TransferProgress?): boolean
     if joules ~= joules or math.abs(joules) == math.huge then
-        return
+        return true
     end
     local remaining = joules
     while remaining ~= 0 do
         local chunk = math.clamp(remaining, -ENERGY_CHUNK_J, ENERGY_CHUNK_J)
         sim.matter.add_energy({ owner = owner, joules = chunk })
+        if progress ~= nil and not progress_lib.touch(progress.rotor, progress.run, progress.hold_s) then
+            return false
+        end
         remaining -= chunk
         if remaining ~= 0 then
             sim.sleep(sim.seconds(1))
         end
     end
+    return true
 end
 
 -- `transfer_gases` (turbine.dm:142-162): pump `input` into `output` at
@@ -125,7 +133,8 @@ function gas_turbine_stages.transfer(
     to: Handle,
     output: GasRead,
     remove: number,
-    intake: number
+    intake: number,
+    progress: TransferProgress?
 ): number
     local moles = gas_turbine_stages.pump_moles(input, output, input.pressure_kpa * intake)
     if moles <= 0 then
@@ -155,7 +164,9 @@ function gas_turbine_stages.transfer(
         / capacity
     work = math.min(work, (capacity * temp_k - capacity * TCMB) / HEAT_CONVERSION)
     local heated_k = math.max((temp_k * capacity + work * HEAT_CONVERSION) / capacity, TCMB)
-    add_energy(to, capacity * (heated_k - temp_k))
+    if not add_energy(to, capacity * (heated_k - temp_k), progress) then
+        return 0
+    end
     return work
 end
 

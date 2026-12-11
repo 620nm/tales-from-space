@@ -25,7 +25,9 @@ sealed vessel of tg's 1000/3000/6000 L and, running, runs a task on its own
 tile, a tick apart in flow order, for tg's 2 s pass (`turbine.dm:625-685`,
 `lib/power/gas_turbine_turns.luau`). Completion beats hold each downstream
 stage until every upstream heat chunk has landed, and hold the next check
-until the previous exhaust finishes: the compressor draws the tile behind, the
+until the previous exhaust finishes. The compressor draws once per beat, and
+any section loss after a yield halts the line before more gas or output moves:
+the compressor draws the tile behind, the
 outlet exhausts ahead and sets the rotor, a source (`output_w`) feeding the
 cable under it, to `rpm × 4.5` W, leased for three passes, so turns canceled
 outright stop feeding within them. Removing any running section halts the
@@ -33,6 +35,7 @@ line, dresses every survivor shut and ends the rotor's output lease. Condensed
 matter reduces physical gas headspace; a holder with none pumps no gas and does
 no expansion work. Heat wears it (`:634-662`) to an alarm on
 the engineering channel with tg's alert at 30 tiles, then a blast as big as
-the shaft is fast (`:646-659`). A shut rotor feeds 0 W. A run whose rotor
-misses two passes reads stopped; the switch restarts it, and a start it
+the shaft is fast (`:646-659`). A shut rotor feeds 0 W. Heat chunks and stage
+completions stamp progress and renew an active output lease; a run with no
+progress for two passes reads stopped, the switch restarts it, and a start it
 refuses, its line broken or the rotor wrecked, halts it.

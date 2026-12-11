@@ -78,7 +78,7 @@ t.world(
         ),
     ],
     blends: {
-        "hot_nitrogen": (rows: [("n2", 1000.0)], temperature_k: 300000.0, amount: per_m3),
+        "hot_nitrogen": (rows: [("n2", 1000.0)], temperature_k: 1500000.0, amount: per_m3),
         "room_air": (rows: [("n2", 32.9), ("o2", 8.7)], temperature_k: 293.15, amount: per_m3),
     },
 )]==],
@@ -149,7 +149,7 @@ assert(
     eventually(function()
         local window = assert(t.ui_document(p, CHANNEL), "the window has an address")
         return ui_controls.find(p, "/toggle_power", window) ~= nil
-    end, 5),
+    end, 30),
     "the switch is drawn once the rotor answers"
 )
 -- The free hand takes the screwdriver now. Loose things on a floor drift with
@@ -173,10 +173,12 @@ press_power()
 assert(
     eventually(function()
         return reading().active == true
-    end, 5),
+    end, 30),
     "the switch starts a linked turbine"
 )
 assert(all_in("running"), "every section turns")
+t.run_seconds(5)
+assert(reading().active == true, "a healthy multi-chunk pass stays active past two pass periods")
 
 -- The window reads the intake against the parts' rating; the setup holds
 -- only while the one is past the other.
@@ -195,7 +197,7 @@ assert(number("intake_k") > number("max_temperature_k"), past_rating())
 -- turbine.dm:636-637), so integrity falls under 100.
 local worn = eventually(function()
     return number("integrity") < 100
-end, 5)
+end, 30)
 assert(worn, "heat past the rating wears the rotor: " .. past_rating())
 assert(number("rpm") == 0 and number("power_w") == 0, "no exhaust is no rpm and no power")
 
@@ -210,7 +212,7 @@ local idle_supply = assert(t.bus_supply(rotor), "the rotor stands on the main")
 assert(t.set_composition(5, 1, "plating"), "the exhaust opens")
 assert(eventually(function()
     return number("rpm") > 1000
-end, 6), "hot gas through the stages spins the shaft past 1000 rpm")
+end, 36), "hot gas through the stages spins the shaft past 1000 rpm")
 assert(number("power_w") == number("rpm") * 4.5, "at rpm * 4.5 W (turbine.dm:684)")
 -- The rotor's watts, leased (docs/power/gas-turbine.md), reach the main.
 local set = t.ledger_rows("source_output_set")
@@ -221,7 +223,7 @@ assert(ui_controls.number(last.watts) > 0, "to the watts it makes")
 assert(ui_controls.number(last.hold_s) > 0, "on a lease")
 assert(eventually(function()
     return math.abs((t.bus_supply(rotor) or 0) - idle_supply - number("power_w")) < 1
-end, 6), "the main carries the rotor's watts on top of the generator's")
+end, 36), "the main carries the rotor's watts on top of the generator's")
 
 -- The switch will not stop a shaft this fast.
 local refused = press_power()
@@ -236,6 +238,12 @@ assert(reading().active == true, "and the turbine runs on")
 local refusal = "Stop the turbine before you open its panel."
 assert(table.find(click(4, 1, "turbine_outlet", 0.2), refusal) ~= nil, "the panel is refused")
 assert(assert(t.structure_at(4, 1)).state == "running", "and the outlet keeps turning")
+t.run_seconds(5)
+assert(reading().active == true, "the following long pass is still healthy")
+assert(
+    math.abs((t.bus_supply(rotor) or 0) - idle_supply - number("power_w")) < 1,
+    "and its output lease stays renewed"
+)
 
 -- The valve throttles the intake to its floor.
 local valve = control("/regulate")
@@ -244,7 +252,7 @@ t.ui_press(p, valve, "change")
 assert(
     eventually(function()
         return math.abs(number("intake") - 0.01) < 1e-9
-    end, 5),
+    end, 30),
     "the valve throttles the intake"
 )
 
@@ -253,14 +261,14 @@ assert(
 assert(t.set_composition(5, 1, "wall"), "the exhaust shuts")
 assert(eventually(function()
     return number("rpm") <= 1000
-end, 6), "a shaft with no exhaust stops turning")
+end, 36), "a shaft with no exhaust stops turning")
 
 -- Now the switch stops it, and the panel opens.
 press_power()
 assert(
     eventually(function()
         return reading().active == false
-    end, 5),
+    end, 30),
     "the switch stops it"
 )
 assert(all_in("closed"), "every section stands still")

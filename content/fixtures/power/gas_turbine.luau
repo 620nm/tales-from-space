@@ -63,7 +63,7 @@ if sim ~= nil then
     sim.define("entity_field", gas_turbine_run.PASS, {
         schema = {
             kind = "record",
-            fields = { compressor = "int", turbine = "int", outlet = "int" },
+            fields = { compressor = "int", turbine = "int", outlet = "int", progress = "int" },
         },
         replicate = "server",
     })

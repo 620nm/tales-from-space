@@ -50,6 +50,12 @@ local FAILURE_RADIUS = 7
 -- turns canceled outright (a quarantine, a transfer) stop renewing them,
 -- and the grid loses them unattended, a missed pass to spare.
 local OUTPUT_HOLD_PASSES = 3
+local OUTPUT_HOLD_SECONDS = OUTPUT_HOLD_PASSES * record_lib.PASS_SECONDS
+
+local function transfer_progress(rotor: Handle, run: number): stages.TransferProgress
+    return { rotor = rotor, run = run, hold_s = OUTPUT_HOLD_SECONDS }
+end
+
 -- The failure's blast grows with the shaft's speed (turbine.dm:646-659):
 -- each band answers below `below` times TURBINE_MAX_BASE_RPM (the tier-one
 -- rating, turbine_parts.max_rpm). tg sets off nothing at or past the last
@@ -117,20 +123,24 @@ local function sleep_to(epoch: number, phase: number): ()
     sim.sleep(sim.seconds(epoch + pass * period + phase - now))
 end
 
+local function sections_present(rotor: Handle): boolean
+    local compressor, outlet = gas_turbine.ends(rotor)
+    return compressor ~= nil and outlet ~= nil
+end
+
 local function await_pass(rotor: Handle, run: number, stage: PassStage): boolean
     while current(rotor, run) do
+        if not sections_present(rotor) then
+            return false
+        end
         local record = read(rotor)
         local passes = read_pass(rotor)
         local completed = if stage == "compressor"
             then passes.compressor
             elseif stage == "turbine" then passes.turbine
             else passes.outlet
-        if completed == record.beat or (stage == "outlet" and record.beat == record.epoch) then
+        if completed == record.beat then
             return true
-        end
-        local compressor, outlet = gas_turbine.ends(rotor)
-        if compressor == nil or outlet == nil then
-            return false
         end
         sim.sleep(sim.seconds(1))
     end
@@ -238,10 +248,22 @@ local function rotor_loop(rotor: Handle, run: number, epoch: number): ()
             local record = read(rotor)
             compressor_kpa = stages.floored_kpa(held.compressor)
             local remove = record.compressor_work
-            rotor_work = stages.transfer(compressor, held.compressor, rotor, held.rotor, remove, 1)
+            rotor_work = stages.transfer(
+                compressor,
+                held.compressor,
+                rotor,
+                held.rotor,
+                remove,
+                1,
+                transfer_progress(rotor, run)
+            )
         end
         local record = read(rotor)
         if not current(rotor, run) or record.beat ~= pass then
+            return
+        end
+        if not sections_present(rotor) then
+            halt(rotor, record)
             return
         end
         record.compressor_kpa = compressor_kpa
@@ -256,10 +278,22 @@ local function rotor_loop(rotor: Handle, run: number, epoch: number): ()
         local turbine_work = 0
         if held ~= nil and outlet ~= nil then
             local remove = math.abs(rotor_work)
-            turbine_work = stages.transfer(rotor, held.rotor, outlet, held.outlet, remove, 1)
+            turbine_work = stages.transfer(
+                rotor,
+                held.rotor,
+                outlet,
+                held.outlet,
+                remove,
+                1,
+                transfer_progress(rotor, run)
+            )
         end
         record = read(rotor)
         if not current(rotor, run) or record.beat ~= pass then
+            return
+        end
+        if not sections_present(rotor) then
+            halt(rotor, record)
             return
         end
         record.turbine_work = turbine_work
@@ -267,12 +301,14 @@ local function rotor_loop(rotor: Handle, run: number, epoch: number): ()
         local passes = read_pass(rotor)
         passes.turbine = pass
         save_pass(rotor, passes)
+        record_lib.touch(rotor, run, OUTPUT_HOLD_SECONDS)
     end
 end
 
 -- The compressor's turn: the intake tile into the compressor
 -- (`compress_gases`, turbine.dm:313-331).
 local function compressor_loop(compressor: Handle, rotor: Handle, run: number, epoch: number): ()
+    local completed = epoch
     while true do
         sleep_to(epoch, COMPRESS_PHASE)
         if not compressor.alive then
@@ -284,6 +320,15 @@ local function compressor_loop(compressor: Handle, rotor: Handle, run: number, e
             end
             return
         end
+        while current(rotor, run) and read(rotor).beat == completed do
+            if not sections_present(rotor) then
+                return
+            end
+            sim.sleep(sim.seconds(1))
+        end
+        if not current(rotor, run) or not sections_present(rotor) then
+            return
+        end
         local intake_tile = gas_turbine.along(compressor, -1)
         local inlet = air_at(intake_tile)
         local reading = sim.matter_read(compressor)
@@ -292,7 +337,15 @@ local function compressor_loop(compressor: Handle, rotor: Handle, run: number, e
         local pass = record.beat
         local work = 0
         if intake_tile ~= nil and inlet ~= nil and held ~= nil then
-            work = stages.transfer(intake_tile.matter, inlet, compressor, held, 0, record.intake)
+            work = stages.transfer(
+                intake_tile.matter,
+                inlet,
+                compressor,
+                held,
+                0,
+                record.intake,
+                transfer_progress(rotor, run)
+            )
         end
         record = read(rotor)
         if not compressor.alive or not current(rotor, run) or record.beat ~= pass then
@@ -303,6 +356,8 @@ local function compressor_loop(compressor: Handle, rotor: Handle, run: number, e
         local passes = read_pass(rotor)
         passes.compressor = pass
         save_pass(rotor, passes)
+        record_lib.touch(rotor, run, OUTPUT_HOLD_SECONDS)
+        completed = pass
     end
 end
 
@@ -380,6 +435,7 @@ local function outlet_loop(outlet: Handle, rotor: Handle, run: number, epoch: nu
         local passes = read_pass(rotor)
         passes.outlet = pass
         save_pass(rotor, passes)
+        record_lib.touch(rotor, run, OUTPUT_HOLD_SECONDS)
     end
 end
 

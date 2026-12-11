@@ -60,8 +60,8 @@ local function refuse(reason: string): (boolean, string?)
 end
 
 -- Whether the run is turning: active, and its rotor still checking in.
-local function turning(record: record_lib.RunRecord): boolean
-    return record.active and not record_lib.stalled(record)
+local function turning(rotor: Handle, record: record_lib.RunRecord): boolean
+    return record.active and not record_lib.stalled(rotor, record)
 end
 
 -- `structure.changed` on every section, anchored on its own tile: a section
@@ -82,7 +82,7 @@ function gas_turbine_run.on_section_changed(ev: StructureChangedPayload): ()
         if (section.base or section.prototype) == gas_turbine.CORE then
             turns.zero(rotor)
         end
-        if ev.previous == gas_turbine.RUNNING and turning(record) then
+        if ev.previous == gas_turbine.RUNNING and turning(rotor, record) then
             sim.appearance.set_state({ entity = section, state = gas_turbine.RUNNING })
         end
     elseif ev.state == gas_turbine.RUNNING and record.active then
@@ -108,7 +108,7 @@ end
 -- whether it started, else the refusal's key; `actor` hears nothing here.
 function gas_turbine_run.start(rotor: Handle, _actor: Handle?): (boolean, string?)
     local record = record_lib.read(rotor)
-    if turning(record) then
+    if turning(rotor, record) then
         return refuse("running")
     end
     if not record_lib.linked(rotor) then
@@ -126,6 +126,12 @@ function gas_turbine_run.start(rotor: Handle, _actor: Handle?): (boolean, string
     record.rpm = 0
     record.power_w = 0
     record_lib.save(rotor, record)
+    local passes = record_lib.read_pass(rotor)
+    passes.compressor = record.epoch
+    passes.turbine = record.epoch
+    passes.outlet = record.epoch
+    passes.progress = record.epoch
+    record_lib.save_pass(rotor, passes)
     -- One state write per section, the last of an occurrence being the one
     -- kept: a shut section turns; a stalled one still wearing `running` is
     -- shut, and its own change sets it turning afresh (`on_section_changed`).
@@ -193,7 +199,7 @@ function gas_turbine_run.stop(rotor: Handle, _actor: Handle?): (boolean, string?
     if not record.active then
         return refuse("not_running")
     end
-    if record.rpm > STOP_MAX_RPM and not record_lib.stalled(record) then
+    if record.rpm > STOP_MAX_RPM and not record_lib.stalled(rotor, record) then
         return refuse("too_fast")
     end
     record_lib.halt(rotor, record)
@@ -220,7 +226,7 @@ function gas_turbine_run.readout(rotor: Handle): Readout
     local inlet = record_lib.intake_air((gas_turbine.ends(rotor)))
     return {
         connected = record_lib.linked(rotor),
-        active = turning(record),
+        active = turning(rotor, record),
         rpm = record.rpm,
         power_w = record.power_w,
         integrity = record_lib.integrity(record.damage),

@@ -28,6 +28,12 @@ t.world(
                 "#######",
                 "#r....#",
                 "#######",
+                "#r....#",
+                "#######",
+            ],
+            conduits: [
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 9, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
             structures: [
                 (5, 3, "player_spawn"),
@@ -43,10 +49,14 @@ t.world(
                 (2, 7, "inlet_compressor", "closed", { "dir": "east" }),
                 (3, 7, "core_rotor", "closed", { "dir": "east", "running": true }),
                 (4, 7, "turbine_outlet", "closed", { "dir": "east" }),
+                (2, 9, "inlet_compressor", "closed", { "dir": "east" }),
+                (3, 9, "core_rotor", "closed", { "dir": "east", "running": true }),
+                (4, 9, "turbine_outlet", "closed", { "dir": "east" }),
             ],
             painted: [
                 (1, 1, "hot_mixed"), (5, 1, "room_air"), (1, 3, "room_air"), (5, 3, "room_air"),
                 (1, 5, "hot_mixed"), (1, 7, "condensed_hot"),
+                (1, 9, "hot_mixed"), (5, 9, "room_air"),
             ],
         ),
     ],
@@ -80,6 +90,7 @@ assert(line_in(1, "running"), "the line mapped running turns from the start")
 assert(line_in(3, "closed"), "the line mapped without the knob stays shut")
 assert(line_in(5, "running"), "the mixed-phase line starts")
 assert(line_in(7, "running"), "the condensed-only line starts")
+assert(line_in(9, "running"), "the timing line starts")
 
 local function stage(x: number, y: number, id: string): SpecMatterVessel
     return assert(t.vessel_at(x, y, id), "the section has a matter reading")
@@ -235,6 +246,29 @@ assert(line_in(3, "closed"), "the unmapped line never started")
 assert(line_in(5, "running"), "the mixed-phase line keeps turning")
 assert(line_in(7, "running"), "condensed matter alone neither works nor wrecks the line")
 assert(#heat_at(2, 7) == 0, "a zero-gas intake adds no energy")
+local intake_passes = moved_to(2, 5)
+local rotor_passes = moved_to(3, 5)
+local outlet_passes = moved_to(5, 5)
+for _ = 1, 30 * t.tick_hz() do
+    if #intake_passes >= 3 and #rotor_passes >= 3 and #outlet_passes >= 3 then
+        break
+    end
+    t.run_ticks(1)
+    intake_passes = moved_to(2, 5)
+    rotor_passes = moved_to(3, 5)
+    outlet_passes = moved_to(5, 5)
+end
+assert(#intake_passes >= 3 and #rotor_passes >= 3 and #outlet_passes >= 3, "three passes move gas")
+for index = 1, 3 do
+    assert(intake_passes[index].seq < rotor_passes[index].seq, "intake precedes its rotor parcel")
+    assert(rotor_passes[index].seq < outlet_passes[index].seq, "rotor precedes its outlet parcel")
+    if index > 1 then
+        assert(
+            outlet_passes[index - 1].seq < intake_passes[index].seq,
+            "a compressor cannot repeat intake before the previous outlet finishes"
+        )
+    end
+end
 local near_full_output = output_at(3, 5)
 assert(#near_full_output > 0, "the near-full holder reaches an output pass")
 local near_full_turned = false
@@ -303,11 +337,31 @@ assert(ends_closed(), "both orphaned ends close")
 
 -- The compressor is the first optional section in the line. Its removal must
 -- not skip the surviving rotor and outlet, and the rotor's output lease ends.
+assert(t.foul_room(1, 1, "n2", 50000), "the hot intake receives a fresh gas charge")
 local driven_output = output_at(3, 1)
+for _ = 1, 12 * t.tick_hz() do
+    driven_output = output_at(3, 1)
+    if #driven_output > 0 and ui_controls.number(driven_output[#driven_output].watts) > 0 then
+        break
+    end
+    t.run_ticks(1)
+end
 assert(#driven_output > 0, "the hot line writes output before its compressor leaves")
 assert(ui_controls.number(driven_output[#driven_output].watts) > 0, "and is feeding the grid")
+local heat_before_removal = #heat_at(3, 1)
+for _ = 1, 6 * t.tick_hz() do
+    if #heat_at(3, 1) > heat_before_removal then
+        break
+    end
+    t.run_ticks(1)
+end
+assert(#heat_at(3, 1) > heat_before_removal, "rotor heat is arriving before removal")
+local pending_chunks = #heat_at(3, 1)
+local rotor = assert(t.structure_at(3, 1)).entity
+assert((t.bus_supply(rotor) or 0) > 0, "the rotor feeds its cable before removal")
 local compressor = assert(t.structure_at(2, 1)).entity
-assert(t.destroy(compressor) == nil, "the running compressor is removed")
+assert(t.destroy(compressor) == nil, "the running compressor is removed during rotor heat")
+local outputs_before_removal = #output_at(3, 1)
 local function survivors_closed(): boolean
     for _, x in ipairs({ 3, 4 }) do
         if assert(t.structure_at(x, 1)).state ~= "closed" then
@@ -317,15 +371,52 @@ local function survivors_closed(): boolean
     return true
 end
 for _ = 1, 3 * t.tick_hz() do
+    t.run_ticks(1)
+    assert((t.bus_supply(rotor) or 0) == 0, "no output lease survives removal during heat")
     if survivors_closed() then
+        break
+    end
+end
+assert(survivors_closed(), "both sections surviving a compressor close")
+assert(#heat_at(3, 1) > pending_chunks, "the removal interrupted a multi-chunk rotor stage")
+local stopped_output = output_at(3, 1)
+assert(#stopped_output > outputs_before_removal, "the surviving rotor writes its stopped output")
+for index = outputs_before_removal + 1, #stopped_output do
+    assert(
+        ui_controls.number(stopped_output[index].watts) == 0,
+        "no positive output can follow a removal during pending heat"
+    )
+end
+local last_output = stopped_output[#stopped_output]
+assert(ui_controls.number(last_output.watts) == 0, "the surviving rotor feeds zero watts")
+assert(last_output.hold_s == nil, "and its previous output lease is gone")
+
+-- Between the rotor's check and the compressor's phase, losing the outlet
+-- refuses the next intake before its first heat heartbeat.
+for _ = 1, 36 * t.tick_hz() do
+    if #moved_to(5, 9) > 0 then
         break
     end
     t.run_ticks(1)
 end
-assert(survivors_closed(), "both sections surviving a compressor close")
-local stopped_output = output_at(3, 1)
-assert(#stopped_output > #driven_output, "the surviving rotor writes its stopped output")
-local last_output = stopped_output[#stopped_output]
-assert(ui_controls.number(last_output.watts) == 0, "the surviving rotor feeds zero watts")
-assert(last_output.hold_s == nil, "and its previous output lease is gone")
+assert(#moved_to(5, 9) > 0, "the timing line exhausts once")
+local intake_before_check = #moved_to(2, 9)
+t.run_ticks(36)
+assert(#moved_to(2, 9) == intake_before_check, "the next check precedes the next intake")
+local timing_rotor = assert(t.structure_at(3, 9)).entity
+local timing_outlet = assert(t.structure_at(4, 9)).entity
+assert(t.destroy(timing_outlet) == nil, "the outlet leaves between check and intake")
+t.run_ticks(1)
+assert(#moved_to(2, 9) == intake_before_check, "no intake moves after the outlet leaves")
+assert((t.bus_supply(timing_rotor) or 0) == 0, "and no output is leased")
+for _ = 1, 3 * t.tick_hz() do
+    if assert(t.structure_at(2, 9)).state == "closed"
+        and assert(t.structure_at(3, 9)).state == "closed"
+    then
+        break
+    end
+    t.run_ticks(1)
+end
+assert(assert(t.structure_at(2, 9)).state == "closed", "the surviving compressor closes")
+assert(assert(t.structure_at(3, 9)).state == "closed", "the surviving rotor closes")
 assert(#t.script_errors() == 0, "no handler threw")

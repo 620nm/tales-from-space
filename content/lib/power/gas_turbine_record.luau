@@ -1,5 +1,6 @@
 local gas_turbine = require("@lib/power/gas_turbine")
 local stages = require("@lib/power/gas_turbine_stages")
+local progress = require("@lib/power/gas_turbine_progress")
 local turbine_parts = require("@lib/power/turbine_parts")
 
 -- The gas turbine's run record, kept in the rotor's one `RUN` var, and the
@@ -25,10 +26,13 @@ export type RunRecord = {
     turbine_work: number,
 }
 
-export type PassRecord = { compressor: number, turbine: number, outlet: number }
+export type PassRecord = progress.PassRecord
 
-gas_turbine_record.RUN = "lunatic/tfs:turbine_run"
-gas_turbine_record.PASS = "lunatic/tfs:turbine_pass"
+gas_turbine_record.RUN = progress.RUN
+gas_turbine_record.PASS = progress.PASS
+gas_turbine_record.read_pass = progress.read
+gas_turbine_record.save_pass = progress.save
+gas_turbine_record.touch = progress.touch
 gas_turbine_record.MESSAGE = "lunatic/tfs:lib.gas_turbine_run."
 
 -- SSmachines fires every 2 s (code/controllers/subsystem/machines.dm:7).
@@ -84,28 +88,13 @@ function gas_turbine_record.save(rotor: Handle, record: RunRecord): ()
     sim.field.set({ entity = rotor, key = gas_turbine_record.RUN, value = stored })
 end
 
-function gas_turbine_record.read_pass(rotor: Handle): PassRecord
-    local stored = sim.field.get(rotor, gas_turbine_record.PASS)
-    if type(stored) ~= "table" then
-        stored = {}
-    end
-    return {
-        compressor = tonumber(stored.compressor) or 0,
-        turbine = tonumber(stored.turbine) or 0,
-        outlet = tonumber(stored.outlet) or 0,
-    }
-end
-
-function gas_turbine_record.save_pass(rotor: Handle, record: PassRecord): ()
-    sim.field.set({ entity = rotor, key = gas_turbine_record.PASS, value = record })
-end
-
--- An active run whose rotor stopped checking in: its turns are gone (a
+-- An active run whose stages stopped making progress: its turns are gone (a
 -- transfer of the body that threw the switch cancels them; the engine's
 -- docs/luau-api/runtime.md), so it neither turns nor holds the switch.
-function gas_turbine_record.stalled(record: RunRecord): boolean
+function gas_turbine_record.stalled(rotor: Handle, record: RunRecord): boolean
     local period = sim.ticks(gas_turbine_record.PASS_SECONDS)
-    return record.active and sim.tick() - record.beat > STALL_PASSES * period
+    local heartbeat = progress.read(rotor).progress
+    return record.active and sim.tick() - heartbeat > STALL_PASSES * period
 end
 
 -- Whether the loop numbered `run` is still the one running.
