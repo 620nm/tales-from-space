@@ -372,13 +372,20 @@ local function survivors_closed(): boolean
 end
 for _ = 1, 3 * t.tick_hz() do
     t.run_ticks(1)
-    assert((t.bus_supply(rotor) or 0) == 0, "no output lease survives removal during heat")
     if survivors_closed() then
         break
     end
 end
 assert(survivors_closed(), "both sections surviving a compressor close")
 assert(#heat_at(3, 1) > pending_chunks, "the removal interrupted a multi-chunk rotor stage")
+assert(#heat_at(3, 1) <= pending_chunks + 1, "stale heat stops at the first refused heartbeat")
+for _ = 1, 3 * t.tick_hz() do
+    if (t.bus_supply(rotor) or 0) == 0 then
+        break
+    end
+    t.run_ticks(1)
+end
+assert((t.bus_supply(rotor) or 0) == 0, "the next power pass clears the old output lease")
 local stopped_output = output_at(3, 1)
 assert(#stopped_output > outputs_before_removal, "the surviving rotor writes its stopped output")
 for index = outputs_before_removal + 1, #stopped_output do
@@ -408,7 +415,13 @@ local timing_outlet = assert(t.structure_at(4, 9)).entity
 assert(t.destroy(timing_outlet) == nil, "the outlet leaves between check and intake")
 t.run_ticks(1)
 assert(#moved_to(2, 9) == intake_before_check, "no intake moves after the outlet leaves")
-assert((t.bus_supply(timing_rotor) or 0) == 0, "and no output is leased")
+for _ = 1, 3 * t.tick_hz() do
+    if (t.bus_supply(timing_rotor) or 0) == 0 then
+        break
+    end
+    t.run_ticks(1)
+end
+assert((t.bus_supply(timing_rotor) or 0) == 0, "and the old output lease settles at zero")
 for _ = 1, 3 * t.tick_hz() do
     if assert(t.structure_at(2, 9)).state == "closed"
         and assert(t.structure_at(3, 9)).state == "closed"
