@@ -5,7 +5,7 @@ return {
     entity_class = "installed",
     visual_layer = "substrate",
     name_label = "lunatic/tfs:entity.ice_floor.name",
-    name = "ice",
+    name = "ice sheet",
     sprite = "ice_floor-0",
     turf = "substrate:ice_floor",
     transitions = {

@@ -59,7 +59,7 @@ local BY_MATERIAL: { [string]: { BuildRecipe } } = {
     floor_tile = {
         { recipe = "space", label = "space", sprite = "plating", cost = 1, secs = 1.5 },
         { recipe = "ground", label = "ground", sprite = "ground", cost = 1, secs = 1.5 },
-        { recipe = "ice_floor", label = "ice", sprite = "ice_floor-0", cost = 1, secs = 1.5 },
+        { recipe = "ice_floor", label = "ice sheet", sprite = "ice_floor-0", cost = 1, secs = 1.5 },
         { recipe = "plating", label = "plating", sprite = "plating", cost = 1, secs = 0.5 },
         { recipe = "lattice", label = "lattice", sprite = "lattice-0", cost = 1, secs = 0.0 },
         { recipe = "catwalk", label = "catwalk", sprite = "catwalk-0", cost = 1, secs = 0.0 },

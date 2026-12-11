@@ -14,8 +14,8 @@ cover independently controls power and pipe disclosure and tool access. A
 closed grid permits seeing and examining the runs beneath it, but prevents
 tooling or installing them. Removing either cover leaves the base and opens
 access. Reinforcement has the same physical properties in its closed and open
-cover states. Bare space, ground, rock floor, and station base have no cover
-controls.
+cover states. Bare space, ground, rock floor, ice sheet, and station base have
+no cover controls.
 
 The tiled and reinforced floor presets each ship an `, Exposed` variant that
 is the same preset with the power and pipe controls opened; the palette folds
