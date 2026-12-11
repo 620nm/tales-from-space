@@ -84,7 +84,7 @@ function gas_turbine_stages.pump_moles(
     output: GasRead,
     target_kpa: number
 ): number
-    if input.moles <= 0 or input.temp_k <= 0 then
+    if input.moles <= 0 or input.temp_k <= 0 or input.volume_l <= 0 or output.volume_l <= 0 then
         return 0
     end
     local delta = if output.temp_k <= 0 or output.moles <= 0

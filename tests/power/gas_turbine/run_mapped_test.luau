@@ -107,10 +107,25 @@ local function moved_to(x: number, y: number): { any }
     return rows
 end
 
+local function output_at(x: number, y: number): { any }
+    local rows = {}
+    for _, row in ipairs(t.ledger_rows("source_output_set")) do
+        local at = row.pos
+        if at ~= nil and at[1] == x and at[2] == y then
+            table.insert(rows, row)
+        end
+    end
+    return rows
+end
+
+local function finite(value: number): boolean
+    return value == value and math.abs(value) ~= math.huge
+end
+
 -- The intake holds 50 000 mol of nitrogen at 300 000 K (cv = 20) beside
 -- hot iron. Cold solid iron in the compressor must not blunt gas work.
 assert(
-    t.foul_vessel(2, 5, "iron", "solid", 10000, 2.7),
+    t.foul_vessel(2, 5, "iron", "solid", 120000, 2.7),
     "the compressor accepts its cold solid precondition"
 )
 t.run_seconds(1.4)
@@ -118,7 +133,10 @@ local output = stage(2, 5, "inlet_compressor")
 assert(output.moles > 0, "the compressor holds condensed matter")
 assert(output.gas_heat_capacity_j_per_k == 0, "but no gas heat capacity")
 assert(math.abs(output.temp_k - 2.7) < 1e-9, "at the seeded temperature")
-assert(output.headspace_l < output.volume_l, "which leaves less gas headspace")
+assert(
+    output.headspace_l > 0 and output.headspace_l < output.volume_l * 0.25,
+    "which leaves a near-full holder with some gas headspace"
+)
 local input_kpa = assert(t.room_pressure(1, 5))
 local input_k = assert(t.room_temperature(1, 5))
 local input_gas = assert(t.room_gas(1, 5)).n2
@@ -217,6 +235,51 @@ assert(line_in(3, "closed"), "the unmapped line never started")
 assert(line_in(5, "running"), "the mixed-phase line keeps turning")
 assert(line_in(7, "running"), "condensed matter alone neither works nor wrecks the line")
 assert(#heat_at(2, 7) == 0, "a zero-gas intake adds no energy")
+local near_full_output = output_at(3, 5)
+assert(#near_full_output > 0, "the near-full holder reaches an output pass")
+local near_full_turned = false
+for _, row in ipairs(near_full_output) do
+    local watts = ui_controls.number(row.watts)
+    assert(finite(watts), "near-full mixed matter keeps grid work finite")
+    near_full_turned = near_full_turned or watts > 0
+end
+assert(near_full_turned, "the near-full holder still turns the shaft")
+
+-- Condensed matter can fill the physical holder while its gas pressure stays
+-- positive. No gas headspace means no parcel and no expansion work, not NaN.
+local moves_before_full = #moved_to(3, 5)
+local outputs_before_full = #output_at(3, 5)
+assert(t.foul_vessel(2, 5, "iron", "solid", 1000000, 300000), "the holder fills with hot iron")
+assert(t.foul_vessel(2, 5, "n2", "gas", 1000, 300000), "and retains a hot gas parcel")
+local full = stage(2, 5, "inlet_compressor")
+assert(full.headspace_l == 0, "the mixed holder has no gas headspace")
+assert(
+    full.pressure_kpa > 0,
+    string.format(
+        "while its gas still has pressure: kpa=%g gas=%g K=%g",
+        full.pressure_kpa,
+        full.contents.n2.gas or 0,
+        full.temp_k
+    )
+)
+assert((full.contents.n2.gas or 0) > 0, "and positive gas moles")
+t.run_seconds(2.2)
+assert(#moved_to(3, 5) == moves_before_full, "a zero-headspace holder pumps no gas")
+local stopped = false
+for _ = 1, 6 * t.tick_hz() do
+    local rows = output_at(3, 5)
+    for index = outputs_before_full + 1, #rows do
+        local watts = ui_controls.number(rows[index].watts)
+        assert(finite(watts), "a full mixed holder never writes non-finite watts")
+        stopped = stopped or watts == 0
+    end
+    if stopped then
+        break
+    end
+    t.run_ticks(1)
+end
+assert(stopped, "the full holder settles to zero output")
+assert(#output_at(3, 5) > outputs_before_full, "and still completes output passes")
 
 -- Removing a live core orphans both end tasks; each dresses its own surviving
 -- section shut instead of leaving it stuck in running.
