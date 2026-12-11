@@ -19,6 +19,7 @@ type PropRow = {
     unit: string?,
     shown: ShownScale?,
     whole: boolean?,
+    mouth_side: boolean?,
 }
 type AirlockWhen = { paint: string, open: boolean?, bolted: boolean? }
 type PreviewRule = { when: AirlockWhen, layers: { string } }
@@ -247,7 +248,9 @@ local function grants_row(): PropRow
 end
 
 local function pipe_row(): PropRow
-    return choice_row("pipe", PROP_PIPE, GROUP_PLUMBING, DIR_WORDS, "")
+    local row = choice_row("pipe", PROP_PIPE, GROUP_PLUMBING, DIR_WORDS, "")
+    row.mouth_side = true
+    return row
 end
 
 local function dir_row(options: { string }?, group: string?): PropRow
