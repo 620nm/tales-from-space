@@ -173,23 +173,47 @@
       "w": 1120,
       "h": 669
     },
-    "lunatic/tfs/doc/modules/controls-body": {
+    "lunatic/tfs/doc/modules/details-body": {
       "x": 40,
       "y": 179,
       "w": 1092,
-      "h": 15.390625
-    },
-    "lunatic/tfs/doc/modules/controls/empty": {
-      "x": 40,
-      "y": 179,
-      "w": 1092,
-      "h": 15.390625
+      "h": 49.390625
     },
     "lunatic/tfs/doc/modules/heading": {
       "x": 40,
       "y": 79,
       "w": 1104,
       "h": 50
+    },
+    "lunatic/tfs/doc/modules/information/part/0": {
+      "x": 40,
+      "y": 179,
+      "w": 1092,
+      "h": 49.390625
+    },
+    "lunatic/tfs/doc/modules/information/part/0/stats": {
+      "x": 40,
+      "y": 179,
+      "w": 1092,
+      "h": 45.390625
+    },
+    "lunatic/tfs/doc/modules/information/part/0/stats/0": {
+      "x": 40,
+      "y": 179,
+      "w": 83.59375,
+      "h": 45.390625
+    },
+    "lunatic/tfs/doc/modules/information/part/0/stats/0/label": {
+      "x": 40,
+      "y": 179,
+      "w": 83.59375,
+      "h": 15.390625
+    },
+    "lunatic/tfs/doc/modules/information/part/0/stats/0/value": {
+      "x": 40,
+      "y": 201.390625,
+      "w": 83.59375,
+      "h": 23
     },
     "lunatic/tfs/doc/modules/machine-icon": {
       "x": 49,
@@ -246,13 +270,19 @@
       "h": 514
     },
     "lunatic/tfs/doc/modules/workspace/controls": {
-      "x": 40,
+      "x": 112.40625,
       "y": 133,
       "w": 79.59375,
       "h": 35
     },
+    "lunatic/tfs/doc/modules/workspace/details": {
+      "x": 40,
+      "y": 133,
+      "w": 72.40625,
+      "h": 35
+    },
     "lunatic/tfs/doc/modules/workspace/files": {
-      "x": 119.59375,
+      "x": 192,
       "y": 133,
       "w": 86.796875,
       "h": 35
