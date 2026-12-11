@@ -60,6 +60,13 @@ if sim ~= nil then
         },
         replicate = "server",
     })
+    sim.define("entity_field", gas_turbine_run.PASS, {
+        schema = {
+            kind = "record",
+            fields = { compressor = "int", turbine = "int", outlet = "int" },
+        },
+        replicate = "server",
+    })
     sim.define("entity_field", gas_turbine.STARTS_RUNNING, {
         schema = "bool",
         replicate = "server",

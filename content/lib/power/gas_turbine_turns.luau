@@ -14,8 +14,10 @@ local turbine_parts = require("@lib/power/turbine_parts")
 local gas_turbine_turns = {}
 
 type RunRecord = record_lib.RunRecord
+type PassStage = "compressor" | "turbine" | "outlet"
 
 local read, save, halt = record_lib.read, record_lib.save, record_lib.halt
+local read_pass, save_pass = record_lib.read_pass, record_lib.save_pass
 local current, ratings = record_lib.current, record_lib.ratings
 local efficiency, air_at = record_lib.efficiency, record_lib.air_at
 
@@ -115,6 +117,26 @@ local function sleep_to(epoch: number, phase: number): ()
     sim.sleep(sim.seconds(epoch + pass * period + phase - now))
 end
 
+local function await_pass(rotor: Handle, run: number, stage: PassStage): boolean
+    while current(rotor, run) do
+        local record = read(rotor)
+        local passes = read_pass(rotor)
+        local completed = if stage == "compressor"
+            then passes.compressor
+            elseif stage == "turbine" then passes.turbine
+            else passes.outlet
+        if completed == record.beat or (stage == "outlet" and record.beat == record.epoch) then
+            return true
+        end
+        local compressor, outlet = gas_turbine.ends(rotor)
+        if compressor == nil or outlet == nil then
+            return false
+        end
+        sim.sleep(sim.seconds(1))
+    end
+    return false
+end
+
 -- Damage off the intake temperature, the alarm and the failure
 -- (turbine.dm:634-662). Answers false when the rotor failed.
 local function wear(rotor: Handle, record: RunRecord, intake_k: number, max_k: number): boolean
@@ -186,6 +208,12 @@ local function rotor_loop(rotor: Handle, run: number, epoch: number): ()
         if not current(rotor, run) then
             return
         end
+        if not await_pass(rotor, run, "outlet") then
+            if current(rotor, run) then
+                halt(rotor, read(rotor))
+            end
+            return
+        end
         if not check(rotor, read(rotor)) then
             return
         end
@@ -193,18 +221,31 @@ local function rotor_loop(rotor: Handle, run: number, epoch: number): ()
         if not current(rotor, run) then
             return
         end
+        if not await_pass(rotor, run, "compressor") then
+            if current(rotor, run) then
+                halt(rotor, read(rotor))
+            end
+            return
+        end
         local compressor, outlet = gas_turbine.ends(rotor)
         local held = if compressor ~= nil and outlet ~= nil
             then stages.read(compressor, rotor, outlet)
             else nil
         local rotor_work = 0
+        local compressor_kpa = 0
+        local pass = read(rotor).beat
         if held ~= nil and compressor ~= nil then
             local record = read(rotor)
-            record.compressor_kpa = stages.floored_kpa(held.compressor)
+            compressor_kpa = stages.floored_kpa(held.compressor)
             local remove = record.compressor_work
             rotor_work = stages.transfer(compressor, held.compressor, rotor, held.rotor, remove, 1)
-            save(rotor, record)
         end
+        local record = read(rotor)
+        if not current(rotor, run) or record.beat ~= pass then
+            return
+        end
+        record.compressor_kpa = compressor_kpa
+        save(rotor, record)
         sleep_to(epoch, TURBINE_PHASE)
         if not current(rotor, run) then
             return
@@ -212,12 +253,20 @@ local function rotor_loop(rotor: Handle, run: number, epoch: number): ()
         held = if compressor ~= nil and outlet ~= nil and compressor.alive and outlet.alive
             then stages.read(compressor, rotor, outlet)
             else nil
+        local turbine_work = 0
         if held ~= nil and outlet ~= nil then
-            local record = read(rotor)
             local remove = math.abs(rotor_work)
-            record.turbine_work = stages.transfer(rotor, held.rotor, outlet, held.outlet, remove, 1)
-            save(rotor, record)
+            turbine_work = stages.transfer(rotor, held.rotor, outlet, held.outlet, remove, 1)
         end
+        record = read(rotor)
+        if not current(rotor, run) or record.beat ~= pass then
+            return
+        end
+        record.turbine_work = turbine_work
+        save(rotor, record)
+        local passes = read_pass(rotor)
+        passes.turbine = pass
+        save_pass(rotor, passes)
     end
 end
 
@@ -239,12 +288,21 @@ local function compressor_loop(compressor: Handle, rotor: Handle, run: number, e
         local inlet = air_at(intake_tile)
         local reading = sim.matter_read(compressor)
         local held = if reading ~= nil then stages.gas_read(reading) else nil
+        local record = read(rotor)
+        local pass = record.beat
+        local work = 0
         if intake_tile ~= nil and inlet ~= nil and held ~= nil then
-            local record = read(rotor)
-            record.compressor_work =
-                stages.transfer(intake_tile.matter, inlet, compressor, held, 0, record.intake)
-            save(rotor, record)
+            work = stages.transfer(intake_tile.matter, inlet, compressor, held, 0, record.intake)
         end
+        record = read(rotor)
+        if not compressor.alive or not current(rotor, run) or record.beat ~= pass then
+            return
+        end
+        record.compressor_work = work
+        save(rotor, record)
+        local passes = read_pass(rotor)
+        passes.compressor = pass
+        save_pass(rotor, passes)
     end
 end
 
@@ -276,7 +334,11 @@ local function outlet_loop(outlet: Handle, rotor: Handle, run: number, epoch: nu
             end
             return
         end
+        if not await_pass(rotor, run, "turbine") then
+            return
+        end
         local record = read(rotor)
+        local pass = record.beat
         local reading = sim.matter_read(outlet)
         local held = if reading ~= nil then stages.gas_read(reading) else nil
         local exhaust_tile = gas_turbine.along(outlet, 1)
@@ -315,6 +377,9 @@ local function outlet_loop(outlet: Handle, rotor: Handle, run: number, epoch: nu
             record.power_w = 0
         end
         save(rotor, record)
+        local passes = read_pass(rotor)
+        passes.outlet = pass
+        save_pass(rotor, passes)
     end
 end
 

@@ -123,9 +123,9 @@ local input_kpa = assert(t.room_pressure(1, 5))
 local input_k = assert(t.room_temperature(1, 5))
 local input_gas = assert(t.room_gas(1, 5)).n2
 
--- The first intake-to-compressor transfer adds over 1 MJ. Its one energy task
--- yields between calls; their sum is tg's work-derived heat from the measured
--- gas pressure, temperature and headspace, never the condensed iron.
+-- The first intake-to-compressor transfer adds over 1 MJ. It yields between
+-- calls; their sum is tg's work-derived heat from the measured gas pressure,
+-- temperature and headspace, never the condensed iron.
 assert(input_gas > 0, "the intake pins a real gas parcel beside its iron")
 local gas_headspace = input_gas * 8.31 * input_k / input_kpa
 local pumped = math.min(input_kpa * 0.5 * output.headspace_l / (input_k * 8.31), input_gas)
@@ -154,11 +154,13 @@ end
 assert(
     #chunks == expected_chunks,
     string.format(
-        "every yielded energy segment lands before the next pass: %g vs %g; errors=%g; ticks=%s",
+        "every yielded energy segment lands before the next pass: %g vs %g; errors=%g; ticks=%s; intake moves=%g; rotor moves=%g",
         #chunks,
         expected_chunks,
         #t.script_errors(),
-        table.concat(chunk_ticks, ",")
+        table.concat(chunk_ticks, ","),
+        #moved_to(2, 5),
+        #moved_to(3, 5)
     )
 )
 local total = 0
@@ -167,8 +169,22 @@ for _, row in ipairs(chunks) do
     assert(math.abs(joules) <= 1e6, "no energy call exceeds 1 MJ")
     total += joules
 end
+for _ = 1, 4 * t.tick_hz() do
+    if #moved_to(3, 5) >= 1 then
+        break
+    end
+    t.run_ticks(1)
+end
 local moved = moved_to(2, 5)
 assert(#moved == 1, "the first pass has one intake-to-compressor transfer")
+local downstream = moved_to(3, 5)
+assert(#downstream == 1, "the compressor's parcel reaches the rotor once")
+for _, row in ipairs(chunks) do
+    assert(
+        row.seq < downstream[1].seq,
+        "all intake heat lands before the rotor moves the parcel"
+    )
+end
 local actual_moles = ui_controls.number(moved[1].moles)
 assert(
     math.abs(actual_moles - pumped) <= 1e-4 + pumped * 1e-9,

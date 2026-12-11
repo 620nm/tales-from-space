@@ -25,7 +25,10 @@ export type RunRecord = {
     turbine_work: number,
 }
 
+export type PassRecord = { compressor: number, turbine: number, outlet: number }
+
 gas_turbine_record.RUN = "lunatic/tfs:turbine_run"
+gas_turbine_record.PASS = "lunatic/tfs:turbine_pass"
 gas_turbine_record.MESSAGE = "lunatic/tfs:lib.gas_turbine_run."
 
 -- SSmachines fires every 2 s (code/controllers/subsystem/machines.dm:7).
@@ -79,6 +82,22 @@ function gas_turbine_record.save(rotor: Handle, record: RunRecord): ()
         stored[field] = fields[field]
     end
     sim.field.set({ entity = rotor, key = gas_turbine_record.RUN, value = stored })
+end
+
+function gas_turbine_record.read_pass(rotor: Handle): PassRecord
+    local stored = sim.field.get(rotor, gas_turbine_record.PASS)
+    if type(stored) ~= "table" then
+        stored = {}
+    end
+    return {
+        compressor = tonumber(stored.compressor) or 0,
+        turbine = tonumber(stored.turbine) or 0,
+        outlet = tonumber(stored.outlet) or 0,
+    }
+end
+
+function gas_turbine_record.save_pass(rotor: Handle, record: PassRecord): ()
+    sim.field.set({ entity = rotor, key = gas_turbine_record.PASS, value = record })
 end
 
 -- An active run whose rotor stopped checking in: its turns are gone (a

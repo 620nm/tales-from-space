@@ -103,17 +103,15 @@ local function add_energy(owner: Handle, joules: number): ()
     if joules ~= joules or math.abs(joules) == math.huge then
         return
     end
-    sim.spawn_task(owner, function()
-        local remaining = joules
-        while remaining ~= 0 do
-            local chunk = math.clamp(remaining, -ENERGY_CHUNK_J, ENERGY_CHUNK_J)
-            sim.matter.add_energy({ owner = owner, joules = chunk })
-            remaining -= chunk
-            if remaining ~= 0 then
-                sim.sleep(sim.seconds(1))
-            end
+    local remaining = joules
+    while remaining ~= 0 do
+        local chunk = math.clamp(remaining, -ENERGY_CHUNK_J, ENERGY_CHUNK_J)
+        sim.matter.add_energy({ owner = owner, joules = chunk })
+        remaining -= chunk
+        if remaining ~= 0 then
+            sim.sleep(sim.seconds(1))
         end
-    end)
+    end
 end
 
 -- `transfer_gases` (turbine.dm:142-162): pump `input` into `output` at

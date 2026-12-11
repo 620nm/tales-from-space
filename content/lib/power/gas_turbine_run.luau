@@ -22,6 +22,7 @@ export type Readout = {
 }
 
 gas_turbine_run.RUN = record_lib.RUN
+gas_turbine_run.PASS = record_lib.PASS
 
 local MESSAGE = record_lib.MESSAGE
 
