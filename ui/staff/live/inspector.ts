@@ -181,23 +181,11 @@ function disclosedProperties(entity: StaffEntity, inspection: StaffInspection | 
   if (fields && typeof fields === "object" && !Array.isArray(fields)) {
     return Object.entries(fields).map(([path, raw]) => {
       const field = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
-      return propertyValue({ path, label: typeof field.label === "string" ? field.label : path, type: field.type, value: field.value, options: field.options, nullable: field.nullable, editable: field.editable === true, reason: typeof field.reason === "string" ? field.reason : undefined })
-        ?? { path, label: typeof field.label === "string" ? field.label : path, type: propertyType(field.type, field.value), editable: field.editable === true, reason: typeof field.reason === "string" ? field.reason : undefined };
-    });
+      return propertyValue({ path, label: typeof field.label === "string" ? field.label : path, type: field.type, value: field.value, options: field.options, nullable: field.nullable, editable: field.editable === true, reason: typeof field.reason === "string" ? field.reason : undefined });
+    }).filter((item): item is StaffProperty => !!item);
   }
-  if (entity.properties?.length) return entity.properties;
+  if (entity.properties?.length) return entity.properties.map(propertyValue).filter((item): item is StaffProperty => !!item);
   return [];
-}
-
-function propertyType(value: unknown, current: unknown): StaffProperty["type"] {
-  if (value === "string" || value === "text") return "string";
-  if (value === "integer") return "integer";
-  if (value === "number" || typeof current === "number") return "number";
-  if (value === "boolean" || typeof current === "boolean") return "boolean";
-  if (value === "enum") return "enum";
-  if (value === "reference") return "json";
-  if (value === "json") return "json";
-  return "text";
 }
 
 function readRows(entity: StaffEntity, inspection: StaffInspection | null): { label: string; value: string }[] {
