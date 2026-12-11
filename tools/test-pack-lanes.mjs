@@ -100,7 +100,7 @@ test("specs and ui-fixture-drift overlap post-bake lanes after pack-ui-build and
     "spawn roster_chain",
     "spawn ui_chain",
     'spawn gated "$UI_BUILT" ui-fixture-drift ui_fixture_drift_check',
-    'spawn gated "$UI_BUILT" specs spec_fixture_check',
+    'spawn gated "$BAKE" specs spec_fixture_check',
   ]) {
     assert(group.includes(expected), `post-bake parallel group spawns ${expected.trim()}`);
   }

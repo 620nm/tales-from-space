@@ -48,8 +48,9 @@ filters; they do not promise a percentage while other candidates are present.
 A marker with `fallback = true` never enters the unfiltered general tier and
 answers any joiner only when no filtered or general tier fits; a fallback
 marker with a malformed `jobs` or `roles` filter is rejected as unusable.
-Within a tier, round-start cohort draws prefer unused tiles before reusing
-one; late-joins and respawns after `round.start` draw by weight alone. If no
+Within a tier, draws prefer tiles neither given out this round nor stood
+on by a body, then unoccupied tiles, and stack only when every candidate
+is taken; a marker whose tile is not walkable never answers. If no
 candidate survives and no fallback is usable, admission fails closed and no
 body is created.
 

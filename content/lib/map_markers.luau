@@ -95,15 +95,12 @@ function map_markers.take_spawn_refusal(player_key: string): boolean
     return was
 end
 
--- Tiles already given out during round-start cohort admission, by
--- absolute address: an unused point beats a used one at the same tier
--- during round-start draws only. Late-joins and respawns after
--- `round.start` do not read or mark this set.
+-- Tiles already given out this round, by absolute address: an unused
+-- point beats a used one at the same tier, and a tile no body stands on
+-- beats an occupied one, for cohort, late-join and respawn draws alike.
 local used: { [string]: boolean } = {}
-local round_started = false
 
 function map_markers.on_round_bootstrap(): ()
-    round_started = false
     table.clear(used)
     table.clear(refused)
 end
@@ -112,82 +109,65 @@ function map_markers.reset_round_start_used(): ()
     table.clear(used)
 end
 
-function map_markers.on_round_start(): ()
-    round_started = true
-end
-
 function map_markers.on_round_end(): ()
     table.clear(used)
     table.clear(refused)
 end
 
 local function tile_key(tile: TileAddress): string
-    return string.format("%d,%d,%d", tile.absolute_x, tile.absolute_y, tile.z)
+    return tile.absolute_x .. "," .. tile.absolute_y .. "," .. tile.z
 end
 
--- One weighted draw among same-tier candidates, unused first during
--- round-start draws only. The draw math is choose()'s, so equal seeds
--- keep equal locations.
-type Candidate = { tile: TileAddress, weight: number }
+-- One weighted draw among same-tier candidates: unused and unoccupied
+-- tiles first, then unoccupied, then any candidate (stacking is the last
+-- resort when every marker is taken). The chosen tile is marked used.
+type Candidate = { tile: TileAddress, weight: number, occupied: boolean }
 
-local function draw(
-    candidates: { Candidate },
-    stream: string,
-    track_unused: boolean
-): TileAddress?
+local function draw(candidates: { Candidate }, stream: string): TileAddress?
     local pool = candidates
     local pool_total = 0
-    if track_unused then
-        local fresh: { Candidate } = {}
-        local fresh_total = 0
-        local total = 0
-        for _, candidate in ipairs(candidates) do
-            total += candidate.weight
+    local fresh: { Candidate } = {}
+    local fresh_total = 0
+    local open: { Candidate } = {}
+    local open_total = 0
+    for _, candidate in candidates do
+        if not candidate.occupied then
+            open_total += candidate.weight
+            open[#open + 1] = candidate
             if not used[tile_key(candidate.tile)] then
                 fresh_total += candidate.weight
-                table.insert(fresh, candidate)
+                fresh[#fresh + 1] = candidate
             end
         end
-        if #fresh > 0 then
-            pool = fresh
-            pool_total = fresh_total
-        else
-            pool_total = total
-        end
-    else
-        for _, candidate in ipairs(candidates) do
-            pool_total += candidate.weight
-        end
+        pool_total += candidate.weight
+    end
+    if #fresh > 0 then
+        pool = fresh
+        pool_total = fresh_total
+    elseif #open > 0 then
+        pool = open
+        pool_total = open_total
     end
     if pool_total <= 0 then
         return nil
     end
     local pick = sim.random(stream) * pool_total
     local chosen = pool[#pool].tile
-    for _, candidate in ipairs(pool) do
+    for _, candidate in pool do
         if pick < candidate.weight then
             chosen = candidate.tile
             break
         end
         pick -= candidate.weight
     end
-    if track_unused then
-        used[tile_key(chosen)] = true
-    end
+    used[tile_key(chosen)] = true
     return chosen
-end
-
-local function tile_clear(tile: TileAddress): boolean
-    local solid = sim.solid_at(tile, "walk")
-    return solid ~= nil and not solid.blocking and #solid.dense == 0
 end
 
 local function pick_player_spawn(
     _mind: Mind?,
     job: string?,
-    default_role: string,
-    skip_blocked: boolean,
-    track_unused: boolean
+    default_role: string
 ): TileAddress?
     local role: unknown = default_role
     local category = if type(job) == "string" then roles.category_by_id[job] else nil
@@ -195,15 +175,17 @@ local function pick_player_spawn(
     local best: { Candidate } = {}
     local best_score = -1
     local fallbacks: { Candidate } = {}
-    for _, marker in ipairs(sim.query.all("player_spawn")) do
+    for _, marker in sim.query.all("player_spawn") do
         local marker_weight = weight(marker)
         if marker_weight <= 0 or not on_join(marker, join) then
             continue
         end
         local at = marker.tile
-        if at == nil or (skip_blocked and not tile_clear(at)) then
+        local state = if at ~= nil then sim.tile_state(at) else nil
+        if at == nil or state == nil or not state.walkable then
             continue
         end
+        local occupied = state.body_occupied
         local raw_jobs = sim.field.get(marker, JOBS_FIELD)
         if raw_jobs == nil then
             raw_jobs = ""
@@ -219,7 +201,7 @@ local function pick_player_spawn(
         end
         local is_fallback = map_markers.is_fallback(marker)
         if is_fallback then
-            table.insert(fallbacks, { tile = at, weight = marker_weight })
+            fallbacks[#fallbacks + 1] = { tile = at, weight = marker_weight, occupied = occupied }
         end
         if #marker_roles > 0 and not matches(marker_roles, role) then
             continue
@@ -242,14 +224,14 @@ local function pick_player_spawn(
         local score = job_tier + if #marker_roles > 0 and role ~= default_role then 10 else 0
         if score > best_score then
             best_score = score
-            best = { { tile = at, weight = marker_weight } }
+            best = { { tile = at, weight = marker_weight, occupied = occupied } }
         elseif score == best_score then
-            table.insert(best, { tile = at, weight = marker_weight })
+            best[#best + 1] = { tile = at, weight = marker_weight, occupied = occupied }
         end
     end
-    local chosen = draw(best, "map_markers.player_spawn", track_unused)
+    local chosen = draw(best, "map_markers.player_spawn")
     if chosen == nil then
-        chosen = draw(fallbacks, "map_markers.player_spawn", track_unused)
+        chosen = draw(fallbacks, "map_markers.player_spawn")
     end
     return chosen
 end
@@ -259,7 +241,7 @@ end
 -- general; the fallback-attributed marker answers only when no
 -- tier fits. A marker whose filters do not parse never answers.
 function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): { at: TileAddress? }
-    local chosen = pick_player_spawn(ev.mind, ev.tag, default_role, false, not round_started)
+    local chosen = pick_player_spawn(ev.mind, ev.tag, default_role)
     if chosen == nil then
         if ev.mind ~= nil then
             local player = ev.mind.player
@@ -274,7 +256,7 @@ function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): 
 end
 
 function map_markers.unblocked_player_spawn(mind: Mind, job: string, default_role: string): TileAddress?
-    return pick_player_spawn(mind, job, default_role, true, false)
+    return pick_player_spawn(mind, job, default_role)
 end
 
 function map_markers.threat_location(): TileAddress?

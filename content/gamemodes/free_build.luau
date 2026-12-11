@@ -98,7 +98,6 @@ if sim ~= nil then
     behavior:handle("round.start", { kind = "react" }, function()
         vending.set_infinite_stock(true)
         shift.on_start(shift_rules)
-        map_markers.on_round_start()
     end)
 
     behavior:handle("round.end", { kind = "react" }, function()

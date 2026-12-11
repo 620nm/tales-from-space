@@ -210,14 +210,24 @@ export async function waitForState(deps, apiOrigin, secret, predicate, label, ti
   throw Error(`timed out waiting for ${label}; last sessions=${JSON.stringify(last?.sessions ?? null)}`);
 }
 
+// Favicon and the optional label index may legitimately 404; every other
+// status, a label-index network failure, and non-404 log errors still fail.
+export function probeErrorSuppressed({ url, status = null, failed = false, logText = "" }) {
+  const kind = typeof url === "string"
+    ? /^https?:\/\/[^/]+\/(favicon\.ico)(?:$|\?)/.exec(url)?.[1]
+      ?? (/^https?:\/\/[^/]+\/(ui\/label-index\.json)(?:$|\?)/.test(url) ? "label-index" : null)
+    : null;
+  if (!kind) return false;
+  if (failed) return kind === "favicon.ico";
+  if (status !== null) return status === 404;
+  return /\b404\b/.test(logText);
+}
+
 export async function openGui(deps, chrome, { gatewayOrigin, apiOrigin, apiSecret }, { width = 1280, height = 800 } = {}) {
   const errors = [];
   const warnings = [];
   const byExceptionId = new Map();
   const requestUrls = new Map();
-  const isOptionalProbe = (url) =>
-    typeof url === "string"
-    && /^https?:\/\/[^/]+\/(?:favicon\.ico|ui\/label-index\.json)(?:$|\?)/.test(url);
   const cdp = await deps.Cdp.tab(chrome.endpoint, { timeout: 15_000 });
   await cdp.call("Network.enable");
   await cdp.call("Log.enable");
@@ -243,15 +253,15 @@ export async function openGui(deps, chrome, { gatewayOrigin, apiOrigin, apiSecre
     } else if (msg.method === "Network.responseReceived") {
       const url = params.response?.url ?? requestUrls.get(params.requestId) ?? "";
       const status = params.response?.status ?? 0;
-      if (status >= 400 && !isOptionalProbe(url)) errors.push(`HTTP ${status} ${url}`);
+      if (status >= 400 && !probeErrorSuppressed({ url, status })) errors.push(`HTTP ${status} ${url}`);
     } else if (msg.method === "Network.loadingFailed") {
       const url = requestUrls.get(params.requestId) ?? "";
-      if (!params.canceled && !isOptionalProbe(url)) {
+      if (!params.canceled && !probeErrorSuppressed({ url, failed: true })) {
         errors.push(`network load failed (${params.errorText ?? "unknown"}) ${url}`);
       }
     } else if (msg.method === "Log.entryAdded") {
       const entry = params.entry ?? {};
-      if (entry.level === "error" && !isOptionalProbe(entry.url)) {
+      if (entry.level === "error" && !probeErrorSuppressed({ url: entry.url, logText: entry.text ?? "" })) {
         errors.push(`browser log error: ${entry.text ?? ""} ${entry.url ?? ""}`.trim());
       }
     }

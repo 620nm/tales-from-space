@@ -18,6 +18,7 @@ const engine = resolve(process.argv[2] ?? process.env.LUNATIC_ENGINE ?? join(ROO
 const preamble = new URL("./node/sdk-preamble.mjs", import.meta.url).href;
 // Pure data, art, Luau and gate tests that never import `ui/` or `@lunatic/ui`.
 const plainNodeTests = new Set([
+  "test-live-harness",
   "test-bake-art",
   "test-editor-atmos",
   "test-editor-previews",
