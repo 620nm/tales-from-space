@@ -119,7 +119,7 @@ return {
     -- No `category`: the group derives from the `link` block below.
     seats = { parts = { layout = "list", cap = 1 } },
     parts = { seat = "parts", slots = { "device_link" } },
-    link = { role = "hub", radius = 5, socket = "device_link", locked = true },
+    link = { role = "hub", radius = 5, capacity = 64, socket = "device_link", locked = true },
     examine = {
         flavor = "A flat panel with one indicator on it. Whatever it is "
             .. "carrying, it carries quietly.",
