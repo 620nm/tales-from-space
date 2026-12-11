@@ -78,84 +78,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/script/1/heading": [
-      {
-        "start": 0,
-        "x": 69,
-        "y": 109,
-        "w": 100.390625,
-        "h": 18,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/1/product/0/name": [
-      {
-        "start": 0,
-        "x": 109,
-        "y": 196,
-        "w": 101.296875,
-        "h": 14,
-        "slack": 217.453125,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/1/product/0/stock": [
-      {
-        "start": 0,
-        "x": 431.734375,
-        "y": 204.40625,
-        "w": 6.140625,
-        "h": 13,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/1/product/0/unavailable": [
-      {
-        "start": 0,
-        "x": 109,
-        "y": 212.796875,
-        "w": 59.875,
-        "h": 13,
-        "slack": 258.875,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/1/product/0/vend": [
-      {
-        "start": 0,
-        "x": 450.875,
-        "y": 203.703125,
-        "w": 27.125,
-        "h": 14,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/1/shelf/0/title": [
-      {
-        "start": 0,
-        "x": 73,
-        "y": 167,
-        "w": 50,
-        "h": 18,
-        "slack": 364,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/1/status": [
-      {
-        "start": 0,
-        "x": 69,
-        "y": 548.609375,
-        "w": 30.5625,
-        "h": 13,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/heading": [
+    "lunatic/tfs/doc/station-equipment/heading": [
       {
         "start": 0,
         "x": 45,
@@ -166,7 +89,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/script/recipe/0/arm": [
+    "lunatic/tfs/doc/station-equipment/recipe/0/arm": [
       {
         "start": 0,
         "x": 392.203125,
@@ -177,7 +100,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/script/recipe/0/cost": [
+    "lunatic/tfs/doc/station-equipment/recipe/0/cost": [
       {
         "start": 0,
         "x": 290.15625,
@@ -188,7 +111,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/script/recipe/0/name": [
+    "lunatic/tfs/doc/station-equipment/recipe/0/name": [
       {
         "start": 0,
         "x": 85,
@@ -199,7 +122,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/script/recipe/0/unavailable": [
+    "lunatic/tfs/doc/station-equipment/recipe/0/unavailable": [
       {
         "start": 0,
         "x": 85,
@@ -210,7 +133,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/script/recipe/1/arm": [
+    "lunatic/tfs/doc/station-equipment/recipe/1/arm": [
       {
         "start": 0,
         "x": 392.203125,
@@ -221,7 +144,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/script/recipe/1/cost": [
+    "lunatic/tfs/doc/station-equipment/recipe/1/cost": [
       {
         "start": 0,
         "x": 290.671875,
@@ -232,7 +155,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/script/recipe/1/name": [
+    "lunatic/tfs/doc/station-equipment/recipe/1/name": [
       {
         "start": 0,
         "x": 85,
@@ -243,11 +166,88 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/script/status": [
+    "lunatic/tfs/doc/station-equipment/status": [
       {
         "start": 0,
         "x": 45,
         "y": 524.609375,
+        "w": 30.5625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/tool-dispenser/heading": [
+      {
+        "start": 0,
+        "x": 69,
+        "y": 109,
+        "w": 100.390625,
+        "h": 18,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/tool-dispenser/product/0/name": [
+      {
+        "start": 0,
+        "x": 109,
+        "y": 196,
+        "w": 101.296875,
+        "h": 14,
+        "slack": 217.453125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/tool-dispenser/product/0/stock": [
+      {
+        "start": 0,
+        "x": 431.734375,
+        "y": 204.40625,
+        "w": 6.140625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/tool-dispenser/product/0/unavailable": [
+      {
+        "start": 0,
+        "x": 109,
+        "y": 212.796875,
+        "w": 59.875,
+        "h": 13,
+        "slack": 258.875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/tool-dispenser/product/0/vend": [
+      {
+        "start": 0,
+        "x": 450.875,
+        "y": 203.703125,
+        "w": 27.125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/tool-dispenser/shelf/0/title": [
+      {
+        "start": 0,
+        "x": 73,
+        "y": 167,
+        "w": 50,
+        "h": 18,
+        "slack": 364,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/tool-dispenser/status": [
+      {
+        "start": 0,
+        "x": 69,
+        "y": 548.609375,
         "w": 30.5625,
         "h": 13,
         "slack": 0,
