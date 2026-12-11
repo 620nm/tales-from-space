@@ -28,8 +28,10 @@ stage until every upstream heat chunk has landed, and hold the next check
 until the previous exhaust finishes: the compressor draws the tile behind, the
 outlet exhausts ahead and sets the rotor, a source (`output_w`) feeding the
 cable under it, to `rpm × 4.5` W, leased for three passes, so turns canceled
-outright stop feeding within them. Condensed matter reduces physical gas
-headspace; a holder with none pumps no gas and does no expansion work. Heat wears it (`:634-662`) to an alarm on
+outright stop feeding within them. Removing any running section halts the
+line, dresses every survivor shut and ends the rotor's output lease. Condensed
+matter reduces physical gas headspace; a holder with none pumps no gas and does
+no expansion work. Heat wears it (`:634-662`) to an alarm on
 the engineering channel with tg's alert at 30 tiles, then a blast as big as
 the shaft is fast (`:646-659`). A shut rotor feeds 0 W. A run whose rotor
 misses two passes reads stopped; the switch restarts it, and a start it

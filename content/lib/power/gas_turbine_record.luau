@@ -189,7 +189,9 @@ function gas_turbine_record.halt(rotor: Handle, record: RunRecord): ()
     record.power_w = 0
     gas_turbine_record.save(rotor, record)
     local compressor, outlet = gas_turbine.ends(rotor)
-    gas_turbine_record.dress({ compressor, rotor, outlet }, gas_turbine.CLOSED)
+    gas_turbine_record.dress({ compressor }, gas_turbine.CLOSED)
+    gas_turbine_record.dress({ rotor }, gas_turbine.CLOSED)
+    gas_turbine_record.dress({ outlet }, gas_turbine.CLOSED)
 end
 
 return gas_turbine_record

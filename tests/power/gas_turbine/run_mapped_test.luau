@@ -45,7 +45,7 @@ t.world(
                 (4, 7, "turbine_outlet", "closed", { "dir": "east" }),
             ],
             painted: [
-                (1, 1, "room_air"), (5, 1, "room_air"), (1, 3, "room_air"), (5, 3, "room_air"),
+                (1, 1, "hot_mixed"), (5, 1, "room_air"), (1, 3, "room_air"), (5, 3, "room_air"),
                 (1, 5, "hot_mixed"), (1, 7, "condensed_hot"),
             ],
         ),
@@ -300,4 +300,32 @@ for _ = 1, 3 * t.tick_hz() do
     t.run_ticks(1)
 end
 assert(ends_closed(), "both orphaned ends close")
+
+-- The compressor is the first optional section in the line. Its removal must
+-- not skip the surviving rotor and outlet, and the rotor's output lease ends.
+local driven_output = output_at(3, 1)
+assert(#driven_output > 0, "the hot line writes output before its compressor leaves")
+assert(ui_controls.number(driven_output[#driven_output].watts) > 0, "and is feeding the grid")
+local compressor = assert(t.structure_at(2, 1)).entity
+assert(t.destroy(compressor) == nil, "the running compressor is removed")
+local function survivors_closed(): boolean
+    for _, x in ipairs({ 3, 4 }) do
+        if assert(t.structure_at(x, 1)).state ~= "closed" then
+            return false
+        end
+    end
+    return true
+end
+for _ = 1, 3 * t.tick_hz() do
+    if survivors_closed() then
+        break
+    end
+    t.run_ticks(1)
+end
+assert(survivors_closed(), "both sections surviving a compressor close")
+local stopped_output = output_at(3, 1)
+assert(#stopped_output > #driven_output, "the surviving rotor writes its stopped output")
+local last_output = stopped_output[#stopped_output]
+assert(ui_controls.number(last_output.watts) == 0, "the surviving rotor feeds zero watts")
+assert(last_output.hold_s == nil, "and its previous output lease is gone")
 assert(#t.script_errors() == 0, "no handler threw")
