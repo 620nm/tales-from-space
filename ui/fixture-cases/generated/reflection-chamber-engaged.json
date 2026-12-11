@@ -491,6 +491,7 @@
       },
       "round": {
         "connected": 1,
+        "countdown_policy": "timed",
         "fault": null,
         "paused": false,
         "phase": "playing",
