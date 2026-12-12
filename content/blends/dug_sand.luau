@@ -1,4 +1,4 @@
--- Sand with a bed cut into it, dry: see sand_ground.luau for the density.
+-- Dry sand at floor level. See sand_ground.luau for the density.
 local DENSITY_G_PER_ML = 1.6 -- substances/ground/sand.luau
 local MOLAR_MASS = 60.08
 

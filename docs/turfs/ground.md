@@ -34,7 +34,9 @@ matter. A plated tile draws none. `sheet_ice` has its own profile: it
 stands on the `ice_floor` floor and its face is the `ice_shell` look, the
 smooth ice sheet, whose translucent skirt shows that floor 0.7 darker at a
 shell's edge. A profile without `face_tint` takes its material's color, so
-ice, basalt and soil read apart; only a sea's bed is tinted sand.
+ice, basalt and soil read apart. The sea profiles tint the ground beneath
+the water. The `dry_bed` profile of `dug_sand` starts at floor level with
+no standing fill. A change in elevation belongs in the map's ground column.
 `warm_outdoors` and `mars_surface` have `sink_k` equal to
 `surface_temperature_k`, so dry ground sleeps; no mode rolls `mars_surface`
 yet. Specs: `tests/matter_look/ground_face_test.luau`,

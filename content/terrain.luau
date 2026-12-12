@@ -10,11 +10,10 @@
 -- reads as the ledge the art drew. A profile with no `face_tint` takes
 -- its material's own color, so ice, basalt and soil read apart.
 --
--- The liquid and ice profiles stand real matter in a bed (`fill`,
--- `depth_m`): a bed of 1.5 m of a 3 m tile is safe under a body's pressure
--- bands. A sea does not evaporate (`evaporation = 0`), or every tile of it
--- would stay awake for good, and ignores a level difference under a
--- millimeter. A seabed shows sand under the liquid (`face_tint`).
+-- Liquid and ice fills start on the floor. Their depth sets the amount
+-- of matter in the tile. The deepest liquid fill occupies 1.5 m of a 3 m
+-- tile. Seas ignore differences under a millimeter and do not evaporate,
+-- so still water can sleep. The ground face shows through the liquid.
 local SEABED = "#CBB68C"
 local HYDROCARBON_SEABED = "#8A7458"
 -- Pale glacial ice blue (substances/water.luau `appearance.solid.tint`).
@@ -81,7 +80,7 @@ return {
             evaporation = 0,
         },
         -- Ice as rock (blends/ice_bedrock.luau): the sheet's floor and face,
-        -- no bed in the cell, so a tile on it holds only its air.
+        -- with only air in the tile above the rock.
         {
             key = "ice_ground",
             phase = "solid",
@@ -91,8 +90,8 @@ return {
             wall_face_tint = ICE_WALL,
             under_shade = 0.7,
         },
-        -- A methane-ethane sea on ice (blends/hydrocarbon_sea.luau): the
-        -- `deep_liquid` bed over the ice sheet's floor and face, stained
+        -- A methane-ethane sea (blends/hydrocarbon_sea.luau) fills the
+        -- tile over the ice sheet's floor and face, stained
         -- with tholin sediment (`face_tint`, a chosen color). It walks back
         -- to its fill, so a spill on it washes out.
         {
@@ -109,14 +108,13 @@ return {
             rest_head_m = 0.001,
             ideal = { half_life_s = 120 },
         },
-        -- A bed dug and left dry: whatever it reaches runs in.
+        -- Dry sand uses the ordinary ground height and starts without a fill.
         {
             key = "dry_bed",
             phase = "solid",
             floor = "ground",
             face = "ground_shell",
             under_shade = 0.7,
-            depth_m = 2,
         },
     },
     -- Plants a map lays on a column's surface tile (`ground.cover`): real
