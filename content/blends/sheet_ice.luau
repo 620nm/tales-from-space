@@ -1,5 +1,5 @@
--- A frozen sheet in a bed. Laid where the map's surface is under freezing:
--- anywhere warmer the blend contradicts its profile and the map is refused.
+-- A frozen sheet on the floor. A warmer surface would melt the ice, so
+-- the map can use this profile only where the sheet stays frozen.
 local DENSITY_G_PER_ML = 0.917 -- substances/water.luau
 local MOLAR_MASS = 18.015
 
