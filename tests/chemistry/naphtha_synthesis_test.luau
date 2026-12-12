@@ -36,14 +36,13 @@ t.world(
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Outlet)),
-        'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
     },
     levels: [
         (
             rows: [
                 "#########",
-                "#o.a...g#",
+                "#o.....g#",
                 "#.......#",
                 "#.......#",
                 "#.......#",
@@ -61,7 +60,6 @@ t.world(
                 (4, 3, "player_spawn"),
                 (3, 3, "canister", { "blend": "syngas_supply" }),
                 (3, 4, "canister", { "blend": "carbon_dioxide_supply" }),
-                (3, 1, "apc"),
             ],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
