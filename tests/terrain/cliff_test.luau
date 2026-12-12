@@ -26,7 +26,7 @@ t.world(
             structures: [(1, 1, "player_spawn"), (3, 3, "outcrop")],
             solid: [
                 (2, 0, StepOf("half", Blend("basalt_ground"))),
-                (3, 0, StepOf("half", Blend("basalt_ground"))),
+                (3, 0, StepOf("half", Blend("silica_ground"))),
                 (2, 1, StepOf("half", Blend("basalt_ground"))),
                 (3, 1, StepOf("half", Blend("basalt_ground"))),
                 (2, 2, StepOf("half", Blend("basalt_ground"))),
@@ -67,8 +67,10 @@ local face = parts[1]
 assert(face.look == "cliff_shell", "the face is the cliff look, got " .. face.look)
 assert(face.tint == BASALT, "in basalt's color, got " .. face.tint)
 local joins = assert(face.joins, "the face is a shell")
-assert(joins.n and joins.e, "it joins the cliff north and east")
+assert(joins.n and joins.e, "it joins matching basalt steps north and east")
 assert(not joins.s and not joins.w, "and not the sand south and west")
+local beside_silica = assert(t.seen_ground(p, 3, 1)[1].joins)
+assert(beside_silica.s and not beside_silica.n, "the same step look keeps an edge against silica")
 assert(t.seen_ground(p, 1, 1)[1].look == "ground_shell", "the sand beside it draws its own face")
 
 -- Sight passes the cliff: the sand straight past it is disclosed.
