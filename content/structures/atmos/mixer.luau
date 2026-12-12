@@ -34,6 +34,34 @@
 -- gets switched on. No power hookup yet, as with the rest of the kit.
 local native_panel = require("@lib/native_panel")
 
+local flipped_facing_sprites = {
+    off = {
+        north = "mixer_f_off_n",
+        south = "mixer_f_off_s",
+        east = "mixer_f_off_e",
+        west = "mixer_f_off_w",
+    },
+    running = {
+        north = "mixer_f_on_n",
+        south = "mixer_f_on_s",
+        east = "mixer_f_on_e",
+        west = "mixer_f_on_w",
+    },
+}
+
+local flipped_transitions = {
+    {
+        sound = "smash",
+        at = "off",
+        tool = "wrench",
+        secs = 2.0,
+        gone = true,
+        yields = { mixer_flipped_fitting = 1 },
+        start = "You start unbolting the mixer.",
+        done = "The mixer comes up off the pipe.",
+    },
+}
+
 return {
     id = "mixer",
     entity_class = "installed",
@@ -151,6 +179,14 @@ return {
             name = "air mixer",
             props = { on = true, ratio = 0.79, target_kpa = 4500.0 },
         },
+        airmix_flipped = {
+            name_label = "lunatic/tfs:entity.mixer.airmix_flipped.name",
+            name = "mirrored air mixer",
+            sprite = "mixer_f_on_n",
+            props = { on = true, ratio = 0.79, target_kpa = 4500.0, flipped = true },
+            facing_sprites = flipped_facing_sprites,
+            transitions = flipped_transitions,
+        },
         -- The mirror image, as the filter has: node1 and node3 change
         -- places and node2 stays (mixer.dm:212-214). It matters more
         -- here than on a filter, because a mixer's two intakes carry
@@ -162,20 +198,7 @@ return {
             name = "mixer",
             sprite = "mixer_f_off_n",
             props = { flipped = true },
-            facing_sprites = {
-                off = {
-                    north = "mixer_f_off_n",
-                    south = "mixer_f_off_s",
-                    east = "mixer_f_off_e",
-                    west = "mixer_f_off_w",
-                },
-                running = {
-                    north = "mixer_f_on_n",
-                    south = "mixer_f_on_s",
-                    east = "mixer_f_on_e",
-                    west = "mixer_f_on_w",
-                },
-            },
+            facing_sprites = flipped_facing_sprites,
             build = {
                 sound = "smash",
                 on = { "component:station_base" },
@@ -185,18 +208,7 @@ return {
                 start = "You start bolting the mixer down.",
                 done = "The mixer is seated on the pipe.",
             },
-            transitions = {
-                {
-                    sound = "smash",
-                    at = "off",
-                    tool = "wrench",
-                    secs = 2.0,
-                    gone = true,
-                    yields = { mixer_flipped_fitting = 1 },
-                    start = "You start unbolting the mixer.",
-                    done = "The mixer comes up off the pipe.",
-                },
-            },
+            transitions = flipped_transitions,
         },
     },
 }

@@ -35,6 +35,34 @@
 -- the kit.
 local native_panel = require("@lib/native_panel")
 
+local flipped_facing_sprites = {
+    off = {
+        north = "filter_f_off_n",
+        south = "filter_f_off_s",
+        east = "filter_f_off_e",
+        west = "filter_f_off_w",
+    },
+    running = {
+        north = "filter_f_on_n",
+        south = "filter_f_on_s",
+        east = "filter_f_on_e",
+        west = "filter_f_on_w",
+    },
+}
+
+local flipped_transitions = {
+    {
+        sound = "smash",
+        at = "off",
+        tool = "wrench",
+        secs = 2.0,
+        gone = true,
+        yields = { filter_flipped_fitting = 1 },
+        start = "You start unbolting the filter.",
+        done = "The filter comes up off the pipe.",
+    },
+}
+
 return {
     id = "filter",
     entity_class = "installed",
@@ -167,6 +195,22 @@ return {
             sprite = "filter_on_n",
             props = { on = true, filter = "n2" },
         },
+        co2_flipped = {
+            name_label = "lunatic/tfs:entity.filter.co2_flipped.name",
+            name = "mirrored carbon dioxide filter",
+            sprite = "filter_f_on_n",
+            props = { on = true, filter = "co2", flipped = true },
+            facing_sprites = flipped_facing_sprites,
+            transitions = flipped_transitions,
+        },
+        n2_flipped = {
+            name_label = "lunatic/tfs:entity.filter.n2_flipped.name",
+            name = "mirrored nitrogen filter",
+            sprite = "filter_f_on_n",
+            props = { on = true, filter = "n2", flipped = true },
+            facing_sprites = flipped_facing_sprites,
+            transitions = flipped_transitions,
+        },
         -- The mirrored machine, which is NOT a turned one: tg's
         -- `get_node_connects` swaps node1 and node3 and leaves node2
         -- where it is (trinary_devices.dm:43-51), so the flow reverses
@@ -183,20 +227,7 @@ return {
             name = "filter",
             sprite = "filter_f_off_n",
             props = { flipped = true },
-            facing_sprites = {
-                off = {
-                    north = "filter_f_off_n",
-                    south = "filter_f_off_s",
-                    east = "filter_f_off_e",
-                    west = "filter_f_off_w",
-                },
-                running = {
-                    north = "filter_f_on_n",
-                    south = "filter_f_on_s",
-                    east = "filter_f_on_e",
-                    west = "filter_f_on_w",
-                },
-            },
+            facing_sprites = flipped_facing_sprites,
             build = {
                 sound = "smash",
                 on = { "component:station_base" },
@@ -206,18 +237,7 @@ return {
                 start = "You start bolting the filter down.",
                 done = "The filter is seated on the pipe.",
             },
-            transitions = {
-                {
-                    sound = "smash",
-                    at = "off",
-                    tool = "wrench",
-                    secs = 2.0,
-                    gone = true,
-                    yields = { filter_flipped_fitting = 1 },
-                    start = "You start unbolting the filter.",
-                    done = "The filter comes up off the pipe.",
-                },
-            },
+            transitions = flipped_transitions,
         },
     },
 }
