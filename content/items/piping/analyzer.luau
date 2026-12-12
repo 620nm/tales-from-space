@@ -228,7 +228,13 @@ content.actions = {
             action_rules.kind("turf"),
             action_rules.kind("conduit"),
             action_rules.kind("machine"),
-            action_rules.deck("floor_tiles"),
+            action_rules.any_deck(),
+            action_rules.deck(
+                "glass_floor",
+                "reinforced_glass_floor",
+                "lead_glass_floor",
+                "reinforced_lead_glass_floor"
+            ),
         },
     }),
 }

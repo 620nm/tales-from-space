@@ -56,13 +56,14 @@ t.world(
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'c': (composition: (components: [(component: "station_base")])),
         'g': (composition: (substrate: Named("ground"))),
+        'w': (composition: (substrate: Open, components: [(component: "glass_floor")])),
     },
     levels: [
         (
             rows: [
                 "#######",
                 "#cg.###",
-                "#og..g#",
+                "#ogw.g#",
                 "#######",
             ],
             items: [(1, 2, "analyzer"), (2, 2, "pipe")],
@@ -149,6 +150,15 @@ assert(
 t.click_tile(p, 1, 2)
 t.run_ticks(2)
 assert(has(t.messages(p), "Results of analysis of the air."), "the floor center reads the room air")
+
+t.click_component(p, 3, 2, assert(t.component_instance(3, 2, "glass_floor")))
+t.run_ticks(2)
+local glass = t.messages(p)
+assert(has(glass, "Results of analysis of the air."), "a floor window reads the room air")
+assert(
+    has(glass, "Pressure: " .. r2(assert(t.room_pressure(3, 2))) .. " kPa"),
+    "the pressure is from the air over the glass"
+)
 
 local before_wall = #t.ledger_rows("ActionRowRefused")
 t.click_component(p, 2, 3, assert(t.component_instance(2, 3, "wall")))
