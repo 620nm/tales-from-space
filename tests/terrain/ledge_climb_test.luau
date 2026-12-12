@@ -116,27 +116,38 @@ local function finish(player: number, started: SpecLedgerRow): ()
     assert(#t.script_errors() == 0, "the successful climb raises no script errors")
 end
 
+local function quiet_bump(player: number): ()
+    local attempts = #t.ledger_rows("do_after_started")
+    t.move(player, "east")
+    t.run_ticks(2)
+    at(player, 3, "the repeated bump leaves the swimmer below")
+    assert(#t.ledger_rows("do_after_started") == attempts, "another bump starts no new wait")
+    assert(table.find(t.messages(player), START) == nil, "the repeated bump announces no new climb")
+end
+
 local swimmer = swim_to_wall("open", nil)
 local interrupted_wait = begin(swimmer)
 t.move(swimmer, "west")
-t.run_seconds(2.5)
+t.run_seconds(1.25)
 at(swimmer, 2, "swimming away interrupts the climb")
 local interrupts = t.ledger_rows("do_after_interrupted")
 assert(#interrupts == 1 and interrupts[1].started == interrupted_wait.seq, "the started climb's guard was interrupted")
 assert(#t.ledger_rows("level_changed") == 1, "the canceled climb never placed the swimmer")
 assert(table.find(t.messages(swimmer), LANDED) == nil, "the canceled climb does not report success")
 t.move(swimmer, "east")
-t.run_seconds(1.5)
--- A transfer cancels a parked task without resuming its closure.
-begin(swimmer)
+t.run_seconds(1.25)
+local canceled = begin(swimmer)
+assert(canceled.tick < interrupted_wait.tick + 3 * t.tick_hz(), "movement released the attempt before expiry")
+
+-- A transfer cancels the parked task without resuming the closure.
 assert(t.cancel_tasks(t.body_id(swimmer)) == 1, "the parked climb is canceled")
-t.run_seconds(3.5)
+t.run_seconds(1.5)
+quiet_bump(swimmer)
+t.run_seconds(1)
+quiet_bump(swimmer) -- still within the one-second grace period
+t.run_ticks(canceled.tick + 3 * t.tick_hz() + 1 - t.now())
 local retry = begin(swimmer)
-local attempts = #t.ledger_rows("do_after_started")
-t.move(swimmer, "east")
-t.run_ticks(2)
-assert(#t.ledger_rows("do_after_started") == attempts, "another bump keeps the original wait")
-assert(table.find(t.messages(swimmer), START) == nil, "the repeated bump announces no new climb")
+quiet_bump(swimmer)
 finish(swimmer, retry)
 
 -- A level is 3 m tall. Two meters of liquid leaves precisely a 1 m rise.

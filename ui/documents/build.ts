@@ -21,7 +21,7 @@ export function buildBody(
     return [
       icon(`${key}/icon`, recipe.sprite) ?? text(`${key}/icon`, ""),
       column(`${key}/description`, some(
-        text(`${key}/name`, recipe.label, ["pname"]),
+        text(`${key}/name`, S.tfs(`entity.${recipe.recipe}.name`), ["pname"]),
         (recipe.have ?? 0) < (recipe.cost ?? 0)
           ? text(`${key}/unavailable`, S.tfs("ui.document.materials"), ["hint"])
           : null,
