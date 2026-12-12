@@ -149,10 +149,10 @@ return {
     },
     -- Where two grounds meet, the higher in `precedence` keeps its edge
     -- and draws over the lower, which runs flat to the seam: loose sand
-    -- and soil over the hard grounds, ice bedrock lowest. The seas are
-    -- unlisted, so a seabed lies under every listed ground and a shore
-    -- draws its land's edge over it. Grass draws over moss (`looks`,
-    -- matter_appearances.luau). Nothing is kept apart (`never`, `refused`).
+    -- and soil over the hard grounds, ice bedrock lowest. An unlisted
+    -- seabed takes the land's edge only where it meets a shore on the
+    -- same level. Grass draws over moss (`looks`, matter_appearances.luau).
+    -- Nothing is kept apart (`never`, `refused`).
     blending = {
         precedence = {
             "sand_ground",
