@@ -134,6 +134,32 @@ assert(
 assert(matching(air, "Nitrogen: ", " mol (79 %)"), "four fifths nitrogen")
 assert(matching(air, "Oxygen: ", " mol (21 %)"), "one fifth oxygen")
 
+-- The finished floor is a visible component over the plating. Step off it
+-- so both its exact component target and its center pixel are unobstructed.
+walk(p, "east")
+local _ = t.messages(p)
+t.click_component(p, 1, 2, assert(t.component_instance(1, 2, "floor_tiles")))
+t.run_ticks(2)
+local deck = t.messages(p)
+assert(has(deck, "Results of analysis of the air."), "the floor component reads the room air")
+assert(
+    has(deck, "Pressure: " .. r2(assert(t.room_pressure(1, 2))) .. " kPa"),
+    "the deck reports the pressure over the clicked floor"
+)
+t.click_tile(p, 1, 2)
+t.run_ticks(2)
+assert(has(t.messages(p), "Results of analysis of the air."), "the floor center reads the room air")
+
+local before_wall = #t.ledger_rows("ActionRowRefused")
+t.click_component(p, 2, 3, assert(t.component_instance(2, 3, "wall")))
+t.run_ticks(2)
+local refusals = t.ledger_rows("ActionRowRefused")
+assert(#refusals == before_wall + 1, "the wall click reaches the analyzer's action gate")
+local refusal = refusals[before_wall + 1]
+assert(refusal.action == "analyze" and refusal.fact == "target", "the analyzer rejects the wall target")
+assert(#t.messages(p) == 0, "the rejected wall produces no analyzer message")
+walk(p, "west")
+
 -- ---- the runs ----
 --
 -- A click on the exact pixels of one run reads THAT run and no other

@@ -228,6 +228,7 @@ content.actions = {
             action_rules.kind("turf"),
             action_rules.kind("conduit"),
             action_rules.kind("machine"),
+            action_rules.deck("floor_tiles"),
         },
     }),
 }
