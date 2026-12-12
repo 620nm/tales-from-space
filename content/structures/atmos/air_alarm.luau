@@ -160,6 +160,7 @@ return {
         role = "hub",
         -- Joins are made by hand; this only refuses or suspends past 17.
         radius = 17,
+        capacity = 64,
         socket = "device_link",
         locked = true,
         accepts = { "atmos", "control_button" },
