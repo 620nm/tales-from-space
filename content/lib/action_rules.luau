@@ -26,30 +26,44 @@ function rules.kind(kind: string): Selector
     return rules.fact("target.kind", kind)
 end
 
-function rules.deck(...: string): Selector
-    local turfs: { Selector } = {}
-    for _, id in ipairs({ ... }) do
-        table.insert(turfs, rules.fact("target.has_component", id))
+local deck_ids = { "station_base", "floor_tiles", "reinforcement", "grid_cover", "lattice", "catwalk" }
+
+local function deck_matches(fact: string, ids: { string }): Selector
+    local matches: { Selector } = {}
+    for _, id in ids do
+        matches[#matches + 1] = rules.fact(fact, id)
     end
-    local target_kind: Selector = { any = { rules.kind("turf"), rules.kind("component") } }
-    local prototype: Selector = { any = turfs }
-    return { all = { target_kind, prototype,
-        { ["not"] = rules.fact("target.has_component", "wall") },
-        { ["not"] = rules.fact("target.has_component", "reinforced_wall") } } }
+    return { any = matches }
 end
 
--- Any floor a crewman can stand a tool on: gratings and lattices
--- included, walls excluded. A tool whose work only some decks support
--- aims here and refuses out loud, rather than going quiet on the rest.
+local function without_walls(clauses: { Selector }): Selector
+    clauses[#clauses + 1] = { ["not"] = rules.fact("target.has_component", "wall") }
+    clauses[#clauses + 1] = { ["not"] = rules.fact("target.has_component", "reinforced_wall") }
+    return { all = clauses }
+end
+
+-- Bare turf needs an installed deck. A component click must also name that deck.
+local function deck(ids: { string }): Selector
+    return without_walls({
+        deck_matches("target.has_component", ids),
+        { any = { rules.kind("turf"), deck_matches("target.component", ids) } },
+    })
+end
+
+function rules.deck(...: string): Selector
+    return deck({ ... })
+end
+
 function rules.any_deck(): Selector
-    return rules.deck(
-        "station_base",
-        "floor_tiles",
-        "reinforcement",
-        "grid_cover",
-        "lattice",
-        "catwalk"
-    )
+    return deck(deck_ids)
+end
+
+-- For tools that already accept bare turf. Keep the extra floor types in
+-- their own group so each selector stays within eight alternatives.
+function rules.deck_components(first: string, ...: string): Selector
+    return without_walls({
+        { any = { deck_matches("target.component", deck_ids), deck_matches("target.component", { first, ... }) } },
+    })
 end
 
 -- The clauses of `underfoot_tile`, flat, so a selector can extend them
