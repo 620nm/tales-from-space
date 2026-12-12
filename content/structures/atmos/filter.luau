@@ -224,7 +224,7 @@ return {
         -- are restated too.
         flipped = {
             name_label = "lunatic/tfs:entity.filter.flipped.name",
-            name = "filter",
+            name = "mirrored filter",
             sprite = "filter_f_off_n",
             props = { flipped = true },
             facing_sprites = flipped_facing_sprites,

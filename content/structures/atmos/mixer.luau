@@ -195,7 +195,7 @@ return {
         -- side, without re-routing the run.
         flipped = {
             name_label = "lunatic/tfs:entity.mixer.flipped.name",
-            name = "mixer",
+            name = "mirrored mixer",
             sprite = "mixer_f_off_n",
             props = { flipped = true },
             facing_sprites = flipped_facing_sprites,
