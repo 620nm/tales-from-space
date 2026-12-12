@@ -64,6 +64,13 @@ standing on a crate or rack steps across onto a ledge. A pull, a shove or
 the wind carries a body up (an external move runs no `move.cross`). A body on it draws 12 px up, tg's table elevation
 (`tables_racks.dm:110`).
 
+A swimmer in at least 1.2 m of standing liquid can climb out by moving
+toward an adjacent solid ledge. With clearance and an open landing, a ledge
+at most 1 m above the liquid surface takes the same 2 s climb. Moving away
+interrupts the wait. A ceiling, an excessive rise, or an obstruction gets
+its own refusal hint. The engine rechecks the original contact and current
+conditions when the climb completes (its `docs/sim/support-movement.md`).
+
 A cliff (tg `/turf/open/cliff`) is a band of `half` steps on blank tiles,
 `StepOf("half", Blend("silica_ground"))` or of any rock blend: its face is
 the step's `cliff_shell` look, the stepped escarpment, tinted by the rock

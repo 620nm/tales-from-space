@@ -1,17 +1,18 @@
 local tile_geometry = require("@lib/tile_geometry")
+local wading = require("@lib/wading")
 
 local climbing = {}
 
--- One timed climb per actor: onto a climbable structure (`support`) or
--- onto a ground step on the tile beside it (`onto`, a terrain.luau step).
+-- One timed climb per actor: onto a structure, onto a ground step, or
+-- out of standing liquid onto a neighboring ledge.
 -- `committing` is set once the wait is done and the native climb issued,
 -- so the climb's own crossing passes the ledge veto below.
 type ClimbAttempt = {
     actor: Handle,
-    support: Handle?,
-    onto: TileAddress?,
+    target: ClimbRequest,
     request: RequestId?,
     committing: boolean,
+    expires_tick: number?,
 }
 
 local active_attempts: { ClimbAttempt } = {}
@@ -31,6 +32,8 @@ local climb_times: { [string]: { seconds: number, open_seconds: number? } } = {
 -- tg's climbable element default (`code/datums/elements/climbable.dm:13`,
 -- `climb_time = 2 SECONDS`), which a table takes.
 local STEP_CLIMB_SECONDS = 2.0
+-- The most a swimmer can climb above the liquid surface.
+local SWIM_CLIMB_MAX_RISE_M = 1.0
 
 local function remove_attempt(attempt: ClimbAttempt): ()
     for index = #active_attempts, 1, -1 do
@@ -66,6 +69,16 @@ local function send(actor: Handle, key: string): ()
     if actor.alive == true then
         sim.message.send({ recipient = actor, message = sim.msg(key, {}) })
     end
+end
+
+local function refusal_key(reason: ClimbRefusal?, ledge: boolean): string
+    if reason == nil or reason == "too_shallow" then
+        return "lunatic/tfs:lib.climbing.failed"
+    end
+    if ledge and (reason == "blocked" or reason == "reserved") then
+        return "lunatic/tfs:lib.climbing.refused.ledge_blocked"
+    end
+    return "lunatic/tfs:lib.climbing.refused." .. reason
 end
 
 -- How high the ground stands on a tile over its level's floor, in meters:
@@ -110,8 +123,8 @@ end
 local function committing_to(actor: Handle, at: TileAddress): boolean
     for _, attempt in ipairs(active_attempts) do
         if attempt.actor == actor and attempt.committing then
-            local onto = attempt.onto
-            local support = attempt.support
+            local onto = attempt.target.onto
+            local support = attempt.target.support
             if onto ~= nil and same_tile(onto, at) then
                 return true
             end
@@ -131,10 +144,16 @@ local function start(
     options: DoAfterOptions
 ): boolean
     local actor = attempt.actor
+    -- A transfer can cancel a parked task without resuming its closure.
+    -- Allow one second after the wait for scheduling and the receipt.
+    attempt.expires_tick = sim.tick() + sim.ticks(duration_seconds) + sim.tick_hz()
     local task: Task? = nil
     local spawned = pcall(function()
         task = sim.spawn_task(actor, function()
             local outcome = sim.do_after(actor, duration_seconds, options)
+            if not table.find(active_attempts, attempt) then
+                return
+            end
             if outcome ~= "ok" then
                 remove_attempt(attempt)
                 return
@@ -149,13 +168,19 @@ local function start(
                 return
             end
 
+            if attempt.target.ledge ~= nil and wading.swim_depth(actor) == nil then
+                remove_attempt(attempt)
+                send(actor, "lunatic/tfs:lib.climbing.failed")
+                return
+            end
             attempt.committing = true
             local request: RequestId? = nil
             local issued = pcall(function()
-                request = sim.climb({ support = attempt.support, onto = attempt.onto })
+                request = sim.climb(attempt.target)
             end)
             if not issued or request == nil then
                 remove_attempt(attempt)
+                send(actor, "lunatic/tfs:lib.climbing.failed")
                 return
             end
             attempt.request = request
@@ -178,8 +203,13 @@ local function settled_before_start(actor: Handle): boolean?
         send(actor, "lunatic/tfs:lib.climbing.refused." .. refused_at_start)
         return true
     end
-    for _, attempt in ipairs(active_attempts) do
-        if attempt.actor == actor then
+    local now = sim.tick()
+    for index = #active_attempts, 1, -1 do
+        local attempt = active_attempts[index]
+        local expires = attempt.expires_tick
+        if not attempt.actor.alive or (expires ~= nil and now > expires) then
+            table.remove(active_attempts, index)
+        elseif attempt.actor == actor then
             return true
         end
     end
@@ -209,7 +239,7 @@ function climbing.begin(actor: Handle, support: Handle): boolean
         then climb_time.open_seconds
         else climb_time.seconds
     local attempt: ClimbAttempt =
-        { actor = actor, support = support, onto = nil, request = nil, committing = false }
+        { actor = actor, target = { support = support }, request = nil, committing = false }
     return start(attempt, duration_seconds, { stationary = true, target_stationary = true })
 end
 
@@ -223,8 +253,39 @@ function climbing.begin_onto(actor: Handle, at: TileAddress): boolean
         return settled
     end
     local attempt: ClimbAttempt =
-        { actor = actor, support = nil, onto = at, request = nil, committing = false }
+        { actor = actor, target = { onto = at }, request = nil, committing = false }
     return start(attempt, STEP_CLIMB_SECONDS, { stationary = true })
+end
+
+function climbing.on_ledge_bump(ev: MoveLedgeBumpPayload): ()
+    local mover = ev.mover
+    local min_depth_m = wading.SWIM_MIN_DEPTH_M
+    if settled_before_start(mover) ~= nil or wading.swim_depth(mover) == nil then
+        return
+    end
+
+    local refused: ClimbRefusal? = if not ev.headroom then "no_headroom"
+        elseif ev.ledge_m - ev.surface_m > SWIM_CLIMB_MAX_RISE_M then "ledge_too_high"
+        elseif ev.blocked then "blocked"
+        else nil
+    if refused ~= nil then
+        send(mover, refusal_key(refused, true))
+        return
+    end
+
+    start({
+        actor = mover,
+        target = {
+            ledge = {
+                from = ev.from,
+                at = ev.at,
+                min_depth_m = min_depth_m,
+                max_rise_m = SWIM_CLIMB_MAX_RISE_M,
+            },
+        },
+        request = nil,
+        committing = false,
+    }, STEP_CLIMB_SECONDS, { stationary = true })
 end
 
 -- `move.cross` veto: a body walks along a ledge or down off one freely, as
@@ -250,19 +311,20 @@ function climbing.on_cross_done(ev: MoveCrossDonePayload): ()
     climbing.begin_onto(ev.mover, ev.to)
 end
 
--- `climb.done`: the attempt whose request it answers ends here, whatever
--- the answer carries (`onto` is nil once its instance retired); the kind of
--- climb asked for only picks the message.
+-- `climb.done` ends the matching attempt and reports what actually committed.
 function climbing.on_done(ev: ClimbDonePayload): ()
     for index = #active_attempts, 1, -1 do
         local attempt = active_attempts[index]
         if attempt.request == ev.request then
             table.remove(active_attempts, index)
+            local ledge = attempt.target.ledge ~= nil
+            if ledge and ev.result == "done" then
+                -- An undisclosed upper lip can commit without a crossing callback.
+                wading.sync_swim(ev.body)
+            end
             local key = if ev.result ~= "done"
-                then (if ev.reason == nil
-                    then "lunatic/tfs:lib.climbing.failed"
-                    else "lunatic/tfs:lib.climbing.refused." .. ev.reason)
-                elseif attempt.onto ~= nil then "lunatic/tfs:lib.climbing.completed_step"
+                then refusal_key(ev.reason, ledge)
+                elseif ledge or attempt.target.onto ~= nil then "lunatic/tfs:lib.climbing.completed_step"
                 else "lunatic/tfs:lib.climbing.completed"
             send(attempt.actor, key)
             return

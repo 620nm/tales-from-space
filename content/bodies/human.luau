@@ -780,6 +780,7 @@ if sim ~= nil then
     end)
     -- A ground step is climbed onto, never walked up (lib/climbing.luau).
     script_definition:handle("move.cross", { kind = "veto" }, climbing.on_cross_veto)
+    script_definition:handle("move.ledge_bump", { kind = "react", route = "bump" }, climbing.on_ledge_bump)
     script_definition:handle(
         "move.cross.done",
         { kind = "react" },
