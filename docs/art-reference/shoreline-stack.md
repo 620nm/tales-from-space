@@ -11,14 +11,13 @@ look: `ocean_body_smooth` is the shell's `still` and the other three are its `ov
 strips, each `edges_only` with its own tint (the engine's `docs/looks/matter-rungs.md`
 §1, §3). The client draws them in this order:
 
-1. **The ground face under the sea.** A sea tile's bed draws its own ground face (a plain
-   seabed tint from the bed profile, `content/terrain.luau` `face_tint`), joined like any
-   ground. The seabed is unlisted in `blending` (`docs/turfs/ground.md`), so the shore's
-   land tile draws its own edge over a seabed underlay. Nothing else lies under the water:
-   no ocean dilated under ice, no rock joined across sea or ice.
-2. **`ocean_body_smooth`**, on sea tiles only, joined to sea neighbors. Its nearshore
-   alpha steps (`112 -> 168 -> 216 -> 255`) let the bed read through the shallows at the
-   edge. A whole-sea tile draws the flat block.
+1. **The ground face under the sea.** The terrain profile tints the ground
+   beneath the water (`face_tint` in `content/terrain.luau`). Sea blends are
+   unlisted in the blending order (`docs/turfs/ground.md`), so a land tile
+   draws its edge over an underlay from the adjacent sea tile.
+2. **`ocean_body_smooth`** joins adjacent sea tiles. Its nearshore alpha
+   steps (`112 -> 168 -> 216 -> 255`) show the tinted floor through the
+   shallows. A whole-sea tile draws the flat block.
 3. **`ocean_backwash_smooth`**, **`ocean_swash_smooth`**, **`ocean_foam_lace_smooth`**, in
    that order, on the same sea tiles and joins. Blocks `0..3` carry the surf on the sea
    side of the shoreline; block `4` is empty in all three, and `edges_only` skips flat

@@ -129,7 +129,7 @@ return {
             rungs = {
                 { at_ml = 1, sprites = { "solid_shards_small" } },
                 { at_ml = 25, sprites = { "solid_shards_large" } },
-                -- A sheet of it, standing in a bed.
+                -- Enough ice on the floor to draw a continuous sheet.
                 { at_ml = 400000, alone = true, shell = {
                     still = "terrain_ice_sheet_smooth",
                     flats = { "terrain_ice_sheet_smooth_0_4", "terrain_ice_sheet_flat_1",
