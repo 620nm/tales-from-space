@@ -3,6 +3,7 @@
 type Shore = "open" | "ceiling" | "blocked" | "catwalk"
 
 local START = "You start climbing."
+local BUSY = "You can't start another climb yet."
 local LANDED = "You climb up onto the ledge."
 local CEILING = "There is a ceiling above you."
 local HIGH = "The ledge is too high up."
@@ -116,13 +117,19 @@ local function finish(player: number, started: SpecLedgerRow): ()
     assert(#t.script_errors() == 0, "the successful climb raises no script errors")
 end
 
-local function quiet_bump(player: number): ()
+local function repeat_bump(player: number, expect_notice: boolean): ()
     local attempts = #t.ledger_rows("do_after_started")
     t.move(player, "east")
     t.run_ticks(2)
     at(player, 3, "the repeated bump leaves the swimmer below")
     assert(#t.ledger_rows("do_after_started") == attempts, "another bump starts no new wait")
-    assert(table.find(t.messages(player), START) == nil, "the repeated bump announces no new climb")
+    local messages = t.messages(player)
+    assert(table.find(messages, START) == nil, "the repeated bump announces no new climb")
+    local notice = table.find(messages, BUSY)
+    assert((notice ~= nil) == expect_notice, "only the first bump after the wait reports the busy climb")
+    if notice ~= nil then
+        assert(table.find(messages, BUSY, notice + 1) == nil, "one notice per attempt")
+    end
 end
 
 local swimmer = swim_to_wall("open", nil)
@@ -142,12 +149,14 @@ assert(canceled.tick < interrupted_wait.tick + 3 * t.tick_hz(), "movement releas
 -- A transfer cancels the parked task without resuming the closure.
 assert(t.cancel_tasks(t.body_id(swimmer)) == 1, "the parked climb is canceled")
 t.run_seconds(1.5)
-quiet_bump(swimmer)
-t.run_seconds(1)
-quiet_bump(swimmer) -- still within the one-second grace period
+repeat_bump(swimmer, false)
+t.run_ticks(canceled.tick + 2 * t.tick_hz() + 1 - t.now())
+repeat_bump(swimmer, true)
+t.run_ticks(canceled.tick + 3 * t.tick_hz() - 2 - t.now())
+repeat_bump(swimmer, false)
 t.run_ticks(canceled.tick + 3 * t.tick_hz() + 1 - t.now())
 local retry = begin(swimmer)
-quiet_bump(swimmer)
+repeat_bump(swimmer, false)
 finish(swimmer, retry)
 
 -- A level is 3 m tall. Two meters of liquid leaves precisely a 1 m rise.

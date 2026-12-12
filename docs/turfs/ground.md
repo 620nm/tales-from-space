@@ -86,8 +86,9 @@ at most 1 m above the liquid surface takes the same 2 s climb. Moving away
 interrupts the wait and frees the swimmer to try again on returning.
 A transfer that cancels the task without resuming it leaves the attempt
 busy through the original two seconds plus one second for the receipt.
-Bumps during that time are silent and do not queue another climb. A fresh
-bump after those three seconds can start a new attempt.
+Bumps during the wait do not queue another climb. If no receipt has arrived,
+the first bump during the extra second tells the player the climb is still
+busy. A fresh bump after those three seconds can start a new attempt.
 
 A ceiling, an excessive rise, or an obstruction gets
 its own refusal hint. The engine rechecks the original contact and current
