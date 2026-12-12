@@ -26,7 +26,8 @@ function rules.kind(kind: string): Selector
     return rules.fact("target.kind", kind)
 end
 
-local deck_ids = { "station_base", "floor_tiles", "reinforcement", "grid_cover", "lattice", "catwalk" }
+local supports = { "station_base", "lattice", "catwalk" }
+local deck_ids = { "floor_tiles", "reinforcement", "grid_cover", table.unpack(supports) }
 
 local function deck_matches(fact: string, ids: { string }): Selector
     local matches: { Selector } = {}
@@ -42,12 +43,36 @@ local function without_walls(clauses: { Selector }): Selector
     return { all = clauses }
 end
 
--- Bare turf needs an installed deck. A component click must also name that deck.
+-- A substrate hit is turf. A named support also counts under a listed
+-- cover, but never just because another support shares the tile.
 local function deck(ids: { string }): Selector
-    return without_walls({
-        deck_matches("target.has_component", ids),
-        { any = { rules.kind("turf"), deck_matches("target.component", ids) } },
-    })
+    local turf = rules.kind("turf")
+    local selected: { Selector } = {}
+    local listed: { Selector } = {}
+    for _, id in supports do
+        local clicked = rules.fact("target.component", id)
+        if table.find(ids, id) then
+            listed[#listed + 1] = clicked
+        else
+            selected[#selected + 1] = clicked
+        end
+    end
+    -- Only a mixed list can admit an unlisted support beside a listed
+    -- one. In that case require a listed cover above the selected support.
+    local clauses: { Selector } = { deck_matches("target.has_component", ids) }
+    if #listed > 0 and #selected > 0 then
+        listed[#listed + 1] = turf
+        for _, id in ids do
+            if not table.find(supports, id) then
+                listed[#listed + 1] = rules.fact("target.has_component", id)
+            end
+        end
+        clauses[#clauses + 1] = { any = listed }
+    end
+    selected[#selected + 1] = turf
+    selected[#selected + 1] = deck_matches("target.component", ids)
+    clauses[#clauses + 1] = { any = selected }
+    return without_walls(clauses)
 end
 
 function rules.deck(...: string): Selector
@@ -58,8 +83,8 @@ function rules.any_deck(): Selector
     return deck(deck_ids)
 end
 
--- For tools that already accept bare turf. Keep the extra floor types in
--- their own group so each selector stays within eight alternatives.
+-- Tools that accept turf already accept substrate hits. The standard
+-- group includes every support below the extra covers.
 function rules.deck_components(first: string, ...: string): Selector
     return without_walls({
         { any = { deck_matches("target.component", deck_ids), deck_matches("target.component", { first, ... }) } },
