@@ -56,13 +56,14 @@ t.world(
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'c': (composition: (components: [(component: "station_base")])),
         'g': (composition: (substrate: Named("ground"))),
+        'w': (composition: (substrate: Open, components: [(component: "glass_floor")])),
     },
     levels: [
         (
             rows: [
                 "#######",
                 "#cg.###",
-                "#og..g#",
+                "#ogw.g#",
                 "#######",
             ],
             items: [(1, 2, "analyzer"), (2, 2, "pipe")],
@@ -133,6 +134,41 @@ assert(
 -- the share of the whole. Sorted by substance id, so nitrogen leads.
 assert(matching(air, "Nitrogen: ", " mol (79 %)"), "four fifths nitrogen")
 assert(matching(air, "Oxygen: ", " mol (21 %)"), "one fifth oxygen")
+
+-- The finished floor is a visible component over the plating. Step off it
+-- so both its exact component target and its center pixel are unobstructed.
+walk(p, "east")
+local _ = t.messages(p)
+t.click_component(p, 1, 2, assert(t.component_instance(1, 2, "floor_tiles")))
+t.run_ticks(2)
+local deck = t.messages(p)
+assert(has(deck, "Results of analysis of the air."), "the floor component reads the room air")
+assert(
+    has(deck, "Pressure: " .. r2(assert(t.room_pressure(1, 2))) .. " kPa"),
+    "the deck reports the pressure over the clicked floor"
+)
+t.click_tile(p, 1, 2)
+t.run_ticks(2)
+assert(has(t.messages(p), "Results of analysis of the air."), "the floor center reads the room air")
+
+t.click_component(p, 3, 2, assert(t.component_instance(3, 2, "glass_floor")))
+t.run_ticks(2)
+local glass = t.messages(p)
+assert(has(glass, "Results of analysis of the air."), "a floor window reads the room air")
+assert(
+    has(glass, "Pressure: " .. r2(assert(t.room_pressure(3, 2))) .. " kPa"),
+    "the pressure is from the air over the glass"
+)
+
+local before_wall = #t.ledger_rows("ActionRowRefused")
+t.click_component(p, 2, 3, assert(t.component_instance(2, 3, "wall")))
+t.run_ticks(2)
+local refusals = t.ledger_rows("ActionRowRefused")
+assert(#refusals == before_wall + 1, "the wall click reaches the analyzer's action gate")
+local refusal = refusals[before_wall + 1]
+assert(refusal.action == "analyze" and refusal.fact == "target", "the analyzer rejects the wall target")
+assert(#t.messages(p) == 0, "the rejected wall produces no analyzer message")
+walk(p, "west")
 
 -- ---- the runs ----
 --

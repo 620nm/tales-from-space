@@ -18,8 +18,6 @@ local PLACE_REFUSALS: { [string]: boolean } = {
     unstandable = true,
     not_a_container = true,
     container_open = true,
-    no_size = true,
-    too_large = true,
     full = true,
     reserved = true,
 }

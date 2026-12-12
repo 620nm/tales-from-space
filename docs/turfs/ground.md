@@ -47,9 +47,10 @@ Blending: `content/terrain.luau` `blending` orders the grounds (the engine's
 docs/content-schema/terrain.md §Blending). Where two meet, the higher keeps
 its edge and draws it over the lower's face, which runs flat to the seam:
 `sand_ground`, `dug_sand`, `soil_ground`, `sheet_ice`, `silica_ground`,
-`basalt_ground`, `ice_bedrock`, highest first. The seas are unlisted, so a
-seabed lies under every land ground and a shore draws the land's edge over
-it. Covers blend by `looks`: grass draws over moss. A wall or deck hides the
+`basalt_ground`, `ice_bedrock`, highest first. The seas are unlisted.
+A shore draws the land's edge over an adjacent seabed only when both lie
+on the same level. A seabed one level below the shore cannot blend with it.
+Covers blend by `looks`: grass draws over moss. A wall or deck hides the
 ground under it, and the ground beside it runs flat to it. A step or a
 raised block keeps a hard edge. Spec: `tests/matter_look/ground_face_test.luau`
 (`tests/maps/ground_blend.ron`).
