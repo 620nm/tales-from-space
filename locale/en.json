@@ -1835,6 +1835,7 @@
   "lunatic/tfs:lib.climbing.completed": "You climb onto the structure.",
   "lunatic/tfs:lib.climbing.completed_step": "You climb up onto the ledge.",
   "lunatic/tfs:lib.climbing.failed": "The climb fails.",
+  "lunatic/tfs:lib.climbing.busy": "You can't start another climb yet.",
   "lunatic/tfs:lib.climbing.refused.body_unavailable": "Your body is no longer available.",
   "lunatic/tfs:lib.climbing.refused.body_not_controllable": "You cannot control your body well enough to climb.",
   "lunatic/tfs:lib.climbing.refused.body_observer": "An observer cannot climb.",

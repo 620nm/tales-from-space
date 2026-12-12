@@ -26,30 +26,69 @@ function rules.kind(kind: string): Selector
     return rules.fact("target.kind", kind)
 end
 
-function rules.deck(...: string): Selector
-    local turfs: { Selector } = {}
-    for _, id in ipairs({ ... }) do
-        table.insert(turfs, rules.fact("target.has_component", id))
+local supports = { "station_base", "lattice", "catwalk" }
+local deck_ids = { "floor_tiles", "reinforcement", "grid_cover", table.unpack(supports) }
+
+local function deck_matches(fact: string, ids: { string }): Selector
+    local matches: { Selector } = {}
+    for _, id in ids do
+        matches[#matches + 1] = rules.fact(fact, id)
     end
-    local target_kind: Selector = { any = { rules.kind("turf"), rules.kind("component") } }
-    local prototype: Selector = { any = turfs }
-    return { all = { target_kind, prototype,
-        { ["not"] = rules.fact("target.has_component", "wall") },
-        { ["not"] = rules.fact("target.has_component", "reinforced_wall") } } }
+    return { any = matches }
 end
 
--- Any floor a crewman can stand a tool on: gratings and lattices
--- included, walls excluded. A tool whose work only some decks support
--- aims here and refuses out loud, rather than going quiet on the rest.
+local function without_walls(clauses: { Selector }): Selector
+    clauses[#clauses + 1] = { ["not"] = rules.fact("target.has_component", "wall") }
+    clauses[#clauses + 1] = { ["not"] = rules.fact("target.has_component", "reinforced_wall") }
+    return { all = clauses }
+end
+
+-- A substrate hit is turf. A named support also counts under a listed
+-- cover, but never just because another support shares the tile.
+local function deck(ids: { string }): Selector
+    local turf = rules.kind("turf")
+    local selected: { Selector } = {}
+    local listed: { Selector } = {}
+    for _, id in supports do
+        local clicked = rules.fact("target.component", id)
+        if table.find(ids, id) then
+            listed[#listed + 1] = clicked
+        else
+            selected[#selected + 1] = clicked
+        end
+    end
+    -- Only a mixed list can admit an unlisted support beside a listed
+    -- one. In that case require a listed cover above the selected support.
+    local clauses: { Selector } = { deck_matches("target.has_component", ids) }
+    if #listed > 0 and #selected > 0 then
+        listed[#listed + 1] = turf
+        for _, id in ids do
+            if not table.find(supports, id) then
+                listed[#listed + 1] = rules.fact("target.has_component", id)
+            end
+        end
+        clauses[#clauses + 1] = { any = listed }
+    end
+    selected[#selected + 1] = turf
+    selected[#selected + 1] = deck_matches("target.component", ids)
+    clauses[#clauses + 1] = { any = selected }
+    return without_walls(clauses)
+end
+
+function rules.deck(...: string): Selector
+    return deck({ ... })
+end
+
 function rules.any_deck(): Selector
-    return rules.deck(
-        "station_base",
-        "floor_tiles",
-        "reinforcement",
-        "grid_cover",
-        "lattice",
-        "catwalk"
-    )
+    return deck(deck_ids)
+end
+
+-- Tools that accept turf already accept substrate hits. The standard
+-- group includes every support below the extra covers.
+function rules.deck_components(first: string, ...: string): Selector
+    return without_walls({
+        { any = { deck_matches("target.component", deck_ids), deck_matches("target.component", { first, ... }) } },
+    })
 end
 
 -- The clauses of `underfoot_tile`, flat, so a selector can extend them

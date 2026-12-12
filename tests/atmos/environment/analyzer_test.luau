@@ -57,14 +57,15 @@ t.world(
         'c': (composition: (components: [(component: "station_base")])),
         'g': (composition: (substrate: Named("ground"))),
         'w': (composition: (substrate: Open, components: [(component: "glass_floor")])),
+        'r': (composition: (components: [(component: "station_base"), (component: "floor_tiles"), (component: "rock")])),
     },
     levels: [
         (
             rows: [
-                "#######",
-                "#cg.###",
-                "#ogw.g#",
-                "#######",
+                "########",
+                "#cg.####",
+                "#ogw.gr#",
+                "########",
             ],
             items: [(1, 2, "analyzer"), (2, 2, "pipe")],
             conduits: [
@@ -275,6 +276,18 @@ assert(has(fresh, "Results of analysis of the layer 3 pipe."), "it is a pipe, na
 assert(has(fresh, "The layer 3 pipe is empty!"), "and nobody has filled it")
 assert(has(fresh, "Volume: 70 L"), "one length, and the volume still prints")
 assert(not has(fresh, "Results of analysis of the air."), "the run was touched, so only the run")
+
+-- The floor above was exposed. Here rock covers its pixels, so the floor
+-- sharing this tile must not qualify a rock click for analysis.
+walk(p, "east")
+local before_rock = #t.ledger_rows("ActionRowRefused")
+t.click_component(p, 6, 2, assert(t.component_instance(6, 2, "rock")))
+t.run_ticks(2)
+local rock_refusals = t.ledger_rows("ActionRowRefused")
+assert(#rock_refusals == before_rock + 1, "the rock click reaches the analyzer's action gate")
+local rock_refusal = rock_refusals[before_rock + 1]
+assert(rock_refusal.action == "analyze" and rock_refusal.fact == "target", "the analyzer rejects the rock target")
+assert(#t.messages(p) == 0, "the rejected rock produces no analyzer message")
 
 -- ---- and it is an instrument, not a tool ----
 --

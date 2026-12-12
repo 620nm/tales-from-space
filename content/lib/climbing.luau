@@ -12,6 +12,7 @@ type ClimbAttempt = {
     target: ClimbRequest,
     request: RequestId?,
     committing: boolean,
+    notice_after_tick: number?,
     expires_tick: number?,
 }
 
@@ -146,7 +147,9 @@ local function start(
     local actor = attempt.actor
     -- A transfer can cancel a parked task without resuming its closure.
     -- Allow one second after the wait for scheduling and the receipt.
-    attempt.expires_tick = sim.tick() + sim.ticks(duration_seconds) + sim.tick_hz()
+    local wait_end = sim.tick() + sim.ticks(duration_seconds)
+    attempt.notice_after_tick = wait_end
+    attempt.expires_tick = wait_end + sim.tick_hz()
     local task: Task? = nil
     local spawned = pcall(function()
         task = sim.spawn_task(actor, function()
@@ -210,6 +213,11 @@ local function settled_before_start(actor: Handle): boolean?
         if not attempt.actor.alive or (expires ~= nil and now > expires) then
             table.remove(active_attempts, index)
         elseif attempt.actor == actor then
+            local deadline = attempt.notice_after_tick
+            if deadline ~= nil and now > deadline then
+                send(actor, "lunatic/tfs:lib.climbing.busy")
+                attempt.notice_after_tick = nil
+            end
             return true
         end
     end
