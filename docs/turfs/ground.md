@@ -52,8 +52,10 @@ A shore draws the land's edge over an adjacent seabed only when both lie
 on the same level. A seabed one level below the shore cannot blend with it.
 Covers blend by `looks`: grass draws over moss. A wall or deck hides the
 ground under it, and the ground beside it runs flat to it. A step or a
-raised block keeps a hard edge. Spec: `tests/matter_look/ground_face_test.luau`
-(`tests/maps/ground_blend.ron`).
+raised block joins another exposed block on the same level when their
+look, tint and step match. It keeps a hard edge against other neighbors.
+See `tests/matter_look/ground_face_test.luau` (`tests/maps/ground_blend.ron`)
+and the cliff in `tests/terrain/sampler_map_test.luau`.
 
 Height: a column's ground `height` hint moves its surface between levels.
 Height 1 raises a full block onto level 0, a ridge no body walks into; -1

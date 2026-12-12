@@ -96,6 +96,11 @@ step("west", 22)
 step("south", 4)
 at(36, 35, "the body returns from the pier")
 
+-- The round trip gives water time to spill onto the last sand tile.
+local beach_water = water_liters(44, 35, 0)
+assert(beach_water < 1, `the beach beside the sea stays dry, got {beach_water} L`)
+assert_basin(45, 35, "sea beside the beach")
+
 -- Measure the gap between consecutive westward steps on sand and in water.
 local function walk_west_to(x: number): number
     for ticks = 1, t.tick_hz() do
@@ -123,6 +128,10 @@ local pool = water_liters(30, 35, 0)
 assert(math.abs(pool - 500) < 1, `the pool is half a meter deep, got {pool} L`)
 walk_west_to(30)
 local wet_ticks = walk_west_to(29)
+local cliff = t.seen_ground(p, 25, 38)[1]
+assert(cliff and cliff.look == "cliff_shell" and cliff.tint == SILICA, "the silica steps draw a cliff")
+local joins = assert(cliff.joins, "the cliff draws a shell")
+assert(joins.w and joins.e and not joins.n, "the cliff joins silica at 24 and 26 and keeps its north edge")
 local wade_ticks = math.floor(dry_ticks + WADE_SECONDS * t.tick_hz() + 0.5)
 assert(wet_ticks == wade_ticks, `the pool slows walking to a wade, got {wet_ticks} ticks, expected {wade_ticks}`)
 t.run_seconds(0.5)

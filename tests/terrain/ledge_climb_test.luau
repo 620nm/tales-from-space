@@ -178,6 +178,8 @@ end
 refuses("ceiling", nil, CEILING)
 refuses("blocked", nil, BLOCKED)
 refuses("catwalk", 2, nil)
+-- This 1.00000002 m rise rounds down to the one-meter limit in f32.
+refuses("open", 1.99999998, HIGH)
 refuses("open", 1.99, HIGH)
 refuses("open", 1.2, HIGH)
 refuses("open", 1.19, nil)

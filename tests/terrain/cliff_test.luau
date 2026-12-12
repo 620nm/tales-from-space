@@ -1,6 +1,6 @@
 -- A cliff is ground: a band of `half` steps (content/terrain.luau), blocks
 -- half a tile high laid by the map's solid overrides. It draws the stepped
--- face in its rock's color, joined to the cliff beside it, and sight passes
+-- face in its rock's color, joined to matching steps beside it. Sight passes
 -- it as tg's open /turf/open/cliff (cliff.dm:5, no opacity). A body's walk
 -- up onto it is refused and becomes tg's 2 s climb (climbable.dm:13); along
 -- its top and down off it the body walks. A boulder (tg
@@ -26,7 +26,7 @@ t.world(
             structures: [(1, 1, "player_spawn"), (3, 3, "outcrop")],
             solid: [
                 (2, 0, StepOf("half", Blend("basalt_ground"))),
-                (3, 0, StepOf("half", Blend("basalt_ground"))),
+                (3, 0, StepOf("half", Blend("silica_ground"))),
                 (2, 1, StepOf("half", Blend("basalt_ground"))),
                 (3, 1, StepOf("half", Blend("basalt_ground"))),
                 (2, 2, StepOf("half", Blend("basalt_ground"))),
@@ -60,15 +60,19 @@ local function said(): string
     return lines[#lines] or ""
 end
 
--- The face: the step's cliff look in basalt's color, joined to cliff only.
+-- Identical-looking exposed blocks join on the same step.
 local parts = t.seen_ground(p, 2, 2)
 assert(#parts == 1, "a cliff tile draws one ground part, got " .. #parts)
 local face = parts[1]
 assert(face.look == "cliff_shell", "the face is the cliff look, got " .. face.look)
 assert(face.tint == BASALT, "in basalt's color, got " .. face.tint)
 local joins = assert(face.joins, "the face is a shell")
-assert(joins.n and joins.e, "it joins the cliff north and east")
+assert(joins.n and joins.e, "it joins matching basalt steps north and east")
 assert(not joins.s and not joins.w, "and not the sand south and west")
+local silica = t.seen_ground(p, 3, 0)[1]
+assert(silica.look == face.look and silica.tint ~= face.tint, "silica changes only the cliff tint")
+local beside_silica = assert(t.seen_ground(p, 3, 1)[1].joins)
+assert(beside_silica.s and not beside_silica.n, "the cliff keeps an edge where its tint changes")
 assert(t.seen_ground(p, 1, 1)[1].look == "ground_shell", "the sand beside it draws its own face")
 
 -- Sight passes the cliff: the sand straight past it is disclosed.

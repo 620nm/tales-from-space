@@ -93,7 +93,7 @@ function groundTile(x, y) {
 
 const upperWindows = [HOUSE_ENTRY_X - 1, HOUSE_ENTRY_X + 1];
 function upperTile(x, y) {
-  // Open takes the floor and face of the solid block below. Inherited sky does not.
+  // Open and inherited sky take the floor and face of a full block below.
   if (!inBox(HOUSE, x, y)) return groundHint(x, y) === RAISED ? PLATEAU : BLANK;
   if (x === HOUSE_ENTRY_X && y === STAIR_Y) return STAIR_OPENING;
   if (x === HOUSE_ENTRY_X && y === HOUSE.y0) return FLOOR;
