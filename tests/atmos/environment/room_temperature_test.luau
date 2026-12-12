@@ -538,19 +538,15 @@ t.world(
     legend: {
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
-        'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
     },
     levels: [
         (
             rows: [
                 "###",
-                "#a#",
+                "#.#",
                 "###",
             ],
-            structures: [(1, 1, "player_spawn"), (1, 1, "apc")],
-            conduits: [
-                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-            ],
+            structures: [(1, 1, "player_spawn")],
         ),
     ],
 )]==],
@@ -707,19 +703,15 @@ t.world(
     legend: {
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
-        'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
     },
     levels: [
         (
             rows: [
                 "###",
-                "#a#",
+                "#.#",
                 "###",
             ],
-            structures: [(1, 1, "player_spawn"), (1, 1, "apc")],
-            conduits: [
-                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-            ],
+            structures: [(1, 1, "player_spawn")],
         ),
     ],
 )]==],
