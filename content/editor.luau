@@ -709,7 +709,7 @@ local palette_layout: PaletteLayoutDecl = {
             key = "natural",
             label = "lunatic/tfs:editor.section.natural",
             icon = "terrain_silicate_rough_flat_1",
-            categories = { "ground/level", "ground/material", "ground/cover", "ground/shape", "floor", "natural" },
+            categories = { "ground/level", "ground/material", "ground/cover", "ground/liquid", "ground/shape", "floor", "natural" },
             bands = { "subterrain", "terrain" },
         },
         {
