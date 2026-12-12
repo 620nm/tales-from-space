@@ -306,7 +306,7 @@
       {
         "kind": "system",
         "second": 0,
-        "text": "The APC is locked."
+        "text": "The network link on the APC is locked."
       }
     ],
     "revision": 265,

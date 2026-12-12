@@ -326,12 +326,14 @@
         // (glass.dm:10-11), which is the structures' word, not this file's.
         (
             sheet: "glass_floor",
+            pick_cutoff: 128,
             sprites: [
                 Junctions("glass_floor", "glass"),
             ],
         ),
         (
             sheet: "reinforced_glass_floor",
+            pick_cutoff: 128,
             sprites: [
                 Junctions("reinforced_glass_floor", "reinf_glass"),
             ],
