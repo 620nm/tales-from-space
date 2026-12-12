@@ -74,6 +74,7 @@
   "lunatic/tfs:lib.climbing.start": "Почињеш да се пењеш.",
   "lunatic/tfs:lib.climbing.completed": "Завршаваш пењање на структуру.",
   "lunatic/tfs:lib.climbing.failed": "Пењање не успева.",
+  "lunatic/tfs:lib.climbing.busy": "Још не можеш поново да се пењеш.",
   "lunatic/tfs:lib.climbing.refused.body_unavailable": "Твоје тело више није доступно.",
   "lunatic/tfs:lib.climbing.refused.body_not_controllable": "Тренутно не можеш да контролишеш тело довољно за пењање.",
   "lunatic/tfs:lib.climbing.refused.body_observer": "Посматрачи не могу да се пењу.",

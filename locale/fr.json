@@ -151,6 +151,7 @@
   "lunatic/tfs:lib.climbing.start": "Vous commencez à escalader.",
   "lunatic/tfs:lib.climbing.completed": "Vous montez sur la structure.",
   "lunatic/tfs:lib.climbing.failed": "L'escalade échoue.",
+  "lunatic/tfs:lib.climbing.busy": "Vous ne pouvez pas encore recommencer à grimper.",
   "lunatic/tfs:lib.climbing.refused.body_unavailable": "Votre corps n'est plus disponible.",
   "lunatic/tfs:lib.climbing.refused.body_not_controllable": "Vous ne contrôlez pas assez votre corps pour escalader.",
   "lunatic/tfs:lib.climbing.refused.body_observer": "Un observateur ne peut pas escalader.",
