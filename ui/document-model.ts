@@ -119,7 +119,6 @@ export interface ShelfState {
 export interface BuildRecipe {
   item?: string;
   recipe: string;
-  label: string;
   sprite?: string | null;
   have: number;
   cost: number;

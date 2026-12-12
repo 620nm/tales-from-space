@@ -9,7 +9,7 @@ if (!engine) throw Error("Pass the engine checkout path.");
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
   stdin: {
-    contents: "export { renderLabel } from './labels';",
+    contents: "export { renderLabel } from './labels'; export { buildBody } from './documents/build';",
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
     loader: "ts",
   },
@@ -24,6 +24,22 @@ const { catalog } = globalThis.__lunaticLocale;
 
 const packLabel = (pack, args = []) => ({ keyed: { reference: { pack }, args } });
 const structuralLabel = (structural, args = []) => ({ keyed: { reference: { structural }, args } });
+
+function withLocale(locale, run) {
+  const previous = globalThis.__lunaticLocale;
+  globalThis.__lunaticLocale = locale;
+  try { return run(); }
+  finally { globalThis.__lunaticLocale = previous; }
+}
+
+function findNode(nodes, id) {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const child = findNode(node.children ?? [], id);
+    if (child) return child;
+  }
+  return undefined;
+}
 
 test("the shared title screen resolves its pack words", () => {
   assert.equal(catalog["lunatic/tfs:title.heading"], "Tales from Space");
@@ -48,6 +64,29 @@ test("named arguments preserve literal and structural reference kinds", () => {
   ];
   assert.equal(UI.renderLabel(structuralLabel("link.member", args)), "02-4a — online");
   assert.equal(UI.renderLabel(packLabel("lunatic/tfs:module.link.member", args)), "02-4a — online");
+});
+
+test("build recipe names resolve the entity key in the active locale", () => {
+  const key = "lunatic/tfs:entity.ice_floor.name";
+  const translated = "Eisplatte";
+  const locale = {
+    ...globalThis.__lunaticLocale,
+    tag: "de-test",
+    catalog: { ...catalog, [key]: translated },
+  };
+  const { recipeName, entityName } = withLocale(locale, () => {
+    const rows = UI.buildBody("doc/17/3", { id: 17, generation: 3, title: "Construction" }, {
+      kind: "build",
+      recipes: [{ recipe: "ice_floor", sprite: "ice_floor-0", have: 1, cost: 1, secs: 1.5 }],
+    }, true);
+    return {
+      recipeName: findNode(rows, "doc/17/3/recipe/0/name")?.text,
+      entityName: UI.renderLabel(packLabel(key)),
+    };
+  });
+
+  assert.equal(entityName, translated);
+  assert.equal(recipeName, entityName);
 });
 
 test("key-shaped plain text stays literal and a missing reference records a refusal", () => {

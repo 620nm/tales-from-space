@@ -21,8 +21,8 @@
             "material": "metal",
             "armed": "",
             "recipes": [
-              { "recipe": "reinforced_panel", "label": "Reinforced panel", "have": 2, "cost": 4, "secs": 3 },
-              { "recipe": "floor_panel", "label": "Floor panel", "have": 8, "cost": 2, "secs": 1 }
+              { "recipe": "machine_frame", "have": 2, "cost": 5, "secs": 8 },
+              { "recipe": "girder", "have": 2, "cost": 2, "secs": 4 }
             ]
           },
           "actions": [
