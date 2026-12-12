@@ -1007,7 +1007,7 @@
   "lunatic/tfs:lib.surgery.site_covered": "The operation site is covered.",
   "lunatic/tfs:lib.surgery.already_operating": "You are already operating.",
   "lunatic/tfs:lib.surgery.nothing_to_do": "There is nothing to do there.",
-  "lunatic/tfs:lib.device_link.locked": "The {noun} is locked.",
+  "lunatic/tfs:lib.device_link.locked": "The network link on the {noun} is locked.",
   "lunatic/tfs:lib.device_link.suspended": "The {noun} is not carrying anything. Check what is feeding it.",
   "lunatic/tfs:lib.device_link.bare": "The {noun} is on the air with nothing joined to it.",
   "lunatic/tfs:lib.device_link.one": "The {noun} is on the air, carrying one {member}.",

@@ -205,7 +205,7 @@
       {
         "kind": "system",
         "second": 0,
-        "text": "The router is locked."
+        "text": "The network link on the router is locked."
       }
     ],
     "revision": 265,

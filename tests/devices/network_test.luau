@@ -255,9 +255,10 @@ assert(#rows(panel, "link_join") == 0, "and offers nothing while it is shut")
 -- (content/lib/device_link.luau, docs/DEVICES.md §8). It says nothing about
 -- what would OPEN it either: this one was screwed together and has no
 -- key at all, and the read cannot tell that from a keyed box.
+local locked_messages = t.messages(p)
 assert(
-    said(p, "The router is locked."),
-    "a shut box says it is shut, got: " .. table.concat(t.messages(p), " | ")
+    table.find(locked_messages, "The network link on the router is locked.") ~= nil,
+    "the lock message should name the network link, got " .. table.concat(locked_messages, " | ")
 )
 
 ui_controls.toggle(p, "link_lock")
