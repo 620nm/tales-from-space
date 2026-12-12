@@ -21,6 +21,7 @@ export type WadingBand = {
 
 local wading = {}
 wading.SWIM_TIMER = "lunatic/tfs:wading_swim"
+wading.SWIM_MIN_DEPTH_M = 1.2
 
 -- Deepest first. tg's water turf has `slowdown = 1` (water.dm:9), one
 -- decisecond on a step off it (living_movement.dm:83-90); deep water adds
@@ -29,7 +30,7 @@ wading.SWIM_TIMER = "lunatic/tfs:wading_swim"
 -- these thresholds are this pack's: a sea's 0.5 m shallows wade, its 1.5 m
 -- swims, a 1 m lake wades, and a spill under 0.2 m is a puddle.
 wading.BANDS = {
-    { key = "swimming", min_depth_m = 1.2, step_add_s = 0.8, swims = true },
+    { key = "swimming", min_depth_m = wading.SWIM_MIN_DEPTH_M, step_add_s = 0.8, swims = true },
     { key = "wading", min_depth_m = 0.2, step_add_s = 0.1, swims = false },
 } :: { WadingBand }
 
@@ -177,7 +178,8 @@ local function standing_tile(body: Handle): TileAddress?
     return body.tile
 end
 
-local function swim_depth_for(body: Handle, at: TileAddress?): number?
+function wading.swim_depth(body: Handle): number?
+    local at = standing_tile(body)
     if at == nil then
         return nil
     end
@@ -250,7 +252,7 @@ function wading.on_timer_fire(ev: TimerFirePayload): ()
     if body == nil or not body.alive then
         return
     end
-    local depth = swim_depth_for(body, standing_tile(body))
+    local depth = wading.swim_depth(body)
     if depth == nil then
         return
     end
@@ -262,12 +264,12 @@ function wading.on_timer_fire(ev: TimerFirePayload): ()
     })
 end
 
-local function sync_swim(body: Handle): ()
+function wading.sync_swim(body: Handle): ()
     if not body.alive then
         stop_swim(body)
         return
     end
-    if swim_depth_for(body, standing_tile(body)) == nil then
+    if wading.swim_depth(body) == nil then
         stop_swim(body)
         return
     end
@@ -277,7 +279,7 @@ end
 -- `move.cross.done` react on a body plan: sync swim state on the body's live tile.
 function wading.on_cross_done(ev: MoveCrossDonePayload): ()
     if ev.result == "done" then
-        sync_swim(ev.mover)
+        wading.sync_swim(ev.mover)
     end
 end
 
@@ -285,14 +287,14 @@ end
 -- (a fall runs no `move.cross`).
 function wading.on_land_done(ev: MotionLandDonePayload): ()
     if ev.result == "done" and ev.actor.kind == "body" then
-        sync_swim(ev.actor)
+        wading.sync_swim(ev.actor)
     end
 end
 
 -- `mob.life` react on a body plan: catches flooding in place, catwalk removal,
 -- external moves/transfers, and spawning into deep water.
 function wading.on_life(ev: MobLifePayload): ()
-    sync_swim(ev.entity)
+    wading.sync_swim(ev.entity)
 end
 
 return wading
