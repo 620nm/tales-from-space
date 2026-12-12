@@ -104,7 +104,7 @@ and the verdict lists it under `OMITTED, SO UNVERIFIED` (the engine's
 file (`test --fail-fast`). An interrupted run stops every lane's process
 tree before it releases its locks.
 
-Lanes run concurrently where nothing orders them: the six lints beside
+Lanes run concurrently where nothing orders them: the seven lints beside
 `build` and `bake`; once `bake` and `pack-ui-build` finish, `content`,
 `hints`, `maps`, `lint-assets`, `roster` → `placeable`, `pack-node` (which
 waits for `roster`), `ui-fixture-drift` (serialized by
@@ -141,6 +141,7 @@ to `target/gate/log/`, which the next run replaces.
 | Lane | What it proves |
 | --- | --- |
 | `luau` | Every trusted source passes strict checking. |
+| `luau-idioms` | No trusted source carries a `--!` comment or caches a library function in a local (`docs/LUAU-DIALECT.md`, "Idioms and cost"). |
 | `middle-pin` | Only the fire extinguisher, spray bottle and C-20r SMG declare the dedicated ranged-tool `middle` gesture. |
 | `lint-units`, `tree-shape`, `terms` | One spelling per unit here; every directory within the ceilings of this file's tree-debt table; the canonical vocabulary in the `pack:` rows of the engine's `docs/architecture/vocabulary.md` (`terms` scans this pack only; the engine gate scans the engine). |
 | `doc-budget` | Every `AGENTS.md` and `docs/**/*.md` is at most 200 lines. |
@@ -187,7 +188,7 @@ checkout and the client and shell it built, the toolchain, the environment)
 prints `kept`, repeats the skips it declared, and does not run, so a rerun
 after a red or interrupted full run runs only the rest. `build`, `bake`, `roster` and
 `pack-ui-build` always run, since later lanes read what they produce; the
-six pre-build lints (`CARRY_INDEPENDENT`) seal on held inputs even when
+seven pre-build lints (`CARRY_INDEPENDENT`) seal on held inputs even when
 producers were omitted, while producer-dependent lanes seal only when all
 four producers ran. `GATE_FRESH=1` keeps nothing. The contract is the
 engine's `docs/gates.md` (Kept gates).
