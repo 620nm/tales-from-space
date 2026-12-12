@@ -265,7 +265,7 @@ function climbing.on_ledge_bump(ev: MoveLedgeBumpPayload): ()
     end
 
     local refused: ClimbRefusal? = if not ev.headroom then "no_headroom"
-        elseif ev.ledge_m - ev.surface_m > SWIM_CLIMB_MAX_RISE_M then "ledge_too_high"
+        elseif ev.rise_m > SWIM_CLIMB_MAX_RISE_M then "ledge_too_high"
         elseif ev.blocked then "blocked"
         else nil
     if refused ~= nil then
