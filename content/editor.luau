@@ -20,7 +20,6 @@ type PropRow = {
     shown: ShownScale?,
     whole: boolean?,
     mouth_side: boolean?,
-    mirror_toggle: boolean?,
 }
 type AirlockWhen = { paint: string, open: boolean?, bolted: boolean? }
 type PreviewRule = { when: AirlockWhen, layers: { string } }
@@ -111,7 +110,6 @@ local PROP_COLOR = "lunatic/tfs:editor.prop.color"
 local PROP_DIR = "lunatic/tfs:editor.prop.dir"
 local PROP_EMERGENCY = "lunatic/tfs:editor.prop.emergency"
 local PROP_FILTER = "lunatic/tfs:editor.prop.filter"
-local PROP_FLIPPED = "lunatic/tfs:editor.prop.flipped"
 local PROP_GRANTS = "lunatic/tfs:editor.prop.grants"
 local PROP_INVERTED = "lunatic/tfs:editor.prop.inverted"
 local PROP_L1 = "lunatic/tfs:editor.prop.l1"
@@ -267,12 +265,6 @@ local function ratio_row(default: number): PropRow
     return number_row("ratio", PROP_RATIO, GROUP_BEHAVIOR, default, 0, 1, nil, { scale = 100, unit = "%" })
 end
 
-local function mirror_row(flipped: boolean): PropRow
-    local row = flag_row("flipped", PROP_FLIPPED, GROUP_PLUMBING, flipped)
-    row.mirror_toggle = true
-    return row
-end
-
 local function airlock_properties(paint: string, access: string): { PropRow }
     return {
         flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
@@ -312,22 +304,20 @@ local function binary_atmos_properties(channel: string, running: boolean?): { Pr
     return rows
 end
 
-local function filter_properties(running: boolean, substances: string, flipped: boolean): { PropRow }
+local function filter_properties(running: boolean, substances: string): { PropRow }
     return {
         dir_row(DIR_WORDS, GROUP_PLUMBING),
         channel_row("l3"),
         flag_row("on", PROP_ON, GROUP_BEHAVIOR, running),
-        mirror_row(flipped),
         words_row("filter", PROP_FILTER, GROUP_BEHAVIOR, substances, nil),
     }
 end
 
-local function mixer_properties(running: boolean, share: number, flipped: boolean): { PropRow }
+local function mixer_properties(running: boolean, share: number): { PropRow }
     return {
         dir_row(DIR_WORDS, GROUP_PLUMBING),
         channel_row("l3"),
         flag_row("on", PROP_ON, GROUP_BEHAVIOR, running),
-        mirror_row(flipped),
         ratio_row(share),
     }
 end
@@ -552,13 +542,16 @@ add_group("structure", "atmosphere", "inline", {
     entry("volume_pump", { "pump", "volume", "volumetric", "gas", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("manual_valve", { "valve", "manual", "shutoff", "pipe", "atmos", "hand" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("digital_valve", { "valve", "digital", "remote", "shutoff", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
-    entry("filter", { "filter", "sieve", "gas", "pipe", "atmos", "trinary" }, { "name", "dir", "filter", "flipped" }, filter_properties(false, "", false), "filter.flipped"),
-    entry("filter.co2", { "filter", "co2", "carbon", "gas", "pipe", "atmos" }, { "name", "dir", "filter", "flipped" }, filter_properties(true, "co2", false)),
-    entry("filter.n2", { "filter", "n2", "nitrogen", "gas", "pipe", "atmos" }, { "name", "dir", "filter", "flipped" }, filter_properties(true, "n2", false)),
-    entry("filter.flipped", { "filter", "flipped", "mirrored", "gas", "pipe", "atmos" }, { "name", "dir", "filter", "flipped" }, filter_properties(false, "", true), "filter"),
-    entry("mixer", { "mixer", "blend", "gas", "pipe", "atmos", "trinary" }, { "name", "dir", "ratio", "flipped" }, mixer_properties(false, 0.5, false), "mixer.flipped"),
-    entry("mixer.airmix", { "mixer", "airmix", "air", "breathable", "pipe", "atmos" }, { "name", "dir", "ratio", "flipped" }, mixer_properties(true, 0.79, false)),
-    entry("mixer.flipped", { "mixer", "flipped", "mirrored", "gas", "pipe", "atmos" }, { "name", "dir", "ratio", "flipped" }, mixer_properties(false, 0.5, true), "mixer"),
+    entry("filter", { "filter", "sieve", "gas", "pipe", "atmos", "trinary" }, { "name", "dir", "filter" }, filter_properties(false, ""), "filter.flipped"),
+    entry("filter.co2", { "filter", "co2", "carbon", "gas", "pipe", "atmos" }, { "name", "dir", "filter" }, filter_properties(true, "co2"), "filter.co2_flipped"),
+    entry("filter.co2_flipped", { "filter", "co2", "carbon", "flipped", "mirrored", "gas", "pipe", "atmos" }, { "name", "dir", "filter" }, filter_properties(true, "co2"), "filter.co2"),
+    entry("filter.n2", { "filter", "n2", "nitrogen", "gas", "pipe", "atmos" }, { "name", "dir", "filter" }, filter_properties(true, "n2"), "filter.n2_flipped"),
+    entry("filter.n2_flipped", { "filter", "n2", "nitrogen", "flipped", "mirrored", "gas", "pipe", "atmos" }, { "name", "dir", "filter" }, filter_properties(true, "n2"), "filter.n2"),
+    entry("filter.flipped", { "filter", "flipped", "mirrored", "gas", "pipe", "atmos" }, { "name", "dir", "filter" }, filter_properties(false, ""), "filter"),
+    entry("mixer", { "mixer", "blend", "gas", "pipe", "atmos", "trinary" }, { "name", "dir", "ratio" }, mixer_properties(false, 0.5), "mixer.flipped"),
+    entry("mixer.airmix", { "mixer", "airmix", "air", "breathable", "pipe", "atmos" }, { "name", "dir", "ratio" }, mixer_properties(true, 0.79), "mixer.airmix_flipped"),
+    entry("mixer.airmix_flipped", { "mixer", "airmix", "air", "breathable", "flipped", "mirrored", "pipe", "atmos" }, { "name", "dir", "ratio" }, mixer_properties(true, 0.79), "mixer.airmix"),
+    entry("mixer.flipped", { "mixer", "flipped", "mirrored", "gas", "pipe", "atmos" }, { "name", "dir", "ratio" }, mixer_properties(false, 0.5), "mixer"),
     entry("passive_gate", { "gate", "passive", "check", "oneway", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("pressure_valve", { "valve", "pressure", "relief", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("temperature_gate", { "gate", "temperature", "thermal", "pipe", "atmos" }, { "name", "dir", "channel", "inverted" }, {
@@ -912,7 +905,7 @@ local programs = {
 return {
     version = 1,
     pack = "lunatic/tfs",
-    revision = "14",
+    revision = "16",
     tools = { "select", "paint", "fill", "erase", "clone", "link", "area" },
     lenses = { "surface", "subfloor", "blend", "device_links" },
     palette_layout = palette_layout,

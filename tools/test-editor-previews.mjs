@@ -27,21 +27,44 @@ function preview(schema, values) {
 // With no roster one skipped test records why, instead of zero tests.
 if (skip) test("editor previews", { skip }, () => {});
 test("the editor declaration serves its revision and no level bands", { skip }, () => {
-  assert.equal(manifest.revision, "14", "the served declaration revision");
+  assert.equal(manifest.revision, "16", "the served declaration revision");
   assert.equal(manifest.levels, undefined, "a new level is blank; the environment's ground fills it");
 });
 if (manifest) {
-  test("filter and mixer serve reciprocal mirrors and marked toggle defaults", () => {
-    for (const id of ["filter", "mixer"]) {
-      const mirror = `${id}.flipped`;
-      for (const [prototype, twin, value] of [[id, mirror, false], [mirror, id, true]]) {
+  test("pipe presets serve reciprocal mirrors, ordered ports and real defaults", () => {
+    const pairs = [
+      { id: "filter", mirror: "filter.flipped", defaults: { on: false, filter: "" } },
+      { id: "filter.co2", mirror: "filter.co2_flipped", defaults: { on: true, filter: "co2" } },
+      { id: "filter.n2", mirror: "filter.n2_flipped", defaults: { on: true, filter: "n2" } },
+      { id: "mixer", mirror: "mixer.flipped", defaults: { on: false, ratio: 0.5, target_kpa: 101.325 } },
+      { id: "mixer.airmix", mirror: "mixer.airmix_flipped", defaults: { on: true, ratio: 0.79, target_kpa: 4500 } },
+    ];
+    for (const { id, mirror, defaults } of pairs) {
+      for (const [prototype, twin, ports] of [[id, mirror, [1, 2, 8]], [mirror, id, [2, 1, 8]]]) {
         const rosterEntry = served.roster.structures.find((entry) => entry.id === prototype);
-        const declaration = manifest.prototypes.find((entry) => entry.kind === "structure" && entry.id === prototype);
+        const declaration = manifest.prototypes.find(
+          (entry) => entry.kind === "structure" && entry.id === prototype,
+        );
+        assert.equal(rosterEntry?.hand_key, "flipped", prototype);
         assert.equal(rosterEntry?.mirror, twin);
         assert.equal(declaration?.mirror, twin);
-        const row = declaration?.properties?.find((row) => row.mirror_toggle);
-        assert.equal(row?.key, "flipped");
-        assert.equal(row?.default, value);
+        assert.deepEqual(
+          rosterEntry?.conduit_ports?.map((port) => port.facing),
+          ports,
+          `${prototype} port order`,
+        );
+        for (const rows of [rosterEntry.props, declaration.properties]) {
+          assert(!rows?.some((row) => row.key === "flipped" || "mirror_toggle" in row), prototype);
+        }
+        for (const [key, value] of Object.entries(defaults)) {
+          const rosterRow = rosterEntry.props.find((row) => row.key === key);
+          assert(rosterRow, `${prototype} serves ${key}`);
+          assert.equal(rosterRow.default, value, `${prototype} ${key} preset`);
+          const declarationRow = declaration.properties?.find((row) => row.key === key);
+          if (key !== "target_kpa") assert(declarationRow, `${prototype} editor serves ${key}`);
+          if (declarationRow) assert.equal(declarationRow.default, value, `${prototype} editor ${key} preset`);
+        }
+        assert(!declaration.summary?.includes("flipped"), prototype);
       }
     }
   });
