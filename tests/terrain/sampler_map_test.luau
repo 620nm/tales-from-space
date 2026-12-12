@@ -96,6 +96,11 @@ step("west", 22)
 step("south", 4)
 at(36, 35, "the body returns from the pier")
 
+-- The round trip gives water time to spill onto the last sand tile.
+local beach_water = water_liters(44, 35, 0)
+assert(beach_water < 1, `the beach beside the sea stays dry, got {beach_water} L`)
+assert_basin(45, 35, "sea beside the beach")
+
 -- Measure the gap between consecutive westward steps on sand and in water.
 local function walk_west_to(x: number): number
     for ticks = 1, t.tick_hz() do
