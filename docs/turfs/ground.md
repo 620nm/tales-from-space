@@ -80,7 +80,13 @@ the wind carries a body up (an external move runs no `move.cross`). A body on it
 A swimmer in at least 1.2 m of standing liquid can climb out by moving
 toward an adjacent solid ledge. With clearance and an open landing, a ledge
 at most 1 m above the liquid surface takes the same 2 s climb. Moving away
-interrupts the wait. A ceiling, an excessive rise, or an obstruction gets
+interrupts the wait and frees the swimmer to try again on returning.
+A transfer that cancels the task without resuming it leaves the attempt
+busy through the original two seconds plus one second for the receipt.
+Bumps during that time are silent and do not queue another climb. A fresh
+bump after those three seconds can start a new attempt.
+
+A ceiling, an excessive rise, or an obstruction gets
 its own refusal hint. The engine rechecks the original contact and current
 conditions when the climb completes (its `docs/sim/support-movement.md`).
 
