@@ -106,9 +106,40 @@ test("specs and ui-fixture-drift overlap post-bake lanes after pack-ui-build and
   }
 });
 
-test("initial-tree lint reuse stamps live only for the current gate run", () => {
-  assert.match(gate, /stamp=\$RUN_DIR\/ui-layout-lint-\$audience\.ok/);
-  assert.doesNotMatch(gate, /stamp=\$GATE\/ui-layout-lint-/);
+test("initial-tree layout lint runs once per audience in each gate run", async (t) => {
+  const targetDir = join(packRoot, "target");
+  await mkdir(targetDir, { recursive: true });
+  const scratch = await mkdtemp(join(targetDir, "pack-lanes-layout-"));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  await mkdir(join(scratch, "ui/fixtures"), { recursive: true });
+  await mkdir(join(scratch, "ui/staff/fixtures"), { recursive: true });
+
+  const lint = gate.match(/^ui_layout_lint_(?:audience|check)\(\) \{[\s\S]*?^\}/gm);
+  assert.equal(lint?.length, 2, "extracted both layout lint functions");
+  const script = `
+${lint.join("\n")}
+ui_shot_trees() { mkdir -p "$2"; }
+node() {
+  [ "$1" = "$PACK/tools/test-ui-fixtures.mjs" ] && [ "$2" = --initial-trees ] &&
+    [ -d "$3" ] && [ "$4" = --audience ] || return 1
+  printf '%s\\n' "$5"
+}
+ui_layout_lint_check
+echo reuse
+ui_layout_lint_check
+`;
+
+  for (const name of ["first", "second"]) {
+    const runDir = join(scratch, name);
+    await mkdir(runDir);
+    const run = spawnSync("sh", ["-eu", "-c", script], {
+      cwd: scratch,
+      encoding: "utf8",
+      env: { ...process.env, PACK: scratch, ENGINE: scratch, GATE: scratch, RUN_DIR: runDir },
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout, "ordinary\nstaff\nreuse\n", `${name} run lints each audience once before reuse`);
+  }
 });
 
 test("spawn_stop escalates TERM-ignoring descendants to KILL before returning", { skip: process.platform !== "linux" }, async (t) => {
