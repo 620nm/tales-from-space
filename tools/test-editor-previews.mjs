@@ -27,21 +27,22 @@ function preview(schema, values) {
 // With no roster one skipped test records why, instead of zero tests.
 if (skip) test("editor previews", { skip }, () => {});
 test("the editor declaration serves its revision and no level bands", { skip }, () => {
-  assert.equal(manifest.revision, "14", "the served declaration revision");
+  assert.equal(manifest.revision, "15", "the served declaration revision");
   assert.equal(manifest.levels, undefined, "a new level is blank; the environment's ground fills it");
 });
 if (manifest) {
-  test("filter and mixer serve reciprocal mirrors and marked toggle defaults", () => {
+  test("filter and mixer serve reciprocal ids without a placement override", () => {
     for (const id of ["filter", "mixer"]) {
       const mirror = `${id}.flipped`;
-      for (const [prototype, twin, value] of [[id, mirror, false], [mirror, id, true]]) {
+      for (const [prototype, twin] of [[id, mirror], [mirror, id]]) {
         const rosterEntry = served.roster.structures.find((entry) => entry.id === prototype);
         const declaration = manifest.prototypes.find((entry) => entry.kind === "structure" && entry.id === prototype);
         assert.equal(rosterEntry?.mirror, twin);
         assert.equal(declaration?.mirror, twin);
-        const row = declaration?.properties?.find((row) => row.mirror_toggle);
-        assert.equal(row?.key, "flipped");
-        assert.equal(row?.default, value);
+        for (const rows of [rosterEntry.props, declaration.properties]) {
+          assert(!rows?.some((row) => row.key === "flipped" || "mirror_toggle" in row), prototype);
+        }
+        assert(!declaration.summary?.includes("flipped"), prototype);
       }
     }
   });
