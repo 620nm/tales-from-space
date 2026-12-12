@@ -26,18 +26,16 @@
             "armed": "",
             "recipes": [
               {
-                "recipe": "reinforced_panel",
-                "label": "Reinforced panel",
+                "recipe": "machine_frame",
                 "have": 2,
-                "cost": 4,
-                "secs": 3
+                "cost": 5,
+                "secs": 8
               },
               {
-                "recipe": "floor_panel",
-                "label": "Floor panel",
-                "have": 8,
+                "recipe": "girder",
+                "have": 2,
                 "cost": 2,
-                "secs": 1
+                "secs": 4
               }
             ]
           },
@@ -51,6 +49,8 @@
   "expect": {
     "visible": ["doc/1/1/status"],
     "nodes": {
+      "doc/1/1/recipe/0/name": { "text": "machine frame" },
+      "doc/1/1/recipe/1/name": { "text": "girder" },
       "doc/1/1/recipe/0/arm": { "disabled": true },
       "doc/1/1/recipe/0/unavailable": { "text": "More materials are needed." }
     }
@@ -66,7 +66,7 @@
         ],
         "actions": [{
           "kind": "document", "document": 1, "generation": 1, "act": "select",
-          "payload": { "value": "floor_panel" }
+          "payload": { "value": "girder" }
         }]
       }
     }
