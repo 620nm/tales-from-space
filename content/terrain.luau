@@ -21,6 +21,7 @@ local ICE_WALL = "#D4EFF7"
 
 return {
     defaults = { solid = "bare_ground", liquid = "deep_liquid" },
+    max_liquid_fill_fraction = 0.5,
     wall_face = "rock_wall_shell",
     profiles = {
         {
