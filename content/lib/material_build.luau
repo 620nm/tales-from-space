@@ -69,7 +69,6 @@ local function build_view(
         table.insert(rows, {
             item = material_id,
             recipe = row.recipe,
-            label = row.label,
             sprite = row.sprite,
             have = have,
             cost = row.cost,
