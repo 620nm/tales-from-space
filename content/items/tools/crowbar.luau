@@ -1,16 +1,12 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
-
-local CROWBAR_REQUEST_ID = "lunatic/tfs:crowbar"
+local door_pry = require("@lib/access/door_pry")
 
 type UseResult = boolean | { replaced: boolean }
 
--- The classic, both jobs: pry a floor tile off its plating (instant,
--- tile refunded — the subfloor shows), and force open a dead airlock
--- (powered doors are handled at the receiver step by `fixtures/airlock.luau`,
--- while dead doors fall through here). A forced open asks no access question,
--- and the engine refuses it while a holding latch is on; the bolt pre-check
--- below is this tool's, as tg's try_to_crowbar refuses bolts itself.
+-- Pry a floor tile off its plating or force an unpowered door.
+-- Powered doors answer at the receiver. The tool checks bolts before
+-- the wait and the motor still enforces holding latches at the end.
 local content = {
     id = "crowbar",
     entity_class = "carried",
@@ -46,10 +42,7 @@ content.actions = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    local function pryable(subject: Handle, at: TileAddress): boolean
-        -- A wide leaf can be clicked on any cell. The original handle must
-        -- still own that exact cell when the wait ends.
-        local door = sim.door.at(at)
+    local function pryable_state(door: DoorState?, subject: Handle): boolean
         return door ~= nil
             and door.subject == subject
             and not door.open
@@ -58,11 +51,38 @@ if sim ~= nil then
             and not door.latches.bolted
     end
 
+    local function pryable(
+        subject: Handle,
+        at: TileAddress,
+        face: CardinalDirection?
+    ): boolean
+        -- A wide leaf can be clicked on any cell; a face door is queried on
+        -- the claimed leaf's exact side. Both reads must name that claim.
+        local door = sim.door.at(at)
+        if pryable_state(door, subject) then
+            return true
+        end
+        if face ~= nil then
+            return pryable_state(sim.door.on_face(at, face), subject)
+        end
+        return false
+    end
+
     local function pry_door(ev: InteractionUsePayload): UseResult
         local actor, tool, at = ev.actor, ev.subject, ev.at
         local claim = ev.claim
         local door = if claim and claim.kind == "door" then claim.entity else nil
-        if door == nil or not pryable(door, at) then
+        if door == nil then
+            return { replaced = false }
+        end
+        local facing = door.facing
+        local face: CardinalDirection? = if facing == "north"
+            or facing == "east"
+            or facing == "south"
+            or facing == "west"
+            then facing
+            else nil
+        if not pryable(door, at, face) then
             return { replaced = false }
         end
 
@@ -74,12 +94,12 @@ if sim ~= nil then
         sim.spawn_task(actor, function()
             -- The wait guards the held tool and reach, and pins the clicked leaf.
             if sim.do_after(actor, 2.5, { target_stationary = true }) == "ok" then
-                if sim.custody.holder(tool) ~= actor or not pryable(door, at) then
+                if sim.custody.holder(tool) ~= actor or not pryable(door, at, face) then
                     return
                 end
                 local refused = sim.door.open({
                     subject = door,
-                    request_id = CROWBAR_REQUEST_ID,
+                    request_id = door_pry.REQUEST_ID,
                     actor = actor,
                     force = true,
                 })

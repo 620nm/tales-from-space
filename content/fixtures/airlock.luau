@@ -1,20 +1,14 @@
 local controller = require("@lib/controller")
+local door_pry = require("@lib/access/door_pry")
 
 local content = { id = "airlock" }
 
 local CLICK = "lunatic/tfs:airlock/click"
-local CROWBAR = "lunatic/tfs:crowbar"
 
 -- Only unforced orders can satisfy a controller request, even if IDs collide.
 local function door_done(ev: DoorOperationDonePayload): ()
     if ev.forced then
-        local actor = ev.actor
-        if ev.request_id == CROWBAR and ev.operation == "open" and ev.success and ev.open and actor ~= nil then
-            sim.message.send({
-                recipient = actor,
-                message = sim.msg("lunatic/tfs:items.crowbar.the_door_gives_way", {}),
-            })
-        end
+        door_pry.done(ev)
         return
     end
     if ev.request_id == CLICK then

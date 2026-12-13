@@ -1,4 +1,4 @@
--- THE AIRLOCK. One file, every door on the station.
+-- Whole-tile airlocks share one prototype.
 --
 -- tg has a subtype per department and per glazing:
 -- /obj/machinery/door/airlock/engineering beside /glass beside

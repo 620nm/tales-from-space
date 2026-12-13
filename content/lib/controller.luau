@@ -328,13 +328,15 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
                 return false
             end
         elseif command.op == "bolt" then
-            if obj == nil or sim.door.state(obj) == nil or type(command.bolted) ~= "boolean" then
+            local leaf = if obj then sim.door.state(obj) else nil
+            if leaf == nil or leaf.latches.bolted == nil or type(command.bolted) ~= "boolean" then
                 return false
             end
         elseif command.op == "emergency" then
+            local leaf = if obj then sim.door.state(obj) else nil
             if
-                obj == nil
-                or sim.door.state(obj) == nil
+                leaf == nil
+                or leaf.latches.emergency == nil
                 or type(command.emergency) ~= "boolean"
             then
                 return false
@@ -546,7 +548,18 @@ function controller.run(host: Handle, event: Event, voice: Voice?): boolean
     return answer.accepted == true
 end
 
-function controller.device(ev: LinkMessageDonePayload): ()
+type OrderDoor = (Handle, "open" | "close", string) -> DoorRefusal?
+
+local function order_door(leaf: Handle, operation: "open" | "close", id: string): DoorRefusal?
+    if operation == "open" then
+        return sim.door.open({ subject = leaf, request_id = id })
+    end
+    return sim.door.close({ subject = leaf, request_id = id })
+end
+
+-- A receiver can coordinate a hold with an order once the parent and the
+-- entire command batch have passed the ordinary device checks.
+function controller.device(ev: LinkMessageDonePayload, issue: OrderDoor?): ()
     local state = sim.link_state(ev.self)
     local p = ev.payload
     if
@@ -561,11 +574,11 @@ function controller.device(ev: LinkMessageDonePayload): ()
         return
     end
     local commands = {}
-    for _, value in ipairs(p.commands :: { unknown }) do
+    for _, value in p.commands :: { unknown } do
         if type(value) == "table" then
             local command = value :: { [string]: unknown }
             if command.mac == state.mac then
-                table.insert(commands, command)
+                commands[#commands + 1] = command
             end
         end
     end
@@ -573,14 +586,11 @@ function controller.device(ev: LinkMessageDonePayload): ()
     if not valid({ commands = commands }, handles) then
         return
     end
-    for _, command in ipairs(commands :: { DeviceCommand }) do
+    local send = issue or order_door
+    for _, command in commands :: { DeviceCommand } do
         local obj = handles[command.mac]
-        if command.op == "open" then
-            if sim.door.open({ subject = obj, request_id = command.id }) == nil then
-                device_queue.expect(obj, "door", command.op, command.id)
-            end
-        elseif command.op == "close" then
-            if sim.door.close({ subject = obj, request_id = command.id }) == nil then
+        if command.op == "open" or command.op == "close" then
+            if send(obj, command.op, command.id) == nil then
                 device_queue.expect(obj, "door", command.op, command.id)
             end
         elseif command.op == "bolt" then
@@ -827,13 +837,14 @@ function controller.service_send_done(ev: LinkServiceSendDonePayload): ()
     end
 end
 
-function controller.door(ev: DoorOperationDonePayload): ()
-    if not device_queue.settle(ev.subject, "door", ev.operation, ev.request_id) then
+function controller.door(ev: DoorOperationDonePayload, original_id: string?): ()
+    local id = original_id or ev.request_id
+    if not device_queue.settle(ev.subject, "door", ev.operation, id) then
         return
     end
     device_queue.completion(
         ev.subject,
-        { kind = "door", id = ev.request_id, operation = ev.operation, success = ev.success }
+        { kind = "door", id = id, operation = ev.operation, success = ev.success }
     )
 end
 

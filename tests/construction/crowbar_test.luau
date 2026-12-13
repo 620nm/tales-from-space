@@ -130,3 +130,47 @@ interrupt_pry(4, function()
 end)
 assert(t.door_at(4, 1) == nil, "the door is gone")
 assert(#t.script_errors() == 0, "interruptions leave no script errors")
+
+-- A face-mounted unpowered leaf uses the same exact claimed-door pry, with
+-- its face queried again after the wait.
+t.world(
+    [==[ (
+    name: "face pry",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "#.....#",
+                "#######",
+            ],
+            structures: [
+                (4, 1, "player_spawn"),
+                (3, 1, "windoor", { "dir": "east", "paint": "left" }),
+            ],
+            items: [(4, 1, "crowbar")],
+        ),
+    ],
+)]==],
+    7
+)
+
+local q = t.join()
+t.tick()
+t.click(q, 4, 1, assert(t.target_at(q, 4, 1, "crowbar")))
+t.tick()
+assert(t.hands(q).held == "crowbar", "the crowbar is held beside the face door")
+local face_closed = assert(t.door_on_face(3, 1, "east"))
+assert(not face_closed.open and not face_closed.powered, "the east face is a dark closed door")
+t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "windoor")))
+t.run_ticks(clock.deadline_ticks(2.5) + clock.deadline_ticks(1.0) + 4)
+assert(assert(t.door_on_face(3, 1, "east")).open, "the claimed windoor face was pried open")
+assert(
+    table.concat(t.messages(q), "\n"):find("gives way", 1, true),
+    "the forced face-door completion reports success"
+)
+assert(#t.script_errors() == 0, "the face pry leaves no script errors")
