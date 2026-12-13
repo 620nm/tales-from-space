@@ -29,7 +29,7 @@ crossing_items_fixture_check() {
 const fs = require("node:fs");
 const [overlay, strings] = process.argv.slice(2);
 const compositions = `${overlay}/content/compositions.luau`;
-const walk = '        { id = "walk", passes = {} },\n';
+const walk = '        { id = "walk", engine = "movement", passes = {} },\n';
 const source = fs.readFileSync(compositions, "utf8");
 if (source.split(walk).length !== 2) throw new Error("crossing items fixture: walk crossing row not found once");
 fs.writeFileSync(compositions, source.replace(walk, `${walk}        { id = "fly", passes = { "table" } },\n        { id = "beam", passes = { "table", "glass", "grille" } },\n`));
