@@ -3,10 +3,20 @@ local controller = require("@lib/controller")
 local content = { id = "airlock" }
 
 local CLICK = "lunatic/tfs:airlock/click"
+local CROWBAR = "lunatic/tfs:crowbar"
 
--- A click's completion tells a refused hand why; device orders settle in the
--- controller.
+-- Only unforced orders can satisfy a controller request, even if IDs collide.
 local function door_done(ev: DoorOperationDonePayload): ()
+    if ev.forced then
+        local actor = ev.actor
+        if ev.request_id == CROWBAR and ev.operation == "open" and ev.success and ev.open and actor ~= nil then
+            sim.message.send({
+                recipient = actor,
+                message = sim.msg("lunatic/tfs:items.crowbar.the_door_gives_way", {}),
+            })
+        end
+        return
+    end
     if ev.request_id == CLICK then
         if ev.reason == "denied" and ev.operation == "open" and ev.actor ~= nil then
             sim.message.send({

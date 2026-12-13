@@ -68,6 +68,7 @@ t.world(
                 (7, 1, "locker"),
                 (1, 1, "apc"),
             ],
+            items: [(4, 2, "crowbar")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -189,6 +190,17 @@ assert(x == 4 and y == 2, "step clear of the doorway")
 t.run_seconds(4.5)
 assert(not assert(t.door_at(3, 3)).open, "and once the doorway is empty it shuts itself")
 assert(not assert(t.door_at(4, 3)).open, "both halves of it")
+
+-- A pry on the second cell must keep the same subject through completion.
+require("@helpers/power").cut({ { 8, 1 } }, { { 1, 1 } })
+assert(not assert(t.door_at(4, 3)).powered)
+t.click(p, 4, 2, assert(t.target_at(p, 4, 2, "crowbar")))
+t.tick()
+assert(t.hands(p).held == "crowbar")
+t.click(p, 4, 3, assert(t.target_at(p, 4, 3, "airlock_wide")))
+t.run_seconds(3.5)
+assert(assert(t.door_at(3, 3)).open, "prying the second cell opens the whole door")
+assert(table.concat(t.messages(p), "\n"):find("gives way", 1, true), "the wide leaf reports the pry")
 
 -- ===============================================================
 -- NORTH TO SOUTH. The SAME entry in a wall that runs down the map,

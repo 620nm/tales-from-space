@@ -1,6 +1,10 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
 
+local CROWBAR_REQUEST_ID = "lunatic/tfs:crowbar"
+
+type UseResult = boolean | { replaced: boolean }
+
 -- The classic, both jobs: pry a floor tile off its plating (instant,
 -- tile refunded — the subfloor shows), and force open a dead airlock
 -- (powered doors are handled at the receiver step by `fixtures/airlock.luau`,
@@ -42,53 +46,53 @@ content.actions = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local _self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
-        local _clicked, target = ev.claim, ev.claim
-        local _x, _y, _choice = x, y, choice
-        -- The server appends the validated clicked atom after the
-        -- legacy choice slot. nil is turf; a door record means this
-        -- exact authoritative door was named, never rediscovered from
-        -- an otherwise target-less tile click.
-        local door: DoorState? = nil
-        if target ~= nil and target.kind == "door" then
-            door = sim.door.at(x, y)
-        end
-        if door == nil or door.open or door.powered or door.latches.bolted then
+    local function pryable(subject: Handle, at: TileAddress): boolean
+        -- A wide leaf can be clicked on any cell. The original handle must
+        -- still own that exact cell when the wait ends.
+        local door = sim.door.at(at)
+        return door ~= nil
+            and door.subject == subject
+            and not door.open
+            and not door.moving
+            and not door.powered
+            and not door.latches.bolted
+    end
+
+    local function pry_door(ev: InteractionUsePayload): UseResult
+        local actor, tool, at = ev.actor, ev.subject, ev.at
+        local claim = ev.claim
+        local door = if claim and claim.kind == "door" then claim.entity else nil
+        if door == nil or not pryable(door, at) then
             return { replaced = false }
         end
-        -- The sustained heave: tg's `operating_sound`, played while
-        -- forcing something open (crowbar_prying.ogg).
-        sim.sound.play({ sound = "crowbar_pry", at = ev.at })
+
+        sim.sound.play({ sound = "crowbar_pry", at = at })
         sim.message.send({
-            recipient = user,
+            recipient = actor,
             message = sim.msg("lunatic/tfs:items.crowbar.you_jam_the_crowbar_into", {}),
         })
-        sim.spawn_task(user, function()
-            if sim.do_after(user, 2.5, {}) == "ok" then
-                local d = sim.door.at(x, y)
-                if d ~= nil and not d.open and not d.powered and not d.latches.bolted then
-                    local refused = sim.door.open({
-                        subject = d.subject,
-                        request_id = "lunatic/tfs:crowbar",
-                        force = true,
-                    })
-                    if refused == nil then
-                        sim.message.send({
-                            recipient = user,
-                            message = sim.msg("lunatic/tfs:items.crowbar.the_door_gives_way", {}),
-                        })
-                    end
-                end
-            else
+        sim.spawn_task(actor, function()
+            -- The wait guards the held tool and reach, and pins the clicked leaf.
+            if sim.do_after(actor, 2.5, { target_stationary = true }) ~= "ok" then
                 sim.message.send({
-                    recipient = user,
+                    recipient = actor,
                     message = sim.msg("lunatic/tfs:items.crowbar.you_lose_your_grip_on", {}),
+                })
+                return
+            end
+            if sim.custody.holder(tool) == actor and pryable(door, at) then
+                sim.door.open({
+                    subject = door,
+                    request_id = CROWBAR_REQUEST_ID,
+                    actor = actor,
+                    force = true,
                 })
             end
         end)
         return true
-    end)
+    end
+
+    script_definition:handle("interaction.use", { kind = "replace", route = "use" }, pry_door)
 end
 
 return content

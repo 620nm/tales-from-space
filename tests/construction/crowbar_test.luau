@@ -57,10 +57,26 @@ assert(not assert(t.door_at(3, 1)).open, "autoclosed")
 -- Kill the power: the same click starts a pry do_after instead.
 power.cut({}, { { 2, 1 } })
 assert(not assert(t.door_at(3, 1)).powered, "the grid went dark")
+-- Stepping out of reach cancels the wait even if the player returns in time.
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1)))
-t.tick()
-assert(not assert(t.door_at(3, 1)).open, "prying takes time")
-t.run_ticks(clock.deadline_ticks(2.5) + 10) -- the 2.5 s pry
+t.run_seconds(0.5)
+t.move(p, "west")
+t.run_ticks(6)
+t.move(p, "east")
+t.run_seconds(3)
+assert(not assert(t.door_at(3, 1)).open, "the interrupted pry never opens the door")
+assert(not table.concat(t.messages(p), "\n"):find("gives way", 1, true))
+
+t.click(p, 3, 1, assert(t.target_at(p, 3, 1)))
+t.run_ticks(clock.deadline_ticks(2.5) + 2)
+local starting = assert(t.door_at(3, 1))
+assert(starting.moving and not starting.open, "the pry starts only after 2.5 seconds")
+local early_messages = table.concat(t.messages(p), "\n")
+assert(
+    not early_messages:find("The door gives way.", 1, true),
+    "the crowbar does not report success when the forced order merely starts"
+)
+t.run_ticks(clock.deadline_ticks(0.6) + 2) -- wait for the forced door operation
 assert(assert(t.door_at(3, 1)).open, "pried open")
 t.run_seconds(3.25)
 assert(assert(t.door_at(3, 1)).open, "an unpowered door has no motors to autoclose with")

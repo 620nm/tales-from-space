@@ -138,12 +138,13 @@ t.move(p, "east")
 t.run_ticks(6)
 t.sounds(p)
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1))) -- heave the unpowered airlock open
-t.run_seconds(3.0)
+t.run_seconds(3.25) -- pry for 2.5 s, then let the 0.6 s swing finish
 local door_sounds = t.sounds(p)
 assert(
     has(door_sounds, "crowbar_pry"),
     "forcing a door plays tg's operating_sound, the sustained heave"
 )
+assert(has(door_sounds, "airlock_open"), "the forced swing plays the leaf's opening sound")
 assert(not has(door_sounds, "crowbar"), "and not the quick tile pop")
 assert(has(t.messages(p), "The door gives way."), "the airlock opens")
 
