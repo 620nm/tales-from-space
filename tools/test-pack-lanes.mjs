@@ -71,6 +71,38 @@ test("placeable lane delegates selection to LUNATIC_ENGINE tools/gate/placeable.
   assert.match(run.stderr, /tools\/gate\/placeable\.sh is missing/);
 });
 
+test("push-motion requires a GPU and preserves explicit Chrome flags", async (t) => {
+  const fn = gate.match(/^push_motion_check\(\) \{[\s\S]*?^\}/m)?.[0];
+  assert(fn, "tools/check.sh defines push_motion_check");
+
+  const targetDir = join(packRoot, "target");
+  await mkdir(targetDir, { recursive: true });
+  const scratch = await mkdtemp(join(targetDir, "pack-lanes-push-motion-"));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  const runner = join(scratch, "tools/ui-lab/push-motion-live.mjs");
+  await mkdir(join(scratch, "tools/ui-lab"), { recursive: true });
+  await writeFile(runner, "console.log(JSON.stringify([process.env.PUSH_MOTION_REQUIRE_GPU, process.env.CHROME_FLAGS]));\n");
+  const env = {
+    ...process.env,
+    ENGINE: scratch,
+    GATE: scratch,
+    PACK: packRoot,
+    PACK_WEB: join(scratch, "web"),
+    PUSH_MOTION_REQUIRE_GPU: "0",
+  };
+
+  for (const flags of ["", "--no-sandbox --disable-gpu"]) {
+    env.CHROME_FLAGS = flags;
+    const run = spawnSync("sh", ["-eu", "-c", `${fn}\npush_motion_check`], {
+      cwd: packRoot,
+      encoding: "utf8",
+      env,
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(JSON.parse(run.stdout), ["1", flags]);
+  }
+});
+
 test("CARRY_PRODUCERS and CARRY_INDEPENDENT are disjoint subsets of PACK_LANES", () => {
   const producers = gate.match(/^CARRY_PRODUCERS="([^"]*)"$/m)?.[1].split(/\s+/).filter(Boolean);
   const independent = gate.match(/^CARRY_INDEPENDENT="([^"]*)"$/m)?.[1].split(/\s+/).filter(Boolean);
