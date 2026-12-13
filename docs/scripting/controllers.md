@@ -36,22 +36,24 @@ cannot open by hand. The panel lock and host access govern installation.
 The device checks the sender against its linked parent and validates the
 commands before dispatch. The door's `access.permission` event carries
 no host identity. The airlock and windoor handlers therefore grant
-actorless orders. A named actor needs station access unless a manual
+actorless orders. A named actor needs the leaf's access unless a manual
 windoor order comes from a configured free side. Only directions along
 the leaf's axis count. A person on the anchor tile uses the reverse
 direction. A bump gets no side grant. Damaged windoors deny every
 ordinary order.
 
-Windoors support open and close only. The controller receives its original
-request ID even though the receiver separates guest orders from clicks
-and timed closes. Both explicit orders supersede a bump wait on a powered,
-idle leaf, even an open order when the leaf is already open.
+A windoor accepts open and close orders. A well-formed bolt or emergency
+order for a missing latch returns `success = false` and `reason = "unsupported"`
+from that device. Other orders in the cycle proceed. The controller receives
+its original request ID even though the receiver separates guest orders
+from clicks and timed closes.
 
 Only a successful bump opening starts a wait, measured from motor rest.
-A leaf that admits an empty set of station grants waits eight seconds.
-A restricted leaf waits five. A blocked automatic close retries next tick.
-An outage preserves the deadline. The leaf checks power once per second
-after the deadline passes.
+A leaf that admits an empty set of grants in its own access realm waits
+eight seconds. A restricted leaf waits five. A controller open on a powered,
+idle leaf supersedes the wait even if the leaf is already open. A controller
+close retires the wait at successful rest. Obstruction or power loss preserves
+the original deadline. After it falls due the leaf retries once per second.
 
 `sim.access.check` is a plain read of the default answer and never runs a
 subject's `access.permission` override. A pack that wants the full answer

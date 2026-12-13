@@ -11,6 +11,7 @@ export type Event = {
     sequence: number?,
     engineering: boolean?,
     success: boolean?,
+    reason: "unsupported"?,
     operation: string?,
     service: string?,
     payload: unknown,
@@ -328,17 +329,11 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
                 return false
             end
         elseif command.op == "bolt" then
-            local leaf = if obj then sim.door.state(obj) else nil
-            if leaf == nil or leaf.latches.bolted == nil or type(command.bolted) ~= "boolean" then
+            if obj == nil or sim.door.state(obj) == nil or type(command.bolted) ~= "boolean" then
                 return false
             end
         elseif command.op == "emergency" then
-            local leaf = if obj then sim.door.state(obj) else nil
-            if
-                leaf == nil
-                or leaf.latches.emergency == nil
-                or type(command.emergency) ~= "boolean"
-            then
+            if obj == nil or sim.door.state(obj) == nil or type(command.emergency) ~= "boolean" then
                 return false
             end
         elseif command.op == "vent" then
@@ -557,6 +552,23 @@ local function order_door(leaf: Handle, operation: "open" | "close", id: string)
     return sim.door.close({ subject = leaf, request_id = id })
 end
 
+-- Latch support belongs to each receiving leaf. A well-formed order for
+-- an absent latch completes here without entering the native order book.
+local function order_latch(obj: Handle, id: string, latch: "bolted" | "emergency", on: boolean): ()
+    local leaf = sim.door.state(obj)
+    if leaf == nil or leaf.latches[latch] == nil then
+        device_queue.completion(obj, {
+            kind = "door",
+            id = id,
+            operation = "set_" .. latch,
+            success = false,
+            reason = "unsupported",
+        })
+    elseif sim.latch.set({ subject = obj, request_id = id, latch = latch, on = on }) == nil then
+        device_queue.expect(obj, "latch", latch, id)
+    end
+end
+
 -- A receiver can coordinate a hold with an order once the parent and the
 -- entire command batch have passed the ordinary device checks.
 function controller.device(ev: LinkMessageDonePayload, issue: OrderDoor?): ()
@@ -594,25 +606,9 @@ function controller.device(ev: LinkMessageDonePayload, issue: OrderDoor?): ()
                 device_queue.expect(obj, "door", command.op, command.id)
             end
         elseif command.op == "bolt" then
-            local refused = sim.latch.set({
-                subject = obj,
-                request_id = command.id,
-                latch = "bolted",
-                on = command.bolted,
-            })
-            if refused == nil then
-                device_queue.expect(obj, "latch", "bolted", command.id)
-            end
+            order_latch(obj, command.id, "bolted", command.bolted)
         elseif command.op == "emergency" then
-            local refused = sim.latch.set({
-                subject = obj,
-                request_id = command.id,
-                latch = "emergency",
-                on = command.emergency,
-            })
-            if refused == nil then
-                device_queue.expect(obj, "latch", "emergency", command.id)
-            end
+            order_latch(obj, command.id, "emergency", command.emergency)
         elseif command.op == "vent" then
             local values: { [string]: boolean | number | string | { string } } = { on = command.on }
             if command.on then
@@ -687,6 +683,16 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
             return
         end
         event.id, event.success, event.operation = p.id :: string, p.success, p.operation
+        if p.reason ~= nil then
+            if
+                p.reason ~= "unsupported"
+                or p.success
+                or (p.operation ~= "set_bolted" and p.operation ~= "set_emergency")
+            then
+                return
+            end
+            event.reason = "unsupported"
+        end
     else
         if not sim.atmos.read(sender) or not token(p.id) or type(p.success) ~= "boolean" then
             return

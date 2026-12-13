@@ -9,6 +9,7 @@ local TIMER = "lunatic/tfs:windoor_close"
 local KEY = "bump"
 local AUTOMATIC = "lunatic/tfs:windoor/close/"
 local PUBLIC_S, RESTRICTED_S = 8, 5
+local RETRY_S = 1
 
 local function read(leaf: Handle): Deadline?
     return sim.field.get(leaf, DEADLINE)
@@ -50,20 +51,13 @@ local function attempt(leaf: Handle, generation: number, due: number): ()
         return
     end
     local door = sim.door.state(leaf)
-    if door == nil then
+    if door == nil or (not door.open and not door.moving) then
         return
     end
-    if door.moving then
-        -- A concurrent close may still reopen on obstruction.
-        schedule(leaf, generation, 1)
-        return
-    end
-    if not door.open then
-        return
-    end
-    if not door.powered then
-        -- A supply outage can outlast the wait. Keep the original deadline.
-        schedule(leaf, generation, sim.ticks(1))
+    if door.moving or not door.powered then
+        -- The deadline survives both a power outage and a close that
+        -- might still reopen on obstruction.
+        schedule(leaf, generation, sim.ticks(RETRY_S))
         return
     end
     sim.door.close({ subject = leaf, request_id = AUTOMATIC .. generation })
@@ -83,7 +77,7 @@ end
 local function delay(leaf: Handle): number
     local requirements = sim.access.requirement_of(leaf)
     local door = if requirements then requirements.door else nil
-    if door ~= nil and not sim.access.check({ requires = door, set = sim.access.empty("station") }).allowed then
+    if door ~= nil and not sim.access.check({ requires = door, set = sim.access.empty(door.realm) }).allowed then
         return RESTRICTED_S
     end
     return PUBLIC_S
@@ -95,7 +89,7 @@ function hold.rest(ev: DoorRestPayload): ()
         return
     end
     if not ev.success then
-        -- A late obstruction also has a failed order reply. Only that reply retries.
+        -- A failed close leaves the wait intact. Automatic orders retry on reply.
         return
     end
     if ev.origin ~= "bump" or ev.operation ~= "open" then
@@ -107,7 +101,7 @@ function hold.rest(ev: DoorRestPayload): ()
         return
     end
     local door = sim.door.state(leaf)
-    if door == nil or door.moving or not door.open then
+    if door == nil or not door.open then
         return
     end
     local generation = if old then old.generation + 1 else 1
@@ -143,7 +137,7 @@ function hold.reply(ev: DoorOperationDonePayload): ()
     if ev.success then
         hold.cancel(leaf, current.through)
     elseif ev.reason == "blocked" or ev.reason == "unpowered" or ev.reason == "moving" then
-        schedule(leaf, current.generation, 1)
+        schedule(leaf, current.generation, sim.ticks(RETRY_S))
     end
 end
 

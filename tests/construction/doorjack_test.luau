@@ -112,3 +112,18 @@ t.run_ticks(clock.deadline_ticks(1.5) + 4)
 assert(t.door_on_face(7, 1, "west") == nil, "the callback cannot reopen a removed leaf")
 assert(#t.ledger_rows("DoorOperation") == leaf_orders, "removal issues no forced door order")
 assert(#t.script_errors() == 0, "the canceled callback leaves no script error")
+
+-- Even a public airlock that accepts ordinary clicks ignores the doorjack.
+bench.world("doorjack airlock boundary", bench.spawn("assistant", 4) .. ", " .. bench.leaf(5, "airlock"),
+    '(4, 1, "doorjack")')
+local crew = t.join("assistant")
+t.run_seconds(1)
+assert(assert(t.door_at(5, 1)).powered)
+t.click(crew, 4, 1, assert(t.target_at(crew, 4, 1, "doorjack")))
+t.tick()
+assert(t.hands(crew).held == "doorjack")
+t.click(crew, 5, 1, assert(t.target_at(crew, 5, 1, "airlock")))
+t.run_seconds(2)
+local airlock = assert(t.door_at(5, 1))
+assert(not airlock.open and not airlock.moving and #t.ledger_rows("DoorOperation") == 0)
+assert(#t.ledger_rows("door_denied") == 0 and #t.script_errors() == 0)

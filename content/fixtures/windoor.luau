@@ -26,14 +26,15 @@ end
 local function controlled(leaf: Handle, operation: "open" | "close", id: string): DoorRefusal?
     -- Guest ids are up to 64 bytes. Keep their entire namespace separate
     -- from automatic and hand requests, even when the guest copies an id.
+    if operation == "close" then
+        -- Only successful rest retires the wait. Either obstruction
+        -- check can still refuse this close.
+        return sim.door.close({ subject = leaf, request_id = CONTROL .. id })
+    end
     local door = sim.door.state(leaf)
     if door and door.powered and not door.moving and not damaged(leaf) then
-        -- Open at rest has no motor fact. A close can span the old due
-        -- tick. Both orders supersede the wait before the motor replies.
+        -- Open at rest produces no motor fact and supersedes a queued timer.
         hold.cancel(leaf, sim.tick())
-    end
-    if operation == "close" then
-        return sim.door.close({ subject = leaf, request_id = CONTROL .. id })
     end
     return sim.door.open({ subject = leaf, request_id = CONTROL .. id })
 end

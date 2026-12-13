@@ -1,6 +1,7 @@
 local clock = require("@helpers/clock")
 local power = require("@helpers/power")
 local ui_controls = require("@helpers/ui_controls")
+local access_bench = require("@helpers/access_bench")
 
 -- The crowbar pries only what the motors have let go of: a powered
 -- door opens on a click like any other, a dark one takes work and then
@@ -131,46 +132,32 @@ end)
 assert(t.door_at(4, 1) == nil, "the door is gone")
 assert(#t.script_errors() == 0, "interruptions leave no script errors")
 
--- A face-mounted unpowered leaf uses the same exact claimed-door pry, with
--- its face queried again after the wait.
-t.world(
-    [==[ (
-    name: "face pry",
-    legend: {
-        ' ': (composition: (substrate: Named("space"))),
-        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
-        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
-    },
-    levels: [
-        (
-            rows: [
-                "#######",
-                "#.....#",
-                "#######",
-            ],
-            structures: [
-                (4, 1, "player_spawn"),
-                (3, 1, "windoor", { "dir": "east", "paint": "left" }),
-            ],
-            items: [(4, 1, "crowbar")],
-        ),
-    ],
-)]==],
-    7
-)
-
-local q = t.join()
-t.tick()
+-- The same restricted face refuses the assistant while powered and yields
+-- to a timed crowbar pry once the motor loses power.
+access_bench.world("restricted windoor pry", access_bench.spawn("assistant", 4)
+    .. ", " .. access_bench.leaf(5, "windoor_secure", '{ "dir": "west", "access": "station.engineering" }'),
+    '(4, 1, "crowbar")')
+local q = t.join("assistant")
+t.run_seconds(1)
 t.click(q, 4, 1, assert(t.target_at(q, 4, 1, "crowbar")))
 t.tick()
-assert(t.hands(q).held == "crowbar", "the crowbar is held beside the face door")
-local face_closed = assert(t.door_on_face(3, 1, "east"))
-assert(not face_closed.open and not face_closed.powered, "the east face is a dark closed door")
-t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "windoor")))
-t.run_ticks(clock.deadline_ticks(2.5) + clock.deadline_ticks(1.0) + 4)
-assert(assert(t.door_on_face(3, 1, "east")).open, "the claimed windoor face was pried open")
-assert(
-    table.concat(t.messages(q), "\n"):find("gives way", 1, true),
-    "the forced face-door completion reports success"
-)
+assert(t.hands(q).held == "crowbar")
+local function west(): SpecDoorState
+    return assert(t.door_on_face(5, 1, "west"))
+end
+local face = assert(t.target_at(q, 5, 1, "windoor_secure"))
+assert(west().powered and not west().open)
+t.click(q, 5, 1, face)
+t.run_seconds(4)
+local orders = t.ledger_rows("DoorOperation")
+assert(#orders == 1 and not orders[1].forced and not orders[1].success, "the powered leaf checks access")
+assert(not west().open and not west().moving and #t.ledger_rows("door_denied") == 1)
+
+power.cut({ { 1, 2 } }, { { 2, 2 } })
+assert(not west().powered)
+t.click(q, 5, 1, face)
+t.run_seconds(4)
+orders = t.ledger_rows("DoorOperation")
+assert(#orders == 2 and orders[2].forced and orders[2].success and west().open, "the dark face yields")
+assert(table.concat(t.messages(q), "\n"):find("gives way", 1, true), "the pry reports success")
 assert(#t.script_errors() == 0, "the face pry leaves no script errors")
