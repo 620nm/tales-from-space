@@ -58,15 +58,25 @@ return {
     -- code/game/machinery/doors/airlock.dm:676-692). It then stands open
     -- 3 s before closing itself: this station's own wait (tg's airlock
     -- waits 8 s at normal speed, airlock.dm:1340).
-    swing = {
-        seconds = 0.6,
-        open_clear_at = 0.1,
-        open_passable_at = 0.5,
-        close_solid_at = 0.2,
-        close_opaque_at = 0.5,
-        autoclose_seconds = 3,
+    door_profile = {
+        opening = {
+            seconds = 0.6,
+            movement_at = 0.5,
+            air_at = 0.5,
+            projectile_at = 0.5,
+            opacity_at = 0.1,
+            sound = "airlock_open",
+        },
+        closing = {
+            seconds = 0.6,
+            movement_at = 0.2,
+            air_at = 0.2,
+            projectile_at = 0.2,
+            opacity_at = 0.5,
+            sound = "airlock_close",
+        },
+        autoclose = { after_seconds = 3 },
     },
-    sounds = { open = "airlock_open", close = "airlock_close" },
     -- tg's two door latches (the engine's docs/construction/doors.md §Latches): bolts
     -- hold the leaf where it is and need power and a still leaf to
     -- throw (airlock.dm:1333,1410); the emergency latch waives every

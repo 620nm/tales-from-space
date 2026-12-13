@@ -286,10 +286,10 @@ local composition_declaration: { [string]: any } = {
     occupancy = { "wall", "table", "glass", "window_face", "grille", "blob", "mob", "machine",
         "structure", "flaps", "door", "vehicle", "dense_item", "sealed_machine" },
     crossings = {
-        { id = "walk", passes = {} },
+        { id = "walk", engine = "movement", passes = {} },
         { id = "spectator", passes = { "wall", "table", "glass", "window_face", "grille", "blob",
             "mob", "machine", "structure", "flaps", "door", "vehicle", "dense_item", "sealed_machine" } },
-        { id = "shot", passes = { "table" } },
+        { id = "shot", engine = "projectile", passes = { "table" } },
         { id = "blast", passes = {} },
         { id = "thrown", passes = {} },
         { id = "gas", engine = "gas", passes = { "table", "grille", "mob", "machine",
