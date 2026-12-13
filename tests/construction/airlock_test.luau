@@ -277,6 +277,46 @@ assert(
         .. linked_after
 )
 
+-- Each far door starts open without an autoclose timer. Clicking the
+-- near door can shut it only through the reciprocal cycle link.
+t.world([==[(
+    name: "cycle-link range",
+    legend: {
+        '.': (composition: (components: [(component: "station_base")])),
+    },
+    levels: [(
+        rows: ["................", "................", "................", "................"],
+        structures: [
+            (2, 2, "player_spawn"), (1, 2, "apc"), (13, 2, "apc"),
+            (2, 1, "airlock"), (13, 1, "airlock", { "open": true }),
+            (2, 3, "airlock"), (14, 3, "airlock", { "open": true }),
+        ],
+        cycle_links: [(2, 1, East), (13, 1, West), (2, 3, East), (14, 3, West)],
+        conduits: [
+            (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 13, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 13, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 13, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 14, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        ],
+    )],
+)]==], 7)
+local operator = t.join()
+power.pass()
+local function open_near_door(y: number, far_x: number): boolean
+    local far = assert(t.door_at(far_x, y))
+    assert(far.open and far.powered, "the far door can close")
+    t.click(operator, 2, y, assert(t.target_at(operator, 2, y)))
+    t.run_ticks(clock.deadline_ticks(0.6) + 3)
+    assert(assert(t.door_at(2, y)).open, "the near door opened")
+    return assert(t.door_at(far_x, y)).open
+end
+assert(not open_near_door(1, 13), "the partner 11 tiles away closes")
+assert(open_near_door(3, 14), "the door 12 tiles away stays open")
+
 -- ---------------------------------------------------------------
 -- A window is a barrier. Glass in a hull holds an atmosphere back,
 -- and taking it out is a breach with no breach state behind it.

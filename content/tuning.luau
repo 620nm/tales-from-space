@@ -9,6 +9,10 @@ return {
     -- through walls; closed doors count as walls). Engine default: 6.
     cord_range = 6,
 
+    -- Maximum inclusive tile distance for finding a cycle-linked door partner.
+    -- tg's DOOR_VISION_DISTANCE (code/game/machinery/doors/airlock.dm:73, 227–236).
+    cycle_link_range = 11,
+
     -- Electrical calibration and the default fitting/store-face wash.
     -- A prototype's own `atmos.watts` overrides `pipe_device_w`.
     power = {
