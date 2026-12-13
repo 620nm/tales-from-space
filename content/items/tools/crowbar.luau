@@ -73,21 +73,24 @@ if sim ~= nil then
         })
         sim.spawn_task(actor, function()
             -- The wait guards the held tool and reach, and pins the clicked leaf.
-            if sim.do_after(actor, 2.5, { target_stationary = true }) ~= "ok" then
-                sim.message.send({
-                    recipient = actor,
-                    message = sim.msg("lunatic/tfs:items.crowbar.you_lose_your_grip_on", {}),
-                })
-                return
-            end
-            if sim.custody.holder(tool) == actor and pryable(door, at) then
-                sim.door.open({
+            if sim.do_after(actor, 2.5, { target_stationary = true }) == "ok" then
+                if sim.custody.holder(tool) ~= actor or not pryable(door, at) then
+                    return
+                end
+                local refused = sim.door.open({
                     subject = door,
                     request_id = CROWBAR_REQUEST_ID,
                     actor = actor,
                     force = true,
                 })
+                if refused == nil then
+                    return -- Only the motor completion can report success.
+                end
             end
+            sim.message.send({
+                recipient = actor,
+                message = sim.msg("lunatic/tfs:items.crowbar.you_lose_your_grip_on", {}),
+            })
         end)
         return true
     end

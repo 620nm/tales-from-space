@@ -19,9 +19,9 @@ t.world(
     levels: [
         (
             rows: [
-                "#####",
-                "#.a+#",
-                "#####",
+                "######",
+                "#.a++#",
+                "######",
             ],
             structures: [(1, 1, "player_spawn"), (2, 1, "apc")],
             items: [(2, 1, "crowbar")],
@@ -37,6 +37,22 @@ t.world(
 )
 
 local p = t.join()
+
+local function interrupt_pry(x: number, interrupt: () -> ())
+    local orders = #t.ledger_rows("DoorOperation")
+    local refused = #t.ledger_rows("ScriptEffectRefused")
+    t.click(p, x, 1, assert(t.target_at(p, x, 1, "airlock")))
+    t.run_seconds(0.5)
+    local started = table.concat(t.messages(p), "\n")
+    assert(started:find("jam the crowbar", 1, true), "the pry started before interruption")
+    interrupt()
+    t.run_seconds(3.25)
+    assert(#t.ledger_rows("DoorOperation") == orders, "the interrupted pry sends no door order")
+    assert(#t.ledger_rows("ScriptEffectRefused") == refused, "no stale handle is submitted")
+    local messages = started .. table.concat(t.messages(p), "\n")
+    assert(not messages:find("gives way", 1, true), "the interrupted pry reports no success")
+end
+
 t.tick()
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "crowbar"))) -- the crowbar
 t.tick()
@@ -58,14 +74,21 @@ assert(not assert(t.door_at(3, 1)).open, "autoclosed")
 power.cut({}, { { 2, 1 } })
 assert(not assert(t.door_at(3, 1)).powered, "the grid went dark")
 -- Stepping out of reach cancels the wait even if the player returns in time.
-t.click(p, 3, 1, assert(t.target_at(p, 3, 1)))
-t.run_seconds(0.5)
-t.move(p, "west")
-t.run_ticks(6)
-t.move(p, "east")
-t.run_seconds(3)
+interrupt_pry(3, function()
+    t.move(p, "west")
+    t.run_ticks(6)
+    t.move(p, "east")
+end)
 assert(not assert(t.door_at(3, 1)).open, "the interrupted pry never opens the door")
-assert(not table.concat(t.messages(p), "\n"):find("gives way", 1, true))
+
+-- Dropping the tool cancels the wait before it can issue a forced order.
+interrupt_pry(3, function()
+    t.drop(p)
+end)
+assert(not assert(t.door_at(3, 1)).open, "dropping the crowbar leaves the door closed")
+t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "crowbar")))
+t.tick()
+assert(t.hands(p).held == "crowbar", "the crowbar is back in hand")
 
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1)))
 t.run_ticks(clock.deadline_ticks(2.5) + 2)
@@ -97,3 +120,13 @@ assert(
 )
 local msgs = table.concat(t.messages(p), "\n")
 assert(msgs:find("gives way", 1, true), "the door gave way: " .. msgs)
+
+-- Removing a second closed door during the wait sends no forced order.
+t.move(p, "east")
+t.tick()
+assert(not assert(t.door_at(4, 1)).powered, "the second door is also dark")
+interrupt_pry(4, function()
+    assert(t.destroy(assert(t.target_at(p, 4, 1, "airlock"))) == nil, "the door is removed")
+end)
+assert(t.door_at(4, 1) == nil, "the door is gone")
+assert(#t.script_errors() == 0, "interruptions leave no script errors")
