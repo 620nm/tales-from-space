@@ -2,9 +2,8 @@
 
 First-party art (drawn for this pack under `assets/originals/art/`) and
 every recolor of a baked tg sprite follow this file. The station is
-drawn in tgstation's idiom at the revision `assets/tg-revision` pins
-(`3c5ff70be69`); where this file diverges, chiefly in color identity
-and indicator restraint, it wins. The unified palette is
+drawn in tgstation's idiom at the revision `assets/tg-revision` pins.
+This guide governs color identity and indicator restraint. The palette is
 [tales-from-space.gpl](art-reference/palettes/tales-from-space.gpl);
 [aseprite-documents.md](art-reference/aseprite-documents.md) lays out an
 original's layers and tags; plates, coordinate tables, the file icon
@@ -83,7 +82,7 @@ the bottom third 81.2, and the left and right thirds 91.2 and 90.4.
 
 ## Animation timing and LED restraint
 
-Frame durations use BYOND deciseconds (`1 ds = 100 ms`), never below `100 ms`.
+Use at least 100 ms per authored frame. Imports keep the DMI delays.
 
 - **Static housing invariant**: During active work loops (`sheater-heat`,
   `bluespace_scrubber_1`, `portgen3_1`), **zero housing pixels move**.
@@ -91,8 +90,9 @@ Frame durations use BYOND deciseconds (`1 ds = 100 ms`), never below `100 ms`.
   of the 1,024-pixel canvas) over `2–4` frames at `100–200 ms` per
   frame.
 - **Transitions, glints and cycles**: One-shot mechanical transitions
-  (door open/close, pod sealing) use `6` frames at `100 ms` (`600 ms`
-  total). Ambient screen or crystal glints hold a long pause frame
+  use the source timing. Airlocks use six 100 ms frames. Windoors hold
+  the first and last of seven frames for 200 ms each, for a 900 ms slide.
+  Ambient screen or crystal glints hold a long pause frame
   (`[100 ms × N, 3000–5000 ms × 1]`). Heavy machinery splits loops into
   phase-matched `startup → active → shutdown` states.
 - **LED and display restraint**: Bright indicator pixels and animated
