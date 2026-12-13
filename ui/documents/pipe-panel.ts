@@ -173,7 +173,7 @@ function gasRoster(id: string, sender: PipeSender, live: Live, active: boolean, 
     let run: UiNode[] = [];
     let heading: string | null | undefined = undefined;
     const flush = () => {
-      if (run.length) nodes.push(row(`${id}/filter/run/${nodes.length}`, run, { gap: 4 }));
+      if (run.length) nodes.push(Stack(`${id}/filter/run/${nodes.length}`, run, { gap: 4, wrap: true }));
       run = [];
     };
     filter.options.forEach((key, index) => {
