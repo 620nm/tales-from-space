@@ -198,11 +198,11 @@ assert(door().open and not door().moving, "a manual public open remains held ind
 t.world_file("windoor.ron", 0)
 t.run_seconds(1)
 for row, grade in GRADES do
-    local y = row * 2 - 1
+    local bench_y = row * 2 - 1
     for paint_index, paint in PAINTS do
         for direction_index, dir in FACINGS do
-            local x = (paint_index - 1) * 8 + direction_index * 2
-            local leaf = assert(t.door_on_face(x, y, dir), grade.id .. " " .. paint .. " owns its " .. dir .. " face")
+            local bench_x = (paint_index - 1) * 8 + direction_index * 2
+            local leaf = assert(t.door_on_face(bench_x, bench_y, dir), grade.id .. " " .. paint .. " owns its " .. dir .. " face")
             assert(leaf.open == (paint == "right") and not leaf.moving, "the mapped leaf rests as authored")
             assert(leaf.powered, "the bench's APC feeds every mapped leaf")
         end
