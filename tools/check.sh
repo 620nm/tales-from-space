@@ -480,6 +480,7 @@ run_log_open "$SELECTION"
 # truncating a file it shares.
 RUN_DIR=$GATE/run.$$
 FAILED=$RUN_DIR/failed
+INCONCLUSIVE=$RUN_DIR/inconclusive
 BLOCKED=$RUN_DIR/blocked
 SKIPPED=$RUN_DIR/skipped
 # Under fail fast: `stop` names the first lane that failed, and `omitted`
@@ -500,6 +501,7 @@ for dir in "$GATE"/run.*; do
 done
 mkdir -p "$LOGS" "$RUN_DIR"
 : > "$FAILED"
+: > "$INCONCLUSIVE"
 : > "$BLOCKED"
 : > "$OMITTED"
 : > "$RAN"
@@ -563,6 +565,10 @@ run() {
     status_line 'ok    %-22s %8s\n' "$name" "$elapsed"
     printf '%s\n' "$name" >> "$RAN"
     carry_green "$name" "$RUN_DIR/skipped.$name"
+  elif [ "$name" = push-motion ] && [ "$rc" -eq 75 ]; then
+    # The serial browser lane could not measure. Never carry it as green.
+    status_line 'INCONCLUSIVE %-22s %8s  (see its log)\n' "$name" "$elapsed"
+    printf '%s\n' "$name" >> "$INCONCLUSIVE"
   else
     status_line 'FAIL  %-22s %8s\n' "$name" "$elapsed"
     lane_failed "$name" "$rc"
@@ -992,7 +998,8 @@ world_pointer_check() {
     "$PACK/tests/fixtures/world-pointer.json" --web "$PACK_WEB"
 }
 push_motion_check() {
-  env PUSH_MOTION_OUTPUT="$GATE/push-motion-live" \
+  env PUSH_MOTION_REQUIRE_GPU=1 \
+    PUSH_MOTION_OUTPUT="$GATE/push-motion-live" \
     node "$ENGINE/tools/ui-lab/push-motion-live.mjs" \
     "$PACK/tests/fixtures/push-motion.json" --web "$PACK_WEB"
 }
@@ -1372,6 +1379,7 @@ skipped_phrases() {
 # seal_run_log VERDICT -- what the run left unverified, then the verdict,
 # into run.log (the engine's tools/gate/run-log.sh).
 seal_run_log() {
+  [ -s "$INCONCLUSIVE" ] && run_log_note "inconclusive, so unverified: $(cat "$INCONCLUSIVE")"
   [ -s "$BLOCKED" ] && run_log_note "blocked, so unverified: $(tr '\n' ' ' < "$BLOCKED" | sed 's/ $//')"
   [ -s "$OMITTED" ] && run_log_note "omitted, so unverified: $(tr '\n' ' ' < "$OMITTED" | sed 's/ $//')"
   [ -s "$SKIPPED" ] && run_log_note "skipped, so unverified: $(skipped_phrases)"
@@ -1380,6 +1388,18 @@ seal_run_log() {
   # A red run's green lanes are kept too: its rerun runs only the rest.
   carry_seal
 }
+
+if [ -s "$INCONCLUSIVE" ]; then
+  if [ "$VERBOSE" != 1 ]; then
+    cat "$LOGS/push-motion.log"
+  fi
+  # A separate failure still takes precedence over a missing measurement.
+  if [ ! -s "$FAILED" ]; then
+    printf '\nGATE INCONCLUSIVE in %s: push-motion\nlogs: %s\n' "$total" "$LOGS" >&2
+    seal_run_log "GATE INCONCLUSIVE: push-motion"
+    exit 75
+  fi
+fi
 
 if [ -s "$FAILED" ]; then
   if [ "$VERBOSE" != 1 ]; then
