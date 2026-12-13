@@ -58,6 +58,15 @@ local BY_MATERIAL: { [string]: { BuildRecipe } } = {
         { recipe = "lattice", sprite = "lattice-0", cost = 1, secs = 0.0 },
         { recipe = "catwalk", sprite = "catwalk-0", cost = 1, secs = 0.0 },
     },
+    -- tg glass.dm:153-154: the windoor frame takes five sheets and no time.
+    rglass = {
+        {
+            recipe = "windoor_assembly",
+            sprite = "windoor_frame_left_s",
+            cost = 5,
+            secs = 0.0,
+        },
+    },
     scupper_fitting = {
         { recipe = "scupper", sprite = "scupper", cost = 1, secs = 2.0 },
     },
