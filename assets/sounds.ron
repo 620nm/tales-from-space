@@ -42,6 +42,20 @@
     ("vend", "machines/machine_vend.ogg"),
     ("airlock_open", "machines/airlock/airlockopen.ogg"),
     ("airlock_close", "machines/airlock/airlockclose.ogg"),
+    // tg code/game/machinery/doors/windowdoor.dm:252,296.
+    ("windoor_slide", "machines/windowdoor.ogg"),
+    // tg windowdoor.dm:339,377 and sound_effects.dm:16-21,42-48.
+    // The existing glass_break is a hit. A shatter uses one of these three.
+    ("windoor_glass_shatter_1", "effects/glass/glassbr1.ogg"),
+    ("windoor_glass_shatter_2", "effects/glass/glassbr2.ogg"),
+    ("windoor_glass_shatter_3", "effects/glass/glassbr3.ogg"),
+    ("windoor_spark_1", "effects/sparks/sparks1.ogg"),
+    ("windoor_spark_2", "effects/sparks/sparks2.ogg"),
+    ("windoor_spark_3", "effects/sparks/sparks3.ogg"),
+    ("windoor_spark_4", "effects/sparks/sparks4.ogg"),
+    // Only the powered tool buzzes. Ordinary access denial stays silent.
+    // tg code/game/machinery/doors/windowdoor.dm:469-474.
+    ("windoor_jaws_buzz", "machines/buzz/buzz-sigh.ogg"),
     // tg code/game/machinery/doors/airlock.dm:131-132.
     ("airlock_bolts_up", "machines/airlock/boltsup.ogg"),
     ("airlock_bolts_down", "machines/airlock/boltsdown.ogg"),
@@ -74,6 +88,17 @@
     ("cadaver_alert", "items/weapons/gun/general/empty_alarm.ogg"),
     ("wirecutter", "items/tools/wirecutter_cut.ogg"),
     ("ratchet", "items/tools/ratchet.ogg"),
+    // Tool use and operating clips. switch_click already supplies screwdriver2.
+    // tg code/game/objects/items/tools/engineering/wrench.dm:17-18,
+    // screwdriver.dm:25-26, crowbar.dm:125-130, wirecutters.dm:26-27,
+    // weldingtool.dm:15.
+    ("ratchet_fast", "items/tools/ratchet_fast.ogg"),
+    ("ratchet_slow", "items/tools/ratchet_slow.ogg"),
+    ("wirecutter_use", "items/tools/wirecutter.ogg"),
+    ("weld_2", "items/tools/welder2.ogg"),
+    ("screwdriver_use", "items/tools/screwdriver.ogg"),
+    ("screwdriver_operating", "items/tools/screwdriver_operating.ogg"),
+    ("jaws_pry", "items/tools/jaws_pry.ogg"),
     ("drink", "items/drink.ogg"),
     // First authored human clips for the base-cold emotes
     // (code/modules/mob/living/emote.dm:379-420).
@@ -156,9 +181,20 @@
     ("backpack_drop", "items/handling/backpack/backpack_drop1.ogg"),
     ("analyzer_pickup", "items/handling/gas_analyzer/gas_analyzer_pickup.ogg"),
     ("analyzer_drop", "items/handling/gas_analyzer/gas_analyzer_drop.ogg"),
-    // Plastic on plastic (cards_ids.dm:29-30).
+    // Plastic on plastic (cards_ids.dm:26-27).
     ("id_card_pickup", "items/handling/id_card/id_card_pickup1.ogg"),
     ("id_card_drop", "items/handling/id_card/id_card_drop1.ogg"),
+    // Generic device handling variants (sound_effects.dm:981-997).
+    ("generic_device_pickup_1", "items/generic_device/generic_device_pickup1.ogg"),
+    ("generic_device_pickup_2", "items/generic_device/generic_device_pickup2.ogg"),
+    ("generic_device_pickup_3", "items/generic_device/generic_device_pickup3.ogg"),
+    ("generic_device_pickup_4", "items/generic_device/generic_device_pickup4.ogg"),
+    ("generic_device_pickup_5", "items/generic_device/generic_device_pickup5.ogg"),
+    ("generic_device_drop_1", "items/generic_device/generic_device_drop1.ogg"),
+    ("generic_device_drop_2", "items/generic_device/generic_device_drop2.ogg"),
+    ("generic_device_drop_3", "items/generic_device/generic_device_drop3.ogg"),
+    ("generic_device_drop_4", "items/generic_device/generic_device_drop4.ogg"),
+    ("generic_device_drop_5", "items/generic_device/generic_device_drop5.ogg"),
     // Anything worn and soft (_under.dm:15-16).
     ("cloth_pickup", "items/handling/cloth/cloth_pickup1.ogg"),
     ("cloth_drop", "items/handling/cloth/cloth_drop1.ogg"),

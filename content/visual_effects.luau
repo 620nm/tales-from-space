@@ -17,6 +17,13 @@ sim.define("visual_effect", "lunatic/tfs:blast", {
     },
 })
 
+-- Windoor electronics arc until the bypass starts (tg windowdoor.dm:372-385).
+sim.define("visual_effect", "lunatic/tfs:windoor_spark", {
+    layers = {
+        { kind = "sparks", strength = 6, duration = 0.6 },
+    },
+})
+
 -- Electrical spark and brief glow (`content/lib/ignition.luau`;
 -- tg effects_sparks.dm:8-13,20-21,44: light 1.5 / 2, lives 2 s).
 sim.define("visual_effect", "lunatic/tfs:ignition", {

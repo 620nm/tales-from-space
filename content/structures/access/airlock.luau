@@ -1,4 +1,4 @@
--- THE AIRLOCK. One file, every door on the station.
+-- Whole-tile airlocks share one prototype.
 --
 -- tg has a subtype per department and per glazing:
 -- /obj/machinery/door/airlock/engineering beside /glass beside
@@ -25,6 +25,8 @@
 -- cuts the frame out with a welder; both are construction steps waiting
 -- on a door-assembly entry, and until then the leaf is furniture the
 -- station came with.
+local ordinary_use = { ["not"] = { fact = "held.proto", value = "doorjack" } }
+
 return {
     id = "airlock",
     entity_class = "passage",
@@ -79,6 +81,7 @@ return {
             id = "open",
             gesture = "primary",
             route = "receiver",
+            held = ordinary_use,
             label = "lunatic/tfs:action.open",
             target = {
                 all = {
@@ -96,6 +99,7 @@ return {
             id = "close",
             gesture = "primary",
             route = "receiver",
+            held = ordinary_use,
             label = "lunatic/tfs:action.close",
             target = {
                 all = {

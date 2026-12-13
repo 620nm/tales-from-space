@@ -24,7 +24,13 @@ return {
     glass_break = { asset = "glass_break" },
     -- Vendors' and docks' `sounds.dispense`.
     vend = { asset = "vend" },
-    -- Doors: every airlock's `sounds.open` / `sounds.close`, and its bolts.
+    -- Door profiles and bolts. tg windowdoor.dm:252,296,377 and
+    -- code/__DEFINES/sound.dm:39 give sparks seven tiles less range.
+    windoor_slide = { asset = "windoor_slide" },
+    windoor_spark_1 = { asset = "windoor_spark_1", range = 8, volume = 0.75 },
+    windoor_spark_2 = { asset = "windoor_spark_2", range = 8, volume = 0.75 },
+    windoor_spark_3 = { asset = "windoor_spark_3", range = 8, volume = 0.75 },
+    windoor_spark_4 = { asset = "windoor_spark_4", range = 8, volume = 0.75 },
     airlock_open = { asset = "airlock_open" },
     airlock_close = { asset = "airlock_close" },
     airlock_bolts_up = { asset = "airlock_bolts_up" },

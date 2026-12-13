@@ -251,6 +251,29 @@ test("tinted_art_is_baked_gray", { skip }, () => {
   }
 });
 
+// The four tg unres_* lights are white. Their five-step alpha ramps are
+// the entire picture (code/game/machinery/doors/windowdoor.dm:113-141).
+const SIDE_LIGHTS = ["windoor_unrestricted_n", "windoor_unrestricted_s",
+  "windoor_unrestricted_e", "windoor_unrestricted_w"];
+test("windoor_side_lights_keep_each_oriented_alpha_ramp", { skip }, () => {
+  for (const name of SIDE_LIGHTS) {
+    const pixels = cell(name);
+    const side = name.at(-1);
+    assert.equal(bake().atlas.frameCount(name), 1);
+    for (let y = 0; y < 32; y++) {
+      for (let x = 0; x < 32; x++) {
+        const depth = { n: 31 - y, s: y, e: x, w: 31 - x }[side];
+        const along = side === "n" || side === "s" ? x : y;
+        const inset = 2 * (5 - depth);
+        const lit = depth < 5 && along >= inset && along < 32 - inset;
+        const offset = (y * 32 + x) * 4;
+        assert.equal(pixels[offset + 3], lit ? 30 * (5 - depth) : 0, `${name} at ${x},${y}`);
+        if (lit) assert.equal(pixels.readUIntBE(offset, 3), 0xffffff, name);
+      }
+    }
+  }
+});
+
 // Half of tg's art is a grayscale config: a flat silhouette whose only job
 // is to take a color, plus sibling layers carrying the actual shape. A
 // real sprite has tonal variation; a mask does not. The rule fires only
@@ -260,7 +283,7 @@ test("no_sprite_is_a_bare_color_mask", { skip }, () => {
   // Deliberately flat: a synthetic fill quad, the void, the ghost
   // silhouette, and the wind streak -- white with its whole shape in the
   // ALPHA, because the gas overlay multiplies it by the gas color.
-  const FLAT_BY_DESIGN = ["white", "space", "ghost", "wind_streak"];
+  const FLAT_BY_DESIGN = ["white", "space", "ghost", "wind_streak", ...SIDE_LIGHTS];
   // Name prefixes whose whole family is flat paint: the renderer
   // multiplies each sprite by the color its record carries.
   const FLAT_FAMILIES = ["decal_"];

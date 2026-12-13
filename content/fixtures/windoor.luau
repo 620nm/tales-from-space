@@ -1,0 +1,148 @@
+-- A hand or a controller holds the leaf. Only a bump starts a timed opening.
+local controller = require("@lib/controller")
+local door_pry = require("@lib/access/door_pry")
+local hold = require("@lib/access/windoor_hold")
+local sides = require("@lib/access/windoor_sides")
+
+local content = { id = "windoor" }
+
+type UseResult = boolean | { replaced: boolean }
+
+local CLICK = "lunatic/tfs:windoor/click"
+local CONTROL = "lunatic/tfs:windoor/device/"
+local DAMAGED = "lunatic/tfs:windoor_damaged"
+local OVERRIDE = "lunatic/tfs:windoor_override"
+
+local function damaged(leaf: Handle): boolean
+    return sim.field.get(leaf, DAMAGED) == true
+end
+
+-- Only the validated parent command path and the leaf's own timer issue
+-- actorless orders. A bump never carries the temporary manual grant.
+local function permission(ev: AccessPermissionPayload): { allowed: boolean }
+    return { allowed = not damaged(ev.subject) and (ev.actor == nil or ev.allowed or sides.authorizes(ev)) }
+end
+
+local function controlled(leaf: Handle, operation: "open" | "close", id: string): DoorRefusal?
+    -- Guest ids are up to 64 bytes. Keep their entire namespace separate
+    -- from automatic and hand requests, even when the guest copies an id.
+    if operation == "close" then
+        -- Only successful rest retires the wait. Either obstruction
+        -- check can still refuse this close.
+        return sim.door.close({ subject = leaf, request_id = CONTROL .. id })
+    end
+    local door = sim.door.state(leaf)
+    if door and door.powered and not door.moving and not damaged(leaf) then
+        -- Open at rest produces no motor fact and supersedes a queued timer.
+        hold.cancel(leaf, sim.tick())
+    end
+    return sim.door.open({ subject = leaf, request_id = CONTROL .. id })
+end
+
+local function done(ev: DoorOperationDonePayload): ()
+    if ev.success and ev.operation == "open" and ev.subject.alive then
+        hold.opened(ev.subject)
+    end
+    if ev.forced then
+        door_pry.done(ev)
+    elseif ev.request_id == CLICK then
+        if ev.actor and ev.reason == "denied" and ev.operation == "open" then
+            sim.message.send({
+                recipient = ev.actor,
+                message = sim.msg("lunatic/tfs:entity.airlock.access_denied", {}),
+            })
+        end
+    elseif ev.request_id:sub(1, #CONTROL) == CONTROL then
+        controller.door(ev, ev.request_id:sub(#CONTROL + 1))
+    else
+        hold.reply(ev)
+    end
+end
+
+-- tg code/game/machinery/doors/windowdoor.dm:372-385. The damaged board
+-- stays with this leaf. Its timer survives the user leaving with the card.
+local function override(leaf: Handle, card: Handle, at: TileAddress): ()
+    if (card.uses or 0) < 1 or damaged(leaf) then
+        return
+    end
+    if sim.timer.schedule({ id = OVERRIDE, scope = leaf, delay_seconds = 0.6, payload = nil }) ~= nil then
+        return
+    end
+    if sim.field.set({ entity = leaf, key = DAMAGED, value = true }) ~= nil then
+        sim.timer.cancel({ id = OVERRIDE, scope = leaf })
+        return
+    end
+    hold.cancel(leaf, sim.tick())
+    local variant = 1 + (sim.random_for("windoor_spark", leaf) * 4) // 1
+    sim.sound.play({ sound = "windoor_spark_" .. variant, at = at })
+    sim.visual.emit({ effect = "lunatic/tfs:windoor_spark", at = at })
+end
+
+local function finish_override(ev: TimerFirePayload): ()
+    local leaf = ev.scope_entity
+    if leaf == nil or not leaf.alive or not damaged(leaf) then
+        return
+    end
+    local door = sim.door.state(leaf)
+    if door and not door.open and not door.moving then
+        sim.door.open({ subject = leaf, request_id = OVERRIDE, force = true })
+    end
+end
+
+local function use(ev: InteractionUsePayload): UseResult
+    local leaf, tool = ev.subject, ev.implement
+    local door = sim.door.state(leaf)
+    if door == nil or door.moving then
+        return { replaced = false }
+    end
+    if tool and tool.prototype == "doorjack" then
+        if not door.open and sim.custody.holder(tool) == ev.actor then
+            override(leaf, tool, ev.at)
+        end
+        return true
+    end
+    if not door.powered and tool then
+        return { replaced = false }
+    end
+    if damaged(leaf) then
+        sim.message.send({ recipient = ev.actor, message = sim.msg("lunatic/tfs:entity.windoor.damaged", {}) })
+        return true
+    end
+
+    -- Accepted hand activation clears the wait even when the motor
+    -- cannot move (tg door.dm:331-352, windowdoor.dm:458-461).
+    local requirements = sim.access.requirement_of(leaf)
+    local requirement = if requirements then requirements.door else nil
+    local allowed = requirement == nil or sim.access.check({ actor = ev.actor, requires = requirement }).allowed
+    local grant = not allowed and sides.free(leaf, ev.actor)
+    if allowed or grant then
+        hold.cancel(leaf, sim.tick())
+    end
+    if not door.powered then
+        sim.message.send({ recipient = ev.actor, message = sim.msg("lunatic/tfs:entity.windoor.unpowered", {}) })
+    else
+        sides.click(leaf, ev.actor, door.open, grant, CLICK)
+    end
+    return true
+end
+
+if sim ~= nil then
+    hold.register()
+    sides.register()
+    sim.define("entity_field", DAMAGED, { schema = "bool", replicate = "server" })
+    local timer = sim.define("timer", OVERRIDE, { scope = "entity" })
+    timer:handle("timer.fire", { kind = "react" }, finish_override)
+
+    for _, id in { content.id, "windoor_secure" } do
+        local def = sim.define("behavior", "lunatic/tfs:" .. id, { prototype = id })
+        def:handle("link.message.done", { kind = "react" }, function(ev: LinkMessageDonePayload)
+            controller.device(ev, controlled)
+        end)
+        def:handle("door.operation.done", { kind = "react" }, done)
+        def:handle("door.rest", { kind = "react" }, hold.rest)
+        def:handle("access.permission", { kind = "transform" }, permission)
+        def:handle("interaction.use", { kind = "replace", route = "interact" }, use)
+    end
+end
+
+return content

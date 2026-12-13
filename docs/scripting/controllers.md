@@ -31,15 +31,29 @@ correlation fields.
 
 ## Who a door answers to
 
-A door a controller drives answers to the guest, not to its own access requirement.
-`content/fixtures/airlock.luau` grants every actor-less `access.permission`
-request and hands a request that has an actor the engine's own answer back
-untouched, so a program opens an `airlock.engineering` leaf the presser
-could not open by hand, and the hand stays refused. The gate is reaching the
-host and loading a program: the panel's lock and the host's own access decide
-who may install policy, and the installed policy decides the rest.
-`access.permission` carries no requesting host, so the grant cannot be
-narrowed to the joined parent.
+An installed program can open a leaf that the person pressing its button
+cannot open by hand. The panel lock and host access govern installation.
+The device checks the sender against its linked parent and validates the
+commands before dispatch. The door's `access.permission` event carries
+no host identity. The airlock and windoor handlers therefore grant
+actorless orders. A named actor needs the leaf's access unless a manual
+windoor order comes from a configured free side. Only directions along
+the leaf's axis count. A person on the anchor tile uses the reverse
+direction. A bump gets no side grant. Damaged windoors deny every
+ordinary order.
+
+A windoor accepts open and close orders. A well-formed bolt or emergency
+order for a missing latch returns `success = false` and `reason = "unsupported"`
+from that device. Other orders in the cycle proceed. The controller receives
+its original request ID even though the receiver separates guest orders
+from clicks and timed closes.
+
+Only a successful bump opening starts a wait, measured from motor rest.
+A leaf that admits an empty set of grants in its own access realm waits
+eight seconds. A restricted leaf waits five. A controller open on a powered,
+idle leaf supersedes the wait even if the leaf is already open. A controller
+close retires the wait at successful rest. Obstruction or power loss preserves
+the original deadline. After it falls due the leaf retries once per second.
 
 `sim.access.check` is a plain read of the default answer and never runs a
 subject's `access.permission` override. A pack that wants the full answer

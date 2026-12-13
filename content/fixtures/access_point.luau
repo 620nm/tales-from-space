@@ -108,6 +108,7 @@ if sim ~= nil then
                                     values = { "open", "close", "set_bolted", "set_emergency" },
                                 },
                                 success = "bool?",
+                                reason = { kind = "enum", optional = true, values = { "unsupported" } },
                             },
                         },
                     },
