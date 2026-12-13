@@ -110,5 +110,7 @@
   "lunatic/tfs:editor.playtest_unavailable": "Testiranje zahteva desktop aplikaciju.",
   "lunatic/tfs:lib.playtest_entry.no_spawn_point": "Nijedna tačka pojavljivanja na ovoj mapi vam ne odgovara, i nijedna nije označena kao opšta rezerva.",
   "lunatic/tfs:lib.map_markers.no_fallback_spawn": "Ova mapa nema tačku pojavljivanja označenu kao opšta rezerva; označite jednu kako bi svako ko se pridruži imao gde da se pojavi.",
-  "lunatic/tfs:lib.map_markers.unweighted_fallback": "Ova rezervna tačka pojavljivanja ima težinu 0, pa se nikada ne bira."
+  "lunatic/tfs:lib.map_markers.unweighted_fallback": "Ova rezervna tačka pojavljivanja ima težinu 0, pa se nikada ne bira.",
+  "lunatic/tfs:editor.windoor.hand": "Smer otvaranja",
+  "lunatic/tfs:editor.windoor_secure.holding": "Vrata ćelije za zadržavanje"
 }

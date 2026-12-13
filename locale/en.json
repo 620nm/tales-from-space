@@ -2152,5 +2152,7 @@
   "lunatic/tfs:editor.program.env.carry.channel": "Radio channel name carrying the line (Common, Wrench, Lifeline, Watchline, or Charter).",
   "lunatic/tfs:editor.program.env.carry.source": "Display name of the speaker who originated the transmission.",
   "lunatic/tfs:editor.program.env.carry.pass": "1-based relay hop number for this transmission.",
-  "lunatic/tfs:editor.program.env.carry.mem": "Persistent key-value helper: mem(key) reads and mem(key, value) saves bounded state."
+  "lunatic/tfs:editor.program.env.carry.mem": "Persistent key-value helper: mem(key) reads and mem(key, value) saves bounded state.",
+  "lunatic/tfs:editor.windoor.hand": "Hand",
+  "lunatic/tfs:editor.windoor_secure.holding": "Holding cell door"
 }

@@ -207,5 +207,7 @@
   "lunatic/tfs:ui.crew.role.captain": "Capitaine",
   "lunatic/tfs:ui.crew.role.engineer": "Ingénieur de station",
   "lunatic/tfs:ui.crew.role.medic": "Médecin",
-  "lunatic/tfs:ui.crew.role.security": "Agent de sécurité"
+  "lunatic/tfs:ui.crew.role.security": "Agent de sécurité",
+  "lunatic/tfs:editor.windoor.hand": "Sens d’ouverture",
+  "lunatic/tfs:editor.windoor_secure.holding": "Porte de cellule de détention"
 }
