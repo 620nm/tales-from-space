@@ -366,3 +366,17 @@ t.click(p, FRAME, 1, assert(t.target_at(p, FRAME, 1, "windoor_secure")))
 t.run_ticks(2)
 assert(says("windoor_secure", "Its maintenance panel is open."), "examine shows the open panel: " .. table.concat(last_heard, " | "))
 assert(says("windoor_secure", "The airlock electronics could be levered out."), "and the circuit behind it")
+
+-- A timed step pins the body it works on: the leaf removed mid-wait ends
+-- the extraction at once, and nothing comes out of it.
+wield("crowbar")
+t.messages(p)
+local doomed = assert(t.target_at(p, FRAME, 1, "windoor_secure"))
+t.click(p, FRAME, 1, doomed)
+t.run_seconds(1)
+assert(t.destroy(doomed) == nil, "the leaf is removed mid-wait")
+t.run_seconds(WORK)
+assert(heard("You stop working on the door."), "the removal interrupts the wait: " .. table.concat(last_heard, " | "))
+assert(t.target_at(p, FRAME, 1, "windoor_assembly_anchored") == nil, "no frame is left")
+assert(t.count_items("airlock_electronics") == 0, "no circuit comes out")
+assert(t.hands(p).held == "crowbar", "the crowbar is kept")

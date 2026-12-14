@@ -314,9 +314,9 @@ function windoor_assembly.anchored_actions(): { rules.Action }
     }
 end
 
--- One timed job on `subject`: it claims the body at the start, and applies
--- `finish(claim)` only if the claim is still its own, the tool still in
--- hand and `still` still true when the wait ends.
+-- One timed job on `subject`: it claims the body at the start and pins it
+-- for the wait, and applies `finish(claim)` only if the claim is still its
+-- own, the tool still in hand and `still` still true when the wait ends.
 function windoor_assembly.work(
     actor: Handle,
     subject: Handle,
@@ -331,7 +331,13 @@ function windoor_assembly.work(
     end
     local claim: string = staked
     sim.spawn_task(actor, function()
-        local waited = sim.do_after(actor, windoor_assembly.WORK_SECONDS, { stationary = true })
+        -- The pin ends the wait when the body is removed, replaced or moved;
+        -- the claim still guards the apply.
+        local waited = sim.do_after(
+            actor,
+            windoor_assembly.WORK_SECONDS,
+            { stationary = true, subject = subject, subject_stationary = true }
+        )
         if waited ~= "ok" then
             send(actor, "lunatic/tfs:lib.windoor_assembly.stopped")
             return
