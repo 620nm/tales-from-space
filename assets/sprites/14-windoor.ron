@@ -123,7 +123,7 @@
             Anim("windoor_frame_secure_right_wired_e", "r_secure_windoor_assembly02", e),
             Anim("windoor_frame_secure_right_wired_w", "r_secure_windoor_assembly02", w),
         ]),
-        (sheet: "side", emissive: true, sprites: [
+        (sheet: "side", tint: Some((243, 255, 250)), emissive: true, sprites: [
             Sprite("windoor_unrestricted_n", "unres_1", s),
             Sprite("windoor_unrestricted_s", "unres_2", s),
             Sprite("windoor_unrestricted_e", "unres_4", s),

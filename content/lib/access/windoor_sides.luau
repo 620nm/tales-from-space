@@ -90,10 +90,9 @@ function sides.light(leaf: Handle): ()
     end
 end
 
--- `entity.initialize.done`: switch off every free side off the leaf's
--- axis, then light the leaf for the sides that stay.
-function sides.initialize(ev: EntityInitializeDonePayload): ()
-    local leaf = ev.entity
+-- Switch off every free side off the leaf's axis, then light the leaf for
+-- the sides that stay. Each drop raises `latch.changed` with `on = false`.
+local function settle(leaf: Handle): ()
     local door, axis = sim.door.state(leaf), AXIS[leaf.facing or ""]
     if door == nil or axis == nil then
         return
@@ -107,10 +106,21 @@ function sides.initialize(ev: EntityInitializeDonePayload): ()
     sides.light(leaf)
 end
 
--- `latch.changed`: any change to a free side, whoever made it, relights the leaf.
+-- `entity.initialize.done`: settle the placed leaf.
+function sides.initialize(ev: EntityInitializeDonePayload): ()
+    settle(ev.entity)
+end
+
+-- `latch.changed`: any change to a free side, whoever made it, relights the
+-- leaf; switching one on also drops it again when it is off the axis.
 function sides.latched(ev: LatchChangedPayload): ()
     local leaf = ev.subject
-    if leaf.alive and ev.latch:sub(1, #LATCH) == LATCH then
+    if not leaf.alive or ev.latch:sub(1, #LATCH) ~= LATCH then
+        return
+    end
+    if ev.on then
+        settle(leaf)
+    else
         sides.light(leaf)
     end
 end

@@ -87,6 +87,11 @@ assert(lamps(closed, 5, 1) == "windoor_unrestricted_w_w", "a staff-freed side la
 assert(casts_light(closed, 5, 1), "a staff-freed side lights the leaf")
 staff_free(false)
 assert(lamps(closed, 5, 1) == "" and not casts_light(closed, 5, 1), "a staff-shut side unlights the leaf")
+-- A staff-freed side off the leaf's axis is dropped again at once.
+t.staff_edit({ Property = { target = leaf.entity, path = "latch.free_north", value = true } })
+t.run_ticks(2)
+assert(assert(t.door_on_face(5, 1, "west")).latches.free_north ~= true, "the off-axis north is dropped")
+assert(lamps(closed, 5, 1) == "" and not casts_light(closed, 5, 1), "a dropped staff side is unlit")
 assert(#t.script_errors() == 0)
 
 -- On the anchor the free direction must be the reverse of the installed one.
