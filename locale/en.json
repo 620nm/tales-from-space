@@ -2211,5 +2211,6 @@
   "lunatic/tfs:items.airlock_electronics.free_north": "The door will open for anyone from the north.",
   "lunatic/tfs:items.airlock_electronics.free_south": "The door will open for anyone from the south.",
   "lunatic/tfs:items.airlock_electronics.free_east": "The door will open for anyone from the east.",
-  "lunatic/tfs:items.airlock_electronics.free_west": "The door will open for anyone from the west."
+  "lunatic/tfs:items.airlock_electronics.free_west": "The door will open for anyone from the west.",
+  "lunatic/tfs:ui.affordance.pry_shut": "Pry shut"
 }

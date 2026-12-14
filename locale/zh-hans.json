@@ -188,5 +188,6 @@
   "lunatic/tfs:items.airlock_electronics.free_north": "这扇门会为北侧的任何人打开。",
   "lunatic/tfs:items.airlock_electronics.free_south": "这扇门会为南侧的任何人打开。",
   "lunatic/tfs:items.airlock_electronics.free_east": "这扇门会为东侧的任何人打开。",
-  "lunatic/tfs:items.airlock_electronics.free_west": "这扇门会为西侧的任何人打开。"
+  "lunatic/tfs:items.airlock_electronics.free_west": "这扇门会为西侧的任何人打开。",
+  "lunatic/tfs:ui.affordance.pry_shut": "撬关"
 }
