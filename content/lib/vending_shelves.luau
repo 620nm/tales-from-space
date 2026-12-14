@@ -530,6 +530,14 @@ local SHELVES: { [string]: ShelfConfig } = {
                 category = "Parts",
                 amount = 5,
             },
+            -- tg's Engi-Vend carries ten (code/modules/vending/engivend.dm:15).
+            {
+                item = "airlock_electronics",
+                name = "Airlock Electronics",
+                sprite = "airlock_electronics",
+                category = "Parts",
+                amount = 10,
+            },
             {
                 item = "machine_board.thermomachine",
                 name = "Machine Board (Temperature Control Unit)",
