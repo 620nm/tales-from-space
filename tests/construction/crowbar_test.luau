@@ -132,8 +132,9 @@ end)
 assert(t.door_at(4, 1) == nil, "the door is gone")
 assert(#t.script_errors() == 0, "interruptions leave no script errors")
 
--- The same restricted face refuses the assistant while powered and yields
--- to a timed crowbar pry once the motor loses power.
+-- The same restricted face refuses the assistant while powered. Dark, it
+-- moves at once with no wait, and a second pry shuts it again
+-- (tg windowdoor.dm:468-482).
 access_bench.world("restricted windoor pry", access_bench.spawn("assistant", 4)
     .. ", " .. access_bench.leaf(5, "windoor_secure", '{ "dir": "west", "access": "station.engineering" }'),
     '(4, 1, "crowbar")')
@@ -155,9 +156,17 @@ assert(not west().open and not west().moving and #t.ledger_rows("door_denied") =
 
 power.cut({ { 1, 2 } }, { { 2, 2 } })
 assert(not west().powered)
+t.messages(q)
 t.click(q, 5, 1, face)
-t.run_seconds(4)
+t.run_seconds(1)
 orders = t.ledger_rows("DoorOperation")
-assert(#orders == 2 and orders[2].forced and orders[2].success and west().open, "the dark face yields")
-assert(table.concat(t.messages(q), "\n"):find("gives way", 1, true), "the pry reports success")
+assert(#orders == 2 and orders[2].forced and orders[2].success and west().open, "the dark face yields at once")
+local face_heard = table.concat(t.messages(q), "\n")
+assert(face_heard:find("gives way", 1, true), "the pry reports success")
+assert(not face_heard:find("jam the crowbar", 1, true), "the face takes no timed pry")
+t.click(q, 5, 1, face)
+t.run_seconds(1)
+orders = t.ledger_rows("DoorOperation")
+assert(#orders == 3 and orders[3].forced and orders[3].success, "the second pry is a forced order")
+assert(not west().open and not west().moving, "the second pry shuts the dark face")
 assert(#t.script_errors() == 0, "the face pry leaves no script errors")

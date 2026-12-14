@@ -1,5 +1,6 @@
 -- tg code/game/machinery/doors/windowdoor.dm:372-385. A doorjack sparks
--- immediately and later overrides only the same surviving windoor.
+-- immediately and later overrides only the same surviving windoor; a
+-- crowbar shuts the damaged leaf once it is dark (:468-482).
 local bench = require("@helpers/access_bench")
 local clock = require("@helpers/clock")
 local power = require("@helpers/power")
@@ -8,7 +9,7 @@ bench.world("windoor doorjack", bench.spawn("assistant", 4)
     .. ', (3, 1, "windoor", { "dir": "east", "access": "station.engineering" })'
     .. ', (5, 1, "windoor_secure", { "dir": "west", "paint": "right", "access": "station.engineering" })'
     .. ', (6, 1, "windoor", { "dir": "west" }), (7, 1, "windoor", { "dir": "west", "paint": "right" })',
-    '(4, 1, "doorjack")')
+    '(4, 1, "doorjack"), (4, 1, "crowbar")')
 
 local p = t.join("assistant")
 t.run_seconds(1.0)
@@ -90,6 +91,21 @@ assert(not door(5, "west").powered, "the secure windoor has no power")
 t.click(p, 5, 1, assert(t.target_at(p, 5, 1, "windoor_secure")))
 t.run_ticks(clock.deadline_ticks(1.5) + 4)
 assert(door(5, "west").open and not door(5, "west").moving, "the dead secure leaf opens")
+
+-- Dark, the damaged leaf no hand can shut yields to a crowbar at once.
+t.drop(p)
+t.tick()
+t.click(p, 4, 1, assert(t.target_at(p, 4, 1, "crowbar")))
+t.tick()
+assert(t.hands(p).held == "crowbar", "the crowbar is held")
+t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "windoor")))
+t.run_seconds(1)
+assert(not door(3, "east").open and not door(3, "east").moving, "the crowbar shuts the damaged dark leaf")
+t.drop(p)
+t.tick()
+t.click(p, 4, 1, assert(t.target_at(p, 4, 1, "doorjack")))
+t.tick()
+assert(t.hands(p).held == "doorjack", "the card is taken back up")
 
 -- A three-charge card still works a fourth time. Removing that last leaf
 -- during the spark delay must leave no forced order behind.

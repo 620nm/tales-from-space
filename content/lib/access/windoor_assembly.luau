@@ -28,22 +28,15 @@ export type Transition = {
     yields: { [string]: number }?,
     sound: string?,
 }
--- What a queued replace or consume answers to: who asked, and what to do.
-type Ticket = {
-    actor: Handle,
-    done: string,
-    frame: Handle?,
-    claim: string?,
-    expect: string?,
-    become: string?,
-    config: airlock_electronics.ElectronicsConfig?,
-}
+-- The handles a queued replace or consume cannot carry in its token: whom to
+-- tell, and the frame a board was meant for. Everything the world needs
+-- rides the token itself, so a lost ticket only drops a message.
+export type Ticket = { actor: Handle, frame: Handle? }
+export type Token = { [string]: boolean | number | string }
 
 windoor_assembly.LOOSE = "windoor_assembly"
 windoor_assembly.ANCHORED = "windoor_assembly_anchored"
 windoor_assembly.FACINGS = { "south", "west", "north", "east" }
--- Which way a built leaf slides; `windoor_hand` is the sides grant.
-windoor_assembly.SLIDE_HAND = "lunatic/tfs:windoor_slide_hand"
 
 -- Every timed step is tg's four seconds (windoor_assembly.dm:117 plasteel,
 -- 137 cable, 168 circuit, 199 torch, 226 bolt, 249 unbolt, 282 cutters,
@@ -62,9 +55,14 @@ local SECURE_OF: { [string]: string } = { left = "secure_left", right = "secure_
 local FLIPPED: { [string]: string } =
     { left = "right", right = "left", secure_left = "secure_right", secure_right = "secure_left" }
 
+local BLOCKED = "lunatic/tfs:lib.windoor_assembly.blocked"
+windoor_assembly.BLOCKED = BLOCKED
+
 -- Queued answers by ticket number; a lost entry only drops a message.
 local tickets: { [number]: Ticket } = {}
 local next_ticket = 0
+-- Makes two claims one actor stakes in one tick differ.
+local claims_staked = 0
 
 function windoor_assembly.send(actor: Handle, key: string): ()
     if actor.alive then
@@ -96,8 +94,19 @@ local function any_state(suffix: string): rules.Selector
     return { any = clauses }
 end
 
-local function claimed(subject: Handle, claim: string): boolean
-    return sim.field.get(subject, CLAIM) == claim
+local function claimed(subject: Handle, claim: any): boolean
+    return type(claim) == "string" and sim.field.get(subject, CLAIM) == claim
+end
+
+-- Writes a fresh claim on `subject`, so every step claimed before it no
+-- longer applies; nil when the write is refused.
+function windoor_assembly.stake(actor: Handle, subject: Handle): string?
+    claims_staked += 1
+    local claim = tostring(actor) .. "@" .. tostring(sim.tick()) .. "#" .. tostring(claims_staked)
+    if sim.field.set({ entity = subject, key = CLAIM, value = claim }) ~= nil then
+        return nil
+    end
+    return claim
 end
 
 -- The frame a state word names, or nil for a word no frame wears.
@@ -314,21 +323,27 @@ function windoor_assembly.work(
     still: () -> boolean,
     finish: (string) -> ()
 ): ()
-    local claim = tostring(actor) .. "@" .. tostring(sim.tick())
-    if sim.field.set({ entity = subject, key = CLAIM, value = claim }) ~= nil then
+    local staked = windoor_assembly.stake(actor, subject)
+    if staked == nil then
+        send(actor, BLOCKED)
         return
     end
+    local claim: string = staked
     sim.spawn_task(actor, function()
         local waited = sim.do_after(actor, windoor_assembly.WORK_SECONDS, { stationary = true })
         if waited ~= "ok" then
             send(actor, "lunatic/tfs:lib.windoor_assembly.stopped")
             return
         end
-        if not actor.alive or not subject.alive or sim.custody.holder(tool) ~= actor then
+        if not actor.alive then
+            return
+        end
+        if not subject.alive or not tool.alive or sim.custody.holder(tool) ~= actor then
+            send(actor, BLOCKED)
             return
         end
         if not claimed(subject, claim) or not still() then
-            send(actor, "lunatic/tfs:lib.windoor_assembly.blocked")
+            send(actor, BLOCKED)
             return
         end
         finish(claim)
@@ -357,15 +372,11 @@ function windoor_assembly.exchange(
 end
 local exchange = windoor_assembly.exchange
 
--- Queues `command`; `token` rides to `structure.replace.done` with a ticket
--- saying whom to tell. False when the call refused at once.
-function windoor_assembly.replace(
-    command: StructureReplaceCommand,
-    actor: Handle,
-    done: string,
-    token: { [string]: boolean | number | string }
-): boolean
-    local ticket = issue({ actor = actor, done = done })
+-- Queues `command`; `token` (its `kind`, its `done` message key and every
+-- value the completion applies) rides to `structure.replace.done` with a
+-- ticket saying whom to tell. False when the call refused at once.
+function windoor_assembly.replace(command: StructureReplaceCommand, actor: Handle, token: Token): boolean
+    local ticket = issue({ actor = actor })
     token.ticket = ticket
     command.token = token
     if sim.structure.replace(command) ~= nil then
@@ -375,14 +386,16 @@ function windoor_assembly.replace(
     return true
 end
 
--- The ticket a completion answers, once.
-function windoor_assembly.answer(token: any): (Handle?, string?)
-    local ticket = take(token)
-    if ticket == nil then
-        return nil, nil
+-- The ticket a completion answers, once; nil when it is gone.
+windoor_assembly.answer = take
+
+-- Tells the ticket's actor `key`, or `blocked` when `key` is not a word.
+function windoor_assembly.reply(ticket: Ticket?, key: any): ()
+    if ticket ~= nil then
+        send(ticket.actor, if type(key) == "string" then key else BLOCKED)
     end
-    return ticket.actor, ticket.done
 end
+local reply = windoor_assembly.reply
 
 -- A wrench moves a frame between loose and bolted by swapping the body
 -- (:213-226 bolt, :240-249 unbolt).
@@ -399,7 +412,7 @@ local function rebolt(ev: InteractionUsePayload, wrench: Handle, to: string, sta
         return frame.state == state
     end, function()
         local command = exchange(frame, to, state, nil)
-        if command == nil or not windoor_assembly.replace(command, actor, done, { kind = "rebolt" }) then
+        if command == nil or not windoor_assembly.replace(command, actor, { kind = "rebolt", done = done }) then
             send(actor, "lunatic/tfs:lib.windoor_assembly.edge_taken")
             return
         end
@@ -408,11 +421,20 @@ local function rebolt(ev: InteractionUsePayload, wrench: Handle, to: string, sta
     return true
 end
 
--- Right-click with a wrench flips which way a loose leaf will slide (:255-268).
+-- Right-click with a wrench flips which way a loose leaf will slide
+-- (:255-268). The flip stakes a fresh claim, so a bolt begun on the old
+-- hand no longer applies.
 local function flip(ev: InteractionUsePayload): UseResult
     local frame = ev.subject
     local flipped = FLIPPED[frame.state or ""]
-    if flipped == nil or sim.appearance.set_state({ entity = frame, state = flipped }) ~= nil then
+    if flipped == nil then
+        return true
+    end
+    if
+        windoor_assembly.stake(ev.actor, frame) == nil
+        or sim.appearance.set_state({ entity = frame, state = flipped }) ~= nil
+    then
+        send(ev.actor, BLOCKED)
         return true
     end
     local right = assert(windoor_assembly.parse(flipped)).hand == "right"
@@ -454,50 +476,70 @@ local function install(ev: InteractionUsePayload, board: Handle, frame_state: Fr
     work(actor, frame, board, function()
         return frame.state == wired
     end, function(claim: string)
-        local ticket = issue({
-            actor = actor,
+        local config = airlock_electronics.read(board)
+        local token: Token = {
+            kind = "install",
             done = "lunatic/tfs:lib.windoor_assembly.install_done",
-            frame = frame,
+            access = config.access,
+            name = config.name,
+            free = config.free,
             claim = claim,
             expect = wired,
             become = staged(frame_state, "ready"),
-            config = airlock_electronics.read(board),
-        })
-        board:consume({ ticket = ticket }, "refuse")
+        }
+        token.ticket = issue({ actor = actor, frame = frame })
+        board:consume(token, "refuse")
     end)
     return true
 end
 
--- `item.consume.done` on a board: a spent board readies the frame it was
--- meant for; if that frame moved on meanwhile the circuit comes back.
-function windoor_assembly.installed(ev: ItemConsumeDonePayload): ()
-    local ticket = take(ev.token)
-    if ticket == nil then
-        return
+-- Readies `frame` with `config` if it is still the frame the claim staked;
+-- false leaves it as it stood, with no circuit fields.
+local function ready_frame(frame: Handle, token: any, config: airlock_electronics.ElectronicsConfig): boolean
+    if not frame.alive or frame.state ~= token.expect or not claimed(frame, token.claim) then
+        return false
     end
-    local frame, config, actor = ticket.frame, ticket.config, ticket.actor
-    if ev.result ~= "done" or frame == nil or config == nil then
-        send(actor, "lunatic/tfs:lib.windoor_assembly.blocked")
-        return
+    local become = token.become
+    if
+        type(become) ~= "string"
+        or not airlock_electronics.write(frame, config)
+        or sim.appearance.set_state({ entity = frame, state = become }) ~= nil
+    then
+        airlock_electronics.forget(frame)
+        return false
     end
-    local fits = frame.alive
-        and frame.state == ticket.expect
-        and claimed(frame, ticket.claim or "")
-        and sim.appearance.set_state({ entity = frame, state = ticket.become or "" }) == nil
-    if not fits then
-        local at = frame.tile or ev.at
-        if at ~= nil then
-            airlock_electronics.mint(at, config)
-        end
-        send(actor, "lunatic/tfs:lib.windoor_assembly.blocked")
-        return
-    end
-    airlock_electronics.write(frame, config)
     sim.field.clear({ entity = frame, key = CLAIM })
-    send(actor, ticket.done)
+    return true
 end
 
--- A screwdriver takes the circuit back out onto the deck (:295-314).
+-- `item.consume.done` on a board: a spent board readies the frame it was
+-- meant for; with that frame moved on, gone or forgotten, the circuit the
+-- token carries comes back onto the deck.
+function windoor_assembly.installed(ev: ItemConsumeDonePayload): ()
+    local token = ev.token
+    if type(token) ~= "table" or token.kind ~= "install" then
+        return
+    end
+    local ticket = take(token)
+    local config = airlock_electronics.carried(token)
+    if ev.result ~= "done" or config == nil then
+        reply(ticket, BLOCKED)
+        return
+    end
+    local frame = if ticket then ticket.frame else nil
+    if frame ~= nil and ready_frame(frame, token, config) then
+        reply(ticket, token.done)
+        return
+    end
+    local at = (if frame ~= nil and frame.alive then frame.tile else nil) or ev.at
+    if at ~= nil then
+        airlock_electronics.mint(at, config)
+    end
+    reply(ticket, BLOCKED)
+end
+
+-- A screwdriver takes the circuit back out onto the deck (:295-314). A
+-- refused mint puts the frame back as it stood, circuit and all.
 local function uninstall(ev: InteractionUsePayload, screwdriver: Handle, frame_state: FrameState): UseResult
     local frame, actor = ev.subject, ev.actor
     local ready = windoor_assembly.state_of(frame_state)
@@ -508,9 +550,14 @@ local function uninstall(ev: InteractionUsePayload, screwdriver: Handle, frame_s
     end, function()
         local at = frame.tile
         if at == nil or sim.appearance.set_state({ entity = frame, state = staged(frame_state, "wired") }) ~= nil then
+            send(actor, BLOCKED)
             return
         end
-        airlock_electronics.mint(at, airlock_electronics.read(frame))
+        if not airlock_electronics.mint(at, airlock_electronics.read(frame)) then
+            sim.appearance.set_state({ entity = frame, state = ready })
+            send(actor, BLOCKED)
+            return
+        end
         airlock_electronics.forget(frame)
         sim.field.clear({ entity = frame, key = CLAIM })
         send(actor, "lunatic/tfs:lib.airlock_electronics.removed")
@@ -518,9 +565,11 @@ local function uninstall(ev: InteractionUsePayload, screwdriver: Handle, frame_s
     return true
 end
 
--- Every knob the finished leaf needs beyond its entry's defaults; it
--- stands shut, as finish_door's leaf ends (:355-408).
+-- Every knob the finished leaf needs beyond its entry's defaults: it
+-- stands shut, as finish_door's leaf ends, and frees only the circuit's
+-- sides on its axis (:355-408).
 local function finished_props(
+    frame: Handle,
     frame_state: FrameState,
     config: airlock_electronics.ElectronicsConfig
 ): { [string]: boolean | number | string }
@@ -531,6 +580,12 @@ local function finished_props(
     if config.name ~= "" then
         props.name = config.name
     end
+    local facing = frame.facing or windoor_assembly.FACINGS[1]
+    for _, dir in airlock_electronics.SIDES do
+        if airlock_electronics.has_side(airlock_electronics.on_axis(config.free, facing), dir) then
+            props["free_" .. dir] = true
+        end
+    end
     return props
 end
 
@@ -539,8 +594,8 @@ local function finish(ev: InteractionUsePayload, crowbar: Handle, frame_state: F
     local frame, actor = ev.subject, ev.actor
     local ready = windoor_assembly.state_of(frame_state)
     local definition = if frame_state.secure then "windoor_secure" else "windoor"
-    if exchange(frame, definition, "idle", finished_props(frame_state, airlock_electronics.read(frame))) == nil then
-        send(actor, "lunatic/tfs:lib.windoor_assembly.blocked")
+    if exchange(frame, definition, "idle", finished_props(frame, frame_state, airlock_electronics.read(frame))) == nil then
+        send(actor, BLOCKED)
         return true
     end
     send(actor, "lunatic/tfs:lib.windoor_assembly.finish_start")
@@ -549,10 +604,14 @@ local function finish(ev: InteractionUsePayload, crowbar: Handle, frame_state: F
         return frame.state == ready
     end, function()
         local config = airlock_electronics.read(frame)
-        local command = exchange(frame, definition, "idle", finished_props(frame_state, config))
-        local token = { kind = "finish", hand = frame_state.hand, name = config.name }
-        if command == nil or not windoor_assembly.replace(command, actor, "lunatic/tfs:lib.windoor_assembly.finish_done", token) then
-            send(actor, "lunatic/tfs:lib.windoor_assembly.blocked")
+        local command = exchange(frame, definition, "idle", finished_props(frame, frame_state, config))
+        local token: Token = {
+            kind = "finish",
+            done = "lunatic/tfs:lib.windoor_assembly.finish_done",
+            name = config.name,
+        }
+        if command == nil or not windoor_assembly.replace(command, actor, token) then
+            send(actor, BLOCKED)
         end
     end)
     return true
@@ -586,36 +645,33 @@ function windoor_assembly.anchored_use(ev: InteractionUsePayload): UseResult
     return { replaced = false }
 end
 
+-- A new leaf remembers its name for a later extraction (its hand is its
+-- paint); false when the write is refused.
+local function remember(leaf: Handle, token: any): boolean
+    local name = token.name
+    if type(name) == "string" and name ~= "" then
+        return sim.field.set({ entity = leaf, key = airlock_electronics.NAME, value = name }) == nil
+    end
+    return true
+end
+
 -- `structure.replace.done` on either frame: a bolt, an unbolt or a new
--- leaf, which remembers its hand and name for a later extraction.
+-- leaf. The token's values apply first; the ticket only says whom to tell.
 function windoor_assembly.replaced(ev: StructureReplaceDonePayload): ()
     local token = ev.token
-    local actor, done = windoor_assembly.answer(token)
-    if actor == nil or done == nil then
+    if type(token) ~= "table" or (token.kind ~= "rebolt" and token.kind ~= "finish") then
         return
     end
     local entity = ev.entity
-    if ev.result ~= "done" or entity == nil then
-        send(actor, "lunatic/tfs:lib.windoor_assembly.blocked")
-        return
+    local landed = false
+    if ev.result == "done" and entity ~= nil then
+        landed = token.kind ~= "finish" or remember(entity, token)
     end
-    if token.kind == "finish" then
-        if token.hand == "left" or token.hand == "right" then
-            sim.field.set({ entity = entity, key = windoor_assembly.SLIDE_HAND, value = token.hand })
-        end
-        if type(token.name) == "string" and token.name ~= "" then
-            sim.field.set({ entity = entity, key = airlock_electronics.NAME, value = token.name })
-        end
-    end
-    send(actor, done)
+    reply(take(token), if landed then token.done else BLOCKED)
 end
 
 function windoor_assembly.register(): ()
     sim.define("entity_field", CLAIM, { schema = { kind = "str", max_bytes = 64 }, replicate = "server" })
-    sim.define("entity_field", windoor_assembly.SLIDE_HAND, {
-        schema = { kind = "str", max_bytes = 8 },
-        replicate = "server",
-    })
 end
 
 return windoor_assembly

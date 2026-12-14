@@ -51,6 +51,8 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
     local closed = rules.fact("target.door_open", false)
     local powered = rules.fact("target.door_powered", true)
     local hand = { any = { powered, rules.fact("held.present", false) } }
+    local crowbar = rules.fact("held.proto", "crowbar")
+    local dark = rules.fact("target.door_powered", false)
     local actions: { rules.Action } = {
         {
             id = "open",
@@ -67,6 +69,25 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
             label = "lunatic/tfs:action.close",
             held = hand_held,
             target = { all = { rules.fact("target.door_open", true), hand } },
+        },
+        -- A dark leaf answers the crowbar itself, at once (windowdoor.dm:468-482).
+        {
+            id = "pry_door",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:ui.affordance.pry_door",
+            held = crowbar,
+            uses_held = true,
+            target = { all = { closed, dark } },
+        },
+        {
+            id = "pry_shut",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:ui.affordance.pry_shut",
+            held = crowbar,
+            uses_held = true,
+            target = { all = { rules.fact("target.door_open", true), dark } },
         },
         {
             id = "override_windoor",

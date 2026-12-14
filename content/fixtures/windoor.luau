@@ -90,6 +90,24 @@ local function finish_override(ev: TimerFirePayload): ()
     end
 end
 
+-- tg windowdoor.dm:468-482: a crowbar on a dark leaf moves it at once with
+-- no wait, opening a shut leaf and shutting an open one.
+local function pry(leaf: Handle, actor: Handle, door: DoorState): UseResult
+    local refused: DoorRefusal?
+    if door.open then
+        refused = sim.door.close({ subject = leaf, request_id = door_pry.REQUEST_ID, actor = actor, force = true })
+    else
+        refused = sim.door.open({ subject = leaf, request_id = door_pry.REQUEST_ID, actor = actor, force = true })
+    end
+    if refused ~= nil then
+        sim.message.send({
+            recipient = actor,
+            message = sim.msg("lunatic/tfs:items.crowbar.you_lose_your_grip_on", {}),
+        })
+    end
+    return true
+end
+
 local function use(ev: InteractionUsePayload): UseResult
     local leaf, tool = ev.subject, ev.implement
     local door = sim.door.state(leaf)
@@ -101,6 +119,10 @@ local function use(ev: InteractionUsePayload): UseResult
             override(leaf, tool, ev.at)
         end
         return true
+    end
+    -- tg's crowbar_act pries a dark leaf before it reaches the panel.
+    if tool and tool.prototype == "crowbar" and not door.powered then
+        return pry(leaf, ev.actor, door)
     end
     -- The panel and the circuit behind it need no power (windowdoor.dm:396-453).
     if tool and tool.prototype == "screwdriver" then

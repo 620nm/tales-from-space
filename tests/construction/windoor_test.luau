@@ -208,3 +208,43 @@ for row, grade in GRADES do
         end
     end
 end
+
+-- A mapped leaf of either hand that never held a circuit comes apart to a
+-- wired frame of its own hand and a circuit carrying its access
+-- (windowdoor.dm:407-453).
+local function take_up(p: number, x: number, id: string): ()
+    local item = assert(t.target_at(p, x, 1, id), "the bench holds " .. id)
+    t.click(p, x, 1, item)
+    t.run_ticks(2)
+    assert(t.hands(p).held == id, "the engineer takes up " .. id)
+end
+
+for _, paint in PAINTS do
+    access_bench.world(
+        "mapped " .. paint .. " windoor apart",
+        access_bench.spawn("engineer", 4) .. ", " .. access_bench.leaf(5, "windoor", properties("south", paint, "station.engineering")),
+        '(3, 1, "screwdriver"), (2, 1, "crowbar")'
+    )
+    local p = t.join("engineer")
+    t.run_seconds(1)
+    t.click(p, 5, 1, assert(t.target_at(p, 5, 1, "windoor")))
+    t.run_seconds(1)
+    assert(assert(t.door_on_face(5, 1, "south")).open, "the engineer opens the mapped leaf")
+    take_up(p, 3, "screwdriver")
+    t.click(p, 5, 1, assert(t.target_at(p, 5, 1, "windoor")))
+    t.run_ticks(2)
+    t.drop(p)
+    t.move(p, "west")
+    t.run_ticks(5)
+    take_up(p, 2, "crowbar")
+    t.move(p, "east")
+    t.run_ticks(5)
+    t.click(p, 5, 1, assert(t.target_at(p, 5, 1, "windoor")))
+    t.run_seconds(4.5)
+    assert(t.door_on_face(5, 1, "south") == nil, "the " .. paint .. " leaf is gone")
+    local frame = assert(t.target_at(p, 5, 1, "windoor_assembly_anchored"), "a frame is left")
+    local sprite = assert(t.seen(p, frame).layers[1]).sprite
+    assert(sprite == "windoor_frame_" .. paint .. "_wired_s", "the frame keeps the " .. paint .. " hand: " .. sprite)
+    local board = assert(t.target_at(p, 5, 1, "airlock_electronics"), "a circuit comes out of a mapped leaf")
+    assert(t.field(board, "lunatic/tfs:airlock_access") == "station.engineering", "the circuit carries the leaf's access")
+end
