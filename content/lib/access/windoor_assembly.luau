@@ -37,8 +37,6 @@ export type Token = { [string]: boolean | number | string }
 windoor_assembly.LOOSE = "windoor_assembly"
 windoor_assembly.ANCHORED = "windoor_assembly_anchored"
 windoor_assembly.FACINGS = { "south", "west", "north", "east" }
--- Which way a built leaf slides; `windoor_hand` is the sides grant.
-windoor_assembly.SLIDE_HAND = "lunatic/tfs:windoor_slide_hand"
 
 -- Every timed step is tg's four seconds (windoor_assembly.dm:117 plasteel,
 -- 137 cable, 168 circuit, 199 torch, 226 bolt, 249 unbolt, 282 cutters,
@@ -609,7 +607,6 @@ local function finish(ev: InteractionUsePayload, crowbar: Handle, frame_state: F
         local token: Token = {
             kind = "finish",
             done = "lunatic/tfs:lib.windoor_assembly.finish_done",
-            hand = frame_state.hand,
             name = config.name,
         }
         if command == nil or not windoor_assembly.replace(command, actor, token) then
@@ -647,16 +644,10 @@ function windoor_assembly.anchored_use(ev: InteractionUsePayload): UseResult
     return { replaced = false }
 end
 
--- A new leaf remembers its hand and name for a later extraction; false
--- when a write is refused.
+-- A new leaf remembers its name for a later extraction (its hand is its
+-- paint); false when the write is refused.
 local function remember(leaf: Handle, token: any): boolean
-    local hand, name = token.hand, token.name
-    if hand ~= "left" and hand ~= "right" then
-        return false
-    end
-    if sim.field.set({ entity = leaf, key = windoor_assembly.SLIDE_HAND, value = hand }) ~= nil then
-        return false
-    end
+    local name = token.name
     if type(name) == "string" and name ~= "" then
         return sim.field.set({ entity = leaf, key = airlock_electronics.NAME, value = name }) == nil
     end
@@ -680,10 +671,6 @@ end
 
 function windoor_assembly.register(): ()
     sim.define("entity_field", CLAIM, { schema = { kind = "str", max_bytes = 64 }, replicate = "server" })
-    sim.define("entity_field", windoor_assembly.SLIDE_HAND, {
-        schema = { kind = "str", max_bytes = 8 },
-        replicate = "server",
-    })
 end
 
 return windoor_assembly

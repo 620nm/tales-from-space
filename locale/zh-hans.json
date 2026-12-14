@@ -157,7 +157,6 @@
   "lunatic/tfs:lib.windoor_assembly.panel_closed": "你关上了维修面板。",
   "lunatic/tfs:lib.windoor_assembly.extract_start": "你开始从门里拆下电路板……",
   "lunatic/tfs:lib.windoor_assembly.discard_damaged": "你丢掉了损坏的电路板。",
-  "lunatic/tfs:lib.windoor_assembly.hand_unknown": "这扇门的电路板取不出来。",
   "lunatic/tfs:ui.affordance.reinforce_windoor": "用塑钢加固",
   "lunatic/tfs:ui.affordance.flip_windoor": "切换滑开方向",
   "lunatic/tfs:ui.affordance.install_electronics": "安装电路板",

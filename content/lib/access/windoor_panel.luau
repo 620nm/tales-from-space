@@ -97,15 +97,18 @@ local function access_word(leaf: Handle): string?
     return word
 end
 
--- A crowbar behind the open panel (windowdoor.dm:407-453). A leaf whose
--- hand or requirement a board cannot carry keeps its circuit.
+-- A crowbar behind the open panel (windowdoor.dm:407-453): the frame takes
+-- the leaf's paint as its hand, and a circuit carrying the leaf's current
+-- requirement comes out even from a mapped leaf that never held one
+-- (:441-447). A door's requirement is placement text, so it has a word.
 function windoor_panel.extract(ev: InteractionUsePayload, damaged: (Handle) -> boolean): windoor_assembly.UseResult
     local leaf, actor, crowbar = ev.subject, ev.actor, ev.implement
-    local hand = sim.field.get(leaf, windoor_assembly.SLIDE_HAND)
-    if crowbar == nil or (hand ~= "left" and hand ~= "right") or access_word(leaf) == nil then
-        send(actor, "lunatic/tfs:lib.windoor_assembly.hand_unknown")
+    local paint = leaf.paint
+    if crowbar == nil or (paint ~= "left" and paint ~= "right") or access_word(leaf) == nil then
+        send(actor, windoor_assembly.BLOCKED)
         return true
     end
+    local hand: windoor_assembly.Hand = if paint == "right" then "right" else "left"
     local state = windoor_assembly.state_of({ secure = leaf.prototype == "windoor_secure", hand = hand, stage = "wired" })
     if windoor_assembly.exchange(leaf, windoor_assembly.ANCHORED, state, nil) == nil then
         send(actor, windoor_assembly.BLOCKED)

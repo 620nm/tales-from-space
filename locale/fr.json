@@ -254,7 +254,6 @@
   "lunatic/tfs:lib.windoor_assembly.panel_closed": "Vous fermez le panneau de maintenance.",
   "lunatic/tfs:lib.windoor_assembly.extract_start": "Vous commencez à retirer le circuit de la porte...",
   "lunatic/tfs:lib.windoor_assembly.discard_damaged": "Vous jetez le circuit endommagé.",
-  "lunatic/tfs:lib.windoor_assembly.hand_unknown": "Le circuit de cette porte ne veut pas sortir.",
   "lunatic/tfs:ui.affordance.reinforce_windoor": "Renforcer au plastacier",
   "lunatic/tfs:ui.affordance.flip_windoor": "Inverser le sens d’ouverture",
   "lunatic/tfs:ui.affordance.install_electronics": "Installer le circuit",

@@ -157,7 +157,6 @@
   "lunatic/tfs:lib.windoor_assembly.panel_closed": "Затвараш сервисни панел.",
   "lunatic/tfs:lib.windoor_assembly.extract_start": "Почињеш да вадиш електронику из врата...",
   "lunatic/tfs:lib.windoor_assembly.discard_damaged": "Бацаш оштећену електронику.",
-  "lunatic/tfs:lib.windoor_assembly.hand_unknown": "Електроника ових врата не може да се извади.",
   "lunatic/tfs:ui.affordance.reinforce_windoor": "Ојачај пластичеликом",
   "lunatic/tfs:ui.affordance.flip_windoor": "Промени смер клизања",
   "lunatic/tfs:ui.affordance.install_electronics": "Угради електронику",

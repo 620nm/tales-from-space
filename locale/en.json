@@ -2199,7 +2199,6 @@
   "lunatic/tfs:lib.windoor_assembly.panel_closed": "You close the maintenance panel.",
   "lunatic/tfs:lib.windoor_assembly.extract_start": "You start to remove electronics from the door...",
   "lunatic/tfs:lib.windoor_assembly.discard_damaged": "You discard the damaged electronics.",
-  "lunatic/tfs:lib.windoor_assembly.hand_unknown": "This door's electronics will not come out.",
   "lunatic/tfs:ui.affordance.reinforce_windoor": "Reinforce with plasteel",
   "lunatic/tfs:ui.affordance.flip_windoor": "Flip slide direction",
   "lunatic/tfs:ui.affordance.install_electronics": "Install electronics",
