@@ -4,6 +4,7 @@
 -- the last to start applies. tg code/game/objects/structures/windoor_assembly.dm.
 local airlock_electronics = require("@lib/access/airlock_electronics")
 local assembly = require("@lib/assembly")
+local hold = require("@lib/access/windoor_hold")
 local rules = require("@lib/action_rules")
 local turning = require("@lib/turning")
 local ui_label = require("@lib/ui_label")
@@ -180,8 +181,8 @@ function windoor_assembly.facing_sprites(states: { string }): { [string]: { [str
     return rows
 end
 
--- The south picture per state, for a loose frame no one has turned yet:
--- a build aims nothing, so it wears these until it faces somewhere.
+-- The south picture per state, for a loose frame built on its builder's
+-- own tile: that build aims nothing, so it wears these until turned.
 function windoor_assembly.resting_sprites(states: { string }): { [string]: string }
     local rows: { [string]: string } = {}
     for state, four in windoor_assembly.facing_sprites(states) do
@@ -362,7 +363,7 @@ function windoor_assembly.exchange(
     if at == nil then
         return nil
     end
-    -- A frame stood from the build window is aimed nowhere; it faces south.
+    -- A frame built on the builder's own tile is aimed nowhere; it faces south.
     local facing = subject.facing or windoor_assembly.FACINGS[1]
     local command: StructureReplaceCommand = {
         remove = { subject },
@@ -566,14 +567,14 @@ local function uninstall(ev: InteractionUsePayload, screwdriver: Handle, frame_s
 end
 
 -- Every knob the finished leaf needs beyond its entry's defaults: it
--- stands shut, as finish_door's leaf ends, and frees only the circuit's
--- sides on its axis (:355-408).
+-- stands open, as finish_door's leaf starts before its close() (:355-398),
+-- and frees only the circuit's sides on its axis (:385-394).
 local function finished_props(
     frame: Handle,
     frame_state: FrameState,
     config: airlock_electronics.ElectronicsConfig
 ): { [string]: boolean | number | string }
-    local props: { [string]: boolean | number | string } = { paint = frame_state.hand, open = false }
+    local props: { [string]: boolean | number | string } = { paint = frame_state.hand, open = true }
     if config.access ~= "" then
         props.access = config.access
     end
@@ -660,7 +661,8 @@ local function remember(leaf: Handle, token: any): ()
 end
 
 -- `structure.replace.done` on either frame: a bolt, an unbolt or a new
--- leaf. The token's values apply first; the ticket only says whom to tell.
+-- leaf, which then slides shut (:397-398). The token's values apply first;
+-- the ticket only says whom to tell.
 function windoor_assembly.replaced(ev: StructureReplaceDonePayload): ()
     local token = ev.token
     if type(token) ~= "table" or (token.kind ~= "rebolt" and token.kind ~= "finish") then
@@ -671,10 +673,39 @@ function windoor_assembly.replaced(ev: StructureReplaceDonePayload): ()
     if ev.result == "done" and entity ~= nil then
         if token.kind == "finish" then
             remember(entity, token)
+            hold.close_now(entity)
         end
         landed = true
     end
     reply(take(token), if landed then token.done else BLOCKED)
+end
+
+local EXAMINE: { [string]: string } = {
+    loose = "lunatic/tfs:lib.windoor_assembly.examine_loose",
+    bare = "lunatic/tfs:lib.windoor_assembly.examine_bare",
+    wired = "lunatic/tfs:lib.windoor_assembly.examine_wired",
+    ready = "lunatic/tfs:lib.windoor_assembly.examine_ready",
+}
+
+-- `examine.lines` on either frame: the next step and the way back
+-- (:338-353). The loose frame names only its wrench; tg's welder line
+-- there is false, its torch needs a bolted frame (:190-191).
+function windoor_assembly.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
+    local lines = table.clone(ev.lines)
+    local frame = ev.subject
+    if frame == nil then
+        return { lines = lines }
+    end
+    local step: string? = "loose"
+    if frame.prototype == windoor_assembly.ANCHORED then
+        local parsed = windoor_assembly.parse(frame.state)
+        step = if parsed then parsed.stage else nil
+    end
+    local key = if step then EXAMINE[step] else nil
+    if key ~= nil then
+        lines[#lines + 1] = { key = "windoor_frame_step", message = sim.msg(key, {}) }
+    end
+    return { lines = lines }
 end
 
 function windoor_assembly.register(): ()

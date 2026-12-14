@@ -19,8 +19,8 @@ local function bump(): number
     return player
 end
 
--- The due time passes in darkness. The first retry after power returns
--- should close the leaf without starting a new five-second wait.
+-- The due time passes in darkness. Power coming back closes the leaf
+-- 6 s later (tg door.dm:2,753-756), seen by the next 1 s retry.
 bump()
 power.cut({ { 1, 2 } }, { { 2, 2 } })
 assert(not west().powered, "the motor lost power")
@@ -30,7 +30,9 @@ t.set_store_charge(2, 2, 1)
 power.pass() -- the charged cell reopens the APC gates
 power.pass() -- the next electrical pass delivers through them
 assert(west().powered, "the APC supplies the motor again")
-t.run_seconds(2.1)
+t.run_seconds(5.9)
+assert(west().open and not west().moving, "power back waits 6 s before closing")
+t.run_seconds(2.2)
 assert(not west().open and not west().moving, "the expired deadline survived the outage")
 assert(#t.script_errors() == 0, "power recovery is clean")
 

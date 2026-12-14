@@ -13,6 +13,10 @@ local CLICK = "lunatic/tfs:windoor/click"
 local CONTROL = "lunatic/tfs:windoor/device/"
 local DAMAGED = "lunatic/tfs:windoor_damaged"
 local OVERRIDE = "lunatic/tfs:windoor_override"
+local EXAMINE_PANEL_OPEN = "lunatic/tfs:entity.windoor.examine_panel_open"
+local EXAMINE_PANEL_SHUT = "lunatic/tfs:entity.windoor.examine_panel_shut"
+local EXAMINE_SMOKING = "lunatic/tfs:entity.windoor.examine_smoking"
+local EXAMINE_LEVER = "lunatic/tfs:entity.windoor.examine_lever"
 
 local function damaged(leaf: Handle): boolean
     return sim.field.get(leaf, DAMAGED) == true
@@ -109,6 +113,29 @@ local function pry(leaf: Handle, actor: Handle, door: DoorState): UseResult
     return true
 end
 
+-- The panel (tg door.dm:152-154), then a burned board and a circuit to
+-- lever out of an open leaf (windowdoor.dm:387-393).
+local function examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
+    local lines = table.clone(ev.lines)
+    local leaf = ev.subject
+    if leaf == nil then
+        return { lines = lines }
+    end
+    local panel = windoor_panel.is_open(leaf)
+    lines[#lines + 1] = {
+        key = "windoor_panel",
+        message = sim.msg(if panel then EXAMINE_PANEL_OPEN else EXAMINE_PANEL_SHUT, {}),
+    }
+    if damaged(leaf) then
+        lines[#lines + 1] = { key = "windoor_smoking", message = sim.msg(EXAMINE_SMOKING, {}) }
+    end
+    local door = sim.door.state(leaf)
+    if panel and door and door.open then
+        lines[#lines + 1] = { key = "windoor_lever", message = sim.msg(EXAMINE_LEVER, {}) }
+    end
+    return { lines = lines }
+end
+
 local function use(ev: InteractionUsePayload): UseResult
     local leaf, tool = ev.subject, ev.implement
     local door = sim.door.state(leaf)
@@ -175,6 +202,7 @@ if sim ~= nil then
         def:handle("access.permission", { kind = "transform" }, permission)
         def:handle("interaction.use", { kind = "replace", route = "interact" }, use)
         def:handle("structure.replace.done", { kind = "react" }, windoor_panel.extracted)
+        def:handle("examine.lines", { kind = "transform" }, examine)
     end
 end
 

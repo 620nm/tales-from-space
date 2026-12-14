@@ -1,8 +1,9 @@
 -- A bump has one deadline, measured from physical rest even if delivery waited.
--- tg code/game/machinery/doors/windowdoor.dm:143-154,458-461.
+-- tg code/game/machinery/doors/windowdoor.dm:143-154,458-461, door.dm:753-756.
 local hold = {}
 
-type Deadline = { generation: number, through: number, due: number? }
+-- `dark` marks a deadline that came due while the motor had no power.
+type Deadline = { generation: number, through: number, due: number?, dark: boolean? }
 
 local DEADLINE = "lunatic/tfs:windoor_deadline"
 local TIMER = "lunatic/tfs:windoor_close"
@@ -10,6 +11,9 @@ local KEY = "bump"
 local AUTOMATIC = "lunatic/tfs:windoor/close/"
 local PUBLIC_S, RESTRICTED_S = 8, 5
 local RETRY_S = 1
+-- tg door.dm:2,753-756: power coming back closes a held leaf after
+-- DOOR_CLOSE_WAIT (60 deciseconds). Seen by the next 1 s retry.
+local POWER_RETURN_S = 6
 
 local function read(leaf: Handle): Deadline?
     return sim.field.get(leaf, DEADLINE)
@@ -44,8 +48,16 @@ function hold.cancel(leaf: Handle, through: number): ()
     })
 end
 
-local function attempt(leaf: Handle, generation: number, due: number): ()
-    local remaining = due - sim.tick()
+-- Rewrites the current deadline with `due` and `dark`; false when refused.
+local function rewrite(leaf: Handle, current: Deadline, due: number, dark: boolean?): boolean
+    local value: Deadline = { generation = current.generation, through = current.through, due = due, dark = dark }
+    return sim.field.set({ entity = leaf, key = DEADLINE, value = value }) == nil
+end
+
+local function attempt(leaf: Handle, current: Deadline, due: number): ()
+    local generation = current.generation
+    local now = sim.tick()
+    local remaining = due - now
     if remaining > 0 then
         schedule(leaf, generation, remaining)
         return
@@ -54,11 +66,21 @@ local function attempt(leaf: Handle, generation: number, due: number): ()
     if door == nil or (not door.open and not door.moving) then
         return
     end
+    if not door.powered and current.dark ~= true then
+        rewrite(leaf, current, due, true)
+    end
     if door.moving or not door.powered then
         -- The deadline survives both a power outage and a close that
         -- might still reopen on obstruction.
         schedule(leaf, generation, sim.ticks(RETRY_S))
         return
+    end
+    if current.dark == true then
+        local wait = sim.ticks(POWER_RETURN_S)
+        if rewrite(leaf, current, now + wait, nil) then
+            schedule(leaf, generation, wait)
+            return
+        end
     end
     sim.door.close({ subject = leaf, request_id = AUTOMATIC .. generation })
 end
@@ -70,7 +92,7 @@ local function fire(ev: TimerFirePayload): ()
     end
     local current = read(leaf)
     if current and current.due and ev.payload.generation == current.generation then
-        attempt(leaf, current.generation, current.due)
+        attempt(leaf, current, current.due)
     end
 end
 
@@ -104,15 +126,29 @@ function hold.rest(ev: DoorRestPayload): ()
     if door == nil or not door.open then
         return
     end
-    local generation = if old then old.generation + 1 else 1
     local due = ev.tick + sim.ticks(delay(leaf))
-    local refusal = sim.field.set({
-        entity = leaf,
-        key = DEADLINE,
-        value = { generation = generation, through = ev.tick, due = due },
-    })
-    if refusal == nil then
-        attempt(leaf, generation, due)
+    local current: Deadline = { generation = if old then old.generation + 1 else 1, through = ev.tick, due = due }
+    if sim.field.set({ entity = leaf, key = DEADLINE, value = current }) == nil then
+        attempt(leaf, current, due)
+    end
+end
+
+-- A leaf that stands open and should close now, as a finished frame's new
+-- leaf does (tg windoor_assembly.dm:375-398: autoclose set, then close()).
+-- A dark leaf keeps the wait and closes once power returns; the first
+-- retry gives a feed still settling on the new leaf one second.
+function hold.close_now(leaf: Handle): ()
+    local old = read(leaf)
+    local now = sim.tick()
+    local current: Deadline = { generation = if old then old.generation + 1 else 1, through = now, due = now }
+    if sim.field.set({ entity = leaf, key = DEADLINE, value = current }) ~= nil then
+        return
+    end
+    local door = sim.door.state(leaf)
+    if door and not door.powered then
+        schedule(leaf, current.generation, sim.ticks(RETRY_S))
+    else
+        attempt(leaf, current, now)
     end
 end
 
@@ -145,7 +181,7 @@ function hold.register(): ()
     sim.define("entity_field", DEADLINE, {
         schema = {
             kind = "record",
-            fields = { generation = "int", through = "int", due = "int?" },
+            fields = { generation = "int", through = "int", due = "int?", dark = "bool?" },
         },
         replicate = "server",
     })

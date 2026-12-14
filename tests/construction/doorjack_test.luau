@@ -81,6 +81,11 @@ t.tick()
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "windoor")))
 t.tick()
 assert(door(3, "east").open and not door(3, "east").moving, "ordinary use cannot close the damaged leaf")
+local smoking = false
+for _, line in assert(t.examine(p, 3, 1, assert(t.target_at(p, 3, 1, "windoor")))).lines do
+    smoking = smoking or line == "Its access panel is smoking slightly."
+end
+assert(smoking, "examine shows the burned board (windowdoor.dm:389-390)")
 t.click(p, 4, 1, assert(t.target_at(p, 4, 1, "doorjack")))
 t.tick()
 assert(t.hands(p).held == "doorjack", "the same card remains available")
