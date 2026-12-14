@@ -142,10 +142,18 @@ end
 
 -- A standard leaf checks the held credential on a bump. Its nonempty access
 -- requirement gets the 5 s wait, regardless of paint or secure grade.
+-- The refusal flashes the leaf's deny art for its 0.4 s (windoor.dmi
+-- `leftdeny`), then the shut picture returns.
 local restricted = behavior_world("restricted windoor", "windoor", "left", "station.engineering", true)
+local function leaf_sprite(): string
+    return assert(t.seen(restricted, assert(t.target_at(restricted, 5, 1, "windoor"))).layers[1]).sprite
+end
 local denials = #t.ledger_rows("door_denied")
 t.move(restricted, "east")
-t.run_ticks(clock.deadline_ticks(0.2) + 1)
+t.run_ticks(2)
+assert(leaf_sprite() == "windoor_left_deny_w", "a refused bump flashes the deny art: " .. leaf_sprite())
+t.run_ticks(clock.deadline_ticks(0.4))
+assert(leaf_sprite() == "windoor_left_closed_w", "the shut picture returns: " .. leaf_sprite())
 assert(not door().open and not door().moving, "an assistant cannot bump through engineering access")
 assert(#t.ledger_rows("door_denied") > denials, "the denied bump is recorded")
 local x, y = t.pos(restricted)

@@ -19,7 +19,14 @@ type Paint = {
     open: DirectionalSprites,
     opening: DirectionalSprites,
     closing: DirectionalSprites,
+    denied: DirectionalSprites,
+    lamps: { [string]: { [string]: string } },
 }
+
+-- tg plays each deny state's whole art: 1,2,1 ticks, and 1,1,1 secure
+-- (icons/obj/doors/windoor.dmi `leftdeny`, `leftsecuredeny`; windowdoor.dm:84-85).
+local DENIED_SECONDS = 0.4
+local SECURE_DENIED_SECONDS = 0.3
 
 local function directional_sprites(stem: string): DirectionalSprites
     return {
@@ -38,6 +45,8 @@ local function paint(prefix: string, hand: "left" | "right"): Paint
         open = directional_sprites(leaf .. "_open"),
         opening = directional_sprites(leaf .. "_opening"),
         closing = directional_sprites(leaf .. "_closing"),
+        denied = directional_sprites(leaf .. "_deny"),
+        lamps = sides.lamps(),
     }
 end
 
@@ -118,8 +127,10 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
         states = { "idle" },
         shape = "face",
         facings = { "south", "west", "north", "east" },
-        placement = sides.placement(),
+        latches = sides.latches(),
         default_props = { dir = "south" },
+        -- tg lights a powered leaf with a free side (windowdoor.dm:89-93).
+        light = { range = 2, power = 1, enabled = false },
         layers = { south = { "glass", "window_face" } },
         door_profile = {
             opening = {
@@ -137,6 +148,7 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
                 sound = "windoor_slide",
             },
             autoclose = "hold",
+            denied = { seconds = if secure then SECURE_DENIED_SECONDS else DENIED_SECONDS },
         },
         script = prefix,
         actions = actions,

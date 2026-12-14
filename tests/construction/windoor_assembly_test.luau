@@ -219,10 +219,11 @@ assert(heard("Access denied.", stranger), "the refusal is access: " .. table.con
 -- The circuit's free north side reaches the south-facing leaf: from the
 -- anchor tile, its north side, the assistant opens and shuts it by hand.
 assert(dir == "south", "the frame stood facing south, so north is on its axis")
--- Its south side is the bench wall, so the knobs prove no side moved.
-assert(t.field(door, "lunatic/tfs:windoor_free_north") == true, "the leaf frees the board's north")
-assert(t.field(door, "lunatic/tfs:windoor_free_south") ~= true, "and not the opposite side")
-assert(t.field(door, "lunatic/tfs:windoor_free_east") ~= true, "the off-axis east is masked on the leaf")
+-- Its south side is the bench wall, so the latches prove no side moved.
+local latches = assert(t.door_on_face(FRAME, 1, dir)).latches
+assert(latches.free_north == true, "the leaf frees the board's north")
+assert(latches.free_south ~= true, "and not the opposite side")
+assert(latches.free_east ~= true, "the off-axis east is masked on the leaf")
 t.move(stranger, "west")
 t.run_ticks(5)
 assert(t.pos(stranger) == FRAME, "the assistant stands on the anchor")

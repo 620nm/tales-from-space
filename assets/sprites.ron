@@ -262,6 +262,16 @@
         "light_glow_n",
         "light_glow_e",
         "light_glow_w",
+        // A windoor's free-side lamps draw on tg's lighting plane like the
+        // unshifted side group (assets/sprites/14-windoor.ron).
+        "windoor_unrestricted_n_n",
+        "windoor_unrestricted_n_s",
+        "windoor_unrestricted_s_n",
+        "windoor_unrestricted_s_s",
+        "windoor_unrestricted_e_e",
+        "windoor_unrestricted_e_w",
+        "windoor_unrestricted_w_e",
+        "windoor_unrestricted_w_w",
     ],
     // The running gravity battery's field disc bends the scene and whoever
     // stands in it about its center tile, winding inward and rolling back:

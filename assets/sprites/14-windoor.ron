@@ -8,6 +8,20 @@
         ("card", "obj/card.dmi"),
         ("welding", "effects/welding_effect.dmi"),
     ],
+    // A free side's lamp per leaf facing, `windoor_unrestricted_<side>_<facing>`:
+    // tg shifts each unres_* light by the leaf's dir (windowdoor.dm:113-141);
+    // pixel_z raises, atlas dy points down. The near side's 6 px lands whole;
+    // the far side's 31 px leaves its one in-tile row, as a cell is one tile.
+    sprites: [
+        ("windoor_unrestricted_n_n", DmiCellsAt([(dmi: "@side", state: "unres_1", dir: 0, dx: 0, dy: -31)])),
+        ("windoor_unrestricted_n_s", DmiCellsAt([(dmi: "@side", state: "unres_1", dir: 0, dx: 0, dy: -6)])),
+        ("windoor_unrestricted_s_n", DmiCellsAt([(dmi: "@side", state: "unres_2", dir: 0, dx: 0, dy: 6)])),
+        ("windoor_unrestricted_s_s", DmiCellsAt([(dmi: "@side", state: "unres_2", dir: 0, dx: 0, dy: 31)])),
+        ("windoor_unrestricted_e_e", DmiCellsAt([(dmi: "@side", state: "unres_4", dir: 0, dx: 31, dy: 0)])),
+        ("windoor_unrestricted_e_w", DmiCellsAt([(dmi: "@side", state: "unres_4", dir: 0, dx: 6, dy: 0)])),
+        ("windoor_unrestricted_w_e", DmiCellsAt([(dmi: "@side", state: "unres_8", dir: 0, dx: -6, dy: 0)])),
+        ("windoor_unrestricted_w_w", DmiCellsAt([(dmi: "@side", state: "unres_8", dir: 0, dx: -31, dy: 0)])),
+    ],
     groups: [
         (sheet: "windoor", sprites: [
             Directions("windoor_left_closed", "left"),

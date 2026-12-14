@@ -1,43 +1,62 @@
 -- A free side applies only inside an authorized hand interaction.
--- tg code/game/machinery/doors/door.dm:331-368 and windowdoor.dm:51-61,463-466.
+-- Each side is an indicator latch `free_<dir>`, also its placement flag.
+-- tg code/game/machinery/doors/door.dm:331-368 and windowdoor.dm:51-61,89-93,113-141,463-466.
 local sides = {}
 
-local FREE = "lunatic/tfs:windoor_free_"
 local HAND = "lunatic/tfs:windoor_hand"
+local LATCH = "free_"
+local REQUEST = "lunatic/tfs:windoor/off_axis"
+local DIRS: { string } = { "north", "south", "east", "west" }
 local REVERSE: { [string]: string } = { north = "south", south = "north", east = "west", west = "east" }
+local SUFFIX: { [string]: string } = { north = "n", south = "s", east = "e", west = "w" }
+-- tg drops the free sides off the leaf's axis (windowdoor.dm:51-61).
+local AXIS: { [string]: { [string]: boolean } } = {
+    north = { north = true, south = true },
+    south = { north = true, south = true },
+    east = { east = true, west = true },
+    west = { east = true, west = true },
+}
 
-type Knob = { kind: "flag", field: string, label: string, default: boolean }
+type Latch = { id: string, lamp_indicator: boolean }
 type Hand = { actor: EntityRef, tick: number, closing: boolean }
 
-function sides.placement(): { [string]: Knob }
-    local placement: { [string]: Knob } = {}
-    for _, dir in { "north", "south", "east", "west" } do
-        placement["free_" .. dir] = {
-            kind = "flag",
-            field = FREE .. dir,
-            label = "lunatic/tfs:editor.windoor.free_" .. dir,
-            default = false,
-        }
+function sides.latches(): { Latch }
+    local latches: { Latch } = {}
+    for _, dir in DIRS do
+        latches[#latches + 1] = { id = LATCH .. dir, lamp_indicator = true }
     end
-    return placement
+    return latches
+end
+
+-- Each lamp row by leaf facing. An off-axis side never stays on, so its
+-- facings wear the unshifted light (assets/sprites/14-windoor.ron).
+function sides.lamps(): { [string]: { [string]: string } }
+    local lamps: { [string]: { [string]: string } } = {}
+    for _, side in DIRS do
+        local stem = "windoor_unrestricted_" .. SUFFIX[side]
+        local row: { [string]: string } = {}
+        for _, facing in DIRS do
+            row[facing] = if AXIS[facing][side] then stem .. "_" .. SUFFIX[facing] else stem
+        end
+        lamps[LATCH .. side] = row
+    end
+    return lamps
 end
 
 function sides.register(): ()
-    for _, knob in sides.placement() do
-        sim.define("entity_field", knob.field, { schema = "bool", replicate = "server" })
-    end
     sim.define("entity_field", HAND, {
         schema = { kind = "record", fields = { actor = "entity", tick = "int", closing = "bool" } },
         replicate = "server",
     })
 end
 
--- Whether the leaf's `free_<dir>` knob is set, on its axis or not.
+-- Whether the leaf's `free_<dir>` latch is on, on its axis or not.
 function sides.is_free(leaf: Handle, dir: string): boolean
-    return sim.field.get(leaf, FREE .. dir) == true
+    local door = sim.door.state(leaf)
+    return door ~= nil and door.latches[LATCH .. dir] == true
 end
 
--- Keep all four settings. Only the component along the installed axis counts.
+-- Only the component along the installed axis counts.
 function sides.free(leaf: Handle, actor: Handle): boolean
     local at, from, dir = leaf.tile, actor.tile, leaf.facing
     if at == nil or from == nil or at.instance ~= from.instance or at.z ~= from.z or dir == nil then
@@ -52,6 +71,49 @@ function sides.free(leaf: Handle, actor: Handle): boolean
         side = if at.x == from.x then nil elseif from.x < at.x then "west" else "east"
     end
     return side ~= nil and sides.is_free(leaf, side)
+end
+
+-- The leaf's light burns while a free side on its axis is on; the engine
+-- adds power (windowdoor.dm:89-93).
+function sides.light(leaf: Handle): ()
+    local door, axis = sim.door.state(leaf), AXIS[leaf.facing or ""]
+    if door == nil or axis == nil then
+        return
+    end
+    local lit = false
+    for side in axis do
+        lit = lit or door.latches[LATCH .. side] == true
+    end
+    local light = sim.light.read(leaf)
+    if light ~= nil and light.enabled ~= lit then
+        sim.light.set({ entity = leaf, enabled = lit })
+    end
+end
+
+-- `entity.initialize.done`: switch off every free side off the leaf's
+-- axis, then light the leaf for the sides that stay.
+function sides.initialize(ev: EntityInitializeDonePayload): ()
+    local leaf = ev.entity
+    local door, axis = sim.door.state(leaf), AXIS[leaf.facing or ""]
+    if door == nil or axis == nil then
+        return
+    end
+    for _, side in DIRS do
+        local id = LATCH .. side
+        if not axis[side] and door.latches[id] == true then
+            sim.latch.set({ subject = leaf, latch = id, on = false, request_id = REQUEST })
+        end
+    end
+    sides.light(leaf)
+end
+
+-- `latch.set.done`: any landed order on a free side relights the leaf.
+-- A staff `latch.<id>` write raises no event, so the light waits for the next.
+function sides.latched(ev: LatchSetDonePayload): ()
+    local leaf, latch = ev.subject, ev.latch
+    if ev.success and leaf ~= nil and leaf.alive and latch ~= nil and latch:sub(1, #LATCH) == LATCH then
+        sides.light(leaf)
+    end
 end
 
 function sides.authorizes(ev: AccessPermissionPayload): boolean

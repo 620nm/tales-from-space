@@ -197,6 +197,8 @@ if sim ~= nil then
         def:handle("link.message.done", { kind = "react" }, function(ev: LinkMessageDonePayload)
             controller.device(ev, controlled)
         end)
+        def:handle("latch.set.done", { kind = "react" }, sides.latched)
+        def:handle("entity.initialize.done", { kind = "react" }, sides.initialize)
         def:handle("door.operation.done", { kind = "react" }, done)
         def:handle("door.rest", { kind = "react" }, hold.rest)
         def:handle("access.permission", { kind = "transform" }, permission)
