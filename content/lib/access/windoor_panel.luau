@@ -67,6 +67,7 @@ function windoor_panel.toggle(leaf: Handle, actor: Handle, door: DoorState): win
     end
     local open = not windoor_panel.is_open(leaf)
     if sim.field.set({ entity = leaf, key = PANEL, value = open }) ~= nil then
+        send(actor, windoor_assembly.BLOCKED)
         return true
     end
     sim.hints.set_flag({ entity = leaf, flag = windoor_panel.FLAG, on = open })
@@ -107,7 +108,7 @@ function windoor_panel.extract(ev: InteractionUsePayload, damaged: (Handle) -> b
     end
     local state = windoor_assembly.state_of({ secure = leaf.prototype == "windoor_secure", hand = hand, stage = "wired" })
     if windoor_assembly.exchange(leaf, windoor_assembly.ANCHORED, state, nil) == nil then
-        send(actor, "lunatic/tfs:lib.windoor_assembly.blocked")
+        send(actor, windoor_assembly.BLOCKED)
         return true
     end
     send(actor, "lunatic/tfs:lib.windoor_assembly.extract_start")
@@ -118,43 +119,52 @@ function windoor_panel.extract(ev: InteractionUsePayload, damaged: (Handle) -> b
         local word = access_word(leaf)
         local command = windoor_assembly.exchange(leaf, windoor_assembly.ANCHORED, state, nil)
         if word == nil or command == nil then
-            send(actor, "lunatic/tfs:lib.windoor_assembly.blocked")
+            send(actor, windoor_assembly.BLOCKED)
             return
         end
         local burned = damaged(leaf)
         local name = sim.field.get(leaf, airlock_electronics.NAME)
-        local done = if burned
-            then "lunatic/tfs:lib.windoor_assembly.discard_damaged"
-            else "lunatic/tfs:lib.airlock_electronics.removed"
-        local token = {
+        local token: windoor_assembly.Token = {
             kind = "extract",
+            done = if burned
+                then "lunatic/tfs:lib.windoor_assembly.discard_damaged"
+                else "lunatic/tfs:lib.airlock_electronics.removed",
             burned = burned,
             access = word,
             name = if type(name) == "string" then name else "",
         }
-        if not windoor_assembly.replace(command, actor, done, token) then
-            send(actor, "lunatic/tfs:lib.windoor_assembly.blocked")
+        if not windoor_assembly.replace(command, actor, token) then
+            send(actor, windoor_assembly.BLOCKED)
         end
     end)
     return true
 end
 
--- `structure.replace.done` on the leaf: the circuit lands beside the frame
--- only once the frame stands.
+-- The circuit an extraction's token carries lands beside the frame once
+-- the frame stands; false when it should and does not.
+local function minted(token: any, at: TileAddress): boolean
+    if token.burned == true then
+        return true
+    end
+    local access, name = token.access, token.name
+    if type(access) ~= "string" or type(name) ~= "string" then
+        return false
+    end
+    return airlock_electronics.mint(at, { access = access, name = name })
+end
+
+-- `structure.replace.done` on the leaf: the token's circuit lands first;
+-- the ticket only says whom to tell.
 function windoor_panel.extracted(ev: StructureReplaceDonePayload): ()
     local token, at = ev.token, ev.at
-    local actor, done = windoor_assembly.answer(token)
-    if actor == nil or done == nil then
+    if type(token) ~= "table" or token.kind ~= "extract" then
         return
     end
-    if ev.result ~= "done" or at == nil then
-        send(actor, "lunatic/tfs:lib.windoor_assembly.blocked")
-        return
+    local landed = false
+    if ev.result == "done" and at ~= nil then
+        landed = minted(token, at)
     end
-    if not token.burned and type(token.access) == "string" and type(token.name) == "string" then
-        airlock_electronics.mint(at, { access = token.access, name = token.name })
-    end
-    send(actor, done)
+    windoor_assembly.reply(windoor_assembly.answer(token), if landed then token.done else windoor_assembly.BLOCKED)
 end
 
 function windoor_panel.register(): ()

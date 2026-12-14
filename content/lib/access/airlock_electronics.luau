@@ -56,12 +56,11 @@ local function text(entity: Handle, key: string): string
     return if type(value) == "string" then value else ""
 end
 
-local function put(entity: Handle, key: string, value: string): ()
+local function put(entity: Handle, key: string, value: string): boolean
     if value == "" then
-        sim.field.clear({ entity = entity, key = key })
-    else
-        sim.field.set({ entity = entity, key = key, value = value })
+        return sim.field.clear({ entity = entity, key = key }) == nil
     end
+    return sim.field.set({ entity = entity, key = key, value = value }) == nil
 end
 
 -- The choice a word names, or nil for a word no choice offers.
@@ -78,9 +77,11 @@ function airlock_electronics.read(entity: Handle): ElectronicsConfig
     return { access = text(entity, airlock_electronics.ACCESS), name = text(entity, airlock_electronics.NAME) }
 end
 
-function airlock_electronics.write(entity: Handle, config: ElectronicsConfig): ()
-    put(entity, airlock_electronics.ACCESS, config.access)
-    put(entity, airlock_electronics.NAME, config.name)
+-- False when either field write is refused; the caller undoes or reports it.
+function airlock_electronics.write(entity: Handle, config: ElectronicsConfig): boolean
+    local wrote_access = put(entity, airlock_electronics.ACCESS, config.access)
+    local wrote_name = put(entity, airlock_electronics.NAME, config.name)
+    return wrote_access and wrote_name
 end
 
 function airlock_electronics.forget(entity: Handle): ()
@@ -109,17 +110,17 @@ function airlock_electronics.clean_name(value: string?): string?
 end
 
 -- Lays a board carrying `config` on `at`; the item's spawn answer dresses it.
--- A word the board cannot hold mints nothing, never an empty board.
+-- A word the board cannot hold mints nothing, never an empty board; false
+-- when nothing is minted.
 function airlock_electronics.mint(at: TileAddress, config: ElectronicsConfig): boolean
     if #config.access > airlock_electronics.ACCESS_MAX_BYTES then
         return false
     end
-    sim.entity.spawn({
+    return sim.entity.spawn({
         definition = airlock_electronics.PROTOTYPE,
         at = at,
         token = { access = config.access, name = config.name },
-    })
-    return true
+    }) == nil
 end
 
 -- `entity.spawn.done` on the board: copy the minted config onto it.

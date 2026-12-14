@@ -89,7 +89,9 @@ if sim ~= nil then
             end
             config.access = picked
         end
-        airlock_electronics.write(board, config)
+        if not airlock_electronics.write(board, config) then
+            return true
+        end
         ui.update_all({ owner = board, view = view_of(config), actions = ACTIONS })
         return true
     end

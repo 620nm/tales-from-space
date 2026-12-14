@@ -1,6 +1,7 @@
 -- A windoor built from five sheets of reinforced glass, and taken back apart.
 -- The configured circuit and the flipped hand reach the finished leaf; a
--- short stack and a missing circuit refuse; the torch returns the glass.
+-- short stack and a missing circuit refuse; a cut racing the install keeps
+-- the circuit; the torch returns the glass.
 -- tg: code/game/objects/structures/windoor_assembly.dm:104-408,
 -- code/game/machinery/doors/windowdoor.dm:396-453.
 local access_bench = require("@helpers/access_bench")
@@ -29,7 +30,7 @@ local HOME: { [string]: number } = {
 local BENCH = "(1, 1, \"rglass\", { \"units\": 5 }), (2, 1, \"wrench\"), "
     .. "(3, 1, \"plasteel\", { \"units\": 1 }), (4, 1, \"cable_coil\", { \"units\": 5 }), "
     .. "(5, 1, \"airlock_electronics\"), (6, 1, \"crowbar\"), (7, 1, \"screwdriver\"), "
-    .. "(8, 1, \"wirecutters\"), (9, 1, \"welder\")"
+    .. "(8, 1, \"wirecutters\"), (9, 1, \"welder\"), (14, 1, \"wirecutters\")"
 
 access_bench.world(
     "windoor assembly",
@@ -71,8 +72,8 @@ local function wield(id: string): ()
 end
 
 local last_heard: { string } = {}
-local function heard(text: string): boolean
-    last_heard = t.messages(p)
+local function heard(text: string, who: number?): boolean
+    last_heard = t.messages(who or p)
     for _, line in last_heard do
         if line == text then
             return true
@@ -156,6 +157,31 @@ end
 assert(pressed, "the circuit offers engineering access")
 t.run_ticks(2)
 t.ui_close(p)
+
+-- An assistant cuts the wires in the same tick the circuit starts in: the
+-- cut lands first, the circuit stays the engineer's and no frame is readied.
+local spare = assert(t.target_at(stranger, 14, 1, "wirecutters"), "spare cutters lie east")
+t.click(stranger, 14, 1, spare)
+t.run_ticks(2)
+assert(t.hands(stranger).held == "wirecutters", "the assistant takes up the cutters")
+t.messages(p)
+t.messages(stranger)
+t.click(p, FRAME, 1, assert(t.target_at(p, FRAME, 1, "windoor_assembly_anchored")))
+t.click(stranger, FRAME, 1, assert(t.target_at(stranger, FRAME, 1, "windoor_assembly_anchored")))
+t.run_seconds(WORK)
+assert(heard("You cut the door frame's wires.", stranger), "the assistant cuts: " .. table.concat(last_heard, " | "))
+assert(heard("Something is in the way of the door frame."), "the install is refused: " .. table.concat(last_heard, " | "))
+assert(t.hands(p).held == "airlock_electronics", "the circuit is not lost")
+assert(t.target_at(p, FRAME, 1, "airlock_electronics") == nil, "no second circuit is minted")
+local cut = frame_sprite("windoor_assembly_anchored")
+assert(string.find(cut, "windoor_frame_right_wired_", 1, true) == nil, "no frame is readied: " .. cut)
+t.drop(stranger)
+t.run_ticks(2)
+
+-- Wired again, the circuit goes in.
+wield("cable_coil")
+work_on("windoor_assembly_anchored")
+wield("airlock_electronics")
 work_on("windoor_assembly_anchored")
 assert(heard("You install the airlock electronics."), "the circuit goes in: " .. table.concat(last_heard, " | "))
 assert(t.count_items("airlock_electronics") == 0, "the frame keeps the circuit")
@@ -169,10 +195,13 @@ local door = assert(t.target_at(p, FRAME, 1, "windoor"))
 local picture = assert(t.seen(p, door).layers[1])
 assert(picture.sprite == "windoor_right_closed_" .. SUFFIX[dir], "the leaf keeps the flipped hand: " .. picture.sprite)
 
--- The circuit's grant holds: an assistant is refused, the engineer is not.
+-- The circuit's grant holds: an assistant is refused for access, the
+-- engineer is not.
+t.messages(stranger)
 t.click(stranger, FRAME, 1, assert(t.target_at(stranger, FRAME, 1, "windoor")))
 t.run_seconds(1)
 assert(not assert(t.door_on_face(FRAME, 1, dir)).open, "an assistant lacks engineering access")
+assert(heard("Access denied.", stranger), "the refusal is access: " .. table.concat(last_heard, " | "))
 t.click(p, FRAME, 1, door)
 t.run_seconds(1)
 assert(assert(t.door_on_face(FRAME, 1, dir)).open, "the engineer opens the leaf")
