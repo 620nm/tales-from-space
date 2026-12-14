@@ -20,7 +20,12 @@ type PropRow = {
     shown: ShownScale?,
     whole: boolean?,
     mouth_side: boolean?,
+    side: SideSet?,
+    mirror_values: { [string]: string }?,
 }
+-- The rows of one per-side knob: a region turn or flip moves values along
+-- `dir` (engine docs/mapping/editor-declarations.md).
+type SideSet = { set: string, dir: string }
 type DoorWhen = { paint: string, open: boolean?, bolted: boolean? }
 type PreviewRule = { when: DoorWhen, layers: { string }, direction: string? }
 type PresetDecl = { id: string, label: string, properties: { [string]: PropValue } }
@@ -282,16 +287,21 @@ local function airlock_properties(paint: string, access: string): { PropRow }
     }
 end
 
--- The face row takes no default: a face always names its edge.
+-- The face row takes no default: a face always names its edge. A flip
+-- swaps the hand; a turn or flip carries each free side to its new edge.
 local function windoor_properties(): { PropRow }
+    local hand = choice_row("paint", "lunatic/tfs:editor.windoor.hand", GROUP_APPEARANCE, WINDOOR_HANDS, "left")
+    hand.mirror_values = { left = "right", right = "left" }
     local rows: { PropRow } = {
         flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
-        choice_row("paint", "lunatic/tfs:editor.windoor.hand", GROUP_APPEARANCE, WINDOOR_HANDS, "left"),
+        hand,
         choice_row("dir", PROP_DIR, GROUP_APPEARANCE, WINDOOR_FACINGS, nil),
         access_row(""),
     }
     for _, dir in { "north", "south", "east", "west" } do
-        rows[#rows + 1] = flag_row("free_" .. dir, "lunatic/tfs:editor.windoor.free_" .. dir, GROUP_ACCESS, false)
+        local free = flag_row("free_" .. dir, "lunatic/tfs:editor.windoor.free_" .. dir, GROUP_ACCESS, false)
+        free.side = { set = "free", dir = dir }
+        rows[#rows + 1] = free
     end
     return rows
 end
