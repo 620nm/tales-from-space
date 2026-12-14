@@ -19,8 +19,8 @@ local function bump(): number
     return player
 end
 
--- The due time passes in darkness. The first retry after power returns
--- should close the leaf without starting a new five-second wait.
+-- The due time passes in darkness. Power coming back closes the leaf
+-- 6 s later (tg door.dm:2,753-756), seen by the next 1 s retry.
 bump()
 power.cut({ { 1, 2 } }, { { 2, 2 } })
 assert(not west().powered, "the motor lost power")
@@ -30,7 +30,9 @@ t.set_store_charge(2, 2, 1)
 power.pass() -- the charged cell reopens the APC gates
 power.pass() -- the next electrical pass delivers through them
 assert(west().powered, "the APC supplies the motor again")
-t.run_seconds(2.1)
+t.run_seconds(5.9)
+assert(west().open and not west().moving, "power back waits 6 s before closing")
+t.run_seconds(2.2)
 assert(not west().open and not west().moving, "the expired deadline survived the outage")
 assert(#t.script_errors() == 0, "power recovery is clean")
 
@@ -110,3 +112,50 @@ assert(not west().moving and west().open)
 t.tick()
 assert(t.now() == rested + clock.deadline_ticks(5) and west().moving, "rest time determines close")
 assert(#t.script_errors() == 0)
+
+-- A crowbar pry keeps tg's sticky autoclose (windowdoor.dm:146,458-461,
+-- 476-480): pried shut and open again in the dark, a bumped leaf still
+-- closes 6 s after power returns (door.dm:681-683,753-756). A hand
+-- activation clears it, so the same pries after a hand toggle stay open.
+local function pried_after(hand_toggle: boolean): ()
+    bench.world("windoor pry", bench.spawn("captain", 4)
+        .. ', (5, 1, "windoor", { "dir": "west", "access": "station.engineering" })', '(4, 1, "crowbar")')
+    local pryer = t.join("captain")
+    t.run_seconds(1)
+    t.click(pryer, 4, 1, assert(t.target_at(pryer, 4, 1, "crowbar")))
+    t.run_ticks(2)
+    assert(t.hands(pryer).held == "crowbar", "the crowbar is held")
+    t.move(pryer, "east")
+    t.run_seconds(1)
+    assert(west().open and not west().moving, "the bump opened the leaf")
+    if hand_toggle then
+        t.click(pryer, 5, 1, assert(t.target_at(pryer, 5, 1, "windoor")))
+        t.run_seconds(1)
+        t.click(pryer, 5, 1, assert(t.target_at(pryer, 5, 1, "windoor")))
+        t.run_seconds(1)
+        assert(west().open and not west().moving, "the hand shut and reopened it")
+    end
+    power.cut({ { 1, 2 } }, { { 2, 2 } })
+    assert(not west().powered, "the motor lost power")
+    t.run_seconds(6)
+    t.click(pryer, 5, 1, assert(t.target_at(pryer, 5, 1, "windoor")))
+    t.run_seconds(1.5)
+    assert(not west().open and not west().moving, "the crowbar pries the dark leaf shut")
+    t.click(pryer, 5, 1, assert(t.target_at(pryer, 5, 1, "windoor")))
+    t.run_seconds(1.5)
+    assert(west().open and not west().moving, "and open again")
+    t.set_store_charge(2, 2, 1)
+    power.pass()
+    power.pass()
+    assert(west().powered, "the APC supplies the motor again")
+    t.run_seconds(5.9)
+    assert(west().open and not west().moving, "power back waits 6 s")
+end
+
+pried_after(false)
+t.run_seconds(2.2)
+assert(not west().open and not west().moving, "the pried leaf keeps its autoclose and shuts")
+pried_after(true)
+t.run_seconds(2.2)
+assert(west().open and not west().moving, "a hand toggle cleared autoclose; the pried leaf stays open")
+assert(#t.script_errors() == 0, "pried leaves are clean")

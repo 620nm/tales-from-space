@@ -137,6 +137,66 @@ local function recipe_secs(recipes: { build_recipes.BuildRecipe }, recipe_id: st
     return 0
 end
 
+-- The compass word from `at` toward a builder on an edge-adjacent tile of
+-- the same level, or nil from any other tile.
+type Compass = "north" | "south" | "east" | "west"
+
+local function toward(actor: Handle, at: TileAddress): Compass?
+    local from = actor.tile
+    if from == nil or from.instance ~= at.instance or from.z ~= at.z then
+        return nil
+    end
+    local dx, dy = from.x - at.x, from.y - at.y
+    if dx == 0 and dy == -1 then
+        return "north"
+    elseif dx == 0 and dy == 1 then
+        return "south"
+    elseif dx == 1 and dy == 0 then
+        return "east"
+    elseif dx == -1 and dy == 0 then
+        return "west"
+    end
+    return nil
+end
+
+-- A recipe that faces its builder aims at the builder's edge, or refuses
+-- with a message key: from a tile not edge-adjacent (tg builds only on the
+-- builder's own edge, stack.dm:465-472), or onto an edge a rival already
+-- holds (glass.dm:154 CRAFT_CHECK_DIRECTION, stack.dm:542-543).
+type Aim = { facing: Compass?, refused: string? }
+
+local function aim_of(
+    recipes: { build_recipes.BuildRecipe },
+    recipe_id: string,
+    actor: Handle,
+    at: TileAddress
+): Aim
+    local rule: build_recipes.BuilderAim? = nil
+    for _, row in recipes do
+        if row.recipe == recipe_id then
+            rule = row.faces_builder
+        end
+    end
+    if rule == nil then
+        return {}
+    end
+    local facing = toward(actor, at)
+    if facing == nil then
+        return { refused = rule.unaimed }
+    end
+    if sim.door.on_face(at, facing) ~= nil then
+        return { refused = rule.taken }
+    end
+    -- One tile's things; a rival is a short pack-named list.
+    for _, thing in sim.query.range(at, 0, {}) do
+        local proto = thing.prototype
+        if proto ~= nil and table.find(rule.rivals, proto) ~= nil and thing.facing == facing then
+            return { refused = rule.taken }
+        end
+    end
+    return { facing = facing }
+end
+
 local function ensure_fields(): ()
     if fields_defined then
         return
@@ -296,6 +356,11 @@ function material_build.attach(material_id: string): ()
             sync_view(material, material_id, recipes, "", nil)
             return { replaced = false }
         end
+        local aim = aim_of(recipes, armed, ev.actor, ev.at)
+        if aim.refused ~= nil then
+            sim.message.send({ recipient = ev.actor, message = sim.msg(aim.refused, {}) })
+            return true
+        end
         next_place_token += 1
         local token = next_place_token
         pending_places[token] = {
@@ -307,6 +372,7 @@ function material_build.attach(material_id: string): ()
             material = material,
             structure = armed,
             at = ev.at,
+            facing = aim.facing,
             token = token,
         })
         return true

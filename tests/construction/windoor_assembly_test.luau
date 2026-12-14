@@ -104,11 +104,16 @@ local function leaf_face(): Facing?
     return nil
 end
 
--- Five sheets stand a loose left-hand frame; a wrench's right click flips it.
+-- Five sheets stand a loose left-hand frame facing the builder to its west
+-- (tg stack.dm:465-472); Alt+click turns it south, a wrench's right click flips it.
 wield("rglass")
 ui_controls.build(p, "rglass", "windoor_assembly", FRAME, 1)
 t.run_seconds(1)
-assert(string.find(frame_sprite("windoor_assembly"), "windoor_frame_left_", 1, true), "the frame starts left-handed")
+local built = frame_sprite("windoor_assembly")
+assert(built == "windoor_frame_left_w", "the frame starts left-handed, facing its builder: " .. built)
+t.use_item(p, assert(t.target_at(p, FRAME, 1, "windoor_assembly")), "alt_primary")
+t.run_ticks(2)
+assert(frame_sprite("windoor_assembly") == "windoor_frame_left_s", "Alt+click turns the frame south")
 wield("wrench")
 t.messages(p)
 t.use_item(p, assert(t.target_at(p, FRAME, 1, "windoor_assembly")), "secondary")
@@ -260,3 +265,130 @@ work_on("windoor_assembly_anchored")
 assert(t.target_at(p, FRAME, 1, "windoor_assembly_anchored") == nil, "the torch takes the frame apart")
 local glass = assert(t.target_at(p, FRAME, 1, "rglass"), "the glass is back")
 assert(t.stack_count(glass) == 5, "all five sheets return")
+
+-- A second frame takes two sheets of plasteel and finishes as a secure
+-- leaf. It is unbolted and bolted again, and its circuit comes out and
+-- goes back in before the crowbar (tg :105-131, 245-259, 298-317). The new
+-- leaf stands open, then slides shut by itself (:375-398). Examine names
+-- each step (:338-353) and the leaf's panel (door.dm:152-154,
+-- windowdoor.dm:387-393).
+access_bench.world(
+    "secure windoor assembly",
+    access_bench.spawn("engineer", FRAME - 1),
+    "(1, 1, \"rglass\", { \"units\": 10 }), (2, 1, \"wrench\"), (3, 1, \"plasteel\", { \"units\": 2 }), "
+        .. "(4, 1, \"cable_coil\", { \"units\": 5 }), (5, 1, \"airlock_electronics\"), (6, 1, \"crowbar\"), "
+        .. "(7, 1, \"screwdriver\")"
+)
+p = t.join("engineer")
+t.run_seconds(1)
+
+local function says(id: string, text: string): boolean
+    local target = assert(t.target_at(p, FRAME, 1, id), "the " .. id .. " stands")
+    last_heard = assert(t.examine(p, FRAME, 1, target), "the " .. id .. " can be examined").lines
+    for _, line in last_heard do
+        if string.find(line, text, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+wield("rglass")
+ui_controls.build(p, "rglass", "windoor_assembly", FRAME, 1)
+t.run_seconds(1)
+assert(says("windoor_assembly", "The door frame can be wrenched down."), "a loose frame names its wrench: " .. table.concat(last_heard, " | "))
+wield("plasteel")
+work_on("windoor_assembly")
+assert(heard("You reinforce the door frame."), "two sheets reinforce: " .. table.concat(last_heard, " | "))
+assert(frame_sprite("windoor_assembly") == "windoor_frame_secure_left_w", "the frame is secure")
+
+wield("wrench")
+work_on("windoor_assembly")
+assert(heard("You secure the door frame."), "the wrench bolts the secure frame")
+assert(says("windoor_assembly_anchored", "The door frame needs wiring, or could be unwrenched from the floor."), "a bare frame names wire and wrench: " .. table.concat(last_heard, " | "))
+work_on("windoor_assembly_anchored")
+assert(heard("You unsecure the door frame."), "the wrench unbolts a bare frame: " .. table.concat(last_heard, " | "))
+assert(frame_sprite("windoor_assembly") == "windoor_frame_secure_left_w", "the loose frame keeps its plasteel and aim")
+work_on("windoor_assembly")
+assert(heard("You secure the door frame."), "and bolts it again")
+
+wield("cable_coil")
+work_on("windoor_assembly_anchored")
+assert(says("windoor_assembly_anchored", "needs airlock electronics to continue installation"), "a wired frame names the circuit: " .. table.concat(last_heard, " | "))
+wield("airlock_electronics")
+work_on("windoor_assembly_anchored")
+assert(heard("You install the airlock electronics."), "the circuit goes in")
+assert(says("windoor_assembly_anchored", "ready to be levered into place"), "a ready frame names the crowbar: " .. table.concat(last_heard, " | "))
+
+wield("screwdriver")
+work_on("windoor_assembly_anchored")
+assert(heard("You remove the airlock electronics."), "the screwdriver takes the circuit out: " .. table.concat(last_heard, " | "))
+assert(frame_sprite("windoor_assembly_anchored") == "windoor_frame_secure_left_wired_w", "a wired frame is left")
+local board = assert(t.target_at(p, FRAME, 1, "airlock_electronics"), "the circuit lies by the frame")
+walk_to(HOME.screwdriver)
+t.drop(p)
+t.run_ticks(2)
+walk_to(FRAME - 1)
+t.click(p, FRAME, 1, board)
+t.run_ticks(2)
+assert(t.hands(p).held == "airlock_electronics", "the engineer takes the circuit back up")
+work_on("windoor_assembly_anchored")
+assert(heard("You install the airlock electronics."), "the circuit goes back in")
+
+wield("crowbar")
+t.sounds(p)
+t.click(p, FRAME, 1, assert(t.target_at(p, FRAME, 1, "windoor_assembly_anchored")))
+local first: SpecDoorState? = nil
+for _ = 1, 6 * t.tick_hz() do
+    t.tick()
+    first = t.door_on_face(FRAME, 1, "west")
+    if first ~= nil then
+        break
+    end
+end
+assert(first ~= nil and first.open, "the finished leaf stands open at first")
+t.run_seconds(1.5)
+local rested = assert(t.door_on_face(FRAME, 1, "west"))
+assert(not rested.open and not rested.moving, "then slides shut by itself")
+local slid = false
+for _, sound in t.sounds(p) do
+    slid = slid or sound == "windoor_slide"
+end
+assert(slid, "the closing slide is heard")
+assert(frame_sprite("windoor_secure") == "windoor_secure_left_closed_w", "the secure leaf faces where its frame did")
+assert(says("windoor_secure", "Its maintenance panel is screwed in place."), "examine shows the shut panel: " .. table.concat(last_heard, " | "))
+
+t.click(p, FRAME, 1, assert(t.target_at(p, FRAME, 1, "windoor_secure")))
+t.run_seconds(1)
+assert(assert(t.door_on_face(FRAME, 1, "west")).open, "the public leaf opens by hand")
+wield("screwdriver")
+t.click(p, FRAME, 1, assert(t.target_at(p, FRAME, 1, "windoor_secure")))
+t.run_ticks(2)
+assert(says("windoor_secure", "Its maintenance panel is open."), "examine shows the open panel: " .. table.concat(last_heard, " | "))
+assert(says("windoor_secure", "The airlock electronics could be levered out."), "and the circuit behind it")
+
+-- A second frame aimed at the edge the leaf holds is refused at build and
+-- spends nothing (tg glass.dm:154, stack.dm:542-543): the last five sheets
+-- stay in hand.
+wield("rglass")
+t.messages(p)
+ui_controls.build(p, "rglass", "windoor_assembly", FRAME, 1)
+t.run_ticks(2)
+assert(heard("There is already a door in that location!"), "the held edge refuses the build: " .. table.concat(last_heard, " | "))
+assert(t.target_at(p, FRAME, 1, "windoor_assembly") == nil, "no second frame stands")
+assert(t.hands(p).held == "rglass", "the five sheets are not spent")
+
+-- A timed step pins the body it works on: the leaf removed mid-wait ends
+-- the extraction at once, and nothing comes out of it.
+wield("crowbar")
+t.messages(p)
+local doomed = assert(t.target_at(p, FRAME, 1, "windoor_secure"))
+t.click(p, FRAME, 1, doomed)
+t.run_seconds(1)
+assert(t.destroy(doomed) == nil, "the leaf is removed mid-wait")
+t.run_ticks(2)
+assert(heard("You stop working on the door."), "the removal interrupts the wait at once: " .. table.concat(last_heard, " | "))
+t.run_seconds(WORK)
+assert(t.structure_at(FRAME, 1) == nil, "nothing new stands on the leaf's tile")
+assert(t.count_items("airlock_electronics") == 0, "no circuit comes out")
+assert(t.hands(p).held == "crowbar", "the crowbar is kept")
