@@ -180,5 +180,13 @@
   "lunatic/tfs:editor.prop.access": "门禁要求",
   "lunatic/tfs:editor.group.access": "门禁",
   "lunatic/tfs:editor.group.appearance": "外观",
-  "lunatic/tfs:editor.group.behavior": "行为"
+  "lunatic/tfs:editor.group.behavior": "行为",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_north": "免验证：北侧",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_south": "免验证：南侧",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_east": "免验证：东侧",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_west": "免验证：西侧",
+  "lunatic/tfs:items.airlock_electronics.free_north": "这扇门会为北侧的任何人打开。",
+  "lunatic/tfs:items.airlock_electronics.free_south": "这扇门会为南侧的任何人打开。",
+  "lunatic/tfs:items.airlock_electronics.free_east": "这扇门会为东侧的任何人打开。",
+  "lunatic/tfs:items.airlock_electronics.free_west": "这扇门会为西侧的任何人打开。"
 }

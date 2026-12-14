@@ -2203,5 +2203,13 @@
   "lunatic/tfs:ui.affordance.flip_windoor": "Flip slide direction",
   "lunatic/tfs:ui.affordance.install_electronics": "Install electronics",
   "lunatic/tfs:ui.affordance.remove_electronics": "Remove electronics",
-  "lunatic/tfs:ui.affordance.finish_windoor": "Pry into frame"
+  "lunatic/tfs:ui.affordance.finish_windoor": "Pry into frame",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_north": "Unrestricted access: north",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_south": "Unrestricted access: south",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_east": "Unrestricted access: east",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_west": "Unrestricted access: west",
+  "lunatic/tfs:items.airlock_electronics.free_north": "The door will open for anyone from the north.",
+  "lunatic/tfs:items.airlock_electronics.free_south": "The door will open for anyone from the south.",
+  "lunatic/tfs:items.airlock_electronics.free_east": "The door will open for anyone from the east.",
+  "lunatic/tfs:items.airlock_electronics.free_west": "The door will open for anyone from the west."
 }

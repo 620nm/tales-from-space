@@ -1,15 +1,28 @@
--- What a door circuit carries: the access word it grants and the name it
--- passes on. The same two fields ride the board, the assembly holding it
--- and the finished leaf, so a board pried back out carries what went in.
--- tg code/game/machinery/doors/airlock_electronics.dm:1-122.
+-- What a door circuit carries: the access word it grants, the name it
+-- passes on and the sides anyone may open it from. They ride the board, the
+-- assembly holding it and the finished leaf, so a board pried back out
+-- carries what went in. tg code/game/machinery/doors/airlock_electronics.dm:1-122.
 local airlock_electronics = {}
 
-export type ElectronicsConfig = { access: string, name: string }
+-- `free` is the free sides in SIDES order, comma separated ("" for none).
+export type ElectronicsConfig = { access: string, name: string, free: string }
 export type AccessChoice = { action: string, word: string, label: string, status: string }
+export type SideChoice = { action: string, dir: string, label: string, status: string }
 
 airlock_electronics.PROTOTYPE = "airlock_electronics"
 airlock_electronics.ACCESS = "lunatic/tfs:airlock_access"
 airlock_electronics.NAME = "lunatic/tfs:airlock_name"
+airlock_electronics.FREE = "lunatic/tfs:airlock_free_sides"
+airlock_electronics.SIDES = table.freeze({ "north", "south", "east", "west" })
+-- "north,south,east,west" is the longest the field holds.
+local FREE_MAX_BYTES = 32
+-- tg masks the board's sides to the leaf's axis (windoor_assembly.dm:385-394).
+local AXIS: { [string]: { [string]: boolean } } = {
+    north = { north = true, south = true },
+    south = { north = true, south = true },
+    east = { east = true, west = true },
+    west = { east = true, west = true },
+}
 airlock_electronics.RENAME = "rename"
 -- tg trims a passed name to 30 characters (airlock_electronics.dm:104-106).
 airlock_electronics.NAME_MAX = 30
@@ -51,6 +64,34 @@ airlock_electronics.CHOICES = table.freeze({
     },
 } :: { AccessChoice })
 
+-- tg's "Unrestricted Access" toggles, one per side (airlock_electronics.dm:93-94).
+airlock_electronics.SIDE_CHOICES = table.freeze({
+    {
+        action = "toggle_free_north",
+        dir = "north",
+        label = "lunatic/tfs:items.airlock_electronics.toggle_free_north",
+        status = "lunatic/tfs:items.airlock_electronics.free_north",
+    },
+    {
+        action = "toggle_free_south",
+        dir = "south",
+        label = "lunatic/tfs:items.airlock_electronics.toggle_free_south",
+        status = "lunatic/tfs:items.airlock_electronics.free_south",
+    },
+    {
+        action = "toggle_free_east",
+        dir = "east",
+        label = "lunatic/tfs:items.airlock_electronics.toggle_free_east",
+        status = "lunatic/tfs:items.airlock_electronics.free_east",
+    },
+    {
+        action = "toggle_free_west",
+        dir = "west",
+        label = "lunatic/tfs:items.airlock_electronics.toggle_free_west",
+        status = "lunatic/tfs:items.airlock_electronics.free_west",
+    },
+} :: { SideChoice })
+
 local function text(entity: Handle, key: string): string
     local value = sim.field.get(entity, key)
     return if type(value) == "string" then value else ""
@@ -73,20 +114,70 @@ function airlock_electronics.choice(word: string): AccessChoice?
     return nil
 end
 
-function airlock_electronics.read(entity: Handle): ElectronicsConfig
-    return { access = text(entity, airlock_electronics.ACCESS), name = text(entity, airlock_electronics.NAME) }
+-- The free sides a value names, in SIDES order; anything else is dropped.
+function airlock_electronics.free_of(value: any, keep: { [string]: boolean }?): string
+    if type(value) ~= "string" or value == "" then
+        return ""
+    end
+    local wrapped = "," .. value .. ","
+    local parts: { string } = {}
+    for _, dir in airlock_electronics.SIDES do
+        if (keep == nil or keep[dir]) and string.find(wrapped, "," .. dir .. ",", 1, true) ~= nil then
+            parts[#parts + 1] = dir
+        end
+    end
+    return table.concat(parts, ",")
 end
 
--- False when either field write is refused; the caller undoes or reports it.
+function airlock_electronics.has_side(free: string, dir: string): boolean
+    return string.find("," .. free .. ",", "," .. dir .. ",", 1, true) ~= nil
+end
+
+-- `free` with `dir` flipped.
+function airlock_electronics.toggle_side(free: string, dir: string): string
+    if airlock_electronics.has_side(free, dir) then
+        local keep: { [string]: boolean } = {}
+        for _, side in airlock_electronics.SIDES do
+            keep[side] = side ~= dir
+        end
+        return airlock_electronics.free_of(free, keep)
+    end
+    return airlock_electronics.free_of(free .. "," .. dir)
+end
+
+-- Only the sides on a leaf's axis count once it faces `facing`.
+function airlock_electronics.on_axis(free: string, facing: string): string
+    return airlock_electronics.free_of(free, AXIS[facing] or {})
+end
+
+function airlock_electronics.read(entity: Handle): ElectronicsConfig
+    return {
+        access = text(entity, airlock_electronics.ACCESS),
+        name = text(entity, airlock_electronics.NAME),
+        free = airlock_electronics.free_of(text(entity, airlock_electronics.FREE)),
+    }
+end
+
+-- False when a field write is refused; the caller undoes or reports it.
 function airlock_electronics.write(entity: Handle, config: ElectronicsConfig): boolean
     local wrote_access = put(entity, airlock_electronics.ACCESS, config.access)
     local wrote_name = put(entity, airlock_electronics.NAME, config.name)
-    return wrote_access and wrote_name
+    local wrote_free = put(entity, airlock_electronics.FREE, config.free)
+    return wrote_access and wrote_name and wrote_free
 end
 
 function airlock_electronics.forget(entity: Handle): ()
     sim.field.clear({ entity = entity, key = airlock_electronics.ACCESS })
     sim.field.clear({ entity = entity, key = airlock_electronics.NAME })
+    sim.field.clear({ entity = entity, key = airlock_electronics.FREE })
+end
+
+-- The config a token or record carries, or nil when it carries none.
+function airlock_electronics.carried(token: any): ElectronicsConfig?
+    if type(token) ~= "table" or type(token.access) ~= "string" or type(token.name) ~= "string" then
+        return nil
+    end
+    return { access = token.access, name = token.name, free = airlock_electronics.free_of(token.free) }
 end
 
 -- A typed name: trimmed, at most NAME_MAX characters, and free of what the
@@ -119,19 +210,15 @@ function airlock_electronics.mint(at: TileAddress, config: ElectronicsConfig): b
     return sim.entity.spawn({
         definition = airlock_electronics.PROTOTYPE,
         at = at,
-        token = { access = config.access, name = config.name },
+        token = { access = config.access, name = config.name, free = config.free },
     }) == nil
 end
 
 -- `entity.spawn.done` on the board: copy the minted config onto it.
 function airlock_electronics.dress(ev: EntitySpawnDonePayload): ()
-    local item, token = ev.entity, ev.token
-    if ev.result ~= "done" or item == nil or type(token) ~= "table" then
-        return
-    end
-    local access, name = token.access, token.name
-    if type(access) == "string" and type(name) == "string" then
-        airlock_electronics.write(item, { access = access, name = name })
+    local item, config = ev.entity, airlock_electronics.carried(ev.token)
+    if ev.result == "done" and item ~= nil and config ~= nil then
+        airlock_electronics.write(item, config)
     end
 end
 
@@ -142,6 +229,10 @@ function airlock_electronics.register(): ()
     })
     sim.define("entity_field", airlock_electronics.NAME, {
         schema = { kind = "str", max_bytes = 128 },
+        replicate = "server",
+    })
+    sim.define("entity_field", airlock_electronics.FREE, {
+        schema = { kind = "str", max_bytes = FREE_MAX_BYTES },
         replicate = "server",
     })
 end

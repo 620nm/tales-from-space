@@ -482,6 +482,7 @@ local function install(ev: InteractionUsePayload, board: Handle, frame_state: Fr
             done = "lunatic/tfs:lib.windoor_assembly.install_done",
             access = config.access,
             name = config.name,
+            free = config.free,
             claim = claim,
             expect = wired,
             become = staged(frame_state, "ready"),
@@ -490,14 +491,6 @@ local function install(ev: InteractionUsePayload, board: Handle, frame_state: Fr
         board:consume(token, "refuse")
     end)
     return true
-end
-
--- The config a token carries, or nil when it carries none.
-local function carried(token: any): airlock_electronics.ElectronicsConfig?
-    if type(token.access) ~= "string" or type(token.name) ~= "string" then
-        return nil
-    end
-    return { access = token.access, name = token.name }
 end
 
 -- Readies `frame` with `config` if it is still the frame the claim staked;
@@ -528,7 +521,7 @@ function windoor_assembly.installed(ev: ItemConsumeDonePayload): ()
         return
     end
     local ticket = take(token)
-    local config = carried(token)
+    local config = airlock_electronics.carried(token)
     if ev.result ~= "done" or config == nil then
         reply(ticket, BLOCKED)
         return
@@ -572,9 +565,11 @@ local function uninstall(ev: InteractionUsePayload, screwdriver: Handle, frame_s
     return true
 end
 
--- Every knob the finished leaf needs beyond its entry's defaults; it
--- stands shut, as finish_door's leaf ends (:355-408).
+-- Every knob the finished leaf needs beyond its entry's defaults: it
+-- stands shut, as finish_door's leaf ends, and frees only the circuit's
+-- sides on its axis (:355-408).
 local function finished_props(
+    frame: Handle,
     frame_state: FrameState,
     config: airlock_electronics.ElectronicsConfig
 ): { [string]: boolean | number | string }
@@ -585,6 +580,12 @@ local function finished_props(
     if config.name ~= "" then
         props.name = config.name
     end
+    local facing = frame.facing or windoor_assembly.FACINGS[1]
+    for _, dir in airlock_electronics.SIDES do
+        if airlock_electronics.has_side(airlock_electronics.on_axis(config.free, facing), dir) then
+            props["free_" .. dir] = true
+        end
+    end
     return props
 end
 
@@ -593,7 +594,7 @@ local function finish(ev: InteractionUsePayload, crowbar: Handle, frame_state: F
     local frame, actor = ev.subject, ev.actor
     local ready = windoor_assembly.state_of(frame_state)
     local definition = if frame_state.secure then "windoor_secure" else "windoor"
-    if exchange(frame, definition, "idle", finished_props(frame_state, airlock_electronics.read(frame))) == nil then
+    if exchange(frame, definition, "idle", finished_props(frame, frame_state, airlock_electronics.read(frame))) == nil then
         send(actor, BLOCKED)
         return true
     end
@@ -603,7 +604,7 @@ local function finish(ev: InteractionUsePayload, crowbar: Handle, frame_state: F
         return frame.state == ready
     end, function()
         local config = airlock_electronics.read(frame)
-        local command = exchange(frame, definition, "idle", finished_props(frame_state, config))
+        local command = exchange(frame, definition, "idle", finished_props(frame, frame_state, config))
         local token: Token = {
             kind = "finish",
             done = "lunatic/tfs:lib.windoor_assembly.finish_done",

@@ -1,5 +1,6 @@
 -- A windoor built from five sheets of reinforced glass, and taken back apart.
--- The configured circuit and the flipped hand reach the finished leaf; a
+-- The configured circuit (access and a free side) and the flipped hand
+-- reach the finished leaf and come back out with the circuit; a
 -- short stack and a missing circuit refuse; a cut racing the install keeps
 -- the circuit; the torch returns the glass.
 -- tg: code/game/objects/structures/windoor_assembly.dm:104-408,
@@ -141,21 +142,26 @@ work_on("windoor_assembly_anchored")
 assert(heard("The assembly is missing electronics!"), "a frame without a circuit refuses the crowbar")
 assert(frame_sprite("windoor_assembly_anchored") == wired, "the refusal changes nothing")
 
--- The circuit is set to engineering in hand, installed, and pried home.
+-- The circuit is set in hand to engineering access, free from the north
+-- (tg's "Unrestricted Access"), installed, and pried home.
 wield("airlock_electronics")
 t.use_self(p)
 t.run_ticks(2)
 -- The script panel draws its offers in the order it streams them.
-local offers = ui_controls.rows(ui_controls.state(p).actions or {})
-local pressed = false
-for index, offer in offers do
-    if offer.id == "set_access_engineering" then
-        ui_controls.press(p, "/action/" .. (index - 1), nil, t.ui_document(p))
-        pressed = true
+local function press_offer(id: string): ()
+    local offers = ui_controls.rows(ui_controls.state(p).actions or {})
+    local pressed = false
+    for index, offer in offers do
+        if offer.id == id then
+            ui_controls.press(p, "/action/" .. (index - 1), nil, t.ui_document(p))
+            pressed = true
+        end
     end
+    assert(pressed, "the circuit offers " .. id)
+    t.run_ticks(2)
 end
-assert(pressed, "the circuit offers engineering access")
-t.run_ticks(2)
+press_offer("set_access_engineering")
+press_offer("toggle_free_north")
 t.ui_close(p)
 
 -- An assistant cuts the wires in the same tick the circuit starts in: the
@@ -202,6 +208,22 @@ t.click(stranger, FRAME, 1, assert(t.target_at(stranger, FRAME, 1, "windoor")))
 t.run_seconds(1)
 assert(not assert(t.door_on_face(FRAME, 1, dir)).open, "an assistant lacks engineering access")
 assert(heard("Access denied.", stranger), "the refusal is access: " .. table.concat(last_heard, " | "))
+
+-- The circuit's free north side reaches the south-facing leaf: from the
+-- anchor tile, its north side, the assistant opens and shuts it by hand.
+assert(dir == "south", "the frame stood facing south, so north is on its axis")
+t.move(stranger, "west")
+t.run_ticks(5)
+assert(t.pos(stranger) == FRAME, "the assistant stands on the anchor")
+t.click(stranger, FRAME, 1, assert(t.target_at(stranger, FRAME, 1, "windoor")))
+t.run_seconds(1)
+assert(assert(t.door_on_face(FRAME, 1, dir)).open, "the free north side lets the assistant open it")
+t.click(stranger, FRAME, 1, assert(t.target_at(stranger, FRAME, 1, "windoor")))
+t.run_seconds(1)
+assert(not assert(t.door_on_face(FRAME, 1, dir)).open, "and shut it again")
+t.move(stranger, "east")
+t.run_ticks(5)
+
 t.click(p, FRAME, 1, door)
 t.run_seconds(1)
 assert(assert(t.door_on_face(FRAME, 1, dir)).open, "the engineer opens the leaf")
@@ -218,6 +240,8 @@ assert(heard("You remove the airlock electronics."), "the circuit comes out")
 assert(leaf_face() == nil, "the leaf is gone")
 assert(string.find(frame_sprite("windoor_assembly_anchored"), "windoor_frame_right_wired_", 1, true), "a wired frame is left")
 assert(t.count_items("airlock_electronics") == 1, "the circuit lies on the deck")
+local returned = assert(t.target_at(p, FRAME, 1, "airlock_electronics"), "the circuit lies by the frame")
+assert(t.field(returned, "lunatic/tfs:airlock_free_sides") == "north", "the circuit keeps its free side")
 
 -- Cutters take the wire back and a lit torch returns all five sheets.
 wield("wirecutters")

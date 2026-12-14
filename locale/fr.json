@@ -280,5 +280,13 @@
   "lunatic/tfs:editor.prop.access": "Accès requis",
   "lunatic/tfs:editor.group.access": "Accès",
   "lunatic/tfs:editor.group.appearance": "Apparence",
-  "lunatic/tfs:editor.group.behavior": "Comportement"
+  "lunatic/tfs:editor.group.behavior": "Comportement",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_north": "Accès libre : nord",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_south": "Accès libre : sud",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_east": "Accès libre : est",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_west": "Accès libre : ouest",
+  "lunatic/tfs:items.airlock_electronics.free_north": "La porte s’ouvrira pour tout le monde depuis le nord.",
+  "lunatic/tfs:items.airlock_electronics.free_south": "La porte s’ouvrira pour tout le monde depuis le sud.",
+  "lunatic/tfs:items.airlock_electronics.free_east": "La porte s’ouvrira pour tout le monde depuis l’est.",
+  "lunatic/tfs:items.airlock_electronics.free_west": "La porte s’ouvrira pour tout le monde depuis l’ouest."
 }

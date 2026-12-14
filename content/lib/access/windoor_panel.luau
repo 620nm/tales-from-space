@@ -3,6 +3,7 @@
 -- (tg code/game/machinery/doors/windowdoor.dm:396-453).
 local airlock_electronics = require("@lib/access/airlock_electronics")
 local rules = require("@lib/action_rules")
+local sides = require("@lib/access/windoor_sides")
 local ui_label = require("@lib/ui_label")
 local windoor_assembly = require("@lib/access/windoor_assembly")
 
@@ -97,6 +98,18 @@ local function access_word(leaf: Handle): string?
     return word
 end
 
+-- The leaf's free sides as a circuit carries them (tg's board keeps its
+-- `unres_sides`, airlock_electronics.dm:11).
+local function free_sides(leaf: Handle): string
+    local parts: { string } = {}
+    for _, dir in airlock_electronics.SIDES do
+        if sides.is_free(leaf, dir) then
+            parts[#parts + 1] = dir
+        end
+    end
+    return table.concat(parts, ",")
+end
+
 -- A crowbar behind the open panel (windowdoor.dm:407-453): the frame takes
 -- the leaf's paint as its hand, and a circuit carrying the leaf's current
 -- requirement comes out even from a mapped leaf that never held one
@@ -135,6 +148,7 @@ function windoor_panel.extract(ev: InteractionUsePayload, damaged: (Handle) -> b
             burned = burned,
             access = word,
             name = if type(name) == "string" then name else "",
+            free = free_sides(leaf),
         }
         if not windoor_assembly.replace(command, actor, token) then
             send(actor, windoor_assembly.BLOCKED)
@@ -149,11 +163,8 @@ local function minted(token: any, at: TileAddress): boolean
     if token.burned == true then
         return true
     end
-    local access, name = token.access, token.name
-    if type(access) ~= "string" or type(name) ~= "string" then
-        return false
-    end
-    return airlock_electronics.mint(at, { access = access, name = name })
+    local config = airlock_electronics.carried(token)
+    return config ~= nil and airlock_electronics.mint(at, config)
 end
 
 -- `structure.replace.done` on the leaf: the token's circuit lands first;

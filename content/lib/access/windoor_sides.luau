@@ -32,6 +32,11 @@ function sides.register(): ()
     })
 end
 
+-- Whether the leaf's `free_<dir>` knob is set, on its axis or not.
+function sides.is_free(leaf: Handle, dir: string): boolean
+    return sim.field.get(leaf, FREE .. dir) == true
+end
+
 -- Keep all four settings. Only the component along the installed axis counts.
 function sides.free(leaf: Handle, actor: Handle): boolean
     local at, from, dir = leaf.tile, actor.tile, leaf.facing
@@ -46,7 +51,7 @@ function sides.free(leaf: Handle, actor: Handle): boolean
     elseif dir == "east" or dir == "west" then
         side = if at.x == from.x then nil elseif from.x < at.x then "west" else "east"
     end
-    return side ~= nil and sim.field.get(leaf, FREE .. side) == true
+    return side ~= nil and sides.is_free(leaf, side)
 end
 
 function sides.authorizes(ev: AccessPermissionPayload): boolean

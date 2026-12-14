@@ -1,8 +1,7 @@
 -- A door circuit: in hand it opens a panel choosing which grant the leaf
--- it goes into asks for, and the name that leaf takes
--- (tg code/game/machinery/doors/airlock_electronics.dm:1-122). tg's
--- multi-grant and free-side controls are not ported: a placement holds
--- one access word, and the free sides stay the map's.
+-- it goes into asks for, the name that leaf takes and the sides anyone may
+-- open it from (tg code/game/machinery/doors/airlock_electronics.dm:1-122).
+-- tg's multi-grant control is not ported: a placement holds one access word.
 local action_rules = require("@lib/action_rules")
 local airlock_electronics = require("@lib/access/airlock_electronics")
 local physical_profiles = require("@lib/physical_profiles")
@@ -37,6 +36,10 @@ if sim ~= nil then
         ACTIONS[choice.action] = 0
         LABELS[choice.action] = ui_label.pack(choice.label)
     end
+    for _, side in airlock_electronics.SIDE_CHOICES do
+        ACTIONS[side.action] = 0
+        LABELS[side.action] = ui_label.pack(side.label)
+    end
 
     -- Fields written this turn read back next turn, so the view takes the config.
     local function view_of(config: airlock_electronics.ElectronicsConfig): { [string]: any }
@@ -47,6 +50,11 @@ if sim ~= nil then
         end
         if config.name ~= "" then
             view.name = { plain = config.name }
+        end
+        for _, side in airlock_electronics.SIDE_CHOICES do
+            if airlock_electronics.has_side(config.free, side.dir) then
+                view[side.action] = ui_label.pack(side.status)
+            end
         end
         return view
     end
@@ -84,10 +92,19 @@ if sim ~= nil then
                     picked = choice.word
                 end
             end
-            if picked == nil then
+            local toggled: string? = nil
+            for _, side in airlock_electronics.SIDE_CHOICES do
+                if side.action == ev.action then
+                    toggled = side.dir
+                end
+            end
+            if picked ~= nil then
+                config.access = picked
+            elseif toggled ~= nil then
+                config.free = airlock_electronics.toggle_side(config.free, toggled)
+            else
                 return { replaced = false }
             end
-            config.access = picked
         end
         if not airlock_electronics.write(board, config) then
             return true

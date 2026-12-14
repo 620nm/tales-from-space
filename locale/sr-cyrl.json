@@ -180,5 +180,13 @@
   "lunatic/tfs:editor.prop.access": "Потребан приступ",
   "lunatic/tfs:editor.group.access": "Приступ",
   "lunatic/tfs:editor.group.appearance": "Изглед",
-  "lunatic/tfs:editor.group.behavior": "Понашање"
+  "lunatic/tfs:editor.group.behavior": "Понашање",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_north": "Слободан приступ: север",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_south": "Слободан приступ: југ",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_east": "Слободан приступ: исток",
+  "lunatic/tfs:items.airlock_electronics.toggle_free_west": "Слободан приступ: запад",
+  "lunatic/tfs:items.airlock_electronics.free_north": "Врата ће се отварати свакоме са севера.",
+  "lunatic/tfs:items.airlock_electronics.free_south": "Врата ће се отварати свакоме са југа.",
+  "lunatic/tfs:items.airlock_electronics.free_east": "Врата ће се отварати свакоме са истока.",
+  "lunatic/tfs:items.airlock_electronics.free_west": "Врата ће се отварати свакоме са запада."
 }
