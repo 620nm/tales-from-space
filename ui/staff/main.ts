@@ -70,7 +70,7 @@ export function staffScreen(view: GameplayView): UiNode | null {
       text("staff/footer/round", `${session.roundId} · ${S.REVISION(session.revision)}`, ["staff-mono", "staff-muted"]),
     ],
     overlay: overlay ? [overlay] : [],
-  }, { cls: ["staff-shell"] });
+  }, { cls: session.active ? ["staff-shell"] : ["staff-shell", "staff-shell-desk"] });
   return root;
 }
 
