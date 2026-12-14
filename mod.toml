@@ -35,6 +35,7 @@ native_edges = [
     "lifecycle.round_playtest_assign",
     "lifecycle.map_validate",
     "lifecycle.level_crossing",
+    "lifecycle.structure_replace",
     "lifecycle.body_spawn",
     "lifecycle.participant_mind_needed",
     "lifecycle.participant_join",
