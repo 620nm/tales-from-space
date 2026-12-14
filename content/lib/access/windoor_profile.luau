@@ -2,7 +2,7 @@
 -- code/game/machinery/doors/windowdoor.dm:95-111,238-258,287-305.
 local rules = require("@lib/action_rules")
 local sides = require("@lib/access/windoor_sides")
-local windoor_assembly = require("@lib/access/windoor_assembly")
+local windoor_panel = require("@lib/access/windoor_panel")
 
 local windoor_profile = {}
 
@@ -46,11 +46,12 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
     local prefix = if secure then "windoor_secure" else "windoor"
     local jack = rules.fact("held.proto", "doorjack")
     -- A screwdriver works the panel instead of the leaf.
-    local hand_held = { ["not"] = { any = { jack, rules.fact("held.proto", "screwdriver") } } }
+    local tools: rules.Selector = { any = { jack, rules.fact("held.proto", "screwdriver") } }
+    local hand_held: rules.Selector = { ["not"] = tools }
     local closed = rules.fact("target.door_open", false)
     local powered = rules.fact("target.door_powered", true)
     local hand = { any = { powered, rules.fact("held.present", false) } }
-    local actions: { { [string]: any } } = {
+    local actions: { rules.Action } = {
         {
             id = "open",
             gesture = "primary",
@@ -77,7 +78,7 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
             target = closed,
         },
     }
-    for _, row in windoor_assembly.panel_actions() do
+    for _, row in windoor_panel.actions() do
         actions[#actions + 1] = row
     end
 
@@ -118,7 +119,7 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
         },
         script = prefix,
         actions = actions,
-        hint_flags = { windoor_assembly.PANEL_FLAG },
+        hint_flags = { windoor_panel.FLAG },
         link = { device_link_interface = true, role = "endpoint", class = "atmos" },
         category = "power",
         paints = { paint(prefix, "left"), paint(prefix, "right") },

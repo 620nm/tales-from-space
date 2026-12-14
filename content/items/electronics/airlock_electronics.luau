@@ -6,6 +6,7 @@
 local action_rules = require("@lib/action_rules")
 local airlock_electronics = require("@lib/access/airlock_electronics")
 local physical_profiles = require("@lib/physical_profiles")
+local windoor_assembly = require("@lib/access/windoor_assembly")
 local ui_label = require("@lib/ui_label")
 
 local content = {
@@ -96,6 +97,7 @@ if sim ~= nil then
     definition:handle("interaction.use", { kind = "replace", route = "self" }, open)
     definition:handle("interaction.act", { kind = "replace", route = "act" }, act)
     definition:handle("entity.spawn.done", { kind = "react" }, airlock_electronics.dress)
+    definition:handle("item.consume.done", { kind = "react" }, windoor_assembly.installed)
 end
 
 return content

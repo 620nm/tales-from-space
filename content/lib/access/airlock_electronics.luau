@@ -13,6 +13,9 @@ airlock_electronics.NAME = "lunatic/tfs:airlock_name"
 airlock_electronics.RENAME = "rename"
 -- tg trims a passed name to 30 characters (airlock_electronics.dm:104-106).
 airlock_electronics.NAME_MAX = 30
+-- A board carries any word a placement's text knob may (1024 bytes,
+-- engine docs/content-schema/placement.md); a longer one is not minted.
+airlock_electronics.ACCESS_MAX_BYTES = 1024
 
 -- One requirement word per choice; only grants content/access/station.luau declares.
 airlock_electronics.CHOICES = table.freeze({
@@ -85,7 +88,9 @@ function airlock_electronics.forget(entity: Handle): ()
     sim.field.clear({ entity = entity, key = airlock_electronics.NAME })
 end
 
--- A typed name: trimmed, printable, at most NAME_MAX characters; nil refuses it.
+-- A typed name: trimmed, at most NAME_MAX characters, and free of what the
+-- engine's instance-name rule refuses (C0 and C1 controls, U+2028, U+2029;
+-- engine docs/map-properties/placements.md:69-74); nil refuses it.
 function airlock_electronics.clean_name(value: string?): string?
     if value == nil then
         return nil
@@ -95,9 +100,8 @@ function airlock_electronics.clean_name(value: string?): string?
     if length == nil or length > airlock_electronics.NAME_MAX then
         return nil
     end
-    for index = 1, #trimmed do
-        local byte = string.byte(trimmed, index)
-        if byte < 32 or byte == 127 then
+    for _, code in utf8.codes(trimmed) do
+        if code < 32 or (code >= 127 and code <= 159) or code == 0x2028 or code == 0x2029 then
             return nil
         end
     end
@@ -105,12 +109,17 @@ function airlock_electronics.clean_name(value: string?): string?
 end
 
 -- Lays a board carrying `config` on `at`; the item's spawn answer dresses it.
-function airlock_electronics.mint(at: TileAddress, config: ElectronicsConfig): ()
+-- A word the board cannot hold mints nothing, never an empty board.
+function airlock_electronics.mint(at: TileAddress, config: ElectronicsConfig): boolean
+    if #config.access > airlock_electronics.ACCESS_MAX_BYTES then
+        return false
+    end
     sim.entity.spawn({
         definition = airlock_electronics.PROTOTYPE,
         at = at,
         token = { access = config.access, name = config.name },
     })
+    return true
 end
 
 -- `entity.spawn.done` on the board: copy the minted config onto it.
@@ -127,7 +136,7 @@ end
 
 function airlock_electronics.register(): ()
     sim.define("entity_field", airlock_electronics.ACCESS, {
-        schema = { kind = "str", max_bytes = 64 },
+        schema = { kind = "str", max_bytes = airlock_electronics.ACCESS_MAX_BYTES },
         replicate = "server",
     })
     sim.define("entity_field", airlock_electronics.NAME, {

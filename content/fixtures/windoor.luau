@@ -1,7 +1,7 @@
 -- A hand or a controller holds the leaf. Only a bump starts a timed opening.
 local controller = require("@lib/controller")
 local door_pry = require("@lib/access/door_pry")
-local windoor_assembly = require("@lib/access/windoor_assembly")
+local windoor_panel = require("@lib/access/windoor_panel")
 local hold = require("@lib/access/windoor_hold")
 local sides = require("@lib/access/windoor_sides")
 
@@ -104,10 +104,10 @@ local function use(ev: InteractionUsePayload): UseResult
     end
     -- The panel and the circuit behind it need no power (windowdoor.dm:396-453).
     if tool and tool.prototype == "screwdriver" then
-        return windoor_assembly.toggle_panel(leaf, ev.actor, door)
+        return windoor_panel.toggle(leaf, ev.actor, door)
     end
-    if tool and tool.prototype == "crowbar" and door.open and windoor_assembly.panel_open(leaf) then
-        return windoor_assembly.extract(ev, damaged)
+    if tool and tool.prototype == "crowbar" and door.open and windoor_panel.is_open(leaf) then
+        return windoor_panel.extract(ev, damaged)
     end
     if not door.powered and tool then
         return { replaced = false }
@@ -137,7 +137,7 @@ end
 if sim ~= nil then
     hold.register()
     sides.register()
-    windoor_assembly.register_leaf()
+    windoor_panel.register()
     sim.define("entity_field", DAMAGED, { schema = "bool", replicate = "server" })
     local timer = sim.define("timer", OVERRIDE, { scope = "entity" })
     timer:handle("timer.fire", { kind = "react" }, finish_override)
@@ -151,7 +151,7 @@ if sim ~= nil then
         def:handle("door.rest", { kind = "react" }, hold.rest)
         def:handle("access.permission", { kind = "transform" }, permission)
         def:handle("interaction.use", { kind = "replace", route = "interact" }, use)
-        def:handle("structure.replace.done", { kind = "react" }, windoor_assembly.extracted)
+        def:handle("structure.replace.done", { kind = "react" }, windoor_panel.extracted)
     end
 end
 

@@ -1,10 +1,13 @@
 -- Declarative primary gestures share selectors with the content that owns them.
+local ui_label = require("@lib/ui_label")
 export type Selector =
     boolean
     | { fact: string, value: string }
     | { all: { Selector } }
     | { any: { Selector } }
     | { ["not"]: Selector }
+-- A refusal row speaks `label` instead of running the handler when `when` holds.
+export type Refusal = { when: Selector, label: ui_label.PackLabel, hint_only: boolean? }
 export type Action = {
     id: string,
     gesture: string,
@@ -14,6 +17,7 @@ export type Action = {
     held: Selector?,
     visible: Selector?,
     uses_held: boolean?,
+    refuse: { Refusal }?,
 }
 
 local rules = {}
