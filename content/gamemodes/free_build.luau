@@ -85,7 +85,7 @@ if sim ~= nil then
     -- the engineer kit, which is the gear, not the job.
     playtest_entry.install(behavior, nil)
 
-    local function spawn_player(ev)
+    local function spawn_player(ev: RoundSpawnPayload)
         return map_markers.player_spawn(ev, "builder")
     end
 

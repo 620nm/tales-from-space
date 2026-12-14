@@ -85,7 +85,7 @@ if sim ~= nil then
     -- a playtest has no draft or ranked jobs to honor.
     playtest_entry.install(behavior, "assistant")
 
-    local function spawn_player(ev)
+    local function spawn_player(ev: RoundSpawnPayload)
         local answer = map_markers.player_spawn(ev, "crew")
         local player = if ev.mind ~= nil then ev.mind.player else nil
         if answer.at ~= nil and player ~= nil and ev.tag ~= nil then

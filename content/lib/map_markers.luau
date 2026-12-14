@@ -39,8 +39,9 @@ local function weight(marker: Handle): number
     return value
 end
 
--- Only markers on the round's join instance answer. A marker on a seam map
--- or a spec twin never does, and no join yet means no answer at all.
+-- Only markers on the asked instance (the round's join instance unless a
+-- spawn ask names one) answer. A marker on a seam map or a spec twin never
+-- does, and no instance yet means no answer at all.
 local function on_join(marker: Handle, join: MapInstance?): boolean
     local at = marker.tile
     return join ~= nil and at ~= nil and at.instance == join
@@ -167,11 +168,11 @@ end
 local function pick_player_spawn(
     _mind: Mind?,
     job: string?,
-    default_role: string
+    default_role: string,
+    join: MapInstance?
 ): TileAddress?
     local role: unknown = default_role
     local category = if type(job) == "string" then roles.category_by_id[job] else nil
-    local join = sim.join_instance()
     local best: { Candidate } = {}
     local best_score = -1
     local fallbacks: { Candidate } = {}
@@ -241,7 +242,9 @@ end
 -- general; the fallback-attributed marker answers only when no
 -- tier fits. A marker whose filters do not parse never answers.
 function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): { at: TileAddress? }
-    local chosen = pick_player_spawn(ev.mind, ev.tag, default_role)
+    -- An ask naming its instance (a playtest handoff) is seated there.
+    local join = if ev.map ~= nil then ev.map.instance else sim.join_instance()
+    local chosen = pick_player_spawn(ev.mind, ev.tag, default_role, join)
     if chosen == nil then
         if ev.mind ~= nil then
             local player = ev.mind.player
@@ -256,7 +259,7 @@ function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): 
 end
 
 function map_markers.unblocked_player_spawn(mind: Mind, job: string, default_role: string): TileAddress?
-    return pick_player_spawn(mind, job, default_role)
+    return pick_player_spawn(mind, job, default_role, sim.join_instance())
 end
 
 function map_markers.threat_location(): TileAddress?

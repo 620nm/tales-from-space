@@ -22,8 +22,10 @@ from player views.
 ## Player locations
 
 Each mode binds one `round.spawn` transform. `content/lib/map_markers.luau`
-filters the live `player_spawn` handles, sums their usable weights, makes one
-seeded draw, and writes the selected tile to `ev.at`. The selection order is
+filters the live `player_spawn` handles on the asked instance (`ev.map`'s
+when the ask names one, as a playtest handoff does; else the round's join
+instance), sums their usable weights, makes one seeded draw, and writes the
+selected tile to `ev.at`. The selection order is
 stable, so a fixed map and seed replay the same result.
 
 `weight` defaults to `1`. A value of `0` disables that point; the editor and
