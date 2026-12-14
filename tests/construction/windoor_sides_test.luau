@@ -75,6 +75,20 @@ assert(not casts_light(west, 5, 1), "a dark leaf casts no light")
 local closed = place(4, "west")
 assert(lamps(closed, 5, 1) == "" and not casts_light(closed, 5, 1), "a leaf with no free side is unlit")
 
+-- A staff latch write lamps and lights the leaf like an order, and unlamps it.
+local leaf = assert(t.structure_at(5, 1))
+assert(leaf.id == "windoor_secure", "the bench leaf is the structure: " .. leaf.id)
+local function staff_free(on: boolean): ()
+    t.staff_edit({ Property = { target = leaf.entity, path = "latch.free_west", value = on } })
+    t.run_ticks(2)
+end
+staff_free(true)
+assert(lamps(closed, 5, 1) == "windoor_unrestricted_w_w", "a staff-freed side lamps: " .. lamps(closed, 5, 1))
+assert(casts_light(closed, 5, 1), "a staff-freed side lights the leaf")
+staff_free(false)
+assert(lamps(closed, 5, 1) == "" and not casts_light(closed, 5, 1), "a staff-shut side unlights the leaf")
+assert(#t.script_errors() == 0)
+
 -- On the anchor the free direction must be the reverse of the installed one.
 click(place(5, "north", "north"), "north", false)
 click(place(5, "north", "south"), "north", true)

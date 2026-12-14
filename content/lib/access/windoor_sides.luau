@@ -107,11 +107,10 @@ function sides.initialize(ev: EntityInitializeDonePayload): ()
     sides.light(leaf)
 end
 
--- `latch.set.done`: any landed order on a free side relights the leaf.
--- A staff `latch.<id>` write raises no event, so the light waits for the next.
-function sides.latched(ev: LatchSetDonePayload): ()
-    local leaf, latch = ev.subject, ev.latch
-    if ev.success and leaf ~= nil and leaf.alive and latch ~= nil and latch:sub(1, #LATCH) == LATCH then
+-- `latch.changed`: any change to a free side, whoever made it, relights the leaf.
+function sides.latched(ev: LatchChangedPayload): ()
+    local leaf = ev.subject
+    if leaf.alive and ev.latch:sub(1, #LATCH) == LATCH then
         sides.light(leaf)
     end
 end
