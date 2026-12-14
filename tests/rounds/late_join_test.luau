@@ -4,8 +4,9 @@
 -- keeps slots across death and frees them on return to lobby so the surviving
 -- `crew` screen seats a fresh body (R9), dresses kits and rows `joined_job`
 -- once, honors draft names vs generated names (§2.1), absorbs a 5 s flood on a
--- full role without starving `clock.second` or burning tick fuel (R8), closes
--- joins on `round.end`, and keeps crew internal state server-only (C11).
+-- full role without starving `clock.second` or burning tick fuel (R8), and
+-- keeps crew internal state server-only (C11). `round.end` retirement and
+-- grace behavior are verified in `tests/rounds/late_join_end_test.luau`.
 local MAP = [==[(
     name: "crew screen bay",
     legend: {
@@ -365,22 +366,3 @@ for _, session in ipairs({ captain, joiner, medic_a, c1, c2 }) do
     assert(not contains_secret(t.ui_tree(session)), "UI tree never discloses server-only crew vars")
     assert(not contains_secret(t.ui(session, "crew")), "crew document never discloses server-only crew vars")
 end
-
--- `round.end` sets `round_over`, retiring participant documents and stopping `join_board.on_second`
--- cleanly without `ScriptError` or `ScriptEffectRefused` rows during grace.
-local refused_before_end = #t.ledger_rows("ScriptEffectRefused")
-assert(t.set_composition(1, 1, "floor"), "reopen marker before shift end")
-for _ = 1, 12 do
-    t.run_seconds(300)
-    local _ = t.round_status()
-end
-assert(t.round_status().phase == "ending", "shift reaches ending phase")
-assert(t.ui_document(joiner, "crew") == nil, "round_over retires participant documents during grace")
-assert(not pcall(function()
-    t.ui_press(joiner, "job/assistant")
-end), "grace UI exposes no late-join button")
-assert(#t.script_errors() == 0, "zero script errors across shift and grace")
-assert(
-    #t.ledger_rows("ScriptEffectRefused") == refused_before_end,
-    "zero refused script effects across round_over and grace"
-)

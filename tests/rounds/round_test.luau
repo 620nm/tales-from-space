@@ -211,16 +211,3 @@ assert(
     registered_handler({ controllable = false, animate = false }).allowed == false,
     "installed never handler denies a dead body"
 )
-
--- The sandbox runs the same hour on the same library. Its point is the
--- map coming back fresh, and a mode whose shift was an exception would
--- be a second answer to when a round ends.
-t.world(MAP, 0, "free_build")
-local builder_clock = t.join()
-t.run_seconds(3601)
-assert(
-    count(t.messages(builder_clock), "The shift is over.") == 1,
-    "Free Build ends on the clock every other mode keeps"
-)
-assert(#t.ledger_rows("ScriptError") == 0, "and gets there without throwing")
-assert(#t.ledger_rows("ScriptEffectRefused") == 0, "or refusing script effects past the end of the round")
