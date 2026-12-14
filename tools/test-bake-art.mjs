@@ -283,10 +283,11 @@ test("no_sprite_is_a_bare_color_mask", { skip }, () => {
   // Deliberately flat: a synthetic fill quad, the void, the ghost
   // silhouette, and the wind streak -- white with its whole shape in the
   // ALPHA, because the gas overlay multiplies it by the gas color.
-  const FLAT_BY_DESIGN = ["white", "space", "ghost", "wind_streak", ...SIDE_LIGHTS];
-  // Name prefixes whose whole family is flat paint: the renderer
-  // multiplies each sprite by the color its record carries.
-  const FLAT_FAMILIES = ["decal_"];
+  const FLAT_BY_DESIGN = ["white", "space", "ghost", "wind_streak"];
+  // Name prefixes whose whole family is flat: decal paint the renderer
+  // multiplies by its record's color, and the white side lights with
+  // their per-facing placed copies.
+  const FLAT_FAMILIES = ["decal_", "windoor_unrestricted_"];
   const { atlas } = bake();
   for (const name of atlas.index.keys()) {
     if (FLAT_BY_DESIGN.includes(name) || FLAT_FAMILIES.some((p) => name.startsWith(p))) continue;
