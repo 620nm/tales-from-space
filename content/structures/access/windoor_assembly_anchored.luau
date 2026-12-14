@@ -22,5 +22,5 @@ return {
     scripted_states = states,
     actions = windoor_assembly.anchored_actions(),
     transitions = windoor_assembly.anchored_transitions(),
-    script = "windoor_assembly",
+    script = "windoor_assembly_anchored",
 }

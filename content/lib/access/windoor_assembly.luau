@@ -171,6 +171,16 @@ function windoor_assembly.facing_sprites(states: { string }): { [string]: { [str
     return rows
 end
 
+-- The south picture per state, for a loose frame no one has turned yet:
+-- a build aims nothing, so it wears these until it faces somewhere.
+function windoor_assembly.resting_sprites(states: { string }): { [string]: string }
+    local rows: { [string]: string } = {}
+    for state, four in windoor_assembly.facing_sprites(states) do
+        rows[state] = four.south
+    end
+    return rows
+end
+
 local function reinforce(at: string): Transition
     return {
         at = at,
@@ -309,7 +319,7 @@ function windoor_assembly.work(
         return
     end
     sim.spawn_task(actor, function()
-        local waited = sim.do_after(actor, windoor_assembly.WORK_SECONDS, { subject = subject, target_stationary = true })
+        local waited = sim.do_after(actor, windoor_assembly.WORK_SECONDS, { stationary = true })
         if waited ~= "ok" then
             send(actor, "lunatic/tfs:lib.windoor_assembly.stopped")
             return
@@ -333,10 +343,12 @@ function windoor_assembly.exchange(
     state: string,
     props: { [string]: boolean | number | string }?
 ): StructureReplaceCommand?
-    local at, facing = subject.tile, subject.facing
-    if at == nil or facing == nil then
+    local at = subject.tile
+    if at == nil then
         return nil
     end
+    -- A frame stood from the build window is aimed nowhere; it faces south.
+    local facing = subject.facing or windoor_assembly.FACINGS[1]
     local command: StructureReplaceCommand = {
         remove = { subject },
         spawn = { definition = definition, at = at, state = state, facing = facing, props = props },

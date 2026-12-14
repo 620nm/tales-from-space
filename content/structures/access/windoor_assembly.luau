@@ -20,6 +20,7 @@ return {
     loose = states,
     facings = windoor_assembly.FACINGS,
     facing_sprites = windoor_assembly.facing_sprites(states),
+    state_sprites = windoor_assembly.resting_sprites(states),
     scripted_states = states,
     -- Pack-tuned, as `table_frame`: tg gives the frame no mass.
     motion_response = {

@@ -12,33 +12,68 @@ local FACINGS: { Facing } = { "south", "west", "north", "east" }
 local SUFFIX: { [Facing]: string } = { south = "s", west = "w", north = "n", east = "e" }
 local WORK = 4.5 -- every step is tg's 4 s, plus slack
 
-local BENCH = "(4, 1, \"rglass\", { \"units\": 5 }), (4, 1, \"wrench\"), "
-    .. "(4, 1, \"plasteel\", { \"units\": 1 }), (4, 1, \"cable_coil\", { \"units\": 5 }), "
-    .. "(4, 1, \"airlock_electronics\"), (4, 1, \"crowbar\"), (4, 1, \"screwdriver\"), "
-    .. "(4, 1, \"wirecutters\"), (4, 1, \"welder\")"
+-- One tool per tile on row 1 so none hides another; the frame stands at
+-- FRAME, worked from the tile west of it.
+local FRAME = 12
+local HOME: { [string]: number } = {
+    rglass = 1,
+    wrench = 2,
+    plasteel = 3,
+    cable_coil = 4,
+    airlock_electronics = 5,
+    crowbar = 6,
+    screwdriver = 7,
+    wirecutters = 8,
+    welder = 9,
+}
+local BENCH = "(1, 1, \"rglass\", { \"units\": 5 }), (2, 1, \"wrench\"), "
+    .. "(3, 1, \"plasteel\", { \"units\": 1 }), (4, 1, \"cable_coil\", { \"units\": 5 }), "
+    .. "(5, 1, \"airlock_electronics\"), (6, 1, \"crowbar\"), (7, 1, \"screwdriver\"), "
+    .. "(8, 1, \"wirecutters\"), (9, 1, \"welder\")"
 
 access_bench.world(
     "windoor assembly",
-    access_bench.spawn("engineer", 4) .. ", " .. access_bench.spawn("assistant", 6),
+    access_bench.spawn("engineer", FRAME - 1) .. ", " .. access_bench.spawn("assistant", FRAME + 1),
     BENCH
 )
 local p = t.join("engineer")
 local stranger = t.join("assistant")
 t.run_seconds(1)
 
--- Puts down what the engineer holds and takes `id` from the bench tile.
+local function walk_to(x: number): ()
+    local at = t.pos(p)
+    local steps = 0
+    while at ~= x do
+        steps += 1
+        assert(steps <= 30, "the walk to column " .. x .. " stalls at " .. at)
+        t.move(p, if at < x then "east" else "west")
+        t.run_ticks(5)
+        at = t.pos(p)
+    end
+end
+
+-- Puts back what the engineer holds, takes `id` from its tile and returns
+-- to the frame.
 local function wield(id: string): ()
-    if t.hands(p).held ~= nil then
+    local held = t.hands(p).held
+    if held ~= nil then
+        walk_to(assert(HOME[held], "no home tile for " .. held))
         t.drop(p)
         t.run_ticks(2)
     end
-    t.click(p, 4, 1, assert(t.target_at(p, 4, 1, id), "the bench holds " .. id))
+    local home = HOME[id]
+    walk_to(home + 1)
+    local item = assert(t.target_at(p, home, 1, id), "the bench holds " .. id)
+    t.click(p, home, 1, item)
     t.run_ticks(2)
     assert(t.hands(p).held == id, "the engineer takes up " .. id)
+    walk_to(FRAME - 1)
 end
 
+local last_heard: { string } = {}
 local function heard(text: string): boolean
-    for _, line in t.messages(p) do
+    last_heard = t.messages(p)
+    for _, line in last_heard do
         if line == text then
             return true
         end
@@ -47,20 +82,20 @@ local function heard(text: string): boolean
 end
 
 local function frame_sprite(id: string): string
-    local target = assert(t.target_at(p, 5, 1, id), "the frame stands as " .. id)
+    local target = assert(t.target_at(p, FRAME, 1, id), "the frame stands as " .. id)
     local picture = assert(t.seen(p, target).layers[1], "the frame is visible")
     return picture.sprite
 end
 
 local function work_on(id: string): ()
     t.messages(p)
-    t.click(p, 5, 1, assert(t.target_at(p, 5, 1, id)))
+    t.click(p, FRAME, 1, assert(t.target_at(p, FRAME, 1, id)))
     t.run_seconds(WORK)
 end
 
 local function leaf_face(): Facing?
     for _, dir in FACINGS do
-        if t.door_on_face(5, 1, dir) ~= nil then
+        if t.door_on_face(FRAME, 1, dir) ~= nil then
             return dir
         end
     end
@@ -69,27 +104,33 @@ end
 
 -- Five sheets stand a loose left-hand frame; a wrench's right click flips it.
 wield("rglass")
-ui_controls.build(p, "rglass", "windoor_assembly", 5, 1)
+ui_controls.build(p, "rglass", "windoor_assembly", FRAME, 1)
 t.run_seconds(1)
 assert(string.find(frame_sprite("windoor_assembly"), "windoor_frame_left_", 1, true), "the frame starts left-handed")
 wield("wrench")
 t.messages(p)
-t.use_item(p, assert(t.target_at(p, 5, 1, "windoor_assembly")), "secondary")
+t.use_item(p, assert(t.target_at(p, FRAME, 1, "windoor_assembly")), "secondary")
 t.run_ticks(2)
 assert(heard("The door will now slide to the right."), "the flip is spoken")
-assert(string.find(frame_sprite("windoor_assembly"), "windoor_frame_right_", 1, true), "the frame is right-handed")
+local flipped_sprite = frame_sprite("windoor_assembly")
+assert(string.find(flipped_sprite, "windoor_frame_right_", 1, true), "the frame is right-handed: " .. flipped_sprite)
 
 -- One sheet of plasteel is short of tg's two: nothing is spent or changed.
 wield("plasteel")
 work_on("windoor_assembly")
 assert(not heard("You reinforce the door frame."), "a short stack does not reinforce")
 assert(string.find(frame_sprite("windoor_assembly"), "windoor_frame_right_", 1, true), "the frame stays plain")
-assert(t.stack_count(assert(t.target_at(p, 4, 1, "plasteel"))) == 1, "the sheet is not spent")
 
 -- Bolt it to its edge and wire it; a crowbar without a circuit refuses.
+walk_to(HOME.plasteel)
+t.drop(p)
+t.run_ticks(2)
+walk_to(HOME.plasteel + 1)
+local sheet = assert(t.target_at(p, HOME.plasteel, 1, "plasteel"), "the sheet went back to its tile")
+assert(t.stack_count(sheet) == 1, "the sheet is not spent")
 wield("wrench")
 work_on("windoor_assembly")
-assert(heard("You secure the door frame."), "the wrench bolts the frame")
+assert(heard("You secure the door frame."), "the wrench bolts the frame: " .. table.concat(last_heard, " | "))
 wield("cable_coil")
 work_on("windoor_assembly_anchored")
 local wired = frame_sprite("windoor_assembly_anchored")
@@ -103,34 +144,43 @@ assert(frame_sprite("windoor_assembly_anchored") == wired, "the refusal changes 
 wield("airlock_electronics")
 t.use_self(p)
 t.run_ticks(2)
-ui_controls.script_action(p, "set_access_engineering")
+-- The script panel draws its offers in the order it streams them.
+local offers = ui_controls.rows(ui_controls.state(p).actions or {})
+local pressed = false
+for index, offer in offers do
+    if offer.id == "set_access_engineering" then
+        ui_controls.press(p, "/action/" .. (index - 1), nil, t.ui_document(p))
+        pressed = true
+    end
+end
+assert(pressed, "the circuit offers engineering access")
 t.run_ticks(2)
 t.ui_close(p)
 work_on("windoor_assembly_anchored")
-assert(heard("You install the airlock electronics."), "the circuit goes in")
+assert(heard("You install the airlock electronics."), "the circuit goes in: " .. table.concat(last_heard, " | "))
 assert(t.count_items("airlock_electronics") == 0, "the frame keeps the circuit")
 wield("crowbar")
 work_on("windoor_assembly_anchored")
 t.run_seconds(1)
 local dir = assert(leaf_face(), "the crowbar finishes a windoor on the frame's edge")
-local leaf = assert(t.door_on_face(5, 1, dir))
+local leaf = assert(t.door_on_face(FRAME, 1, dir))
 assert(not leaf.open and not leaf.moving and leaf.powered, "the finished leaf rests shut")
-local door = assert(t.target_at(p, 5, 1, "windoor"))
+local door = assert(t.target_at(p, FRAME, 1, "windoor"))
 local picture = assert(t.seen(p, door).layers[1])
 assert(picture.sprite == "windoor_right_closed_" .. SUFFIX[dir], "the leaf keeps the flipped hand: " .. picture.sprite)
 
 -- The circuit's grant holds: an assistant is refused, the engineer is not.
-t.click(stranger, 5, 1, assert(t.target_at(stranger, 5, 1, "windoor")))
+t.click(stranger, FRAME, 1, assert(t.target_at(stranger, FRAME, 1, "windoor")))
 t.run_seconds(1)
-assert(not assert(t.door_on_face(5, 1, dir)).open, "an assistant lacks engineering access")
-t.click(p, 5, 1, door)
+assert(not assert(t.door_on_face(FRAME, 1, dir)).open, "an assistant lacks engineering access")
+t.click(p, FRAME, 1, door)
 t.run_seconds(1)
-assert(assert(t.door_on_face(5, 1, dir)).open, "the engineer opens the leaf")
+assert(assert(t.door_on_face(FRAME, 1, dir)).open, "the engineer opens the leaf")
 
 -- Panel open, the crowbar takes the circuit out and leaves a wired frame.
 wield("screwdriver")
 t.messages(p)
-t.click(p, 5, 1, door)
+t.click(p, FRAME, 1, door)
 t.run_ticks(2)
 assert(heard("You open the maintenance panel."), "the screwdriver opens the panel")
 wield("crowbar")
@@ -148,5 +198,6 @@ wield("welder")
 t.use_self(p)
 t.run_ticks(2)
 work_on("windoor_assembly_anchored")
-assert(t.target_at(p, 5, 1, "windoor_assembly_anchored") == nil, "the torch takes the frame apart")
-assert(t.stack_count(assert(t.target_at(p, 5, 1, "rglass"), "the glass is back")) == 5, "all five sheets return")
+assert(t.target_at(p, FRAME, 1, "windoor_assembly_anchored") == nil, "the torch takes the frame apart")
+local glass = assert(t.target_at(p, FRAME, 1, "rglass"), "the glass is back")
+assert(t.stack_count(glass) == 5, "all five sheets return")
