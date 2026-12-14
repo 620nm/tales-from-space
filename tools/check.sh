@@ -176,7 +176,7 @@ esac
 BAKED_ATLAS=$PACK_WEB/assets/atlas.ron
 # The roster document the `roster` lane writes -- stdout only, since
 # that lane's stderr carries an unbaked NOTE. Read by `placeable`
-# (crates/lunatic-client-app/tests/placeable.rs) and by the pack's own node
+# (crates/lunatic-editor-ui/tests/placeable.rs) and by the pack's own node
 # checks over the served roster, which fail hard when it is unreadable.
 ROSTER=$GATE/roster.json
 # Both are this gate's OUTPUTS, never its inputs, and each is exported
@@ -877,34 +877,16 @@ roster_check() {
   server roster "$PACK" --web "$PACK_WEB" > "$ROSTER"
 }
 
-# Whether the engine's palette test can be pointed at a web root. Until
-# it can, its ART half reads `Atlas::baked()`, which resolves the ENGINE
-# checkout's own served root at COMPILE time
-# (crates/lunatic-client/src/delivery.rs, `repo_web_root`) -- the wrong
-# pack's bake here. The probe reads the file that would read the
-# variable, so this arms itself with the engine change and needs no
-# edit here.
-placeable_reads_a_web_root() {
-  grep -q LUNATIC_WEB_ROOT "$ENGINE/crates/lunatic-client-app/tests/placeable.rs" 2>/dev/null
-}
-
 # Is what this pack declares actually offered in the map editor? The
-# server dumps the roster it would serve and a client test builds the
-# palette the browser builds. Where the art half cannot reach this
-# pack's bake, the RUNNER declares that skip by name and the shape
-# rules over this pack's roster still run.
+# server dumps the roster it would serve and the engine's `placeable`
+# test builds the palette and checks art against this pack's bake
+# (`LUNATIC_WEB_ROOT`).
 #
 # Workspace selection lives in `$ENGINE/tools/gate/placeable.sh`
 # (`placeable_nextest`), which excludes `lunatic-gui`
 # (the engine's docs/gates/gui-lane.md).
 placeable_check() {
-  if placeable_reads_a_web_root; then
-    placeable_nextest LUNATIC_ROSTER="$ROSTER" LUNATIC_WEB_ROOT="$PACK_WEB"
-  else
-    echo "placeable art rule (the test reads the engine checkout's own bake, not --web)" \
-      >> "$SKIPPED"
-    placeable_nextest LUNATIC_ROSTER="$ROSTER" LUNATIC_PLACEABLE_NO_ATLAS=1
-  fi
+  placeable_nextest LUNATIC_ROSTER="$ROSTER" LUNATIC_WEB_ROOT="$PACK_WEB"
 }
 
 # Every map round-trips, and every `tests/maps/` fixture is named with

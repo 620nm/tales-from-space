@@ -40,7 +40,7 @@ test("PACK_LANES names every lane the gate reports, and no other", () => {
 test("placeable lane delegates selection to LUNATIC_ENGINE tools/gate/placeable.sh", async (t) => {
   assert.match(gate, /^\.\s+"\$ENGINE\/tools\/gate\/placeable\.sh"$/m);
   const body = gate.match(/^placeable_check\(\)\s*\{\n([\s\S]*?)^\}/m)?.[1] ?? "";
-  assert.equal((body.match(/\bplaceable_nextest\b/g) ?? []).length, 2);
+  assert.equal((body.match(/\bplaceable_nextest\b/g) ?? []).length, 1);
   assert.doesNotMatch(body, /cargo nextest|--test placeable/);
 
   const targetDir = join(packRoot, "target");
