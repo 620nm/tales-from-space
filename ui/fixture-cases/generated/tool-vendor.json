@@ -335,6 +335,13 @@
               },
               {
                 "category": "Parts",
+                "item": "airlock_electronics",
+                "label": "Airlock Electronics",
+                "sprite": "airlock_electronics",
+                "stock": 10
+              },
+              {
+                "category": "Parts",
                 "item": "machine_board.thermomachine",
                 "label": "Machine Board (Temperature Control Unit)",
                 "sprite": "board",
@@ -552,7 +559,7 @@
       },
       "identity": {
         "name": "player-1",
-        "you": 4294967141
+        "you": 1
       },
       "inventory": {
         "active": 0,
