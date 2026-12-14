@@ -189,5 +189,8 @@
   "lunatic/tfs:items.airlock_electronics.free_south": "Врата ће се отварати свакоме са југа.",
   "lunatic/tfs:items.airlock_electronics.free_east": "Врата ће се отварати свакоме са истока.",
   "lunatic/tfs:items.airlock_electronics.free_west": "Врата ће се отварати свакоме са запада.",
-  "lunatic/tfs:ui.affordance.pry_shut": "Затвори полугом"
+  "lunatic/tfs:ui.affordance.pry_shut": "Затвори полугом",
+  "lunatic/tfs:items.airlock_electronics.not_saved": "Електроника не прихвата то подешавање.",
+  "lunatic/tfs:ui.affordance.pry_door": "Отвори врата полугом",
+  "lunatic/tfs:items.crowbar.you_lose_your_grip_on": "Полуга ти исклизне из руку."
 }

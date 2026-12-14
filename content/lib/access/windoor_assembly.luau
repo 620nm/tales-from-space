@@ -609,6 +609,7 @@ local function finish(ev: InteractionUsePayload, crowbar: Handle, frame_state: F
             kind = "finish",
             done = "lunatic/tfs:lib.windoor_assembly.finish_done",
             name = config.name,
+            free = config.free,
         }
         if command == nil or not windoor_assembly.replace(command, actor, token) then
             send(actor, BLOCKED)
@@ -645,14 +646,17 @@ function windoor_assembly.anchored_use(ev: InteractionUsePayload): UseResult
     return { replaced = false }
 end
 
--- A new leaf remembers its name for a later extraction (its hand is its
--- paint); false when the write is refused.
-local function remember(leaf: Handle, token: any): boolean
-    local name = token.name
+-- A new leaf keeps its board's name and full free-side list for a later
+-- extraction (its hand is its paint). The leaf already stands, so a refused
+-- write only leaves the default: the name unset, the board's sides lost.
+local function remember(leaf: Handle, token: any): ()
+    local name, free = token.name, airlock_electronics.free_of(token.free)
     if type(name) == "string" and name ~= "" then
-        return sim.field.set({ entity = leaf, key = airlock_electronics.NAME, value = name }) == nil
+        sim.field.set({ entity = leaf, key = airlock_electronics.NAME, value = name })
     end
-    return true
+    if free ~= "" then
+        sim.field.set({ entity = leaf, key = airlock_electronics.FREE, value = free })
+    end
 end
 
 -- `structure.replace.done` on either frame: a bolt, an unbolt or a new
@@ -665,7 +669,10 @@ function windoor_assembly.replaced(ev: StructureReplaceDonePayload): ()
     local entity = ev.entity
     local landed = false
     if ev.result == "done" and entity ~= nil then
-        landed = token.kind ~= "finish" or remember(entity, token)
+        if token.kind == "finish" then
+            remember(entity, token)
+        end
+        landed = true
     end
     reply(take(token), if landed then token.done else BLOCKED)
 end

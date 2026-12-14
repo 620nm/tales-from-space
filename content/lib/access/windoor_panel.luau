@@ -3,7 +3,6 @@
 -- (tg code/game/machinery/doors/windowdoor.dm:396-453).
 local airlock_electronics = require("@lib/access/airlock_electronics")
 local rules = require("@lib/action_rules")
-local sides = require("@lib/access/windoor_sides")
 local ui_label = require("@lib/ui_label")
 local windoor_assembly = require("@lib/access/windoor_assembly")
 
@@ -98,22 +97,10 @@ local function access_word(leaf: Handle): string?
     return word
 end
 
--- The leaf's free sides as a circuit carries them (tg's board keeps its
--- `unres_sides`, airlock_electronics.dm:11).
-local function free_sides(leaf: Handle): string
-    local parts: { string } = {}
-    for _, dir in airlock_electronics.SIDES do
-        if sides.is_free(leaf, dir) then
-            parts[#parts + 1] = dir
-        end
-    end
-    return table.concat(parts, ",")
-end
-
 -- A crowbar behind the open panel (windowdoor.dm:407-453): the frame takes
--- the leaf's paint as its hand, and a circuit carrying the leaf's current
--- requirement comes out even from a mapped leaf that never held one
--- (:441-447). A door's requirement is placement text, so it has a word.
+-- the leaf's paint as its hand; the circuit carries the leaf's requirement
+-- and the board's own name and unmasked free sides (:448-451), or access
+-- alone from a mapped leaf that never held one (:441-447).
 function windoor_panel.extract(ev: InteractionUsePayload, damaged: (Handle) -> boolean): windoor_assembly.UseResult
     local leaf, actor, crowbar = ev.subject, ev.actor, ev.implement
     local paint = leaf.paint
@@ -139,7 +126,7 @@ function windoor_panel.extract(ev: InteractionUsePayload, damaged: (Handle) -> b
             return
         end
         local burned = damaged(leaf)
-        local name = sim.field.get(leaf, airlock_electronics.NAME)
+        local kept = airlock_electronics.read(leaf)
         local token: windoor_assembly.Token = {
             kind = "extract",
             done = if burned
@@ -147,8 +134,8 @@ function windoor_panel.extract(ev: InteractionUsePayload, damaged: (Handle) -> b
                 else "lunatic/tfs:lib.airlock_electronics.removed",
             burned = burned,
             access = word,
-            name = if type(name) == "string" then name else "",
-            free = free_sides(leaf),
+            name = kept.name,
+            free = kept.free,
         }
         if not windoor_assembly.replace(command, actor, token) then
             send(actor, windoor_assembly.BLOCKED)

@@ -189,5 +189,8 @@
   "lunatic/tfs:items.airlock_electronics.free_south": "这扇门会为南侧的任何人打开。",
   "lunatic/tfs:items.airlock_electronics.free_east": "这扇门会为东侧的任何人打开。",
   "lunatic/tfs:items.airlock_electronics.free_west": "这扇门会为西侧的任何人打开。",
-  "lunatic/tfs:ui.affordance.pry_shut": "撬关"
+  "lunatic/tfs:ui.affordance.pry_shut": "撬关",
+  "lunatic/tfs:items.airlock_electronics.not_saved": "电路板拒绝了这项设置。",
+  "lunatic/tfs:ui.affordance.pry_door": "撬开门",
+  "lunatic/tfs:items.crowbar.you_lose_your_grip_on": "撬棍从你手中滑脱了。"
 }
