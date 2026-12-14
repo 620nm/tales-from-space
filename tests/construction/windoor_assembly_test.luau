@@ -143,7 +143,8 @@ assert(heard("The assembly is missing electronics!"), "a frame without a circuit
 assert(frame_sprite("windoor_assembly_anchored") == wired, "the refusal changes nothing")
 
 -- The circuit is set in hand to engineering access, free from the north
--- (tg's "Unrestricted Access"), installed, and pried home.
+-- and the east (tg's "Unrestricted Access"), installed, and pried home.
+-- The leaf frees only the north, on its axis; the board keeps both.
 wield("airlock_electronics")
 t.use_self(p)
 t.run_ticks(2)
@@ -162,6 +163,7 @@ local function press_offer(id: string): ()
 end
 press_offer("set_access_engineering")
 press_offer("toggle_free_north")
+press_offer("toggle_free_east")
 t.ui_close(p)
 
 -- An assistant cuts the wires in the same tick the circuit starts in: the
@@ -212,6 +214,10 @@ assert(heard("Access denied.", stranger), "the refusal is access: " .. table.con
 -- The circuit's free north side reaches the south-facing leaf: from the
 -- anchor tile, its north side, the assistant opens and shuts it by hand.
 assert(dir == "south", "the frame stood facing south, so north is on its axis")
+-- Its south side is the bench wall, so the knobs prove no side moved.
+assert(t.field(door, "lunatic/tfs:windoor_free_north") == true, "the leaf frees the board's north")
+assert(t.field(door, "lunatic/tfs:windoor_free_south") ~= true, "and not the opposite side")
+assert(t.field(door, "lunatic/tfs:windoor_free_east") ~= true, "the off-axis east is masked on the leaf")
 t.move(stranger, "west")
 t.run_ticks(5)
 assert(t.pos(stranger) == FRAME, "the assistant stands on the anchor")
@@ -241,7 +247,7 @@ assert(leaf_face() == nil, "the leaf is gone")
 assert(string.find(frame_sprite("windoor_assembly_anchored"), "windoor_frame_right_wired_", 1, true), "a wired frame is left")
 assert(t.count_items("airlock_electronics") == 1, "the circuit lies on the deck")
 local returned = assert(t.target_at(p, FRAME, 1, "airlock_electronics"), "the circuit lies by the frame")
-assert(t.field(returned, "lunatic/tfs:airlock_free_sides") == "north", "the circuit keeps its free side")
+assert(t.field(returned, "lunatic/tfs:airlock_free_sides") == "north,east", "the circuit keeps both its free sides")
 
 -- Cutters take the wire back and a lit torch returns all five sheets.
 wield("wirecutters")

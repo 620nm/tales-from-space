@@ -16,6 +16,7 @@ airlock_electronics.FREE = "lunatic/tfs:airlock_free_sides"
 airlock_electronics.SIDES = table.freeze({ "north", "south", "east", "west" })
 -- "north,south,east,west" is the longest the field holds.
 local FREE_MAX_BYTES = 32
+local NAME_MAX_BYTES = 128
 -- tg masks the board's sides to the leaf's axis (windoor_assembly.dm:385-394).
 local AXIS: { [string]: { [string]: boolean } } = {
     north = { north = true, south = true },
@@ -158,12 +159,29 @@ function airlock_electronics.read(entity: Handle): ElectronicsConfig
     }
 end
 
--- False when a field write is refused; the caller undoes or reports it.
-function airlock_electronics.write(entity: Handle, config: ElectronicsConfig): boolean
+local function puts(entity: Handle, config: ElectronicsConfig): boolean
     local wrote_access = put(entity, airlock_electronics.ACCESS, config.access)
     local wrote_name = put(entity, airlock_electronics.NAME, config.name)
     local wrote_free = put(entity, airlock_electronics.FREE, config.free)
     return wrote_access and wrote_name and wrote_free
+end
+
+-- All or nothing: a config past a field's bound writes nothing, and a write
+-- refused anyway puts back what the entity held; false either way.
+function airlock_electronics.write(entity: Handle, config: ElectronicsConfig): boolean
+    if
+        #config.access > airlock_electronics.ACCESS_MAX_BYTES
+        or #config.name > NAME_MAX_BYTES
+        or #config.free > FREE_MAX_BYTES
+    then
+        return false
+    end
+    local before = airlock_electronics.read(entity)
+    if puts(entity, config) then
+        return true
+    end
+    puts(entity, before)
+    return false
 end
 
 function airlock_electronics.forget(entity: Handle): ()
@@ -228,7 +246,7 @@ function airlock_electronics.register(): ()
         replicate = "server",
     })
     sim.define("entity_field", airlock_electronics.NAME, {
-        schema = { kind = "str", max_bytes = 128 },
+        schema = { kind = "str", max_bytes = NAME_MAX_BYTES },
         replicate = "server",
     })
     sim.define("entity_field", airlock_electronics.FREE, {

@@ -107,6 +107,10 @@ if sim ~= nil then
             end
         end
         if not airlock_electronics.write(board, config) then
+            sim.message.send({
+                recipient = ev.actor,
+                message = sim.msg("lunatic/tfs:items.airlock_electronics.not_saved", {}),
+            })
             return true
         end
         ui.update_all({ owner = board, view = view_of(config), actions = ACTIONS })

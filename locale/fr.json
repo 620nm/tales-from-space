@@ -289,5 +289,8 @@
   "lunatic/tfs:items.airlock_electronics.free_south": "La porte s’ouvrira pour tout le monde depuis le sud.",
   "lunatic/tfs:items.airlock_electronics.free_east": "La porte s’ouvrira pour tout le monde depuis l’est.",
   "lunatic/tfs:items.airlock_electronics.free_west": "La porte s’ouvrira pour tout le monde depuis l’ouest.",
-  "lunatic/tfs:ui.affordance.pry_shut": "Fermer au pied-de-biche"
+  "lunatic/tfs:ui.affordance.pry_shut": "Fermer au pied-de-biche",
+  "lunatic/tfs:items.airlock_electronics.not_saved": "Le circuit refuse ce réglage.",
+  "lunatic/tfs:ui.affordance.pry_door": "Forcer la porte au pied-de-biche",
+  "lunatic/tfs:items.crowbar.you_lose_your_grip_on": "Le pied-de-biche vous glisse des mains."
 }

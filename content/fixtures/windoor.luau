@@ -44,6 +44,13 @@ local function done(ev: DoorOperationDonePayload): ()
     if ev.success and ev.operation == "open" and ev.subject.alive then
         hold.opened(ev.subject)
     end
+    -- A crowbar pry the motor refused at apply (a body in the edge, a latch).
+    if ev.request_id == door_pry.REQUEST_ID and not ev.success and ev.actor ~= nil then
+        sim.message.send({
+            recipient = ev.actor,
+            message = sim.msg("lunatic/tfs:items.crowbar.you_lose_your_grip_on", {}),
+        })
+    end
     if ev.forced then
         door_pry.done(ev)
     elseif ev.request_id == CLICK then
@@ -92,18 +99,12 @@ end
 
 -- tg windowdoor.dm:468-482: a crowbar on a dark leaf moves it at once with
 -- no wait, opening a shut leaf and shutting an open one.
+-- `done` tells the actor when the motor refuses it.
 local function pry(leaf: Handle, actor: Handle, door: DoorState): UseResult
-    local refused: DoorRefusal?
     if door.open then
-        refused = sim.door.close({ subject = leaf, request_id = door_pry.REQUEST_ID, actor = actor, force = true })
+        sim.door.close({ subject = leaf, request_id = door_pry.REQUEST_ID, actor = actor, force = true })
     else
-        refused = sim.door.open({ subject = leaf, request_id = door_pry.REQUEST_ID, actor = actor, force = true })
-    end
-    if refused ~= nil then
-        sim.message.send({
-            recipient = actor,
-            message = sim.msg("lunatic/tfs:items.crowbar.you_lose_your_grip_on", {}),
-        })
+        sim.door.open({ subject = leaf, request_id = door_pry.REQUEST_ID, actor = actor, force = true })
     end
     return true
 end
