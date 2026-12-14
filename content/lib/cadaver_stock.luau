@@ -52,20 +52,22 @@ local function roll(count: number): number
     return math.min(count, math.floor(sim.random(STREAM) * count) + 1)
 end
 
-local function closed_chambers(): { Handle }
+local function closed_chambers(instance: MapInstance): { Handle }
     local closed: { Handle } = {}
     for _, chamber in ipairs(sim.query.all(CHAMBER)) do
-        if chamber.state == closet_data.closed_state then
+        local at = chamber.tile
+        if at ~= nil and at.instance == instance and chamber.state == closet_data.closed_state then
             table.insert(closed, chamber)
         end
     end
     return closed
 end
 
--- Spawns the map's dead into its closed chambers. A map without one stocks
--- nobody, as tg logs and returns (mapping_helpers.dm:1003-1008).
-function cadaver_stock.stock(): ()
-    local chambers = closed_chambers()
+-- Spawns `instance`'s dead into its closed chambers; another instance's
+-- chambers are never stocked. A map without one stocks nobody, as tg logs
+-- and returns (mapping_helpers.dm:1003-1008).
+function cadaver_stock.stock(instance: MapInstance): ()
+    local chambers = closed_chambers(instance)
     if #chambers == 0 then
         return
     end

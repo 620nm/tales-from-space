@@ -179,7 +179,9 @@ function map_boot.install(behavior: Definition): ()
             record_failure(ev.result, ev.source, ev.reason)
             return
         end
-        cadaver_stock.stock()
+        if ev.map ~= nil then
+            cadaver_stock.stock(ev.map.instance)
+        end
         sim.round.begin({ map = ev.logical or ev.source })
     end
     behavior:handle("maps.instantiate.done", { kind = "react" }, on_instantiated)
