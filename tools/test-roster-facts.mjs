@@ -7,6 +7,7 @@
 // LUNATIC_ROSTER, else one engine run. Neither available is a SKIP by
 // name -- never a silent pass.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { servedRoster } from "./served-roster.mjs";
 
@@ -77,7 +78,13 @@ function stateLabel(state) {
   return state === null ? "<stateless>" : state;
 }
 
-function assertConstructionGraph(packRoster) {
+// Ladders a script carries on in another structure (a swap the roster's
+// rows cannot show), each with the spec that walks it down to its teardown.
+const SCRIPT_CONTINUED_LADDERS = new Map([
+  ["windoor_assembly", "tests/construction/windoor_assembly_test.luau"],
+]);
+
+function assertConstructionGraph(packRoster, continued = new Map()) {
   const structures = packRoster.structures ?? [];
   assert(structures.length > 0, "the roster serves structures");
   assert(
@@ -88,6 +95,11 @@ function assertConstructionGraph(packRoster) {
   assert(buildable.length > 0, "the roster serves at least one buildable structure");
 
   for (const entry of buildable) {
+    const spec = continued.get(entry.id);
+    if (spec != null) {
+      assert(existsSync(new URL(`../${spec}`, import.meta.url)), `${entry.id}: ${spec} walks its teardown`);
+      continue;
+    }
     const states = entry.states ?? [];
     const stateSet = new Set(states);
     assert.equal(stateSet.size, states.length, `${entry.id}: construction states are unique`);
@@ -270,7 +282,7 @@ fact("the human body binds every declared role and has a lethal capacity", () =>
 });
 
 fact("buildable structure ladders have reachable teardown routes", () => {
-  assertConstructionGraph(roster);
+  assertConstructionGraph(roster, SCRIPT_CONTINUED_LADDERS);
 });
 
 // A truncated or foreign document would make every check below vacuous.
