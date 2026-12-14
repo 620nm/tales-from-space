@@ -1,6 +1,9 @@
 // Every windoor the art draws: the standard grade on row 1 and the secure
 // grade on row 3, each hand on all four edges, the right hand standing open.
 // One generator and APC feed both rows; a doorjack waits at the east end.
+// Through (3,4), rows 5-7 lamp free sides: a public east leaf free west,
+// a security leaf free north as a one-way door (the gap at (1,6) loops
+// back), a security leaf free both ways and an open leaf free south.
 (
     name: "Windoor bench",
     legend: {
@@ -14,6 +17,10 @@
                 "####################",
                 "#..................#",
                 "#G..################",
+                "#..................#",
+                "###.################",
+                "#..................#",
+                "#.###.###.#######.##",
                 "#..................#",
                 "####################",
             ],
@@ -36,6 +43,10 @@
                 (12, 3, "windoor_secure", { "dir": "west", "paint": "right", "open": true }),
                 (14, 3, "windoor_secure", { "dir": "north", "paint": "right", "open": true }),
                 (16, 3, "windoor_secure", { "dir": "east", "paint": "right", "open": true }),
+                (13, 7, "windoor", { "dir": "east", "paint": "left", "free_west": true }),
+                (5, 6, "windoor_secure", { "dir": "north", "paint": "left", "access": "station.security", "free_north": true }),
+                (17, 6, "windoor_secure", { "dir": "south", "paint": "left", "access": "station.security", "free_north": true, "free_south": true }),
+                (9, 6, "windoor", { "dir": "north", "paint": "right", "open": true, "free_south": true }),
             ],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -72,6 +83,30 @@
                 (x: 14, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 15, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 16, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 10, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 12, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 14, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 15, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 16, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 17, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 6, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 6, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 17, y: 6, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 7, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 10, y: 7, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 7, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 12, y: 7, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 7, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             items: [(18, 1, "doorjack")],
         ),
