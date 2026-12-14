@@ -137,6 +137,38 @@ local function recipe_secs(recipes: { build_recipes.BuildRecipe }, recipe_id: st
     return 0
 end
 
+-- The compass word from `at` toward a builder on an edge-adjacent tile of
+-- the same level, when the recipe faces its builder; nil leaves the
+-- engine's default aim.
+local function builder_facing(
+    recipes: { build_recipes.BuildRecipe },
+    recipe_id: string,
+    actor: Handle,
+    at: TileAddress
+): string?
+    local faces = false
+    for _, row in recipes do
+        if row.recipe == recipe_id then
+            faces = row.faces_builder == true
+        end
+    end
+    local from = actor.tile
+    if not faces or from == nil or from.instance ~= at.instance or from.z ~= at.z then
+        return nil
+    end
+    local dx, dy = from.x - at.x, from.y - at.y
+    if dx == 0 and dy == -1 then
+        return "north"
+    elseif dx == 0 and dy == 1 then
+        return "south"
+    elseif dx == 1 and dy == 0 then
+        return "east"
+    elseif dx == -1 and dy == 0 then
+        return "west"
+    end
+    return nil
+end
+
 local function ensure_fields(): ()
     if fields_defined then
         return
@@ -307,6 +339,7 @@ function material_build.attach(material_id: string): ()
             material = material,
             structure = armed,
             at = ev.at,
+            facing = builder_facing(recipes, armed, ev.actor, ev.at),
             token = token,
         })
         return true

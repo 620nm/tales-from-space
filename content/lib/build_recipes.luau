@@ -1,11 +1,13 @@
 -- Pack-owned construction recipe roster for buildable materials, matching the
 -- `build` and `turf` rules declared under `content/structures/`.
 
+-- `faces_builder` aims the product at the builder on the next tile.
 export type BuildRecipe = {
     recipe: string,
     sprite: string,
     cost: number,
     secs: number,
+    faces_builder: boolean?,
 }
 
 local build_recipes = {}
@@ -59,12 +61,15 @@ local BY_MATERIAL: { [string]: { BuildRecipe } } = {
         { recipe = "catwalk", sprite = "catwalk-0", cost = 1, secs = 0.0 },
     },
     -- tg glass.dm:153-154: the windoor frame takes five sheets and no time.
+    -- tg stands it on the builder's edge facing their dir (stack.dm:465-472);
+    -- built on the next tile, that same edge faces the builder.
     rglass = {
         {
             recipe = "windoor_assembly",
             sprite = "windoor_frame_left_s",
             cost = 5,
             secs = 0.0,
+            faces_builder = true,
         },
     },
     scupper_fitting = {
