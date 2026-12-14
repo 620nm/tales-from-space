@@ -2,6 +2,7 @@
 -- code/game/machinery/doors/windowdoor.dm:95-111,238-258,287-305.
 local rules = require("@lib/action_rules")
 local sides = require("@lib/access/windoor_sides")
+local windoor_panel = require("@lib/access/windoor_panel")
 
 local windoor_profile = {}
 
@@ -44,6 +45,9 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
     local secure = grade == "secure"
     local prefix = if secure then "windoor_secure" else "windoor"
     local jack = rules.fact("held.proto", "doorjack")
+    -- A screwdriver works the panel instead of the leaf.
+    local tools: rules.Selector = { any = { jack, rules.fact("held.proto", "screwdriver") } }
+    local hand_held: rules.Selector = { ["not"] = tools }
     local closed = rules.fact("target.door_open", false)
     local powered = rules.fact("target.door_powered", true)
     local hand = { any = { powered, rules.fact("held.present", false) } }
@@ -53,7 +57,7 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
             gesture = "primary",
             route = "receiver",
             label = "lunatic/tfs:action.open",
-            held = { ["not"] = jack },
+            held = hand_held,
             target = { all = { closed, hand } },
         },
         {
@@ -61,7 +65,7 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
             gesture = "primary",
             route = "receiver",
             label = "lunatic/tfs:action.close",
-            held = { ["not"] = jack },
+            held = hand_held,
             target = { all = { rules.fact("target.door_open", true), hand } },
         },
         {
@@ -74,6 +78,9 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
             target = closed,
         },
     }
+    for _, row in windoor_panel.actions() do
+        actions[#actions + 1] = row
+    end
 
     return {
         id = prefix,
@@ -112,6 +119,7 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
         },
         script = prefix,
         actions = actions,
+        hint_flags = { windoor_panel.FLAG },
         link = { device_link_interface = true, role = "endpoint", class = "atmos" },
         category = "power",
         paints = { paint(prefix, "left"), paint(prefix, "right") },

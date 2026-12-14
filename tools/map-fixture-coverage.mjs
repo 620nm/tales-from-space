@@ -30,6 +30,7 @@ export const mapFixtures = [
   },
   { map: "stairwell.ron", specs: ["levels/stairs_test.luau"] },
   { map: "tank_row.ron", specs: ["atmos/pipenet/tank_row_test.luau"] },
+  { map: "windoor.ron", specs: ["construction/windoor_test.luau"] },
 ];
 
 // The spec that walks every fixture pinning standard gravity from a

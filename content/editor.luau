@@ -21,8 +21,9 @@ type PropRow = {
     whole: boolean?,
     mouth_side: boolean?,
 }
-type AirlockWhen = { paint: string, open: boolean?, bolted: boolean? }
-type PreviewRule = { when: AirlockWhen, layers: { string } }
+type DoorWhen = { paint: string, open: boolean?, bolted: boolean? }
+type PreviewRule = { when: DoorWhen, layers: { string }, direction: string? }
+type PresetDecl = { id: string, label: string, properties: { [string]: PropValue } }
 type PrototypeDecl = {
     kind: string,
     id: string,
@@ -31,11 +32,13 @@ type PrototypeDecl = {
     category: string?,
     properties: { PropRow }?,
     previews: { PreviewRule }?,
+    presets: { PresetDecl }?,
     keywords: { string }?,
     summary: { string }?,
 }
 type DoorFamily = { paint: string, door: string, bolt: string }
 type AirlockSpec = { id: string, paint: string, access: string, keywords: { string } }
+type WindoorSpec = { id: string, keywords: { string }, presets: { PresetDecl }? }
 type EntrySpec = { id: string, keywords: { string }, summary: { string }?, properties: { PropRow }?, mirror: string? }
 type ComposedOp = { op: string, dx: number, dy: number, dz: number?, preset: string }
 type ComposedToolDecl = { id: string, label: string, section: string?, category: string?, ops: { ComposedOp } }
@@ -164,6 +167,10 @@ local AIRLOCK_PAINTS: { string } = {
     "interior_glass",
 }
 local WIDE_AIRLOCK_PAINTS: { string } = { "interior" }
+-- A windoor's two paints are its two hands; its face takes one of four edges.
+local WINDOOR_HANDS: { string } = { "left", "right" }
+local WINDOOR_FACINGS: { string } = { "south", "west", "north", "east" }
+local WINDOOR_SUFFIX: { [string]: string } = { south = "s", west = "w", north = "n", east = "e" }
 
 local DOOR_FAMILIES: { DoorFamily } = {
     { paint = "engineering", door = "door_eng", bolt = "door_bolt_lights" },
@@ -275,6 +282,20 @@ local function airlock_properties(paint: string, access: string): { PropRow }
     }
 end
 
+-- The face row takes no default: a face always names its edge.
+local function windoor_properties(): { PropRow }
+    local rows: { PropRow } = {
+        flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
+        choice_row("paint", "lunatic/tfs:editor.windoor.hand", GROUP_APPEARANCE, WINDOOR_HANDS, "left"),
+        choice_row("dir", PROP_DIR, GROUP_APPEARANCE, WINDOOR_FACINGS, nil),
+        access_row(""),
+    }
+    for _, dir in { "north", "south", "east", "west" } do
+        rows[#rows + 1] = flag_row("free_" .. dir, "lunatic/tfs:editor.windoor.free_" .. dir, GROUP_ACCESS, false)
+    end
+    return rows
+end
+
 local function crate_properties(access: string, locked: boolean): { PropRow }
     return {
         flag_row("locked", PROP_LOCKED, GROUP_ACCESS, locked),
@@ -349,6 +370,21 @@ local function airlock_previews(): { PreviewRule }
     return previews
 end
 
+-- Every hand, edge and rest the art draws (assets/sprites/14-windoor.ron).
+local function windoor_previews(prefix: string): { PreviewRule }
+    local previews: { PreviewRule } = {}
+    for _, hand in WINDOOR_HANDS do
+        for _, facing in WINDOOR_FACINGS do
+            local suffix = WINDOOR_SUFFIX[facing]
+            local leaf = prefix .. "_" .. hand
+            local aim: string? = facing
+            previews[#previews + 1] = { when = { paint = hand, open = true }, direction = aim, layers = { leaf .. "_open_" .. suffix } }
+            previews[#previews + 1] = { when = { paint = hand }, direction = aim, layers = { leaf .. "_closed_" .. suffix } }
+        end
+    end
+    return previews
+end
+
 local prototypes: { PrototypeDecl } = {}
 
 local function add_proto(entry: PrototypeDecl): ()
@@ -403,6 +439,41 @@ for _, spec in AIRLOCK_SPECS do
         summary = { "name", "access", "paint", "bolted" },
         properties = row_properties,
         previews = row_previews,
+    })
+end
+
+-- tg code/game/machinery/doors/windowdoor.dm:496-552: each grade's left and
+-- right mapping helpers are the hand row; `holding` is the one access preset
+-- the station grants can say (cell's ACCESS_BRIG and holodeck's COMMON_ACCESS
+-- have no grant here).
+local WINDOOR_SPECS: { WindoorSpec } = {
+    { id = "windoor", keywords = { "door", "windoor", "window", "glass", "interior", "access", "counter" } },
+    {
+        id = "windoor_secure",
+        keywords = { "door", "windoor", "window", "glass", "secure", "brig", "cell", "access" },
+        presets = {
+            {
+                id = "holding",
+                label = "lunatic/tfs:editor.windoor_secure.holding",
+                properties = { access = "station.security" },
+            },
+        },
+    },
+}
+for _, spec in WINDOOR_SPECS do
+    local row_keywords: { string }? = spec.keywords
+    local row_properties: { PropRow }? = windoor_properties()
+    local row_previews: { PreviewRule }? = windoor_previews(spec.id)
+    add_proto({
+        kind = "structure",
+        id = spec.id,
+        section = "build",
+        category = "doors",
+        keywords = row_keywords,
+        summary = { "name", "access", "paint", "dir" },
+        properties = row_properties,
+        previews = row_previews,
+        presets = spec.presets,
     })
 end
 
@@ -658,13 +729,15 @@ add_group("machine", "machines", nil, {
     entry("tv", { "tv", "television", "screen", "monitor", "media" }, { "name" }, nil),
 })
 
--- Equipment: ID cards with access grants, portable electronics, and gas bottles.
+-- Equipment: ID cards with access grants, portable electronics, override
+-- cards, and gas bottles.
 add_group("item", "equipment", nil, {
     entry("id_assistant", { "id", "card", "badge", "access", "assistant", "crew" }, { "name", "grants" }, { grants_row() }),
     entry("id_captain", { "id", "card", "badge", "access", "captain", "command" }, { "name", "grants" }, { grants_row() }),
     entry("id_engineering", { "id", "card", "badge", "access", "engineering", "engineer" }, { "name", "grants" }, { grants_row() }),
     entry("id_medical", { "id", "card", "badge", "access", "medical", "doctor" }, { "name", "grants" }, { grants_row() }),
     entry("id_security", { "id", "card", "badge", "access", "security", "officer" }, { "name", "grants" }, { grants_row() }),
+    entry("doorjack", { "doorjack", "override", "card", "hack", "door", "windoor", "electronics" }, { "name" }, nil),
     entry("laptop", { "laptop", "computer", "portable", "programming", "disl", "terminal" }, { "name", "open", "powered" }, {
         flag_row("open", "lunatic/tfs:editor.laptop.open", GROUP_BEHAVIOR, false),
         flag_row("powered", "lunatic/tfs:editor.laptop.powered", GROUP_BEHAVIOR, false),

@@ -1,3 +1,5 @@
+local action_rules = require("@lib/action_rules")
+local material_build = require("@lib/material_build")
 local physical_profiles = require("@lib/physical_profiles")
 -- Reinforced glass: the same pane with rods run through it. Set into a
 -- grille it makes a window that takes real work to get back out --
@@ -7,8 +9,9 @@ local physical_profiles = require("@lib/physical_profiles")
 -- Fusing a sheet of glass to a rod by hand is tg's recipe and is not
 -- expressible yet: it is item-on-item, and every step this engine
 -- understands targets a TILE. Until that seam exists, reinforced glass
--- is stocked, not made.
-return {
+-- is stocked, not made. Self-use opens the pack-driven build roster
+-- (`lib/material_build.luau`).
+local content = {
     id = "rglass",
     category = "materials/sheets",
     entity_class = "carried",
@@ -22,4 +25,16 @@ return {
     pickup_sound = "glass_pickup",
     drop_sound = "glass_drop",
     stack = 50,
+    interaction_labels = {
+        self = { label = "lunatic/tfs:ui.affordance.view_interface" },
+    },
+    actions = {
+        action_rules.self_use("view_interface"),
+    },
 }
+
+if sim ~= nil then
+    material_build.attach(content.id)
+end
+
+return content

@@ -116,6 +116,8 @@ local parts = {
     -- is an identifier and never a credential -- there is nothing here
     -- to gate.
     "network_card",
+    -- tg's Engi-Vend sells door circuits (vending/engivend.dm:15).
+    "airlock_electronics",
     "machine_board.thermomachine",
     -- The gas turbine's boards and tier-one parts (machines/tool_vendor.luau).
     "machine_board.inlet_compressor",

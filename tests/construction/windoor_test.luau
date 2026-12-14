@@ -192,3 +192,19 @@ t.run_ticks(clock.deadline_ticks(0.9) + 2)
 assert(door().open and not door().moving, "the clicked leaf rests open")
 t.run_seconds(10)
 assert(door().open and not door().moving, "a manual public open remains held indefinitely")
+
+-- The mapped bench (tests/maps/windoor.ron) boots every grade, hand and edge
+-- from its own file: the left hand shut, the right hand resting open.
+t.world_file("windoor.ron", 0)
+t.run_seconds(1)
+for row, grade in GRADES do
+    local bench_y = row * 2 - 1
+    for paint_index, paint in PAINTS do
+        for direction_index, dir in FACINGS do
+            local bench_x = (paint_index - 1) * 8 + direction_index * 2
+            local leaf = assert(t.door_on_face(bench_x, bench_y, dir), grade.id .. " " .. paint .. " owns its " .. dir .. " face")
+            assert(leaf.open == (paint == "right") and not leaf.moving, "the mapped leaf rests as authored")
+            assert(leaf.powered, "the bench's APC feeds every mapped leaf")
+        end
+    end
+end
