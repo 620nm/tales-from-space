@@ -75,23 +75,30 @@ assert(not casts_light(west, 5, 1), "a dark leaf casts no light")
 local closed = place(4, "west")
 assert(lamps(closed, 5, 1) == "" and not casts_light(closed, 5, 1), "a leaf with no free side is unlit")
 
--- A staff latch write lamps and lights the leaf like an order, and unlamps it.
-local leaf = assert(t.structure_at(5, 1))
-assert(leaf.id == "windoor_secure", "the bench leaf is the structure: " .. leaf.id)
-local function staff_free(on: boolean): ()
-    t.staff_edit({ Property = { target = leaf.entity, path = "latch.free_west", value = on } })
+-- A staff latch write unlamps and relights the leaf like an order.
+local staffed = place(4, "west", "west")
+click(staffed, "west", true)
+click(staffed, "west", false)
+local leaf = nil
+for _, row in t.ledger_rows("entity_field_set") do
+    if row.key == HAND then
+        leaf = row.entity
+    end
+end
+assert(type(leaf) == "number", "the hand grant names the leaf: " .. tostring(leaf))
+local function staff_latch(side: Facing, on: boolean): ()
+    t.staff_edit({ Property = { target = leaf, path = "latch.free_" .. side, value = on } })
     t.run_ticks(2)
 end
-staff_free(true)
-assert(lamps(closed, 5, 1) == "windoor_unrestricted_w_w", "a staff-freed side lamps: " .. lamps(closed, 5, 1))
-assert(casts_light(closed, 5, 1), "a staff-freed side lights the leaf")
-staff_free(false)
-assert(lamps(closed, 5, 1) == "" and not casts_light(closed, 5, 1), "a staff-shut side unlights the leaf")
+staff_latch("west", false)
+assert(lamps(staffed, 5, 1) == "" and not casts_light(staffed, 5, 1), "a staff-shut side unlights the leaf")
+staff_latch("west", true)
+assert(lamps(staffed, 5, 1) == "windoor_unrestricted_w_w", "a staff-freed side lamps: " .. lamps(staffed, 5, 1))
+assert(casts_light(staffed, 5, 1), "a staff-freed side lights the leaf")
 -- A staff-freed side off the leaf's axis is dropped again at once.
-t.staff_edit({ Property = { target = leaf.entity, path = "latch.free_north", value = true } })
-t.run_ticks(2)
+staff_latch("north", true)
 assert(assert(t.door_on_face(5, 1, "west")).latches.free_north ~= true, "the off-axis north is dropped")
-assert(lamps(closed, 5, 1) == "" and not casts_light(closed, 5, 1), "a dropped staff side is unlit")
+assert(lamps(staffed, 5, 1) == "windoor_unrestricted_w_w", "the axis side keeps its lamp: " .. lamps(staffed, 5, 1))
 assert(#t.script_errors() == 0)
 
 -- On the anchor the free direction must be the reverse of the installed one.
