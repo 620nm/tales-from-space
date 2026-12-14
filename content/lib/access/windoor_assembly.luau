@@ -181,8 +181,8 @@ function windoor_assembly.facing_sprites(states: { string }): { [string]: { [str
     return rows
 end
 
--- The south picture per state, for a loose frame built on its builder's
--- own tile: that build aims nothing, so it wears these until turned.
+-- The south picture per state, worn by a loose frame wearing no facing; a
+-- built frame always faces its builder (lib/material_build.luau).
 function windoor_assembly.resting_sprites(states: { string }): { [string]: string }
     local rows: { [string]: string } = {}
     for state, four in windoor_assembly.facing_sprites(states) do
@@ -369,7 +369,7 @@ function windoor_assembly.exchange(
     if at == nil then
         return nil
     end
-    -- A frame built on the builder's own tile is aimed nowhere; it faces south.
+    -- A frame wearing no facing reads as its canonical south.
     local facing = subject.facing or windoor_assembly.FACINGS[1]
     local command: StructureReplaceCommand = {
         remove = { subject },

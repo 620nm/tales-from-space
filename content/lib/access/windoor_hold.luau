@@ -1,11 +1,17 @@
 -- A bump has one deadline, measured from physical rest even if delivery waited.
 -- tg code/game/machinery/doors/windowdoor.dm:143-154,458-461, door.dm:753-756.
+-- Power cut and restored before a pending close keeps its original time;
+-- tg's overriding 6 s timer can make it earlier (door.dm:686). Deliberate.
 local hold = {}
 
 -- `dark` marks a deadline that came due while the motor had no power.
 type Deadline = { generation: number, through: number, due: number?, dark: boolean? }
 
 local DEADLINE = "lunatic/tfs:windoor_deadline"
+-- tg's sticky `autoclose`: set by a bump open or a new leaf
+-- (windowdoor.dm:146, windoor_assembly.dm:397), cleared only by a hand
+-- (windowdoor.dm:458-461); a crowbar pry leaves it (:476-480).
+local AUTOCLOSE = "lunatic/tfs:windoor_autoclose"
 local TIMER = "lunatic/tfs:windoor_close"
 local KEY = "bump"
 local AUTOMATIC = "lunatic/tfs:windoor/close/"
@@ -105,6 +111,23 @@ local function delay(leaf: Handle): number
     return PUBLIC_S
 end
 
+-- A leaf forced open in the dark with autoclose still set waits for power
+-- like an overdue bump: power back closes it 6 s later (door.dm:681-683).
+local function arm_dark(leaf: Handle, tick: number): ()
+    if sim.field.get(leaf, AUTOCLOSE) ~= true then
+        return
+    end
+    local door = sim.door.state(leaf)
+    local old = read(leaf)
+    if door == nil or not door.open or door.powered or old == nil then
+        return
+    end
+    local current: Deadline = { generation = old.generation + 1, through = tick, due = tick, dark = true }
+    if sim.field.set({ entity = leaf, key = DEADLINE, value = current }) == nil then
+        schedule(leaf, current.generation, sim.ticks(RETRY_S))
+    end
+end
+
 function hold.rest(ev: DoorRestPayload): ()
     local leaf = ev.subject
     if not leaf.alive then
@@ -116,6 +139,9 @@ function hold.rest(ev: DoorRestPayload): ()
     end
     if ev.origin ~= "bump" or ev.operation ~= "open" then
         hold.cancel(leaf, ev.tick)
+        if ev.operation == "open" then
+            arm_dark(leaf, ev.tick)
+        end
         return
     end
     local old = read(leaf)
@@ -126,11 +152,19 @@ function hold.rest(ev: DoorRestPayload): ()
     if door == nil or not door.open then
         return
     end
+    sim.field.set({ entity = leaf, key = AUTOCLOSE, value = true })
     local due = ev.tick + sim.ticks(delay(leaf))
     local current: Deadline = { generation = if old then old.generation + 1 else 1, through = ev.tick, due = due }
     if sim.field.set({ entity = leaf, key = DEADLINE, value = current }) == nil then
         attempt(leaf, current, due)
     end
+end
+
+-- A hand activation accepted on the leaf, powered or not: the wait and the
+-- sticky autoclose both end (windowdoor.dm:458-461).
+function hold.manual(leaf: Handle, through: number): ()
+    hold.cancel(leaf, through)
+    sim.field.clear({ entity = leaf, key = AUTOCLOSE })
 end
 
 -- A leaf that stands open and should close now, as a finished frame's new
@@ -144,6 +178,7 @@ function hold.close_now(leaf: Handle): ()
     if sim.field.set({ entity = leaf, key = DEADLINE, value = current }) ~= nil then
         return
     end
+    sim.field.set({ entity = leaf, key = AUTOCLOSE, value = true })
     local door = sim.door.state(leaf)
     if door and not door.powered then
         schedule(leaf, current.generation, sim.ticks(RETRY_S))
@@ -185,6 +220,7 @@ function hold.register(): ()
         },
         replicate = "server",
     })
+    sim.define("entity_field", AUTOCLOSE, { schema = "bool", replicate = "server" })
     local timer = sim.define("timer", TIMER, {
         scope = "entity",
         keyed = true,

@@ -174,7 +174,7 @@ local function use(ev: InteractionUsePayload): UseResult
     local allowed = requirement == nil or sim.access.check({ actor = ev.actor, requires = requirement }).allowed
     local grant = not allowed and sides.free(leaf, ev.actor)
     if allowed or grant then
-        hold.cancel(leaf, sim.tick())
+        hold.manual(leaf, sim.tick())
     end
     if not door.powered then
         sim.message.send({ recipient = ev.actor, message = sim.msg("lunatic/tfs:entity.windoor.unpowered", {}) })

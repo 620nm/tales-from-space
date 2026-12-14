@@ -1,13 +1,17 @@
 -- Pack-owned construction recipe roster for buildable materials, matching the
 -- `build` and `turf` rules declared under `content/structures/`.
 
--- `faces_builder` aims the product at the builder on the next tile.
+-- Aims the product at a builder on an edge-adjacent tile. `rivals` are
+-- prototypes that hold an edge by facing it; `taken` and `unaimed` are the
+-- refusal message keys for a held edge and a builder on any other tile.
+export type BuilderAim = { rivals: { string }, taken: string, unaimed: string }
+
 export type BuildRecipe = {
     recipe: string,
     sprite: string,
     cost: number,
     secs: number,
-    faces_builder: boolean?,
+    faces_builder: BuilderAim?,
 }
 
 local build_recipes = {}
@@ -62,14 +66,19 @@ local BY_MATERIAL: { [string]: { BuildRecipe } } = {
     },
     -- tg glass.dm:153-154: the windoor frame takes five sheets and no time.
     -- tg stands it on the builder's edge facing their dir (stack.dm:465-472);
-    -- built on the next tile, that same edge faces the builder.
+    -- built on the next tile, that same edge faces the builder. A held edge
+    -- refuses the build (glass.dm:154, stack.dm:542-543).
     rglass = {
         {
             recipe = "windoor_assembly",
             sprite = "windoor_frame_left_s",
             cost = 5,
             secs = 0.0,
-            faces_builder = true,
+            faces_builder = {
+                rivals = { "windoor", "windoor_secure", "windoor_assembly", "windoor_assembly_anchored" },
+                taken = "lunatic/tfs:lib.windoor_assembly.edge_taken",
+                unaimed = "lunatic/tfs:lib.windoor_assembly.blocked",
+            },
         },
     },
     scupper_fitting = {
