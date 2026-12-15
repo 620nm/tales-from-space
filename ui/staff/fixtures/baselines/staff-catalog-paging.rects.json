@@ -183,10 +183,10 @@
       "x": 0,
       "y": 311,
       "w": 1033,
-      "h": 356
+      "h": 368
     },
     "lunatic/tfs/staff/live/spawn-drawer/close": {
-      "x": 965.984375,
+      "x": 953.984375,
       "y": 324,
       "w": 54.015625,
       "h": 34
@@ -194,13 +194,13 @@
     "lunatic/tfs/staff/live/spawn-drawer/copy": {
       "x": 13,
       "y": 368,
-      "w": 1007,
+      "w": 995,
       "h": 13
     },
     "lunatic/tfs/staff/live/spawn-drawer/head": {
       "x": 13,
       "y": 324,
-      "w": 1007,
+      "w": 995,
       "h": 34
     },
     "lunatic/tfs/staff/live/spawn-drawer/title": {
@@ -212,19 +212,19 @@
     "lunatic/tfs/staff/live/spawn/actions": {
       "x": 13,
       "y": 620,
-      "w": 1007,
+      "w": 995,
       "h": 34
     },
     "lunatic/tfs/staff/live/spawn/catalog-controls": {
       "x": 13,
       "y": 391,
-      "w": 1007,
+      "w": 995,
       "h": 48
     },
     "lunatic/tfs/staff/live/spawn/coords": {
       "x": 13,
       "y": 576,
-      "w": 1007,
+      "w": 995,
       "h": 34
     },
     "lunatic/tfs/staff/live/spawn/kind": {
@@ -284,7 +284,7 @@
     "lunatic/tfs/staff/live/spawn/properties": {
       "x": 13,
       "y": 493,
-      "w": 1007,
+      "w": 995,
       "h": 73
     },
     "lunatic/tfs/staff/live/spawn/property/0": {
@@ -296,43 +296,43 @@
     "lunatic/tfs/staff/live/spawn/property/0/field": {
       "x": 13,
       "y": 493,
-      "w": 200,
+      "w": 326.328125,
       "h": 73
     },
     "lunatic/tfs/staff/live/spawn/property/0/label": {
       "x": 13,
       "y": 503,
-      "w": 200,
+      "w": 326.328125,
       "h": 52
     },
     "lunatic/tfs/staff/live/spawn/property/0/label/label": {
       "x": 13,
       "y": 503,
-      "w": 200,
+      "w": 326.328125,
       "h": 14
     },
     "lunatic/tfs/staff/live/spawn/property/1": {
-      "x": 218,
+      "x": 347.328125,
       "y": 521,
-      "w": 110,
+      "w": 326.328125,
       "h": 34
     },
     "lunatic/tfs/staff/live/spawn/property/1/field": {
-      "x": 218,
+      "x": 347.328125,
       "y": 493,
-      "w": 110,
+      "w": 326.328125,
       "h": 73
     },
     "lunatic/tfs/staff/live/spawn/property/1/label": {
-      "x": 218,
+      "x": 347.328125,
       "y": 503,
-      "w": 110,
+      "w": 326.328125,
       "h": 52
     },
     "lunatic/tfs/staff/live/spawn/property/1/label/label": {
-      "x": 218,
+      "x": 347.328125,
       "y": 503,
-      "w": 110,
+      "w": 326.328125,
       "h": 14
     },
     "lunatic/tfs/staff/live/spawn/property/1/option/0": {
@@ -354,27 +354,27 @@
       "h": 0
     },
     "lunatic/tfs/staff/live/spawn/property/2": {
-      "x": 333,
+      "x": 681.671875,
       "y": 521,
-      "w": 110,
+      "w": 326.328125,
       "h": 34
     },
     "lunatic/tfs/staff/live/spawn/property/2/field": {
-      "x": 333,
+      "x": 681.671875,
       "y": 493,
-      "w": 110,
+      "w": 326.328125,
       "h": 73
     },
     "lunatic/tfs/staff/live/spawn/property/2/label": {
-      "x": 333,
+      "x": 681.671875,
       "y": 503,
-      "w": 110,
+      "w": 326.328125,
       "h": 52
     },
     "lunatic/tfs/staff/live/spawn/property/2/label/label": {
-      "x": 333,
+      "x": 681.671875,
       "y": 503,
-      "w": 110,
+      "w": 326.328125,
       "h": 14
     },
     "lunatic/tfs/staff/live/spawn/property/2/option/0": {
@@ -398,7 +398,7 @@
     "lunatic/tfs/staff/live/spawn/prototype/field": {
       "x": 13,
       "y": 449,
-      "w": 1007,
+      "w": 995,
       "h": 34
     },
     "lunatic/tfs/staff/live/spawn/prototype/field/label": {

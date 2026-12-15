@@ -178,7 +178,7 @@
     "lunatic/tfs/staff/live/spawn-drawer/close": [
       {
         "start": 0,
-        "x": 974.984375,
+        "x": 962.984375,
         "y": 334,
         "w": 36.015625,
         "h": 14,
@@ -193,7 +193,7 @@
         "y": 368,
         "w": 334.984375,
         "h": 13,
-        "slack": 672.015625,
+        "slack": 660.015625,
         "need": null
       }
     ],
@@ -237,29 +237,29 @@
         "y": 503,
         "w": 31.609375,
         "h": 14,
-        "slack": 168.390625,
+        "slack": 294.71875,
         "need": null
       }
     ],
     "lunatic/tfs/staff/live/spawn/property/1/label/label": [
       {
         "start": 0,
-        "x": 218,
+        "x": 347.328125,
         "y": 503,
         "w": 36.59375,
         "h": 14,
-        "slack": 73.40625,
+        "slack": 289.75,
         "need": null
       }
     ],
     "lunatic/tfs/staff/live/spawn/property/2/label/label": [
       {
         "start": 0,
-        "x": 333,
+        "x": 681.671875,
         "y": 503,
         "w": 32.296875,
         "h": 14,
-        "slack": 77.703125,
+        "slack": 294.046875,
         "need": null
       }
     ],

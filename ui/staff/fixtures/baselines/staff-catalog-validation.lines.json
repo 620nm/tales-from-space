@@ -178,7 +178,7 @@
     "lunatic/tfs/staff/live/spawn-drawer/close": [
       {
         "start": 0,
-        "x": 974.984375,
+        "x": 962.984375,
         "y": 334,
         "w": 36.015625,
         "h": 14,
@@ -193,7 +193,7 @@
         "y": 368,
         "w": 334.984375,
         "h": 13,
-        "slack": 672.015625,
+        "slack": 660.015625,
         "need": null
       }
     ],
@@ -223,7 +223,7 @@
       {
         "start": 0,
         "x": 22,
-        "y": 630,
+        "y": 711,
         "w": 29.234375,
         "h": 14,
         "slack": 0,
@@ -237,62 +237,106 @@
         "y": 503,
         "w": 31.609375,
         "h": 14,
-        "slack": 168.390625,
+        "slack": 160.984375,
         "need": null
       }
     ],
     "lunatic/tfs/staff/live/spawn/property/1/label/label": [
       {
         "start": 0,
-        "x": 218,
+        "x": 213.59375,
         "y": 503,
         "w": 34.84375,
         "h": 14,
-        "slack": 75.15625,
+        "slack": 157.75,
         "need": null
       }
     ],
     "lunatic/tfs/staff/live/spawn/property/2/label/label": [
       {
         "start": 0,
-        "x": 333,
+        "x": 414.203125,
         "y": 503,
         "w": 36.359375,
         "h": 14,
-        "slack": 73.640625,
+        "slack": 156.234375,
         "need": null
       }
     ],
     "lunatic/tfs/staff/live/spawn/property/3/label/label": [
       {
         "start": 0,
-        "x": 448,
+        "x": 614.796875,
         "y": 503,
         "w": 29.75,
         "h": 14,
-        "slack": 170.25,
+        "slack": 162.859375,
         "need": null
       }
     ],
     "lunatic/tfs/staff/live/spawn/property/4/label/label": [
       {
         "start": 0,
-        "x": 653,
+        "x": 815.40625,
         "y": 503,
         "w": 22.171875,
         "h": 14,
-        "slack": 87.828125,
+        "slack": 170.421875,
         "need": null
       }
     ],
     "lunatic/tfs/staff/live/spawn/property/5/label/label": [
       {
         "start": 0,
-        "x": 768,
-        "y": 503,
+        "x": 13,
+        "y": 584,
         "w": 31.953125,
         "h": 14,
-        "slack": 168.046875,
+        "slack": 160.640625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/spawn/property/6/label/label": [
+      {
+        "start": 0,
+        "x": 213.59375,
+        "y": 584,
+        "w": 29.0625,
+        "h": 14,
+        "slack": 163.53125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/spawn/property/7/label/label": [
+      {
+        "start": 0,
+        "x": 414.203125,
+        "y": 584,
+        "w": 35.859375,
+        "h": 14,
+        "slack": 156.75,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/spawn/property/8/label/label": [
+      {
+        "start": 0,
+        "x": 614.796875,
+        "y": 584,
+        "w": 34.390625,
+        "h": 14,
+        "slack": 158.203125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/live/spawn/property/9/label/label": [
+      {
+        "start": 0,
+        "x": 815.40625,
+        "y": 584,
+        "w": 28.21875,
+        "h": 14,
+        "slack": 164.390625,
         "need": null
       }
     ],
