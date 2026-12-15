@@ -89,6 +89,8 @@ test("inactive desk forces durable cases workspace and omits live tab and exit c
 
   assert.equal(findNode(tree, "staff/workspace-nav/live"), null);
   assert.equal(findNode(tree, "staff/header/exit"), null);
+  // The desk is opaque so the HUD's lobby beneath never reads through.
+  assert(tree.class.includes("staff-shell-desk"));
   assert.notEqual(findNode(tree, "staff/workspace-nav/cases"), null);
   assert.notEqual(findNode(tree, "staff/workspace-nav/economy"), null);
   assert.notEqual(findNode(tree, "staff/cases/layout"), null);

@@ -13,6 +13,9 @@ export const staffRules: UiStyleRule[] = [
     backgroundColor: "transparent", color: bright, fontFamily: "sans", fontSize: 13,
     overflow: "hidden", pointerEvents: "none", border: none, boxShadow: flat,
   }),
+  // The records desk (open, not in staff view) covers the HUD below it,
+  // which still renders the lobby; only staff view shows the world through.
+  rule("staff-shell-desk", { backgroundColor: surface, pointerEvents: "auto" }),
   // Screen keeps this toolbar outside its one body scroller, so the account
   // header and the two destinations stay pinned over the running canvas.
   rule("toolbar", {
