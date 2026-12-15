@@ -1,6 +1,6 @@
 {
   "audience": "staff",
-  "note": "Catalog spawn nullable enums, absent options, stale draft revalidation, and exact primitive submission.",
+  "note": "Catalog spawn nullable enums, absent options, stale draft revalidation, exact primitive submission, and ten property fields wrapping inside the drawer.",
   "viewport": {
     "width": 1400,
     "height": 1400,
@@ -771,6 +771,44 @@
                             "label": "Count",
                             "type": "number",
                             "value": 1,
+                            "editable": true
+                          },
+                          {
+                            "path": "open",
+                            "label": "Open",
+                            "type": "boolean",
+                            "value": false,
+                            "editable": true
+                          },
+                          {
+                            "path": "access",
+                            "label": "Access",
+                            "type": "string",
+                            "value": "",
+                            "editable": true
+                          },
+                          {
+                            "path": "facing",
+                            "label": "Facing",
+                            "type": "enum",
+                            "value": "south",
+                            "options": [
+                              "north",
+                              "south",
+                              "east",
+                              "west"
+                            ],
+                            "editable": true
+                          },
+                          {
+                            "path": "state",
+                            "label": "State",
+                            "type": "enum",
+                            "value": "idle",
+                            "options": [
+                              "idle",
+                              "active"
+                            ],
                             "editable": true
                           }
                         ]

@@ -100,7 +100,12 @@ export const staffRules: UiStyleRule[] = [
   rule("staff-audit-filter", { flexGrow: 0, minHeight: 28 }),
   rule("staff-audit-action", { color: bright, fontSize: 11 }),
   rule("staff-audit-row", { textAlign: "left", ...press }),
-  rule("staff-spawn-drawer", { gap: 10, padding: 12, backgroundColor: alpha(face, 0.7), border: edge(amber), pointerEvents: "auto" }),
+  // Opaque, and its own bounded scroller like the inspector: the HUD's
+  // comms column (kept in staff view) sits beneath this stage.
+  rule("staff-spawn-drawer", { flexShrink: 1, minHeight: 0, gap: 10, padding: 12, backgroundColor: face, border: edge(amber), pointerEvents: "auto", overflow: "auto" }),
+  // Property fields wrap into rows at a width that holds their controls.
+  rule("staff-spawn-properties", { minWidth: 0, alignItems: "start" }),
+  rule("staff-property", { flexGrow: 1, width: 160, minWidth: 160 }, { within: "staff-spawn-properties" }),
   rule("staff-drawer-head", { justifyContent: "space-between" }),
   rule("staff-catalog-controls", { gap: 6, padding: 6, backgroundColor: alpha(surface, 0.6), border: edge(faceLine) }),
   rule("staff-catalog-search-row", { minWidth: 0, flexWrap: "wrap" }),

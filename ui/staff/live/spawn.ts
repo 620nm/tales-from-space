@@ -89,7 +89,7 @@ export function spawnDrawer(session: StaffSession, target: StaffEntity | null): 
         : !prototypes.length
           ? textNode("staff/live/spawn/catalog/empty", S.CATALOG_EMPTY, "staff-muted")
       : properties.length
-      ? Stack("staff/live/spawn/properties", properties.map((property, index) => spawnProperty(`staff/live/spawn/property/${index}`, property, state, option)), { gap: 5 })
+      ? Stack("staff/live/spawn/properties", properties.map((property, index) => spawnProperty(`staff/live/spawn/property/${index}`, property, state, option)), { cls: ["staff-spawn-properties"], gap: 8, wrap: true })
       : textNode("staff/live/spawn/no-properties", S.NO_PROPERTIES, "staff-muted"),
     state.catalog.items.length >= MAX_CATALOG_ROWS
       ? textNode("staff/live/spawn/catalog/limit", S.CATALOG_LIMIT, "staff-muted")
