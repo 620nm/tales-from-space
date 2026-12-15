@@ -362,6 +362,12 @@ export function propertyValue(value: unknown): StaffProperty | null {
   }
   if (typeof raw.editable === "boolean") property.editable = raw.editable;
   if (typeof raw.reason === "string") property.reason = raw.reason;
+  // A record or list value shows as its JSON text and is read only: a
+  // text field could only send back a string the field's shape refuses.
+  if (raw.value !== null && typeof raw.value === "object") {
+    property.value = JSON.stringify(raw.value);
+    property.editable = false;
+  }
   return property;
 }
 
