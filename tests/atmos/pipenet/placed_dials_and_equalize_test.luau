@@ -81,9 +81,9 @@ near(after_total, before_total, 0.05, "moles conserved across passive vent equal
 
 -- ---------------------------------------------------------------
 -- 2. PLACED `temperature` ON `temperature_gate` + HOT-TO-COOL RELIEF.
---    Input is hotter and higher pressure (290 kPa @ 700 K, 50 mol/m3)
---    than output (244 kPa @ 293.15 K, 100 mol/m3) even though output
---    is twice as dense: relief must still flow from hot to cool once
+--    Input is hotter and higher pressure (~599 kPa @ 900 K, 80 mol/m3)
+--    than output (~341 kPa @ 293.15 K, 140 mol/m3) even though output
+--    is denser (1.75x): relief must still flow from hot to cool once
 --    the placed `temperature` threshold (500 K, inverted) admits it.
 -- ---------------------------------------------------------------
 t.world(
@@ -183,10 +183,13 @@ t.world(
             "##########",
         ],
         conduits: [
-            // Row 1: frozen solid UF6 line + thermomachine placed at 550 K
+            // Row 1 west: frozen solid UF6 line + thermomachine placed at 550 K
             (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, blend: Some("frozen_uf6")),
             (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, blend: Some("frozen_uf6")),
-            // Row 3 (separated by walkway row 2): overclocked volume_pump at 100 L/s feeding air_injector at 150 L/s
+            // Row 1 east (isolated by gap x=4..5): dedicated air_injector supply at 150 L/s
+            (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, blend: Some("high_n2")),
+            (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, blend: Some("high_n2")),
+            // Row 3 (separated by walkway row 2): overclocked volume_pump pushing into sealed >9000 kPa outlet
             (x: 1, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, blend: Some("high_n2")),
             (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, blend: Some("high_n2")),
             (x: 4, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15, blend: Some("over_9000_n2")),
@@ -211,20 +214,23 @@ t.world(
             (x: 3, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-            (x: 6, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 8, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 8, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 8, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
         ],
         structures: [
             (4, 4, "player_spawn"),
             (1, 4, "apc"),
             (3, 1, "thermomachine", { "on": true, "temperature": 550.0 }),
             (3, 3, "volume_pump", { "dir": "east", "on": true, "rate_lps": 100.0, "overclocked": true }),
-            (6, 3, "air_injector", { "pipe": "west", "on": true, "rate_lps": 150.0 }),
+            (8, 1, "air_injector", { "pipe": "west", "on": true, "rate_lps": 150.0 }),
         ],
     )],
     blends: {
         "frozen_uf6": (rows: [("uf6", 120.0)], temperature_k: 200.0, amount: per_m3),
         "high_n2": (rows: [("n2", 2000.0)], temperature_k: 293.15, amount: per_m3),
-        "over_9000_n2": (rows: [("n2", 4200.0)], temperature_k: 293.15, amount: per_m3),
+        // Two 70 L pipes + one 200 L pump port = 340 L -> >10,000 kPa sealed outlet.
+        "over_9000_n2": (rows: [("n2", 10500.0)], temperature_k: 293.15, amount: per_m3),
     },
 )]==],
     7,
@@ -242,18 +248,25 @@ assert(ui_controls.record(vp_live.overclocked).value == true, "volume_pump place
 t.ui_close(dials_p)
 t.tick()
 
--- Walk east to read air_injector panel.
-for _ = 1, 2 do
+-- Walk to (7, 2) to read air_injector panel at (8, 1).
+for _ = 1, 3 do
     t.move(dials_p, "east")
     t.run_ticks(5)
 end
-t.click(dials_p, 6, 3, assert(t.target_at(dials_p, 6, 3, "air_injector")))
+for _ = 1, 2 do
+    t.move(dials_p, "north")
+    t.run_ticks(5)
+end
+t.click(dials_p, 8, 1, assert(t.target_at(dials_p, 8, 1, "air_injector")))
 t.tick()
 local inj_live = ui_controls.live(ui_controls.record(assert(t.ui(dials_p))))
 near(ui_controls.number(ui_controls.record(inj_live.rate_lps).value), 150.0, 0.01, "air_injector placed rate_lps")
 t.ui_close(dials_p)
 
 local vp_in_before = sum_gas(conduit_matter.gas(1, 3))
+local vp_out_before = assert(conduit_matter.pressure(5, 3))
+assert(vp_out_before > 9000.0, "sealed outlet opens above the 9000 kPa stop: " .. vp_out_before)
+local inj_in_before = sum_gas(conduit_matter.gas(6, 1))
 t.run_seconds(15)
 
 -- Frozen solid UF6 pipe thawed to supercritical gas near placed 550 K target.
@@ -263,9 +276,21 @@ local thawed_gas = conduit_matter.gas(1, 1)
 local thawed_uf6 = if thawed_gas ~= nil then (thawed_gas.uf6 or 0.0) else 0.0
 assert(thawed_uf6 > 10.0, "thawed UF6 vaporized back into gas phase: " .. thawed_uf6 .. " mol")
 
--- Overclocked volume_pump pushed past the 9000 kPa stop, draining its input.
+-- Overclocked volume_pump pushed into a sealed >9000 kPa outlet (rising further).
 local vp_in_after = sum_gas(conduit_matter.gas(1, 3))
+local vp_out_after = assert(conduit_matter.pressure(5, 3))
+assert(
+    vp_out_after > vp_out_before + 100.0,
+    "overclocked volume_pump raised sealed >9000 kPa outlet: " .. vp_out_before .. " -> " .. vp_out_after
+)
 assert(
     vp_in_after < vp_in_before - 50.0,
-    "overclocked volume_pump pumped past 9000 kPa: " .. vp_in_before .. " -> " .. vp_in_after
+    "and drained its input past the 9000 kPa stop: " .. vp_in_before .. " -> " .. vp_in_after
+)
+
+-- Air injector actively drained its isolated line at its placed 150 L/s rate.
+local inj_in_after = sum_gas(conduit_matter.gas(6, 1))
+assert(
+    inj_in_after < inj_in_before - 50.0,
+    "air_injector drained its dedicated supply line: " .. inj_in_before .. " -> " .. inj_in_after
 )
