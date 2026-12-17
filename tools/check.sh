@@ -52,12 +52,14 @@
 # THE FULL RUN IS THE LANDER'S. A run selecting every lane (none named,
 # or selectors that match them all) refuses (exit 2) unless GATE_LANDING=1
 # (or CI / GATE_PROBE is set); a builder names lanes. GATE_FAIL_FAST
-# (default 1; 0 under GATE_LANDING=1): after the first FAIL no lane
-# starts and, on Linux, every lane in flight has its process tree stopped;
-# each reads `omit` and the verdict names it OMITTED, SO UNVERIFIED (the
-# engine's docs/gates.md). Elsewhere a lane in flight finishes, and specs
-# stop taking new files (`test --fail-fast`). An interrupted run stops
-# every lane's process tree before it releases its locks.
+# (default 1; `stages` under GATE_LANDING=1; explicit 0 runs every stage):
+# under 1, after the first FAIL no lane starts and, on Linux, every lane in
+# flight has its process tree stopped; under `stages`, every lane in the
+# current stage reports, then later stages (Phase 2 or ui-shots/live) are
+# omitted. Omitted lanes read `omit` and the verdict names them
+# OMITTED, SO UNVERIFIED (the engine's docs/gates.md). Elsewhere a lane in
+# flight finishes, and specs stop taking new files (`test --fail-fast`). An
+# interrupted run stops every lane's process tree before releasing locks.
 #
 # CONCURRENT LANES. The seven pre-build lints run beside build and bake;
 # once bake and pack-ui-build finish, content, hints, maps, lint-assets,
@@ -149,9 +151,10 @@ if [ "$SELECTS_ALL" = 1 ] && [ "${GATE_LANDING:-0}" != 1 ] && [ -z "${GATE_PROBE
   } >&2
   exit 2
 fi
-# An explicit GATE_FAIL_FAST wins; a landing run reports every failure.
+# An explicit GATE_FAIL_FAST wins; a landing run reports every failure within
+# each stage, then stops at the stage boundary (explicit 0 runs every stage).
 if [ -z "${GATE_FAIL_FAST:-}" ]; then
-  if [ "${GATE_LANDING:-0}" = 1 ]; then GATE_FAIL_FAST=0; else GATE_FAIL_FAST=1; fi
+  if [ "${GATE_LANDING:-0}" = 1 ]; then GATE_FAIL_FAST=stages; else GATE_FAIL_FAST=1; fi
 fi
 
 # Node tests and the lint of native shot artifacts use the engine's esbuild.
@@ -616,6 +619,14 @@ lane_failed() {
   [ -n "$(printf '%s' "$lf_pids" | tr -d ' \n')" ] || return 0
   kill_tree_wait $lf_pids
   return 0
+}
+
+# stage_stop_if_failed -- under GATE_FAIL_FAST=stages, every failure in the
+# finished stage has reported; write STOP so later stages omit cleanly.
+stage_stop_if_failed() {
+  [ "$GATE_FAIL_FAST" = stages ] && [ -s "$FAILED" ] && [ ! -f "$STOP" ] || return 0
+  mkdir "$STOP.claim" 2>/dev/null || return 0
+  head -n 1 "$FAILED" > "$STOP.new" && mv "$STOP.new" "$STOP"
 }
 
 # omit NAME ELAPSED -- fail fast stopped this run before NAME reached a
@@ -1207,6 +1218,7 @@ if [ -z "$BAKE" ]; then
   fi
 fi
 join_spawned
+stage_stop_if_failed
 
 # The roster document is promised to its readers only once THIS run has
 # written it: a reader handed the path must never be handed a file an
@@ -1251,6 +1263,7 @@ ui_built_reason() {
 }
 gated "$BAKE" pack-ui-build pack_ui_build_check
 UI_BUILT=$(ui_built_reason)
+stage_stop_if_failed
 
 # Pack Node checks use the engine SDK, the baked art, the built interface,
 # and the served roster, so they wait for the roster lane: LUNATIC_PACK_WEB
@@ -1288,9 +1301,12 @@ spawn gated "$UI_BUILT" ui-fixture-drift ui_fixture_drift_check
 spawn gated "$BAKE" specs spec_fixture_check
 join_spawned
 [ -f "$RUN_DIR/roster.ok" ] && export LUNATIC_ROSTER=$ROSTER
+stage_stop_if_failed
 
 if want ui-shots; then
-  if [ -n "$UI_BUILT" ]; then
+  if stopped ui-shots; then
+    :
+  elif [ -n "$UI_BUILT" ]; then
     blocked ui-shots "$UI_BUILT"
   else
     reason=$(ui_shot_skip)
@@ -1306,6 +1322,7 @@ fi
 # instances at once flaked a pixel-diff baseline on the engine's gate.
 for lane in world-pointer push-motion; do
   want "$lane" || continue
+  stopped "$lane" && continue
   case "$lane" in
     world-pointer) fixture=$PACK/tests/fixtures/world-pointer.json ;;
     push-motion) fixture=$PACK/tests/fixtures/push-motion.json ;;
@@ -1313,7 +1330,6 @@ for lane in world-pointer push-motion; do
   if [ ! -f "$fixture" ]; then
     # This pack SHIPS both fixtures; their absence is a deleted check,
     # not a pack that declares none.
-    stopped "$lane" && continue
     status_line 'FAIL  %-22s %8s\n' "$lane" -
     { run_log_stamp "$lane"; echo "$fixture is missing: this pack ships it"; } > "$LOGS/$lane.log"
     lane_failed "$lane" 1
@@ -1336,6 +1352,7 @@ done
 
 for lane in lobby-live staff-round-live storage-live; do
   want "$lane" || continue
+  stopped "$lane" && continue
   if [ -n "$UI_BUILT" ]; then
     blocked "$lane" "$UI_BUILT"
     continue

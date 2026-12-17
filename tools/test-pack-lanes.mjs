@@ -234,3 +234,79 @@ test("committed live browser lanes are listed, scripted, and skip-gated", () => 
     "live browser lanes run sequentially behind live_pair_skip",
   );
 });
+
+test("GATE_LANDING=1 defaults to stage-level fail-fast at phase boundaries", async (t) => {
+  assert.match(
+    gate,
+    /if \[ "\$\{GATE_LANDING:-0\}" = 1 \]; then GATE_FAIL_FAST=stages; else GATE_FAIL_FAST=1; fi/,
+    "landing runs default to stage-level fail-fast",
+  );
+  const fns = gate.slice(
+    gate.indexOf("status_line() {"),
+    gate.indexOf("\n# skip NAME REASON PHRASE"),
+  );
+  assert(fns.includes("stage_stop_if_failed() {"), "tools/check.sh defines stage_stop_if_failed");
+  const runStart = gate.indexOf("gate_start=$(now_ms)");
+  const phase1Join = gate.indexOf("join_spawned", runStart);
+  const uiBuiltAt = gate.indexOf("UI_BUILT=$(ui_built_reason)", phase1Join);
+  const postBakeJoin = gate.indexOf("join_spawned", uiBuiltAt);
+  const uiShots = gate.indexOf("if want ui-shots;", postBakeJoin);
+  assert(
+    gate.indexOf("stage_stop_if_failed", phase1Join) > phase1Join &&
+      gate.indexOf("stage_stop_if_failed", phase1Join) < uiBuiltAt,
+    "Phase 1 calls stage_stop_if_failed before pack-ui-build",
+  );
+  assert(
+    gate.indexOf("stage_stop_if_failed", uiBuiltAt) > uiBuiltAt &&
+      gate.indexOf("stage_stop_if_failed", uiBuiltAt) < postBakeJoin,
+    "pack-ui-build calls stage_stop_if_failed before Phase 2",
+  );
+  assert(
+    gate.indexOf("stage_stop_if_failed", postBakeJoin) > postBakeJoin &&
+      gate.indexOf("stage_stop_if_failed", postBakeJoin) < uiShots,
+    "Phase 2 calls stage_stop_if_failed before ui-shots and live browser lanes",
+  );
+
+  // Behavioral check: under `stages`, a failure inside a stage does NOT stop
+  // its sibling, then `stage_stop_if_failed` stops the next stage cleanly; under
+  // `0`, `stage_stop_if_failed` leaves later stages running.
+  const targetDir = join(packRoot, "target");
+  await mkdir(targetDir, { recursive: true });
+  const scratch = await mkdtemp(join(targetDir, "pack-lanes-stages-"));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  const script = `
+${fns}
+want() { return 0; }
+carry_kept() { return 1; }
+carry_green() { :; }
+run_log_stamp() { :; }
+now_ms() { echo 0; }
+took() { echo 0.0s; }
+NS=0 VERBOSE=0 STOPS_INFLIGHT=0
+RUN_DIR=$SCRATCH RUN_LOG=$SCRATCH/run.log LOGS=$SCRATCH/logs
+FAILED=$SCRATCH/failed INCONCLUSIVE=$SCRATCH/inc BLOCKED=$SCRATCH/blocked
+OMITTED=$SCRATCH/omitted RAN=$SCRATCH/ran SKIPPED=$SCRATCH/skipped STOP=$SCRATCH/stop
+mkdir -p "$LOGS"
+: > "$FAILED"; : > "$OMITTED"; : > "$RAN"; : > "$SKIPPED"; : > "$RUN_LOG"
+run stage1-a false || true
+run stage1-b true || true
+stage_stop_if_failed
+run stage2-c true || true
+`;
+  for (const [mode, expectRan, expectOmitted] of [
+    ["stages", "stage1-b\n", "stage2-c\n"],
+    ["0", "stage1-b\nstage2-c\n", ""],
+  ]) {
+    const dir = join(scratch, mode);
+    await mkdir(dir);
+    const run = spawnSync("sh", ["-c", script], {
+      cwd: packRoot,
+      encoding: "utf8",
+      env: { ...process.env, SCRATCH: dir, GATE_FAIL_FAST: mode },
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(await readFile(join(dir, "failed"), "utf8"), "stage1-a\n");
+    assert.equal(await readFile(join(dir, "ran"), "utf8"), expectRan);
+    assert.equal(await readFile(join(dir, "omitted"), "utf8"), expectOmitted);
+  }
+});
