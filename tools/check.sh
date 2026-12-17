@@ -324,6 +324,8 @@ CARRY_PRODUCERS="build bake roster pack-ui-build"
 # Source-only pre-build lints that read no CARRY_PRODUCERS output and seal on
 # held inputs even when producers were omitted ($ENGINE/tools/gate/carry.sh).
 CARRY_INDEPENDENT="luau luau-idioms middle-pin lint-units tree-shape terms doc-budget"
+# Browser-driven lanes whose carry ledger adds browser versions and browser env vars.
+CARRY_BROWSER_GATES="world-pointer push-motion lobby-live staff-round-live storage-live"
 # What these lanes run against beyond this pack's own tree: the engine's
 # checkout and compiled GUI web bundle, plus its pack-ui install and toolchain.
 # An unknown engine tree keeps nothing.

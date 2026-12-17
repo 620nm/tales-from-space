@@ -103,17 +103,28 @@ test("push-motion requires a GPU and preserves explicit Chrome flags", async (t)
   }
 });
 
-test("CARRY_PRODUCERS and CARRY_INDEPENDENT are disjoint subsets of PACK_LANES", () => {
+test("CARRY_PRODUCERS, CARRY_INDEPENDENT and CARRY_BROWSER_GATES are disjoint subsets of PACK_LANES", () => {
   const producers = gate.match(/^CARRY_PRODUCERS="([^"]*)"$/m)?.[1].split(/\s+/).filter(Boolean);
   const independent = gate.match(/^CARRY_INDEPENDENT="([^"]*)"$/m)?.[1].split(/\s+/).filter(Boolean);
+  const browser = gate.match(/^CARRY_BROWSER_GATES="([^"]*)"$/m)?.[1].split(/\s+/).filter(Boolean);
   assert(producers?.length, "tools/check.sh declares CARRY_PRODUCERS");
   assert(independent?.length, "tools/check.sh declares CARRY_INDEPENDENT");
+  assert(browser?.length, "tools/check.sh declares CARRY_BROWSER_GATES");
   const all = new Set(listed);
   const prodSet = new Set(producers);
+  const indSet = new Set(independent);
   for (const lane of producers) assert(all.has(lane), `producer ${lane} is in PACK_LANES`);
   for (const lane of independent) {
     assert(all.has(lane), `independent ${lane} is in PACK_LANES`);
     assert(!prodSet.has(lane), `independent ${lane} is not also a producer`);
+  }
+  for (const lane of browser) {
+    assert(all.has(lane), `browser ${lane} is in PACK_LANES`);
+    assert(!prodSet.has(lane), `browser ${lane} is not also a producer`);
+    assert(!indSet.has(lane), `browser ${lane} is not also independent`);
+  }
+  for (const expected of ["world-pointer", "push-motion", "lobby-live", "staff-round-live", "storage-live"]) {
+    assert(browser.includes(expected), `CARRY_BROWSER_GATES includes ${expected}`);
   }
 });
 
