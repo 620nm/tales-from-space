@@ -224,6 +224,33 @@ local content = {
 
 content.properties = dial_panel.properties(content.dials)
 
+-- Subfloor recipes (conduits and pipe-layer adapters) need exposed pipe
+-- access; over-tile atmospherics fixtures install on any station deck,
+-- tiled and reinforced floors included.
+local subfloor_matches: { action_rules.Selector } = {}
+local seen_subfloor: { [string]: boolean } = {}
+for _, recipe in RECIPES do
+    if (recipe.conduit_kind ~= nil or recipe.underfloor) and not seen_subfloor[recipe.label] then
+        seen_subfloor[recipe.label] = true
+        subfloor_matches[#subfloor_matches + 1] =
+            action_rules.fact("held.dial", "recipe=" .. recipe.label)
+    end
+end
+local subfloor_recipe: action_rules.Selector = { any = subfloor_matches }
+
+local build_subfloor = action_rules.primary(
+    "build_pipe",
+    action_rules.exposed_deck("pipe"),
+    action_rules.fact("held.dial", "mode=Build")
+)
+build_subfloor.visible = subfloor_recipe
+
+local build_over_tile = action_rules.primary(
+    "build_pipe",
+    action_rules.deck("station_base", "floor_tiles", "reinforcement", "grid_cover"),
+    action_rules.fact("held.dial", "mode=Build")
+)
+
 -- tg's breakdown is typed: loose atmos construction, which every recipe's
 -- item declares with this hint tag.
 content.actions = {
@@ -238,11 +265,8 @@ content.actions = {
         action_rules.conduit("pipe"),
         action_rules.fact("held.dial", "mode=Copy")
     ),
-    action_rules.primary(
-        "build_pipe",
-        action_rules.exposed_deck("pipe"),
-        action_rules.fact("held.dial", "mode=Build")
-    ),
+    build_subfloor,
+    build_over_tile,
     action_rules.self_use("view_interface"),
 }
 

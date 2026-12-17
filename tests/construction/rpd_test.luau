@@ -671,3 +671,118 @@ assert(
     "a wheel dialed to layer 2 stands over a layer-3 run"
 )
 assert(conduit_channels.at(2, 3, "pipe") == "l3", "and the run it crosses is untouched: " .. tostring(conduit_channels.at(2, 3, "pipe")))
+
+-- ---------------------------------------------------------------
+-- COVERED FLOORS. Over-tile atmospherics fixtures install through the
+-- RPD on tiled and reinforced floors alike; subfloor conduits and
+-- pipe-layer adapters remain refused until the deck is opened.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "rpd over-tile on floors",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        'r': (composition: (components: [(component: "station_base"), (component: "reinforcement")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "#ooooo#",
+                "#rrrrr#",
+                "#######",
+            ],
+            structures: [(1, 1, "player_spawn")],
+            items: [(1, 1, "rpd")],
+            conduits: [
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+            ],
+        ),
+    ],
+)]==],
+    7
+)
+
+local fl = t.join()
+t.tick()
+t.click(fl, 1, 1, assert(t.target_at(fl, 1, 1, "rpd")))
+t.run_ticks(2)
+t.use_self(fl)
+t.tick()
+
+local function offers_build(player: number, x: number, y: number): boolean
+    for _, action in t.action_hints(player, composition.deck_target(x, y)) do
+        if action.id == "build_pipe" then
+            return true
+        end
+    end
+    return false
+end
+
+-- Subfloor recipes stay unavailable on both tiled and reinforced floors.
+local SUBFLOOR_LABELS: { [string]: boolean } = {
+    ["Pipe"] = true,
+    ["Multi-Deck Adapter"] = true,
+    ["Layer Adapter"] = true,
+    ["Color Adapter"] = true,
+    ["Junction"] = true,
+}
+local checked_subfloor = 0
+for _, opt in ui_controls.rows(dial_spec(fl, RECIPE).options) do
+    local label = ui_controls.text(opt.label)
+    if SUBFLOOR_LABELS[label] then
+        checked_subfloor += 1
+        set(fl, RECIPE, ui_controls.text(opt.value))
+        assert(not offers_build(fl, 2, 1), label .. " is not offered on tiled floor")
+        assert(not offers_build(fl, 2, 2), label .. " is not offered on reinforced floor")
+        composition.click_deck(fl, 2, 1)
+        work(fl)
+        assert(t.structure_at(2, 1) == nil, label .. " does not install on tiled floor")
+        assert(conduit_channels.at(2, 1, "pipe") == "", label .. " lays no pipe under tiled floor")
+        composition.click_deck(fl, 2, 2)
+        work(fl)
+        assert(t.structure_at(2, 2) == nil, label .. " does not install on reinforced floor")
+        assert(conduit_channels.at(2, 2, "pipe") == "", label .. " lays no pipe under reinforced floor")
+    end
+end
+assert(checked_subfloor == 6, "all six subfloor recipes were checked")
+
+-- Over-tile atmospherics install on both tiled and reinforced floors.
+set(fl, RECIPE, pick(fl, RECIPE, "Air Vent"))
+assert(offers_build(fl, 2, 1), "Air Vent offers build on tiled floor")
+composition.click_deck(fl, 2, 1)
+work(fl)
+assert(assert(t.structure_at(2, 1)).id == "vent", "Air Vent installs on tiled floor")
+
+set(fl, RECIPE, pick(fl, RECIPE, "Connector"))
+assert(offers_build(fl, 2, 2), "Connector offers build on reinforced floor")
+composition.click_deck(fl, 2, 2)
+work(fl)
+assert(assert(t.structure_at(2, 2)).id == "connector_port", "Connector installs on reinforced floor")
+
+walk(fl, "east") -- (2, 1), adjacent to (3, 1) and (3, 2)
+set(fl, RECIPE, pick(fl, RECIPE, "Manual Valve"))
+assert(offers_build(fl, 3, 1), "Manual Valve offers build on tiled floor")
+t.click_tile(fl, 3, 1, -14, 14)
+work(fl)
+assert(assert(t.structure_at(3, 1)).id == "manual_valve", "Manual Valve installs on tiled floor")
+
+set(fl, RECIPE, pick(fl, RECIPE, "Heat Exchanger"))
+assert(offers_build(fl, 3, 2), "Heat Exchanger offers build on reinforced floor")
+composition.click_deck(fl, 3, 2)
+work(fl)
+assert(
+    assert(t.structure_at(3, 2)).id == "heat_exchanger",
+    "Heat Exchanger installs on reinforced floor"
+)
+
+-- Meter attaches to a hidden layer-3 pipe beneath closed tiled floor.
+walk(fl, "east") -- (3, 1), adjacent to (4, 1)
+set(fl, RECIPE, pick(fl, RECIPE, "Meter"))
+assert(offers_build(fl, 4, 1), "Meter offers build on tiled floor")
+composition.click_deck(fl, 4, 1)
+work(fl)
+assert(assert(t.structure_at(4, 1)).id == "meter", "Meter installs over a covered pipe")

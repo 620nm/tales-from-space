@@ -1,4 +1,5 @@
 local clock = require("@helpers/clock")
+local composition = require("@helpers/composition")
 local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 local vessel = require("@helpers/vessel")
@@ -255,3 +256,60 @@ assert(
         .. " -> "
         .. assert(t.room_pressure(1, 1))
 )
+
+-- ---------------------------------------------------------------
+-- REINFORCED FLOOR. Both a loose fitting and reinforced plating answer
+-- to a wrench, so clicking the loose fitting must fasten it rather than
+-- falling through to remove the reinforcement rods beneath it.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "fitting on reinforced floor",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        'r': (composition: (components: [(component: "station_base"), (component: "reinforcement")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            structures: [(1, 1, "player_spawn")],
+            rows: [
+                "####",
+                "#rr#",
+                "####",
+            ],
+            items: [
+                (1, 1, "wrench"),
+                (2, 1, "connector_port_fitting"),
+            ],
+        ),
+    ],
+)]==],
+    7
+)
+
+local rf = t.join()
+t.tick()
+t.click(rf, 1, 1, assert(t.target_at(rf, 1, 1, "wrench")))
+t.run_ticks(2)
+assert(t.hands(rf).held == "wrench", "wrench in hand")
+
+local _ = t.messages(rf)
+t.click(rf, 2, 1, assert(t.target_at(rf, 2, 1, "connector_port_fitting")))
+t.run_seconds(2.5)
+local rf_port = t.structure_at(2, 1)
+assert(rf_port ~= nil and rf_port.id == "connector_port", "clicking the loose fitting fastens the port")
+assert(
+    composition.matches(2, 1, { "station_base", "reinforcement" }),
+    "reinforced floor stays intact beneath the fastened port: " .. composition.describe(2, 1)
+)
+assert(t.count_items("rod") == 0, "no reinforcement rods were stripped")
+
+-- Clicking the reinforced floor itself with a wrench still removes the rods.
+composition.click_deck(rf, 1, 1)
+t.run_seconds(3.5)
+assert(
+    composition.matches(1, 1, { "station_base" }),
+    "direct wrench click on reinforced floor removes reinforcement: " .. composition.describe(1, 1)
+)
+assert(t.count_items("rod") == 1, "and yields a stack of rods")

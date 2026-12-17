@@ -12,6 +12,7 @@ export type Recipe = {
     conduit_kind: string?,
     fixed_layer: boolean?,
     paints: boolean?,
+    underfloor: boolean?,
 }
 
 local RECIPES: { Recipe } = {
@@ -118,6 +119,7 @@ local RECIPES: { Recipe } = {
         icon = "layer_adapter_loose",
         group = "Fittings & Adapters",
         fixed_layer = true,
+        underfloor = true,
     },
     {
         label = "Color Adapter",
@@ -125,6 +127,7 @@ local RECIPES: { Recipe } = {
         structure = "color_adapter",
         icon = "color_adapter_loose",
         group = "Fittings & Adapters",
+        underfloor = true,
     },
     {
         label = "Temperature Gate",
@@ -162,6 +165,7 @@ local RECIPES: { Recipe } = {
         structure = "radiator_junction",
         icon = "radiator_junction_loose",
         group = "Heat Exchange",
+        underfloor = true,
     },
     {
         label = "Air Scrubber",
