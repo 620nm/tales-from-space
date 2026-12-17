@@ -385,7 +385,12 @@ local composition_declaration: { [string]: any } = {
                     connectivity = 15, shapes = {}, shapes_by_channel = uniform_shapes(function(channel: string) return "pipe_adapter_" .. channel end, pipe_channels) },
                 { id = "radiator_pipe", paintable = false, allowed_channels = { "l2", "l3", "l4" }, connects_to_kinds = { "radiator_pipe" },
                     color = "#404040", connectivity = 15, shapes = {},
-                    conducts = { coefficient = pipe_thermal.radiator_coefficient, min_delta_k = pipe_thermal.radiator_deadband_k },
+                    conducts = {
+                        coefficient = pipe_thermal.radiator_coefficient,
+                        min_delta_k = pipe_thermal.radiator_deadband_k,
+                        liquid_coefficient = pipe_thermal.radiator_liquid_coefficient,
+                        submersion_volume_m3 = pipe_thermal.radiator_submersion_volume_m3,
+                    },
                     shapes_by_channel = shapes("radiator_pipe", { "l2", "l3", "l4" }, false) } } },
     },
     decals = decals,

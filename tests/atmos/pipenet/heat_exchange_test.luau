@@ -622,3 +622,65 @@ for _, dial in ipairs(ui_controls.rows(data.dials)) do
 end
 assert(offered["Pipe"] == "radiator_pipe", "the shelf offers a length, with its own picture")
 assert(offered["Junction"] == "radiator_junction_loose", "and the junction that meets ordinary pipe")
+
+-- ---------------------------------------------------------------
+-- A SUBMERGED RADIATOR SHEDS HEAT FAR FASTER THAN ONE IN AIR.
+--
+-- Two sealed pockets beside each other, each holding a 2-tile
+-- radiator loop charged to the same high temperature. The south
+-- pocket is flooded to 150 L/tile of liquid water, exceeding
+-- `radiator_submersion_volume_m3`; the north pocket holds dry air.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "submerged radiator",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "####",
+                "#..#",
+                "####",
+                "#..#",
+                "####",
+            ],
+            structures: [(1, 1, "player_spawn")],
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 1, y: 3, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+            ],
+            painted: [
+                (1, 3, "bath"),
+                (2, 3, "bath"),
+            ],
+        ),
+    ],
+    blends: {
+        "bath": (rows: [("water", 8326.5), ("o2", 26.19), ("n2", 98.53)], temperature_k: 293.15, amount: total),
+    },
+)]==],
+    7
+)
+t.join()
+t.tick()
+conduit_matter.heat(1, 1, 12000.0, DISTRO)
+conduit_matter.heat(1, 3, 12000.0, DISTRO)
+t.tick()
+local air_start_k = assert(conduit_matter.temperature(1, 1, DISTRO))
+local wet_start_k = assert(conduit_matter.temperature(1, 3, DISTRO))
+t.run_seconds(2)
+local air_drop_k = air_start_k - assert(conduit_matter.temperature(1, 1, DISTRO))
+local wet_drop_k = wet_start_k - assert(conduit_matter.temperature(1, 3, DISTRO))
+assert(
+    wet_drop_k > air_drop_k * 2.5,
+    "submerged radiator sheds heat far faster than dry air: wet drop "
+        .. wet_drop_k
+        .. " K vs air drop "
+        .. air_drop_k
+        .. " K"
+)
