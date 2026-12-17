@@ -248,10 +248,11 @@ test("committed live browser lanes run functional checks concurrently and isolat
   );
 });
 
-test("ui_shot builds into target/gate/gui and pack-node defers layout lint when ui-shots runs", async () => {
+test("ui_shot builds into target/gate/gui, uses --no-png for checks, and pack-node defers layout lint when ui-shots runs", async () => {
   assert.doesNotMatch(gate, /engine_cargo run[\s\S]*?--bin ui_shot/, "ui_shot never runs via cargo run");
   assert.match(gate, /CARGO_TARGET_DIR="\$ENGINE_GUI_TARGET" cargo build[\s\S]*?--bin ui_shot/);
   assert.match(gate, /ENGINE_GUI_TARGET=\$\{ENGINE_GUI_TARGET:-\$ENGINE_TARGET\/gate\/gui\}/);
+  assert.match(gate, /ui_shot_takes --no-png && no_png=--no-png/);
 
   const packNodeFn = gate.match(/^pack_node_check\(\) \{[\s\S]*?^\}/m)?.[0];
   assert(packNodeFn, "tools/check.sh defines pack_node_check");

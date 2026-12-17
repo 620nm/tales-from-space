@@ -1139,6 +1139,11 @@ ui_shots_check() {
   node "$PACK/tools/ui-geometry-check.mjs" "$GATE/ui-shots"
 }
 
+# ui_shot_takes FLAG -- whether that engine's ui_shot parses FLAG.
+ui_shot_takes() {
+  grep -qF -- "\"$1\"" "$ENGINE/crates/lunatic-gui/src/bin/ui_shot.rs" 2>/dev/null
+}
+
 # ui_shot_pass FIXTURES OUT [ARGS...] -- one ui_shot check, its output
 # kept beside OUT and echoed into the lane log. Exit 3 declares the whole
 # lane skipped and returns 3 for the caller to stop.
@@ -1147,8 +1152,10 @@ ui_shot_pass() {
   out=$2
   shift 2
   rm -f "$out.out"
+  no_png=
+  ui_shot_takes --no-png && no_png=--no-png
   ui_shot_exec "$fixtures" --out "$out" --pack "$PACK" --web "$PACK_WEB" "$@" \
-    --check > "$out.out" 2>&1
+    --check $no_png > "$out.out" 2>&1
   rc=$?
   cat "$out.out"
   if [ "$rc" -eq 3 ]; then
@@ -1189,8 +1196,10 @@ ui_fixture_drift_check() {
     --out-dir "$PACK/ui/fixture-cases/generated" --web "$PACK_WEB" \
     --server "$drift_server" || return $?
   rm -rf "$GATE/ui-fixture-drift-shots"
+  no_png=
+  ui_shot_takes --no-png && no_png=--no-png
   ui_shot_exec "$PACK/ui/fixture-cases/generated" --out "$GATE/ui-fixture-drift-shots" \
-    --pack "$PACK" --web "$PACK_WEB" --check --allow-missing-baselines
+    --pack "$PACK" --web "$PACK_WEB" --check $no_png --allow-missing-baselines
   rc=$?
   if [ "$rc" -eq 3 ]; then
     lane_skip ui-fixture-drift "no headless GPU adapter" \

@@ -192,7 +192,7 @@ The gas-share recipes stand on the sealed-vessel charge
 |---|---|
 | `tests/chemistry/gas_fill_test.luau` | the charge off a canister, and both gas-share recipes firing behind their partial-pressure gates |
 | `tests/chemistry/vessel_failure_test.luau` | the pressure and failure pass a charged shell runs under |
-| `tests/chemistry/chem_trunk_test.luau` | the medicine ladder end to end |
+| `tests/chemistry/trunk/chem_trunk_*_test.luau` | the medicine ladder end to end (phenol/libital, multiver/dose, aiuri) |
 | `tests/chemistry/chem_reactions_test.luau` | the recipe ladder |
 | `tests/chemistry/chem_dispenser_test.luau` | the shelf and the dial |
 | `tests/chemistry/disinfection/disinfection_test.luau` | the player-facing disinfection path |
