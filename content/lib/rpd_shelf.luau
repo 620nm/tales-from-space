@@ -56,6 +56,13 @@ local RECIPES: { Recipe } = {
         group = "Binary Devices",
     },
     {
+        label = "Liquid Pump",
+        item = "liquid_pump_fitting",
+        structure = "liquid_pump",
+        icon = "liquid_pump_loose",
+        group = "Binary Devices",
+    },
+    {
         label = "Passive Gate",
         item = "passive_gate_fitting",
         structure = "passive_gate",

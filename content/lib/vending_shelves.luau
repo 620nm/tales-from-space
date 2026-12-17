@@ -758,6 +758,13 @@ local SHELVES: { [string]: ShelfConfig } = {
                 amount = 999,
             },
             {
+                item = "liquid_pump_fitting",
+                name = "Liquid Pump",
+                sprite = "liquid_pump_loose",
+                category = "Binary",
+                amount = 999,
+            },
+            {
                 item = "passive_gate_fitting",
                 name = "Passive Gate",
                 sprite = "passive_gate_loose",

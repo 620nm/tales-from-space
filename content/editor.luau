@@ -621,6 +621,7 @@ add_group("structure", "atmosphere", "room", {
 add_group("structure", "atmosphere", "inline", {
     entry("pump", { "pump", "pressure", "gas", "pipe", "atmos", "inline" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("volume_pump", { "pump", "volume", "volumetric", "gas", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
+    entry("liquid_pump", { "pump", "liquid", "water", "brass", "feedwater", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("manual_valve", { "valve", "manual", "shutoff", "pipe", "atmos", "hand" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("digital_valve", { "valve", "digital", "remote", "shutoff", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("filter", { "filter", "sieve", "gas", "pipe", "atmos", "trinary" }, { "name", "dir", "filter" }, filter_properties(false, ""), "filter.flipped"),

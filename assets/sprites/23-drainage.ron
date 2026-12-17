@@ -10,6 +10,7 @@
     sheets: [
         ("scupper", "art/machines/drainage/scupper.aseprite"),
         ("sump_pump", "art/machines/drainage/sump_pump.aseprite"),
+        ("liquid_pump", "art/machines/drainage/liquid_pump.aseprite"),
     ],
     sprites: [
         // The flat `scupper` is what a scupper off its wall draws; the rest of
@@ -25,6 +26,7 @@
         ("intake_ceiling_raising", AseAnimOnce("art/machines/drainage/intake_ceiling.aseprite", "raising")),
         ("intake_ceiling_raised", Ase("art/machines/drainage/intake_ceiling.aseprite", "raised")),
         ("intake_ceiling_lowering", AseAnimOnce("art/machines/drainage/intake_ceiling.aseprite", "lowering")),
+        ("liquid_pump_loose", Ase("art/machines/drainage/liquid_pump.aseprite", "loose")),
     ],
     groups: [
         // Each face is drawn on the wall tile, displaced a whole tile by the
@@ -44,6 +46,16 @@
             Anim("sump_pump_pumping_e", "pumping", e),
             Anim("sump_pump_pumping_w", "pumping", w),
             Directions("sump_pump_fault", "fault"),
+        ]),
+        // Brass inline liquid volumetric pump: four directional facings,
+        // animated blue flow window while running, red fault lamp when blocked.
+        (sheet: "liquid_pump", sprites: [
+            Directions("liquid_pump_off", "off"),
+            Anim("liquid_pump_on_n", "running", n),
+            Anim("liquid_pump_on_s", "running", s),
+            Anim("liquid_pump_on_e", "running", e),
+            Anim("liquid_pump_on_w", "running", w),
+            Directions("liquid_pump_fault", "fault"),
         ]),
     ],
 )

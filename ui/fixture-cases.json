@@ -232,6 +232,11 @@
       "gesture": "primary",
       "note": "a volume pump's script flow panel"
     },
+    "liquid-pump": {
+      "thing": "liquid_pump",
+      "gesture": "primary",
+      "note": "a brass liquid pump's script flow panel"
+    },
     "dewar": {
       "thing": "dewar",
       "gesture": "primary",
