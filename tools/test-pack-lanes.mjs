@@ -292,6 +292,7 @@ test("GATE_LANDING=1 defaults to stage-level fail-fast at phase boundaries", asy
   const uiBuiltAt = gate.indexOf("UI_BUILT=$(ui_built_reason)", phase1Join);
   const postBakeJoin = gate.indexOf("join_spawned", uiBuiltAt);
   const uiShots = gate.indexOf("if want ui-shots;", postBakeJoin);
+  const liveSkip = gate.indexOf("LIVE_PAIR_SKIP=", uiShots);
   assert(
     gate.indexOf("stage_stop_if_failed", phase1Join) > phase1Join &&
       gate.indexOf("stage_stop_if_failed", phase1Join) < uiBuiltAt,
@@ -306,6 +307,11 @@ test("GATE_LANDING=1 defaults to stage-level fail-fast at phase boundaries", asy
     gate.indexOf("stage_stop_if_failed", postBakeJoin) > postBakeJoin &&
       gate.indexOf("stage_stop_if_failed", postBakeJoin) < uiShots,
     "Phase 2 calls stage_stop_if_failed before ui-shots and live browser lanes",
+  );
+  assert(
+    gate.indexOf("stage_stop_if_failed", uiShots) > uiShots &&
+      gate.indexOf("stage_stop_if_failed", uiShots) < liveSkip,
+    "ui-shots calls stage_stop_if_failed before live browser lanes",
   );
 
   // Behavioral check: under `stages`, a failure inside a stage does NOT stop
@@ -349,5 +355,56 @@ run stage2-c true || true
     assert.equal(await readFile(join(dir, "failed"), "utf8"), "stage1-a\n");
     assert.equal(await readFile(join(dir, "ran"), "utf8"), expectRan);
     assert.equal(await readFile(join(dir, "omitted"), "utf8"), expectOmitted);
+  }
+});
+
+test("deferred pack-node is pruned from carry unless ui-shots passed or was kept", async (t) => {
+  assert.match(gate, /pack_interrupt\(\)[\s\S]*?prune_deferred_carry\s+carry_seal/);
+  assert.match(gate, /seal_run_log\(\)[\s\S]*?prune_deferred_carry\s+carry_seal/);
+
+  const pruneFn = gate.match(/^prune_deferred_carry\(\) \{[\s\S]*?^\}/m)?.[0];
+  const packNodeFn = gate.match(/^pack_node_check\(\) \{[\s\S]*?^\}/m)?.[0];
+  assert(pruneFn && packNodeFn, "extracted prune_deferred_carry and pack_node_check");
+
+  const targetDir = join(packRoot, "target");
+  await mkdir(targetDir, { recursive: true });
+  const scratch = await mkdtemp(join(targetDir, "pack-lanes-defer-carry-"));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+
+  for (const [name, ran, kept, expectPackNode] of [
+    ["ui-shots-unrun", "content\npack-node\n", "", false],
+    ["ui-shots-ran", "content\npack-node\nui-shots\n", "", true],
+    ["ui-shots-kept", "content\npack-node\n", "ui-shots\n", true],
+  ]) {
+    const dir = join(scratch, name);
+    await mkdir(dir);
+    await writeFile(join(dir, "ran"), ran);
+    await writeFile(join(dir, "kept"), kept);
+    await writeFile(
+      join(dir, "green"),
+      "green content /logs\ngreen pack-node /logs\nskip pack-node some skip\n",
+    );
+    const script = `
+${packNodeFn}
+${pruneFn}
+want() { [ "$1" = ui-shots ]; }
+node() { :; }
+PACK=/tmp ENGINE=/tmp SKIPPED=/dev/null
+RUN_DIR=${JSON.stringify(dir)}
+RAN=${JSON.stringify(join(dir, "ran"))}
+KEPT=${JSON.stringify(join(dir, "kept"))}
+CARRY_GREEN=${JSON.stringify(join(dir, "green"))}
+pack_node_check
+prune_deferred_carry
+`;
+    const run = spawnSync("sh", ["-eu", "-c", script], { cwd: packRoot, encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    const remaining = await readFile(join(dir, "green"), "utf8");
+    assert(remaining.includes("green content /logs"), `${name}: other greens kept`);
+    assert.equal(
+      remaining.includes("pack-node"),
+      expectPackNode,
+      `${name}: pack-node carry state matches ui-shots verdict`,
+    );
   }
 });

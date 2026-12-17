@@ -66,10 +66,10 @@
 # roster then placeable, pack-node, ui-fixture-drift (serialized by
 # target/ui-fixture.lock) and specs run side by side, each spawned
 # command writing its own bookkeeping files, merged when it is joined.
-# From ui-shots on, the remaining GPU shots and live browser lanes run
-# one at a time, in order. VERBOSE=1 runs all of it one at a time, so
-# the streamed output stays readable. Once `build` passed, lanes invoke
-# the built engine binaries directly.
+# From ui-shots on, ui-shots runs next, then the functional live browser
+# lanes run concurrently before timing-sensitive push-motion runs alone.
+# VERBOSE=1 runs all of it one at a time, so the streamed output stays
+# readable. Once `build` passed, lanes invoke the built engine binaries directly.
 set -e
 cd "$(dirname "$0")/.."
 PACK=$PWD
@@ -449,12 +449,25 @@ spawn_stop() {
   for ss_pid in $ss_roots; do wait "$ss_pid" 2>/dev/null; done
   return 0
 }
+# prune_deferred_carry -- pack-node defers initial-tree layout lint to ui-shots
+# on runs that select both; do not seal pack-node into the carry ledger unless
+# ui-shots passed (or was kept green) in this run.
+prune_deferred_carry() {
+  [ -n "${RUN_DIR:-}" ] && [ -f "$RUN_DIR/pack-node-deferred" ] || return 0
+  [ -s "${CARRY_GREEN:-}" ] || return 0
+  if grep -qx ui-shots "${RAN:-/dev/null}" 2>/dev/null ||
+    grep -qx ui-shots "${KEPT:-/dev/null}" 2>/dev/null; then
+    return 0
+  fi
+  awk '$2 != "pack-node"' "$CARRY_GREEN" > "$CARRY_GREEN.tmp" && mv "$CARRY_GREEN.tmp" "$CARRY_GREEN"
+}
 pack_interrupt() {
   trap '' INT TERM
   spawn_stop
   merge_spawned
   run_log_interrupted "$1"
   command -v machine_lock_release > /dev/null 2>&1 && machine_lock_release
+  prune_deferred_carry
   carry_seal
   release_lock
   exit "$2"
@@ -1094,6 +1107,7 @@ ui_layout_lint_check() {
 pack_node_check() {
   node "$PACK/tools/test.mjs" "$ENGINE" || return $?
   if want ui-shots; then
+    [ -z "${RUN_DIR:-}" ] || : > "$RUN_DIR/pack-node-deferred"
     echo "pack-node: initial-tree UI layout lint deferred to ui-shots"
     return 0
   fi
@@ -1377,6 +1391,7 @@ if want ui-shots; then
     fi
   fi
 fi
+stage_stop_if_failed
 
 # Functional live browser lanes run concurrently with isolated scratch dirs
 # and ephemeral loopback ports; timing-sensitive `push-motion` runs alone after
@@ -1450,6 +1465,7 @@ seal_run_log() {
   [ -s "$KEPT" ] && run_log_note "kept, green before on these inputs: $(tr '\n' ' ' < "$KEPT" | sed 's/ $//')"
   run_log_close "$(printf '%s' "$1" | sed 's/ *$//')" "$total"
   # A red run's green lanes are kept too: its rerun runs only the rest.
+  prune_deferred_carry
   carry_seal
 }
 
