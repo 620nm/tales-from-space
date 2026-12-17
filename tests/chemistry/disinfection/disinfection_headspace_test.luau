@@ -1,0 +1,62 @@
+local actions = require("@helpers/illness_actions")
+local clock = require("@helpers/clock")
+local disinfection = require("@helpers/disinfection")
+
+local h = disinfection.boot()
+
+-- The 33 map-seeded cultures and the player-seeded stock keep more than one
+-- registry page live. This player-created holder is enrolled after that
+-- boundary; its second native arrival must preserve the first contact interval
+-- through the later page. Ethanol first, then two independent culture bottles
+-- carrying the same illness. The 2 L flask separates liquid dose from headspace.
+h.fill_at(9, 2, "lab_flask", "ethanol", 1.25)
+h.fill_at(9, 2, "lab_flask", "ethanol", 1.25)
+local ordered_arrivals = h.contagion_arrivals_at(9, 2)
+local first_earliest, _, headspace_target = h.pour_stock(9, 2, "lab_flask", 1)
+h.assert_arrived_at_since(9, 2, ordered_arrivals)
+h.go(9, 1)
+local first_headspace_mix = assert(t.vessel(headspace_target))
+local first_headspace_fraction = h.liquid_ml(first_headspace_mix, "ethanol") / h.total_liquid_ml(first_headspace_mix)
+assert(h.potency(first_headspace_mix, "ethanol", 0.70) >= 1, "the first native arrival has a qualifying liquid ethanol dose")
+assert(first_headspace_fraction >= 0.70, "the first native liquid fraction is at least 70 percent ethanol")
+local first_latest = t.now()
+t.run_ticks(clock.deadline_ticks(4))
+local second_culture = h.take_at(14, 2, "bottle.rhinovirus_culture")
+assert(actions.has_illness(second_culture, h.ILLNESS), "the independent culture bottle carries illness zero")
+h.go(9, 1)
+local duplicate_before = h.contagion_arrivals_at(9, 2)
+h.pour_into(9, 2, "lab_flask")
+h.assert_arrived_at_since(9, 2, duplicate_before)
+assert(actions.has_illness(headspace_target, h.ILLNESS), "the independent culture bottle carries illness zero into the holder")
+local large_vessel = assert(t.vessel(headspace_target))
+local headspace_ethanol_fraction = h.liquid_ml(large_vessel, "ethanol") / h.total_liquid_ml(large_vessel)
+assert(h.potency(large_vessel, "ethanol", 0.70) >= 1, "the actual post-arrival liquid fraction remains above the ethanol threshold")
+assert(headspace_ethanol_fraction >= 0.70, "the native liquid fraction is at least 70 percent ethanol")
+assert(large_vessel.headspace_l > 1.75, "the 2 L shell has substantial measured headspace")
+assert(h.total_liquid_ml(large_vessel) / (large_vessel.volume_l * 1000) < 0.10, "shell volume would falsely make the same ethanol dose subthreshold")
+local duplicate_clear_count = h.contagion_events("rider_cleared")
+h.assert_clears_on_floor(9, 2, headspace_target, first_earliest, first_latest)
+h.assert_cleared_since(duplicate_clear_count)
+assert(not actions.has_illness(h.target_at(9, 2, "lab_flask"), h.ILLNESS), "the first holder is cleared")
+h.place_back(14, 2)
+h.go(9, 1)
+
+-- A cleared holder is enrolled again by a new real culture pour and clears
+-- on a fresh sampled interval, exercising registry removal and re-entry.
+h.take_at(9, 2, "lab_flask")
+h.dispense_held("lab_flask", "ethanol", 0.10)
+h.place_back(9, 2)
+local reenroll_arrivals = h.contagion_events("rider_arrived")
+local reenroll_earliest, _, reenroll_target = h.pour_stock(9, 2, "lab_flask", 1)
+h.assert_arrived_since(reenroll_arrivals)
+h.go(9, 1)
+assert(actions.has_illness(reenroll_target, h.ILLNESS), "the new player pour re-enrolls the cleared holder")
+local reenroll_mix = assert(t.vessel(reenroll_target))
+local reenroll_ethanol_fraction = h.liquid_ml(reenroll_mix, "ethanol") / h.total_liquid_ml(reenroll_mix)
+assert(reenroll_ethanol_fraction >= 0.70, "the re-enrolled holder still has a qualifying ethanol fraction")
+local reenroll_latest = t.now()
+local reenroll_clear_count = h.contagion_events("rider_cleared")
+h.assert_clears_on_floor(9, 2, reenroll_target, reenroll_earliest, reenroll_latest)
+h.assert_cleared_since(reenroll_clear_count)
+
+assert(#t.script_errors() == 0, "player-action headspace disinfection specs run without script errors")
