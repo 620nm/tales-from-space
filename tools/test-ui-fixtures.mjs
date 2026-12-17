@@ -22,9 +22,13 @@ const { addonsFor, loadFixtures } = await engineModule("tools/ui-lab/fixtures.mj
 // A nested cargo would rebuild xtask under the outer package's identity.
 const cargoEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name]) =>
   !name.startsWith("CARGO_PKG_") && !name.startsWith("CARGO_MANIFEST_")));
-const declared = spawnSync("cargo", ["run", "-q", "--manifest-path", join(engineRoot, "Cargo.toml"),
-  "-p", "xtask", "--", "stage-pack-ui", packRoot, "--declaration"],
-{ cwd: engineRoot, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], env: cargoEnv() });
+const xtaskBin = process.env.LUNATIC_XTASK_BIN;
+const declared = xtaskBin
+  ? spawnSync(xtaskBin, ["stage-pack-ui", packRoot, "--declaration"],
+    { cwd: engineRoot, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
+  : spawnSync("cargo", ["run", "-q", "--manifest-path", join(engineRoot, "Cargo.toml"),
+    "-p", "xtask", "--", "stage-pack-ui", packRoot, "--declaration"],
+  { cwd: engineRoot, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], env: cargoEnv() });
 if (declared.status !== 0)
   throw Error(`xtask stage-pack-ui --declaration failed: ${declared.error?.message ?? `exit ${declared.status}`}`);
 const { ui } = JSON.parse(declared.stdout);

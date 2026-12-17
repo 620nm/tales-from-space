@@ -1250,6 +1250,9 @@ run build build_check || BUILD="build failed"
 # `run` is also true for a lane it did not run: only a build THIS run
 # executed lets the lanes skip cargo.
 grep -qx build "$RAN" && ENGINE_BUILT=1
+if [ "$ENGINE_BUILT" = 1 ]; then
+  LUNATIC_XTASK_BIN=$(engine_bin xtask) && export LUNATIC_XTASK_BIN
+fi
 if [ "$ENGINE_BUILT" = 1 ] && ui_shot_needs_build; then
   UI_SHOT_BUILT=1
 fi
