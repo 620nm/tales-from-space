@@ -49,7 +49,6 @@ return {
         conduit = "pipe",
         ports = "unary",
         port_volume_l = 200,
-        mouth_cap = "vent",
         on = true,
         powered = false,
         positions = { "idle", "draining" },
