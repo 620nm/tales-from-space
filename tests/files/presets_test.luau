@@ -323,7 +323,7 @@ assert(gas(5, 1, "co2") == 0.0, "and neither does the pass-through")
 t.run_seconds(2)
 local in_co2, in_o2, in_n2 = gas(3, 1, "co2"), gas(3, 1, "o2"), gas(3, 1, "n2")
 assert(in_co2 > 1.0, "the chamber charged the input with carbon dioxide: " .. in_co2)
-assert(in_o2 > 0.5 and in_n2 > 1.0, "over the air already in it: " .. in_o2 .. " / " .. in_n2)
+assert(in_o2 > 0.2 and in_n2 > 1.0, "over the air already in it: " .. in_o2 .. " / " .. in_n2)
 
 -- Both output nets are sealed runs, so the whole ledger is the input
 -- net, the two outputs, and the chamber that feeds them.

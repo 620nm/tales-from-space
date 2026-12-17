@@ -67,19 +67,19 @@
     },
     "trusted/editor/inspector/tab/stack": {
       "x": 9,
-      "y": 6.5,
+      "y": 7,
       "w": 79.59375,
       "h": 28
     },
     "trusted/editor/inspector/tab/stack/caption": {
       "x": 18,
-      "y": 13,
+      "y": 13.5,
       "w": 39,
       "h": 15
     },
     "trusted/editor/inspector/tab/stack/kbd": {
       "x": 63,
-      "y": 12.03125,
+      "y": 12.53125,
       "w": 16.59375,
       "h": 16.953125
     },
@@ -99,7 +99,7 @@
       "x": 9,
       "y": 43,
       "w": 299,
-      "h": 615
+      "h": 679
     },
     "trusted/editor/stack/action/delete": {
       "x": 151.203125,
@@ -223,19 +223,19 @@
     },
     "trusted/editor/stack/group-heading/1": {
       "x": 9,
-      "y": 347,
+      "y": 411,
       "w": 299,
       "h": 15
     },
     "trusted/editor/stack/group-heading/2": {
       "x": 9,
-      "y": 512,
+      "y": 576,
       "w": 299,
       "h": 15
     },
     "trusted/editor/stack/group-heading/3": {
       "x": 9,
-      "y": 609,
+      "y": 673,
       "w": 299,
       "h": 15
     },
@@ -243,23 +243,23 @@
       "x": 9,
       "y": 210,
       "w": 299,
-      "h": 123
+      "h": 187
     },
     "trusted/editor/stack/group/1": {
       "x": 9,
-      "y": 339,
+      "y": 403,
       "w": 299,
       "h": 159
     },
     "trusted/editor/stack/group/2": {
       "x": 9,
-      "y": 504,
+      "y": 568,
       "w": 299,
       "h": 91
     },
     "trusted/editor/stack/group/3": {
       "x": 9,
-      "y": 601,
+      "y": 665,
       "w": 299,
       "h": 57
     },
@@ -277,25 +277,67 @@
     },
     "trusted/editor/stack/prop-action/14be4b45f18e0d8c/on/write-toggle-true": {
       "x": 109,
-      "y": 630,
+      "y": 694,
       "w": 41.40625,
+      "h": 28
+    },
+    "trusted/editor/stack/prop-action/14be4b45f18e0d8c/temperature/write-down-283": {
+      "x": 109,
+      "y": 339,
+      "w": 28,
+      "h": 28
+    },
+    "trusted/editor/stack/prop-action/14be4b45f18e0d8c/temperature/write-max-1133.15": {
+      "x": 167.203125,
+      "y": 369,
+      "w": 56.203125,
+      "h": 28
+    },
+    "trusted/editor/stack/prop-action/14be4b45f18e0d8c/temperature/write-min-13.150000000000006": {
+      "x": 109,
+      "y": 369,
+      "w": 56.203125,
+      "h": 28
+    },
+    "trusted/editor/stack/prop-action/14be4b45f18e0d8c/temperature/write-up-303": {
+      "x": 280,
+      "y": 339,
+      "w": 28,
+      "h": 28
+    },
+    "trusted/editor/stack/prop-bounds/14be4b45f18e0d8c/temperature": {
+      "x": 109,
+      "y": 369,
+      "w": 114.40625,
+      "h": 28
+    },
+    "trusted/editor/stack/prop-controls/14be4b45f18e0d8c/temperature": {
+      "x": 109,
+      "y": 339,
+      "w": 199,
+      "h": 58
+    },
+    "trusted/editor/stack/prop-dial/14be4b45f18e0d8c/temperature": {
+      "x": 109,
+      "y": 339,
+      "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/bin_1": {
       "x": 9,
-      "y": 375,
+      "y": 439,
       "w": 92,
       "h": 14
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/bin_2": {
       "x": 9,
-      "y": 409,
+      "y": 473,
       "w": 92,
       "h": 14
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/channel": {
       "x": 9,
-      "y": 567,
+      "y": 631,
       "w": 92,
       "h": 28
     },
@@ -307,13 +349,13 @@
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/laser_1": {
       "x": 9,
-      "y": 443,
+      "y": 507,
       "w": 92,
       "h": 14
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/laser_2": {
       "x": 9,
-      "y": 477,
+      "y": 541,
       "w": 92,
       "h": 14
     },
@@ -325,13 +367,13 @@
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/on": {
       "x": 9,
-      "y": 637,
+      "y": 701,
       "w": 92,
       "h": 14
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/pipe": {
       "x": 9,
-      "y": 540,
+      "y": 604,
       "w": 92,
       "h": 14
     },
@@ -341,21 +383,27 @@
       "w": 92,
       "h": 28
     },
+    "trusted/editor/stack/prop-head/14be4b45f18e0d8c/temperature": {
+      "x": 9,
+      "y": 354,
+      "w": 92,
+      "h": 28
+    },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/bin_1": {
       "x": 9,
-      "y": 375,
+      "y": 439,
       "w": 36,
       "h": 14
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/bin_2": {
       "x": 9,
-      "y": 409,
+      "y": 473,
       "w": 36,
       "h": 14
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/channel": {
       "x": 9,
-      "y": 567,
+      "y": 631,
       "w": 92,
       "h": 28
     },
@@ -367,13 +415,13 @@
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/laser_1": {
       "x": 9,
-      "y": 443,
+      "y": 507,
       "w": 50.40625,
       "h": 14
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/laser_2": {
       "x": 9,
-      "y": 477,
+      "y": 541,
       "w": 50.40625,
       "h": 14
     },
@@ -385,13 +433,13 @@
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/on": {
       "x": 9,
-      "y": 637,
+      "y": 701,
       "w": 50.40625,
       "h": 14
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/pipe": {
       "x": 9,
-      "y": 540,
+      "y": 604,
       "w": 64.796875,
       "h": 14
     },
@@ -401,21 +449,33 @@
       "w": 92,
       "h": 28
     },
+    "trusted/editor/stack/prop-label/14be4b45f18e0d8c/temperature": {
+      "x": 9,
+      "y": 354,
+      "w": 92,
+      "h": 28
+    },
+    "trusted/editor/stack/prop-number/14be4b45f18e0d8c/temperature": {
+      "x": 139,
+      "y": 340,
+      "w": 139,
+      "h": 26
+    },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/bin_1": {
       "x": 9,
-      "y": 368,
+      "y": 432,
       "w": 299,
       "h": 28
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/bin_2": {
       "x": 9,
-      "y": 402,
+      "y": 466,
       "w": 299,
       "h": 28
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/channel": {
       "x": 9,
-      "y": 567,
+      "y": 631,
       "w": 299,
       "h": 28
     },
@@ -427,13 +487,13 @@
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/laser_1": {
       "x": 9,
-      "y": 436,
+      "y": 500,
       "w": 299,
       "h": 28
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/laser_2": {
       "x": 9,
-      "y": 470,
+      "y": 534,
       "w": 299,
       "h": 28
     },
@@ -445,13 +505,13 @@
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/on": {
       "x": 9,
-      "y": 630,
+      "y": 694,
       "w": 299,
       "h": 28
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/pipe": {
       "x": 9,
-      "y": 533,
+      "y": 597,
       "w": 299,
       "h": 28
     },
@@ -461,21 +521,33 @@
       "w": 299,
       "h": 28
     },
+    "trusted/editor/stack/prop-row/14be4b45f18e0d8c/temperature": {
+      "x": 9,
+      "y": 339,
+      "w": 299,
+      "h": 58
+    },
+    "trusted/editor/stack/prop-unit/14be4b45f18e0d8c/temperature": {
+      "x": 271.40625,
+      "y": 346.5,
+      "w": 6.59375,
+      "h": 13
+    },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/bin_1": {
       "x": 109,
-      "y": 368,
+      "y": 432,
       "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/bin_2": {
       "x": 109,
-      "y": 402,
+      "y": 466,
       "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/channel": {
       "x": 109,
-      "y": 567,
+      "y": 631,
       "w": 199,
       "h": 28
     },
@@ -487,13 +559,13 @@
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/laser_1": {
       "x": 109,
-      "y": 436,
+      "y": 500,
       "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/laser_2": {
       "x": 109,
-      "y": 470,
+      "y": 534,
       "w": 199,
       "h": 28
     },
@@ -505,13 +577,13 @@
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/on": {
       "x": 109,
-      "y": 630,
+      "y": 694,
       "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/pipe": {
       "x": 109,
-      "y": 533,
+      "y": 597,
       "w": 199,
       "h": 28
     },
@@ -521,9 +593,15 @@
       "w": 199,
       "h": 28
     },
+    "trusted/editor/stack/prop-value/14be4b45f18e0d8c/temperature": {
+      "x": 109,
+      "y": 339,
+      "w": 199,
+      "h": 58
+    },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/bin_1": {
       "x": 109,
-      "y": 368,
+      "y": 432,
       "w": 199,
       "h": 28
     },
@@ -577,7 +655,7 @@
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/bin_2": {
       "x": 109,
-      "y": 402,
+      "y": 466,
       "w": 199,
       "h": 28
     },
@@ -631,7 +709,7 @@
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/channel": {
       "x": 109,
-      "y": 567,
+      "y": 631,
       "w": 199,
       "h": 28
     },
@@ -673,7 +751,7 @@
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/laser_1": {
       "x": 109,
-      "y": 436,
+      "y": 500,
       "w": 199,
       "h": 28
     },
@@ -727,7 +805,7 @@
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/laser_2": {
       "x": 109,
-      "y": 470,
+      "y": 534,
       "w": 199,
       "h": 28
     },
@@ -787,7 +865,7 @@
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/pipe": {
       "x": 109,
-      "y": 533,
+      "y": 597,
       "w": 199,
       "h": 28
     },
@@ -845,11 +923,17 @@
       "w": 0,
       "h": 0
     },
+    "trusted/editor/stack/prop/14be4b45f18e0d8c/temperature": {
+      "x": 139,
+      "y": 340,
+      "w": 130.40625,
+      "h": 26
+    },
     "trusted/editor/stack/props": {
       "x": 9,
       "y": 202,
       "w": 299,
-      "h": 456
+      "h": 520
     },
     "trusted/editor/stack/title": {
       "x": 17,
