@@ -195,6 +195,13 @@
               },
               {
                 "category": "Binary",
+                "item": "liquid_pump_fitting",
+                "label": "Liquid Pump",
+                "sprite": "liquid_pump_loose",
+                "stock": 999
+              },
+              {
+                "category": "Binary",
                 "item": "passive_gate_fitting",
                 "label": "Passive Gate",
                 "sprite": "passive_gate_loose",

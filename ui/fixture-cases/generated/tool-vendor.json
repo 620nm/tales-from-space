@@ -370,6 +370,27 @@
               },
               {
                 "category": "Parts",
+                "item": "machine_board.steam_inlet",
+                "label": "Machine Board (Steam Turbine Inlet)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.steam_core",
+                "label": "Machine Board (Steam Turbine Core)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.steam_exhaust",
+                "label": "Machine Board (Steam Turbine Exhaust)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
                 "item": "machine_board.turbine_computer",
                 "label": "Machine Board (Gas Turbine Control Computer)",
                 "sprite": "board",
