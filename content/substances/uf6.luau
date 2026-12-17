@@ -7,7 +7,8 @@
 --     atmosphere at all: triple point 337.2 K at 151.7 kPa (64 C,
 --     1134 mmHg -- Oliver, Milton & Grisard, "The Vapor Pressure and
 --     Critical Constants of Uranium Hexafluoride", JACS 75 (1953)
---     2827-2829), subliming at 329.8 K (56.6 C) at 101 kPa (USEC-651,
+--     2827-2829), critical temperature 503.35 K (230.2 C, same paper),
+--     subliming at 329.8 K (56.6 C) at 101 kPa (USEC-651,
 --     tabulated in NRC ML22327A183). One atmosphere crosses the
 --     SUBLIMATION line, so a canister of it cracked in a corridor
 --     leaves frost, never a puddle.
@@ -50,7 +51,7 @@ return {
     name = "uranium hexafluoride",
     molar_mass = 352.02,
     cv = { solid = 166.0, liquid = 188.0, gas = 130.0 },
-    phase = { triple = { t = 337.2, kpa = 151.7 }, l_fus = 19.2e3, l_vap = 29.5e3 },
+    phase = { triple = { t = 337.2, kpa = 151.7 }, l_fus = 19.2e3, l_vap = 29.5e3, critical = 503.35 },
     decay_heat = 25.0,
     density = { solid = 5.09 },
     visible = { mol_per_m3 = 0.25, factor = 20, tint = "#E9F2E4", visual_layer = "gas_haze" },
