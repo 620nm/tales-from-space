@@ -14,8 +14,44 @@ local gas_turbine = {}
 gas_turbine.COMPRESSOR = "inlet_compressor"
 gas_turbine.CORE = "core_rotor"
 gas_turbine.OUTLET = "turbine_outlet"
+gas_turbine.STEAM_INLET = "steam_inlet"
+gas_turbine.STEAM_CORE = "steam_core"
+gas_turbine.STEAM_OUTLET = "steam_exhaust"
 gas_turbine.CONSOLE = "turbine_computer"
 gas_turbine.SECTIONS = { gas_turbine.COMPRESSOR, gas_turbine.CORE, gas_turbine.OUTLET }
+gas_turbine.STEAM_SECTIONS = {
+    gas_turbine.STEAM_INLET,
+    gas_turbine.STEAM_CORE,
+    gas_turbine.STEAM_OUTLET,
+}
+gas_turbine.ALL_SECTIONS = {
+    gas_turbine.COMPRESSOR,
+    gas_turbine.CORE,
+    gas_turbine.OUTLET,
+    gas_turbine.STEAM_INLET,
+    gas_turbine.STEAM_CORE,
+    gas_turbine.STEAM_OUTLET,
+}
+
+type Family = { compressor: string, core: string, outlet: string }
+local GAS_FAMILY: Family = {
+    compressor = gas_turbine.COMPRESSOR,
+    core = gas_turbine.CORE,
+    outlet = gas_turbine.OUTLET,
+}
+local STEAM_FAMILY: Family = {
+    compressor = gas_turbine.STEAM_INLET,
+    core = gas_turbine.STEAM_CORE,
+    outlet = gas_turbine.STEAM_OUTLET,
+}
+local FAMILY_BY_PROTO: { [string]: Family } = {
+    [gas_turbine.COMPRESSOR] = GAS_FAMILY,
+    [gas_turbine.CORE] = GAS_FAMILY,
+    [gas_turbine.OUTLET] = GAS_FAMILY,
+    [gas_turbine.STEAM_INLET] = STEAM_FAMILY,
+    [gas_turbine.STEAM_CORE] = STEAM_FAMILY,
+    [gas_turbine.STEAM_OUTLET] = STEAM_FAMILY,
+}
 
 local CLOSED = "closed"
 local OPEN = "open"
@@ -165,6 +201,20 @@ local function prototype_of(thing: Handle): string?
     return thing.base or thing.prototype
 end
 
+local function family_of(section: Handle): Family?
+    local kind = prototype_of(section)
+    return if kind ~= nil then FAMILY_BY_PROTO[kind] else nil
+end
+
+function gas_turbine.is_core(section: Handle): boolean
+    local kind = prototype_of(section)
+    return kind == gas_turbine.CORE or kind == gas_turbine.STEAM_CORE
+end
+
+function gas_turbine.is_steam(section: Handle): boolean
+    return family_of(section) == STEAM_FAMILY
+end
+
 local function beside(tile: TileAddress?, facing: string, sign: number): TileAddress?
     if tile == nil then
         return nil
@@ -208,39 +258,51 @@ end
 -- The compressor behind a rotor and the outlet ahead of it, either nil
 -- where none stands; `inspect` says whether they make a line.
 function gas_turbine.ends(core: Handle): (Handle?, Handle?)
-    return section_at(gas_turbine.along(core, -1), gas_turbine.COMPRESSOR),
-        section_at(gas_turbine.along(core, 1), gas_turbine.OUTLET)
+    local fam = family_of(core)
+    if fam == nil then
+        return nil, nil
+    end
+    return section_at(gas_turbine.along(core, -1), fam.compressor),
+        section_at(gas_turbine.along(core, 1), fam.outlet)
 end
 
 -- The rotor a section turns with: itself, the one ahead of a compressor, or
 -- the one behind an outlet; nil where none stands.
 function gas_turbine.core_of(section: Handle): Handle?
+    local fam = family_of(section)
+    if fam == nil then
+        return nil
+    end
     local kind = prototype_of(section)
-    if kind == gas_turbine.CORE then
+    if kind == fam.core then
         return section
     end
-    local sign = if kind == gas_turbine.COMPRESSOR
+    local sign = if kind == fam.compressor
         then 1
-        elseif kind == gas_turbine.OUTLET then -1
+        elseif kind == fam.outlet then -1
         else 0
     if sign == 0 then
         return nil
     end
-    return section_at(gas_turbine.along(section, sign), gas_turbine.CORE)
+    return section_at(gas_turbine.along(section, sign), fam.core)
 end
 
 -- tg's `core_rotor/activate_parts` (turbine.dm:497-572), its checks in its
 -- order: nil when the line is whole, else the refusal it names. The part
 -- checks fall away: a section's socket cannot stand empty here.
 function gas_turbine.inspect(core: Handle): string?
+    local fam = family_of(core)
+    if fam == nil then
+        return "missing_compressor"
+    end
     local tile = core.tile
     local facing = facing_of(core)
     local behind, ahead = beside(tile, facing, -1), beside(tile, facing, 1)
-    local compressor = section_at(behind, gas_turbine.COMPRESSOR)
-    local turbine = section_at(ahead, gas_turbine.OUTLET)
+    local compressor = section_at(behind, fam.compressor)
+    local turbine = section_at(ahead, fam.outlet)
     if compressor == nil and turbine == nil then
-        local reversed = section_at(ahead, gas_turbine.COMPRESSOR) ~= nil
-            or section_at(behind, gas_turbine.OUTLET) ~= nil
+        local reversed = section_at(ahead, fam.compressor) ~= nil
+            or section_at(behind, fam.outlet) ~= nil
         if reversed then
             return "wrong_way"
         end
@@ -292,14 +354,18 @@ function gas_turbine.connected(core: Handle): boolean
     return sim.field.get(core, gas_turbine.LINKED) == true and link(core, nil)
 end
 
--- The rotors a section can belong to: itself, or one a step away.
+-- The rotors a section can belong to: itself, or one a step away in its family.
 local function cores_around(section: Handle): { Handle }
-    if prototype_of(section) == gas_turbine.CORE then
+    local fam = family_of(section)
+    if fam == nil then
+        return {}
+    end
+    if prototype_of(section) == fam.core then
         return { section }
     end
     local cores: { Handle } = {}
-    for _, facing in ipairs(gas_turbine.FACINGS) do
-        local core = section_at(beside(section.tile, facing, 1), gas_turbine.CORE)
+    for _, facing in gas_turbine.FACINGS do
+        local core = section_at(beside(section.tile, facing, 1), fam.core)
         if core ~= nil then
             table.insert(cores, core)
         end
@@ -310,11 +376,11 @@ end
 -- An opened panel breaks the line (tg `deactivate_parts`, turbine.dm:229-234,
 -- :302-307, :355-360, :575-586): every linked rotor beside a section asks again.
 local function recheck_around(section: Handle): ()
-    if prototype_of(section) == gas_turbine.CORE then
+    if gas_turbine.is_core(section) then
         sim.field.clear({ entity = section, key = gas_turbine.LINKED })
         return
     end
-    for _, core in ipairs(cores_around(section)) do
+    for _, core in cores_around(section) do
         gas_turbine.connected(core)
     end
 end
@@ -343,11 +409,7 @@ function gas_turbine.on_section_changed(ev: StructureChangedPayload): ()
     end
     if ev.state == OPEN then
         recheck_around(section)
-    elseif
-        ev.state == CLOSED
-        and ev.previous == OPEN
-        and prototype_of(section) == gas_turbine.CORE
-    then
+    elseif ev.state == CLOSED and ev.previous == OPEN and gas_turbine.is_core(section) then
         link(section, ev.actor)
     end
 end

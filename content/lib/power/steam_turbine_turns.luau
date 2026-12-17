@@ -1,0 +1,430 @@
+local blast = require("@lib/blast")
+local radio = require("@lib/radio")
+local gas_turbine = require("@lib/power/gas_turbine")
+local record_lib = require("@lib/power/gas_turbine_record")
+local stages = require("@lib/power/steam_turbine_stages")
+local turbine_parts = require("@lib/power/turbine_parts")
+
+-- The Rankine steam turbine's 2-second operating pass, anchored per section:
+--   tick 0 (steam_core):    verify line + thermal wear, stamp pass beat
+--   tick 1 (steam_inlet):   admit pressure-driven steam from intake tile
+--   tick 2 (steam_core):    forward steam from steam_inlet -> steam_core
+--   tick 3 (steam_core):    forward steam from steam_core -> steam_exhaust
+--   tick 4 (steam_exhaust): expel steam + condensate onto exhaust tile,
+--                           subtract extracted Rankine work from exhaust
+--                           energy (First Law), and publish watts + RPM.
+local steam_turbine_turns = {}
+
+steam_turbine_turns.STATE = "lunatic/tfs:steam_turbine_state"
+
+type RunRecord = record_lib.RunRecord
+type PassStage = "compressor" | "turbine" | "outlet"
+type SteamState = {
+    intake_kpa: number,
+    intake_temp_k: number,
+    exhaust_kpa: number,
+    exhaust_temp_k: number,
+}
+
+local CHECK_PHASE = 0
+local COMPRESS_PHASE = 1
+local ROTOR_PHASE = 2
+local TURBINE_PHASE = 3
+local EXPEL_PHASE = 4
+
+local MAX_DAMAGE_PER_PASS = 10
+local DAMAGE_HEALING = 2
+local ALARM_START = 15
+local DAMAGE_LOG_BASE = 90
+local DAMAGE_ROUNDING = 0.5
+local DAMAGE_SCALE = 0.5
+local ALARM_JUMP = 2
+local ALARM_MIN_SECONDS = 5
+local ALARM_CHANNEL = radio.channels.engineering
+local ALARM_SOUND = "engine_alert1"
+local FAILURE_RADIUS = 7
+local OUTPUT_HOLD_PASSES = 3
+local OUTPUT_HOLD_SECONDS = OUTPUT_HOLD_PASSES * record_lib.PASS_SECONDS
+
+type BlastBand = { below: number, size: blast.BlastSize }
+local BLAST_BANDS: { BlastBand } = {
+    { below = 1, size = { devastation = 0, heavy = 1, light = 4 } },
+    { below = 2.5, size = { devastation = 0, heavy = 2, light = 6 } },
+    { below = 2.5 * 2.5, size = { devastation = 1, heavy = 3, light = 7 } },
+    { below = 2.5 * 2.5 * 2.5, size = { devastation = 2, heavy = 5, light = 7 } },
+}
+
+local function round_to(x: number, step: number): number
+    return math.floor(x / step + 0.5) * step
+end
+
+local function read_steam_state(rotor: Handle): SteamState
+    local stored = sim.field.get(rotor, steam_turbine_turns.STATE)
+    if type(stored) ~= "table" then
+        return { intake_kpa = 0, intake_temp_k = 0, exhaust_kpa = 0, exhaust_temp_k = 0 }
+    end
+    local fields = stored :: { [string]: unknown }
+    return {
+        intake_kpa = tonumber(fields.intake_kpa) or 0,
+        intake_temp_k = tonumber(fields.intake_temp_k) or 0,
+        exhaust_kpa = tonumber(fields.exhaust_kpa) or 0,
+        exhaust_temp_k = tonumber(fields.exhaust_temp_k) or 0,
+    }
+end
+
+local function save_steam_state(rotor: Handle, state: SteamState): ()
+    sim.field.set({
+        entity = rotor,
+        key = steam_turbine_turns.STATE,
+        value = {
+            intake_kpa = state.intake_kpa,
+            intake_temp_k = state.intake_temp_k,
+            exhaust_kpa = state.exhaust_kpa,
+            exhaust_temp_k = state.exhaust_temp_k,
+        },
+    })
+end
+
+local function sleep_to(epoch: number, phase: number): ()
+    local period = sim.ticks(record_lib.PASS_SECONDS)
+    local now = sim.tick()
+    local pass = math.max(math.floor((now - epoch - phase) / period) + 1, 1)
+    sim.sleep(sim.seconds(epoch + pass * period + phase - now))
+end
+
+local function sections_present(rotor: Handle): boolean
+    local inlet, outlet = gas_turbine.ends(rotor)
+    return inlet ~= nil and outlet ~= nil
+end
+
+local function await_pass(rotor: Handle, run: number, stage: PassStage): boolean
+    while record_lib.current(rotor, run) do
+        if not sections_present(rotor) then
+            return false
+        end
+        local record = record_lib.read(rotor)
+        local passes = record_lib.read_pass(rotor)
+        local completed = if stage == "compressor"
+            then passes.compressor
+            elseif stage == "turbine" then passes.turbine
+            else passes.outlet
+        if completed == record.beat then
+            return true
+        end
+        sim.sleep(sim.seconds(1))
+    end
+    return false
+end
+
+local function failure_blast(rpm: number): blast.BlastSize
+    local base = turbine_parts.max_rpm(1)
+    for _, band in BLAST_BANDS do
+        if rpm < band.below * base then
+            return band.size
+        end
+    end
+    return BLAST_BANDS[#BLAST_BANDS].size
+end
+
+local function wear(rotor: Handle, record: RunRecord, intake_k: number, max_k: number): boolean
+    local archived = record.damage
+    local difference = intake_k - max_k
+    local curve = math.log(math.max(difference, 1), DAMAGE_LOG_BASE)
+    local done = round_to(curve, DAMAGE_ROUNDING)
+    local damage = math.max(archived + done * DAMAGE_SCALE, 0)
+    damage = math.min(archived + MAX_DAMAGE_PER_PASS, damage)
+    if difference < 0 then
+        damage = math.max(damage - DAMAGE_HEALING, 0)
+    end
+    record.damage = damage
+    local now = sim.tick()
+    if (damage - archived < ALARM_JUMP and damage <= ALARM_START) or now < record.alarm_tick then
+        return true
+    end
+    local cooldown = math.max(math.floor(ALARM_START - done), ALARM_MIN_SECONDS)
+    record.alarm_tick = now + sim.ticks(cooldown)
+    local integrity = record_lib.integrity(damage)
+    if integrity > 0 then
+        local percent = string.format("%.2f", integrity)
+        sim.radio.say({
+            speaker = rotor,
+            channel = ALARM_CHANNEL,
+            text = sim.msg(record_lib.MESSAGE .. "damage_alarm", { integrity = percent }),
+        })
+        local at = rotor.tile
+        if at ~= nil then
+            sim.sound.play({ sound = ALARM_SOUND, at = at })
+        end
+        return true
+    end
+    local size = failure_blast(record.rpm)
+    record_lib.halt(rotor, record)
+    local at = rotor.tile
+    if at ~= nil then
+        sim.message.broadcast({
+            at = at,
+            radius = FAILURE_RADIUS,
+            message = sim.msg(record_lib.MESSAGE .. "failed", {}),
+        })
+        blast.apply(at, size)
+        blast.cast(at, size)
+    end
+    return false
+end
+
+local function forward_all(from: Handle, to: MatterOwner | Handle): boolean
+    local reading = sim.matter_read(from)
+    if reading == nil then
+        return false
+    end
+    local info = stages.read_matter(reading)
+    local total = info.gas_moles + info.liquid_moles
+    if total <= 0 then
+        return false
+    end
+    local refused = sim.matter.transfer({
+        from = from,
+        to = to,
+        amount = total,
+        phases = { "gas", "liquid" },
+    })
+    return refused == nil
+end
+
+local function check(rotor: Handle, record: RunRecord): boolean
+    local inlet, outlet = gas_turbine.ends(rotor)
+    local whole = inlet ~= nil and outlet ~= nil and record_lib.linked(rotor)
+    if not whole then
+        gas_turbine.connected(rotor)
+        record_lib.halt(rotor, record)
+        return false
+    end
+    local state = read_steam_state(rotor)
+    local _, max_k = record_lib.ratings(rotor)
+    if not wear(rotor, record, state.intake_temp_k, max_k) then
+        return false
+    end
+    record.beat = sim.tick()
+    record_lib.save(rotor, record)
+    return true
+end
+
+local function core_loop(rotor: Handle, run: number, epoch: number): ()
+    while true do
+        sleep_to(epoch, CHECK_PHASE)
+        if not record_lib.current(rotor, run) then
+            return
+        end
+        if not await_pass(rotor, run, "outlet") then
+            if record_lib.current(rotor, run) then
+                record_lib.halt(rotor, record_lib.read(rotor))
+            end
+            return
+        end
+        if not check(rotor, record_lib.read(rotor)) then
+            return
+        end
+
+        sleep_to(epoch, ROTOR_PHASE)
+        if not record_lib.current(rotor, run) then
+            return
+        end
+        if not await_pass(rotor, run, "compressor") then
+            if record_lib.current(rotor, run) then
+                record_lib.halt(rotor, record_lib.read(rotor))
+            end
+            return
+        end
+        local inlet, outlet = gas_turbine.ends(rotor)
+        local pass = record_lib.read(rotor).beat
+        if inlet ~= nil and inlet.alive then
+            forward_all(inlet, rotor)
+        end
+
+        sleep_to(epoch, TURBINE_PHASE)
+        if not record_lib.current(rotor, run) then
+            return
+        end
+        if not sections_present(rotor) then
+            record_lib.halt(rotor, record_lib.read(rotor))
+            return
+        end
+        if outlet ~= nil and outlet.alive then
+            forward_all(rotor, outlet)
+        end
+        local record = record_lib.read(rotor)
+        if not record_lib.current(rotor, run) or record.beat ~= pass then
+            return
+        end
+        local passes = record_lib.read_pass(rotor)
+        passes.turbine = pass
+        record_lib.save_pass(rotor, passes)
+        record_lib.touch(rotor, run, OUTPUT_HOLD_SECONDS)
+    end
+end
+
+local function inlet_loop(inlet: Handle, rotor: Handle, run: number, epoch: number): ()
+    local completed = epoch
+    while true do
+        sleep_to(epoch, COMPRESS_PHASE)
+        if not inlet.alive then
+            return
+        end
+        if not record_lib.current(rotor, run) then
+            if not rotor.alive then
+                record_lib.dress({ inlet }, gas_turbine.CLOSED)
+            end
+            return
+        end
+        while record_lib.current(rotor, run) and record_lib.read(rotor).beat == completed do
+            if not sections_present(rotor) then
+                return
+            end
+            sim.sleep(sim.seconds(1))
+        end
+        if not record_lib.current(rotor, run) or not sections_present(rotor) then
+            return
+        end
+        local record = record_lib.read(rotor)
+        local pass = record.beat
+        local state = read_steam_state(rotor)
+        local intake_tile = gas_turbine.along(inlet, -1)
+        local raw = if intake_tile ~= nil then sim.matter_read(intake_tile.matter) else nil
+        if intake_tile ~= nil and raw ~= nil then
+            local info = stages.read_matter(raw)
+            state.intake_kpa = info.pressure_kpa
+            state.intake_temp_k = info.temp_k
+            local admitted = stages.admit_moles(info, state.exhaust_kpa, record.intake)
+            if admitted > 0 then
+                sim.matter.transfer({
+                    from = intake_tile.matter,
+                    to = inlet,
+                    amount = admitted,
+                    phases = { "gas" },
+                })
+            end
+        else
+            state.intake_kpa = 0
+            state.intake_temp_k = 0
+        end
+        if not inlet.alive or not record_lib.current(rotor, run) or record_lib.read(rotor).beat ~= pass then
+            return
+        end
+        save_steam_state(rotor, state)
+        local passes = record_lib.read_pass(rotor)
+        passes.compressor = pass
+        record_lib.save_pass(rotor, passes)
+        record_lib.touch(rotor, run, OUTPUT_HOLD_SECONDS)
+        completed = pass
+    end
+end
+
+local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: number): ()
+    while true do
+        sleep_to(epoch, EXPEL_PHASE)
+        if not outlet.alive then
+            return
+        end
+        if not record_lib.current(rotor, run) then
+            if not rotor.alive then
+                record_lib.dress({ outlet }, gas_turbine.CLOSED)
+            end
+            return
+        end
+        if not await_pass(rotor, run, "turbine") then
+            return
+        end
+        local record = record_lib.read(rotor)
+        local pass = record.beat
+        local state = read_steam_state(rotor)
+        local exhaust_tile = gas_turbine.along(outlet, 1)
+        local raw_out = sim.matter_read(outlet)
+        local raw_exh = if exhaust_tile ~= nil then sim.matter_read(exhaust_tile.matter) else nil
+        local out_info = if raw_out ~= nil then stages.read_matter(raw_out) else nil
+        local exh_info = if raw_exh ~= nil then stages.read_matter(raw_exh) else nil
+
+        local exhaust_kpa = if exh_info ~= nil then exh_info.pressure_kpa else 0
+        local exhaust_temp_k = if exh_info ~= nil then exh_info.temp_k else 0
+        state.exhaust_kpa = exhaust_kpa
+        state.exhaust_temp_k = exhaust_temp_k
+        save_steam_state(rotor, state)
+
+        local power_w = 0
+        local rpm = 0
+        local hold_s = OUTPUT_HOLD_SECONDS
+        if exhaust_tile ~= nil and out_info ~= nil and forward_all(outlet, exhaust_tile.matter) then
+            local inlet = gas_turbine.ends(rotor)
+            local max_rpm = record_lib.ratings(rotor)
+            local work = stages.rankine_work(
+                out_info.steam_moles,
+                state.intake_kpa,
+                state.intake_temp_k,
+                exhaust_kpa,
+                exhaust_temp_k,
+                record_lib.efficiency(inlet),
+                record_lib.efficiency(rotor),
+                record_lib.efficiency(outlet),
+                max_rpm,
+                record_lib.PASS_SECONDS
+            )
+            if work.extracted_j > 0 then
+                local extra_s = math.max(math.ceil(work.extracted_j / 1e6) - 1, 0)
+                local period_ticks = sim.ticks(record_lib.PASS_SECONDS)
+                local periods = math.max(
+                    1,
+                    math.floor((EXPEL_PHASE + sim.ticks(extra_s)) / period_ticks) + 1
+                )
+                local elapsed_s = periods * record_lib.PASS_SECONDS
+                hold_s = math.max(OUTPUT_HOLD_SECONDS, (periods + 1) * record_lib.PASS_SECONDS)
+                local applied = stages.add_energy(
+                    exhaust_tile.matter,
+                    -work.extracted_j,
+                    { rotor = rotor, run = run, hold_s = hold_s }
+                )
+                local actual_j = math.max(-applied, 0)
+                if actual_j > 0 then
+                    power_w = actual_j / elapsed_s
+                    rpm = math.min(
+                        work.rpm * (actual_j / work.extracted_j) * (record_lib.PASS_SECONDS / elapsed_s),
+                        max_rpm
+                    )
+                end
+            end
+        end
+
+        record = record_lib.read(rotor)
+        if not outlet.alive or not record_lib.current(rotor, run) or record.beat ~= pass then
+            return
+        end
+        record.rpm = rpm
+        record.power_w = power_w
+        local refused = sim.property.set({
+            subject = rotor,
+            values = { output_w = power_w },
+            hold_s = hold_s,
+        })
+        if refused ~= nil then
+            record.power_w = 0
+        end
+        record_lib.save(rotor, record)
+        local passes = record_lib.read_pass(rotor)
+        passes.outlet = pass
+        record_lib.save_pass(rotor, passes)
+        record_lib.touch(rotor, run, OUTPUT_HOLD_SECONDS)
+    end
+end
+
+function steam_turbine_turns.spawn(section: Handle, rotor: Handle, run: number, epoch: number): ()
+    local kind = section.base or section.prototype
+    sim.spawn_task(section, function()
+        if kind == gas_turbine.STEAM_CORE then
+            core_loop(rotor, run, epoch)
+        elseif kind == gas_turbine.STEAM_INLET then
+            inlet_loop(section, rotor, run, epoch)
+        else
+            exhaust_loop(section, rotor, run, epoch)
+        end
+    end)
+end
+
+return steam_turbine_turns

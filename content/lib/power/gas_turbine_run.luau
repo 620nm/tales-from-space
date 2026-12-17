@@ -79,7 +79,7 @@ function gas_turbine_run.on_section_changed(ev: StructureChangedPayload): ()
     end
     local record = record_lib.read(rotor)
     if ev.state == gas_turbine.CLOSED then
-        if (section.base or section.prototype) == gas_turbine.CORE then
+        if gas_turbine.is_core(section) then
             turns.zero(rotor)
         end
         if ev.previous == gas_turbine.RUNNING and turning(rotor, record) then
@@ -177,7 +177,7 @@ end
 
 function gas_turbine_run.on_section_initialized(ev: EntityInitializeDonePayload): ()
     local rotor = ev.entity
-    if not rotor.alive or (rotor.base or rotor.prototype) ~= gas_turbine.CORE then
+    if not rotor.alive or not gas_turbine.is_core(rotor) then
         return
     end
     if sim.field.get(rotor, gas_turbine.STARTS_RUNNING) ~= true then

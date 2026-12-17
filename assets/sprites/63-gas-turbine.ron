@@ -17,6 +17,9 @@
     sheets: [
         ("turbine", "obj/machines/engine/turbine.dmi"),
         ("computer", "obj/machines/computer.dmi"),
+        ("steam_inlet", "art/machines/power/steam_inlet.aseprite"),
+        ("steam_core", "art/machines/power/steam_core.aseprite"),
+        ("steam_exhaust", "art/machines/power/steam_exhaust.aseprite"),
     ],
     sprites: [
         // inlet_compressor: `inlet_compressor` with its overlays (turbine.dm:117-128).
@@ -71,5 +74,29 @@
             ("@computer", "tech_key"),
             ("@computer", "turbinecomp"),
         ], 0)),
+    ],
+    groups: [
+        // Rankine steam turbine: brass, copper, and cast-iron first-party art.
+        (sheet: "steam_inlet", sprites: [
+            Directions("steam_inlet_closed", "closed"),
+            Directions("steam_inlet_open", "open"),
+            Anim("steam_inlet_running_s", "running", s),
+            Anim("steam_inlet_running_n", "running", n),
+            Anim("steam_inlet_running_e", "running", e),
+            Anim("steam_inlet_running_w", "running", w),
+        ]),
+        (sheet: "steam_core", sprites: [
+            Directions("steam_core_closed", "closed"),
+            Directions("steam_core_open", "open"),
+            Directions("steam_core_running", "running"),
+        ]),
+        (sheet: "steam_exhaust", sprites: [
+            Directions("steam_exhaust_closed", "closed"),
+            Directions("steam_exhaust_open", "open"),
+            Anim("steam_exhaust_running_s", "running", s),
+            Anim("steam_exhaust_running_n", "running", n),
+            Anim("steam_exhaust_running_e", "running", e),
+            Anim("steam_exhaust_running_w", "running", w),
+        ]),
     ],
 )

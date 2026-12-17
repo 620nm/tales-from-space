@@ -3,6 +3,7 @@ local gas_turbine_run = require("@lib/power/gas_turbine_run")
 local gas_turbine_console = require("@lib/power/gas_turbine_console")
 local gas_turbine_service = require("@lib/power/gas_turbine_service")
 local gas_turbine_wrench = require("@lib/power/gas_turbine_wrench")
+local steam_turbine_turns = require("@lib/power/steam_turbine_turns")
 
 -- The gas turbine's handlers (lib/power/gas_turbine.luau): every section
 -- links the line it completes when it stands up (starting a rotor mapped
@@ -71,7 +72,19 @@ if sim ~= nil then
         schema = "bool",
         replicate = "server",
     })
-    for _, id in ipairs(gas_turbine.SECTIONS) do
+    sim.define("entity_field", steam_turbine_turns.STATE, {
+        schema = {
+            kind = "record",
+            fields = {
+                intake_kpa = "float",
+                intake_temp_k = "float",
+                exhaust_kpa = "float",
+                exhaust_temp_k = "float",
+            },
+        },
+        replicate = "server",
+    })
+    for _, id in gas_turbine.ALL_SECTIONS do
         local behavior = sim.define("behavior", "lunatic/tfs:" .. id, { prototype = id })
         behavior:handle(
             "entity.initialize.done",
@@ -91,7 +104,7 @@ if sim ~= nil then
             end
         )
         local use = gas_turbine_wrench.turn
-        if id == gas_turbine.CORE then
+        if id == gas_turbine.CORE or id == gas_turbine.STEAM_CORE then
             use = function(ev: InteractionUsePayload): boolean | { replaced: boolean }
                 if gas_turbine_wrench.turn(ev) == true then
                     return true

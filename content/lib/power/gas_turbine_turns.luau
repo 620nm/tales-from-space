@@ -3,6 +3,7 @@ local radio = require("@lib/radio")
 local gas_turbine = require("@lib/power/gas_turbine")
 local record_lib = require("@lib/power/gas_turbine_record")
 local stages = require("@lib/power/gas_turbine_stages")
+local steam_turns = require("@lib/power/steam_turbine_turns")
 local turbine_parts = require("@lib/power/turbine_parts")
 
 -- The gas turbine's pass, tg's `core_rotor/process` (turbine.dm:625-685),
@@ -442,6 +443,10 @@ end
 -- Spawns `section`'s task for the rotor's run numbered `run`, its passes
 -- counted from `epoch`.
 function gas_turbine_turns.spawn(section: Handle, rotor: Handle, run: number, epoch: number): ()
+    if gas_turbine.is_steam(rotor) then
+        steam_turns.spawn(section, rotor, run, epoch)
+        return
+    end
     local kind = section.base or section.prototype
     sim.spawn_task(section, function()
         if kind == gas_turbine.CORE then

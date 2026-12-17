@@ -159,8 +159,8 @@ local function reason_of(key: string?): string?
     return "bad_request"
 end
 
-local function prototype_of(thing: Handle): string?
-    return thing.base or thing.prototype
+local function default_core_name(rotor: Handle): string
+    return if gas_turbine.is_steam(rotor) then "steam turbine core" else "core rotor"
 end
 
 -- The hub a node answers to: its parent, or itself where it is one.
@@ -202,8 +202,8 @@ function gas_turbine_service.candidates(subject: Handle): { Candidate }
     if hub == nil then
         return out
     end
-    for _, node in ipairs(sim.query.link_tree(subject)) do
-        if node.alive and prototype_of(node) == gas_turbine.CORE then
+    for _, node in sim.query.link_tree(subject) do
+        if node.alive and gas_turbine.is_core(node) then
             local state = sim.link_state(node)
             if
                 state ~= nil
@@ -211,7 +211,7 @@ function gas_turbine_service.candidates(subject: Handle): { Candidate }
                 and not state.suspended
                 and record_lib.linked(node)
             then
-                table.insert(out, { mac = state.mac, name = node.name or "core rotor" })
+                table.insert(out, { mac = state.mac, name = node.name or default_core_name(node) })
             end
         end
     end
@@ -227,7 +227,7 @@ local function advertise(rotor: Handle): ()
     sim.link.advertise({
         subject = rotor,
         service = gas_turbine_service.SERVICE,
-        name = rotor.name or "core rotor",
+        name = rotor.name or default_core_name(rotor),
     })
 end
 
@@ -237,7 +237,7 @@ end
 -- whatever a topology change may have missed.
 function gas_turbine_service.on_initialized(ev: EntityInitializeDonePayload): ()
     local rotor = ev.entity
-    if not rotor.alive or prototype_of(rotor) ~= gas_turbine.CORE then
+    if not rotor.alive or not gas_turbine.is_core(rotor) then
         return
     end
     rotors[tostring(rotor)] = rotor

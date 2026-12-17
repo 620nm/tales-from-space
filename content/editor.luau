@@ -584,6 +584,11 @@ add_group("structure", "utilities", "generation", {
     }),
     entry("inlet_compressor", { "turbine", "compressor", "inlet", "power", "gas" }, { "name", "dir", "state" }, nil),
     entry("turbine_outlet", { "turbine", "outlet", "exhaust", "power", "gas" }, { "name", "dir", "state" }, nil),
+    entry("steam_core", { "steam", "turbine", "rankine", "rotor", "generator", "power", "engine" }, { "name", "running", "dir", "state" }, {
+        flag_row("running", "lunatic/tfs:editor.steam_core.running", GROUP_BEHAVIOR, false),
+    }),
+    entry("steam_inlet", { "steam", "turbine", "rankine", "inlet", "power", "water" }, { "name", "dir", "state" }, nil),
+    entry("steam_exhaust", { "steam", "turbine", "rankine", "exhaust", "condenser", "power" }, { "name", "dir", "state" }, nil),
     entry("grav_emitter", { "emitter", "gravity", "laser", "power", "containment" }, { "name", "dir", "state" }, nil),
     entry("grav_supermagnet", { "supermagnet", "magnet", "gravity", "power", "containment" }, { "name", "dir", "state" }, nil),
     entry("grav_supermagnet_ring", { "supermagnet", "ring", "magnet", "gravity", "power" }, { "name", "dir", "state" }, nil),

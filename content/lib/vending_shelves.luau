@@ -567,6 +567,27 @@ local SHELVES: { [string]: ShelfConfig } = {
                 amount = 2,
             },
             {
+                item = "machine_board.steam_inlet",
+                name = "Machine Board (Steam Turbine Inlet)",
+                sprite = "board",
+                category = "Parts",
+                amount = 2,
+            },
+            {
+                item = "machine_board.steam_core",
+                name = "Machine Board (Steam Turbine Core)",
+                sprite = "board",
+                category = "Parts",
+                amount = 2,
+            },
+            {
+                item = "machine_board.steam_exhaust",
+                name = "Machine Board (Steam Turbine Exhaust)",
+                sprite = "board",
+                category = "Parts",
+                amount = 2,
+            },
+            {
                 item = "machine_board.turbine_computer",
                 name = "Machine Board (Gas Turbine Control Computer)",
                 sprite = "board",

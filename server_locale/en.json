@@ -34,5 +34,8 @@
   "lunatic/tfs:lib.gas_turbine_run.failed": "The gas turbine tears itself apart!",
   "lunatic/tfs:lib.gas_turbine_run.damage_alarm": "Turbine warning: the rotor is overheating. Integrity is at {integrity}%.",
   "lunatic/tfs:lib.gas_turbine_console.unlinked": "This console has no rotor linked to it.",
-  "lunatic/tfs:lib.gas_turbine_console.unreachable": "The console cannot reach that rotor on this network."
+  "lunatic/tfs:lib.gas_turbine_console.unreachable": "The console cannot reach that rotor on this network.",
+  "lunatic/tfs:entity.steam_inlet.deconstructed": "The steam turbine inlet comes apart, leaving its frame standing.",
+  "lunatic/tfs:entity.steam_core.deconstructed": "The steam turbine core comes apart, leaving its frame standing.",
+  "lunatic/tfs:entity.steam_exhaust.deconstructed": "The steam turbine exhaust comes apart, leaving its frame standing."
 }

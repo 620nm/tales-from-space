@@ -1,0 +1,181 @@
+-- Pure Rankine steam turbine thermodynamics and matter readings.
+--
+-- Unlike the jet gas turbine (which awards work for any high-pressure gas
+-- expansion), the steam turbine converts only superheated or saturated water
+-- vapor (`water:gas` above 373.15 K) expanding from a hot intake into a cooler,
+-- lower-pressure exhaust condenser. Non-condensable gases (N2, O2) contribute
+-- zero work and raise condenser back-pressure, penalizing the expansion ratio.
+-- Extracted electrical work is strictly subtracted from the exhaust steam's
+-- thermal energy so First and Second Law conservation hold unconditionally.
+local progress_lib = require("@lib/power/gas_turbine_progress")
+
+local steam_turbine_stages = {}
+
+export type TransferProgress = { rotor: Handle, run: number, hold_s: number }
+
+export type SteamRead = {
+    pressure_kpa: number,
+    temp_k: number,
+    volume_l: number,
+    gas_moles: number,
+    steam_moles: number,
+    liquid_moles: number,
+}
+
+export type SteamWork = {
+    extracted_j: number,
+    power_w: number,
+    rpm: number,
+}
+
+-- Ideal gas constant, kPa*L/(K*mol).
+local R = 8.314462618
+-- Water thermodynamic properties matching content/substances/water.luau.
+local STEAM_BOIL_K = 373.15
+local WATER_FREEZE_K = 273.15
+local WATER_SAFE_MIN_K = 280.0
+local WATER_CV_GAS = 40.0
+local WATER_L_VAP = 40660.0
+-- Minimum pressure head to drive flow or extract work.
+local MIN_DELTA_KPA = 0.01
+local MIN_PRESSURE_RATIO = 1.02
+-- Reference expansion ratio (10:1) for full expansion efficiency.
+local FULL_PR_LOG = math.log(10.0)
+-- Carnot efficiency ceiling (real steam turbines top out below 72%).
+local MAX_CARNOT = 0.72
+-- Maximum fraction of latent enthalpy extractable in one pass without
+-- over-cooling below safe condensate temperature.
+local MAX_LATENT_EXTRACT = 0.80
+-- Shaft speed scaling: 25 W per RPM (40 kW -> 1600 RPM, 1.25 MW -> 50k RPM).
+local WATTS_PER_RPM = 25.0
+-- Vacuum exhaust fallback sink temperature when condenser tile is empty.
+local VACUUM_SINK_K = 293.15
+-- Engine per-call energy delta cap.
+local ENERGY_CHUNK_J = 1e6
+
+-- Extract gas, steam (`water:gas`), and liquid totals from a MatterRead.
+function steam_turbine_stages.read_matter(reading: MatterRead): SteamRead
+    local gas_moles = 0
+    local steam_moles = 0
+    local liquid_moles = 0
+    for key, row in reading.contents do
+        local g = row.gas or 0
+        local l = row.liquid or 0
+        gas_moles += g
+        liquid_moles += l
+        if key == "water" then
+            steam_moles += g
+        end
+    end
+    return {
+        pressure_kpa = reading.pressure_kpa,
+        temp_k = if (gas_moles + liquid_moles) > 0 then reading.temp_k else 0,
+        volume_l = reading.headspace_l,
+        gas_moles = gas_moles,
+        steam_moles = steam_moles,
+        liquid_moles = liquid_moles,
+    }
+end
+
+-- Pressure-driven gas admission across the governor throttle (`intake` in 0.01..1).
+-- Only admits gas downhill from `intake_kpa` toward `exhaust_kpa`.
+function steam_turbine_stages.admit_moles(
+    inlet: SteamRead,
+    exhaust_kpa: number,
+    intake: number
+): number
+    if inlet.gas_moles <= 0 or inlet.temp_k <= 0 or inlet.volume_l <= 0 then
+        return 0
+    end
+    local delta_kpa = inlet.pressure_kpa - math.max(exhaust_kpa, 0)
+    if delta_kpa < MIN_DELTA_KPA then
+        return 0
+    end
+    local drive = math.min(delta_kpa * 1000.0 / (R * inlet.temp_k), inlet.gas_moles * 0.85)
+    return math.max(drive * math.clamp(intake, 0.01, 1.0), 0)
+end
+
+-- Compute Rankine electrical work, power, and shaft RPM from `steam_moles`
+-- expanding from (`inlet_kpa`, `inlet_k`) into (`exhaust_kpa`, `exhaust_k`)
+-- over `pass_seconds` seconds with the installed section part efficiencies.
+function steam_turbine_stages.rankine_work(
+    steam_moles: number,
+    inlet_kpa: number,
+    inlet_k: number,
+    exhaust_kpa: number,
+    exhaust_k: number,
+    eff_inlet: number,
+    eff_core: number,
+    eff_exhaust: number,
+    max_rpm: number,
+    pass_seconds: number
+): SteamWork
+    if steam_moles <= 0 or inlet_k <= STEAM_BOIL_K or pass_seconds <= 0 then
+        return { extracted_j = 0, power_w = 0, rpm = 0 }
+    end
+    local p_out = math.max(exhaust_kpa, 1.0)
+    local pr = inlet_kpa / p_out
+    if pr <= MIN_PRESSURE_RATIO then
+        return { extracted_j = 0, power_w = 0, rpm = 0 }
+    end
+    local t_sink = if exhaust_k > 0
+        then math.max(exhaust_k, WATER_FREEZE_K)
+        else VACUUM_SINK_K
+    if inlet_k <= t_sink then
+        return { extracted_j = 0, power_w = 0, rpm = 0 }
+    end
+
+    local eta_carnot = math.clamp(1.0 - t_sink / inlet_k, 0.0, MAX_CARNOT)
+    local eta_pressure = math.clamp(math.log(pr) / FULL_PR_LOG, 0.0, 1.0)
+    local eta_parts = math.clamp((eff_inlet + eff_core) * 0.5 * eff_exhaust, 0.1, 0.90)
+
+    local sensible_j = steam_moles * WATER_CV_GAS * (inlet_k - t_sink)
+    local latent_j = steam_moles * WATER_L_VAP
+    local work_j = (sensible_j + latent_j) * eta_carnot * eta_pressure * eta_parts
+
+    local max_cool_j = steam_moles
+        * (WATER_CV_GAS * math.max(inlet_k - WATER_SAFE_MIN_K, 0) + WATER_L_VAP * MAX_LATENT_EXTRACT)
+    local extracted_j = math.min(work_j, max_cool_j)
+    if extracted_j <= 0 or extracted_j ~= extracted_j then
+        return { extracted_j = 0, power_w = 0, rpm = 0 }
+    end
+    local power_w = extracted_j / pass_seconds
+    local rpm = math.min(power_w / WATTS_PER_RPM, max_rpm)
+    return {
+        extracted_j = extracted_j,
+        power_w = power_w,
+        rpm = rpm,
+    }
+end
+
+-- Apply signed thermal energy change to `owner` in <=1 MJ chunks, keeping the
+-- expected run's progress lease alive between yields. Returns total applied J.
+function steam_turbine_stages.add_energy(
+    owner: MatterOwner | Handle,
+    joules: number,
+    progress: TransferProgress?
+): number
+    if joules == 0 or joules ~= joules or math.abs(joules) == math.huge then
+        return 0
+    end
+    local remaining = joules
+    local applied = 0
+    while remaining ~= 0 do
+        local chunk = math.clamp(remaining, -ENERGY_CHUNK_J, ENERGY_CHUNK_J)
+        local refused = sim.matter.add_energy({ owner = owner, joules = chunk })
+        if refused ~= nil then
+            return applied
+        end
+        applied += chunk
+        if progress ~= nil and not progress_lib.touch(progress.rotor, progress.run, progress.hold_s) then
+            return applied
+        end
+        remaining -= chunk
+        if remaining ~= 0 then
+            sim.sleep(sim.seconds(1))
+        end
+    end
+    return applied
+end
+
+return steam_turbine_stages

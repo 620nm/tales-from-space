@@ -258,6 +258,30 @@ return {
                 parts = { cable_coil = 5, metal = 5 },
             },
         },
+        steam_inlet = {
+            name_label = "lunatic/tfs:entity.machine_board.steam_inlet.name",
+            name = "machine board (steam turbine inlet)",
+            board = {
+                structure = "steam_inlet",
+                parts = { cable_coil = 5, metal = 5 },
+            },
+        },
+        steam_core = {
+            name_label = "lunatic/tfs:entity.machine_board.steam_core.name",
+            name = "machine board (steam turbine core)",
+            board = {
+                structure = "steam_core",
+                parts = { cable_coil = 5, metal = 5 },
+            },
+        },
+        steam_exhaust = {
+            name_label = "lunatic/tfs:entity.machine_board.steam_exhaust.name",
+            name = "machine board (steam turbine exhaust)",
+            board = {
+                structure = "steam_exhaust",
+                parts = { cable_coil = 5, metal = 5 },
+            },
+        },
         -- tg's computer board (computer_circuitboards.dm:241-244) on tg's
         -- computer frame and its two glass panels, the programming
         -- terminal's argument above.
