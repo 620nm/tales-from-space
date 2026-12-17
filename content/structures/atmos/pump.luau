@@ -97,6 +97,7 @@ return {
         ports = "binary",
         port_volume_l = 200,
         powered = true,
+        watts = 1500.0,
         positions = { "off", "running" },
         target_kpa = 101.325,
         max_kpa = 4500.0,

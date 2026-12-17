@@ -156,6 +156,7 @@ return {
         -- to 200 for a technician who wants tg's machine.
         rate_lps = 5.0,
         max_rate_lps = 200.0,
+        watts = 400.0,
         -- tg's `filter_types = list(/datum/gas/carbon_dioxide)`
         -- (vent_scrubber.dm:24): what the crew breathe out, and the
         -- only thing a scrubber needs to be set to on an ordinary day.

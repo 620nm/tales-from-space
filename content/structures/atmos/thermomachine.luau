@@ -108,6 +108,7 @@ return {
         ports = "unary",
         port_volume_l = 200,
         powered = true,
+        watts = 3500.0,
         fixed_body = true,
         positions = { "off", "running" },
         -- tg's `target_temperature = T20C` out of the crate

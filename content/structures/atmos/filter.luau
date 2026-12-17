@@ -126,6 +126,7 @@ return {
         positions = { "off", "running" },
         rate_lps = 200.0,
         max_rate_lps = 200.0,
+        watts = 600.0,
         transfers = {
             {
                 stage = 35,

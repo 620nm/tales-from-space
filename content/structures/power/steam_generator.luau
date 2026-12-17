@@ -64,6 +64,7 @@ return {
         ports = "unary",
         port_volume_l = 200,
         powered = true,
+        watts = 1200.0,
         fixed_body = true,
         -- Bay's `reagent_whitelist = list(/datum/reagent/water)` (`:189`).
         filter = { "water" },

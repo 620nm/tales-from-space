@@ -30,7 +30,18 @@ machine default (`_machinery.dm:118`).
 |---|---|---|
 | `equipment` | AREA_USAGE_EQUIP | every corded structure and machine naming none: `content/machines/*.luau`, the access point, the cadaver chamber, and the Bay-line evaporator and steam generator (not tg atmospherics) |
 | `lighting` | AREA_USAGE_LIGHT, `light.dm:12` | `light` |
-| `environment` | AREA_USAGE_ENVIRON, `door.dm:16`, `atmosmachinery.dm:18`, `_air_alarm.dm:10` | `airlock`, `airlock_wide`; `vent`, `bidirectional_vent`, `air_scrubber`, `air_injector`, `pump`, `volume_pump`, `temperature_gate`, `temperature_pump`, `filter`, `mixer`, `thermomachine`; `air_alarm` |
+| `environment` | AREA_USAGE_ENVIRON, `door.dm:16`, `atmosmachinery.dm:18`, `_air_alarm.dm:10` | `airlock`, `airlock_wide`; `vent`, `bidirectional_vent`, `air_scrubber`, `air_injector`, `pump`, `volume_pump`, `liquid_pump`, `sump_pump`, `temperature_gate`, `temperature_pump`, `filter`, `mixer`, `thermomachine`; `air_alarm` |
+
+### Powered atmospheric fixture draws
+
+Rate-dialed fixtures scale `atmos.watts` by `rate_lps / max_rate_lps × service`; non-rate fixtures bill flat `atmos.watts × service`. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation.
+
+| fixture | rated `watts` (stock draw) |
+|---|---|
+| `volume_pump` / `air_injector` / `thermomachine` | 4500 W (4500 W) / 4000 W (1000 W @ 50 L/s) / 3500 W |
+| `sump_pump` / `pump` / `evaporator`, `steam_generator` | 2000 W (400 W @ 10 L/s) / 1500 W / 1200 W |
+| `liquid_pump` / `filter` / `mixer`, `temperature_pump` | 800 W (160 W @ 10 L/s) / 600 W / 500 W |
+| `air_scrubber` / `vent`, `bidirectional_vent` / `temperature_gate` | 400 W (10 W @ 5 L/s) / 150 W / 100 W |
 
 A utility outlet port draws on no class: it passes whatever its cable
 carries. tg's high-volume vent is EQUIP (`vent_pump.dm:362-364`) and is

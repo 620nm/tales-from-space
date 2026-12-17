@@ -97,6 +97,7 @@ return {
         ports = "binary",
         port_volume_l = 200,
         powered = true,
+        watts = 100.0,
         positions = { "shut", "armed" },
         -- tg's `target_temperature = T0C` and `max_temperature = 4500`
         -- (temperature_gate.dm:10,14). The floor is TCMB and the engine

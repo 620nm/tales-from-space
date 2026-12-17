@@ -78,6 +78,7 @@ return {
         ports = "unary",
         port_volume_l = 200,
         powered = true,
+        watts = 1200.0,
         fixed_body = true,
         -- The distribution main, because what comes out of this machine
         -- is meant to be delivered somewhere. A mapper who wants it on

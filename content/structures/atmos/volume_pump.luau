@@ -94,6 +94,7 @@ return {
         rate_lps = 200.0,
         max_rate_lps = 200.0,
         max_kpa = 9000.0,
+        watts = 4500.0,
         transfers = {
             {
                 stage = 31,

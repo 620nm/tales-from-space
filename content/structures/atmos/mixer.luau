@@ -118,6 +118,7 @@ return {
         ports = "trinary",
         port_volume_l = { 200, 300, 200 },
         powered = true,
+        watts = 500.0,
         mouth_cap = "inline",
         positions = { "off", "running" },
         -- tg's ONE_ATMOSPHERE default and its MAX_OUTPUT_PRESSURE

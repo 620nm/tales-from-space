@@ -89,6 +89,7 @@ return {
         -- family's `MAX_TRANSFER_RATE` on the dial.
         rate_lps = 50.0,
         max_rate_lps = 200.0,
+        watts = 4000.0,
         transfers = {
             {
                 stage = 60,

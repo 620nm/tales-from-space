@@ -83,6 +83,7 @@ return {
         ports = "binary",
         port_volume_l = 200,
         powered = true,
+        watts = 500.0,
         positions = { "off", "running" },
         -- tg's `heat_transfer_rate = 0` out of the crate, as the share
         -- the engine stores it in. The panel talks percent because a
