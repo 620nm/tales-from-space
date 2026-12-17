@@ -110,7 +110,7 @@ function steam_turbine_stages.rankine_work(
     max_rpm: number,
     pass_seconds: number
 ): SteamWork
-    if steam_moles <= 0 or inlet_k <= STEAM_BOIL_K or pass_seconds <= 0 then
+    if steam_moles <= 0 or inlet_k < STEAM_BOIL_K - 0.1 or pass_seconds <= 0 then
         return { extracted_j = 0, power_w = 0, rpm = 0 }
     end
     local p_out = math.max(exhaust_kpa, 1.0)

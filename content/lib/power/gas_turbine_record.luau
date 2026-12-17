@@ -177,6 +177,9 @@ function gas_turbine_record.halt(rotor: Handle, record: RunRecord): ()
     record.rpm = 0
     record.power_w = 0
     gas_turbine_record.save(rotor, record)
+    if gas_turbine.is_steam(rotor) then
+        sim.field.clear({ entity = rotor, key = gas_turbine.STEAM_STATE })
+    end
     local compressor, outlet = gas_turbine.ends(rotor)
     gas_turbine_record.dress({ compressor }, gas_turbine.CLOSED)
     gas_turbine_record.dress({ rotor }, gas_turbine.CLOSED)

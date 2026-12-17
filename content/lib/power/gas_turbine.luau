@@ -33,25 +33,25 @@ gas_turbine.ALL_SECTIONS = {
     gas_turbine.STEAM_OUTLET,
 }
 
-type Family = { compressor: string, core: string, outlet: string }
-local GAS_FAMILY: Family = {
+type Family = { read compressor: string, read core: string, read outlet: string }
+local GAS_FAMILY: Family = table.freeze({
     compressor = gas_turbine.COMPRESSOR,
     core = gas_turbine.CORE,
     outlet = gas_turbine.OUTLET,
-}
-local STEAM_FAMILY: Family = {
+})
+local STEAM_FAMILY: Family = table.freeze({
     compressor = gas_turbine.STEAM_INLET,
     core = gas_turbine.STEAM_CORE,
     outlet = gas_turbine.STEAM_OUTLET,
-}
-local FAMILY_BY_PROTO: { [string]: Family } = {
+})
+local FAMILY_BY_PROTO: { read [string]: Family } = table.freeze({
     [gas_turbine.COMPRESSOR] = GAS_FAMILY,
     [gas_turbine.CORE] = GAS_FAMILY,
     [gas_turbine.OUTLET] = GAS_FAMILY,
     [gas_turbine.STEAM_INLET] = STEAM_FAMILY,
     [gas_turbine.STEAM_CORE] = STEAM_FAMILY,
     [gas_turbine.STEAM_OUTLET] = STEAM_FAMILY,
-}
+})
 
 local CLOSED = "closed"
 local OPEN = "open"
@@ -74,6 +74,7 @@ gas_turbine.LINKED = "lunatic/tfs:turbine_linked"
 -- The rotor's map knob: a placement that sets it starts the rotor's first
 -- run once its line links at stand-up (lib/power/gas_turbine_run.luau).
 gas_turbine.STARTS_RUNNING = "lunatic/tfs:turbine_starts_running"
+gas_turbine.STEAM_STATE = "lunatic/tfs:steam_turbine_state"
 
 -- Every line is the pack's own sentence for one of tg's: the refusals for
 -- the balloons of turbine.dm:519-558, `linked` for :466.

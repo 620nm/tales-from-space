@@ -8,6 +8,7 @@ local ui_controls = require("@helpers/ui_controls")
 --   Row 7: hot steam -> hotter exhaust (700 K) -> 0 W (Second Law sink gate)
 --   Row 9: hot steam -> N2 back-pressure condenser -> less power than vacuum
 --   Row 11: mixed gas inlet_compressor + steam_core + steam_exhaust -> unlinked
+--   Row 13: hot steam -> wall-blocked exhaust -> 0 W (no blocked-exhaust exploit)
 
 local CHANNEL = "turbine"
 
@@ -39,6 +40,8 @@ t.world(
                 "RRRRRRR...#",
                 "R.....R...#",
                 "RRRRRRRRRRR",
+                "Rr...RR...#",
+                "RRRRRRRRRRR",
             ],
             conduits: [
                 (x: 8, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -52,6 +55,7 @@ t.world(
                 (x: 3, y: 5, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 3, y: 7, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 3, y: 9, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 13, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
             structures: [
                 (8, 5, "player_spawn"),
@@ -74,6 +78,9 @@ t.world(
                 (2, 11, "inlet_compressor", "closed", { "dir": "east" }),
                 (3, 11, "steam_core", "closed", { "dir": "east" }),
                 (4, 11, "steam_exhaust", "closed", { "dir": "east" }),
+                (2, 13, "steam_inlet", "closed", { "dir": "east" }),
+                (3, 13, "steam_core", "closed", { "dir": "east", "running": true }),
+                (4, 13, "steam_exhaust", "closed", { "dir": "east" }),
             ],
             machines: [(8, 6, "turbine_computer")],
             links: [(7, 4, 3, 1), (7, 4, 8, 6)],
@@ -85,6 +92,7 @@ t.world(
                 (5, 7, "hot_exhaust"),
                 (1, 9, "hot_steam"),
                 (5, 9, "air_backpressure"),
+                (1, 13, "hot_steam"),
                 (7, 5, "room_air"), (8, 5, "room_air"), (9, 5, "room_air"),
                 (7, 6, "room_air"), (8, 6, "room_air"), (9, 6, "room_air"),
             ],
@@ -171,6 +179,7 @@ local p2_cold = bus_watts(3, 3)
 local p3_hot_n2 = bus_watts(3, 5)
 local p4_hot_sink = bus_watts(3, 7)
 local p5_back = bus_watts(3, 9)
+local p6_walled = bus_watts(3, 13)
 
 assert(ui_controls.number(script_data().rpm) > 100, "steam_core spins under load")
 
@@ -186,6 +195,7 @@ assert(
 assert(p2_cold == 0, string.format("cold pressurized N2 must generate 0 W, got %.1f W", p2_cold))
 assert(p3_hot_n2 == 0, string.format("hot dry N2 must generate 0 W, got %.1f W", p3_hot_n2))
 assert(p4_hot_sink == 0, string.format("hotter exhaust sink must generate 0 W, got %.1f W", p4_hot_sink))
+assert(p6_walled == 0, string.format("wall-blocked exhaust must generate 0 W, got %.1f W", p6_walled))
 
 -- Condenser back-pressure reduces expansion efficiency and power output.
 assert(

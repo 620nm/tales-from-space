@@ -1,3 +1,11 @@
+-- The Rankine steam turbine's 2-second operating pass, anchored per section:
+--   tick 0 (steam_core):    verify line + thermal wear, stamp pass beat
+--   tick 1 (steam_inlet):   admit pressure-driven steam from intake tile
+--   tick 2 (steam_core):    forward steam from steam_inlet -> steam_core
+--   tick 3 (steam_core):    forward steam from steam_core -> steam_exhaust
+--   tick 4 (steam_exhaust): expel steam + condensate onto open exhaust tile,
+--                           subtract extracted Rankine work from exhaust
+--                           energy (First Law), and publish watts + RPM.
 local blast = require("@lib/blast")
 local radio = require("@lib/radio")
 local gas_turbine = require("@lib/power/gas_turbine")
@@ -5,17 +13,9 @@ local record_lib = require("@lib/power/gas_turbine_record")
 local stages = require("@lib/power/steam_turbine_stages")
 local turbine_parts = require("@lib/power/turbine_parts")
 
--- The Rankine steam turbine's 2-second operating pass, anchored per section:
---   tick 0 (steam_core):    verify line + thermal wear, stamp pass beat
---   tick 1 (steam_inlet):   admit pressure-driven steam from intake tile
---   tick 2 (steam_core):    forward steam from steam_inlet -> steam_core
---   tick 3 (steam_core):    forward steam from steam_core -> steam_exhaust
---   tick 4 (steam_exhaust): expel steam + condensate onto exhaust tile,
---                           subtract extracted Rankine work from exhaust
---                           energy (First Law), and publish watts + RPM.
 local steam_turbine_turns = {}
 
-steam_turbine_turns.STATE = "lunatic/tfs:steam_turbine_state"
+steam_turbine_turns.STATE = gas_turbine.STEAM_STATE
 
 type RunRecord = record_lib.RunRecord
 type PassStage = "compressor" | "turbine" | "outlet"
@@ -45,14 +45,15 @@ local ALARM_SOUND = "engine_alert1"
 local FAILURE_RADIUS = 7
 local OUTPUT_HOLD_PASSES = 3
 local OUTPUT_HOLD_SECONDS = OUTPUT_HOLD_PASSES * record_lib.PASS_SECONDS
+local BLOCKED_KPA = 1e6
 
 type BlastBand = { below: number, size: blast.BlastSize }
-local BLAST_BANDS: { BlastBand } = {
+local BLAST_BANDS: { BlastBand } = table.freeze({
     { below = 1, size = { devastation = 0, heavy = 1, light = 4 } },
     { below = 2.5, size = { devastation = 0, heavy = 2, light = 6 } },
     { below = 2.5 * 2.5, size = { devastation = 1, heavy = 3, light = 7 } },
     { below = 2.5 * 2.5 * 2.5, size = { devastation = 2, heavy = 5, light = 7 } },
-}
+})
 
 local function round_to(x: number, step: number): number
     return math.floor(x / step + 0.5) * step
@@ -199,9 +200,9 @@ local function check(rotor: Handle, record: RunRecord): boolean
         record_lib.halt(rotor, record)
         return false
     end
-    local state = read_steam_state(rotor)
+    local inlet_air = record_lib.intake_air(inlet)
     local _, max_k = record_lib.ratings(rotor)
-    if not wear(rotor, record, state.intake_temp_k, max_k) then
+    if not wear(rotor, record, if inlet_air ~= nil then inlet_air.temp_k else 0, max_k) then
         return false
     end
     record.beat = sim.tick()
@@ -343,8 +344,11 @@ local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: n
         local out_info = if raw_out ~= nil then stages.read_matter(raw_out) else nil
         local exh_info = if raw_exh ~= nil then stages.read_matter(raw_exh) else nil
 
-        local exhaust_kpa = if exh_info ~= nil then exh_info.pressure_kpa else 0
-        local exhaust_temp_k = if exh_info ~= nil then exh_info.temp_k else 0
+        local can_exhaust = exhaust_tile ~= nil and exh_info ~= nil and exh_info.volume_l > 0
+        local exhaust_kpa = if can_exhaust and exh_info ~= nil
+            then exh_info.pressure_kpa
+            else math.max(state.intake_kpa, BLOCKED_KPA)
+        local exhaust_temp_k = if can_exhaust and exh_info ~= nil then exh_info.temp_k else 0
         state.exhaust_kpa = exhaust_kpa
         state.exhaust_temp_k = exhaust_temp_k
         save_steam_state(rotor, state)
@@ -352,42 +356,72 @@ local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: n
         local power_w = 0
         local rpm = 0
         local hold_s = OUTPUT_HOLD_SECONDS
-        if exhaust_tile ~= nil and out_info ~= nil and forward_all(outlet, exhaust_tile.matter) then
-            local inlet = gas_turbine.ends(rotor)
-            local max_rpm = record_lib.ratings(rotor)
-            local work = stages.rankine_work(
-                out_info.steam_moles,
-                state.intake_kpa,
-                state.intake_temp_k,
-                exhaust_kpa,
-                exhaust_temp_k,
-                record_lib.efficiency(inlet),
-                record_lib.efficiency(rotor),
-                record_lib.efficiency(outlet),
-                max_rpm,
-                record_lib.PASS_SECONDS
-            )
-            if work.extracted_j > 0 then
-                local extra_s = math.max(math.ceil(work.extracted_j / 1e6) - 1, 0)
-                local period_ticks = sim.ticks(record_lib.PASS_SECONDS)
-                local periods = math.max(
-                    1,
-                    math.floor((EXPEL_PHASE + sim.ticks(extra_s)) / period_ticks) + 1
+        if can_exhaust and exhaust_tile ~= nil and out_info ~= nil then
+            local gas_moved = false
+            if out_info.gas_moles > 0 then
+                local gas_refused = sim.matter.transfer({
+                    from = outlet,
+                    to = exhaust_tile.matter,
+                    amount = out_info.gas_moles,
+                    phases = { "gas" },
+                })
+                gas_moved = gas_refused == nil
+            end
+            if out_info.liquid_moles > 0 then
+                sim.matter.transfer({
+                    from = outlet,
+                    to = exhaust_tile.matter,
+                    amount = out_info.liquid_moles,
+                    phases = { "liquid" },
+                })
+            end
+            if gas_moved and out_info.steam_moles > 0 then
+                local inlet = gas_turbine.ends(rotor)
+                local max_rpm = record_lib.ratings(rotor)
+                local steam_temp_k = if state.intake_temp_k > 0
+                    then math.min(state.intake_temp_k, out_info.temp_k)
+                    else out_info.temp_k
+                local work = stages.rankine_work(
+                    out_info.steam_moles,
+                    state.intake_kpa,
+                    steam_temp_k,
+                    exhaust_kpa,
+                    exhaust_temp_k,
+                    record_lib.efficiency(inlet),
+                    record_lib.efficiency(rotor),
+                    record_lib.efficiency(outlet),
+                    max_rpm,
+                    record_lib.PASS_SECONDS
                 )
-                local elapsed_s = periods * record_lib.PASS_SECONDS
-                hold_s = math.max(OUTPUT_HOLD_SECONDS, (periods + 1) * record_lib.PASS_SECONDS)
-                local applied = stages.add_energy(
-                    exhaust_tile.matter,
-                    -work.extracted_j,
-                    { rotor = rotor, run = run, hold_s = hold_s }
-                )
-                local actual_j = math.max(-applied, 0)
-                if actual_j > 0 then
-                    power_w = actual_j / elapsed_s
-                    rpm = math.min(
-                        work.rpm * (actual_j / work.extracted_j) * (record_lib.PASS_SECONDS / elapsed_s),
-                        max_rpm
+                if work.extracted_j > 0 then
+                    local extra_ticks = math.max(math.ceil(work.extracted_j / 1e6) - 1, 0)
+                    local period_ticks = sim.ticks(record_lib.PASS_SECONDS)
+                    local est_periods = math.max(
+                        1,
+                        math.floor((EXPEL_PHASE + extra_ticks) / period_ticks) + 1
                     )
+                    hold_s = math.max(OUTPUT_HOLD_SECONDS, (est_periods + 1) * record_lib.PASS_SECONDS)
+                    if est_periods > 1 then
+                        record.power_w = 0
+                        record_lib.save(rotor, record)
+                        sim.property.set({ subject = rotor, values = { output_w = 0 } })
+                    end
+                    local applied = stages.add_energy(
+                        exhaust_tile.matter,
+                        -work.extracted_j,
+                        { rotor = rotor, run = run, hold_s = hold_s }
+                    )
+                    local actual_j = math.max(-applied, 0)
+                    if actual_j > 0 then
+                        local elapsed_ticks = math.max(sim.tick() - pass, 0)
+                        local actual_periods = math.max(1, math.floor(elapsed_ticks / period_ticks) + 1)
+                        local elapsed_s = actual_periods * record_lib.PASS_SECONDS
+                        power_w = actual_j / elapsed_s
+                        rpm = math.min(
+                            work.rpm * (actual_j / work.extracted_j) * (record_lib.PASS_SECONDS / elapsed_s),
+                            max_rpm
+                        )
+                    end
                 end
             end
         end

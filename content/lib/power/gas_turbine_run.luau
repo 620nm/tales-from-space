@@ -119,6 +119,9 @@ function gas_turbine_run.start(rotor: Handle, _actor: Handle?): (boolean, string
         return refuse_start(rotor, record, "wrecked")
     end
     local compressor, outlet = gas_turbine.ends(rotor)
+    if gas_turbine.is_steam(rotor) then
+        sim.field.clear({ entity = rotor, key = gas_turbine.STEAM_STATE })
+    end
     record.active = true
     record.run += 1
     record.epoch = sim.tick()
