@@ -11,6 +11,7 @@ export type PortRow = {
     cell: number,
     layer: number,
     channel: string,
+    cell_key: string?,
     label: string,
     mode: string,
     in_w: number,

@@ -4,7 +4,7 @@
 // load-class channels and main breaker, throttle lamps/breakers/dials,
 // gravity field start/stop, and one block per wired cable port.
 import type { Json, ListRow, UiNode } from "@lunatic/ui";
-import { Gauge, LabeledList, Section, Stack } from "@lunatic/ui";
+import { Gauge, LabeledList, Section, Stack, t } from "@lunatic/ui";
 import type { DocumentIdentity, LiveProperty, PowerState } from "../document-model";
 import { documentAction, scriptAction } from "../document-action";
 import { entry, press, row, text } from "../view";
@@ -23,11 +23,18 @@ interface PortRow {
   layer: number;
   channel: string;
   label: string;
+  cell_key?: string;
   mode: string;
   in_w: number;
   out_w: number;
   reserve?: boolean;
 }
+
+const PORT_CHANNELS: Record<string, string> = {
+  l1: "ui.power.channel_l1",
+  l2: "ui.power.channel_l2",
+  l3: "ui.power.channel_l3",
+};
 
 const PORT_MODES = ["ignore", "input", "output", "bidirectional"] as const;
 
@@ -306,6 +313,7 @@ function portRows(value: Json | undefined): PortRow[] {
           layer: rec.layer,
           channel: rec.channel,
           label: rec.label,
+          cell_key: typeof rec.cell_key === "string" ? rec.cell_key : undefined,
           mode: rec.mode,
           in_w: rec.in_w,
           out_w: rec.out_w,
@@ -315,6 +323,22 @@ function portRows(value: Json | undefined): PortRow[] {
     }
   }
   return out;
+}
+
+const ENGINE_CELL_KEY = /^engine\.cell\.[a-z0-9_]+$/;
+
+function portSectionTitle(slot: PortRow): string {
+  const channel = Object.hasOwn(PORT_CHANNELS, slot.channel)
+    ? S.tfs(PORT_CHANNELS[slot.channel])
+    : slot.channel;
+  if (slot.cell_key && ENGINE_CELL_KEY.test(slot.cell_key)) {
+    const cell = t(slot.cell_key);
+    if (cell && cell !== slot.cell_key) {
+      return S.tfs("ui.power.port_cell", { channel, cell });
+    }
+  }
+  const fallback = slot.label.trim();
+  return slot.cell_key && fallback ? fallback : channel;
 }
 
 function portSections(id: string, doc: DocumentIdentity, live: Live, active: boolean): UiNode[] {
@@ -355,7 +379,7 @@ function portSections(id: string, doc: DocumentIdentity, live: Live, active: boo
         ),
       );
     }
-    return Section(base, slot.label, children);
+    return Section(base, portSectionTitle(slot), children);
   });
 }
 

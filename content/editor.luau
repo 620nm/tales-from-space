@@ -126,6 +126,14 @@ local PROP_L2 = "lunatic/tfs:editor.prop.l2"
 local PROP_L2_RESERVE = "lunatic/tfs:editor.prop.l2_reserve"
 local PROP_L3 = "lunatic/tfs:editor.prop.l3"
 local PROP_L3_RESERVE = "lunatic/tfs:editor.prop.l3_reserve"
+type GravPortSide = { read cell: string, read key: string }
+local GRAV_PORT_SIDES: { read [number]: GravPortSide } = table.freeze({
+    table.freeze({ cell = "engine.cell.north", key = "north" }),
+    table.freeze({ cell = "engine.cell.east", key = "east" }),
+    table.freeze({ cell = "engine.cell.south", key = "south" }),
+    table.freeze({ cell = "engine.cell.west", key = "west" }),
+})
+local GRAV_PORT_CHANNELS: { read [number]: string } = table.freeze({ "l1", "l2", "l3" })
 local PROP_LOCKED = "lunatic/tfs:editor.prop.locked"
 local PROP_ON = "lunatic/tfs:editor.prop.on"
 local PROP_OPEN = "lunatic/tfs:editor.prop.open"
@@ -251,6 +259,26 @@ end
 
 local function access_row(default: string): PropRow
     return choice_row("access", PROP_ACCESS, GROUP_ACCESS, ACCESS_REQUIREMENT_WORDS, default)
+end
+
+local function grav_smes_properties(): { PropRow }
+    local rows: { PropRow } = {
+        flag_row("unlimited", PROP_UNLIMITED, GROUP_POWER, false),
+    }
+    for _, side in GRAV_PORT_SIDES do
+        for _, channel in GRAV_PORT_CHANNELS do
+            local row = choice_row(
+                side.cell .. "." .. channel,
+                "lunatic/tfs:editor.prop." .. side.key .. "_" .. channel,
+                GROUP_POWER,
+                PORT_MODE_WORDS,
+                nil
+            )
+            row.side = { set = channel, dir = side.key }
+            rows[#rows + 1] = row
+        end
+    end
+    return rows
 end
 
 local function grants_row(): PropRow
@@ -569,9 +597,12 @@ add_group("structure", "utilities", "distribution", {
         choice_row("l2", PROP_L2, GROUP_POWER, PORT_MODE_WORDS, nil),
         choice_row("l3", PROP_L3, GROUP_POWER, PORT_MODE_WORDS, nil),
     }),
-    entry("grav_smes", { "smes", "gravity", "superconducting", "power", "battery", "substation" }, { "name", "unlimited", "state" }, {
-        flag_row("unlimited", PROP_UNLIMITED, GROUP_POWER, false),
-    }),
+    entry(
+        "grav_smes",
+        { "smes", "gravity", "superconducting", "power", "battery", "substation" },
+        { "name", "unlimited", "state" },
+        grav_smes_properties()
+    ),
     entry("utility_outlet_port", { "outlet", "power", "socket", "cord", "plug", "port" }, { "name", "state" }, nil),
 })
 

@@ -9,7 +9,7 @@ if (!engine) throw Error("Pass the engine checkout path.");
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
   stdin: {
-    contents: "export { renderLabel } from './labels'; export { buildBody } from './documents/build';",
+    contents: "export { renderLabel } from './labels'; export { buildBody } from './documents/build'; export { powerBody } from './documents/power';",
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
     loader: "ts",
   },
@@ -96,4 +96,64 @@ test("key-shaped plain text stays literal and a missing reference records a refu
   assertLabelOutcomes([]);
   assert.equal(UI.renderLabel(packLabel("lunatic/tfs:ui.actions.missing")), "");
   assertLabelOutcomes([{ lookup: { s: 0, r: 0, h: null } }, "unproved_key"]);
+});
+
+test("multi-cell power panel ports resolve cell keys into readable titles", () => {
+  const rows = UI.powerBody(
+    "doc/21/1",
+    { id: 21, generation: 1, title: "gravity battery" },
+    { kind: "power", gravity_controls: true },
+    {
+      ports: {
+        kind: "reading",
+        value: [
+          {
+            cell: 1,
+            layer: 0,
+            channel: "l1",
+            cell_key: "engine.cell.east",
+            label: "east l1",
+            mode: "output",
+            in_w: 0,
+            out_w: 0,
+          },
+          {
+            cell: 0,
+            layer: 1,
+            channel: "l2",
+            label: "l2",
+            mode: "input",
+            in_w: 0,
+            out_w: 0,
+          },
+          {
+            cell: 2,
+            layer: 0,
+            channel: "toString",
+            cell_key: "bad.cell.key",
+            label: "aux port",
+            mode: "ignore",
+            in_w: 0,
+            out_w: 0,
+          },
+          {
+            cell: 3,
+            layer: 0,
+            channel: "l3",
+            cell_key: "bad.cell.key",
+            label: "   ",
+            mode: "ignore",
+            in_w: 0,
+            out_w: 0,
+          },
+        ],
+      },
+    },
+    true,
+  );
+  assert.equal(findNode(rows, "doc/21/1/port/1/0/title")?.text, "Line 1 (the east side)");
+  assert.equal(findNode(rows, "doc/21/1/port/0/1/title")?.text, "Line 2");
+  assert.equal(findNode(rows, "doc/21/1/port/2/0/title")?.text, "aux port");
+  assert.equal(findNode(rows, "doc/21/1/port/3/0/title")?.text, "Line 3");
+  assertLabelOutcomes([]);
 });

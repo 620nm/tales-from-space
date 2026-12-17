@@ -68,6 +68,7 @@ const STRUCTURE_SECTIONS = {
   utilities: [
     "apc",
     "generator",
+    "grav_smes",
     "smes",
     "solar",
     "steam_generator",
@@ -225,6 +226,24 @@ test("editor programs declare controller and carry slots with samples and env do
         typeof doc.doc === "string" && doc.doc.startsWith(`lunatic/tfs:editor.program.env.${name}.`),
         `${name} env doc ${doc.name} uses pack program env key prefix`,
       );
+    }
+  }
+});
+
+test("grav_smes declares all 12 multi-cell port rows in Power with resolved labels", { skip }, () => {
+  const grav = manifest.prototypes.find((p) => p.kind === "structure" && p.id === "grav_smes");
+  assert(grav, "grav_smes is declared in editor manifest");
+  const byKey = new Map((grav.properties ?? []).map((row) => [row.key, row]));
+  const enLabels = served.roster.labels?.en ?? {};
+  for (const side of ["north", "east", "south", "west"]) {
+    for (const channel of ["l1", "l2", "l3"]) {
+      const key = `engine.cell.${side}.${channel}`;
+      const row = byKey.get(key);
+      assert(row, `grav_smes declares ${key}`);
+      assert.equal(row.group, "lunatic/tfs:editor.group.power", `${key} sits in Power`);
+      assert.equal(row.label, `lunatic/tfs:editor.prop.${side}_${channel}`, `${key} uses pack label key`);
+      assert.deepEqual(row.side, { set: channel, dir: side }, `${key} declares its rotational side set`);
+      assert(enLabels[row.label]?.trim(), `${row.label} resolves to non-empty English label`);
     }
   }
 });

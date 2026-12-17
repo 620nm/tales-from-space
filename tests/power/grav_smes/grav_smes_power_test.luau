@@ -282,4 +282,7 @@ assert(
     "and the panel glyph says charging, got " .. state()
 )
 start_to_active(fed)
+local west_port = assert(power_window.port(fed.operator, "l2"), "the west backbone port is streamed")
+assert(west_port.cell_key == "engine.cell.west", "multi-cell port names its compass key: " .. tostring(west_port.cell_key))
+assert(west_port.label == "west l2", "and carries a readable fallback label: " .. tostring(west_port.label))
 assert_weights(fed, FIELD, "running off the grid")
