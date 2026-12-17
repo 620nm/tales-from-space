@@ -132,7 +132,7 @@ test("specs and ui-fixture-drift overlap post-bake lanes after pack-ui-build and
   const uiBuild = gate.indexOf('gated "$BAKE" pack-ui-build pack_ui_build_check');
   const postBakeStart = gate.indexOf('rm -f "$RUN_DIR/roster.done" "$RUN_DIR/roster.ok"');
   const postBakeJoin = gate.indexOf("join_spawned", postBakeStart);
-  const uiShots = gate.indexOf("if want ui-shots;");
+  const uiShots = gate.indexOf("if want ui-shots;", postBakeJoin);
   assert(uiBuild >= 0 && postBakeStart > uiBuild && postBakeJoin > postBakeStart && uiShots > postBakeJoin);
   const group = gate.slice(postBakeStart, postBakeJoin);
   for (const expected of [
@@ -234,16 +234,45 @@ spawn_stop
   }
 });
 
-test("committed live browser lanes are listed, scripted, and skip-gated", () => {
-  for (const lane of ["lobby-live", "staff-round-live", "storage-live"]) {
+test("committed live browser lanes run functional checks concurrently and isolate push-motion", () => {
+  for (const lane of ["world-pointer", "lobby-live", "staff-round-live", "storage-live", "push-motion"]) {
     assert(listed.includes(lane), `PACK_LANES includes ${lane}`);
+  }
+  for (const lane of ["lobby-live", "staff-round-live", "storage-live"]) {
     assert(existsSync(join(packRoot, "tools/live", `${lane}.mjs`)), `tools/live/${lane}.mjs exists`);
   }
   assert.match(
     gate,
-    /for lane in lobby-live staff-round-live storage-live;[\s\S]*?live_pair_skip/,
-    "live browser lanes run sequentially behind live_pair_skip",
+    /LIVE_PAIR_SKIP=\$\(live_pair_skip\)[\s\S]*?for lane in world-pointer lobby-live staff-round-live storage-live;\s*do[\s\S]*?spawn live_lane_run "\$lane"[\s\S]*?done\s*join_spawned\s*stage_stop_if_failed\s*live_lane_run push-motion/,
+    "functional live lanes spawn concurrently behind live_pair_skip and join before isolated push-motion",
   );
+});
+
+test("ui_shot builds into target/gate/gui and pack-node defers layout lint when ui-shots runs", async () => {
+  assert.doesNotMatch(gate, /engine_cargo run[\s\S]*?--bin ui_shot/, "ui_shot never runs via cargo run");
+  assert.match(gate, /CARGO_TARGET_DIR="\$ENGINE_GUI_TARGET" cargo build[\s\S]*?--bin ui_shot/);
+  assert.match(gate, /ENGINE_GUI_TARGET=\$\{ENGINE_GUI_TARGET:-\$ENGINE_TARGET\/gate\/gui\}/);
+
+  const packNodeFn = gate.match(/^pack_node_check\(\) \{[\s\S]*?^\}/m)?.[0];
+  assert(packNodeFn, "tools/check.sh defines pack_node_check");
+  for (const [wantShots, expectLint] of [
+    ["return 0", ""],
+    ["return 1", "lint\n"],
+  ]) {
+    const script = `
+${packNodeFn}
+want() { [ "$1" = ui-shots ] && { ${wantShots}; }; return 1; }
+node() { :; }
+ui_shot_skip() { :; }
+ui_layout_lint_check() { echo lint; }
+PACK=/tmp ENGINE=/tmp SKIPPED=/dev/null
+pack_node_check
+`;
+    const run = spawnSync("sh", ["-eu", "-c", script], { cwd: packRoot, encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    const lines = run.stdout.split("\n").filter((l) => l === "lint").join("\n");
+    assert.equal(lines + (lines ? "\n" : ""), expectLint);
+  }
 });
 
 test("GATE_LANDING=1 defaults to stage-level fail-fast at phase boundaries", async (t) => {

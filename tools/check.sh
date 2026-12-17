@@ -369,7 +369,7 @@ spawn() {
   sp_dir=$RUN_DIR/spawn.$SPAWN_COUNT
   mkdir -p "$sp_dir"
   case $1 in
-    run) printf '%s\n' "$2" ;;
+    run | live_lane_run) printf '%s\n' "$2" ;;
     gated) printf '%s\n' "$3" ;;
     *) printf '%s\n' "$1" ;;
   esac > "$sp_dir/label"
@@ -744,6 +744,37 @@ xtask() {
   xt_bin=$(engine_bin xtask) || return 1
   (cd "$ENGINE" && "$xt_bin" "$@")
 }
+# The headless UI shot binary shares the engine's GUI target dir (`target/gate/gui`)
+# so it reuses GPUI crates and never contends on `$ENGINE/target/.cargo-lock`
+# with `build` or `placeable`. Built once in `build_check` on full runs, or on
+# demand in filtered runs, and invoked directly.
+UI_SHOT_BUILT=0
+ui_shot_needs_build() {
+  [ -z "$(ui_shot_skip)" ] || return 1
+  { want ui-shots || want ui-fixture-drift; } && return 0
+  want pack-node && ! want ui-shots
+}
+ui_shot_target() {
+  engine_target || return 1
+  ENGINE_GUI_TARGET=${ENGINE_GUI_TARGET:-$ENGINE_TARGET/gate/gui}
+}
+ui_shot_built() {
+  [ "$UI_SHOT_BUILT" = 1 ] && return 0
+  ui_shot_target || return 1
+  (cd "$ENGINE" && CARGO_TARGET_DIR="$ENGINE_GUI_TARGET" cargo build -q \
+    --manifest-path "$ENGINE/Cargo.toml" -p lunatic-gui --features shots --bin ui_shot)
+}
+ui_shot_bin() {
+  ui_shot_target || return 1
+  us_bin=$ENGINE_GUI_TARGET/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}debug/ui_shot
+  [ -f "$us_bin.exe" ] && us_bin=$us_bin.exe
+  printf '%s\n' "$us_bin"
+}
+ui_shot_exec() {
+  ui_shot_built || return $?
+  us_bin=$(ui_shot_bin) || return 1
+  (cd "$ENGINE" && "$us_bin" "$@")
+}
 
 # ---------------------------------------------------------------- lanes
 
@@ -878,8 +909,21 @@ pack_ui_build_check() {
 }
 
 # The binaries the live browser runners launch with `--no-build`, and
-# the baker every content lane goes through.
+# the baker every content lane goes through. When UI shots are wanted on Linux,
+# `ui_shot` builds alongside them in its own target dir (`target/gate/gui`).
 build_check() {
+  if ui_shot_needs_build; then
+    ui_shot_target || return 1
+    engine_cargo build -q --manifest-path "$ENGINE/Cargo.toml" $ENGINE_PACKAGES &
+    bc_eng=$!
+    (cd "$ENGINE" && CARGO_TARGET_DIR="$ENGINE_GUI_TARGET" cargo build -q \
+      --manifest-path "$ENGINE/Cargo.toml" -p lunatic-gui --features shots --bin ui_shot) &
+    bc_shot=$!
+    bc_rc=0
+    wait "$bc_eng" || bc_rc=$?
+    wait "$bc_shot" || bc_rc=$?
+    return "$bc_rc"
+  fi
   engine_cargo build -q --manifest-path "$ENGINE/Cargo.toml" $ENGINE_PACKAGES
 }
 
@@ -1015,9 +1059,7 @@ ui_shot_trees() {
   out=$2
   shift 2
   rm -f "$out.out"
-  engine_cargo run -q --manifest-path "$ENGINE/Cargo.toml" -p lunatic-gui \
-    --features shots --bin ui_shot -- \
-    "$fixtures" --out "$out" --pack "$PACK" --web "$PACK_WEB" "$@" \
+  ui_shot_exec "$fixtures" --out "$out" --pack "$PACK" --web "$PACK_WEB" "$@" \
     --trees-only > "$out.out" 2>&1
   rc=$?
   cat "$out.out"
@@ -1051,6 +1093,10 @@ ui_layout_lint_check() {
 
 pack_node_check() {
   node "$PACK/tools/test.mjs" "$ENGINE" || return $?
+  if want ui-shots; then
+    echo "pack-node: initial-tree UI layout lint deferred to ui-shots"
+    return 0
+  fi
   skip=$(ui_shot_skip)
   if [ -z "$skip" ]; then
     ui_layout_lint_check || return $?
@@ -1101,9 +1147,7 @@ ui_shot_pass() {
   out=$2
   shift 2
   rm -f "$out.out"
-  engine_cargo run -q --manifest-path "$ENGINE/Cargo.toml" -p lunatic-gui \
-    --features shots --bin ui_shot -- \
-    "$fixtures" --out "$out" --pack "$PACK" --web "$PACK_WEB" "$@" \
+  ui_shot_exec "$fixtures" --out "$out" --pack "$PACK" --web "$PACK_WEB" "$@" \
     --check > "$out.out" 2>&1
   rc=$?
   cat "$out.out"
@@ -1145,9 +1189,7 @@ ui_fixture_drift_check() {
     --out-dir "$PACK/ui/fixture-cases/generated" --web "$PACK_WEB" \
     --server "$drift_server" || return $?
   rm -rf "$GATE/ui-fixture-drift-shots"
-  engine_cargo run -q --manifest-path "$ENGINE/Cargo.toml" -p lunatic-gui \
-    --features shots --bin ui_shot -- \
-    "$PACK/ui/fixture-cases/generated" --out "$GATE/ui-fixture-drift-shots" \
+  ui_shot_exec "$PACK/ui/fixture-cases/generated" --out "$GATE/ui-fixture-drift-shots" \
     --pack "$PACK" --web "$PACK_WEB" --check --allow-missing-baselines
   rc=$?
   if [ "$rc" -eq 3 ]; then
@@ -1172,15 +1214,22 @@ spawn run tree-shape sh "$ENGINE/tools/lint-tree.sh"
 spawn run terms terms_check
 spawn run doc-budget doc_budget_check
 
+# Read here, once, so no lane's subshell asks cargo again.
+for reader in build bake content hints maps lint-assets roster pack-ui-build \
+  specs ui-fixture-drift ui-shots pack-node; do
+  want "$reader" && { engine_target; break; }
+done
+if [ -n "$ENGINE_TARGET" ]; then
+  ENGINE_GUI_TARGET=${ENGINE_GUI_TARGET:-$ENGINE_TARGET/gate/gui}
+fi
+
 run build build_check || BUILD="build failed"
 # `run` is also true for a lane it did not run: only a build THIS run
 # executed lets the lanes skip cargo.
 grep -qx build "$RAN" && ENGINE_BUILT=1
-# Read here, once, so no lane's subshell asks cargo again.
-for reader in bake content hints maps lint-assets roster pack-ui-build specs \
-  ui-fixture-drift; do
-  want "$reader" && { engine_target; break; }
-done
+if [ "$ENGINE_BUILT" = 1 ] && ui_shot_needs_build; then
+  UI_SHOT_BUILT=1
+fi
 
 # The bake this run's content lanes read. A filtered run that did not
 # select `bake` may legitimately reuse the last one -- that is the fast
@@ -1320,56 +1369,61 @@ if want ui-shots; then
   fi
 fi
 
-# From here on one lane at a time. Serial, and after the builders: several headless Chrome/SwiftShader
-# instances at once flaked a pixel-diff baseline on the engine's gate.
-for lane in world-pointer push-motion; do
-  want "$lane" || continue
-  stopped "$lane" && continue
-  case "$lane" in
-    world-pointer) fixture=$PACK/tests/fixtures/world-pointer.json ;;
-    push-motion) fixture=$PACK/tests/fixtures/push-motion.json ;;
+# Functional live browser lanes run concurrently with isolated scratch dirs
+# and ephemeral loopback ports; timing-sensitive `push-motion` runs alone after
+# they join so browser GPU/CPU load never starves its hitch/latency bounds.
+live_lane_run() {
+  ll_lane=$1
+  want "$ll_lane" || return 0
+  stopped "$ll_lane" && return 0
+  ll_fixture=
+  case "$ll_lane" in
+    world-pointer) ll_fixture=$PACK/tests/fixtures/world-pointer.json ;;
+    push-motion) ll_fixture=$PACK/tests/fixtures/push-motion.json ;;
   esac
-  if [ ! -f "$fixture" ]; then
+  if [ -n "$ll_fixture" ] && [ ! -f "$ll_fixture" ]; then
     # This pack SHIPS both fixtures; their absence is a deleted check,
     # not a pack that declares none.
-    status_line 'FAIL  %-22s %8s\n' "$lane" -
-    { run_log_stamp "$lane"; echo "$fixture is missing: this pack ships it"; } > "$LOGS/$lane.log"
-    lane_failed "$lane" 1
-    continue
+    status_line 'FAIL  %-22s %8s\n' "$ll_lane" -
+    { run_log_stamp "$ll_lane"; echo "$ll_fixture is missing: this pack ships it"; } > "$LOGS/$ll_lane.log"
+    lane_failed "$ll_lane" 1
+    return 0
   fi
   if [ -n "$UI_BUILT" ]; then
-    blocked "$lane" "$UI_BUILT"
-    continue
+    blocked "$ll_lane" "$UI_BUILT"
+    return 0
   fi
-  reason=$(live_pair_skip)
-  if [ -n "$reason" ]; then
-    skip "$lane" "$reason" "$lane browser check ($reason)"
-  else
-    case "$lane" in
-      world-pointer) run world-pointer world_pointer_check ;;
-      push-motion) run push-motion push_motion_check ;;
-    esac
+  if [ -n "$LIVE_PAIR_SKIP" ]; then
+    skip "$ll_lane" "$LIVE_PAIR_SKIP" "$ll_lane browser check ($LIVE_PAIR_SKIP)"
+    return 0
   fi
-done
+  case "$ll_lane" in
+    world-pointer) run world-pointer world_pointer_check ;;
+    lobby-live) run lobby-live node "$PACK/tools/live/lobby-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
+    staff-round-live) run staff-round-live node "$PACK/tools/live/staff-round-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
+    storage-live) run storage-live node "$PACK/tools/live/storage-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
+    push-motion) run push-motion push_motion_check ;;
+  esac
+}
 
-for lane in lobby-live staff-round-live storage-live; do
+LIVE_PAIR_SKIP=
+if [ ! -f "$STOP" ] && [ -z "$UI_BUILT" ]; then
+  for lane in world-pointer lobby-live staff-round-live storage-live push-motion; do
+    if want "$lane"; then
+      LIVE_PAIR_SKIP=$(live_pair_skip)
+      break
+    fi
+  done
+fi
+
+for lane in world-pointer lobby-live staff-round-live storage-live; do
   want "$lane" || continue
-  stopped "$lane" && continue
-  if [ -n "$UI_BUILT" ]; then
-    blocked "$lane" "$UI_BUILT"
-    continue
-  fi
-  reason=$(live_pair_skip)
-  if [ -n "$reason" ]; then
-    skip "$lane" "$reason" "$lane browser check ($reason)"
-  else
-    case "$lane" in
-      lobby-live) run lobby-live node "$PACK/tools/live/lobby-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
-      staff-round-live) run staff-round-live node "$PACK/tools/live/staff-round-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
-      storage-live) run storage-live node "$PACK/tools/live/storage-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
-    esac
-  fi
+  spawn live_lane_run "$lane"
 done
+join_spawned
+stage_stop_if_failed
+
+live_lane_run push-motion
 
 total=$(took "$(( $(now_ms) - gate_start ))")
 

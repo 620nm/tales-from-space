@@ -108,14 +108,15 @@ Lanes run concurrently where nothing orders them: the seven lints beside
 `build` and `bake`; once `bake` and `pack-ui-build` finish, `content`,
 `hints`, `maps`, `lint-assets`, `roster` → `placeable`, `pack-node` (which
 waits for `roster`), `ui-fixture-drift` (serialized by
-`target/ui-fixture.lock`) and `specs` run side by side. From `ui-shots` on,
-the remaining GPU shots and live browser lanes run one at a time in table
-order, the live browser lanes last. `VERBOSE=1` runs every lane one at a
-time. Lanes run the engine binaries `build` produced
+`target/ui-fixture.lock`) and `specs` run side by side. Then `ui-shots` runs
+windowless GPUI shots, followed by the four functional live browser lanes
+(`world-pointer`, `lobby-live`, `staff-round-live`, `storage-live`)
+concurrently, and timing-sensitive `push-motion` alone last. `VERBOSE=1` runs
+every lane one at a time. Lanes run the engine binaries `build` produced
 (`lunatic-server`, `lunatic-gateway` and `xtask` in one cargo selection,
-so their dependency features match) straight from the engine's cargo
-target directory (`cargo metadata`); a run that did not select `build` builds that same
-selection first.
+so their dependency features match, plus `ui_shot` under `target/gate/gui`)
+straight from the engine's cargo target directories (`cargo metadata`); a run
+that did not select `build` builds what it needs first.
 
 Quiet is the default: a green lane prints one `ok` line and a failing one its
 whole log at the end. A lane that
