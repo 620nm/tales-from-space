@@ -12,5 +12,6 @@ return {
     },
     temperature_k = 259.15,
     amount = "per_m3",
+    usage = "terrain",
     terrain = { profile = "sheet_ice" },
 }

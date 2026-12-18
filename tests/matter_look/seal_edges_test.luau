@@ -23,6 +23,7 @@ t.world(
     legend: {
         ' ': (composition: (substrate: Named("space"))),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        'w': (composition: (components: [(component: "station_base"), (component: "floor_tiles"), (component: "grille"), (component: "window_pane")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         '+': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Door)),
     },
@@ -30,11 +31,11 @@ t.world(
         (
             rows: [
                 "#######",
-                "###.###",
+                "###w###",
                 "#...+.#",
                 "#######",
             ],
-            structures: [(1, 2, "player_spawn"), (3, 1, "grille", "glazed")],
+            structures: [(1, 2, "player_spawn")],
             items: [(2, 2, "crowbar")],
             painted: [(3, 2, "spill")],
         ),

@@ -13,8 +13,8 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
 |---|---|---|---|
 | `build` | `wall` | bands `open_air`, `terrain` | floors, walls, windows, doors, frames, stairs, `roofed_floor` |
 | `natural` | `terrain_silicate_rough_flat_1` | bands `subterrain`, `terrain` | ground brushes, terrain presets, boulders (`outcrop`) |
-| `atmosphere` | `vent_off` | lenses `subfloor`, `blend` | matter blends, air controls, room/inline atmos, vessels |
-| `utilities` | `apc` | lenses `subfloor`, `device_links` | power/pipe conduits, distribution, generation, network hubs |
+| `piping` | `vent_off` | lenses `subfloor`, `blend` | pipes, blends, air controls, room/drainage/inline fixtures, vessels |
+| `power` | `apc` | lenses `subfloor`, `device_links` | power cables/hubs, distribution, generation, network hubs |
 | `machines` | `chem_dispenser` | — | medical fixtures, process plants, computers, vendors, comms |
 | `furniture` | `locker` | — | tables, racks, seating, beds, lockers, crates, freezers |
 | `equipment` | `toolbox` | — | ID cards, portable electronics, tools, wearables, gear |
@@ -22,9 +22,10 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
 | `decor` | `nfpa_704_placard` | — | decals, signs, posters, lighting |
 
 `palette_layout.homes` files built-in sources that name no `section`:
-`compositions` → `build`, `terrain` → `natural`, `matter_blends` → `atmosphere`,
-`conduits` → `utilities`, `decals` → `decor`, `structures` → `build`,
-`machines` → `machines`, and `items` → `equipment`. `composed_tools` ships
+`compositions` → `build`, `terrain` → `natural`, `matter_blends` → `piping`,
+`conduits` → `power`, `decals` → `decor`, `structures` → `build`,
+`machines` → `machines`, and `items` → `equipment`. `conduit_sections` routes
+`power` → `power` and `pipe` → `piping`. `composed_tools` ships
 `roofed_floor` (`lunatic/tfs:editor.tool.roofed_floor`) under `build` / `floors`.
 
 `views` declares four Strata presets (`lunatic/tfs:editor.view.*`):
@@ -42,8 +43,9 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
   env docs for `content`, `channel`, `source`, `pass`, and `mem`
   (`content/lib/radio_relay.luau`).
 
-`tools/test-editor-sections.mjs` pins the nine sections, `homes`, staple section
-assignments, four `views`, both `programs.slots`, and zero `misc` prototypes.
+`tools/test-editor-sections.mjs` pins the nine sections, `homes`,
+`conduit_sections`, staple section assignments, four `views`, both
+`programs.slots`, and zero `misc` prototypes.
 
 ## Prototype metadata and previews
 
@@ -91,9 +93,8 @@ neutral-grayscale wall shells on visual layer `cover`; art contract in
 - Terrain profile override: `sheet_ice`, `ice_ground`, and `hydrocarbon_sea` in
   `content/terrain.luau` set `wall_face = "ice_wall_shell"` and
   `wall_face_tint = "#D4EFF7"`.
-- Blend override: `content/blends/sand_ground.luau` and
-  `content/blends/dug_sand.luau` set `terrain.wall_face = "sandstone_wall_shell"`
-  and `wall_face_tint = "#D9C48F"`.
+- Blend override: `content/blends/sand_ground.luau` sets
+  `terrain.wall_face = "sandstone_wall_shell"` and `wall_face_tint = "#D9C48F"`.
 
 ## Air in the editor
 
@@ -116,7 +117,7 @@ vacuum. Walls read as nothing — a gas-blocking tile opens with no cell, so the
 lens leaves the dimmed station showing and a sealed room's atmosphere reads from
 its floors alone.
 
-In the `atmosphere` section's Matter Blends category, temperature variants fold
+In the `piping` section's `atmospheres` category, temperature variants fold
 under their base: `refrigerated_air` — the same 21/79 mixture held at 259.15 K —
 is offered under the breathable default's foldout rather than as a lone swatch,
 so a walk-in is one gesture from the room it chills (roster `variant_of`).

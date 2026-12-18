@@ -33,4 +33,6 @@ return {
     },
     temperature_k = MELT_K - UNDERCOOL_K,
     amount = "total",
+    usage = "matter",
+    category = "supplies",
 }

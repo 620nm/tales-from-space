@@ -16,4 +16,5 @@ return {
     density = { solid = 2.65 },
     -- Pale gray quartz.
     color = "#C8C4BC",
+    editor_hidden = true,
 }

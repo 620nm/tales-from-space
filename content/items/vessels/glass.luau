@@ -1,8 +1,9 @@
+local action_rules = require("@lib/action_rules")
+local material_build = require("@lib/material_build")
 local physical_profiles = require("@lib/physical_profiles")
--- Glass sheets. A pane goes into a grille, never straight onto the
--- deck: the grille is what holds it, which is why a window you can see
--- through still stops you walking through it.
-return {
+-- Glass sheets. Unarmed clicks glaze a grille; self-use opens the pack-driven
+-- build roster (`lib/material_build.luau`) for directional windows.
+local content = {
     id = "glass",
     category = "materials/sheets",
     entity_class = "carried",
@@ -16,4 +17,16 @@ return {
     pickup_sound = "glass_pickup",
     drop_sound = "glass_drop",
     stack = 50,
+    interaction_labels = {
+        self = { label = "lunatic/tfs:ui.affordance.view_interface" },
+    },
+    actions = {
+        action_rules.self_use("view_interface"),
+    },
 }
+
+if sim ~= nil then
+    material_build.attach(content.id)
+end
+
+return content

@@ -325,12 +325,11 @@ assert(open_near_door(3, 14), "the door 12 tiles away stays open")
 -- tg: /obj/structure/window/can_atmos_pass (code/game/objects/
 -- structures/window.dm:405) returns false while the pane is anchored,
 -- dense and fulltile, which is what makes a viewport a viewport. Here
--- that is one `airtight` line in tfs/content/structures/grille.luau and
--- a map placing the grille in a glazed state.
+-- that is `window_pane`'s `glass` occupancy on `glazing` over `grille`.
 --
--- A sealed room with one tile of its north hull replaced by plating,
--- with a window standing on it, and a screwdriver and crowbar on the
--- floor -- the fourteen seconds tg charges for a plain pane.
+-- A sealed room with one tile of its north hull built as a glazed grille
+-- composition, and a screwdriver and crowbar on the floor -- the fourteen
+-- seconds tg charges for a plain pane.
 local VIEWPORT = [==[(
     name: "viewport",
     environment: (gravity_m_s2: Exact(9.80665)),
@@ -338,7 +337,7 @@ local VIEWPORT = [==[(
         ' ': (composition: (substrate: Named("space"))),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
-        '_': (composition: (components: [(component: "station_base")])),
+        'w': (composition: (components: [(component: "station_base"), (component: "grille"), (component: "window_pane")])),
         'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
     },
@@ -347,7 +346,7 @@ local VIEWPORT = [==[(
             rows: [
                 "     ",
                 "     ",
-                "##_##",
+                "##w##",
                 "#..g#",
                 "#.a.#",
                 "#####",
@@ -356,7 +355,7 @@ local VIEWPORT = [==[(
                 (2, 4, "screwdriver"),
                 (3, 4, "crowbar"),
             ],
-            structures: [(2, 3, "player_spawn"), (1, 3, "player_spawn"), (2, 2, "grille", "glazed"), (2, 4, "apc")],
+            structures: [(2, 3, "player_spawn"), (1, 3, "player_spawn"), (2, 4, "apc")],
             conduits: [
                 (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -381,21 +380,13 @@ t.world(VIEWPORT, 7)
 local w = t.join()
 t.tick()
 
-local pane = t.structure_at(2, 2)
-assert(pane and pane.id == "grille", "the map stood a grille in the hull gap")
 assert(
-    pane.state == "glazed",
-    "AND IT SHIPPED GLAZED: a map may place a structure in a named "
-        .. "state, so a station can boot with windows in it "
-        .. "(got "
-        .. tostring(pane and pane.state)
-        .. ")"
+    composition.matches(2, 2, { "station_base", "grille", "window_pane" }),
+    "the map shipped a glazed grille in the hull gap, got " .. composition.describe(2, 2)
 )
-assert(composition.matches(2, 2, { "station_base" }), "a window stands on deck, not on wall")
 assert(composition.bare(2, 1, "space"), "with vacuum on the far side of it")
 
--- One atmosphere, and it stays there. Before `airtight` this room was
--- open to space through a tile that merely looked solid.
+-- One atmosphere, and it stays there.
 t.run_seconds(30)
 local sealed = t.room_pressure(2, 3)
 assert(assert(sealed) > 90.0, "A WINDOW IN A HULL HOLDS PRESSURE: " .. sealed)
@@ -406,9 +397,14 @@ assert(assert(sealed) > 90.0, "A WINDOW IN A HULL HOLDS PRESSURE: " .. sealed)
 t.click(w, 2, 4, assert(t.target_at(w, 2, 4, "screwdriver"))) -- pick up the screwdriver
 t.tick()
 assert(t.hands(w).held == "screwdriver", "screwdriver in hand")
-t.click(w, 2, 2, assert(t.target_at(w, 2, 2)))
+t.click_tile(w, 2, 2)
 t.run_ticks(clock.deadline_ticks(4.0) + 20)
-assert(assert(t.structure_at(2, 2)).state == "unsealed", "the pane is loose in its frame")
+local unsealed = assert(t.structure_at(2, 2), "the unsealed pane sits over the grille")
+assert(unsealed.id == "window_pane_unsealed" and unsealed.state == "unsealed", "the pane is loose in its frame")
+assert(
+    composition.matches(2, 2, { "station_base", "grille" }),
+    "the grille stays bolted beneath the unsealed pane"
+)
 -- Loose is still glass in a frame, and tg agrees: the room is not open
 -- to space until the pane actually comes out.
 assert(
@@ -420,11 +416,12 @@ t.swap_hands(w) -- the screwdriver stays in the other hand
 t.click(w, 3, 4, assert(t.target_at(w, 3, 4, "crowbar"))) -- and now the crowbar
 t.tick()
 assert(t.hands(w).held == "crowbar", "crowbar in hand")
-t.click(w, 2, 2, assert(t.target_at(w, 2, 2)))
+t.click(w, 2, 2, assert(t.target_at(w, 2, 2, "window_pane_unsealed")))
 t.run_ticks(clock.deadline_ticks(10.0) + 40)
+assert(t.structure_at(2, 2) == nil, "the pane came free")
 assert(
-    assert(t.structure_at(2, 2)).state == "bolted",
-    "the pane came free and left the bare grille standing"
+    composition.matches(2, 2, { "station_base", "grille" }),
+    "leaving the bare grille standing"
 )
 
 -- And THAT is a breach -- computed, not declared. Nothing anywhere

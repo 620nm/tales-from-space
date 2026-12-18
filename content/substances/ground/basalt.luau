@@ -19,4 +19,5 @@ return {
     -- A blue-gray dark rock, the same gray the terrestrial art tools
     -- use for basalt (tools/art/terrestrial/schema_contract.py).
     color = "#5E626E",
+    editor_hidden = true,
 }

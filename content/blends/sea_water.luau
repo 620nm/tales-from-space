@@ -12,4 +12,5 @@ return {
     },
     temperature_k = 293.15,
     amount = "per_m3",
+    usage = "terrain",
 }

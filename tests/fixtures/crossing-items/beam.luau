@@ -7,15 +7,15 @@ t.world(
     name: "beam crossings",
     legend: {
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        'w': (composition: (components: [(component: "station_base"), (component: "floor_tiles"), (component: "grille"), (component: "window_pane")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
     },
     levels: [
         (
-            rows: ["#########", "#.......#", "#########"],
+            rows: ["#########", "#...w...#", "#########"],
             structures: [
                 (1, 1, "player_spawn", { "jobs": "assistant" }),
                 (6, 1, "player_spawn", { "jobs": "medic" }),
-                (4, 1, "grille", "glazed"),
             ],
             items: [(1, 1, "laser_emitter"), (1, 1, "smg")],
         ),

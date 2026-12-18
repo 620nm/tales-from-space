@@ -9,6 +9,7 @@
     // Sheet aliases are local to this family; @names below resolve here.
     sheets: [
         ("held_lead_glass", "art/items/materials/held_lead_glass.aseprite"),
+        ("lead_window_dir", "art/structures/lead_window_dir.aseprite"),
         ("sheets_l", "mob/inhands/items/sheets_lefthand.dmi"),
         ("sheets_r", "mob/inhands/items/sheets_righthand.dmi"),
         ("items_l", "mob/inhands/items_lefthand.dmi"),
@@ -26,10 +27,9 @@
     ],
     sprites: [
         // Glass, its reinforced form, and the rods a grille is woven
-        // from. The clear window states come from tg's SMOOTHED sheet at
-        // variant 0 -- the isolated pane, which is the one that reads
-        // correctly when nothing adjoins it; clear panes do not smooth
-        // yet. Lead-glass panes smooth (90-smooth-structures.ron).
+        // from. Full-tile smoothed window junctions live in
+        // `90-smooth-structures.ron`; `window` and `rwindow` keep the
+        // isolated variant-0 aliases.
         ("glass", Dmi("@stack_objects", "sheet-glass", 0)),
         ("rglass", Dmi("@stack_objects", "sheet-rglass", 0)),
         ("lead_glass", Ase("art/items/materials/lead_glass_sheet.aseprite", "idle")),
@@ -153,5 +153,25 @@
         ("held_pipe_r_n", Dmi("@items_r", "buildpipe", 1)),
         ("held_pipe_r_e", Dmi("@items_r", "buildpipe", 2)),
         ("held_pipe_r_w", Dmi("@items_r", "buildpipe", 3)),
+    ],
+    groups: [
+        // tg code/game/objects/structures/window.dm:1-4,575-637: directional
+        // edge panes (clear and reinforced) align pixel-for-pixel with windoors.
+        (
+            sheet: "structures",
+            sprites: [
+                Directions("window", "window"),
+                Directions("rwindow", "rwindow"),
+            ],
+        ),
+        // First-party warm amber lead-silicate directional panes (plain and
+        // rod-reinforced), matching `art/turf/lead_window.aseprite`.
+        (
+            sheet: "lead_window_dir",
+            sprites: [
+                Directions("window_lead", "lead"),
+                Directions("window_reinforced_lead", "rlead"),
+            ],
+        ),
     ],
 )

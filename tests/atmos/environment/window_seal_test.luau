@@ -71,6 +71,55 @@ local function check(order)
 end
 
 -- ---------------------------------------------------------------
+-- Commissioned glazed grilles (turf `reinforced_window_pane` over
+-- `grille`), with an adjacent `meter` spawning on the hot side:
+-- the panes seal chlorine while conducting heat through their
+-- retained cells into the corridor.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "commissioned glazed grilles",
+    legend: {
+        '.': (composition: (components: [(component: "station_base")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base"), (component: "grille"), (component: "reinforced_window_pane")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#########",
+                "#...G...#",
+                "#...G...#",
+                "#...G...#",
+                "#########",
+            ],
+            structures: [
+                (6, 3, "player_spawn"),
+                (3, 2, "meter"),
+            ],
+            conduits: [
+                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+            ],
+            painted: [
+                (1, 1, "hot_chlorine"), (2, 1, "hot_chlorine"), (3, 1, "hot_chlorine"),
+                (1, 2, "hot_chlorine"), (2, 2, "hot_chlorine"), (3, 2, "hot_chlorine"),
+                (1, 3, "hot_chlorine"), (2, 3, "hot_chlorine"), (3, 3, "hot_chlorine"),
+            ],
+        ),
+    ],
+    blends: {
+        "hot_chlorine": (rows: [("chlorine", 250.0)], temperature_k: 1000.0, amount: per_m3),
+        "standard_air": (rows: [("o2", 8.73), ("n2", 32.84)], temperature_k: 293.15, amount: per_m3),
+    },
+)]==],
+    nil,
+    "free_build"
+)
+check("commissioned-glazed-grilles")
+
+-- ---------------------------------------------------------------
 -- Windows first, neighbor after: the order that leaked.
 -- ---------------------------------------------------------------
 t.world(
@@ -88,9 +137,9 @@ t.world(
             ],
             structures: [
                 (6, 3, "player_spawn"),
-                (4, 1, "grille", "reinforced"),
-                (4, 2, "grille", "reinforced"),
-                (4, 3, "grille", "reinforced"),
+                (4, 1, "reinforced_window_frame"),
+                (4, 2, "reinforced_window_frame"),
+                (4, 3, "reinforced_window_frame"),
                 (3, 2, "meter"),
             ],
             conduits: [
@@ -135,9 +184,9 @@ t.world(
             structures: [
                 (6, 3, "player_spawn"),
                 (3, 2, "meter"),
-                (4, 1, "grille", "reinforced"),
-                (4, 2, "grille", "reinforced"),
-                (4, 3, "grille", "reinforced"),
+                (4, 1, "reinforced_window_frame"),
+                (4, 2, "reinforced_window_frame"),
+                (4, 3, "reinforced_window_frame"),
             ],
             conduits: [
                 (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),

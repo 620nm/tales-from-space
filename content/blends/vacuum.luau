@@ -21,4 +21,6 @@ return {
     name = "Vacuum",
     temperature_k = 2.7,
     amount = "per_m3",
+    usage = "matter",
+    category = "atmospheres",
 }

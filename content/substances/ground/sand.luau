@@ -15,4 +15,5 @@ return {
     density = { solid = 1.6 },
     -- Dry beach sand.
     color = "#D9C48F",
+    editor_hidden = true,
 }

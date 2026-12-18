@@ -30,6 +30,30 @@ local function barrier_controls()
     return result
 end
 
+-- A translucent glazing pane keeps the grille and subfloor visible underneath
+-- while stopping picking, tool access and installation from bypassing the pane.
+local function glazing_controls()
+    return {
+        {
+            id = "cover",
+            descendant = "cover",
+            default = "closed",
+            states = {
+                {
+                    id = "closed",
+                    policy = {
+                        appearance = true,
+                        picking = false,
+                        disclosure = true,
+                        access = false,
+                        installation = false,
+                    },
+                },
+            },
+        },
+    }
+end
+
 local function thermal(capacity: number, conductivity: number, emissivity: number)
     return { capacity_j_per_k = capacity, conductivity = conductivity, emissivity = emissivity }
 end
@@ -206,6 +230,7 @@ local supported = { substrate_support = true, any_component = { "station_base", 
 
 local construction_components = { "station_base", "floor_tiles", "grid_cover", "reinforcement",
     "lattice", "catwalk", "wall", "reinforced_wall", "rock",
+    "grille", "window_pane", "reinforced_window_pane", "lead_window_pane", "reinforced_lead_window_pane",
     "glass_floor", "reinforced_glass_floor", "lead_glass_floor", "reinforced_lead_glass_floor" }
 
 -- Floor windows over an open substrate (tg /turf/open/floor/glass, glass.dm:2-85, plus
@@ -224,6 +249,27 @@ local function glass_floor(id: string, label: string, light_transmission: { r: n
             light_transmission = light_transmission, thermal = thermal(20000, 0.02, 0.5) } }
 end
 
+local function window_pane(
+    id: string,
+    label: string,
+    sprite: string,
+    light_transmission: { r: number, g: number, b: number }?
+)
+    local physical: { [string]: any } = { retains_cell = true }
+    if light_transmission ~= nil then
+        physical.light_transmission = light_transmission
+    end
+    return {
+        id = id,
+        label = label,
+        layer = "glazing",
+        sprite = sprite,
+        cover = glazing_controls(),
+        occupancy = { "glass" },
+        physical = physical,
+    }
+end
+
 local composition_declaration: { [string]: any } = {
     layers = {
         { id = "world" },
@@ -232,11 +278,16 @@ local composition_declaration: { [string]: any } = {
         -- substrate it stands on and under cover, decals, residue and matter.
         { id = "ground_face", parent = "world" },
         { id = "support", parent = "cover" },
-        { id = "cover", parent = "world" },
+        { id = "cover", parent = "glazing" },
         { id = "exposed_cover", parent = "cover" },
         { id = "infrastructure", parent = "cover" },
         { id = "pipe", parent = "infrastructure" },
         { id = "power", parent = "infrastructure" },
+        -- Full-tile panes over a cover component (e.g. a grille): `cover` is
+        -- its child so postorder draws `cover` beneath `glazing` and a glazing
+        -- pane can gate picking/access/install on `cover` while keeping the
+        -- mesh and subfloor visible through translucent glass.
+        { id = "glazing", parent = "world" },
         -- Painted-on floor markings. A child of `world` and NOT of
         -- `cover`, deliberately: siblings keep declaration order and a
         -- descendant draws before its parent's occupants, so a `cover`
@@ -358,6 +409,15 @@ local composition_declaration: { [string]: any } = {
             material_face = "wall", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true } },
+        -- Bolted metal grille over `station_base`: stops bodies and shots while
+        -- passing sight and air; keeps conduits visible underneath without tool access.
+        { id = "grille", label = "grille", layer = "cover", sprite = "grille", cover = controls(true),
+            occupancy = { "grille" },
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        window_pane("window_pane", "window pane", "window-0"),
+        window_pane("reinforced_window_pane", "reinforced window pane", "rwindow-0"),
+        window_pane("lead_window_pane", "lead window pane", "lead_window-0", LEAD_GLASS_LIGHT),
+        window_pane("reinforced_lead_window_pane", "reinforced lead window pane", "rlead_window-0", LEAD_GLASS_LIGHT),
         glass_floor("glass_floor", "glass floor"),
         glass_floor("reinforced_glass_floor", "reinforced glass floor"),
         glass_floor("lead_glass_floor", "lead glass floor", LEAD_GLASS_LIGHT),
@@ -418,16 +478,26 @@ local composition_declaration: { [string]: any } = {
         { id = "lattice", label = "Lattice", category = "floors", replace_components = construction_components, components = { { component = "lattice" } } },
         { id = "catwalk", label = "Catwalk", category = "floors", replace_components = construction_components, components = { { component = "catwalk" } } },
         { id = "wall", label = "Wall", category = "walls", replace_components = construction_components, components = { { component = "station_base" }, { component = "wall" } } },
-        { id = "reinforced_wall", label = "Reinforced Wall", category = "walls", replace_components = construction_components, components = { { component = "station_base" }, { component = "reinforced_wall" } } },
-        { id = "rock", label = "Rock", category = "terrain", substrate = "inherit", replace_components = construction_components, components = { { component = "rock" } } },
-        { id = "rock_floor", label = "Rock Floor", category = "terrain", substrate = "rock_floor", replace_components = construction_components, components = {} },
-        { id = "glass_floor", label = "Glass Floor", category = "floors/glass", substrate = "open", replace_components = construction_components,
+        { id = "reinforced_wall", label = "Reinforced Wall", category = "walls", variant_of = "wall", replace_components = construction_components, components = { { component = "station_base" }, { component = "reinforced_wall" } } },
+        { id = "grille", label = "Grille", category = "walls", replace_components = construction_components,
+            components = { { component = "station_base" }, { component = "grille" } } },
+        { id = "glass_grille", label = "Glass Grille", category = "walls", variant_of = "grille", replace_components = construction_components,
+            components = { { component = "station_base" }, { component = "grille" }, { component = "window_pane" } } },
+        { id = "reinforced_glass_grille", label = "Reinforced Glass Grille", category = "walls", variant_of = "grille", replace_components = construction_components,
+            components = { { component = "station_base" }, { component = "grille" }, { component = "reinforced_window_pane" } } },
+        { id = "lead_glass_grille", label = "Lead Glass Grille", category = "walls", variant_of = "grille", replace_components = construction_components,
+            components = { { component = "station_base" }, { component = "grille" }, { component = "lead_window_pane" } } },
+        { id = "reinforced_lead_glass_grille", label = "Reinforced Lead Glass Grille", category = "walls", variant_of = "grille", replace_components = construction_components,
+            components = { { component = "station_base" }, { component = "grille" }, { component = "reinforced_lead_window_pane" } } },
+        { id = "rock", label = "Rock", section = "natural", category = "terrain", substrate = "inherit", replace_components = construction_components, components = { { component = "rock" } } },
+        { id = "rock_floor", label = "Rock Floor", section = "natural", category = "terrain", substrate = "rock_floor", replace_components = construction_components, components = {} },
+        { id = "glass_floor", label = "Glass Floor", category = "floors", substrate = "open", replace_components = construction_components,
             components = { { component = "glass_floor" } } },
-        { id = "reinforced_glass_floor", label = "Reinforced Glass Floor", category = "floors/glass", substrate = "open", replace_components = construction_components,
+        { id = "reinforced_glass_floor", label = "Reinforced Glass Floor", category = "floors", variant_of = "glass_floor", substrate = "open", replace_components = construction_components,
             components = { { component = "reinforced_glass_floor" } } },
-        { id = "lead_glass_floor", label = "Lead Glass Floor", category = "floors/glass", substrate = "open", replace_components = construction_components,
+        { id = "lead_glass_floor", label = "Lead Glass Floor", category = "floors", variant_of = "glass_floor", substrate = "open", replace_components = construction_components,
             components = { { component = "lead_glass_floor" } } },
-        { id = "reinforced_lead_glass_floor", label = "Reinforced Lead Glass Floor", category = "floors/glass", substrate = "open", replace_components = construction_components,
+        { id = "reinforced_lead_glass_floor", label = "Reinforced Lead Glass Floor", category = "floors", variant_of = "glass_floor", substrate = "open", replace_components = construction_components,
             components = { { component = "reinforced_lead_glass_floor" } } },
     },
     transitions = {

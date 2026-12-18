@@ -109,14 +109,6 @@ return {
             rest_head_m = 0.001,
             ideal = { half_life_s = 120 },
         },
-        -- Dry sand uses the ordinary ground height and starts without a fill.
-        {
-            key = "dry_bed",
-            phase = "solid",
-            floor = "ground",
-            face = "ground_shell",
-            under_shade = 0.7,
-        },
     },
     -- Plants a map lays on a column's surface tile (`ground.cover`): real
     -- dry plant matter in the tile's cell beside the air, drawn by the
@@ -155,7 +147,6 @@ return {
     blending = {
         precedence = {
             "sand_ground",
-            "dug_sand",
             "soil_ground",
             "sheet_ice",
             "silica_ground",

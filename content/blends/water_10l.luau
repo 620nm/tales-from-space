@@ -30,4 +30,6 @@ return {
     },
     temperature_k = 293.15,
     amount = "total",
+    usage = "matter",
+    category = "supplies",
 }

@@ -22,6 +22,7 @@
         'p': (composition: (components: [(component: "catwalk")]), outdoors: true),
         'r': (composition: (substrate: Open), outdoors: true),
         's': (composition: (substrate: Named("ground"), material: Named("sea_shallows")), outdoors: true),
+        'w': (composition: (components: [(component: "station_base"), (component: "grille"), (component: "lead_window_pane")])),
     },
     ground: (
         legend: {
@@ -354,7 +355,7 @@
                 "__________________r#fffff#r_____________________________________",
                 "___________________#fffff#______________________________________",
                 "___________________#fffff#______________________________________",
-                "___________________##f#f##______________________________________",
+                "___________________##w#w##______________________________________",
                 "________________________________________________________________",
                 "________________________________________________________________",
                 "________________________________________________________________",
@@ -395,8 +396,6 @@
                 (22, 22, "airlock.glass", {"open":true}),
                 (20, 26, "wood_table"),
                 (24, 26, "locker"),
-                (21, 28, "lead_glass_grille"),
-                (23, 28, "lead_glass_grille"),
             ],
         ),
     ],

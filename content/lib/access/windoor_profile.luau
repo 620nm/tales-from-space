@@ -121,7 +121,7 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
         name_label = if secure
             then "lunatic/tfs:entity.windoor_secure.name"
             else "lunatic/tfs:entity.windoor.name",
-        name = if secure then "secure door" else "interior door",
+        name = if secure then "secure window door" else "window door",
         sprite = prefix .. "_left_closed_s",
         fixture = "Door",
         states = { "idle" },

@@ -35,8 +35,7 @@ stands on the `ice_floor` floor and its face is the `ice_shell` look, the
 smooth ice sheet, whose translucent skirt shows that floor 0.7 darker at a
 shell's edge. A profile without `face_tint` takes its material's color, so
 ice, basalt and soil read apart. The sea profiles tint the ground beneath
-the water. The `dry_bed` profile of `dug_sand` starts at floor level with
-no standing fill. A change in elevation belongs in the map's ground column.
+the water. A change in elevation belongs in the map's ground column.
 `warm_outdoors` and `mars_surface` have `sink_k` equal to
 `surface_temperature_k`, so dry ground sleeps; no mode rolls `mars_surface`
 yet. Specs: `tests/matter_look/ground_face_test.luau`,
@@ -46,7 +45,7 @@ yet. Specs: `tests/matter_look/ground_face_test.luau`,
 Blending: `content/terrain.luau` `blending` orders the grounds (the engine's
 docs/content-schema/terrain.md §Blending). Where two meet, the higher keeps
 its edge and draws it over the lower's face, which runs flat to the seam:
-`sand_ground`, `dug_sand`, `soil_ground`, `sheet_ice`, `silica_ground`,
+`sand_ground`, `soil_ground`, `sheet_ice`, `silica_ground`,
 `basalt_ground`, `ice_bedrock`, highest first. The seas are unlisted.
 A shore draws the land's edge over an adjacent seabed only when both lie
 on the same level. A seabed one level below the shore cannot blend with it.

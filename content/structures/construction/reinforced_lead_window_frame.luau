@@ -1,0 +1,26 @@
+-- Partially disassembled reinforced lead-glass window pane over a retained
+-- `grille` component. Carries rungs 2-5 of tg's five-tool disassembly ladder
+-- and its reversible repair steps while keeping `glass` occupancy airtight.
+local window_ladders = require("@lib/construction/window_ladders")
+
+return {
+    id = "reinforced_lead_window_frame",
+    entity_class = "installed",
+    visual_layer = "glazing",
+    name_label = "lunatic/tfs:entity.reinforced_lead_window_frame.name",
+    name = "reinforced lead window frame",
+    sprite = "rlead_window-0",
+    occupancy = { "glass" },
+    states = window_ladders.REINFORCED_STATES,
+    state_sprites = window_ladders.reinforced_state_sprites("rlead_window-0"),
+    examine = {
+        flavor = "A rod-reinforced lead-silicate window pane partway through disassembly.",
+    },
+    transitions = window_ladders.reinforced_frame_transitions({
+        component = "reinforced_lead_window_pane",
+        yields_item = "reinforced_lead_glass",
+        repair_hint_id = "repair_reinforced_lead_glass",
+        repair_hint_label = "lunatic/tfs:ui.affordance.repair_reinforced_lead_glass",
+        repair_done = "The reinforced lead window is secure again.",
+    }),
+}

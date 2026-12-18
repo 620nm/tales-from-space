@@ -20,4 +20,5 @@ return {
     },
     temperature_k = 94.0,
     amount = "per_m3",
+    usage = "internal",
 }

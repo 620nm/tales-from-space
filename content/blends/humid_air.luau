@@ -34,4 +34,6 @@ return {
     },
     temperature_k = T,
     amount = "per_m3",
+    usage = "matter",
+    category = "atmospheres",
 }

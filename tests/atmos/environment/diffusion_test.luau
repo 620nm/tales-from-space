@@ -458,16 +458,17 @@ t.world(
     name: "grille between",
     legend: {
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles"), (component: "grille")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
     },
     levels: [
         (
             rows: [
                 "#######",
-                "#.....#",
+                "#..g..#",
                 "#######",
             ],
-            structures: [(1, 1, "player_spawn"), (3, 1, "grille", "bolted")],
+            structures: [(1, 1, "player_spawn")],
         ),
     ],
 )]==],
@@ -478,7 +479,10 @@ t.set_environment({ sink_k = 293.15, insolation = 0 }) -- inert sky, as above
 
 local walker = t.join()
 t.tick()
-assert(assert(t.structure_at(3, 1)).id == "grille", "an unglazed grille stands in the gap")
+assert(
+    composition.matches(3, 1, { "station_base", "floor_tiles", "grille" }),
+    "an unglazed grille stands in the gap"
+)
 
 -- The body stops at the mesh: east once stands him beside it, and
 -- east again leaves him there.

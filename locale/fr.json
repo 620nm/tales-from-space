@@ -1,6 +1,6 @@
 {
-  "lunatic/tfs:entity.windoor.name": "porte intérieure",
-  "lunatic/tfs:entity.windoor_secure.name": "porte sécurisée",
+  "lunatic/tfs:entity.windoor.name": "porte vitrée",
+  "lunatic/tfs:entity.windoor_secure.name": "porte vitrée sécurisée",
   "lunatic/tfs:entity.doorjack.name": "carte de contournement du sas",
   "lunatic/tfs:action.override_windoor": "Forcer le circuit de la porte",
   "lunatic/tfs:entity.windoor.unpowered": "La porte n’est pas alimentée.",
@@ -209,7 +209,6 @@
   "lunatic/tfs:ui.crew.role.medic": "Médecin",
   "lunatic/tfs:ui.crew.role.security": "Agent de sécurité",
   "lunatic/tfs:editor.windoor.hand": "Sens d’ouverture",
-  "lunatic/tfs:editor.windoor_secure.holding": "Porte de cellule de détention",
   "lunatic/tfs:entity.windoor_assembly.name": "cadre de porte vitrée",
   "lunatic/tfs:entity.windoor_assembly_anchored.name": "cadre de porte vitrée fixé",
   "lunatic/tfs:entity.airlock_electronics.name": "circuit de porte",

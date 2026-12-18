@@ -67,19 +67,19 @@
     },
     "trusted/editor/inspector/tab/stack": {
       "x": 9,
-      "y": 6.5,
+      "y": 7,
       "w": 79.59375,
       "h": 28
     },
     "trusted/editor/inspector/tab/stack/caption": {
       "x": 18,
-      "y": 13,
+      "y": 13.5,
       "w": 39,
       "h": 15
     },
     "trusted/editor/inspector/tab/stack/kbd": {
       "x": 63,
-      "y": 12.03125,
+      "y": 12.53125,
       "w": 16.59375,
       "h": 16.953125
     },
@@ -551,85 +551,7 @@
       "w": 0,
       "h": 0
     },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/10": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/11": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/12": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/13": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/14": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/15": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/16": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/17": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/18": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/19": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/2": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/20": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/21": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/22": {
       "x": 0,
       "y": 0,
       "w": 0,
@@ -666,12 +588,6 @@
       "h": 0
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/8": {
-      "x": 0,
-      "y": 0,
-      "w": 0,
-      "h": 0
-    },
-    "trusted/editor/stack/prop/14be4b45f18e0d8c/blend/9": {
       "x": 0,
       "y": 0,
       "w": 0,

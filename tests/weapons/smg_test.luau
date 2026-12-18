@@ -1,4 +1,5 @@
 local blood_books = require("@helpers/blood_books")
+local composition = require("@helpers/composition")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The C-20r downrange: one pull spends one round for 30 brute at the
@@ -308,13 +309,14 @@ t.world(
     name: "smg crossings",
     legend: {
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        'w': (composition: (components: [(component: "station_base"), (component: "floor_tiles"), (component: "grille"), (component: "window_pane")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
     },
     levels: [
         (
             rows: [
                 "#########",
-                "#.......#",
+                "#...w...#",
                 "#...#...#",
                 "#...#...#",
                 "#########",
@@ -323,7 +325,6 @@ t.world(
                 (1, 1, "player_spawn", { "jobs": "assistant" }),
                 (6, 1, "player_spawn", { "jobs": "medic" }),
                 (6, 3, "player_spawn", { "jobs": "engineer" }),
-                (4, 1, "grille", "glazed"),
             ],
             items: [(1, 1, "smg")],
         ),
@@ -366,7 +367,10 @@ local glass_x, glass_y = t.pos(glass_victim)
 assert(glass_x == 6 and glass_y == 1, "one victim stands behind the pane")
 local wall_x, wall_y = t.pos(wall_victim)
 assert(wall_x == 6 and wall_y == 3, "the other behind the wall")
-assert(assert(t.structure_at(4, 1)).id == "grille", "the pane hangs in a grille at 4,1")
+assert(
+    composition.matches(4, 1, { "station_base", "floor_tiles", "grille", "window_pane" }),
+    "the pane hangs in a grille at 4,1"
+)
 
 t.click(gunner, 1, 1, (assert(t.target_at(gunner, 1, 1, "smg"), "the SMG is visible")))
 t.run_ticks(2)

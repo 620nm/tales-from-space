@@ -54,7 +54,8 @@ From bottom (drawn first) to top (drawn last):
    - `support` (`station_base` plating, `lattice`, `catwalk`)
    - `exposed_cover` (`open_floor` / `reinforced_floor` when subfloor access is open)
    - `infrastructure` (`pipe`, `power` cable)
-   - `cover` occupants (`floor_tiles`, `grid_cover`, `reinforcement`, `wall`, `reinforced_wall`, `rock`, `glass_floor`, `reinforced_glass_floor`, `lead_glass_floor`, `reinforced_lead_glass_floor`)
+   - `cover` occupants (`floor_tiles`, `grid_cover`, `reinforcement`, `wall`, `reinforced_wall`, `rock`, `grille`, `glass_floor`, `reinforced_glass_floor`, `lead_glass_floor`, `reinforced_lead_glass_floor`)
+   - `glazing` (`window_pane`, `reinforced_window_pane`, `lead_window_pane`, `reinforced_lead_window_pane`, parent of `cover`)
 3. `decal` — Trimlines, floor tile paint overlays, hazard stripes, floor markings, blood splatters.
 4. `residue` — Settled shrapnel shards (`Kind 0`) and fallout dust (`Kind 1`) from [`content/residue_appearances.luau`](../../content/residue_appearances.luau).
 5. `matter_ground` — Condensed liquid puddles/streams (drawn first) and solid powders/granules/crystals/chunks (drawn over liquids) from [`content/matter_appearances.luau`](../../content/matter_appearances.luau).

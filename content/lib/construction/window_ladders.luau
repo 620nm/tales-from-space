@@ -1,55 +1,68 @@
--- A bolted grille set with rod-reinforced amber lead-silicate glass.
--- Uses tg's five-tool disassembly and four-tool repair ladder (`grille.luau`,
--- `window.dm`'s `*_act_secondary` chain); unbolting the cut frame returns the
--- two reinforced lead glass sheets and leaves a bolted `grille` standing.
+-- Shared construction transition builders for full-tile glazing panes
+-- (`window_pane`, `reinforced_window_pane`, `lead_window_pane`,
+-- `reinforced_lead_window_pane`) and their disassembly frames.
 local ui_label = require("@lib/ui_label")
 local welding = require("@lib/welding")
 
-return {
-    id = "reinforced_lead_glass_grille",
-    entity_class = "installed",
-    visual_layer = "large_object",
-    name_label = "lunatic/tfs:entity.reinforced_lead_glass_grille.name",
-    name = "reinforced lead glass grille",
-    sprite = "grille",
-    occupancy = { "grille", "glass" },
-    motion_response = {
-        mass = 50.0,
-        restitution = 0.1,
-        friction = 0.8,
-        half_extent = 0.45,
-        public_contacts = true,
-    },
-    states = {
-        "reinforced",
-        "heated",
-        "unscrewed",
-        "popped",
-        "cut",
-    },
-    palette_states = { "reinforced" },
-    state_sprites = {
-        reinforced = { "grille", "rlead_window-0" },
-        heated = { "grille", "rlead_window-0" },
-        unscrewed = { "grille", "rlead_window-0" },
-        popped = { "grille", "rlead_window-0" },
-        cut = { "grille", "rlead_window-0" },
-    },
-    -- The pane joins its neighbours as tg's fulltile windows do
-    -- (code/game/objects/structures/window.dm:752-754); the grille under
-    -- it stays whole, so the junction picture replaces the stack's pane.
-    smooth = {
-        group = "fulltile_windows",
-        sprites = "rlead_window",
-        layer = 2,
-    },
-    examine = {
-        flavor = "A bolted grille set with rod-reinforced amber lead-silicate glass for high-integrity radiation shielding.",
-    },
-    transitions = {
+export type TransitionRow = { [string]: any }
+
+export type PlainUnsealedSpec = {
+    component: string,
+    yields_item: string,
+    reseal_start: string,
+    reseal_done: string,
+    pry_start: string,
+    pry_done: string,
+}
+
+export type ReinforcedFrameSpec = {
+    component: string,
+    yields_item: string,
+    repair_hint_id: string,
+    repair_hint_label: string,
+    repair_done: string,
+}
+
+local window_ladders = {}
+
+window_ladders.PLAIN_STATES = table.freeze({ "unsealed" })
+window_ladders.REINFORCED_STATES = table.freeze({ "heated", "unscrewed", "popped", "cut" })
+
+-- Every reinforced disassembly rung wears the same pane picture so partial
+-- disassembly is not visible from across the room.
+function window_ladders.reinforced_state_sprites(sprite: string): { [string]: string }
+    return {
+        heated = sprite,
+        unscrewed = sprite,
+        popped = sprite,
+        cut = sprite,
+    }
+end
+
+-- Plain pane turf entry: screwdriver unseals the component into its placed frame.
+function window_ladders.plain_pane_transitions(
+    leaves_id: string,
+    start_line: string,
+    done_line: string
+): { TransitionRow }
+    return {
         {
             sound = "smash",
-            at = "reinforced",
+            tool = "screwdriver",
+            secs = 4.0,
+            into = "remove_component",
+            leaves = leaves_id,
+            start = start_line,
+            done = done_line,
+        },
+    }
+end
+
+-- Reinforced pane turf entry: lit welder opens rung 1 of tg's five-tool ladder.
+function window_ladders.reinforced_pane_transitions(leaves_id: string): { TransitionRow }
+    return {
+        {
+            sound = "smash",
             tool = "welder",
             secs = 15.0,
             fuel = 0.45,
@@ -58,10 +71,44 @@ return {
                 id = "heat_reinforced_glass",
                 label = ui_label.pack("lunatic/tfs:ui.affordance.heat_reinforced_glass"),
             },
-            to = "heated",
+            into = "remove_component",
+            leaves = leaves_id,
             start = "You start heating the security screws.",
             done = "The security screws glow white hot.",
         },
+    }
+end
+
+-- Plain unsealed frame: screwdriver restores the turf component; crowbar recovers 2 sheets.
+function window_ladders.plain_unsealed_transitions(spec: PlainUnsealedSpec): { TransitionRow }
+    return {
+        {
+            sound = "smash",
+            at = "unsealed",
+            tool = "screwdriver",
+            secs = 4.0,
+            into = "add_component:" .. spec.component,
+            start = spec.reseal_start,
+            done = spec.reseal_done,
+        },
+        {
+            sound = "smash",
+            at = "unsealed",
+            tool = "crowbar",
+            secs = 10.0,
+            yields = { [spec.yields_item] = 2 },
+            gone = true,
+            start = spec.pry_start,
+            done = spec.pry_done,
+        },
+    }
+end
+
+-- Reinforced disassembly frame: tg's five-tool disassembly and four-tool repair
+-- ladder (window.dm `*_act_secondary` chain). Finishing recovers 2 sheets over
+-- the retained `grille` component; welding at `heated` restores the turf pane.
+function window_ladders.reinforced_frame_transitions(spec: ReinforcedFrameSpec): { TransitionRow }
+    return {
         {
             sound = "smash",
             at = "heated",
@@ -110,14 +157,12 @@ return {
                 id = "unbolt_reinforced_glass",
                 label = ui_label.pack("lunatic/tfs:ui.affordance.unbolt_reinforced_glass"),
             },
-            yields = { reinforced_lead_glass = 2 },
+            yields = { [spec.yields_item] = 2 },
             gone = true,
-            leaves = "grille",
             start = "You start unfastening the frame bolts.",
             done = "The bolts back out and the pane comes loose.",
         },
-
-        -- Reversible intermediate rungs matching `grille.luau`.
+        -- Reversible intermediate rungs; salvage remains conserved.
         {
             sound = "smash",
             at = "heated",
@@ -126,12 +171,12 @@ return {
             fuel = 0.45,
             hint = {
                 requirement = welding.LIT,
-                id = "repair_reinforced_lead_glass",
-                label = ui_label.pack("lunatic/tfs:ui.affordance.repair_reinforced_lead_glass"),
+                id = spec.repair_hint_id,
+                label = ui_label.pack(spec.repair_hint_label),
             },
-            to = "reinforced",
+            into = "add_component:" .. spec.component,
             start = "You start securing the heated security screws.",
-            done = "The reinforced lead window is secure again.",
+            done = spec.repair_done,
         },
         {
             sound = "smash",
@@ -174,5 +219,7 @@ return {
             start = "You start welding the security bars back together.",
             done = "The security bars hold the panel again.",
         },
-    },
-}
+    }
+end
+
+return window_ladders

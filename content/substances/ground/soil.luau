@@ -16,4 +16,5 @@ return {
     density = { solid = 1.3 },
     -- Dark loam.
     color = "#5C4033",
+    editor_hidden = true,
 }

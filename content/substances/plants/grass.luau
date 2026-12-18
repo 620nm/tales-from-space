@@ -18,4 +18,5 @@ return {
     appearance = { solid = "grass" },
     -- NFPA 704 for dry vegetation: burns once preheated.
     hazard = { health = 0, fire = 1, instability = 0 },
+    editor_hidden = true,
 }

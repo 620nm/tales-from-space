@@ -16,6 +16,23 @@ export type BuildRecipe = {
 
 local build_recipes = {}
 
+local EDGE_RIVALS: { string } = table.freeze({
+    "windoor",
+    "windoor_secure",
+    "windoor_assembly",
+    "windoor_assembly_anchored",
+    "window",
+    "window_reinforced",
+    "window_lead",
+    "window_reinforced_lead",
+})
+
+local WINDOW_AIM: BuilderAim = {
+    rivals = EDGE_RIVALS,
+    taken = "lunatic/tfs:lib.directional_window.edge_taken",
+    unaimed = "lunatic/tfs:lib.directional_window.blocked",
+}
+
 local BY_MATERIAL: { [string]: { BuildRecipe } } = {
     metal = {
         { recipe = "girder", sprite = "girder", cost = 2, secs = 4.0 },
@@ -64,10 +81,19 @@ local BY_MATERIAL: { [string]: { BuildRecipe } } = {
         { recipe = "lattice", sprite = "lattice-0", cost = 1, secs = 0.0 },
         { recipe = "catwalk", sprite = "catwalk-0", cost = 1, secs = 0.0 },
     },
-    -- tg glass.dm:153-154: the windoor frame takes five sheets and no time.
-    -- tg stands it on the builder's edge facing their dir (stack.dm:465-472);
-    -- built on the next tile, that same edge faces the builder. A held edge
-    -- refuses the build (glass.dm:154, stack.dm:542-543).
+    -- tg glass.dm:12,93,153-156: directional windows take one sheet and 0.5 s;
+    -- the windoor frame takes five sheets and no time. Both aim at the
+    -- builder's edge (stack.dm:465-472) and refuse a held edge
+    -- (glass.dm:154, stack.dm:542-543).
+    glass = {
+        {
+            recipe = "window",
+            sprite = "window_s",
+            cost = 1,
+            secs = 0.5,
+            faces_builder = WINDOW_AIM,
+        },
+    },
     rglass = {
         {
             recipe = "windoor_assembly",
@@ -75,10 +101,35 @@ local BY_MATERIAL: { [string]: { BuildRecipe } } = {
             cost = 5,
             secs = 0.0,
             faces_builder = {
-                rivals = { "windoor", "windoor_secure", "windoor_assembly", "windoor_assembly_anchored" },
+                rivals = EDGE_RIVALS,
                 taken = "lunatic/tfs:lib.windoor_assembly.edge_taken",
                 unaimed = "lunatic/tfs:lib.windoor_assembly.blocked",
             },
+        },
+        {
+            recipe = "window_reinforced",
+            sprite = "rwindow_s",
+            cost = 1,
+            secs = 0.5,
+            faces_builder = WINDOW_AIM,
+        },
+    },
+    lead_glass = {
+        {
+            recipe = "window_lead",
+            sprite = "window_lead_s",
+            cost = 1,
+            secs = 0.5,
+            faces_builder = WINDOW_AIM,
+        },
+    },
+    reinforced_lead_glass = {
+        {
+            recipe = "window_reinforced_lead",
+            sprite = "window_reinforced_lead_s",
+            cost = 1,
+            secs = 0.5,
+            faces_builder = WINDOW_AIM,
         },
     },
     scupper_fitting = {

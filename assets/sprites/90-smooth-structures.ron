@@ -31,6 +31,8 @@
         ("reinforced_lead_glass_floor", "art/turf/reinforced_lead_glass_floor.aseprite"),
         ("lead_window", "art/turf/lead_window.aseprite"),
         ("reinforced_lead_window", "art/turf/reinforced_lead_window.aseprite"),
+        ("window", "obj/smooth_structures/window.dmi"),
+        ("reinforced_window", "obj/smooth_structures/reinforced_window.dmi"),
         ("smoothrocks", "turf/smoothrocks.dmi"),
         ("ice_floor", "turf/floors/ice_turf.dmi"),
     ],
@@ -91,8 +93,8 @@
         // `Junctions` is DMI-only, so the multi-layer `.aseprite`
         // lead-glass floor and window sheets expand their 47 reachable
         // junctions explicitly, one `Ase("@<sheet>", "<j>")` row each.
-        // The window panes are drawn over the grille: their prototypes
-        // smooth the stack's second picture (`smooth.layer = 2`).
+        // The window panes sit on the `glazing` composition layer over
+        // the grille component and smooth across `fulltile_windows`.
         ("lead_glass_floor-0", Ase("@lead_glass_floor", "0")),
         ("lead_glass_floor-1", Ase("@lead_glass_floor", "1")),
         ("lead_glass_floor-2", Ase("@lead_glass_floor", "2")),
@@ -336,6 +338,21 @@
             pick_cutoff: 128,
             sprites: [
                 Junctions("reinforced_glass_floor", "reinf_glass"),
+            ],
+        ),
+        // tg's full-tile clear and reinforced windows: one sheet and base
+        // state each (`window.dm:742-754`). Smooth together with the
+        // first-party lead-glass panes above via `fulltile_windows`.
+        (
+            sheet: "window",
+            sprites: [
+                Junctions("window", "window"),
+            ],
+        ),
+        (
+            sheet: "reinforced_window",
+            sprites: [
+                Junctions("rwindow", "reinforced_window"),
             ],
         ),
         // tg's ice sheet (ice.dm:4-5) is cut by the glass floors' template

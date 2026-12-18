@@ -1,0 +1,26 @@
+-- Partially disassembled reinforced window pane over a retained `grille`
+-- component. Carries rungs 2-5 of tg's five-tool disassembly ladder and its
+-- reversible repair steps while keeping `glass` occupancy airtight throughout.
+local window_ladders = require("@lib/construction/window_ladders")
+
+return {
+    id = "reinforced_window_frame",
+    entity_class = "installed",
+    visual_layer = "glazing",
+    name_label = "lunatic/tfs:entity.reinforced_window_frame.name",
+    name = "reinforced window frame",
+    sprite = "rwindow-0",
+    occupancy = { "glass" },
+    states = window_ladders.REINFORCED_STATES,
+    state_sprites = window_ladders.reinforced_state_sprites("rwindow-0"),
+    examine = {
+        flavor = "A rod-reinforced window pane partway through disassembly.",
+    },
+    transitions = window_ladders.reinforced_frame_transitions({
+        component = "reinforced_window_pane",
+        yields_item = "rglass",
+        repair_hint_id = "repair_reinforced_glass",
+        repair_hint_label = "lunatic/tfs:ui.affordance.repair_reinforced_glass",
+        repair_done = "The reinforced window is secure again.",
+    }),
+}

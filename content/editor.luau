@@ -27,11 +27,12 @@ type PropRow = {
 -- `dir` (engine docs/mapping/editor-declarations.md).
 type SideSet = { set: string, dir: string }
 type DoorWhen = { paint: string, open: boolean?, bolted: boolean? }
-type PreviewRule = { when: DoorWhen, layers: { string }, direction: string? }
+type PreviewRule = { when: DoorWhen?, layers: { string }, direction: string? }
 type PresetDecl = { id: string, label: string, properties: { [string]: PropValue } }
 type PrototypeDecl = {
     kind: string,
     id: string,
+    variant_of: string?,
     mirror: string?,
     section: string?,
     category: string?,
@@ -43,8 +44,9 @@ type PrototypeDecl = {
 }
 type DoorFamily = { paint: string, door: string, bolt: string }
 type AirlockSpec = { id: string, paint: string, access: string, keywords: { string } }
-type WindoorSpec = { id: string, keywords: { string }, presets: { PresetDecl }? }
-type EntrySpec = { id: string, keywords: { string }, summary: { string }?, properties: { PropRow }?, mirror: string? }
+type WindoorSpec = { id: string, variant_of: string?, keywords: { string } }
+type DirectionalWindowSpec = { id: string, sprite: string, variant_of: string?, keywords: { string } }
+type EntrySpec = { id: string, keywords: { string }, summary: { string }?, properties: { PropRow }?, mirror: string?, variant_of: string? }
 type ComposedOp = { op: string, dx: number, dy: number, dz: number?, preset: string }
 type ComposedToolDecl = { id: string, label: string, section: string?, category: string?, ops: { ComposedOp } }
 type PaletteSectionDecl = {
@@ -55,7 +57,11 @@ type PaletteSectionDecl = {
     lenses: { string }?,
     bands: { string }?,
 }
-type PaletteLayoutDecl = { sections: { PaletteSectionDecl }, homes: { [string]: string } }
+type PaletteLayoutDecl = {
+    sections: { PaletteSectionDecl },
+    homes: { [string]: string },
+    conduit_sections: { [string]: string }?,
+}
 type StrataFilterDecl = { layers: { string }?, conduits: { string }?, placed: { string }?, decals: boolean? }
 type ViewPresetDecl = { key: string, label: string, lens: string, show: StrataFilterDecl?, dim: { string }? }
 type SampleAirReading = { kpa: number, breathKpa: number, tempK: number, hazard: string }
@@ -423,6 +429,22 @@ local function windoor_previews(prefix: string): { PreviewRule }
     return previews
 end
 
+local function directional_window_properties(): { PropRow }
+    return {
+        choice_row("dir", PROP_DIR, GROUP_APPEARANCE, WINDOOR_FACINGS, nil),
+    }
+end
+
+local function directional_window_previews(prefix: string): { PreviewRule }
+    local previews: { PreviewRule } = {}
+    for _, facing in WINDOOR_FACINGS do
+        local suffix = WINDOOR_SUFFIX[facing]
+        local aim: string? = facing
+        previews[#previews + 1] = { direction = aim, layers = { prefix .. "_" .. suffix } }
+    end
+    return previews
+end
+
 local prototypes: { PrototypeDecl } = {}
 
 local function add_proto(entry: PrototypeDecl): ()
@@ -434,9 +456,10 @@ local function entry(
     keywords: { string },
     summary: { string }?,
     properties: { PropRow }?,
-    mirror: string?
+    mirror: string?,
+    variant_of: string?
 ): EntrySpec
-    return { id = id, keywords = keywords, summary = summary, properties = properties, mirror = mirror }
+    return { id = id, keywords = keywords, summary = summary, properties = properties, mirror = mirror, variant_of = variant_of }
 end
 
 local function add_group(kind: string, section: string, category: string?, specs: { EntrySpec }): ()
@@ -447,6 +470,7 @@ local function add_group(kind: string, section: string, category: string?, specs
             kind = kind,
             id = spec.id,
             mirror = spec.mirror,
+            variant_of = spec.variant_of,
             section = row_section,
             category = category,
             keywords = row_keywords,
@@ -481,21 +505,17 @@ for _, spec in AIRLOCK_SPECS do
 end
 
 -- tg code/game/machinery/doors/windowdoor.dm:496-552: each grade's left and
--- right mapping helpers are the hand row; `holding` is the one access preset
--- the station grants can say (cell's ACCESS_BRIG and holodeck's COMMON_ACCESS
--- have no grant here).
+-- right mapping helpers are the hand row, and secure leaves fold under the
+-- base window door in the palette.
 local WINDOOR_SPECS: { WindoorSpec } = {
-    { id = "windoor", keywords = { "door", "windoor", "window", "glass", "interior", "access", "counter" } },
+    {
+        id = "windoor",
+        keywords = { "door", "windoor", "window", "glass", "sliding", "access", "counter" },
+    },
     {
         id = "windoor_secure",
-        keywords = { "door", "windoor", "window", "glass", "secure", "brig", "cell", "access" },
-        presets = {
-            {
-                id = "holding",
-                label = "lunatic/tfs:editor.windoor_secure.holding",
-                properties = { access = "station.security" },
-            },
-        },
+        variant_of = "windoor",
+        keywords = { "door", "windoor", "window", "glass", "secure", "reinforced", "access" },
     },
 }
 for _, spec in WINDOOR_SPECS do
@@ -505,13 +525,13 @@ for _, spec in WINDOOR_SPECS do
     add_proto({
         kind = "structure",
         id = spec.id,
+        variant_of = spec.variant_of,
         section = "build",
         category = "doors",
         keywords = row_keywords,
         summary = { "name", "access", "paint", "dir" },
         properties = row_properties,
         previews = row_previews,
-        presets = spec.presets,
     })
 end
 
@@ -527,17 +547,57 @@ add_group("structure", "build", "doors", {
     entry("airlock_button", { "button", "airlock", "door", "cycle", "switch", "control" }, { "name", "mount" }, nil),
 })
 
-add_group("structure", "build", "windows", {
-    entry("grille", { "grille", "window", "barrier", "frame", "metal" }, { "name", "state" }, nil),
-    entry("lead_glass_grille", { "grille", "window", "glass", "lead", "radiation", "shield" }, { "name", "state" }, nil),
-    entry("reinforced_lead_glass_grille", { "grille", "window", "glass", "lead", "reinforced", "radiation" }, { "name", "state" }, nil),
-})
-
+local DIRECTIONAL_WINDOW_SPECS: { DirectionalWindowSpec } = {
+    {
+        id = "window",
+        sprite = "window",
+        keywords = { "window", "directional", "glass", "pane", "edge", "counter", "barrier" },
+    },
+    {
+        id = "window_reinforced",
+        sprite = "rwindow",
+        variant_of = "window",
+        keywords = { "window", "directional", "reinforced", "rglass", "glass", "pane", "edge", "security" },
+    },
+    {
+        id = "window_lead",
+        sprite = "window_lead",
+        variant_of = "window",
+        keywords = { "window", "directional", "lead", "glass", "amber", "radiation", "shield", "edge" },
+    },
+    {
+        id = "window_reinforced_lead",
+        sprite = "window_reinforced_lead",
+        variant_of = "window",
+        keywords = { "window", "directional", "lead", "reinforced", "glass", "amber", "radiation", "shield" },
+    },
+}
+for _, spec in DIRECTIONAL_WINDOW_SPECS do
+    local row_keywords: { string }? = spec.keywords
+    local row_properties: { PropRow }? = directional_window_properties()
+    local row_previews: { PreviewRule }? = directional_window_previews(spec.sprite)
+    add_proto({
+        kind = "structure",
+        id = spec.id,
+        variant_of = spec.variant_of,
+        section = "build",
+        category = "windows",
+        keywords = row_keywords,
+        summary = { "name", "dir" },
+        properties = row_properties,
+        previews = row_previews,
+    })
+end
 add_group("structure", "build", "frames", {
     entry("girder", { "girder", "frame", "wall", "construction", "steel" }, { "name", "state" }, nil),
     entry("reinforced_girder", { "girder", "reinforced", "frame", "wall", "plasteel" }, { "name", "state" }, nil),
     entry("wall_frame", { "frame", "wall", "mount", "bracket", "construction" }, { "name", "mount", "state" }, nil),
     entry("reinforced_wall_frame", { "frame", "wall", "reinforced", "construction" }, { "name", "state" }, nil),
+    entry("grille_unbolted", { "grille", "frame", "loose", "construction", "metal" }, { "name", "state" }, nil),
+    entry("window_pane_unsealed", { "window", "pane", "glass", "frame", "construction" }, { "name", "state" }, nil),
+    entry("lead_window_pane_unsealed", { "window", "pane", "glass", "lead", "frame", "construction" }, { "name", "state" }, nil),
+    entry("reinforced_window_frame", { "window", "pane", "glass", "reinforced", "frame", "construction" }, { "name", "state" }, nil),
+    entry("reinforced_lead_window_frame", { "window", "pane", "glass", "lead", "reinforced", "frame", "construction" }, { "name", "state" }, nil),
     entry("machine_frame", { "frame", "machine", "chassis", "construction" }, { "name", "state" }, nil),
     entry("stationary_tank_frame", { "frame", "tank", "storage", "construction", "atmos" }, { "name", "state" }, nil),
 })
@@ -580,8 +640,8 @@ add_group("structure", "decor", "signs", {
     entry("digital_clock", { "clock", "time", "display", "sign", "wall" }, { "name", "mount" }, nil),
 })
 
--- Utilities: power distribution, power generation, and network link hubs.
-add_group("structure", "utilities", "distribution", {
+-- Power: distribution, generation, and network link hubs.
+add_group("structure", "power", "distribution", {
     entry("apc", { "apc", "power", "breaker", "panel", "battery", "distribution", "hub" }, { "name", "mount", "access", "l1" }, {
         access_row(""),
         choice_row("l1", PROP_L1, GROUP_POWER, PORT_MODE_WORDS, nil),
@@ -606,7 +666,7 @@ add_group("structure", "utilities", "distribution", {
     entry("utility_outlet_port", { "outlet", "power", "socket", "cord", "plug", "port" }, { "name", "state" }, nil),
 })
 
-add_group("structure", "utilities", "generation", {
+add_group("structure", "power", "generation", {
     entry("generator", { "generator", "power", "source", "electricity", "engine" }, { "name" }, nil),
     entry("solar", { "solar", "panel", "power", "sun", "array", "generator" }, { "name" }, nil),
     entry("steam_generator", { "steam", "generator", "turbine", "power", "heat", "pipe" }, { "name", "pipe", "channel" }, unary_atmos_properties("l3", nil)),
@@ -625,22 +685,22 @@ add_group("structure", "utilities", "generation", {
     entry("grav_supermagnet_ring", { "supermagnet", "ring", "magnet", "gravity", "power" }, { "name", "dir", "state" }, nil),
 })
 
-add_group("structure", "utilities", "links", {
+add_group("structure", "power", "links", {
     entry("access_point", { "access", "point", "ap", "network", "hub", "controller", "disl", "link" }, { "name", "mount", "access" }, { access_row("") }),
 })
 
-add_group("machine", "utilities", "links", {
+add_group("machine", "power", "links", {
     entry("network_router", { "router", "network", "root", "link", "comms", "hub" }, { "name", "access" }, { access_row("") }),
 })
 
--- Atmosphere: controls, room fixtures, inline pipe hardware, and storage vessels.
-add_group("structure", "atmosphere", "controls", {
+-- Piping: air controls, room fixtures, drainage, inline pipe hardware, and storage vessels.
+add_group("structure", "piping", "controls", {
     entry("air_alarm", { "alarm", "air", "atmos", "controller", "hub", "monitor", "disl" }, { "name", "mount", "access" }, { access_row("") }),
     entry("air_sensor", { "sensor", "air", "atmos", "pressure", "temperature", "detector" }, { "name", "mount" }, nil),
     entry("meter", { "meter", "gauge", "pipe", "pressure", "flow", "atmos" }, { "name", "channel", "state" }, { channel_row("l3") }),
 })
 
-add_group("structure", "atmosphere", "room", {
+add_group("structure", "piping", "room", {
     entry("vent", { "vent", "air", "supply", "atmos", "pipe", "pressure" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", true)),
     entry("air_scrubber", { "scrubber", "air", "waste", "filter", "co2", "atmos", "pipe" }, { "name", "pipe", "channel", "filter" }, scrubber_properties("l2", false, "co2")),
     entry("air_injector", { "injector", "air", "atmos", "pipe", "supply", "gas" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
@@ -649,15 +709,18 @@ add_group("structure", "atmosphere", "room", {
         dir_row(DIR_WORDS, GROUP_PLUMBING),
         flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
     }),
+})
+
+add_group("structure", "piping", "drainage", {
     entry("floor_drain", { "drain", "floor", "liquid", "water", "plumbing", "atmos" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", true)),
     entry("scupper", { "scupper", "drain", "wall", "liquid", "plumbing", "atmos" }, { "name", "mount", "pipe", "channel" }, unary_atmos_properties("l3", true)),
     entry("sump_pump", { "sump", "pump", "drain", "liquid", "water", "atmos" }, { "name", "pipe", "channel", "on" }, scrubber_properties("l3", true, "")),
+    entry("liquid_pump", { "pump", "liquid", "water", "brass", "feedwater", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
 })
 
-add_group("structure", "atmosphere", "inline", {
+add_group("structure", "piping", "inline", {
     entry("pump", { "pump", "pressure", "gas", "pipe", "atmos", "inline" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("volume_pump", { "pump", "volume", "volumetric", "gas", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
-    entry("liquid_pump", { "pump", "liquid", "water", "brass", "feedwater", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("manual_valve", { "valve", "manual", "shutoff", "pipe", "atmos", "hand" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("digital_valve", { "valve", "digital", "remote", "shutoff", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("filter", { "filter", "sieve", "gas", "pipe", "atmos", "trinary" }, { "name", "dir", "filter" }, filter_properties(false, ""), "filter.flipped"),
@@ -694,7 +757,7 @@ add_group("structure", "atmosphere", "inline", {
     entry("evaporator", { "evaporator", "condenser", "boil", "distill", "pipe", "atmos" }, { "name", "pipe", "channel" }, unary_atmos_properties("l3", nil)),
 })
 
-add_group("structure", "atmosphere", "storage", {
+add_group("structure", "piping", "storage", {
     entry("canister", { "canister", "gas", "bottle", "tank", "pressure", "atmos", "portable" }, { "name", "blend", "open", "color" }, {
         flag_row("open", PROP_VALVE_OPEN, GROUP_PLUMBING, false),
         color_row("color", PROP_COLOR, GROUP_APPEARANCE, "#C6C0B5"),
@@ -823,30 +886,33 @@ local palette_layout: PaletteLayoutDecl = {
             key = "natural",
             label = "lunatic/tfs:editor.section.natural",
             icon = "terrain_silicate_rough_flat_1",
-            categories = { "ground/level", "ground/material", "ground/cover", "ground/liquid", "ground/shape", "floor", "natural" },
+            categories = { "ground/level", "ground/shape", "ground/material", "ground/cover", "ground/liquid", "terrain", "natural" },
             bands = { "subterrain", "terrain" },
         },
         {
-            key = "atmosphere",
-            label = "lunatic/tfs:editor.section.atmosphere",
+            key = "piping",
+            label = "lunatic/tfs:editor.section.piping",
             icon = "vent_off",
-            categories = { "matter_blends", "controls", "room", "inline", "storage" },
-            lenses = { "subfloor", "blend" },
-        },
-        {
-            key = "utilities",
-            label = "lunatic/tfs:editor.section.utilities",
-            icon = "apc",
             categories = {
-                "power/cable",
-                "power/hub",
                 "pipe/standard",
                 "pipe/adapter",
                 "pipe/radiator_pipe",
-                "distribution",
-                "generation",
-                "links",
+                "atmospheres",
+                "supplies",
+                "matter_blends",
+                "controls",
+                "room",
+                "drainage",
+                "inline",
+                "storage",
             },
+            lenses = { "subfloor", "blend" },
+        },
+        {
+            key = "power",
+            label = "lunatic/tfs:editor.section.power",
+            icon = "apc",
+            categories = { "power/cable", "power/hub", "distribution", "generation", "links" },
             lenses = { "subfloor", "device_links" },
         },
         {
@@ -894,12 +960,16 @@ local palette_layout: PaletteLayoutDecl = {
     homes = {
         compositions = "build",
         terrain = "natural",
-        matter_blends = "atmosphere",
-        conduits = "utilities",
+        matter_blends = "piping",
+        conduits = "power",
         decals = "decor",
         structures = "build",
         machines = "machines",
         items = "equipment",
+    },
+    conduit_sections = {
+        power = "power",
+        pipe = "piping",
     },
 }
 

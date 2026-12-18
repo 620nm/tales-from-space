@@ -12,6 +12,7 @@ const POOL_WATER = "s";
 const PLATING = "=";
 const FLOOR = "f";
 const WALL = "#";
+const LEAD_WINDOW = "w";
 const PLATEAU = "r";
 const STAIR_OPENING = "o";
 const legend = {
@@ -22,6 +23,7 @@ const legend = {
   [PLATING]: `(composition: (components: [(component: "station_base")]))`,
   [FLOOR]: `(composition: (components: [(component: "station_base"), (component: "floor_tiles")]))`,
   [WALL]: `(composition: (components: [(component: "station_base"), (component: "wall")]))`,
+  [LEAD_WINDOW]: `(composition: (components: [(component: "station_base"), (component: "grille"), (component: "lead_window_pane")]))`,
   [PLATEAU]: `(composition: (substrate: Open), outdoors: true)`,
   [STAIR_OPENING]: `(composition: (substrate: Open))`,
 };
@@ -97,7 +99,7 @@ function upperTile(x, y) {
   if (!inBox(HOUSE, x, y)) return groundHint(x, y) === RAISED ? PLATEAU : BLANK;
   if (x === HOUSE_ENTRY_X && y === STAIR_Y) return STAIR_OPENING;
   if (x === HOUSE_ENTRY_X && y === HOUSE.y0) return FLOOR;
-  if (y === HOUSE.y1 && upperWindows.includes(x)) return FLOOR;
+  if (y === HOUSE.y1 && upperWindows.includes(x)) return LEAD_WINDOW;
   return onEdge(HOUSE, x, y) ? WALL : FLOOR;
 }
 
@@ -138,7 +140,6 @@ const upperStructures = [
   [HOUSE_ENTRY_X, HOUSE.y0, "airlock.glass", { open: true }],
   [20, 26, "wood_table"],
   [24, 26, "locker"],
-  ...upperWindows.map((x) => [x, HOUSE.y1, "lead_glass_grille"]),
 ];
 
 const q = (s) => JSON.stringify(s);

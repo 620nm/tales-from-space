@@ -14,8 +14,8 @@ assert(skip || manifest, "the served roster carries content/editor.luau's editor
 const EXPECTED_SECTIONS = [
   { key: "build", label: "lunatic/tfs:editor.section.build", icon: "wall", bands: ["open_air", "terrain"] },
   { key: "natural", label: "lunatic/tfs:editor.section.natural", icon: "terrain_silicate_rough_flat_1", bands: ["subterrain", "terrain"] },
-  { key: "atmosphere", label: "lunatic/tfs:editor.section.atmosphere", icon: "vent_off", lenses: ["subfloor", "blend"] },
-  { key: "utilities", label: "lunatic/tfs:editor.section.utilities", icon: "apc", lenses: ["subfloor", "device_links"] },
+  { key: "piping", label: "lunatic/tfs:editor.section.piping", icon: "vent_off", lenses: ["subfloor", "blend"] },
+  { key: "power", label: "lunatic/tfs:editor.section.power", icon: "apc", lenses: ["subfloor", "device_links"] },
   { key: "machines", label: "lunatic/tfs:editor.section.machines", icon: "chem_dispenser" },
   { key: "furniture", label: "lunatic/tfs:editor.section.furniture", icon: "locker" },
   { key: "equipment", label: "lunatic/tfs:editor.section.equipment", icon: "toolbox" },
@@ -26,17 +26,22 @@ const EXPECTED_SECTIONS = [
 const EXPECTED_HOMES = {
   compositions: "build",
   terrain: "natural",
-  matter_blends: "atmosphere",
-  conduits: "utilities",
+  matter_blends: "piping",
+  conduits: "power",
   decals: "decor",
   structures: "build",
   machines: "machines",
   items: "equipment",
 };
 
+const EXPECTED_CONDUIT_SECTIONS = {
+  power: "power",
+  pipe: "piping",
+};
+
 // Station staples file under declared section keys, not their simulation
-// domains: a mapper building a room navigates Build, Natural, Atmosphere,
-// Utilities, Machines, Furniture, Equipment, Markers, and Decor.
+// domains: a mapper building a room navigates Build, Natural, Piping, Power,
+// Machines, Furniture, Equipment, Markers, and Decor.
 const STRUCTURE_SECTIONS = {
   build: [
     "airlock",
@@ -48,7 +53,7 @@ const STRUCTURE_SECTIONS = {
     "airlock_button",
   ],
   natural: ["outcrop", "outcrop.cluster"],
-  atmosphere: [
+  piping: [
     "air_alarm",
     "air_injector",
     "air_scrubber",
@@ -63,9 +68,12 @@ const STRUCTURE_SECTIONS = {
     "digital_valve",
     "stationary_tank",
     "floor_drain",
+    "scupper",
+    "sump_pump",
+    "liquid_pump",
     "connector_port",
   ],
-  utilities: [
+  power: [
     "apc",
     "generator",
     "grav_smes",
@@ -91,7 +99,7 @@ const STRUCTURE_SECTIONS = {
 };
 
 const MACHINE_SECTIONS = {
-  utilities: ["network_router"],
+  power: ["network_router"],
   machines: ["transceiver", "chem_dispenser", "vendor"],
 };
 
@@ -157,6 +165,11 @@ test("palette_layout declares the nine canonical sections and built-in homes", {
     assert.deepEqual(got.bands, want.bands, `${want.key} relevance bands`);
   }
   assert.deepEqual(layout.homes, EXPECTED_HOMES, "built-in palette sources map to declared homes");
+  assert.deepEqual(
+    layout.conduit_sections,
+    EXPECTED_CONDUIT_SECTIONS,
+    "conduit families route to their declared sections",
+  );
 
   const declaredKeys = new Set(EXPECTED_SECTIONS.map((s) => s.key));
   for (const proto of manifest.prototypes) {
@@ -181,6 +194,15 @@ test("station staples declare their palette sections", { skip }, () => {
         assert.equal(entry.kind, kind, `${id} keeps kind ${kind}`);
       }
     }
+  }
+});
+
+test("drainage fixtures file under piping / drainage", { skip }, () => {
+  const byKey = new Map(manifest.prototypes.map((p) => [`${p.kind}:${p.id}`, p]));
+  for (const id of ["floor_drain", "scupper", "sump_pump", "liquid_pump"]) {
+    const entry = byKey.get(`structure:${id}`);
+    assert.equal(entry?.section, "piping", `${id} files under piping`);
+    assert.equal(entry?.category, "drainage", `${id} files under drainage`);
   }
 });
 

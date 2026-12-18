@@ -1,6 +1,6 @@
 {
-  "lunatic/tfs:entity.windoor.name": "unutrašnja vrata",
-  "lunatic/tfs:entity.windoor_secure.name": "bezbednosna vrata",
+  "lunatic/tfs:entity.windoor.name": "staklena vrata",
+  "lunatic/tfs:entity.windoor_secure.name": "bezbednosna staklena vrata",
   "lunatic/tfs:entity.doorjack.name": "kartica za zaobilaženje provere pristupa komori",
   "lunatic/tfs:action.override_windoor": "Zaobiđi elektroniku vrata",
   "lunatic/tfs:entity.windoor.unpowered": "Vrata nemaju napajanje.",
@@ -112,7 +112,6 @@
   "lunatic/tfs:lib.map_markers.no_fallback_spawn": "Ova mapa nema tačku pojavljivanja označenu kao opšta rezerva; označite jednu kako bi svako ko se pridruži imao gde da se pojavi.",
   "lunatic/tfs:lib.map_markers.unweighted_fallback": "Ova rezervna tačka pojavljivanja ima težinu 0, pa se nikada ne bira.",
   "lunatic/tfs:editor.windoor.hand": "Smer otvaranja",
-  "lunatic/tfs:editor.windoor_secure.holding": "Vrata ćelije za zadržavanje",
   "lunatic/tfs:entity.windoor_assembly.name": "okvir staklenih vrata",
   "lunatic/tfs:entity.windoor_assembly_anchored.name": "pričvršćen okvir staklenih vrata",
   "lunatic/tfs:entity.airlock_electronics.name": "elektronika vrata",
