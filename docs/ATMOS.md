@@ -128,6 +128,11 @@ are not a claim that one map assembles a station-scale department:
   closed-loop natural circulation without external pumps, nonlinear `uf6`
   self-heating and thermal state sprites, frame construction/panel gating, and
   overpressure rupture when its outlet backs up.
+- `tests/atmos/pipenet/phase_flush_test.luau` checks the four plumbing phase
+  tools (`solid_scrubber`, `bilge_siphon`, `gas_bleeder`, `phase_lance`)
+  flushing exposed pipenets and opted-in reservoirs (`canister`, `dewar`,
+  `stationary_tank`, `reflection_chamber`) in repeating cycles onto the actor's
+  tile via `lib/matter/phase_flush.luau`, while excluding non-opted-in vessels.
 
 Not covered by any spec: a station-scale, multi-room plant staying stable; a
 filter→injector→sealed-chamber path (filters and injectors are each checked

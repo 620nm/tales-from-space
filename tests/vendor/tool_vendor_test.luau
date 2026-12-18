@@ -83,6 +83,9 @@ local tools = {
     "multitool",
     "rpd",
     "pipe_painter",
+    "solid_scrubber",
+    "bilge_siphon",
+    "gas_bleeder",
     "decal_painter",
     "decal_eraser",
     "light_replacer",
@@ -189,6 +192,7 @@ assert(
     "item ids that differ from their sprite still select their atlas art"
 )
 assert(shelf.cola == nil, "the tool vendor does not sell cola")
+assert(shelf.phase_lance == nil, "the tool vendor does not sell the Chief Engineer phase lance")
 
 -- The additions are not merely rows in a window: each row resolves to
 -- its real item prototype when vended. The light tube covers the long
@@ -197,6 +201,9 @@ assert(shelf.cola == nil, "the tool vendor does not sell cola")
 local additions = {
     "rpd",
     "pipe_painter",
+    "solid_scrubber",
+    "bilge_siphon",
+    "gas_bleeder",
     "decal_painter",
     "decal_eraser",
     "light_replacer",

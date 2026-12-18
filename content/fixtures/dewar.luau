@@ -1,12 +1,16 @@
 -- Handheld vessel pour-in for a liquid dewar (structures/atmos/dewar.luau).
 -- Primary clicks fall through to wrench fastening, vessel reservoir drawing
 -- (lib/vessel.luau), and the empty-hand canister inspector window.
+local phase_flush = require("@lib/matter/phase_flush")
+local phase_flush_policy = require("@lib/matter/phase_flush_policy")
 local vessel_panel = require("@lib/vessel_panel")
 
 local DREGS_MOL = 0.001
 local HEADSPACE_L = 0.001
 
 local content = { id = "dewar" }
+local DEWAR_FLUSH_POLICY =
+    phase_flush_policy.refuse_broken("lunatic/tfs:structures.dewar.broken_refusal")
 
 if sim ~= nil then
     local definition = sim.define("behavior", "lunatic/tfs:dewar", { prototype = content.id })
@@ -17,6 +21,9 @@ if sim ~= nil then
         { kind = "replace", route = "interact" },
         function(ev: InteractionUsePayload)
             if ev.gesture == "primary" then
+                if phase_flush.try_container(ev, DEWAR_FLUSH_POLICY) then
+                    return true
+                end
                 if open_panel(ev) then
                     return true
                 end

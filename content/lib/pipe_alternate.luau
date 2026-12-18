@@ -1,5 +1,7 @@
 -- Multitool alternate switches on in-line pipe machines (volume pump limiters
 -- and temperature gate sensor reversal) written through `sim.property.set`.
+local action_rules = require("@lib/action_rules")
+
 local pipe_alternate = {}
 
 export type Spec = {
@@ -15,19 +17,20 @@ type BoolRow = { value: boolean }
 local TOOL = "multitool"
 
 -- Receiver action row admitting a held multitool and declining every other hand.
-function pipe_alternate.action(id: string, label: string, target: { [string]: any }?): { [string]: any }
-    local row: { [string]: any } = {
+function pipe_alternate.action(
+    id: string,
+    label: string,
+    target: action_rules.Selector?
+): action_rules.Action
+    return {
         id = id,
         gesture = "primary",
         route = "receiver",
         label = label,
-        held = { fact = "held.proto", value = TOOL },
+        target = if target ~= nil then target else true,
+        held = action_rules.fact("held.proto", TOOL),
         uses_held = true,
     }
-    if target ~= nil then
-        row.target = target
-    end
-    return row
 end
 
 -- Flips `spec.property` when a multitool clicks the machine; returns whether spent.

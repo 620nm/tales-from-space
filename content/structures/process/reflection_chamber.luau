@@ -1,8 +1,16 @@
+local action_rules = require("@lib/action_rules")
 local assembly = require("@lib/assembly")
+local phase_flush_policy = require("@lib/matter/phase_flush_policy")
 local pipe_alternate = require("@lib/pipe_alternate")
 local ui_label = require("@lib/ui_label")
 local vessel_panel = require("@lib/vessel_panel")
 local reflection_chamber = require("@lib/process/reflection_chamber")
+
+local INTACT_CLAUSES: { action_rules.Selector } = {
+    { ["not"] = action_rules.fact("target.state", "broken") },
+    { ["not"] = action_rules.fact("target.state", "destroyed") },
+}
+local INTACT_TARGET: action_rules.Selector = { all = INTACT_CLAUSES }
 
 return {
     id = "reflection_chamber",
@@ -15,15 +23,10 @@ return {
     properties = vessel_panel.tank_properties({
         inverted = { read = { "panel", "script" }, write = { "script" } },
     }),
-    actions = {
-        pipe_alternate.action("reverse_flow", "lunatic/tfs:ui.affordance.reverse_flow", {
-            all = {
-                { ["not"] = { fact = "target.state", value = "broken" } },
-                { ["not"] = { fact = "target.state", value = "destroyed" } },
-            },
-        }),
+    actions = phase_flush_policy.append_actions({
+        pipe_alternate.action("reverse_flow", "lunatic/tfs:ui.affordance.reverse_flow", INTACT_TARGET),
         vessel_panel.open_action(),
-    },
+    }, phase_flush_policy.container_actions(reflection_chamber.FLUSH_POLICY)),
     occupancy = { "machine" },
     state_occupancy = { broken = {}, destroyed = {} },
     facings = { "east" },

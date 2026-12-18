@@ -1,4 +1,5 @@
 local anchorable = require("@lib/anchorable")
+local phase_flush_policy = require("@lib/matter/phase_flush_policy")
 local vessel_panel = require("@lib/vessel_panel")
 
 local wrench_anchor, wrench_unanchor = anchorable.pair({
@@ -59,7 +60,12 @@ return {
     color = "#C6C0B5",
     script = "canister",
     properties = vessel_panel.canister_properties(false),
-    actions = { vessel_panel.open_action() },
+    actions = phase_flush_policy.append_actions(
+        { vessel_panel.open_action() },
+        phase_flush_policy.container_actions(
+            phase_flush_policy.refuse_broken("lunatic/tfs:structures.canister.broken_flush_refusal")
+        )
+    ),
     sounds = { open = "hiss", toggle = "click" },
     -- Claims the canister MECHANISM: the gas, the release arithmetic
     -- and the gauge are per-pass engine work, so the engine keeps a

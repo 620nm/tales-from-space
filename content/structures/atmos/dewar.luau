@@ -1,4 +1,5 @@
 local anchorable = require("@lib/anchorable")
+local phase_flush_policy = require("@lib/matter/phase_flush_policy")
 local vessel_panel = require("@lib/vessel_panel")
 
 local wrench_anchor, wrench_unanchor = anchorable.pair({
@@ -22,7 +23,12 @@ return {
     sprite = "dewar",
     script = "dewar",
     properties = vessel_panel.canister_properties(true),
-    actions = { vessel_panel.open_action() },
+    actions = phase_flush_policy.append_actions(
+        { vessel_panel.open_action() },
+        phase_flush_policy.container_actions(
+            phase_flush_policy.refuse_broken("lunatic/tfs:structures.dewar.broken_refusal")
+        )
+    ),
     sounds = { open = "hiss", toggle = "click" },
     fixture = "Canister",
     examine = {

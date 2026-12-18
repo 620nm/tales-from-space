@@ -1,6 +1,7 @@
 -- Pack-owned vessel and meter inspector panels (`ui/documents/vessel.ts`):
 -- portable canisters (gas and liquid dewar), stationary tanks (with optional
 -- pack actions), portable held-tank properties, and pipe flow meters.
+local action_rules = require("@lib/action_rules")
 local native_panel = require("@lib/native_panel")
 local ui_label = require("@lib/ui_label")
 
@@ -90,13 +91,14 @@ end
 
 -- Receiver action row advertising "View interface" on empty-hand primary click,
 -- matching `vessel_panel`'s empty-hand openers.
-function vessel_panel.open_action(): { [string]: any }
+function vessel_panel.open_action(): action_rules.Action
     return {
         id = "view_interface",
         gesture = "primary",
         route = "receiver",
         label = "lunatic/tfs:ui.affordance.view_interface",
-        held = { fact = "held.present", value = "false" },
+        target = true,
+        held = action_rules.fact("held.present", false),
     }
 end
 
@@ -217,22 +219,6 @@ function vessel_panel.canister_act(ev: InteractionActPayload): boolean | { repla
     return true
 end
 
--- Attach canister panel open and act handlers to `definition`.
-function vessel_panel.attach_canister(definition: Definition, opts: CanisterOpts?)
-    local open = vessel_panel.canister_opener(opts)
-    definition:handle(
-        "interaction.use",
-        { kind = "replace", route = "interact" },
-        function(ev: InteractionUsePayload)
-            if open(ev) then
-                return true
-            end
-            return { replaced = false }
-        end
-    )
-    definition:handle("interaction.act", { kind = "replace", route = "act" }, vessel_panel.canister_act)
-end
-
 -- Build a primary-click opener for a stationary tank or chamber reservoir.
 -- Declines any held item so tools, analyzers, and multitools run first.
 function vessel_panel.tank_opener(opts: TankOpts?): (ev: InteractionUsePayload) -> boolean
@@ -280,21 +266,6 @@ function vessel_panel.tank_opener(opts: TankOpts?): (ev: InteractionUsePayload) 
         })
         return true
     end
-end
-
--- Attach stationary-tank panel opening (and optional custom actions) to `definition`.
-function vessel_panel.attach_tank(definition: Definition, opts: TankOpts?)
-    local open = vessel_panel.tank_opener(opts)
-    definition:handle(
-        "interaction.use",
-        { kind = "replace", route = "interact" },
-        function(ev: InteractionUsePayload)
-            if open(ev) then
-                return true
-            end
-            return { replaced = false }
-        end
-    )
 end
 
 -- Attach pipe-meter panel opening to `definition`.

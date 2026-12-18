@@ -1,3 +1,4 @@
+local phase_flush = require("@lib/matter/phase_flush")
 local pipe_alternate = require("@lib/pipe_alternate")
 local vessel_panel = require("@lib/vessel_panel")
 local reflection_chamber = require("@lib/process/reflection_chamber")
@@ -45,6 +46,9 @@ if sim ~= nil then
         fallback_name = "reflection chamber",
         guard = reflection_chamber.is_intact,
     }, function(ev: InteractionUsePayload): boolean
+        if phase_flush.try_container(ev, reflection_chamber.FLUSH_POLICY) then
+            return true
+        end
         if reflection_chamber.is_intact(ev.subject) then
             return intact_panel(ev)
         end

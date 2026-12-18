@@ -1,9 +1,23 @@
 -- Nonlinear UF6 neutron reflection heating loop, thermal-siphon direction
 -- control, and examine status for the Layer-3 East/West reflection chamber
 -- (structures/process/reflection_chamber.luau).
+local phase_flush_policy = require("@lib/matter/phase_flush_policy")
+
 local reflection_chamber = {}
 
 type BoolRow = { value: boolean }
+
+local FLUSH_REFUSE_STATES: { [string]: string } = {
+    broken = "lunatic/tfs:structures.reflection_chamber.broken_flush_refusal",
+    destroyed = "lunatic/tfs:structures.reflection_chamber.broken_flush_refusal",
+}
+table.freeze(FLUSH_REFUSE_STATES)
+
+local FLUSH_POLICY: phase_flush_policy.ContainerPolicy = {
+    refuse_states = FLUSH_REFUSE_STATES,
+}
+table.freeze(FLUSH_POLICY)
+reflection_chamber.FLUSH_POLICY = FLUSH_POLICY
 
 local PASS_SECONDS = 1.0
 local MIN_UF6_MOL = 0.01

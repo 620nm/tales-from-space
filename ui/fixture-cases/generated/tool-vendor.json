@@ -209,6 +209,27 @@
               },
               {
                 "category": "Tools",
+                "item": "solid_scrubber",
+                "label": "Solid Scrubber",
+                "sprite": "solid_scrubber",
+                "stock": 2
+              },
+              {
+                "category": "Tools",
+                "item": "bilge_siphon",
+                "label": "Bilge Siphon",
+                "sprite": "bilge_siphon",
+                "stock": 2
+              },
+              {
+                "category": "Tools",
+                "item": "gas_bleeder",
+                "label": "Gas Bleeder",
+                "sprite": "gas_bleeder",
+                "stock": 2
+              },
+              {
+                "category": "Tools",
                 "item": "decal_painter",
                 "label": "Decal Painter",
                 "sprite": "decal_painter",

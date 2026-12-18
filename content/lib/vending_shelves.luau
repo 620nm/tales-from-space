@@ -411,6 +411,27 @@ local SHELVES: { [string]: ShelfConfig } = {
                 amount = 2,
             },
             {
+                item = "solid_scrubber",
+                name = "Solid Scrubber",
+                sprite = "solid_scrubber",
+                category = "Tools",
+                amount = 2,
+            },
+            {
+                item = "bilge_siphon",
+                name = "Bilge Siphon",
+                sprite = "bilge_siphon",
+                category = "Tools",
+                amount = 2,
+            },
+            {
+                item = "gas_bleeder",
+                name = "Gas Bleeder",
+                sprite = "gas_bleeder",
+                category = "Tools",
+                amount = 2,
+            },
+            {
                 item = "decal_painter",
                 name = "Decal Painter",
                 sprite = "decal_painter",
