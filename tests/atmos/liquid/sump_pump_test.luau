@@ -3,8 +3,9 @@ local conduit_matter = require("@helpers/conduit_matter")
 local scrubber_window = require("@helpers/scrubber_window")
 
 -- A sump pump takes a deck bone dry over its reach, film and all, bills by
--- reach, stops at a full line and leaves gas and beads alone. The stock dial
--- is 10 L/s of 50, so 2 kW bills 400 W a tile.
+-- active pumping volume (400 W per wet tile at stock 10 L/s of 50, dropping
+-- to 25 W standby once dry), stops at a full line and leaves gas and beads
+-- alone.
 local RING = {
     { x = 4, y = 3 },
     { x = 3, y = 3 },
@@ -19,12 +20,13 @@ local RING = {
 local BEYOND = { x = 6, y = 2 }
 local APC = { x = 6, y = 3 }
 
-local function room(gravity: string): number
+local function room(gravity: string, liters: number?): number
+    local depth = liters or 2
     local pools = {}
-    for _, tile in ipairs(RING) do
-        table.insert(pools, { x = tile.x, y = tile.y, liters = 2 })
+    for _, tile in RING do
+        pools[#pools + 1] = { x = tile.x, y = tile.y, liters = depth }
     end
-    table.insert(pools, { x = BEYOND.x, y = BEYOND.y, liters = 2 })
+    pools[#pools + 1] = { x = BEYOND.x, y = BEYOND.y, liters = depth }
     return bench.world({
         environment = gravity,
         rows = {
@@ -62,8 +64,9 @@ local function room_air(id: string): number
 end
 
 -- Two liters a tile, under the film: a passive mouth could not touch them.
-for _, service in ipairs({ 1, 5, 9 }) do
-    local p = room(bench.ONE_G)
+-- Once bone dry, the pump drops to 25 W standby.
+for _, service in { 1, 5, 9 } do
+    local p = room(bench.ONE_G, 2)
     local gas_before = assert(conduit_matter.gas(3, 3))
     local room_before: { [string]: number } = { o2 = room_air("o2"), n2 = room_air("n2") }
     t.click(p, 4, 3, assert(t.target_at(p, 4, 3, "sump_pump")))
@@ -71,7 +74,7 @@ for _, service in ipairs({ 1, 5, 9 }) do
     scrubber_window.press(p, "service", tostring(service))
     t.run_seconds(3)
 
-    for index, tile in ipairs(RING) do
+    for index, tile in RING do
         local left = bench.standing(tile.x, tile.y)
         if index <= service then
             assert(left < 1e-6, `reach {service} dries ({tile.x}, {tile.y}): {left} L`)
@@ -81,12 +84,13 @@ for _, service in ipairs({ 1, 5, 9 }) do
     end
     assert(bench.standing(BEYOND.x, BEYOND.y) > 1.9, "nothing past the ring")
 
-    local billed = assert(t.ports_at(APC.x, APC.y, "power")).channels["l1"].out_w
-    local owed = 400 * service
-    assert(math.abs(billed - owed) < owed * 0.05, `reach {service} bills {owed} W, got {billed}`)
+    -- Let the next 2 s electrical window average four bone-dry atmos passes.
+    t.run_seconds(1.5)
+    local idle_w = assert(t.ports_at(APC.x, APC.y, "power")).channels["l1"].out_w
+    assert(math.abs(idle_w - 25.0) < 1.0, `dry reach {service} bills 25 W standby, got {idle_w}`)
 
     local gas_after = assert(conduit_matter.gas(3, 3))
-    for _, id in ipairs({ "o2", "n2" }) do
+    for _, id in { "o2", "n2" } do
         assert(
             math.abs((gas_after[id] or 0) - (gas_before[id] or 0)) < 1e-6,
             `no {id} goes down the pump`
@@ -97,6 +101,24 @@ for _, service in ipairs({ 1, 5, 9 }) do
             `the room keeps its {id}: {room_after}`
         )
     end
+end
+
+-- While actively pumping 10 L/s across `service` flooded tiles (40 L/tile
+-- keeps every ring tile wet across the first 2 s window under the 256.5 L run
+-- ceiling), the pump bills 400 W per wet tile.
+for _, service in { 1, 5, 9 } do
+    local p = room(bench.ONE_G, 40)
+    t.click(p, 4, 3, assert(t.target_at(p, 4, 3, "sump_pump")))
+    t.tick()
+    scrubber_window.press(p, "service", tostring(service))
+    t.run_seconds(2.2)
+
+    local billed = assert(t.ports_at(APC.x, APC.y, "power")).channels["l1"].out_w
+    local owed = 400 * service
+    assert(
+        math.abs(billed - owed) < owed * 0.05,
+        `active reach {service} bills {owed} W, got {billed}`
+    )
 end
 
 -- With `kit` the pump is still a fitting at (1, 1) and a wrench lies underfoot.

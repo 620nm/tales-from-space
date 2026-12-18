@@ -5,7 +5,8 @@ local ui_controls = require("@helpers/ui_controls")
 -- The brass liquid pump transfers liquid between two pipe runs at rate_lps
 -- without carrying gas, stops with a fault state past 9000 kPa outlet
 -- pressure, leaks 10% onto the deck when its limiters are defeated with a
--- multitool, bills 800 W scaled by rate_lps, and round-trips with a wrench.
+-- multitool, bills up to 800 W by active flow volume (25 W standby dry),
+-- and round-trips with a wrench.
 
 local function dry_air_moles(x: number, y: number): number
     local held = conduit_matter.gas(x, y)
@@ -105,35 +106,85 @@ do
     assert(spilled > 0.5, `overclocked liquid pump spilled onto deck: {spilled} L`)
 end
 
--- 3. Power draw scales with rate_lps (800 W at 50 L/s -> 160 W at 10 L/s).
-for _, case in { { rate = 10.0, watts = 160.0 }, { rate = 50.0, watts = 800.0 } } do
-    bench.world({
-        environment = bench.ONE_G,
-        rows = {
-            "#######",
-            "#.....#",
-            "#g....#",
-            "#######",
-        },
-        structures = `(4, 2, "player_spawn"), (2, 2, "apc"), `
-            .. `(4, 1, "liquid_pump", \{"dir": "east", "on": true, "rate_lps": {case.rate}})`,
-        run = { { x = 3, y = 1 }, { x = 5, y = 1 } },
-        cables = {
-            { x = 1, y = 2, channel = "l2" },
-            { x = 2, y = 2, channel = "l2" },
-            { x = 2, y = 2, channel = "l1" },
-            { x = 3, y = 2, channel = "l1" },
-            { x = 4, y = 2, channel = "l1" },
-            { x = 4, y = 1, channel = "l1" },
-        },
-        pools = {},
-    })
-    t.run_seconds(3)
-    local billed = assert(t.ports_at(2, 2, "power")).channels["l1"].out_w
-    assert(
-        math.abs(billed - case.watts) < 1.0,
-        `liquid pump at {case.rate} L/s bills {case.watts} W, got {billed} W`
-    )
+-- 3. Power draw bills 25 W standby when dry, scales proportionally with actual
+-- liquid flow (5 L/s trickle on a 50 L/s dial -> 80 W), and hits the dial
+-- ceiling while actively pumping (160 W at 10 L/s, 800 W at 50 L/s).
+do
+    for _, rate in { 10.0, 50.0 } do
+        bench.world({
+            environment = bench.ONE_G,
+            rows = {
+                "#######",
+                "#.....#",
+                "#g....#",
+                "#######",
+            },
+            structures = `(4, 2, "player_spawn"), (2, 2, "apc"), `
+                .. `(4, 1, "liquid_pump", \{"dir": "east", "on": true, "rate_lps": {rate}})`,
+            run = { { x = 3, y = 1 }, { x = 5, y = 1 } },
+            cables = {
+                { x = 1, y = 2, channel = "l2" },
+                { x = 2, y = 2, channel = "l2" },
+                { x = 2, y = 2, channel = "l1" },
+                { x = 3, y = 2, channel = "l1" },
+                { x = 4, y = 2, channel = "l1" },
+                { x = 4, y = 1, channel = "l1" },
+            },
+            pools = {},
+        })
+        t.run_seconds(3)
+        local billed = assert(t.ports_at(2, 2, "power")).channels["l1"].out_w
+        assert(
+            math.abs(billed - 25.0) < 1.0,
+            `dry liquid pump at {rate} L/s should draw 25 W standby, got {billed} W`
+        )
+    end
+
+    local active_cases = {
+        { feed = 5.0, rate = 50.0, watts = 80.0, label = "trickle 5 L/s on 50 L/s dial" },
+        { feed = 50.0, rate = 10.0, watts = 160.0, label = "stock 10 L/s" },
+        { feed = 50.0, rate = 50.0, watts = 800.0, label = "max 50 L/s" },
+    }
+    for _, case in active_cases do
+        bench.world({
+            environment = bench.ONE_G,
+            rows = {
+                "#########",
+                "#.#.....#",
+                "###.....#",
+                "#g......#",
+                "#########",
+            },
+            structures = `(4, 2, "player_spawn"), (2, 3, "apc"), `
+                .. `(1, 1, "sump_pump", "pumping", \{"pipe": "east", "rate_lps": {case.feed}}), `
+                .. `(4, 1, "liquid_pump", \{"dir": "east", "on": true, "rate_lps": {case.rate}})`,
+            run = {
+                { x = 2, y = 1 },
+                { x = 3, y = 1 },
+                { x = 5, y = 1 },
+                { x = 6, y = 1 },
+                { x = 7, y = 1 },
+            },
+            cables = {
+                { x = 1, y = 3, channel = "l2" },
+                { x = 2, y = 3, channel = "l2" },
+                { x = 1, y = 2, channel = "l2" },
+                { x = 1, y = 1, channel = "l2" },
+                { x = 2, y = 3, channel = "l1" },
+                { x = 3, y = 3, channel = "l1" },
+                { x = 4, y = 3, channel = "l1" },
+                { x = 4, y = 2, channel = "l1" },
+                { x = 4, y = 1, channel = "l1" },
+            },
+            pools = { { x = 1, y = 1, liters = 400 } },
+        })
+        t.run_seconds(4.5)
+        local billed = assert(t.ports_at(2, 3, "power")).channels["l1"].out_w
+        assert(
+            math.abs(billed - case.watts) < 1.0,
+            `active liquid pump ({case.label}) should draw {case.watts} W, got {billed} W`
+        )
+    end
 end
 
 -- 4. Wrench round-trip when off.

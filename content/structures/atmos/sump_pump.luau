@@ -16,12 +16,12 @@
 -- fifty at the top of the dial: the pair of tiles behind the alcove's door
 -- hold 100 L, ten seconds at the stock setting.
 --
--- `watts` 2000 is the bill at full dial on one tile. Lifting 50 kg/s through
+-- `watts` 2000 is the ceiling at full dial on one tile. Lifting 50 kg/s through
 -- three meters (one deck) at 9.81 m/s2 is 1471 W of water; at three quarters
--- efficiency that is 1960 W. The stock dial bills 400 W, under three vents.
--- The whole ring at full dial is 18 kW, billed for as long as the pump is on,
--- dry floor included. With no feed that flattens a 1 MJ panel in 55 s; against
--- a panel's 10 kW `charge_w` the net 8 kW takes about 125 s.
+-- efficiency that is 1960 W. The stock dial peaks at 400 W per wet tile; the
+-- whole ring at full dial caps at 18 kW while pumping, dropping to standby
+-- (`pipe_device_w`) on a dry floor. With no feed, peak load flattens a 1 MJ
+-- panel in 55 s; against a panel's 10 kW `charge_w` the net 8 kW takes ~125 s.
 return {
     id = "sump_pump",
     entity_class = "installed",

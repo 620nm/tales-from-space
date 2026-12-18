@@ -172,7 +172,7 @@ return {
         -- The SERVICE FACTOR ships at 1 -- one grille, its own tile,
         -- tg's machine. The panel offers 5 (its own tile plus the
         -- four cardinals) and 9 (the whole 3x3 ring, tg's widenet),
-        -- each serviced tile billed at the idle draw.
+        -- `service` multiplies the ceiling across serviced tiles.
         service = 1,
         -- THE WORK, as two draw rows out of the serviced tiles into the
         -- waste main behind it (the engine's docs/atmos/in-line-machines.md).

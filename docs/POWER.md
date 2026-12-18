@@ -34,9 +34,9 @@ machine default (`_machinery.dm:118`).
 
 ### Powered atmospheric fixture draws
 
-Rate-dialed fixtures scale `atmos.watts` by `rate_lps / max_rate_lps × service`; non-rate fixtures bill flat `atmos.watts × service`. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation.
+Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_rate_lps × service` on rate-dialed fixtures, or `watts × service` on non-rate fixtures). Active-transfer fixtures bill their power-window average physical load (compression and flow work for gas, thermal rate for heat, moved-volume share for liquid) down to a `25 W` standby floor (`tuning.power.pipe_device_w`, capped at the fixture's ceiling). Script-driven dock heaters (`evaporator`, `steam_generator`) bill flat `atmos.watts` while on. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation.
 
-| fixture | rated `watts` (stock draw) |
+| fixture | ceiling `watts` (stock ceiling) |
 |---|---|
 | `volume_pump` / `air_injector` / `thermomachine` | 4500 W (4500 W) / 4000 W (1000 W @ 50 L/s) / 3500 W |
 | `sump_pump` / `pump` / `evaporator`, `steam_generator` | 2000 W (400 W @ 10 L/s) / 1500 W / 1200 W |
