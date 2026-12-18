@@ -36,8 +36,8 @@ local rpd_shelf = require("@lib/rpd_shelf")
 --   this shelf dispenses: tg programs the fitting it is about to wrench
 --   down (RPD.dm:569) and every `/obj/item/pipe` carries a
 --   `piping_layer`, so the optional fitting mode on `sim.structure.fit` carries
---   the dial's position onto the part. Only the socket and the layer
---   adapter are deaf to it, and both for reasons the engine owns.
+--   the dial's position onto the part. Only multi-layer devices
+--   (layer adapter and bidirectional vent) ignore it.
 
 -- tg's destroy mode accepts `/obj/item/pipe` and pipe meters, not an
 -- arbitrary wrench or sandwich which happened to be on the same turf.
@@ -251,6 +251,17 @@ local build_over_tile = action_rules.primary(
     action_rules.fact("held.dial", "mode=Build")
 )
 
+-- Clicking an exposed pipe sprite while building (e.g. placing a device or
+-- crossing pipe on another layer over an existing run) still enters Build.
+-- Uses its own action id so `build_over_tile`'s unconditional `visible` does
+-- not shadow it in `ActionDefinition::stands_for_id`.
+local build_on_pipe = action_rules.primary(
+    "build_on_pipe",
+    action_rules.conduit("pipe"),
+    action_rules.fact("held.dial", "mode=Build")
+)
+build_on_pipe.label = "lunatic/tfs:ui.affordance.build_pipe"
+
 -- tg's breakdown is typed: loose atmos construction, which every recipe's
 -- item declares with this hint tag.
 content.actions = {
@@ -267,6 +278,7 @@ content.actions = {
     ),
     build_subfloor,
     build_over_tile,
+    build_on_pipe,
     action_rules.self_use("view_interface"),
 }
 
@@ -419,12 +431,8 @@ if sim ~= nil then
             -- case for the gauge: it is what the dial has always been
             -- for.
             --
-            -- The two exceptions are exceptions in the ENGINE: a socket
-            -- binds on the run every dispenser hands out, and a layer
-            -- adapter stands across all five at once and has no layer
-            -- of its own (tg's PIPING_DEFAULT_LAYER_ONLY). Their
-            -- fittings wear no dial, so asking for one would be a
-            -- refusal rather than a setting.
+            -- Multi-layer structures (layer adapter, bidirectional vent) span
+            -- fixed channels and wear no layer dial on their fitting.
             local fitting_mode: number? = nil
             if not recipe.fixed_layer then
                 fitting_mode = assert(sim.dial.read(self, "layer")).index

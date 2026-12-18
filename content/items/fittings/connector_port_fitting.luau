@@ -1,5 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
-local turning = require("@lib/turning")
+local pipe_layer_cycle = require("@lib/pipe_layer_cycle")
 -- The connector port fitting: a socket in your hands rather than in the
 -- deck.
 --
@@ -37,16 +37,16 @@ local content = {
     -- family (construction.dm:19) -- one length of pipe over the
     -- shoulder, whichever fitting it is going to become.
     inhand_sprite = { "held_pipe_l", "held_pipe_r" },
-    -- Alt+click turns it: tg gives every pipe item `simple_rotation`
-    -- (code/game/machinery/pipe/construction.dm:169).
-    gestures = turning.GESTURES,
-    actions = turning.rows(),
+    modes = 5,
+    mode = 2,
+    -- Alt+click turns it; Z or Shift+right-click cycles its piping layer.
+    gestures = pipe_layer_cycle.FITTING_GESTURES,
+    actions = pipe_layer_cycle.fitting_rows(),
 }
 
 if sim ~= nil then
-    turning.attach(
-        sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id }),
-        { route = "self" }
+    pipe_layer_cycle.attach_fitting(
+        sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     )
 end
 

@@ -33,7 +33,12 @@ function dialOptions(
       ...(option.icon ? { sprite: option.icon } : {}),
       ...(option.color ? { color: option.color } : {}),
       selected: option.value === selected,
-      event: bind(key, scriptAction(doc, `set_${dial.key}`, option.value)),
+      event: bind(
+        key,
+        dial.direct
+          ? documentAction(doc, `set_${dial.key}_${option.value}`, {})
+          : scriptAction(doc, `set_${dial.key}`, option.value),
+      ),
       disabled: !active,
     }));
   }

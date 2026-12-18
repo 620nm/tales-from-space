@@ -1,5 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local pipe_layer_cycle = require("@lib/pipe_layer_cycle")
 
 -- A length of radiator pipe: the run you lay when you WANT the
 -- room to feel what is inside it.
@@ -45,10 +46,14 @@ local content = {
     -- PIPING_LAYER_DEFAULT, like everything else off the shelf.
     modes = 5,
     mode = 2,
+    gestures = pipe_layer_cycle.GESTURES,
 }
 
-content.actions = { action_rules.primary("lay_pipe", action_rules.exposed_deck("pipe")) }
-table.insert(content.actions, action_rules.self_use("set_layer"))
+content.actions = {
+    action_rules.primary("lay_pipe", action_rules.exposed_deck("pipe")),
+    action_rules.self_use("set_layer"),
+    pipe_layer_cycle.shift_row(),
+}
 
 if sim ~= nil then
     local script_definition =

@@ -135,6 +135,14 @@
               "input": 0
             },
             {
+              "id": "stop_kpa",
+              "input": 16
+            },
+            {
+              "id": "target_kpa",
+              "input": 16
+            },
+            {
               "id": "toggle_power",
               "input": 0
             }
@@ -173,6 +181,14 @@
             "holding_kpa": {
               "kind": "reading",
               "value": 150.0
+            },
+            "in_k": {
+              "kind": "reading",
+              "value": null
+            },
+            "in_kpa": {
+              "kind": "reading",
+              "value": null
             },
             "inverted": {
               "kind": "bool",
@@ -213,9 +229,33 @@
                 "volume_l": 1000.0
               }
             },
+            "out_k": {
+              "kind": "reading",
+              "value": null
+            },
+            "out_kpa": {
+              "kind": "reading",
+              "value": null
+            },
             "rated_kpa": {
               "kind": "reading",
               "value": 4500.0
+            },
+            "stop_kpa": {
+              "decimals": 2,
+              "kind": "number",
+              "max": 4500.0,
+              "min": 0.0,
+              "step": 10.1325,
+              "value": 4500.0
+            },
+            "target_kpa": {
+              "decimals": 2,
+              "kind": "number",
+              "max": 4500.0,
+              "min": 0.0,
+              "step": 10.1325,
+              "value": 0.0
             },
             "unlimited": {
               "kind": "reading",

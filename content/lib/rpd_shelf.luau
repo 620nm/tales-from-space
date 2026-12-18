@@ -110,7 +110,6 @@ local RECIPES: { Recipe } = {
         structure = "connector_port",
         icon = "connector_port_loose",
         group = "Fittings & Adapters",
-        fixed_layer = true,
     },
     {
         label = "Meter",

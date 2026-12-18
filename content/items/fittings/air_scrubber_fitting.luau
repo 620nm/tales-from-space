@@ -1,5 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
-local turning = require("@lib/turning")
+local pipe_layer_cycle = require("@lib/pipe_layer_cycle")
 -- An air scrubber, in your hands.
 --
 -- tg draws every `/obj/item/pipe` from its machine's own
@@ -21,20 +21,17 @@ local content = {
     -- sets it before it hands the part over (tg's `set_piping_layer`
     -- off the RPD, RPD.dm:569), and `attach_pipe_device` reads it when
     -- the machine stands up. Every `/obj/item/pipe` in tg carries one.
-    -- Starting on the distribution run, tg's PIPING_LAYER_DEFAULT
-    -- (__DEFINES/atmospherics/atmos_piping.dm:80).
+    -- Starting on the waste main (`l2`), matching `structures/atmos/air_scrubber.luau`.
     modes = 5,
-    mode = 2,
-    -- Alt+click turns it: tg gives every pipe item `simple_rotation`
-    -- (code/game/machinery/pipe/construction.dm:169).
-    gestures = turning.GESTURES,
-    actions = turning.rows(),
+    mode = 1,
+    -- Alt+click turns it; Z or Shift+right-click cycles its piping layer.
+    gestures = pipe_layer_cycle.FITTING_GESTURES,
+    actions = pipe_layer_cycle.fitting_rows(),
 }
 
 if sim ~= nil then
-    turning.attach(
-        sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id }),
-        { route = "self" }
+    pipe_layer_cycle.attach_fitting(
+        sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     )
 end
 

@@ -1,5 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
-local turning = require("@lib/turning")
+local pipe_layer_cycle = require("@lib/pipe_layer_cycle")
 -- A mixer fitting. tg's `/obj/item/pipe/trinary/flippable`
 -- (mixer.dm:9, `construction_type`), drawn from that machine's own
 -- `pipe_state` "mixer" in pipe_item.dmi.
@@ -29,14 +29,13 @@ local content = {
     mode = 2,
     -- Alt+click turns it: tg gives every pipe item `simple_rotation`
     -- (code/game/machinery/pipe/construction.dm:169).
-    gestures = turning.GESTURES,
-    actions = turning.rows(),
+    gestures = pipe_layer_cycle.FITTING_GESTURES,
+    actions = pipe_layer_cycle.fitting_rows(),
 }
 
 if sim ~= nil then
-    turning.attach(
-        sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id }),
-        { route = "self" }
+    pipe_layer_cycle.attach_fitting(
+        sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     )
 end
 

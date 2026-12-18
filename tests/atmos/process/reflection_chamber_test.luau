@@ -263,24 +263,33 @@ assert(has_layer(p2, 7, 1, "reflection_chamber_core_subcritical"), "subcritical 
 local ex_standby = assert(t.examine(p2, 1, 1, assert(t.target_at(p2, 1, 1, "reflection_chamber"))))
 assert(table.concat(ex_standby.lines, " "):find("standby", 1, true) ~= nil, "examine reports standby")
 
-t.run_seconds(5.0)
+t.run_seconds(2.0)
 local inert_vessel = assert(t.vessel_at(1, 1, "reflection_chamber"))
 assert(math.abs(inert_vessel.temp_k - 380.0) < 0.5, "inert N2 does not self-heat")
 assert(assert(t.structure_at(1, 1)).state == "standby", "inert N2 stays on standby")
 
 local dt_low = assert(t.vessel_at(3, 1, "reflection_chamber")).temp_k - 380.0
 local dt_double = assert(t.vessel_at(5, 1, "reflection_chamber")).temp_k - 380.0
-assert(dt_low > 15.0, "20 mol UF6 heats appreciably")
+assert(dt_low > 30.0, "20 mol UF6 heats rapidly at 4x reflector power")
 assert(dt_double > 1.5 * dt_low, "doubling UF6 moles delivers > 2x heating power (> 1.5x dT)")
 
-assert(assert(t.structure_at(7, 1)).state == "critical", "200 mol UF6 reaches critical (>= 600 K)")
+local ladder_after_1 = assert(t.structure_at(7, 1))
+local ladder_v1 = assert(t.vessel_at(7, 1, "reflection_chamber"))
+assert(
+    ladder_after_1.state == "critical",
+    "200 mol UF6 reaches critical (>= 600 K), got "
+        .. tostring(ladder_after_1.state)
+        .. " at "
+        .. tostring(ladder_v1.temp_k)
+        .. " K"
+)
 assert(has_layer(p2, 7, 1, "reflection_chamber_core_critical"), "critical core drawn")
 
-t.run_seconds(13.0)
+t.run_seconds(3.0)
 assert(assert(t.structure_at(7, 1)).state == "overheated", "200 mol UF6 reaches overheated (>= 1100 K)")
 assert(has_layer(p2, 7, 1, "reflection_chamber_pipe_overheated"), "overheated piping drawn")
 
-t.run_seconds(18.0)
+t.run_seconds(4.5)
 assert(assert(t.structure_at(7, 1)).state == "supercritical", "200 mol UF6 reaches supercritical (>= 1800 K)")
 assert(has_layer(p2, 7, 1, "reflection_chamber_core_supercritical"), "supercritical core drawn")
 
@@ -384,6 +393,18 @@ assert(assert(t.structure_at(1, 1)).id == "machine_frame", "crowbar restores mac
 assert(has_item(1, 1, "machine_board.reflection_chamber"), "crowbar yields reflection_chamber board")
 assert(has_item(1, 1, "cable_coil"), "crowbar yields cable_coil")
 assert(has_item(1, 1, "metal"), "crowbar yields metal")
+-- Deconstructing a layer-3 PipeDevice must not overwrite non-fitting yield modes
+-- (cable_coil stays on its default yellow line, so one cycle steps to blue).
+t.drop(p3)
+t.run_ticks(2)
+pick_up(p3, 1, 1, "cable_coil")
+local _ = t.messages(p3)
+t.use_self(p3)
+t.tick()
+assert(
+    table.concat(t.messages(p3), " "):find("the blue power line", 1, true) ~= nil,
+    "deconstructing reflection_chamber preserves cable_coil default yellow mode"
+)
 
 -- ---------------------------------------------------------------------------
 -- 4. Overpressure rupture (> 5000 kPa -> broken, dumps UF6 into room)
@@ -565,7 +586,7 @@ local SIPHON_LOOP_WORLD = [==[(
             amount: total,
         ),
         "n2_sink": (
-            rows: [("n2", 1500.0)],
+            rows: [("n2", 4000.0)],
             temperature_k: 355.0,
             amount: total,
         ),
@@ -622,8 +643,8 @@ local SIPHON_LOOP_WORLD = [==[(
                 (2, 4, "player_spawn"),
                 (3, 4, "apc"),
                 (3, 1, "reflection_chamber", { "blend": "uf6_loop_charge", "engaged": true }),
-                (3, 3, "temperature_gate", "armed", { "dir": "west", "temperature": 410.0 }),
-                (6, 2, "temperature_pump", "running", { "dir": "east", "ratio": 0.25 }),
+                (3, 3, "temperature_gate", "armed", { "dir": "west", "temperature": 480.0 }),
+                (6, 2, "temperature_pump", "running", { "dir": "east", "ratio": 0.5 }),
                 (8, 2, "stationary_tank", { "blend": "n2_sink" }),
             ],
         ),
@@ -648,7 +669,7 @@ assert(
     "closed siphon loop keeps UF6 circulating (cold=" .. tostring(cold_uf6) .. ", hot=" .. tostring(hot_uf6) .. ")"
 )
 assert(
-    chamber_siphon.temp_k > hot_leg_k + 50.0 and hot_leg_k > cold_leg_k + 10.0 and cold_leg_k < 410.0,
+    chamber_siphon.temp_k > hot_leg_k + 50.0 and hot_leg_k > cold_leg_k + 10.0 and cold_leg_k < 480.0,
     "thermal siphon maintains chamber > hot leg > cold leg stratification (chamber="
         .. tostring(chamber_siphon.temp_k)
         .. ", hot="
@@ -733,4 +754,98 @@ assert(
     "inlet supply receives no hot backflow from the cooking chamber (supply_t="
         .. tostring(supply_after.temp_k)
         .. ")"
+)
+
+-- ---------------------------------------------------------------------------
+-- 9. Exchange-limit dials (stop_kpa intake limit, target_kpa release trigger)
+--    and live Inlet / Chamber / Outlet readouts
+-- ---------------------------------------------------------------------------
+local DIALS_WORLD = [==[(
+    name: "reflection chamber exchange limit dials",
+    blends: {
+        "cold_feed": (
+            rows: [("uf6:gas", 900.0)],
+            temperature_k: 360.0,
+            amount: total,
+        ),
+    },
+    legend: {
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        '.': (composition: (components: [(component: "station_base")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "#.....#",
+                "#.....#",
+                "#######",
+            ],
+            conduits: [
+                (x: 2, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+            ],
+            structures: [
+                (3, 1, "player_spawn"),
+                (1, 2, "stationary_tank", { "blend": "cold_feed" }),
+                (3, 2, "reflection_chamber", { "stop_kpa": 200.0, "target_kpa": 2500.0 }),
+            ],
+        ),
+    ],
+)]==]
+
+t.world(DIALS_WORLD, 0)
+local p9 = t.join()
+t.run_seconds(4.0)
+
+-- stop_kpa = 200 caps dense intake near 200 kPa, and target_kpa = 2500 holds the
+-- outlet relief valve shut so the empty east pipe stays at 0 mol UF6.
+local held_capped = assert(t.vessel_at(3, 2, "reflection_chamber"))
+assert(
+    held_capped.pressure_kpa > 100.0 and held_capped.pressure_kpa < 260.0,
+    "intake limit dial caps chamber pressure near 200 kPa (got " .. tostring(held_capped.pressure_kpa) .. ")"
+)
+assert(
+    (assert(conduit_matter.gas(4, 2, "l3"))["uf6"] or 0) == 0,
+    "outlet release trigger holds hot gas inside the chamber below 2500 kPa"
+)
+
+-- Open the panel and verify live inlet/chamber/outlet readouts + both dials.
+click_structure(p9, 3, 2, "reflection_chamber")
+local dial_ui = assert(ui_controls.state(p9), "reflection chamber tank panel opens")
+assert(ui_controls.live_value(dial_ui, "stop_kpa") == 200.0, "panel streams stop_kpa")
+assert(ui_controls.live_value(dial_ui, "target_kpa") == 2500.0, "panel streams target_kpa")
+local in_kpa_live = ui_controls.number(ui_controls.live_value(dial_ui, "in_kpa"))
+local out_kpa_live = ui_controls.number(ui_controls.live_value(dial_ui, "out_kpa"))
+assert(in_kpa_live > 500.0, "panel streams live high-pressure west inlet line")
+assert(out_kpa_live < 150.0, "panel streams live low-pressure east outlet line")
+assert(ui_controls.find(p9, "/set/stop_kpa/value") ~= nil, "intake limit dial control renders")
+assert(ui_controls.find(p9, "/set/target_kpa/value") ~= nil, "outlet release trigger dial control renders")
+
+-- Raise intake limit via the panel dial -> chamber pressure climbs above 260 kPa.
+ui_controls.set(p9, "stop_kpa", 1200)
+t.run_seconds(1.5)
+assert(
+    ui_controls.live_value(assert(ui_controls.state(p9)), "stop_kpa") == 1200.0,
+    "stop_kpa dial write updates live property"
+)
+assert(
+    assert(t.vessel_at(3, 2, "reflection_chamber")).pressure_kpa > 400.0,
+    "raising intake limit lets more cold gas convect into the chamber"
+)
+assert(
+    (assert(conduit_matter.gas(4, 2, "l3"))["uf6"] or 0) == 0,
+    "outlet stays shut while target_kpa remains at 2500 kPa"
+)
+
+-- Lower release trigger via the panel dial -> gas vents downhill into east pipe.
+ui_controls.set(p9, "target_kpa", 100)
+t.run_seconds(2.0)
+assert(
+    ui_controls.live_value(assert(ui_controls.state(p9)), "target_kpa") == 100.0,
+    "target_kpa dial write updates live property"
+)
+assert(
+    (assert(conduit_matter.gas(4, 2, "l3"))["uf6"] or 0) > 1.0,
+    "lowering outlet release trigger vents gas into east pipe"
 )

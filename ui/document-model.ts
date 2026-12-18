@@ -319,6 +319,7 @@ export interface DialSpecView {
   key: string;
   label: string;
   options: DialOptionView[];
+  direct?: boolean;
 }
 export interface DialsState {
   kind: "dials";

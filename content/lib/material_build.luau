@@ -254,7 +254,11 @@ local function ensure_fields(): ()
     end)
 end
 
-function material_build.attach(material_id: string): ()
+export type AttachOpts = {
+    on_gesture: ((ev: InteractionUsePayload) -> boolean?)?,
+}
+
+function material_build.attach(material_id: string, opts: AttachOpts?): ()
     ensure_fields()
     local recipes = assert(
         build_recipes.for_material(material_id),
@@ -264,8 +268,12 @@ function material_build.attach(material_id: string): ()
         sim.define("behavior", "lunatic/tfs:" .. material_id, { prototype = material_id })
     local next_place_token = 0
     local pending_places: { [number]: PendingPlace } = {}
+    local on_gesture = if opts ~= nil then opts.on_gesture else nil
 
     behavior:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
+        if on_gesture ~= nil and on_gesture(ev) == true then
+            return true
+        end
         local material = ev.subject
         local key = tostring(material)
         local prior = watched[key]

@@ -16,10 +16,6 @@ local conduit_channels = require("@helpers/conduit_channels")
 -- `{text=…}` for one content wrote (docs/tgui/labels.md).
 local ui_controls = require("@helpers/ui_controls")
 
--- Wait past the half-second text-act pacing window between valued writes on a
--- live-property document (`sim/ui/script_views.rs`).
-local PACE_S = 0.6
-
 local function said(p, line)
     for _, m in ipairs(t.messages(p)) do
         if m == line then
@@ -58,7 +54,7 @@ end
 
 local function set(p: number, key: string, index: string | number)
     ui_controls.press(p, "/dial/" .. key .. "/" .. tostring(index))
-    t.run_seconds(PACE_S)
+    t.tick()
 end
 
 -- What one dial currently reads, mapped from its streamed live index.
@@ -655,22 +651,41 @@ for _, case in ipairs({
 end
 
 -- ...and the same dial reaches EVERY fitting on the shelf rather than
--- only the gauge. tg programs the pipe item it is about to wrench down
--- and every `/obj/item/pipe` carries a `piping_layer`, so a wheel
--- dialed to the waste main stands on the waste main -- and the
--- distribution run under it is somebody else's plumbing, exactly as the
--- refusal above says it is not when the two agree.
+-- only the gauge. Back-to-back recipe + layer clicks with zero pacing delay
+-- both land, and clicking directly on an exposed layer-3 pipe still builds
+-- a non-layer-3 fixture over it.
+set(u, RECIPE, pick(u, RECIPE, "Temperature Pump"))
 set(u, LAYER, pick(u, LAYER, "2"))
-set(u, RECIPE, pick(u, RECIPE, "Manual Valve"))
+assert(
+    shows(u, RECIPE) == "Temperature Pump" and shows(u, LAYER) == "2",
+    "rapid recipe + layer dial clicks both apply without pacing drops"
+)
 local _ = t.messages(u)
-t.click_tile(u, 2, 3, -14, 14)
+t.click_conduit(u, 2, 3, assert(t.conduit_instance(2, 3, "pipe", "l3")))
 work(u)
 local crossing = t.structure_at(2, 3)
 assert(
-    crossing ~= nil and crossing.id == "manual_valve",
-    "a wheel dialed to layer 2 stands over a layer-3 run"
+    crossing ~= nil and crossing.id == "temperature_pump",
+    "a temperature pump dialed to layer 2 builds directly over a clicked layer-3 pipe"
 )
-assert(conduit_channels.at(2, 3, "pipe") == "l3", "and the run it crosses is untouched: " .. tostring(conduit_channels.at(2, 3, "pipe")))
+assert(
+    conduit_channels.at(2, 3, "pipe") == "l3",
+    "and the layer-3 run it crosses is untouched: " .. tostring(conduit_channels.at(2, 3, "pipe"))
+)
+
+-- Connector ports also honor the RPD layer dial and stand over a different-layer run.
+walk(u, "east")
+walk(u, "east") -- (4, 2), above the l2 pipe at (4, 3)
+set(u, RECIPE, pick(u, RECIPE, "Connector"))
+set(u, LAYER, pick(u, LAYER, "4"))
+t.click_conduit(u, 4, 3, assert(t.conduit_instance(4, 3, "pipe", "l2")))
+work(u)
+local l4_port = t.structure_at(4, 3)
+assert(
+    l4_port ~= nil and l4_port.id == "connector_port",
+    "a connector port dialed to layer 4 stands over a layer-2 run"
+)
+assert(conduit_channels.at(4, 3, "pipe") == "l2", "the layer-2 run beneath the l4 port stays intact")
 
 -- ---------------------------------------------------------------
 -- COVERED FLOORS. Over-tile atmospherics fixtures install through the

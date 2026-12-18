@@ -174,6 +174,16 @@ function canisterBody(
   ];
 }
 
+function formatPort(kpa: Json | undefined, tempK: Json | undefined): { value: string; tone?: Tone } {
+  if (typeof kpa !== "number") {
+    return { value: S.tfs("ui.pipe.line_none"), tone: "off" };
+  }
+  if (kpa >= 0.05 && typeof tempK === "number") {
+    return { value: `${kpa.toFixed(1)} kPa · ${tempK.toFixed(0)} K` };
+  }
+  return { value: `${kpa.toFixed(1)} kPa` };
+}
+
 function tankBody(
   id: string,
   doc: DocumentIdentity,
@@ -201,10 +211,37 @@ function tankBody(
       tone: "on",
     });
   }
+  const hasPorts = "in_kpa" in live || "out_kpa" in live;
+  if (hasPorts) {
+    const inletKpa = reading(live, inverted === true ? "out_kpa" : "in_kpa");
+    const inletK = reading(live, inverted === true ? "out_k" : "in_k");
+    const outletKpa = reading(live, inverted === true ? "in_kpa" : "out_kpa");
+    const outletK = reading(live, inverted === true ? "in_k" : "out_k");
+    const holding = reading(live, "holding_kpa");
+    const holder = matterOf(live, "matter.holder");
+    const inlet = formatPort(inletKpa, inletK);
+    const outlet = formatPort(outletKpa, outletK);
+    rows.push({ label: S.tfs("module.tank.inlet"), value: inlet.value, tone: inlet.tone });
+    if (typeof holding === "number") {
+      const chamber = formatPort(holding, holder?.temperature_k);
+      rows.push({ label: S.tfs("module.tank.chamber"), value: chamber.value, tone: chamber.tone });
+    }
+    rows.push({ label: S.tfs("module.tank.outlet"), value: outlet.value, tone: outlet.tone });
+  }
+  const dials: UiNode[] = [];
+  const stopDial = live["stop_kpa"];
+  if (stopDial?.kind === "number") {
+    dials.push(dialRow(id, doc, "stop_kpa", S.tfs("module.tank.intake_limit"), "kPa", stopDial, active));
+  }
+  const targetDial = live["target_kpa"];
+  if (targetDial?.kind === "number") {
+    dials.push(dialRow(id, doc, "target_kpa", S.tfs("module.tank.release_pressure"), "kPa", targetDial, active));
+  }
   const actions = state.actions ?? [];
   return [
     ...(rows.length ? [LabeledList(`${id}/readouts`, rows)] : []),
     ...pressureGauge(id, live),
+    ...dials,
     ...matterSection(id, "holder", S.tfs("module.holder.contents"), matterOf(live, "matter.holder")),
     ...(actions.length ? [Stack(`${id}/act`, actionNodes(id, doc, actions, active), { dir: "column", gap: 4 })] : []),
   ];

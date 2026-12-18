@@ -1,5 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local pipe_layer_cycle = require("@lib/pipe_layer_cycle")
 
 -- Repairs what the wirecutters undo, on whichever of the station's
 -- three power lines you have the coil set to.
@@ -61,14 +62,18 @@ local content = {
     -- station runs its backbone on.
     modes = 6,
     mode = 1,
+    gestures = pipe_layer_cycle.GESTURES,
     -- tg's "Use it in hand to change the layer you are placing on"
     -- (cable.dm:529). tg pops a radial menu there (cable.dm:589); we
     -- have no radial widget, so this cycles and says where it landed,
     -- which is the same information in one keypress instead of two.
 }
 
-content.actions = { action_rules.primary("lay_cable", action_rules.exposed_deck("power")) }
-table.insert(content.actions, action_rules.self_use("set_layer"))
+content.actions = {
+    action_rules.primary("lay_cable", action_rules.exposed_deck("power")),
+    action_rules.self_use("set_layer"),
+    pipe_layer_cycle.shift_row(),
+}
 
 if sim ~= nil then
     local script_definition =

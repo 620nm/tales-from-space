@@ -36,7 +36,8 @@ if sim ~= nil then
                 label = "lunatic/tfs:action.reflection_chamber.reverse_flow",
             },
         },
-        extra_live = { "inverted" },
+        dial_actions = { "stop_kpa", "target_kpa" },
+        extra_live = { "inverted", "stop_kpa", "target_kpa", "in_kpa", "in_k", "out_kpa", "out_k" },
     })
     local broken_panel = vessel_panel.tank_opener()
     pipe_alternate.attach(behavior, {

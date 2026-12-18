@@ -22,6 +22,12 @@ return {
     script = "reflection_chamber",
     properties = vessel_panel.tank_properties({
         inverted = { read = { "panel", "script" }, write = { "script" } },
+        stop_kpa = { read = { "panel", "script" }, write = { "script" } },
+        target_kpa = { read = { "panel", "script" }, write = { "script" } },
+        in_kpa = { read = { "panel" } },
+        in_k = { read = { "panel" } },
+        out_kpa = { read = { "panel" } },
+        out_k = { read = { "panel" } },
     }),
     actions = phase_flush_policy.append_actions({
         pipe_alternate.action("reverse_flow", "lunatic/tfs:ui.affordance.reverse_flow", INTACT_TARGET),
@@ -116,6 +122,9 @@ return {
             volume_l = 1000.0,
             rated_kpa = 4500.0,
         },
+        max_kpa = 4500.0,
+        stop_kpa = 4500.0,
+        target_kpa = 0.0,
         transfers = {
             {
                 stage = 49,
@@ -124,6 +133,7 @@ return {
                 phase = "gas",
                 from = { port = "back" },
                 to = { holder = "own" },
+                stop_kpa = "stop_kpa",
                 swap_ports = "inverted",
                 when = { intact_or_leaking = true },
             },
@@ -134,6 +144,7 @@ return {
                 phase = "gas",
                 from = { holder = "own" },
                 to = { port = "front" },
+                trigger_from_above = "target_kpa",
                 swap_ports = "inverted",
                 when = { intact_or_leaking = true },
             },

@@ -32,21 +32,41 @@ function dial_panel.properties(dials: { read [number]: DialDecl }): { [string]: 
     return props
 end
 
+local MAX_ACTIONS = 32
+local MAX_DIRECT_OPTIONS = 13
+
 -- Build `{ open, act }` callbacks for a carried item's dial window
--- (`ui/documents/dials.ts`). Callers wire `act` as the fallback on their
--- single `interaction.act` handler (e.g. `item_actions.attach`).
+-- (`ui/documents/dials.ts`). Small dials (<= 13 options, fitting within the
+-- 32-action document cap) declare zero-input per-option `set_<key>_<index>`
+-- actions so rapid multi-dial clicks (e.g. picking a recipe then a layer)
+-- never hit the live-feed text-act pacing cooldown; larger dials fall back
+-- to valued `set_<key>`. Callers wire `act` as the fallback on their single
+-- `interaction.act` handler (e.g. `item_actions.attach`).
 function dial_panel.setup(dials: { read [number]: DialDecl }): PanelHandlers
     local view_dials: { { [string]: any } } = {}
     local actions: { [string]: number } = {}
     local live_keys: { string } = {}
-    local set_targets: { [string]: string } = {}
+    local direct_targets: { [string]: { key: string, value: string } } = {}
+    local valued_targets: { [string]: string } = {}
     local cycle_targets: { [string]: { key: string, count: number } } = {}
 
+    -- Reserve one `cycle_<key>` slot per dial and at least one `set_<key>`
+    -- slot per dial before spending remaining slots on direct option buttons.
+    local remaining_budget = MAX_ACTIONS - (#dials * 2)
+
     for index, dial in dials do
+        local opt_count = #dial.options
+        local extra_slots = opt_count - 1
+        local use_direct = opt_count <= MAX_DIRECT_OPTIONS and extra_slots <= remaining_budget
+        if use_direct then
+            remaining_budget -= extra_slots
+        end
+
         local options: { { [string]: any } } = {}
         for opt_index, option_label in dial.options do
+            local opt_value = tostring(opt_index - 1)
             local entry: { [string]: any } = {
-                value = tostring(opt_index - 1),
+                value = opt_value,
                 label = option_label,
             }
             if dial.icons ~= nil and dial.icons[opt_index] ~= nil then
@@ -59,18 +79,26 @@ function dial_panel.setup(dials: { read [number]: DialDecl }): PanelHandlers
                 entry.color = dial.colors[opt_index]
             end
             options[opt_index] = entry
+            if use_direct then
+                local set_id = "set_" .. dial.key .. "_" .. opt_value
+                actions[set_id] = 0
+                direct_targets[set_id] = { key = dial.key, value = opt_value }
+            end
+        end
+        if not use_direct then
+            local set_id = "set_" .. dial.key
+            actions[set_id] = 8
+            valued_targets[set_id] = dial.key
         end
         view_dials[index] = {
             key = dial.key,
             label = dial.label,
             options = options,
+            direct = if use_direct then true else nil,
         }
-        local set_id = "set_" .. dial.key
         local cycle_id = "cycle_" .. dial.key
-        actions[set_id] = 8
         actions[cycle_id] = 0
-        set_targets[set_id] = dial.key
-        cycle_targets[cycle_id] = { key = dial.key, count = #dial.options }
+        cycle_targets[cycle_id] = { key = dial.key, count = opt_count }
         live_keys[index] = "dial." .. dial.key
     end
 
@@ -85,12 +113,20 @@ function dial_panel.setup(dials: { read [number]: DialDecl }): PanelHandlers
             return { replaced = false }
         end
         local action = ev.action :: string
-        local set_key = set_targets[action]
-        if set_key ~= nil then
+        local direct = direct_targets[action]
+        if direct ~= nil then
+            sim.property.set({
+                subject = ev.subject,
+                values = { ["dial." .. direct.key] = direct.value },
+            })
+            return true
+        end
+        local valued_key = valued_targets[action]
+        if valued_key ~= nil then
             if type(ev.value) == "string" then
                 sim.property.set({
                     subject = ev.subject,
-                    values = { ["dial." .. set_key] = ev.value },
+                    values = { ["dial." .. valued_key] = ev.value },
                 })
             end
             return true

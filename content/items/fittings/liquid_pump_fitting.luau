@@ -1,5 +1,5 @@
 local physical_profiles = require("@lib/physical_profiles")
-local turning = require("@lib/turning")
+local pipe_layer_cycle = require("@lib/pipe_layer_cycle")
 
 -- A brass liquid pump, in your hands: bolts down into a pipe run with a wrench.
 local content = {
@@ -15,14 +15,13 @@ local content = {
     inhand_sprite = { "held_pipe_l", "held_pipe_r" },
     modes = 5,
     mode = 2,
-    gestures = turning.GESTURES,
-    actions = turning.rows(),
+    gestures = pipe_layer_cycle.FITTING_GESTURES,
+    actions = pipe_layer_cycle.fitting_rows(),
 }
 
 if sim ~= nil then
-    turning.attach(
-        sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id }),
-        { route = "self" }
+    pipe_layer_cycle.attach_fitting(
+        sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     )
 end
 

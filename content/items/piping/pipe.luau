@@ -1,5 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local pipe_layer_cycle = require("@lib/pipe_layer_cycle")
 
 -- A length of pipe, wrenched down under the deck on whichever of the
 -- five piping layers you have it set to.
@@ -35,6 +36,7 @@ local content = {
     -- Five settings, minted on the third: PIPING_LAYER_DEFAULT.
     modes = 5,
     mode = 2,
+    gestures = pipe_layer_cycle.GESTURES,
     -- tg cycles a pipe item's layer 1->2->3->4->5->1 on RIGHT-CLICK
     -- (construction.dm:438-445), because attack_self is already spoken
     -- for there (it rotates the fitting). We have no secondary-click
@@ -42,8 +44,11 @@ local content = {
     -- same wrap, same balloon-alert-sized message.
 }
 
-content.actions = { action_rules.primary("lay_pipe", action_rules.exposed_deck("pipe")) }
-table.insert(content.actions, action_rules.self_use("set_layer"))
+content.actions = {
+    action_rules.primary("lay_pipe", action_rules.exposed_deck("pipe")),
+    action_rules.self_use("set_layer"),
+    pipe_layer_cycle.shift_row(),
+}
 
 if sim ~= nil then
     local script_definition =

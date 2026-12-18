@@ -6,6 +6,11 @@ local phase_flush_policy = require("@lib/matter/phase_flush_policy")
 local reflection_chamber = {}
 
 type BoolRow = { value: boolean }
+type NumberRow = {
+    value: number,
+    min: number?,
+    max: number?,
+}
 
 local FLUSH_REFUSE_STATES: { [string]: string } = {
     broken = "lunatic/tfs:structures.reflection_chamber.broken_flush_refusal",
@@ -19,10 +24,12 @@ local FLUSH_POLICY: phase_flush_policy.ContainerPolicy = {
 table.freeze(FLUSH_POLICY)
 reflection_chamber.FLUSH_POLICY = FLUSH_POLICY
 
-local PASS_SECONDS = 1.0
+-- 5 Hz pass interval keeps every call well under the engine's 1 MJ per-tick
+-- `sim.matter.add_energy` ceiling (`SCRIPT_ENERGY_CEILING_J`) up to 5 MW.
+local PASS_SECONDS = 0.2
 local MIN_UF6_MOL = 0.01
-local LINEAR_W_PER_MOL = 150.0
-local QUAD_W_PER_MOL2 = 25.0
+local LINEAR_W_PER_MOL = 600.0
+local QUAD_W_PER_MOL2 = 100.0
 local CRITICAL_K = 600.0
 local OVERHEATED_K = 1100.0
 local SUPERCRITICAL_K = 1800.0
@@ -80,6 +87,21 @@ local MESSAGE_KEYS: { string } = {
 
 function reflection_chamber.message_keys(): { string }
     return MESSAGE_KEYS
+end
+
+local function clamp_dial(row: NumberRow, raw: unknown): number?
+    local typed = if type(raw) == "string" then tonumber(raw) else nil
+    if typed == nil or typed ~= typed or typed == math.huge or typed == -math.huge then
+        return nil
+    end
+    local clamped = typed
+    if row.min ~= nil and clamped < row.min then
+        clamped = row.min
+    end
+    if row.max ~= nil and clamped > row.max then
+        clamped = row.max
+    end
+    return clamped
 end
 
 local function uf6_moles(reading: MatterRead): number
@@ -155,6 +177,26 @@ function reflection_chamber.on_act(ev: InteractionActPayload): boolean | { repla
                 then "lunatic/tfs:lib.reflection_chamber.flow_set_east_to_west"
                 else "lunatic/tfs:lib.reflection_chamber.flow_set_west_to_east"
             sim.message.send({ recipient = ev.actor, message = sim.msg(key, {}) })
+        end
+        return true
+    elseif action == "stop_kpa" or action == "target_kpa" then
+        if not reflection_chamber.is_intact(chamber) then
+            return true
+        end
+        local props = sim.property.read(chamber, { action })
+        local row = if props ~= nil then (props[action] :: NumberRow?) else nil
+        if row == nil then
+            return true
+        end
+        local clamped = clamp_dial(row, ev.value)
+        if clamped == nil then
+            return true
+        end
+        if
+            sim.property.set({ subject = chamber, values = { [action] = clamped } }) == nil
+            and clamped ~= row.value
+        then
+            sim.sound.play({ sound = "click", at = ev.at })
         end
         return true
     end

@@ -1,5 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local pipe_layer_cycle = require("@lib/pipe_layer_cycle")
 
 -- A meter, in your hands rather than on a run.
 --
@@ -45,6 +46,7 @@ local content = {
     inhand_sprite = { "held_pipe_l", "held_pipe_r" },
     modes = 5,
     mode = 2,
+    gestures = pipe_layer_cycle.GESTURES,
 }
 
 content.actions = {
@@ -55,6 +57,7 @@ content.actions = {
         route = "self_use",
         label = "lunatic/tfs:ui.affordance.set_layer",
     },
+    pipe_layer_cycle.shift_row(),
 }
 
 if sim ~= nil then

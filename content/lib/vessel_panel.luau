@@ -13,6 +13,7 @@ export type CanisterOpts = {
 
 export type TankOpts = {
     actions: { native_panel.ActionSpec }?,
+    dial_actions: { string }?,
     extra_live: { string }?,
 }
 
@@ -240,6 +241,11 @@ function vessel_panel.tank_opener(opts: TankOpts?): (ev: InteractionUsePayload) 
             rows[index] = row
         end
         actions_view = rows
+    end
+    if opts ~= nil and opts.dial_actions ~= nil then
+        for _, key in opts.dial_actions do
+            actions_map[key] = 16
+        end
     end
     local live_keys: { string } = TANK_LIVE
     if opts ~= nil and opts.extra_live ~= nil and #opts.extra_live > 0 then

@@ -1,6 +1,7 @@
 local action_rules = require("@lib/action_rules")
 local material_build = require("@lib/material_build")
 local physical_profiles = require("@lib/physical_profiles")
+local pipe_layer_cycle = require("@lib/pipe_layer_cycle")
 
 -- A scupper, in your hands: hold it and hang it on the wall beside you.
 local content = {
@@ -14,17 +15,21 @@ local content = {
     sprite = "scupper",
     category = "fittings",
     stack = 1,
+    modes = 5,
+    mode = 2,
     inhand_sprite = { "held_pipe_l", "held_pipe_r" },
+    gestures = pipe_layer_cycle.GESTURES,
     interaction_labels = {
         self = { label = "lunatic/tfs:ui.affordance.view_interface" },
     },
     actions = {
         action_rules.self_use("view_interface"),
+        pipe_layer_cycle.shift_row(),
     },
 }
 
 if sim ~= nil then
-    material_build.attach(content.id)
+    material_build.attach(content.id, { on_gesture = pipe_layer_cycle.on_shift_secondary })
 end
 
 return content
