@@ -52,7 +52,8 @@
 # THE FULL RUN IS THE LANDER'S. A run selecting every lane (none named,
 # or selectors that match them all) refuses (exit 2) unless GATE_LANDING=1
 # (or CI / GATE_PROBE is set); a builder names lanes. GATE_FAIL_FAST
-# (default 1; `stages` under GATE_LANDING=1; explicit 0 runs every stage):
+# (default 1, including under GATE_LANDING=1; explicit `stages` reports every
+# lane in the current stage before stopping; explicit 0 runs every stage):
 # under 1, after the first FAIL no lane starts and, on Linux, every lane in
 # flight has its process tree stopped; under `stages`, every lane in the
 # current stage reports, then later stages (Phase 2 or ui-shots/live) are
@@ -151,10 +152,18 @@ if [ "$SELECTS_ALL" = 1 ] && [ "${GATE_LANDING:-0}" != 1 ] && [ -z "${GATE_PROBE
   } >&2
   exit 2
 fi
-# An explicit GATE_FAIL_FAST wins; a landing run reports every failure within
-# each stage, then stops at the stage boundary (explicit 0 runs every stage).
+# An explicit GATE_FAIL_FAST wins; default is 1 even under GATE_LANDING=1 so
+# a failure stops sibling work immediately (`stages` reports siblings in each
+# stage before stopping at stage boundaries; `0` runs every stage).
 if [ -z "${GATE_FAIL_FAST:-}" ]; then
-  if [ "${GATE_LANDING:-0}" = 1 ]; then GATE_FAIL_FAST=stages; else GATE_FAIL_FAST=1; fi
+  GATE_FAIL_FAST=1
+fi
+
+# Auto-link the primary engine checkout's pack-ui/node_modules inside a fresh
+# engine worktree when its lockfile matches, before the missing-tooling check.
+if [ -f "$ENGINE/tools/gate/ensure-pack-ui-deps.sh" ]; then
+  . "$ENGINE/tools/gate/ensure-pack-ui-deps.sh"
+  ensure_pack_ui_deps "$ENGINE"
 fi
 
 # Node tests and the lint of native shot artifacts use the engine's esbuild.
@@ -711,11 +720,17 @@ gated() {
 engine_cargo() {
   (cd "$ENGINE" && cargo "$@")
 }
-# The engine binaries every lane runs, built in ONE selection: cargo
-# unifies dependency features across it, so `-p lunatic-server` alone is a
-# different binary. The server and the xtask its specs run UI gestures in
-# (`xtask spec-ui`) share one build, never an older xtask beside a newer server.
-ENGINE_PACKAGES="-p lunatic-server -p lunatic-gateway -p xtask"
+# The engine binaries every lane runs, built in ONE selection matching the
+# engine gate's `NATIVE_SELECT` (tools/gate/lane-native.sh): cargo unifies
+# dependency features across it, so a narrower `-p` set compiles a second copy
+# of lunatic-sim/lunatic-server/xtask right after an engine gate. The server
+# and the xtask its specs run UI gestures in (`xtask spec-ui`) share one build,
+# never an older xtask beside a newer server.
+if grep -q '^libtest-helper' "$ENGINE/crates/lunatic-ui-guest/Cargo.toml" 2>/dev/null; then
+  ENGINE_PACKAGES="--workspace --exclude lunatic-gui --features lunatic-ui-guest/libtest-helper --bin lunatic-server --bin lunatic-gateway --bin xtask"
+else
+  ENGINE_PACKAGES="-p lunatic-server -p lunatic-gateway -p xtask"
+fi
 ENGINE_BUILT=0
 # engine_built -- true once THIS run's `build` passed; otherwise it builds
 # that selection now (a no-op when fresh), so a filtered run never reads
@@ -995,10 +1010,25 @@ map_fixture_check() {
 spec_takes() {
   grep -qF -- "\"$1\"" "$ENGINE/crates/lunatic-server/src/server_subcommands.rs" 2>/dev/null
 }
+# seed_spec_order TARGET -- in a fresh git worktree with no local spec timing
+# hint yet, seed it from the primary checkout's target/gate/spec-order.json.
+# Purely a scheduling hint (slowest first); never affects which specs run.
+seed_spec_order() {
+  [ -f "$1" ] && return 0
+  so_common=$(git -C "$PACK" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 0
+  case $so_common in
+    */.git) so_primary=${so_common%/.git} ;;
+    *) return 0 ;;
+  esac
+  [ "$so_primary" != "$PACK" ] || return 0
+  so_src=$so_primary/target/gate/spec-order.json
+  [ -f "$so_src" ] && cp "$so_src" "$1" 2>/dev/null || true
+}
 spec_fixture_check() {
   report=$GATE/spec-results.json
   order=$GATE/spec-order.json
   rm -f "$report"
+  seed_spec_order "$order"
   set -- --web "$PACK_WEB" --json "$report"
   if spec_takes --order-by && [ -f "$order" ]; then
     set -- "$@" --order-by "$order"

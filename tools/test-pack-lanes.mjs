@@ -276,11 +276,11 @@ pack_node_check
   }
 });
 
-test("GATE_LANDING=1 defaults to stage-level fail-fast at phase boundaries", async (t) => {
+test("GATE_LANDING=1 defaults to fail-fast 1 while explicit stages and 0 stay supported", async (t) => {
   assert.match(
     gate,
-    /if \[ "\$\{GATE_LANDING:-0\}" = 1 \]; then GATE_FAIL_FAST=stages; else GATE_FAIL_FAST=1; fi/,
-    "landing runs default to stage-level fail-fast",
+    /if \[ -z "\$\{GATE_FAIL_FAST:-\}" \]; then\n\s+GATE_FAIL_FAST=1\nfi/,
+    "pack gate defaults GATE_FAIL_FAST=1 even under GATE_LANDING=1",
   );
   const fns = gate.slice(
     gate.indexOf("status_line() {"),
@@ -341,6 +341,7 @@ stage_stop_if_failed
 run stage2-c true || true
 `;
   for (const [mode, expectRan, expectOmitted] of [
+    ["1", "", "stage1-b\nstage2-c\n"],
     ["stages", "stage1-b\n", "stage2-c\n"],
     ["0", "stage1-b\nstage2-c\n", ""],
   ]) {
@@ -356,6 +357,24 @@ run stage2-c true || true
     assert.equal(await readFile(join(dir, "ran"), "utf8"), expectRan);
     assert.equal(await readFile(join(dir, "omitted"), "utf8"), expectOmitted);
   }
+});
+
+test("ENGINE_PACKAGES matches engine NATIVE_SELECT when libtest-helper exists and auto-links pack-ui deps", () => {
+  assert.match(
+    gate,
+    /ensure-pack-ui-deps\.sh[\s\S]*?ensure_pack_ui_deps "\$ENGINE"/,
+    "auto-links engine pack-ui/node_modules before checking for it",
+  );
+  assert.match(
+    gate,
+    /ENGINE_PACKAGES="--workspace --exclude lunatic-gui --features lunatic-ui-guest\/libtest-helper --bin lunatic-server --bin lunatic-gateway --bin xtask"/,
+    "aligns engine binary build with engine gate NATIVE_SELECT",
+  );
+  assert.match(
+    gate,
+    /seed_spec_order "\$order"/,
+    "seeds spec-order.json scheduling hint from primary checkout in fresh worktrees",
+  );
 });
 
 test("deferred pack-node is pruned from carry unless ui-shots passed or was kept", async (t) => {

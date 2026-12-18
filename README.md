@@ -96,8 +96,9 @@ A run selecting every lane (naming none, or selectors that match them all)
 is the lander's full gate and refuses (exit 2) without `GATE_LANDING=1`
 (`CI` or `GATE_PROBE` set exempts it). While building, name the lanes
 covering the change, or run strict Luau and focused specs directly
-(§Specs). `GATE_FAIL_FAST` defaults to 1 (0 under `GATE_LANDING=1`; an
-explicit value wins): after the first `FAIL` no further lane starts and, on
+(§Specs). `GATE_FAIL_FAST` defaults to 1 (including under `GATE_LANDING=1`;
+explicit `stages` reports siblings in each stage before stopping and explicit
+`0` runs every stage): after the first `FAIL` no further lane starts and, on
 Linux, every lane in flight has its process tree stopped; each reads `omit`
 and the verdict lists it under `OMITTED, SO UNVERIFIED` (the engine's
 `docs/gates.md`). Elsewhere lanes in flight finish, and `specs` takes no new
