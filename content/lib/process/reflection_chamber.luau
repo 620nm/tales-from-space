@@ -2,7 +2,7 @@
 -- the Layer-3 East/West reflection chamber (structures/process/reflection_chamber.luau).
 local reflection_chamber = {}
 
-local PASS_SECONDS = 0.1
+local PASS_SECONDS = 1.0
 local MIN_UF6_MOL = 0.01
 local LINEAR_W_PER_MOL = 150.0
 local QUAD_W_PER_MOL2 = 25.0
@@ -73,25 +73,6 @@ function reflection_chamber.enabled(chamber: Handle): boolean
     return sim.field.get(chamber, ENABLED_VAR) == true
 end
 
--- The switch in the chamber's tank window: engage or disengage the
--- reflector without venting or opening the machine to stop it.
-function reflection_chamber.toggle_power(ev: InteractionActPayload): boolean | { replaced: boolean }
-    if ev.action ~= "toggle_power" then
-        return { replaced = false }
-    end
-    local chamber = ev.subject
-    local engaged = not reflection_chamber.enabled(chamber)
-    sim.field.set({ entity = chamber, key = ENABLED_VAR, value = engaged })
-    if not engaged and OPERATIONAL_STATES[chamber.state or ""] then
-        sim.appearance.set_state({ entity = chamber, state = "standby" })
-    end
-    local key = if engaged
-        then "lunatic/tfs:lib.reflection_chamber.enabled"
-        else "lunatic/tfs:lib.reflection_chamber.disabled"
-    sim.message.send({ recipient = ev.actor, message = sim.msg(key, {}) })
-    return true
-end
-
 local function state_for_temperature(temp_k: number): string
     if temp_k >= SUPERCRITICAL_K then
         return "supercritical"
@@ -101,6 +82,32 @@ local function state_for_temperature(temp_k: number): string
         return "critical"
     end
     return "subcritical"
+end
+
+-- The switch in the chamber's tank window: engage or disengage the
+-- reflector without venting or opening the machine to stop it.
+function reflection_chamber.toggle_power(ev: InteractionActPayload): boolean | { replaced: boolean }
+    if ev.action ~= "toggle_power" then
+        return { replaced = false }
+    end
+    local chamber = ev.subject
+    local engaged = not reflection_chamber.enabled(chamber)
+    sim.field.set({ entity = chamber, key = ENABLED_VAR, value = engaged })
+    if engaged then
+        if chamber.state == "standby" then
+            local reading = sim.matter_read(chamber)
+            if reading ~= nil and uf6_moles(reading) >= MIN_UF6_MOL then
+                sim.appearance.set_state({ entity = chamber, state = state_for_temperature(reading.temp_k) })
+            end
+        end
+    elseif OPERATIONAL_STATES[chamber.state or ""] then
+        sim.appearance.set_state({ entity = chamber, state = "standby" })
+    end
+    local key = if engaged
+        then "lunatic/tfs:lib.reflection_chamber.enabled"
+        else "lunatic/tfs:lib.reflection_chamber.disabled"
+    sim.message.send({ recipient = ev.actor, message = sim.msg(key, {}) })
+    return true
 end
 
 local function step_chamber(chamber: Handle, add_heat: boolean): boolean
