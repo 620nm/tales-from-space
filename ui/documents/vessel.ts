@@ -193,6 +193,14 @@ function tankBody(
       tone: "on",
     });
   }
+  const inverted = switched(live, "inverted");
+  if (inverted !== undefined) {
+    rows.push({
+      label: S.tfs("module.tank.flow"),
+      value: S.tfs(inverted ? "module.tank.flow.east_to_west" : "module.tank.flow.west_to_east"),
+      tone: "on",
+    });
+  }
   const actions = state.actions ?? [];
   return [
     ...(rows.length ? [LabeledList(`${id}/readouts`, rows)] : []),

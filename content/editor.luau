@@ -743,8 +743,9 @@ add_group("structure", "machines", "medical", {
 add_group("structure", "machines", "process", {
     entry("electrolyzer", { "electrolyzer", "electrolysis", "water", "hydrogen", "oxygen", "process" }, { "name", "state" }, nil),
     entry("pyrolyzer", { "pyrolyzer", "furnace", "thermal", "burner", "process" }, { "name", "state" }, nil),
-    entry("reflection_chamber", { "reflection", "chamber", "optics", "process", "atmos" }, { "name", "engaged", "dir", "state" }, {
+    entry("reflection_chamber", { "reflection", "chamber", "optics", "process", "atmos" }, { "name", "engaged", "inverted", "state" }, {
         flag_row("engaged", "lunatic/tfs:editor.reflection_chamber.engaged", GROUP_BEHAVIOR, false),
+        flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),
     }),
 })
 

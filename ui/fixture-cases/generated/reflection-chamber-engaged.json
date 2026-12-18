@@ -131,6 +131,10 @@
         "state": {
           "actions": [
             {
+              "id": "reverse_flow",
+              "input": 0
+            },
+            {
               "id": "toggle_power",
               "input": 0
             }
@@ -148,6 +152,17 @@
                     }
                   }
                 }
+              },
+              {
+                "key": "reverse_flow",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:action.reflection_chamber.reverse_flow"
+                    }
+                  }
+                }
               }
             ],
             "kind": "tank"
@@ -158,6 +173,10 @@
             "holding_kpa": {
               "kind": "reading",
               "value": 150.0
+            },
+            "inverted": {
+              "kind": "bool",
+              "value": false
             },
             "matter.holder": {
               "kind": "matter",

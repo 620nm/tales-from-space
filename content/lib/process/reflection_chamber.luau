@@ -1,6 +1,9 @@
--- Nonlinear UF6 neutron reflection heating loop and examine status for
--- the Layer-3 East/West reflection chamber (structures/process/reflection_chamber.luau).
+-- Nonlinear UF6 neutron reflection heating loop, thermal-siphon direction
+-- control, and examine status for the Layer-3 East/West reflection chamber
+-- (structures/process/reflection_chamber.luau).
 local reflection_chamber = {}
+
+type BoolRow = { value: boolean }
 
 local PASS_SECONDS = 1.0
 local MIN_UF6_MOL = 0.01
@@ -47,6 +50,10 @@ local MESSAGE_KEYS: { string } = {
     "lunatic/tfs:lib.reflection_chamber.status_off",
     "lunatic/tfs:lib.reflection_chamber.enabled",
     "lunatic/tfs:lib.reflection_chamber.disabled",
+    "lunatic/tfs:lib.reflection_chamber.flow_west_to_east",
+    "lunatic/tfs:lib.reflection_chamber.flow_east_to_west",
+    "lunatic/tfs:lib.reflection_chamber.flow_set_west_to_east",
+    "lunatic/tfs:lib.reflection_chamber.flow_set_east_to_west",
     "lunatic/tfs:lib.reflection_chamber.status_standby",
     "lunatic/tfs:lib.reflection_chamber.status_subcritical",
     "lunatic/tfs:lib.reflection_chamber.status_critical",
@@ -73,6 +80,20 @@ function reflection_chamber.enabled(chamber: Handle): boolean
     return sim.field.get(chamber, ENABLED_VAR) == true
 end
 
+function reflection_chamber.is_intact(chamber: Handle): boolean
+    local state = chamber.state
+    return state ~= "broken" and state ~= "destroyed"
+end
+
+function reflection_chamber.reversed(chamber: Handle): boolean
+    local props = sim.property.read(chamber, { "inverted" })
+    if props == nil then
+        return false
+    end
+    local row = props.inverted :: BoolRow?
+    return row ~= nil and row.value == true
+end
+
 local function state_for_temperature(temp_k: number): string
     if temp_k >= SUPERCRITICAL_K then
         return "supercritical"
@@ -84,30 +105,46 @@ local function state_for_temperature(temp_k: number): string
     return "subcritical"
 end
 
--- The switch in the chamber's tank window: engage or disengage the
--- reflector without venting or opening the machine to stop it.
-function reflection_chamber.toggle_power(ev: InteractionActPayload): boolean | { replaced: boolean }
-    if ev.action ~= "toggle_power" then
-        return { replaced = false }
-    end
+-- Tank-window actions: engage/disengage the reflector train or reverse the
+-- thermal siphon direction (`West -> East` vs `East -> West`).
+function reflection_chamber.on_act(ev: InteractionActPayload): boolean | { replaced: boolean }
+    local action = ev.action
     local chamber = ev.subject
-    local engaged = not reflection_chamber.enabled(chamber)
-    sim.field.set({ entity = chamber, key = ENABLED_VAR, value = engaged })
-    if engaged then
-        if chamber.state == "standby" then
-            local reading = sim.matter_read(chamber)
-            if reading ~= nil and uf6_moles(reading) >= MIN_UF6_MOL then
-                sim.appearance.set_state({ entity = chamber, state = state_for_temperature(reading.temp_k) })
-            end
+    if action == "toggle_power" then
+        if not reflection_chamber.is_intact(chamber) then
+            return true
         end
-    elseif OPERATIONAL_STATES[chamber.state or ""] then
-        sim.appearance.set_state({ entity = chamber, state = "standby" })
+        local engaged = not reflection_chamber.enabled(chamber)
+        sim.field.set({ entity = chamber, key = ENABLED_VAR, value = engaged })
+        if engaged then
+            if chamber.state == "standby" then
+                local reading = sim.matter_read(chamber)
+                if reading ~= nil and uf6_moles(reading) >= MIN_UF6_MOL then
+                    sim.appearance.set_state({ entity = chamber, state = state_for_temperature(reading.temp_k) })
+                end
+            end
+        elseif OPERATIONAL_STATES[chamber.state or ""] then
+            sim.appearance.set_state({ entity = chamber, state = "standby" })
+        end
+        local key = if engaged
+            then "lunatic/tfs:lib.reflection_chamber.enabled"
+            else "lunatic/tfs:lib.reflection_chamber.disabled"
+        sim.message.send({ recipient = ev.actor, message = sim.msg(key, {}) })
+        return true
+    elseif action == "reverse_flow" then
+        if not reflection_chamber.is_intact(chamber) then
+            return true
+        end
+        local next_reversed = not reflection_chamber.reversed(chamber)
+        if sim.property.set({ subject = chamber, values = { inverted = next_reversed } }) == nil then
+            local key = if next_reversed
+                then "lunatic/tfs:lib.reflection_chamber.flow_set_east_to_west"
+                else "lunatic/tfs:lib.reflection_chamber.flow_set_west_to_east"
+            sim.message.send({ recipient = ev.actor, message = sim.msg(key, {}) })
+        end
+        return true
     end
-    local key = if engaged
-        then "lunatic/tfs:lib.reflection_chamber.enabled"
-        else "lunatic/tfs:lib.reflection_chamber.disabled"
-    sim.message.send({ recipient = ev.actor, message = sim.msg(key, {}) })
-    return true
+    return { replaced = false }
 end
 
 local function step_chamber(chamber: Handle, add_heat: boolean): boolean
@@ -178,15 +215,22 @@ function reflection_chamber.examine_lines(ev: ExamineLinesPayload): { lines: { E
     if subject == nil then
         return { lines = lines }
     end
-    local key = STATUS_BY_STATE[subject.state or "standby"]
+    local state = subject.state or "standby"
+    local key = STATUS_BY_STATE[state]
     if key ~= nil then
-        table.insert(lines, { key = key, message = sim.msg(key, {}) })
+        lines[#lines + 1] = { key = key, message = sim.msg(key, {}) }
     end
-    if subject.state ~= "open" then
-        local switch = if reflection_chamber.enabled(subject)
-            then "lunatic/tfs:lib.reflection_chamber.status_on"
-            else "lunatic/tfs:lib.reflection_chamber.status_off"
-        table.insert(lines, { key = switch, message = sim.msg(switch, {}) })
+    if reflection_chamber.is_intact(subject) then
+        if state ~= "open" then
+            local switch = if reflection_chamber.enabled(subject)
+                then "lunatic/tfs:lib.reflection_chamber.status_on"
+                else "lunatic/tfs:lib.reflection_chamber.status_off"
+            lines[#lines + 1] = { key = switch, message = sim.msg(switch, {}) }
+        end
+        local flow = if reflection_chamber.reversed(subject)
+            then "lunatic/tfs:lib.reflection_chamber.flow_east_to_west"
+            else "lunatic/tfs:lib.reflection_chamber.flow_west_to_east"
+        lines[#lines + 1] = { key = flow, message = sim.msg(flow, {}) }
     end
     return { lines = lines }
 end

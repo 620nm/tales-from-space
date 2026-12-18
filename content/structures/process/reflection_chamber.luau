@@ -1,4 +1,5 @@
 local assembly = require("@lib/assembly")
+local pipe_alternate = require("@lib/pipe_alternate")
 local ui_label = require("@lib/ui_label")
 local vessel_panel = require("@lib/vessel_panel")
 local reflection_chamber = require("@lib/process/reflection_chamber")
@@ -11,8 +12,18 @@ return {
     sprite = "reflection_chamber",
     visual_layer = "fixture",
     script = "reflection_chamber",
-    properties = vessel_panel.tank_properties(),
-    actions = { vessel_panel.open_action() },
+    properties = vessel_panel.tank_properties({
+        inverted = { read = { "panel", "script" }, write = { "script" } },
+    }),
+    actions = {
+        pipe_alternate.action("reverse_flow", "lunatic/tfs:ui.affordance.reverse_flow", {
+            all = {
+                { ["not"] = { fact = "target.state", value = "broken" } },
+                { ["not"] = { fact = "target.state", value = "destroyed" } },
+            },
+        }),
+        vessel_panel.open_action(),
+    },
     occupancy = { "machine" },
     state_occupancy = { broken = {}, destroyed = {} },
     facings = { "east" },
@@ -104,14 +115,23 @@ return {
         },
         transfers = {
             {
+                stage = 49,
+                always = true,
+                rule = "convect",
+                phase = "gas",
+                from = { port = "back" },
+                to = { holder = "own" },
+                swap_ports = "inverted",
+                when = { intact_or_leaking = true },
+            },
+            {
                 stage = 50,
                 always = true,
-                rule = "equalize",
-                a = { holder = "own" },
-                b = { port = "all" },
-                pool = true,
-                a_gives = "dispersed",
-                b_gives = "dispersed",
+                rule = "relief",
+                phase = "gas",
+                from = { holder = "own" },
+                to = { port = "front" },
+                swap_ports = "inverted",
                 when = { intact_or_leaking = true },
             },
         },

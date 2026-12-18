@@ -12,6 +12,7 @@ export type CanisterOpts = {
 
 export type TankOpts = {
     actions: { native_panel.ActionSpec }?,
+    extra_live: { string }?,
 }
 
 type NumberRow = {
@@ -121,13 +122,19 @@ function vessel_panel.canister_properties(liquid: boolean?): { [string]: any }
 end
 
 -- Declared `properties` block for a stationary tank or chamber reservoir.
-function vessel_panel.tank_properties(): { [string]: any }
-    return {
+function vessel_panel.tank_properties(extra: { [string]: any }?): { [string]: any }
+    local props: { [string]: any } = {
         ["matter.holder"] = { read = { "panel" } },
         holding_kpa = { read = { "panel" } },
         rated_kpa = { read = { "panel" } },
         unlimited = { read = { "panel" } },
     }
+    if extra ~= nil then
+        for key, value in extra do
+            props[key] = value
+        end
+    end
+    return props
 end
 
 -- Declared `properties` block for a portable breathing tank item.
@@ -226,8 +233,9 @@ function vessel_panel.attach_canister(definition: Definition, opts: CanisterOpts
     definition:handle("interaction.act", { kind = "replace", route = "act" }, vessel_panel.canister_act)
 end
 
--- Attach stationary-tank panel opening (and optional custom actions) to `definition`.
-function vessel_panel.attach_tank(definition: Definition, opts: TankOpts?)
+-- Build a primary-click opener for a stationary tank or chamber reservoir.
+-- Declines any held item so tools, analyzers, and multitools run first.
+function vessel_panel.tank_opener(opts: TankOpts?): (ev: InteractionUsePayload) -> boolean
     local actions_view: { { [string]: any } }? = nil
     local actions_map: { [string]: number } = {}
     if opts ~= nil and opts.actions ~= nil and #opts.actions > 0 then
@@ -247,26 +255,44 @@ function vessel_panel.attach_tank(definition: Definition, opts: TankOpts?)
         end
         actions_view = rows
     end
+    local live_keys: { string } = TANK_LIVE
+    if opts ~= nil and opts.extra_live ~= nil and #opts.extra_live > 0 then
+        live_keys = table.clone(TANK_LIVE)
+        for _, key in opts.extra_live do
+            live_keys[#live_keys + 1] = key
+        end
+    end
     local view: { [string]: any } = { kind = "tank" }
     if actions_view ~= nil then
         view.actions = actions_view
     end
 
+    return function(ev: InteractionUsePayload): boolean
+        if ev.gesture ~= "primary" or ev.implement ~= nil then
+            return false
+        end
+        ui.open({
+            viewer = ev.actor,
+            owner = ev.subject,
+            view = view,
+            actions = actions_map,
+            live = { keys = live_keys },
+        })
+        return true
+    end
+end
+
+-- Attach stationary-tank panel opening (and optional custom actions) to `definition`.
+function vessel_panel.attach_tank(definition: Definition, opts: TankOpts?)
+    local open = vessel_panel.tank_opener(opts)
     definition:handle(
         "interaction.use",
         { kind = "replace", route = "interact" },
         function(ev: InteractionUsePayload)
-            if ev.gesture ~= "primary" or ev.implement ~= nil then
-                return { replaced = false }
+            if open(ev) then
+                return true
             end
-            ui.open({
-                viewer = ev.actor,
-                owner = ev.subject,
-                view = view,
-                actions = actions_map,
-                live = { keys = TANK_LIVE },
-            })
-            return true
+            return { replaced = false }
         end
     )
 end

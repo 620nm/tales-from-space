@@ -75,6 +75,7 @@ local COUPLING_WORLD = [==[(
                 (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
                 (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
+            items: [(2, 1, "multitool")],
             structures: [
                 (1, 1, "player_spawn"),
                 (2, 2, "reflection_chamber", { "blend": "uf6_charge" }),
@@ -117,13 +118,17 @@ t.tick()
 assert(bit32.band(assert(t.conduit_joined(1, 2, "pipe", "l3")), 4) ~= 0, "west l3 still joined after alt-click")
 assert(t.conduit_joined(2, 1, "pipe", "l3") == 0, "north l3 still unjoined after alt-click")
 
--- A placed chamber starts switched off: its charge can flow, but the
--- reflector adds no heat until a player engages it.
+-- A placed chamber starts switched off: its charge can flow, and only UF6's
+-- own 25 W/mol (~0.19 K/s) decay heat warms it until a player engages it.
 local ex_off = assert(t.examine(p1, 2, 2, chamber_target))
 assert(table.concat(ex_off.lines, " "):find("switched off", 1, true) ~= nil, "the chamber starts switched off")
+local init_temp = assert(t.vessel_at(2, 2, "reflection_chamber")).temp_k
 t.run_seconds(3.0)
 local off_temp = assert(t.vessel_at(2, 2, "reflection_chamber")).temp_k
-assert(off_temp <= 380.1, "a switched-off chamber adds no heat")
+assert(
+    off_temp <= init_temp + 0.8,
+    "a switched-off chamber adds no reflector heat (init=" .. tostring(init_temp) .. ", off=" .. tostring(off_temp) .. ")"
+)
 toggle_chamber(p1)
 t.run_seconds(2.0)
 assert(assert(t.structure_at(2, 2)).state == "subcritical", "the tank-window switch engages the chamber")
@@ -139,15 +144,58 @@ assert(
     assert(t.vessel_at(2, 2, "reflection_chamber")).temp_k <= stopped_temp + 0.5,
     "a disengaged chamber stops adding heat"
 )
-local tank_p = assert(t.vessel_at(2, 2, "reflection_chamber")).pressure_kpa
-assert(math.abs(assert(conduit_matter.pressure(1, 2, "l3")) - tank_p) < 5.0, "west l3 equalizes pressure")
-assert(math.abs(assert(conduit_matter.pressure(3, 2, "l3")) - tank_p) < 5.0, "east l3 equalizes pressure")
-assert((assert(conduit_matter.gas(1, 2, "l3"))["uf6"] or 0) > 2.0, "west l3 receives uf6")
-assert((assert(conduit_matter.gas(3, 2, "l3"))["uf6"] or 0) > 2.0, "east l3 receives uf6")
+local east_uf6 = (assert(conduit_matter.gas(3, 2, "l3"))["uf6"] or 0)
+local east_k = assert(conduit_matter.temperature(3, 2, "l3"))
+local west_uf6 = (assert(conduit_matter.gas(1, 2, "l3"))["uf6"] or 0)
+local west_k = assert(conduit_matter.temperature(1, 2, "l3"))
+assert(east_uf6 > 1.0, "east l3 receives uf6 (got " .. tostring(east_uf6) .. ")")
+assert(east_k > 315.0, "east l3 warms from hot chamber discharge (got " .. tostring(east_k) .. ")")
+assert(west_uf6 == 0, "west l3 receives no backflow (got " .. tostring(west_uf6) .. ")")
+assert(west_k < 295.0, "west l3 stays at ambient inlet temperature (got " .. tostring(west_k) .. ")")
 assert((assert(conduit_matter.gas(2, 1, "l3"))["uf6"] or 0) == 0, "north l3 receives no uf6")
 assert((assert(conduit_matter.gas(2, 3, "l3"))["uf6"] or 0) == 0, "south l3 receives no uf6")
 assert((assert(conduit_matter.gas(3, 2, "l2"))["uf6"] or 0) == 0, "east l2 receives no uf6")
 assert((assert(conduit_matter.gas(3, 2, "l1"))["uf6"] or 0) == 0, "east l1 receives no uf6")
+
+local ex_dir_normal = assert(t.examine(p1, 2, 2, chamber_target))
+assert(
+    table.concat(ex_dir_normal.lines, " "):find("west to east", 1, true) ~= nil,
+    "default chamber flow examines as west to east"
+)
+
+-- Reversing flow through the tank window swaps inlet and outlet: the
+-- remaining charge now relieves into the west pipe, never back into east.
+local chamber_ui = assert(ui_controls.state(p1), "chamber window stays open")
+assert(
+    ui_controls.live_value(chamber_ui, "inverted") == false,
+    "panel live inverted starts false"
+)
+ui_controls.script_action(p1, "reverse_flow")
+t.run_ticks(2)
+assert(
+    ui_controls.live_value(assert(ui_controls.state(p1)), "inverted") == true,
+    "reverse_flow flips panel live inverted to true"
+)
+local ex_dir_rev = assert(t.examine(p1, 2, 2, chamber_target))
+assert(
+    table.concat(ex_dir_rev.lines, " "):find("east to west", 1, true) ~= nil,
+    "reversed chamber examines as east to west"
+)
+t.run_seconds(2.0)
+local rev_west_uf6 = (assert(conduit_matter.gas(1, 2, "l3"))["uf6"] or 0)
+assert(
+    rev_west_uf6 > 1.0,
+    "reversed chamber discharges uf6 into west l3 (got " .. tostring(rev_west_uf6) .. ")"
+)
+
+-- A multitool click toggles the same direction knob back to west -> east.
+pick_up(p1, 2, 1, "multitool")
+click_structure(p1, 2, 2, "reflection_chamber")
+local ex_dir_restored = assert(t.examine(p1, 2, 2, chamber_target))
+assert(
+    table.concat(ex_dir_restored.lines, " "):find("west to east", 1, true) ~= nil,
+    "multitool click restores west to east flow"
+)
 
 -- ---------------------------------------------------------------------------
 -- 2. Nonlinear UF6 heating vs inert N2 & thermal state ladder
@@ -402,6 +450,16 @@ assert(
     assert(t.vessel_at(4, 2, "reflection_chamber")).pressure_kpa == 0,
     "ruptured chamber shell does not refill from attached pipes"
 )
+local ex_broken = assert(t.examine(p_rupture, 4, 2, assert(t.target_at(p_rupture, 4, 2, "reflection_chamber"))))
+local broken_text = table.concat(ex_broken.lines, " ")
+assert(
+    broken_text:find("west to east", 1, true) == nil and broken_text:find("east to west", 1, true) == nil,
+    "ruptured chamber examine omits flow direction"
+)
+assert(
+    broken_text:find("switched off", 1, true) == nil and broken_text:find("engaged", 1, true) == nil,
+    "ruptured chamber examine omits reflector switch status"
+)
 
 -- ---------------------------------------------------------------------------
 -- 5. One chamber: a thermal band is live condition, never a placed variant
@@ -435,7 +493,7 @@ local PLACED_WORLD = [==[(
             structures: [
                 (1, 2, "player_spawn"),
                 (1, 1, "reflection_chamber", "supercritical", { "blend": "n2_inert" }),
-                (3, 1, "reflection_chamber", "standby", { "blend": "uf6_hot", "engaged": true }),
+                (3, 1, "reflection_chamber", "standby", { "blend": "uf6_hot", "engaged": true, "inverted": true }),
                 (5, 1, "reflection_chamber", "open", { "blend": "uf6_hot" }),
                 (7, 1, "reflection_chamber", "destroyed"),
             ],
@@ -457,6 +515,10 @@ assert(assert(t.structure_at(7, 1)).sprite == "reflection_chamber_destroyed", "d
 
 local ex_synced = assert(t.examine(p5, 3, 1, assert(t.target_at(p5, 3, 1, "reflection_chamber"))))
 assert(table.concat(ex_synced.lines, " "):find("supercritical", 1, true) ~= nil, "examine reports live band")
+assert(
+    table.concat(ex_synced.lines, " "):find("east to west", 1, true) ~= nil,
+    "placed inverted chamber examines as east to west"
+)
 
 -- ---------------------------------------------------------------------------
 -- 6. An empty chamber mapped in a thermal band falls back to standby
@@ -486,3 +548,189 @@ assert(
     "a mapped thermal band is not a switch grant"
 )
 assert(assert(t.structure_at(2, 2)).sprite == "reflection_chamber", "empty chamber standby sprite")
+
+-- ---------------------------------------------------------------------------
+-- 7. Closed-loop thermal siphon (zero external gas pumps)
+-- ---------------------------------------------------------------------------
+-- Cold leg (west) feeds dense UF6 into the engaged chamber by natural
+-- convection; the chamber heats it and relieves hot UF6 into the east leg;
+-- a temperature pump rejects heat into a secondary N2 sink; once cooled below
+-- the temperature gate's threshold, cooled UF6 returns to the west leg.
+local SIPHON_LOOP_WORLD = [==[(
+    name: "reflection chamber thermal siphon loop",
+    blends: {
+        "uf6_loop_charge": (
+            rows: [("uf6:gas", 250.0)],
+            temperature_k: 380.0,
+            amount: total,
+        ),
+        "n2_sink": (
+            rows: [("n2", 1500.0)],
+            temperature_k: 355.0,
+            amount: total,
+        ),
+    },
+    legend: {
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        '.': (composition: (components: [(component: "station_base")])),
+        'g': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+    },
+    levels: [
+        (
+            rows: [
+                "###########",
+                "#.........#",
+                "#.........#",
+                "#.........#",
+                "#........g#",
+                "###########",
+            ],
+            conduits: [
+                (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 1, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 5, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 4, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 4, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 4, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 4, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 4, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 8, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 4, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 9, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 4, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            ],
+            structures: [
+                (2, 4, "player_spawn"),
+                (3, 4, "apc"),
+                (3, 1, "reflection_chamber", { "blend": "uf6_loop_charge", "engaged": true }),
+                (3, 3, "temperature_gate", "armed", { "dir": "west", "temperature": 410.0 }),
+                (6, 2, "temperature_pump", "running", { "dir": "east", "ratio": 0.25 }),
+                (8, 2, "stationary_tank", { "blend": "n2_sink" }),
+            ],
+        ),
+    ],
+)]==]
+
+t.world(SIPHON_LOOP_WORLD, 0)
+t.join()
+t.run_seconds(10.0)
+local sink_mid_k = assert(t.vessel_at(8, 2, "stationary_tank")).temp_k
+t.run_seconds(10.0)
+
+local chamber_siphon = assert(t.vessel_at(3, 1, "reflection_chamber"))
+local sink_n2 = assert(t.vessel_at(8, 2, "stationary_tank"))
+local cold_leg_k = assert(conduit_matter.temperature(2, 1, "l3"))
+local hot_leg_k = assert(conduit_matter.temperature(4, 1, "l3"))
+local cold_uf6 = (assert(conduit_matter.gas(2, 1, "l3"))["uf6"] or 0)
+local hot_uf6 = (assert(conduit_matter.gas(4, 1, "l3"))["uf6"] or 0)
+
+assert(
+    cold_uf6 > 5.0 and hot_uf6 > 5.0,
+    "closed siphon loop keeps UF6 circulating (cold=" .. tostring(cold_uf6) .. ", hot=" .. tostring(hot_uf6) .. ")"
+)
+assert(
+    chamber_siphon.temp_k > hot_leg_k + 50.0 and hot_leg_k > cold_leg_k + 10.0 and cold_leg_k < 410.0,
+    "thermal siphon maintains chamber > hot leg > cold leg stratification (chamber="
+        .. tostring(chamber_siphon.temp_k)
+        .. ", hot="
+        .. tostring(hot_leg_k)
+        .. ", cold="
+        .. tostring(cold_leg_k)
+        .. ")"
+)
+assert(
+    sink_n2.temp_k > 385.0 and sink_n2.temp_k > sink_mid_k + 10.0,
+    "natural circulation continuously transports reactor heat into the N2 sink (mid="
+        .. tostring(sink_mid_k)
+        .. ", end="
+        .. tostring(sink_n2.temp_k)
+        .. ")"
+)
+
+-- ---------------------------------------------------------------------------
+-- 8. Backed-up outlet traps hot gas and ruptures despite cool inlet supply
+-- ---------------------------------------------------------------------------
+local BACKED_UP_WORLD = [==[(
+    name: "reflection chamber backed-up outlet",
+    blends: {
+        "uf6_supply": (
+            rows: [("uf6:gas", 1600.0)],
+            temperature_k: 450.0,
+            amount: total,
+        ),
+    },
+    legend: {
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        '.': (composition: (components: [(component: "station_base")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "#.....#",
+                "#.....#",
+                "#######",
+            ],
+            conduits: [
+                (x: 2, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+            ],
+            structures: [
+                (2, 1, "player_spawn"),
+                (1, 2, "stationary_tank", { "blend": "uf6_supply" }),
+                (3, 2, "reflection_chamber", { "engaged": true }),
+            ],
+        ),
+    ],
+)]==]
+
+t.world(BACKED_UP_WORLD, 0)
+t.join()
+t.run_seconds(75.0)
+
+local backed_struct = assert(t.structure_at(3, 2))
+local backed_vessel = assert(t.vessel_at(3, 2, "reflection_chamber"))
+local supply_after = assert(t.vessel_at(1, 2, "stationary_tank"))
+assert(
+    backed_struct.state == "broken",
+    "backed-up outlet traps cooking UF6 until the chamber ruptures (state="
+        .. tostring(backed_struct.state)
+        .. ", p="
+        .. tostring(backed_vessel.pressure_kpa)
+        .. ", t="
+        .. tostring(backed_vessel.temp_k)
+        .. ", supply_p="
+        .. tostring(supply_after.pressure_kpa)
+        .. ", supply_t="
+        .. tostring(supply_after.temp_k)
+        .. ")"
+)
+assert(
+    (assert(t.room_gas(3, 2))["uf6"] or 0) > 10.0,
+    "ruptured backed-up chamber dumps uf6 into the room"
+)
+assert(
+    supply_after.temp_k < 475.0,
+    "inlet supply receives no hot backflow from the cooking chamber (supply_t="
+        .. tostring(supply_after.temp_k)
+        .. ")"
+)

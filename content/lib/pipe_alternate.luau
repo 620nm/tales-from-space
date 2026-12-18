@@ -7,6 +7,7 @@ export type Spec = {
     on_message: string,
     off_message: string,
     fallback_name: string,
+    guard: ((Handle) -> boolean)?,
 }
 
 type BoolRow = { value: boolean }
@@ -14,8 +15,8 @@ type BoolRow = { value: boolean }
 local TOOL = "multitool"
 
 -- Receiver action row admitting a held multitool and declining every other hand.
-function pipe_alternate.action(id: string, label: string): { [string]: any }
-    return {
+function pipe_alternate.action(id: string, label: string, target: { [string]: any }?): { [string]: any }
+    local row: { [string]: any } = {
         id = id,
         gesture = "primary",
         route = "receiver",
@@ -23,6 +24,10 @@ function pipe_alternate.action(id: string, label: string): { [string]: any }
         held = { fact = "held.proto", value = TOOL },
         uses_held = true,
     }
+    if target ~= nil then
+        row.target = target
+    end
+    return row
 end
 
 -- Flips `spec.property` when a multitool clicks the machine; returns whether spent.
@@ -32,6 +37,9 @@ function pipe_alternate.toggle(ev: InteractionUsePayload, spec: Spec): boolean
     end
     local held = ev.implement
     if held == nil or held.prototype ~= TOOL then
+        return false
+    end
+    if spec.guard ~= nil and not spec.guard(ev.subject) then
         return false
     end
     local props = sim.property.read(ev.subject, { spec.property })
