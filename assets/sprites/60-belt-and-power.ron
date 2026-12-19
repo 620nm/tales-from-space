@@ -44,6 +44,7 @@
         ("belt_overlays", "obj/clothing/belt_overlays.dmi"),
         ("belts", "obj/clothing/belts.dmi"),
         ("device_tool", "obj/devices/tool.dmi"),
+        ("cell_charger", "obj/machines/cell_charger.dmi"),
         ("cable", "art/subfloor/electrical/layer_cable.aseprite"),
         ("solid_scrubber", "art/items/tools/solid_scrubber.aseprite"),
         ("bilge_siphon", "art/items/tools/bilge_siphon.aseprite"),
@@ -76,6 +77,19 @@
         (sheet: "device_tool", sprites: [Sprite("multitool", "multitool", s)]),
         (sheet: "tools_l", sprites: [Directions("held_multitool_l", "multitool")]),
         (sheet: "tools_r", sprites: [Directions("held_multitool_r", "multitool")]),
+
+        // Small power cells: base plus four upgrade tiers (tg cell.dm) and
+        // their two charge-lamp overlays (power_store.dm:114). Drawn off
+        // `cell_charger.dmi` so a seated cell aligns at (0, 0) in an open bay.
+        (sheet: "cell_charger", sprites: [
+            Sprite("power_cell_tier_1", "cell", s),
+            Sprite("power_cell_tier_2", "hcell", s),
+            Sprite("power_cell_tier_3", "scell", s),
+            Sprite("power_cell_tier_4", "hpcell", s),
+            Sprite("power_cell_tier_5", "bscell", s),
+            Sprite("power_cell_led_mid", "cell-standard-o1", s),
+            Sprite("power_cell_led_full", "cell-standard-o2", s),
+        ]),
 
         // Four-cardinal left/right inhands and hip-belt overlays for the
         // plumbing phase power tools; their floor stills, active loops and

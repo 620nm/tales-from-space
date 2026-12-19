@@ -134,6 +134,8 @@
         (sheet: "medical_r", sprites: [Directions("held_pill_r", "pill")]),
         (sheet: "devices_l", sprites: [Directions("held_board_l", "electronic")]),
         (sheet: "devices_r", sprites: [Directions("held_board_r", "electronic")]),
+        (sheet: "devices_l", sprites: [Directions("held_power_cell_l", "cell")]),
+        (sheet: "devices_r", sprites: [Directions("held_power_cell_r", "cell")]),
         // The C-20r in a fist: tg's own `inhand_icon_state`
         // (automatic.dm:41) off the gun pair (gun.dm:101-102).
         (sheet: "guns_l", sprites: [Directions("held_smg_l", "c20r")]),

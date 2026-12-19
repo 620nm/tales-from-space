@@ -85,6 +85,7 @@ native_edges = [
     "flow.reserve",
     "flow.source",
     "flow.load",
+    "flow.relay",
     "link.command",
     "link.service",
     "resources.transfer",

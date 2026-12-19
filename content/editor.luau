@@ -664,6 +664,12 @@ add_group("structure", "power", "distribution", {
         grav_smes_properties()
     ),
     entry("utility_outlet_port", { "outlet", "power", "socket", "cord", "plug", "port" }, { "name", "state" }, nil),
+    entry(
+        "life_support_power_unit",
+        { "lspu", "life", "support", "power", "unit", "pipe", "battery", "relay", "backup", "atmos" },
+        { "name", "dir", "state" },
+        { dir_row(DIR_WORDS, GROUP_PLUMBING) }
+    ),
 })
 
 add_group("structure", "power", "generation", {
@@ -856,6 +862,11 @@ add_group("item", "equipment", nil, {
     entry("emergency_tank", { "tank", "emergency", "internals", "air", "breath", "gas" }, { "name", "blend", "unlimited" }, nil),
     entry("emergency_tank.oxygen", { "tank", "emergency", "oxygen", "o2", "internals", "breath" }, { "name", "blend", "unlimited" }, nil),
     entry("oxygen_tank", { "tank", "oxygen", "o2", "internals", "breath", "gas" }, { "name", "blend", "unlimited" }, nil),
+    entry("power_cell", { "cell", "battery", "power", "charge", "electronics" }, { "name" }, nil),
+    entry("power_cell.tier_2", { "cell", "battery", "power", "high", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
+    entry("power_cell.tier_3", { "cell", "battery", "power", "super", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
+    entry("power_cell.tier_4", { "cell", "battery", "power", "hyper", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
+    entry("power_cell.tier_5", { "cell", "battery", "power", "bluespace", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
 })
 
 -- One click lays a tiled floor here and the plating that roofs it on the
