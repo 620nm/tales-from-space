@@ -663,12 +663,21 @@ add_group("structure", "power", "distribution", {
         { "name", "unlimited", "state" },
         grav_smes_properties()
     ),
-    entry("utility_outlet_port", { "outlet", "power", "socket", "cord", "plug", "port" }, { "name", "state" }, nil),
+    entry("utility_outlet_port", { "uop", "outlet", "power", "socket", "cord", "plug", "port" }, { "name", "state" }, nil),
     entry(
         "life_support_power_unit",
         { "lspu", "life", "support", "power", "unit", "pipe", "battery", "relay", "backup", "atmos" },
-        { "name", "dir", "state" },
-        { dir_row(DIR_WORDS, GROUP_PLUMBING) }
+        { "name", "dir", "cell", "state" },
+        {
+            dir_row(DIR_WORDS, GROUP_PLUMBING),
+            choice_row(
+                "cell",
+                "lunatic/tfs:editor.life_support_power_unit.cell",
+                GROUP_POWER,
+                { "", "power_cell", "power_cell.tier_2", "power_cell.tier_3", "power_cell.tier_4", "power_cell.tier_5" },
+                ""
+            ),
+        }
     ),
 })
 
@@ -1107,7 +1116,7 @@ local programs = {
 return {
     version = 1,
     pack = "lunatic/tfs",
-    revision = "16",
+    revision = "17",
     tools = { "select", "paint", "fill", "erase", "clone", "link", "area" },
     lenses = { "surface", "subfloor", "blend", "device_links" },
     palette_layout = palette_layout,

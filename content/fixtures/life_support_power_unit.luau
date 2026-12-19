@@ -24,7 +24,103 @@ type PendingCellNotice = {
     cell: string,
 }
 
+type LspuLightSpec = {
+    color: string,
+    range: number,
+    power: number,
+    pulse_period_s: number,
+    pulse_min: number?,
+}
+
+-- Color-coordinated dim LED ambient lighting matching the LSPU's status_led
+-- pixels (green grid, amber battery/open_cell, red unpowered/open_empty) and
+-- 0.4 s (200 ms + 200 ms) blink cycle on the three active/demand states.
+local LSPU_LIGHTS: { [string]: LspuLightSpec } = table.freeze({
+    powered_ready = table.freeze({
+        color = "#50E85A",
+        range = 1.8,
+        power = 0.20,
+        pulse_period_s = 0,
+    }) :: LspuLightSpec,
+    powered_active = table.freeze({
+        color = "#50E85A",
+        range = 1.9,
+        power = 0.22,
+        pulse_period_s = 0.4,
+        pulse_min = 0.55,
+    }) :: LspuLightSpec,
+    battery_ready = table.freeze({
+        color = "#F0C83C",
+        range = 1.8,
+        power = 0.20,
+        pulse_period_s = 0,
+    }) :: LspuLightSpec,
+    battery_active = table.freeze({
+        color = "#F0C83C",
+        range = 1.9,
+        power = 0.22,
+        pulse_period_s = 0.4,
+        pulse_min = 0.55,
+    }) :: LspuLightSpec,
+    unpowered = table.freeze({
+        color = "#E05A5A",
+        range = 1.7,
+        power = 0.16,
+        pulse_period_s = 0,
+    }) :: LspuLightSpec,
+    unpowered_demand = table.freeze({
+        color = "#E86440",
+        range = 1.9,
+        power = 0.22,
+        pulse_period_s = 0.4,
+        pulse_min = 0.55,
+    }) :: LspuLightSpec,
+    open_cell = table.freeze({
+        color = "#F0C83C",
+        range = 1.8,
+        power = 0.18,
+        pulse_period_s = 0,
+    }) :: LspuLightSpec,
+    open_empty = table.freeze({
+        color = "#E05A5A",
+        range = 1.7,
+        power = 0.16,
+        pulse_period_s = 0,
+    }) :: LspuLightSpec,
+}) :: { [string]: LspuLightSpec }
+
 local pending_notices: { [RequestId]: PendingCellNotice } = {}
+
+local function sync_light(unit: Handle, state: string): ()
+    local spec = LSPU_LIGHTS[state]
+    if spec == nil then
+        return
+    end
+    local cur = sim.light.read(unit)
+    local cur_period = if cur ~= nil and cur.pulse_period_s ~= nil then cur.pulse_period_s else 0
+    local cur_min = if cur ~= nil and cur.pulse_min ~= nil then cur.pulse_min else 0
+    local want_min = spec.pulse_min or 0
+    if
+        cur == nil
+        or not cur.enabled
+        or cur.color ~= spec.color
+        or math.abs(cur.range - spec.range) > 1e-4
+        or math.abs(cur.power - spec.power) > 1e-4
+        or math.abs(cur_period - spec.pulse_period_s) > 1e-4
+        -- `LightPulse::floor` quantizes to u8 (1/255 ≈ 0.00392), so compare above half a step.
+        or (spec.pulse_period_s > 0 and math.abs(cur_min - want_min) > 1e-2)
+    then
+        sim.light.set({
+            entity = unit,
+            enabled = true,
+            color = spec.color,
+            range = spec.range,
+            power = spec.power,
+            pulse_period_s = spec.pulse_period_s,
+            pulse_min = spec.pulse_min,
+        })
+    end
+end
 
 local function within_one_tile(first: TileAddress, second: TileAddress): boolean
     if first.instance ~= second.instance or first.z ~= second.z then
@@ -123,6 +219,7 @@ local function sync_visuals(
         else
             sim.appearance.set_layers({ subject = unit, layers = {} })
         end
+        sync_light(unit, want_state)
         return
     end
 
@@ -133,6 +230,7 @@ local function sync_visuals(
     end
     -- Internal cells stay strictly hidden while the panel is closed.
     sim.appearance.set_layers({ subject = unit, layers = {} })
+    sync_light(unit, want_state)
 end
 
 local function eject_cell(unit: Handle, cell: Handle, actor: Handle, at: TileAddress): ()

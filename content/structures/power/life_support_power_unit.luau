@@ -1,3 +1,5 @@
+local ui_label = require("@lib/ui_label")
+
 -- Life support power unit (LSPU): a power-over-pipenet relay housed in a
 -- pass-through layer manifold with an internal power cell bay.
 --
@@ -71,8 +73,15 @@ return {
     -- `shows` is omitted (false) so custody never exposes an installed cell
     -- while the panel is closed; the fixture script overlays it only when open.
     seats = {
-        cell = { accepts = { tags = { "power_cell" } } },
+        cell = {
+            accepts = { tags = { "power_cell" } },
+            placed = true,
+            label = "lunatic/tfs:editor.life_support_power_unit.cell",
+        },
     },
+    -- Color-coordinated dim LED lighting driven by fixtures/life_support_power_unit.luau
+    -- across all states; draws no cord load and suppresses fallback white glow.
+    light = { range = 1.7, power = 0.16, color = "#E05A5A", enabled = true },
     conduit_power = {
         store_seat = "cell",
         report = true,
@@ -94,6 +103,9 @@ return {
             label = "lunatic/tfs:ui.affordance.open_panel",
             held = { fact = "held.proto", value = "screwdriver" },
             target = { ["not"] = OPEN_SELECTOR },
+            uses_held = true,
+            suggest = true,
+            suggest_implement = { item = "screwdriver" },
         },
         {
             id = "close_panel",
@@ -102,6 +114,9 @@ return {
             label = "lunatic/tfs:ui.affordance.close_panel",
             held = { fact = "held.proto", value = "screwdriver" },
             target = OPEN_SELECTOR,
+            uses_held = true,
+            suggest = true,
+            suggest_implement = { item = "screwdriver" },
         },
         {
             id = "insert_cell",
@@ -109,7 +124,19 @@ return {
             route = "receiver",
             label = "lunatic/tfs:ui.affordance.insert_cell",
             held = { fact = "held.tag", value = "power_cell" },
-            target = OPEN_SELECTOR,
+            target = { fact = "target.state", value = "open_empty" },
+            uses_held = true,
+            suggest = true,
+            suggest_implement = { item = "power_cell" },
+        },
+        {
+            id = "insert_cell_occupied",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:ui.affordance.insert_cell",
+            held = { fact = "held.tag", value = "power_cell" },
+            target = { fact = "target.state", value = "open_cell" },
+            visible = { fact = "held.tag", value = "power_cell" },
             uses_held = true,
         },
         {
@@ -137,6 +164,7 @@ return {
             secs = 2.0,
             gone = true,
             yields = { life_support_power_unit_fitting = 1 },
+            hint = { label = ui_label.pack("lunatic/tfs:ui.affordance.unfasten") },
             start = "lunatic/tfs:entity.life_support_power_unit.remove.start",
             done = "lunatic/tfs:entity.life_support_power_unit.remove.done",
         },

@@ -1,5 +1,6 @@
 local conduit_channels = require("@helpers/conduit_channels")
 local conduit_matter = require("@helpers/conduit_matter")
+local ui_controls = require("@helpers/ui_controls")
 
 -- Life support power unit (LSPU) and small power cells.
 --
@@ -485,3 +486,167 @@ local empty_overlays = structure_overlays(5, 1)
 assert(has_overlay(empty_overlays, "power_cell_tier_1"), "drained cell still draws body when open")
 assert(not has_overlay(empty_overlays, "power_cell_led_mid"), "drained cell did not recharge off emergency reserve (no mid LED)")
 assert(not has_overlay(empty_overlays, "power_cell_led_full"), "drained cell did not recharge off emergency reserve (no full LED)")
+
+-- =========================================================================
+-- 4. MAP-PLACED CELL, ACTION HINTS (UNFASTEN/PANEL/CELL), AND LED LIGHTING
+-- =========================================================================
+t.world(
+    [==[(
+    name: "lspu placed cell, action hints and dim LED lighting",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+    },
+    levels: [
+        (
+            rows: [
+                "##########",
+                "#........#",
+                "#........#",
+                "#G.......#",
+                "##########",
+            ],
+            structures: [
+                (4, 2, "player_spawn"),
+                // Pre-loaded tier 4 cell on a finished floor tile (no power cable)
+                (4, 1, "life_support_power_unit", { "dir": "east", "cell": "power_cell.tier_4" }),
+                // Grid-powered LSPU on L2 cable at (3, 3) with a pump at (5, 3)
+                (3, 3, "life_support_power_unit", { "dir": "east" }),
+                (5, 3, "pump", "running", { "dir": "east" }),
+                // Bare unpowered LSPU with a pump at (8, 1) -> unpowered_demand
+                (7, 1, "life_support_power_unit", { "dir": "east" }),
+                (8, 1, "pump", "running", { "dir": "east" }),
+            ],
+            items: [
+                (4, 2, "screwdriver"),
+                (3, 2, "wrench"),
+                (5, 2, "power_cell.tier_2"),
+            ],
+            conduits: [
+                // Grid L2 cable to LSPU(3, 3)
+                (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                // Pipe from LSPU(3, 3) -> Pump(5, 3)
+                (x: 4, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                // Pipe from LSPU(7, 1) -> Pump(8, 1)
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+            ],
+        ),
+    ],
+)]==],
+    0
+)
+
+local p4 = t.join()
+t.tick()
+t.run_seconds(3)
+
+local function find_hint(player: number, target: any, pack_key: string): any
+    for _, hint in t.action_hints(player, target) do
+        if ui_controls.label_reference(hint.label, "pack") == pack_key then
+            return hint
+        end
+    end
+    return nil
+end
+
+local function assert_light(
+    x: number,
+    y: number,
+    want_color: string,
+    want_pulse: number,
+    label: string
+): ()
+    local light = assert(t.light_at(x, y), label .. ": expected light at (" .. x .. ", " .. y .. ")")
+    assert(light.enabled, label .. ": expected light enabled")
+    assert(light.color == want_color, label .. ": expected color " .. want_color .. ", got " .. tostring(light.color))
+    assert(light.power > 0 and light.power < 0.35, label .. ": expected dim LED power, got " .. tostring(light.power))
+    local pulse = light.pulse_period_s or 0
+    near(pulse, want_pulse, 1e-3, label .. ": pulse_period_s")
+end
+
+-- Map-placed { "cell": "power_cell.tier_4" } boots closed, concealed, and battery_ready (steady amber glow).
+assert(structure_state(4, 1) == "battery_ready", "map-placed cell boots in battery_ready: " .. structure_state(4, 1))
+assert(#structure_overlays(4, 1) == 0, "map-placed cell stays concealed while closed")
+assert_light(4, 1, "#F0C83C", 0, "battery_ready steady amber")
+
+-- Grid-powered active LSPU at (3, 3) pulses green; unpowered_demand LSPU at (7, 1) pulses red-orange.
+assert(structure_state(3, 3) == "powered_active", "grid LSPU feeding pump is powered_active: " .. structure_state(3, 3))
+assert_light(3, 3, "#50E85A", 0.4, "powered_active pulsing green")
+assert(structure_state(7, 1) == "unpowered_demand", "unpowered LSPU with pump is unpowered_demand: " .. structure_state(7, 1))
+assert_light(7, 1, "#E86440", 0.4, "unpowered_demand pulsing red-orange")
+
+-- Hover hints on closed LSPU at (4, 1):
+local lspu4 = assert(t.target_at(p4, 4, 1, "life_support_power_unit"))
+local open_suggest = assert(find_hint(p4, lspu4, "lunatic/tfs:ui.affordance.open_panel"), "empty hand suggests opening panel")
+assert(open_suggest.group == "suggestion", "open_panel is suggested when empty-handed")
+local unfasten_suggest = assert(find_hint(p4, lspu4, "lunatic/tfs:ui.affordance.unfasten"), "empty hand suggests Unfasten for wrench")
+assert(unfasten_suggest.group == "suggestion", "unfasten is suggested when empty-handed")
+
+-- Wrench hover shows Unfasten as the primary action verb.
+pickup(p4, 3, 2, "wrench")
+local unfasten_primary = assert(find_hint(p4, lspu4, "lunatic/tfs:ui.affordance.unfasten"), "wrench hover shows Unfasten")
+assert(unfasten_primary.group == "action" and unfasten_primary.available, "Unfasten is available primary action with wrench")
+drop_held(p4)
+
+-- Screwdriver hover shows Open panel as primary action; clicking opens and reveals pre-placed tier 4 cell.
+pickup(p4, 4, 2, "screwdriver")
+local open_primary = assert(find_hint(p4, lspu4, "lunatic/tfs:ui.affordance.open_panel"), "screwdriver hover shows Open panel")
+assert(open_primary.group == "action" and open_primary.available, "Open panel is available primary action with screwdriver")
+t.click(p4, 4, 1, lspu4)
+t.run_ticks(2)
+assert(structure_state(4, 1) == "open_cell", "screwdriver opens map-placed LSPU")
+assert(has_overlay(structure_overlays(4, 1), "power_cell_tier_4"), "opening reveals map-placed tier 4 cell")
+assert_light(4, 1, "#F0C83C", 0, "open_cell steady amber")
+
+local close_primary = assert(find_hint(p4, lspu4, "lunatic/tfs:ui.affordance.close_panel"), "screwdriver hover on open LSPU shows Close panel")
+assert(close_primary.group == "action" and close_primary.available, "Close panel is available primary action with screwdriver")
+drop_held(p4)
+
+-- Empty hand on open_cell: Remove power cell is primary; LMB removes tier 4 cell into hand.
+local remove_primary = assert(find_hint(p4, lspu4, "lunatic/tfs:ui.affordance.remove_cell"), "empty hand on open_cell shows Remove power cell")
+assert(remove_primary.group == "action" and remove_primary.available, "Remove power cell is available primary action")
+t.click(p4, 4, 1, lspu4)
+t.run_ticks(2)
+assert(t.hands(p4).held == "power_cell.tier_4", "LMB removes map-placed tier 4 cell into active hand")
+assert(structure_state(4, 1) == "open_empty", "LSPU transitions to open_empty after cell removal")
+assert_light(4, 1, "#E05A5A", 0, "open_empty steady red")
+
+-- Empty hand on open_empty suggests inserting a power cell; battery+LMB inserts cleanly even standing on-tile.
+drop_held(p4)
+local insert_suggest = assert(find_hint(p4, lspu4, "lunatic/tfs:ui.affordance.insert_cell"), "empty hand on open_empty suggests Insert power cell")
+assert(insert_suggest.group == "suggestion", "insert_cell is suggested on open_empty")
+
+pickup(p4, 5, 2, "power_cell.tier_2")
+t.move(p4, "north")
+t.run_ticks(5)
+local insert_primary = assert(find_hint(p4, lspu4, "lunatic/tfs:ui.affordance.insert_cell"), "battery hover on open_empty shows Insert power cell")
+assert(insert_primary.group == "action" and insert_primary.available, "Insert power cell is available primary action with battery")
+t.click(p4, 4, 1, lspu4)
+t.run_ticks(2)
+assert(t.hands(p4).held == nil, "battery+LMB inserts tier 2 cell while standing on-tile")
+assert(structure_state(4, 1) == "open_cell", "LSPU returns to open_cell with inserted tier 2 cell")
+assert(has_overlay(structure_overlays(4, 1), "power_cell_tier_2"), "inserted tier 2 cell overlays cleanly")
+
+-- Clicking an occupied open bay with a second battery leaves the existing cell seated (bay_occupied).
+t.move(p4, "south")
+t.run_ticks(5)
+pickup(p4, 4, 2, "power_cell.tier_4")
+t.click(p4, 4, 1, lspu4)
+t.run_ticks(2)
+assert(t.hands(p4).held == "power_cell.tier_4", "second battery stays in hand when bay is occupied")
+assert(has_overlay(structure_overlays(4, 1), "power_cell_tier_2"), "existing tier 2 cell stays seated")
+drop_held(p4)
+
+-- Opening a pulsing powered_active LSPU at (3, 3) clears pulse_period_s back to steady lighting.
+t.move(p4, "west")
+t.run_ticks(5)
+pickup(p4, 4, 2, "screwdriver")
+t.click(p4, 3, 3, assert(t.target_at(p4, 3, 3, "life_support_power_unit")))
+t.run_ticks(2)
+assert(structure_state(3, 3) == "open_empty", "screwdriver opens powered_active LSPU")
+assert_light(3, 3, "#E05A5A", 0, "open_empty clears pulse back to steady red")

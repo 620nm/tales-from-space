@@ -2220,6 +2220,8 @@
   "lunatic/tfs:entity.power_cell.tier_5.name": "bluespace power cell",
   "lunatic/tfs:entity.life_support_power_unit_fitting.name": "life support power unit fitting",
   "lunatic/tfs:entity.life_support_power_unit.name": "life support power unit",
+  "lunatic/tfs:editor.life_support_power_unit.cell": "Power cell",
   "lunatic/tfs:ui.affordance.insert_cell": "Insert power cell",
-  "lunatic/tfs:ui.affordance.remove_cell": "Remove power cell"
+  "lunatic/tfs:ui.affordance.remove_cell": "Remove power cell",
+  "lunatic/tfs:ui.affordance.unfasten": "Unfasten"
 }
