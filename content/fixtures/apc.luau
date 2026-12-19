@@ -31,13 +31,12 @@ local power_panel = require("@lib/power/power_panel")
 -- the panel's load-class gates. The window shows them and never throws
 -- one, so the ladder is the only answer to which classes a room gets.
 --
--- The flag is the one thing a panel knows that nothing else on the
--- station does: whether the room is running off its own cell. The
--- engine raises `flow.reserve.done` on the crossing and only on the
--- crossing, so this is one emission when the mains die and one when
--- they come back, never a per-pass drumbeat. What the lights do with
--- it is theirs (fixtures/light.luau); all this says is that it
--- happened.
+-- The flag and ambient light follow `flow.store.done`: the panel knows
+-- whether its room is running off its own cell, discharging, or fed from
+-- discharging upstream storage (`store.fed_from_storage`), and emits
+-- `low_power` only on transitions. What the lights do with it is theirs
+-- (fixtures/light.luau); the panel also matches its own dim ambient glow
+-- to its emissive charge screen (black/red/blue/green).
 --
 -- `power_panel.handle` runs on `interaction.use` with
 -- `empty_hand_only = true`, passing tool clicks through to transitions
@@ -60,20 +59,77 @@ local ALARM_CLEAR_ABOVE = 75
 -- On the panel, in the round record: `sight` so what a crewman at the
 -- box could be shown is what a spec can read (t.structure_at).
 local ALARM = "lunatic/tfs:power_alarm"
+-- Whether this panel currently holds `low_power` on its device network.
+local DIMMED = "lunatic/tfs:apc_dimmed"
+
+type ApcLightFace = "black" | "red" | "blue" | "green"
+type ApcLightSpec = { enabled: boolean, color: string?, range: number?, power: number? }
+type ApcDimState = { dimmed: boolean?, dirty: boolean? }
+
+-- State-driven ambient lighting matching the APC's emissive screen overlays
+-- (`apcov_chg0/1/2`, or dark when empty).
+local APC_LIGHTS: { [ApcLightFace]: ApcLightSpec } = table.freeze({
+    black = table.freeze({ enabled = false }) :: ApcLightSpec,
+    red = table.freeze({ enabled = true, color = "#E05A5A", range = 2.0, power = 0.22 }) :: ApcLightSpec,
+    blue = table.freeze({ enabled = true, color = "#5A96FA", range = 2.2, power = 0.26 }) :: ApcLightSpec,
+    green = table.freeze({ enabled = true, color = "#5AC878", range = 2.2, power = 0.26 }) :: ApcLightSpec,
+}) :: { [ApcLightFace]: ApcLightSpec }
+
+local function apc_light_face(charge_j: number, charging: string): ApcLightFace
+    if charging == "full" then
+        return "green"
+    end
+    if charging == "charging" then
+        return "blue"
+    end
+    if charge_j > 0 then
+        return "red"
+    end
+    return "black"
+end
+
+local function sync_apc_light(subject: Handle, face: ApcLightFace)
+    local spec = APC_LIGHTS[face]
+    local cur = sim.light.read(subject)
+    if not spec.enabled then
+        if cur ~= nil and cur.enabled then
+            sim.light.set({ entity = subject, enabled = false })
+        end
+        return
+    end
+    -- `cur.range` and `cur.power` widen from `f32`, so compare with tolerance.
+    local want_range = spec.range :: number
+    local want_power = spec.power :: number
+    if
+        cur == nil
+        or not cur.enabled
+        or cur.color ~= spec.color
+        or math.abs(cur.range - want_range) > 1e-4
+        or math.abs(cur.power - want_power) > 1e-4
+    then
+        sim.light.set({
+            entity = subject,
+            enabled = true,
+            color = spec.color,
+            range = want_range,
+            power = want_power,
+        })
+    end
+end
 
 -- The rungs against lib/load_classes.luau, once at load: a class with
 -- no rung would never be thrown and a rung naming no class is a line
 -- nothing reads, so either refuses the file. Returns the first shed.
 local function checked_first_shed(): number
     local first = 0
-    for _, class in ipairs(load_classes.power) do
+    for _, class in load_classes.power do
         local rung = RUNGS[class]
         if rung == nil then
             error("fixtures/apc.luau: load class " .. class .. " has no ladder rung")
         end
         first = math.max(first, rung)
     end
-    for class in pairs(RUNGS) do
+    for class in RUNGS do
         if table.find(load_classes.power, class) == nil then
             error("fixtures/apc.luau: ladder rung " .. class .. " names no load class")
         end
@@ -85,14 +141,76 @@ local FIRST_SHED = checked_first_shed()
 -- Which classes a cell at this charge keeps delivering.
 local function wanted(charge_j: number, percent: number): { [string]: boolean }
     local want = {}
-    for _, class in ipairs(load_classes.power) do
+    for _, class in load_classes.power do
         want[class] = charge_j > 0 and percent >= RUNGS[class]
     end
     return want
 end
 
+local function on_store_done(ev: FlowStoreDonePayload)
+    local store = sim.flow.store(ev.subject)
+    if store == nil then
+        return
+    end
+    sync_apc_light(ev.subject, apc_light_face(ev.charge_j, ev.charging))
+
+    local dim_state: ApcDimState = sim.field.get(ev.subject, DIMMED) or {}
+    local should_dim = not ev.tripped and (ev.on_reserve or store.gave or store.fed_from_storage)
+    local was_dimmed = dim_state.dimmed == true
+    if dim_state.dirty or should_dim ~= was_dimmed then
+        local refused = sim.link.emit({
+            subject = ev.subject,
+            payload = netmsg.light_flag(if should_dim then "set" else "clear", "low_power"),
+        })
+        local unsent = refused ~= nil
+        if should_dim or unsent then
+            sim.field.set({
+                entity = ev.subject,
+                key = DIMMED,
+                value = { dimmed = should_dim, dirty = if unsent then true else nil },
+            })
+        else
+            sim.field.clear({ entity = ev.subject, key = DIMMED })
+        end
+    end
+
+    local gates = store.gates
+    if gates == nil then
+        return
+    end
+    local percent = 100 * ev.level
+    local want = wanted(ev.charge_j, percent)
+    for _, class in load_classes.power do
+        if gates[class] ~= want[class] then
+            sim.property.set({
+                subject = ev.subject,
+                values = { ["gates." .. class] = want[class] },
+            })
+        end
+    end
+    -- A tripped network delivers nothing whatever the cell holds,
+    -- so the panel calls that too, and keeps calling it until the
+    -- breaker is back and the cell is above the clear line.
+    local alarmed = sim.field.get(ev.subject, ALARM) == true
+    if not alarmed and (ev.tripped or percent < FIRST_SHED) then
+        sim.field.set({ entity = ev.subject, key = ALARM, value = true })
+    elseif alarmed and not ev.tripped and percent > ALARM_CLEAR_ABOVE then
+        sim.field.clear({ entity = ev.subject, key = ALARM })
+    end
+end
+
 if sim ~= nil then
     sim.define("entity_field", ALARM, { schema = "bool", replicate = "sight" })
+    sim.define("entity_field", DIMMED, {
+        schema = {
+            kind = "record",
+            fields = {
+                dimmed = "bool?",
+                dirty = "bool?",
+            },
+        },
+        replicate = "server",
+    })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     power_panel.handle(script_definition, {
@@ -107,47 +225,33 @@ if sim ~= nil then
         end,
     })
 
-    -- THE LADDER, per panel on each pass its report changed. A
-    -- gate is thrown only when it disagrees with the ladder, class by
-    -- class in the network's own order, so a steady cell writes
-    -- nothing and a falling one writes the same rows every shift.
-    script_definition:handle("flow.store.done", { kind = "react" }, function(ev: FlowStoreDonePayload)
-        local store = sim.flow.store(ev.subject)
-        local gates = store and store.gates
-        if gates == nil then
-            return
-        end
-        local percent = 100 * ev.level
-        local want = wanted(ev.charge_j, percent)
-        for _, class in ipairs(load_classes.power) do
-            if gates[class] ~= want[class] then
-                sim.property.set({
-                    subject = ev.subject,
-                    values = { ["gates." .. class] = want[class] },
-                })
+    script_definition:handle(
+        "entity.initialize.done",
+        { kind = "react" },
+        function(ev: EntityInitializeDonePayload)
+            local store = sim.flow.store(ev.entity)
+            if store ~= nil then
+                sync_apc_light(ev.entity, apc_light_face(store.charge_j, store.charging))
             end
         end
-        -- A tripped network delivers nothing whatever the cell holds,
-        -- so the panel calls that too, and keeps calling it until the
-        -- breaker is back and the cell is above the clear line.
-        local alarmed = sim.field.get(ev.subject, ALARM) == true
-        if not alarmed and (ev.tripped or percent < FIRST_SHED) then
-            sim.field.set({ entity = ev.subject, key = ALARM, value = true })
-        elseif alarmed and not ev.tripped and percent > ALARM_CLEAR_ABOVE then
-            sim.field.clear({ entity = ev.subject, key = ALARM })
-        end
-    end)
+    )
 
-    -- ON AND OFF THE RESERVE. `ev.subject` is the panel that crossed,
-    -- and it is the panel that has to be the subject of the emission --
-    -- a message put on the network by anything else would reach the
-    -- wrong half of the forest. `ev.on` is which way it crossed, and
-    -- the two directions are one set and one clear of the same named
-    -- flag.
-    script_definition:handle("flow.reserve.done", { kind = "react" }, function(ev: FlowReserveDonePayload)
-        sim.link.emit({
-            subject = ev.subject,
-            payload = netmsg.light_flag(ev.on and "set" or "clear", "low_power"),
+    -- THE LADDER, APC AMBIENT LIGHT, AND LOW-POWER DIMMING FLAG, per panel on
+    -- each pass its report changed. A gate, ambient light, or dimming flag is
+    -- written only on state transitions so steady cells stay quiet.
+    script_definition:handle("flow.store.done", { kind = "react" }, on_store_done)
+
+    -- If a `low_power` emission is refused at apply time, mark dirty so the
+    -- next `flow.store.done` retries it (same guard as `fixtures/air_alarm.luau`).
+    script_definition:handle("link.emit.done", { kind = "react" }, function(ev: LinkEmitDonePayload)
+        if ev.result == "done" then
+            return
+        end
+        local dim_state: ApcDimState = sim.field.get(ev.self, DIMMED) or {}
+        sim.field.set({
+            entity = ev.self,
+            key = DIMMED,
+            value = { dimmed = dim_state.dimmed, dirty = true },
         })
     end)
 end

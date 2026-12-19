@@ -22,11 +22,16 @@ local netmsg = require("@lib/netmsg")
 -- because the FITTING is what knows what went into it — the engine
 -- ships no color but white, and a tube is a game word.
 local TUBE_COLOR = "#F3FFFA"
--- What a fitting burns off its own emergency cell: tg's low-power look,
--- a quarter of the tube's reach in vivid red at three quarters of the
--- cell's fraction, never under half (light.dm:67-73, applied at
--- :536-538; COLOR_VIVID_RED, colors.dm:64).
-local ON_STORE = { color = "#FF3232", range_mul = 0.25, power_mul = 0.75, power_min = 0.5 }
+-- What a fitting burns off its own emergency cell: dull amber at a
+-- quarter of the tube's reach and three quarters of the cell's fraction,
+-- never under half (2 W off its internal 1.2 kJ cell). Distinct from
+-- softly pulsing red deadly alarms.
+local ON_STORE = table.freeze({
+    color = "#C87A28",
+    range_mul = 0.25,
+    power_mul = 0.75,
+    power_min = 0.5,
+})
 
 local LIGHT_FLAGS_FIELD = "lunatic/tfs:light_flags"
 
@@ -46,6 +51,7 @@ type LightState = {
     base: string?,
     base_power: number?,
     base_range: number?,
+    base_watts: number?,
     flags: LightFlags?,
     source: string?,
     level: number?,
@@ -90,12 +96,12 @@ local content = {
 -- 1.0 would quietly re-tune every fitting that was not 1.0 to begin
 -- with.
 --
--- ON ITS OWN CELL the fitting burns tg's emergency look instead of the
--- stack, as tg's low-power branch supersedes every area effect
--- (light.dm:282-289), and goes back to the stack the moment it hears
--- the grid again. The record is written whole every time, each field
--- nobody handed in carried over, so a flag arriving, a tube being
--- fitted and a source edge never drop one another's state.
+-- ON ITS OWN CELL the fitting burns dull amber unless an air alarm
+-- hazard flag (`deadly` or `unbreathable`) outranks it; non-hazard
+-- dimming (`low_power`) stays below the backup cell. The record is
+-- written whole every time, each field nobody handed in carried over,
+-- so a flag arriving, a tube being fitted and a source edge never drop
+-- one another's state.
 local function socket_of(self: Handle): LightSocketState
     local v: LightState? = sim.field.get(self, LIGHT_FLAGS_FIELD)
     return (v and v.socket) or "ok"
@@ -104,6 +110,31 @@ end
 local function sync_picture(self: Handle, socket: LightSocketState, lit: boolean)
     local state = if socket == "ok" then (if lit then "on" else "off") else socket
     sim.appearance.set_state({ entity = self, state = state })
+end
+
+local function has_any_flags(flags: LightFlags): boolean
+    return flags.deadly ~= nil or flags.unbreathable ~= nil or flags.low_power ~= nil
+end
+
+local function flag_holders(flags: LightFlags, name: string): { string }?
+    if name == "deadly" then
+        return flags.deadly
+    elseif name == "unbreathable" then
+        return flags.unbreathable
+    elseif name == "low_power" then
+        return flags.low_power
+    end
+    return nil
+end
+
+local function set_flag_holders(flags: LightFlags, name: string, held: { string }?)
+    if name == "deadly" then
+        flags.deadly = held
+    elseif name == "unbreathable" then
+        flags.unbreathable = held
+    elseif name == "low_power" then
+        flags.low_power = held
+    end
 end
 
 local function relight(
@@ -118,6 +149,7 @@ local function relight(
     base = base or v.base
     base_power = base_power or v.base_power
     local base_range = v.base_range
+    local base_watts = v.base_watts
     local current_flags: LightFlags = flags or v.flags or ({} :: LightFlags)
     local source = if feed then feed.source else v.source
     local level = if feed then feed.level else v.level
@@ -129,8 +161,11 @@ local function relight(
         base = base or (l and l.color)
         base_power = base_power or (l and l.power)
         base_range = base_range or (l and l.range)
+        if base_watts == nil then
+            base_watts = l and l.watts
+        end
     end
-    local stored_flags: LightFlags? = if next(current_flags :: any) ~= nil then current_flags else nil
+    local stored_flags: LightFlags? = if has_any_flags(current_flags) then current_flags else nil
     sim.field.set({
         entity = self,
         key = LIGHT_FLAGS_FIELD,
@@ -138,6 +173,7 @@ local function relight(
             base = base,
             base_power = base_power,
             base_range = base_range,
+            base_watts = base_watts,
             flags = stored_flags,
             source = source,
             level = level,
@@ -147,25 +183,49 @@ local function relight(
     if feed ~= nil and (next_socket or "ok") == "ok" then
         sync_picture(self, "ok", feed.source ~= "none")
     end
+    -- Priority order (highest to lowest):
+    -- 1. Air alarm hazard (deadly pulsing red, unbreathable blue) — outranks
+    --    everything, including the internal emergency cell.
+    -- 2. APC powered, full or charging from live generation — full brightness.
+    -- 3. APC powered, discharging or fed from discharging storage — dimmed.
+    -- 4. Internal small battery only (`source == "store"`) — dull amber.
+    -- `enabled` is deliberately absent: a shattered tube stays dark.
+    local worst = netmsg.winner(current_flags)
+    if worst ~= nil and worst.hazard then
+        sim.light.set({
+            entity = self,
+            color = worst.color or base,
+            range = base_range,
+            power = worst.power,
+            watts = if base_watts ~= nil then worst.watts else nil,
+            pulse_period_s = worst.pulse_period_s or 0,
+            pulse_min = worst.pulse_min,
+        })
+        return
+    end
     if source == "store" then
         sim.light.set({
             entity = self,
             color = ON_STORE.color,
             range = if base_range ~= nil then base_range * ON_STORE.range_mul else nil,
             power = math.max(ON_STORE.power_min, ON_STORE.power_mul * (level or 1)),
+            watts = if base_watts ~= nil then 0 else nil,
+            pulse_period_s = 0,
         })
         return
     end
-    -- `enabled` is deliberately absent from the set: what is in the
-    -- socket is the fitting's own business and a flag has no opinion
-    -- about it. A shattered tube under a standing flag stays shattered
-    -- and stays dark.
-    local worst = netmsg.winner(current_flags)
+    local target_watts: number? = nil
+    if base_watts ~= nil then
+        target_watts = if worst ~= nil and worst.watts ~= nil then worst.watts else base_watts
+    end
     sim.light.set({
         entity = self,
-        color = worst and worst.color or base,
+        color = if worst ~= nil and worst.color ~= nil then worst.color else base,
         range = base_range,
-        power = worst and worst.power or base_power,
+        power = if worst ~= nil then worst.power else base_power,
+        watts = target_watts,
+        pulse_period_s = if worst ~= nil then (worst.pulse_period_s or 0) else 0,
+        pulse_min = if worst ~= nil then worst.pulse_min else nil,
     })
 end
 
@@ -187,6 +247,7 @@ if sim ~= nil then
                 base = { kind = "str", optional = true, max_bytes = 32 },
                 base_power = "float?",
                 base_range = "float?",
+                base_watts = "float?",
                 flags = {
                     kind = "record",
                     optional = true,
@@ -237,7 +298,7 @@ if sim ~= nil then
             low_power = if raw_flags.low_power then table.clone(raw_flags.low_power) else nil,
         }
         local name: string = ev.payload.flag
-        local held: { string } = (flags :: any)[name] or {}
+        local held: { string } = flag_holders(flags, name) or {}
         local idx = table.find(held, ev.from)
         local on = ev.payload.op == "set"
         if (idx ~= nil) == on then
@@ -246,11 +307,11 @@ if sim ~= nil then
             return
         end
         if on then
-            table.insert(held, ev.from)
-            ;(flags :: any)[name] = held
+            held[#held + 1] = ev.from
+            set_flag_holders(flags, name, held)
         elseif idx ~= nil then
             table.remove(held, idx)
-            ;(flags :: any)[name] = if #held > 0 then held else nil
+            set_flag_holders(flags, name, if #held > 0 then held else nil)
         end
         relight(self, v.base, flags, v.base_power)
     end)
@@ -430,6 +491,7 @@ if sim ~= nil then
                 base = v.base,
                 base_power = v.base_power,
                 base_range = v.base_range,
+                base_watts = v.base_watts,
                 flags = v.flags,
                 source = v.source,
                 level = v.level,

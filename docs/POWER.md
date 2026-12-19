@@ -143,43 +143,29 @@ to `sight`: raised when the network is tripped or the cell is under
 in the round record, and a spec reads it through `t.structure_at`'s
 `vars`. The panel's window does not show it yet.
 
-## Running on reserve
+## Running on reserve and lighting modes
 
-`flow.reserve.done` fires when a gated panel starts, or stops, feeding
-its bus off its own cell, and the panel emits the `low_power` light flag
-onto its network, set or clear (`lib/netmsg.luau`). Every fitting it
-feeds hears it as parent or sibling and dims to half power, colorless:
-the flag is a condition in the fitting's flag stack, and the worst
-condition wins. Which output layers a panel feeds off its cell is the
-map's `<layer>_reserve` flag (the engine's `docs/power/map-format.md`).
+`flow.store.done` drives both the APC's dim state-colored ambient light
+(disabled/black empty, `#E05A5A` idle with charge, `#5A96FA` charging,
+`#5AC878` full — matching its emissive charge screen) and the room's
+`low_power` flag whenever the panel is untripped and on reserve,
+discharging, or supplied/charging from discharging finite storage
+(`store.fed_from_storage`). Ceiling-tube priority (`fixtures/light.luau`):
 
-## A fitting on its own cell
+| priority | condition | visual | grid draw |
+|---|---|---|---|
+| 1a | Air alarm `deadly` | softly pulsing red (`#FF2828`, 1.8 s, 0.25 floor), full reach | 5 W (2 W cell) |
+| 1b | Air alarm `unbreathable` | steady blue (`#3060FF`, power 0.9), full reach | 5 W (2 W cell) |
+| 2 | APC powered, generation-backed full or charging | tube color, full reach, power 1.0 | 40 W |
+| 3 | APC powered, discharging or upstream storage (`low_power`) | tube color, full reach, power 0.45 | 18 W |
+| 4 | Internal backup cell only (`source == "store"`) | dull amber (`#C87A28`), 0.25× reach, `max(0.5, 0.75×level)` | 0 W (2 W cell) |
 
-A fitting with no socket serving `lighting` in cord reach — the mains
-gone on a layer its panel does not feed from reserve, or its panel has
-shed `lighting` — runs off its own cell while the cell holds a pass's
-draw, and the engine says so on `flow.source.done`. `fixtures/light.luau`
-then burns tg's low-power look (`light.dm:67-73`, applied at
-`:536-538`), superseding the flag stack as tg's low-power branch
-supersedes area effects (`light.dm:282-289`):
-
-| | value | tg |
-|---|---|---|
-| color | `#FF3232` | COLOR_VIVID_RED (`colors.dm:64`) |
-| range | a quarter of the tube's: 6 → 1.5 | `bulb_low_power_brightness_mul` 0.25 |
-| power | 0.75 × the cell's level, never under 0.5 | `bulb_low_power_pow_mul`, `_pow_min` |
-
-The power is set once, at the switch, where tg recomputes it every
-tick. At 2 W a full cell lasts ten minutes; the fitting goes dark when
-it empties, and back to its flag stack the moment it hears the grid.
-While fed it recharges at 2 W, billed to the socket serving `lighting`
-where tg bills its cell to EQUIP (`power.dm:253`, called at
-`light.dm:335`; the engine's `docs/power/stores.md`). A shed `lighting`
-class therefore stops recharging too.
-
-The tube's pixels need no picture of their own: the engine draws the
-fitting's grayscale `light_layer` in the color and power it burns, so
-the red above is also the tube on the wall.
+Traditional fluorescent wattages (40 W / 18 W / 5 W) are set explicitly
+via `light.watts`, decoupled from rendered falloff. Off-grid without a
+hazard flag, a tube runs ten minutes off its 1.2 kJ cell at 2 W and
+recharges at 2 W on `lighting` once fed (42 W total at full brightness).
+The grayscale `light_layer` tints in linear light and pulses in phase
+with the cast field when `pulse_period_s` is set.
 
 ## The multitool
 

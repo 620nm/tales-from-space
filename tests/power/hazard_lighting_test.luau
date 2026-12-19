@@ -95,8 +95,12 @@ t.tick()
 t.run_seconds(3)
 t.run_seconds(3)
 
-local DEADLY = "#FF2020"
+local DEADLY = "#FF2828"
 local UNBREATHABLE = "#3060FF"
+local UNBREATHABLE_POWER = 0.9
+local DEADLY_POWER = 1.0
+local LOW_POWER = 0.45
+local HAZARD_W = 5.0
 
 -- ---------------------------------------------------------------
 -- 1. A ROOM WITH NOTHING TO BREATHE. Ordinary pressure, ordinary
@@ -117,7 +121,9 @@ assert(
 local lamp = assert(t.light_at(1, 2))
 assert(lamp ~= nil and lamp.lit, "the fitting is burning")
 assert(lamp.color == UNBREATHABLE, "and it has gone blue: " .. lamp.color)
-assert(math.abs(lamp.power - 1.2) < 1e-6, "a touch harder: " .. lamp.power)
+assert(math.abs(lamp.power - UNBREATHABLE_POWER) < 1e-6, "blue hazard power: " .. lamp.power)
+assert(lamp.watts == HAZARD_W, "unbreathable blue costs only 5 W: " .. tostring(lamp.watts))
+assert(lamp.pulse_period_s == nil, "unbreathable blue is steady, not pulsing")
 assert(
     math.abs(lamp.range - 6.0) < 1e-6,
     "and reaching exactly as far: a warned room is not a smaller one"
@@ -152,7 +158,8 @@ t.run_seconds(3)
 assert(assert(t.store_at(8, 1)).charging == "idle", "the panel is on its own cell")
 lamp = assert(t.light_at(1, 2))
 assert(lamp.color == UNBREATHABLE, "the air still outranks the batteries: " .. lamp.color)
-assert(math.abs(lamp.power - 1.2) < 1e-6, "at the air's own power: " .. lamp.power)
+assert(math.abs(lamp.power - UNBREATHABLE_POWER) < 1e-6, "at the air's own power: " .. lamp.power)
+assert(lamp.watts == HAZARD_W, "and stays at 5 W")
 
 -- ---------------------------------------------------------------
 -- 3. CLEAR THE WORSE ONE AND FALL BACK, not to the tube. Oxygen into
@@ -172,7 +179,8 @@ t.run_seconds(3)
 lamp = assert(t.light_at(1, 2))
 local TUBE = lamp.color
 assert(TUBE ~= UNBREATHABLE and TUBE ~= DEADLY, "the fitting is its own color again: " .. TUBE)
-assert(math.abs(lamp.power - 0.5) < 1e-6, "and dim, on the flag underneath: " .. lamp.power)
+assert(math.abs(lamp.power - LOW_POWER) < 1e-6, "and dim, on the flag underneath: " .. lamp.power)
+assert(lamp.watts == 18.0, "dimmed tube bills 18 W: " .. tostring(lamp.watts))
 
 -- ---------------------------------------------------------------
 -- 4. AND ALL THE WAY BACK. Lay the parted length again: the panel
@@ -192,6 +200,7 @@ t.run_seconds(3)
 lamp = assert(t.light_at(1, 2))
 assert(lamp.color == TUBE, "still its own color: " .. lamp.color)
 assert(math.abs(lamp.power - 1.0) < 1e-6, "and back at its own power: " .. lamp.power)
+assert(lamp.watts == 40.0, "and back at 40 W: " .. tostring(lamp.watts))
 
 -- ---------------------------------------------------------------
 -- 5. SOMETHING THAT KILLS. Plasma into the room: the oxygen is still
@@ -210,8 +219,21 @@ assert(
 )
 lamp = assert(t.light_at(1, 2))
 assert(lamp.color == DEADLY, "the room is red: " .. lamp.color)
-assert(math.abs(lamp.power - 1.5) < 1e-6, "and harder still: " .. lamp.power)
+assert(math.abs(lamp.power - DEADLY_POWER) < 1e-6, "at deadly power: " .. lamp.power)
+assert(lamp.watts == HAZARD_W, "deadly red costs only 5 W: " .. tostring(lamp.watts))
+assert(lamp.pulse_period_s ~= nil and math.abs(lamp.pulse_period_s - 1.8) < 0.01, "deadly pulses softly: " .. tostring(lamp.pulse_period_s))
+assert(lamp.pulse_min ~= nil and math.abs(lamp.pulse_min - 0.25) < 0.01, "with a 0.25 trough: " .. tostring(lamp.pulse_min))
 assert(math.abs(lamp.range - 6.0) < 1e-6, "reach untouched by any of it")
+
+-- Even when the APC sheds lighting (dropping the fitting onto its own internal
+-- cell), an air alarm hazard STILL outranks internal-battery amber.
+t.set_store_charge(8, 1, 0.10)
+t.run_seconds(3)
+t.run_seconds(3)
+assert(assert(t.store_at(1, 2)).source == "store", "fitting dropped onto its own backup cell")
+lamp = assert(t.light_at(1, 2))
+assert(lamp.lit and lamp.color == DEADLY, "air alarm still beats internal-battery amber: " .. lamp.color)
+assert(lamp.pulse_period_s ~= nil, "and keeps pulsing softly on its backup cell")
 
 -- ---------------------------------------------------------------
 -- A SECOND BENCH: TWO ALARMS, TWO ROOMS, ONE FITTING.
@@ -357,7 +379,7 @@ assert(
     lamp.color == UNBREATHABLE,
     "one alarm let go, the other never did, and the flag stands: " .. lamp.color
 )
-assert(math.abs(lamp.power - 1.2) < 1e-6, "at the flag's own power: " .. lamp.power)
+assert(math.abs(lamp.power - UNBREATHABLE_POWER) < 1e-6, "at the flag's own power: " .. lamp.power)
 
 -- ---------------------------------------------------------------
 -- 8. A WORSE WORD OUTRANKS A STANDING ONE. Plasma in the west room:
@@ -370,7 +392,8 @@ t.run_seconds(3)
 
 lamp = assert(t.light_at(1, 2))
 assert(lamp.color == DEADLY, "deadly outranks the standing blue: " .. lamp.color)
-assert(math.abs(lamp.power - 1.5) < 1e-6, "and burns harder: " .. lamp.power)
+assert(math.abs(lamp.power - DEADLY_POWER) < 1e-6, "at deadly power: " .. lamp.power)
+assert(lamp.pulse_period_s ~= nil, "deadly pulses softly")
 
 -- ---------------------------------------------------------------
 -- 9. A NEW TUBE UNDER A STANDING FLAG comes back burning the flag.
@@ -410,7 +433,8 @@ assert(
     lamp.color == DEADLY,
     "burning the flag that never went away, not the tube's own white: " .. lamp.color
 )
-assert(math.abs(lamp.power - 1.5) < 1e-6, "at the flag's power: " .. lamp.power)
+assert(math.abs(lamp.power - DEADLY_POWER) < 1e-6, "at the flag's power: " .. lamp.power)
+assert(lamp.pulse_period_s ~= nil, "and pulsing softly")
 
 -- ---------------------------------------------------------------
 -- 10. A FAN THAT LEAVES TAKES ITS WORD WITH IT. Unbolt the fan
@@ -459,7 +483,8 @@ assert(
 
 lamp = assert(t.light_at(1, 2))
 assert(lamp.color == UNBREATHABLE, "the red went with the fan that reported it: " .. lamp.color)
-assert(math.abs(lamp.power - 1.2) < 1e-6, "and the blue nobody can withdraw stands")
+assert(math.abs(lamp.power - UNBREATHABLE_POWER) < 1e-6, "and the blue nobody can withdraw stands")
+assert(lamp.pulse_period_s == nil, "clearing deadly stops the pulse")
 -- ---------------------------------------------------------------
 -- AND NOT ONE HANDLER RAISED. Everything above is a chain of react
 -- handlers reading each other's effects, and a raise in one of them

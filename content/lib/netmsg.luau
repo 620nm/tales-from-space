@@ -29,7 +29,15 @@
 -- why an alarm's flags reach the room's lights -- they hang off the
 -- same APC the alarm does, so they are its siblings -- and why they do
 -- not reach the next room's.
-export type Flag = { color: string?, power: number, importance: number }
+export type Flag = {
+    color: string?,
+    power: number,
+    watts: number?,
+    pulse_period_s: number?,
+    pulse_min: number?,
+    hazard: boolean?,
+    importance: number,
+}
 export type LightFlag = { kind: string, op: string, flag: string }
 export type Hazard = { kind: string, level: HazardLevel, previous: HazardLevel }
 local netmsg = {}
@@ -62,11 +70,35 @@ netmsg.ATMOS_HAZARD = "atmos.hazard" -- { kind, level, previous }
 -- `importance` is the whole tie-break. It is a total order over a
 -- SMALL closed set on purpose -- a flag stack is not a priority queue,
 -- it is three conditions and a rule about which is worse.
-netmsg.flags = {
-    deadly = { color = "#FF2020", power = 1.5, importance = 100 },
-    unbreathable = { color = "#3060FF", power = 1.2, importance = 50 },
-    low_power = { power = 0.5, importance = 10 },
-} :: { [string]: Flag }
+-- `watts` overrides traditional fluorescent tube billing (40 W full) so
+-- dimmed tubes save power (18 W) and life-safety hazard modes (5 W) keep
+-- full room visibility without draining a struggling grid. `deadly` also
+-- breathes softly (`pulse_period_s`, `pulse_min`) to separate lethal air
+-- from dull-amber backup cells at a glance. `hazard = true` marks flags
+-- that outrank a fitting's own emergency cell.
+netmsg.flags = table.freeze({
+    deadly = table.freeze({
+        color = "#FF2828",
+        power = 1.0,
+        watts = 5,
+        pulse_period_s = 1.8,
+        pulse_min = 0.25,
+        hazard = true,
+        importance = 100,
+    }),
+    unbreathable = table.freeze({
+        color = "#3060FF",
+        power = 0.9,
+        watts = 5,
+        hazard = true,
+        importance = 50,
+    }),
+    low_power = table.freeze({
+        power = 0.45,
+        watts = 18,
+        importance = 10,
+    }),
+}) :: { [string]: Flag }
 
 -- One flag, set or cleared. The name is checked by the listener rather
 -- than here: a sender is entitled to be wrong and a fitting is not
@@ -118,7 +150,13 @@ local function standing(held: unknown): boolean
     if held == true then
         return true
     end
-    return type(held) == "table" and next(held) ~= nil
+    if type(held) ~= "table" then
+        return false
+    end
+    for _ in held :: { [unknown]: unknown } do
+        return true
+    end
+    return false
 end
 netmsg.standing = standing
 
@@ -128,7 +166,7 @@ netmsg.standing = standing
 -- what they look like.
 --
 -- Ties break on the name so that two flags of equal importance always
--- pick the same one; `pairs` over a table has no order to rely on, and
+-- pick the same one; table iteration has no order to rely on, and
 -- a picture that flickered with the iteration order would be a bug
 -- nobody could reproduce.
 function netmsg.winner(flags: unknown): (Flag?, string?)
@@ -137,7 +175,7 @@ function netmsg.winner(flags: unknown): (Flag?, string?)
     end
     local best: Flag? = nil
     local best_name: string? = nil
-    for name, held in pairs(flags) do
+    for name, held in flags :: { [unknown]: unknown } do
         if type(name) ~= "string" then
             continue
         end

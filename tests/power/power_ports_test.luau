@@ -106,9 +106,8 @@ assert(spare_port.mode == "output", "L3 feeds the spare main: " .. spare_port.mo
 -- socket is wired to the backbone as well, so it prefers that and
 -- bypasses the panel entirely. A fitting bills the branch under the
 -- socket it reached, never the tile it hangs over.
--- A lit fitting bills range x power x the rate (tg light.dm:307): a
--- stock tube at 6 and 1.0 draws 120 W.
-local TUBE_W = 120.0
+-- A stock fluorescent tube draws traditional 40 W (content/structures/power/light.luau).
+local TUBE_W = 40.0
 near(room_port.out_w, 0.0, 1e-9, "the room circuit carries nobody yet")
 near(spare_port.out_w, TUBE_W, 0.001, "the spare main carries its lamp")
 near(backbone_port.in_w, TUBE_W, 0.001, "and the input port carries that one alone")
@@ -156,9 +155,10 @@ for line, port in pairs(dead_ports) do
 end
 -- The fittings are not the grid's to put out: each drops to the
 -- emergency cell in its own casing (content/fixtures/light.luau).
-local EMERGENCY_RED = "#FF3232"
-assert(assert(t.light_at(1, 2)).color == EMERGENCY_RED, "the spare main's lamp is on its own cell")
-assert(assert(t.light_at(5, 2)).color == EMERGENCY_RED, "and so is the one off the room circuit")
+local EMERGENCY_AMBER = "#C87A28"
+assert(assert(t.light_at(1, 2)).color == EMERGENCY_AMBER, "the spare main's lamp is on its own cell")
+assert(assert(t.light_at(5, 2)).color == EMERGENCY_AMBER, "and so is the one off the room circuit")
+assert(not assert(t.light_at(4, 1)).enabled, "an empty APC disables its ambient light")
 local spare = t.network_segment(2, 2, "power", "l3")
 assert(not spare.carrying, "the spare main is carrying no power")
 for _, class in ipairs({ "equipment", "lighting", "environment" }) do

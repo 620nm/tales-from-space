@@ -31,11 +31,10 @@ local function pass()
     t.run_ticks(every - t.now() % every + 1)
 end
 
-local EMERGENCY_RED = "#FF3232"
--- A lit tube bills range x power x the rate (tg light.dm:307): 120 W at
--- 6 and 1.0 (tests/power/power_ports_test.luau), and its cell's 2 W
--- recharge rides the same socket.
-local TUBE_W = 120.0
+local EMERGENCY_AMBER = "#C87A28"
+-- Traditional 4 ft fluorescent tube draw: 40 W full (content/structures/power/light.luau),
+-- and its internal emergency cell's 2 W recharge rides the same socket.
+local TUBE_W = 40.0
 local CELL_W = 2.0
 local CELL_J = 1200.0
 
@@ -94,7 +93,7 @@ pass()
 local lamp = assert(t.light_at(5, 2))
 assert(lamp.lit and lamp.emits, "the fitting is burning")
 local TUBE = lamp.color
-assert(TUBE ~= EMERGENCY_RED, "in its own tube's color: " .. TUBE)
+assert(TUBE ~= EMERGENCY_AMBER, "in its own tube's color: " .. TUBE)
 near(lamp.range, 6.0, 1e-6, "at its full reach")
 near(lamp.power, 1.0, 1e-6, "and its full power")
 local cell = assert(t.store_at(5, 2))
@@ -122,7 +121,7 @@ cell = assert(t.store_at(5, 2))
 assert(cell.source == "store", "the fitting is on its own cell: " .. tostring(cell.source))
 lamp = assert(t.light_at(5, 2))
 assert(lamp.lit and lamp.emits, "and still burning")
-assert(lamp.color == EMERGENCY_RED, "in tg's emergency red: " .. lamp.color)
+assert(lamp.color == EMERGENCY_AMBER, "in dull emergency amber: " .. lamp.color)
 near(lamp.range, 1.5, 1e-6, "at a quarter of its reach")
 near(lamp.power, 0.75, 0.01, "and three quarters of its power")
 
@@ -138,7 +137,7 @@ near(assert(t.store_at(5, 2)).charge_j, c0 - 50 * PASS_J, 1e-6, "the cell drains
 -- 1.2 kJ at 2 W is ten minutes of light, and not a pass more.
 t.run_ticks(switched + 600 * t.tick_hz() - power_every() + 1 - t.now())
 lamp = assert(t.light_at(5, 2))
-assert(lamp.lit and lamp.color == EMERGENCY_RED, "the last pass of the cell still burns red")
+assert(lamp.lit and lamp.color == EMERGENCY_AMBER, "the last pass of the cell still burns amber")
 t.run_ticks(power_every())
 lamp = assert(t.light_at(5, 2))
 assert(not lamp.lit and not lamp.emits, "ten minutes on, the cell is flat and the fitting dark")

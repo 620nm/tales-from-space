@@ -27,11 +27,10 @@ return {
     -- 8 would move the light in every room for no reason anybody asked
     -- for. Six here, and tg's curve nowhere.
     --
-    -- They are also what a lit fitting COSTS, and that product is tg's
-    -- own (docs/power/pass.md). A flag that dims a tube therefore
-    -- makes it cheaper as well as darker, which is most of the point
-    -- of a station running off its cells.
-    light = { range = 6, power = 1.0 },
+    -- Traditional 4 ft T12 fluorescent tube wattage (40 W) decoupled from
+    -- rendered light reach/power; dimmed (18 W) and hazard (5 W) modes set
+    -- explicit watts via `fixtures/light.luau` and `lib/netmsg.luau`.
+    light = { range = 6, power = 1.0, watts = 40 },
     -- tg's AREA_USAGE_LIGHT (light.dm:12): a panel running down sheds
     -- this before it sheds the room's air (fixtures/apc.luau).
     load_class = "lighting",

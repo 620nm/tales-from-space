@@ -30,7 +30,7 @@ end
 
 local CLASSES = { "equipment", "lighting", "environment" }
 local ALARM = "lunatic/tfs:power_alarm"
-local EMERGENCY_RED = "#FF3232"
+local EMERGENCY_AMBER = "#C87A28"
 local DARK = "The transceiver is dark. Check what is feeding it."
 
 -- One room behind a panel: the panel takes the backbone off the
@@ -186,7 +186,7 @@ assert(socket.powered and socket.channels["l1"] == "emergency", "the flagged cir
 local woke = transceiver_said()
 assert(#woke > 0 and not says(woke, DARK), "the transceiver on the socket is powered: " .. table.concat(woke, " | "))
 local TUBE = assert(t.light_at(6, 2)).color
-assert(TUBE ~= EMERGENCY_RED, "the fitting burns its own tube off the grid")
+assert(TUBE ~= EMERGENCY_AMBER, "the fitting burns its own tube off the grid")
 assert(assert(t.door_at(8, 2)).powered, "and the airlock has its motors")
 
 -- A tenth of a cell: equipment and lighting shed, the room's air kept.
@@ -200,7 +200,7 @@ assert(socket.powered, "the socket is still live: its circuit still carries the 
 assert(socket.channels["l1"] == "emergency", "and still off the reserve: " .. socket.channels["l1"])
 assert(says(transceiver_said(), DARK), "the corded machine on it is dark: equipment is shed")
 local fitting = assert(t.light_at(6, 2))
-assert(fitting.lit and fitting.color == EMERGENCY_RED, "the fitting is on its own cell: " .. fitting.color)
+assert(fitting.lit and fitting.color == EMERGENCY_AMBER, "the fitting is on its own cell: " .. fitting.color)
 assert(assert(t.door_at(8, 2)).powered, "the airlock is still powered: the air goes last")
 assert(#t.ledger_rows("SegmentDeenergized") == 0, "and nothing on the circuit has gone dark")
 
@@ -211,4 +211,5 @@ expect({ equipment = false, lighting = false, environment = false }, "an empty c
 near(assert(t.store_at(2, 1)).charge_j, 0.0, 1e-9, "the cell is flat")
 assert(not assert(t.door_at(8, 2)).powered, "the airlock has lost its motors")
 assert(not assert(t.outlet_at(4, 2)).powered, "the socket is dead")
+assert(not assert(t.light_at(2, 1)).enabled, "an empty APC turns its ambient light off")
 assert(#t.ledger_rows("SegmentDeenergized") > 0, "and the circuit going dark is on the record")

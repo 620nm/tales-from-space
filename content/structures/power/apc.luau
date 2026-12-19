@@ -108,6 +108,9 @@ return {
     -- Gated: a master switch and one gate per load class
     -- (compositions.luau), which is what the ladder throws.
     bridge = { gates = true },
+    -- State-driven ambient glow owned by fixtures/apc.luau (black/red/blue/green);
+    -- suppresses the fallback white machine glow wash and draws no cord load.
+    light = { range = 2.2, power = 0.26, color = "#5AC878", enabled = true },
     mount = true,
     appearance = {
         mounted = {

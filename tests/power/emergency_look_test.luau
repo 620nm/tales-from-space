@@ -30,7 +30,7 @@ local function pass()
     t.run_ticks(every - t.now() % every + 1)
 end
 
-local EMERGENCY_RED = "#FF3232"
+local EMERGENCY_AMBER = "#C87A28"
 local LIGHT_FLAGS = "lunatic/tfs:light_flags"
 
 t.world(
@@ -108,7 +108,7 @@ end
 -- ---------------------------------------------------------------
 local lamp = assert(t.light_at(5, 2))
 local TUBE = lamp.color
-assert(lamp.lit and TUBE ~= EMERGENCY_RED, "the fitting burns its own tube: " .. TUBE)
+assert(lamp.lit and TUBE ~= EMERGENCY_AMBER, "the fitting burns its own tube: " .. TUBE)
 near(lamp.range, 6.0, 1e-6, "at its full reach")
 near(lamp.power, 1.0, 1e-6, "and its full power")
 
@@ -128,7 +128,7 @@ assert(panel.fed and not panel.on_reserve, "with the panel still on the mains")
 local on_cell = math.max(0.5, 0.75 * cell.level)
 assert(on_cell > 0.6 and on_cell < 0.7, "a cell at nine tenths burns between the floor and full: " .. on_cell)
 lamp = assert(t.light_at(5, 2))
-assert(lamp.lit and lamp.color == EMERGENCY_RED, "in tg's emergency red: " .. lamp.color)
+assert(lamp.lit and lamp.color == EMERGENCY_AMBER, "in dull emergency amber: " .. lamp.color)
 near(lamp.range, 1.5, 1e-6, "at a quarter of its reach")
 near(lamp.power, on_cell, 1e-6, "at three quarters of its cell's level")
 local writes = flag_writes()
@@ -152,7 +152,7 @@ assert(assert(t.store_at(4, 1)).on_reserve, "the panel is on its cell")
 assert(assert(t.store_at(5, 2)).source == "store", "the fitting is still on its cell")
 assert(flag_writes() > writes, "and it heard its panel's flag")
 lamp = assert(t.light_at(5, 2))
-assert(lamp.lit and lamp.color == EMERGENCY_RED, "the cell's red outranks the flag: " .. lamp.color)
+assert(lamp.lit and lamp.color == EMERGENCY_AMBER, "the cell's amber outranks low_power: " .. lamp.color)
 near(lamp.range, 1.5, 1e-6, "at the cell's reach, not the tube's")
 near(lamp.power, on_cell, 1e-6, "at the power it switched at")
 
@@ -175,7 +175,7 @@ assert(not assert(t.store_at(4, 1)).on_reserve, "the panel is off its cell")
 assert(assert(t.store_at(5, 2)).source == "store", "the fitting is still on its cell")
 assert(flag_writes() > writes, "and it heard the clear")
 lamp = assert(t.light_at(5, 2))
-assert(lamp.color == EMERGENCY_RED, "and still red: " .. lamp.color)
+assert(lamp.color == EMERGENCY_AMBER, "and still amber: " .. lamp.color)
 near(lamp.range, 1.5, 1e-6, "at the cell's reach")
 
 -- ---------------------------------------------------------------
@@ -206,7 +206,7 @@ cell = assert(t.store_at(5, 2))
 assert(cell.source == "store", "the fitting is on its cell again: " .. tostring(cell.source))
 assert(0.75 * cell.level < 0.5, "a cell this low is under the floor: " .. cell.level)
 lamp = assert(t.light_at(5, 2))
-assert(lamp.lit and lamp.color == EMERGENCY_RED, "in red: " .. lamp.color)
+assert(lamp.lit and lamp.color == EMERGENCY_AMBER, "in amber: " .. lamp.color)
 near(lamp.range, 1.5, 1e-6, "at a quarter of its reach")
 near(lamp.power, 0.5, 1e-6, "and never under half its power")
 
