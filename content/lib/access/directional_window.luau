@@ -273,6 +273,8 @@ function directional_window.create(spec: DirectionalWindowSpec): { [string]: unk
         entity_class = "installed",
         -- tg window.dm:6 `ABOVE_OBJ_LAYER` so the edge pane draws cleanly over tables and doors.
         visual_layer = "large_object",
+        -- Foreground edges draw over same-tile standing mobs; north stays behind them.
+        facing_visual_layers = { south = "above_mob", east = "above_mob", west = "above_mob" },
         name_label = "lunatic/tfs:entity." .. spec.id .. ".name",
         name = spec.name,
         sprite = spec.sprite .. "_s",

@@ -116,6 +116,8 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
         id = prefix,
         entity_class = "passage",
         visual_layer = "fixture",
+        -- Foreground edges draw over same-tile standing mobs; north stays behind them.
+        facing_visual_layers = { south = "above_mob", east = "above_mob", west = "above_mob" },
         energy_network = "power",
         load_class = "environment",
         name_label = if secure

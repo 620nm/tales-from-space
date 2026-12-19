@@ -63,7 +63,7 @@ From bottom (drawn first) to top (drawn last):
 7. `low_object` — Tables, racks, chairs, closets, crates.
 8. `item` — Loose items on the floor.
 9. `large_object` — Girders, canisters, tanks.
-10. `lying_mob` -> `standing_mob` -> `overhead_entities`.
+10. `lying_mob` -> `standing_mob` -> `above_mob` -> `overhead_entities`.
 11. `gas_haze` — Atmospheric visible gases + `wind_streak` overlay.
 12. `effects` — Transient sprite effects (`sim.visual.emit` with `kind = "sprite"` layers in [`content/visual_effects.luau`](../../content/visual_effects.luau), e.g., `blast_fire`, and ranged-use `spray_puff`) and procedural `scene_fx` layers (`field`, `plume`, `shimmer`, `sparks`, `ring`, `arc`, `flash`, `glow`, `flicker_glow`).
 

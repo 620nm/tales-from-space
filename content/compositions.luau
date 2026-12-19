@@ -317,6 +317,10 @@ local composition_declaration: { [string]: any } = {
         { id = "large_object", parent = "world" },
         { id = "lying_mob", parent = "world" },
         { id = "standing_mob", parent = "world" },
+        -- Foreground tile-edge structures (south/east/west windows and windoors)
+        -- draw above a standing mob on the same tile while staying inside the
+        -- Y-sorted standing band so mobs on tile y + 1 draw over them.
+        { id = "above_mob", parent = "world" },
         { id = "overhead_entities", parent = "world" },
         { id = "gas_haze", parent = "world" },
         -- Flames draw over the haze and under effects: they are emissive,
@@ -333,6 +337,7 @@ local composition_declaration: { [string]: any } = {
         "large_object",
         "lying_mob",
         "standing_mob",
+        "above_mob",
     },
     occupancy = { "wall", "table", "glass", "window_face", "grille", "blob", "mob", "machine",
         "structure", "flaps", "door", "vehicle", "dense_item", "sealed_machine" },

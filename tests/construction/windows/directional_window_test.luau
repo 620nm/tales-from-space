@@ -378,3 +378,76 @@ assert(
     t.stack_count(assert(t.target_at(p, 1, 2, "reinforced_lead_glass"))) == 1,
     "reinforced lead window yields 1 reinforced_lead_glass sheet"
 )
+
+-- ---------------------------------------------------------------
+-- Scenario 5: All four cardinal facings of directional windows,
+-- windoors, secure windoors, and anchored windoor assemblies load
+-- and draw cleanly with `facing_visual_layers` declared.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "directional edge facings",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "#.....#",
+                "#.....#",
+                "#.....#",
+                "#.....#",
+                "#.....#",
+                "#######",
+            ],
+            structures: [
+                (1, 1, "player_spawn"),
+                (2, 1, "window", { "dir": "north" }),
+                (3, 1, "window", { "dir": "south" }),
+                (4, 1, "window", { "dir": "east" }),
+                (5, 1, "window", { "dir": "west" }),
+                (2, 3, "windoor", { "dir": "north" }),
+                (3, 3, "windoor", { "dir": "south" }),
+                (4, 3, "windoor", { "dir": "east" }),
+                (5, 3, "windoor", { "dir": "west" }),
+                (2, 4, "windoor_secure", { "dir": "north" }),
+                (3, 4, "windoor_secure", { "dir": "south" }),
+                (4, 4, "windoor_secure", { "dir": "east" }),
+                (5, 4, "windoor_secure", { "dir": "west" }),
+                (2, 5, "windoor_assembly_anchored", { "dir": "north" }),
+                (3, 5, "windoor_assembly_anchored", { "dir": "south" }),
+                (4, 5, "windoor_assembly_anchored", { "dir": "east" }),
+                (5, 5, "windoor_assembly_anchored", { "dir": "west" }),
+            ],
+        ),
+    ],
+)]==],
+    7
+)
+
+p = t.join()
+t.tick()
+
+local facing_columns: { { x: number, suffix: string } } = {
+    { x = 2, suffix = "n" },
+    { x = 3, suffix = "s" },
+    { x = 4, suffix = "e" },
+    { x = 5, suffix = "w" },
+}
+for _, col in facing_columns do
+    assert(sprite_of(p, col.x, 1, "window") == "window_" .. col.suffix, "window " .. col.suffix)
+    assert(
+        sprite_of(p, col.x, 3, "windoor") == "windoor_left_closed_" .. col.suffix,
+        "windoor " .. col.suffix
+    )
+    assert(
+        sprite_of(p, col.x, 4, "windoor_secure") == "windoor_secure_left_closed_" .. col.suffix,
+        "windoor_secure " .. col.suffix
+    )
+    assert(
+        sprite_of(p, col.x, 5, "windoor_assembly_anchored") == "windoor_frame_left_" .. col.suffix,
+        "windoor_assembly_anchored " .. col.suffix
+    )
+end
