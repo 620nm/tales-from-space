@@ -262,6 +262,16 @@ local build_on_pipe = action_rules.primary(
 )
 build_on_pipe.label = "lunatic/tfs:ui.affordance.build_pipe"
 
+-- Clicking an existing channel-local inline pipe device while building (e.g.
+-- stacking another inline device on a different layer on the same tile) enters
+-- Build instead of opening the standing device's control panel.
+local build_on_inline_device = action_rules.primary(
+    "build_on_inline_device",
+    action_rules.fact("target.tag", "inline_pipe"),
+    action_rules.fact("held.dial", "mode=Build")
+)
+build_on_inline_device.label = "lunatic/tfs:ui.affordance.build_pipe"
+
 -- tg's breakdown is typed: loose atmos construction, which every recipe's
 -- item declares with this hint tag.
 content.actions = {
@@ -279,6 +289,7 @@ content.actions = {
     build_subfloor,
     build_over_tile,
     build_on_pipe,
+    build_on_inline_device,
     action_rules.self_use("view_interface"),
 }
 

@@ -1,4 +1,7 @@
+local clock = require("@helpers/clock")
+local composition = require("@helpers/composition")
 local conduit_channels = require("@helpers/conduit_channels")
+local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 
 -- Loose atmos fittings cycle their piping layer with both Z (in hand) and
@@ -266,3 +269,264 @@ for _, case in CASES do
     t.tick()
     assert(said(pi, case.msg), case.id .. " cycles layer on Shift+RMB (expected: " .. case.msg .. ")")
 end
+
+-- ---------------------------------------------------------------------------
+-- 4. Multi-layer temperature pumps on one tile: RPD & wrench stacking across
+--    distinct layers, same-layer refusal, covered-tile body seat offsets, and
+--    independent thermal operation per layer
+-- ---------------------------------------------------------------------------
+local function rpd_dial_spec(player: number, key: string): ui_controls.Record
+    local data = ui_controls.record(ui_controls.state(player).data)
+    for _, dial in ui_controls.rows(data.dials) do
+        if dial.key == key then
+            return dial
+        end
+    end
+    error("no dial named " .. key)
+end
+
+local function rpd_pick(player: number, key: string, label: string): string
+    for _, opt in ui_controls.rows(rpd_dial_spec(player, key).options) do
+        if opt.label == label then
+            return ui_controls.text(opt.value)
+        end
+    end
+    error("no " .. key .. " button labeled " .. label)
+end
+
+local function rpd_set(player: number, key: string, label: string): ()
+    ui_controls.press(player, "/dial/" .. key .. "/" .. rpd_pick(player, key, label))
+    t.tick()
+end
+
+local function rpd_work(): ()
+    t.run_ticks(clock.deadline_ticks(0.4) + 4)
+end
+
+t.world(
+    [==[(
+    name: "multi-layer temperature pumps",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base")])),
+        'f': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'g': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+    },
+    levels: [
+        (
+            rows: [
+                "#########",
+                "#..f....#",
+                "#......g#",
+                "#.......#",
+                "#########",
+            ],
+            structures: [
+                (3, 2, "player_spawn"),
+                (1, 2, "apc"),
+            ],
+            items: [
+                (2, 2, "rpd"),
+                (4, 2, "wrench"),
+                (2, 3, "temperature_pump_fitting"),
+                (4, 3, "temperature_pump_fitting"),
+                (4, 1, "temperature_pump_fitting"),
+            ],
+            conduits: [
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                // Layer 2 & layer 4 runs across covered tile (3, 1) (RPD stacking + thermal test).
+                (x: 1, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 1, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 5, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                // Layer 2 & layer 4 runs across exposed tile (3, 3) (loose fitting + wrench test).
+                (x: 2, y: 3, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 4, y: 3, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 4, y: 3, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+            ],
+        ),
+    ],
+)]==],
+    7
+)
+
+local m = t.join()
+t.tick()
+
+-- Pick up the RPD and place a layer-2 temperature pump on covered tile (3, 1).
+t.click(m, 2, 2, assert(t.target_at(m, 2, 2, "rpd")))
+t.run_ticks(2)
+t.use_self(m)
+t.tick()
+rpd_set(m, "recipe", "Temperature Pump")
+rpd_set(m, "layer", "2")
+composition.click_deck(m, 3, 1)
+rpd_work()
+
+local pump_l2 = assert(t.target_at(m, 3, 1, "temperature_pump"), "layer-2 pump built via RPD")
+assert(bit32.band(assert(t.conduit_joined(2, 1, "pipe", "l2")), 4) ~= 0, "west l2 pipe joins l2 pump")
+assert(bit32.band(assert(t.conduit_joined(4, 1, "pipe", "l2")), 8) ~= 0, "east l2 pipe joins l2 pump")
+assert(
+    bit32.band(assert(t.conduit_joined(2, 1, "pipe", "l4")), 4) == 0,
+    "west l4 pipe stays unjoined eastward before l4 pump is placed"
+)
+
+-- Dial layer 4, close the RPD window, verify hover hints over the existing pump
+-- advertise Build rather than View interface, and click the standing pump directly.
+rpd_set(m, "layer", "4")
+t.ui_close(m)
+t.tick()
+
+local has_rpd_build_hint = false
+local has_panel_hint = false
+for _, hint in t.action_hints(m, pump_l2) do
+    if hint.id == "build_on_inline_device" and hint.gesture == "primary" then
+        has_rpd_build_hint = true
+    end
+    if hint.id == "view_interface" then
+        has_panel_hint = true
+    end
+end
+assert(has_rpd_build_hint, "holding RPD over a temperature pump advertises Build")
+assert(not has_panel_hint, "holding RPD over a temperature pump hides View interface")
+
+t.click(m, 3, 1, pump_l2)
+t.tick()
+assert(t.ui(m) == nil, "clicking an existing temperature pump with RPD does not open its panel")
+rpd_work()
+
+local pump_l4 = assert(t.target_at(m, 3, 1, "temperature_pump"), "layer-4 pump built via RPD")
+assert(not t.same_target(pump_l2, pump_l4), "layer-4 pump coexists with layer-2 pump on one tile")
+assert(t.target_at(m, 3, 1, pump_l2) ~= nil, "layer-2 pump remains independently targetable")
+assert(bit32.band(assert(t.conduit_joined(2, 1, "pipe", "l4")), 4) ~= 0, "west l4 pipe joins l4 pump")
+assert(bit32.band(assert(t.conduit_joined(4, 1, "pipe", "l4")), 8) ~= 0, "east l4 pipe joins l4 pump")
+
+-- Covered tiles keep distinct non-zero channel seat offsets for stacked inline devices.
+local off_l2 = t.seen(m, pump_l2).offset
+local off_l4 = t.seen(m, pump_l4).offset
+assert(
+    (off_l2.x ~= 0 or off_l2.y ~= 0) and (off_l4.x ~= 0 or off_l4.y ~= 0),
+    "stacked covered-tile temperature pumps keep non-zero channel seats"
+)
+assert(
+    off_l2.x ~= off_l4.x or off_l2.y ~= off_l4.y,
+    "layer-2 and layer-4 pumps seat at distinct pixel offsets on a covered floor"
+)
+
+-- Duplicate on an already-occupied layer (layer 2) is refused.
+t.use_self(m)
+t.tick()
+rpd_set(m, "layer", "2")
+t.ui_close(m)
+t.tick()
+local _ = t.messages(m)
+t.click(m, 3, 1, pump_l2)
+rpd_work()
+assert(said(m, "Something is already under the floor here."), "duplicate layer-2 RPD build refused")
+
+-- Operate each stacked pump independently on its own layer.
+t.drop(m)
+t.run_ticks(2)
+assert(conduit_matter.heat(1, 1, 40000.0, "l2"), "heated l2 inlet")
+assert(conduit_matter.heat(1, 1, 40000.0, "l4"), "heated l4 inlet")
+t.tick()
+local l2_out_0 = assert(conduit_matter.temperature(5, 1, "l2"))
+local l4_out_0 = assert(conduit_matter.temperature(5, 1, "l4"))
+
+t.click(m, 3, 1, pump_l2)
+t.tick()
+ui_controls.toggle(m, "on")
+t.tick()
+ui_controls.set(m, "ratio", 1)
+t.ui_close(m)
+t.run_seconds(25)
+local l2_out_1 = assert(conduit_matter.temperature(5, 1, "l2"))
+local l4_out_1 = assert(conduit_matter.temperature(5, 1, "l4"))
+assert(l2_out_1 > l2_out_0 + 5.0, "layer-2 pump heats its own layer-2 outlet")
+assert(math.abs(l4_out_1 - l4_out_0) < 0.5, "layer-4 outlet stays unchanged while layer-4 pump is off")
+
+t.click(m, 3, 1, pump_l4)
+t.tick()
+ui_controls.toggle(m, "on")
+t.tick()
+ui_controls.set(m, "ratio", 1)
+t.ui_close(m)
+t.run_seconds(25)
+local l4_out_2 = assert(conduit_matter.temperature(5, 1, "l4"))
+assert(l4_out_2 > l4_out_0 + 5.0, "layer-4 pump independently heats its own layer-4 outlet")
+
+-- Loose fitting + wrench stacking on (3, 3): two layers coexist, same layer refuses.
+t.click(m, 4, 2, assert(t.target_at(m, 4, 2, "wrench")))
+t.run_ticks(2)
+t.swap_hands(m)
+t.tick()
+
+local function wrench_fitting_at_3_3(fx: number, fy: number, cycles: number): ()
+    t.click(m, fx, fy, assert(t.target_at(m, fx, fy, "temperature_pump_fitting")))
+    t.run_ticks(2)
+    for _ = 1, cycles do
+        t.use_self(m)
+        t.tick()
+    end
+    t.move(m, "south")
+    t.run_ticks(5)
+    t.drop(m)
+    t.run_ticks(2)
+    t.move(m, "north")
+    t.run_ticks(5)
+    t.swap_hands(m)
+    t.tick()
+    t.click(m, 3, 3, assert(t.target_at(m, 3, 3, "temperature_pump_fitting")))
+    t.run_seconds(2.5)
+    t.swap_hands(m)
+    t.tick()
+end
+
+wrench_fitting_at_3_3(2, 3, 4) -- L3 -> L2
+local wrench_l2 = assert(t.target_at(m, 3, 3, "temperature_pump"), "layer-2 pump wrenched onto (3, 3)")
+assert(bit32.band(assert(t.conduit_joined(2, 3, "pipe", "l2")), 4) ~= 0, "west l2 pipe joins wrenched l2 pump")
+assert(bit32.band(assert(t.conduit_joined(4, 3, "pipe", "l2")), 8) ~= 0, "east l2 pipe joins wrenched l2 pump")
+
+wrench_fitting_at_3_3(4, 3, 1) -- L3 -> L4
+local wrench_l4 = assert(t.target_at(m, 3, 3, "temperature_pump"), "layer-4 pump wrenched onto (3, 3)")
+assert(not t.same_target(wrench_l2, wrench_l4), "two wrenched temperature pumps coexist across layers")
+assert(bit32.band(assert(t.conduit_joined(2, 3, "pipe", "l4")), 4) ~= 0, "west l4 pipe joins wrenched l4 pump")
+assert(bit32.band(assert(t.conduit_joined(4, 3, "pipe", "l4")), 8) ~= 0, "east l4 pipe joins wrenched l4 pump")
+
+local _ = t.messages(m)
+wrench_fitting_at_3_3(4, 1, 4) -- duplicate L2
+assert(said(m, "Something is already under the floor here."), "duplicate layer-2 wrench build refused")
+assert(t.target_at(m, 3, 3, "temperature_pump_fitting") ~= nil, "refused loose fitting stays on the tile")

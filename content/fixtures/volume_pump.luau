@@ -13,7 +13,7 @@ if sim ~= nil then
         machine = "volume_pump",
         live = { "on", "rate_lps", "overclocked", "in_kpa", "out_kpa", "powered", "controller" },
         actions = { on = 0, rate_lps = 16 },
-        decline_protos = { "wrench", "multitool" },
+        decline_protos = { "wrench", "multitool", "rpd" },
     }
     pipe_alternate.attach(def, {
         property = "overclocked",

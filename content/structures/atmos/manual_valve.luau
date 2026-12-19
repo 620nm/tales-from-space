@@ -28,6 +28,7 @@ return {
     entity_class = "installed",
     visual_layer = "fixture",
     script = "manual_valve",
+    hint_tags = { "inline_pipe" },
     actions = {
         {
             id = "turn_valve",
@@ -104,6 +105,7 @@ return {
         conduit = "pipe",
         ports = "binary",
         fuse = "switch",
+        one_per_tile = false,
         port_volume_l = 200,
         powered = false,
         positions = { "shut", "open" },

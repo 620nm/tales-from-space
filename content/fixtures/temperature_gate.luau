@@ -13,7 +13,7 @@ if sim ~= nil then
         machine = "temperature_gate",
         live = { "on", "target_k", "inverted", "in_kpa", "out_kpa", "in_k", "out_k", "powered", "controller" },
         actions = { on = 0, target_k = 16, inverted = 0 },
-        decline_protos = { "wrench", "multitool" },
+        decline_protos = { "wrench", "multitool", "rpd" },
     }
     pipe_alternate.attach(def, {
         property = "inverted",

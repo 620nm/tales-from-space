@@ -10,25 +10,25 @@ if sim ~= nil then
             machine = "pump",
             live = { "on", "target_kpa", "in_kpa", "out_kpa", "powered", "controller" },
             actions = { on = 0, target_kpa = 16 },
-            decline_protos = { "wrench" },
+            decline_protos = { "wrench", "rpd" },
         },
         {
             machine = "passive_gate",
             live = { "on", "target_kpa", "in_kpa", "out_kpa", "controller" },
             actions = { on = 0, target_kpa = 16 },
-            decline_protos = { "wrench" },
+            decline_protos = { "wrench", "rpd" },
         },
         {
             machine = "pressure_valve",
             live = { "on", "target_kpa", "in_kpa", "out_kpa", "controller" },
             actions = { on = 0, target_kpa = 16 },
-            decline_protos = { "wrench" },
+            decline_protos = { "wrench", "rpd" },
         },
         {
             machine = "temperature_pump",
             live = { "on", "ratio", "in_kpa", "out_kpa", "in_k", "out_k", "powered", "controller" },
             actions = { on = 0, ratio = 16 },
-            decline_protos = { "wrench" },
+            decline_protos = { "wrench", "rpd" },
         },
         {
             machine = "air_injector",
@@ -40,7 +40,7 @@ if sim ~= nil then
             machine = "digital_valve",
             live = { "on", "in_kpa", "out_kpa", "controller" },
             actions = { on = 0 },
-            decline_protos = { "wrench" },
+            decline_protos = { "wrench", "rpd" },
         },
         {
             machine = "filter",

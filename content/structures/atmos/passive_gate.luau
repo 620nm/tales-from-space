@@ -31,7 +31,8 @@ return {
     name = "passive gate",
     sprite = "passgate_off_n",
     script = "passive_gate",
-    actions = { native_panel.action({ protos = { "wrench" } }) },
+    hint_tags = { "inline_pipe" },
+    actions = { native_panel.action({ protos = { "wrench", "rpd" } }) },
     properties = {
         on = { read = { "panel", "script" }, write = { "script" }, remote = true },
         target_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
@@ -70,6 +71,7 @@ return {
         channel = "l3",
         conduit = "pipe",
         ports = "binary",
+        one_per_tile = false,
         port_volume_l = 200,
         powered = false,
         positions = { "shut", "open" },

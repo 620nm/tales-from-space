@@ -34,7 +34,8 @@ return {
     name = "pressure valve",
     sprite = "pvalve_off_n",
     script = "pressure_valve",
-    actions = { native_panel.action({ protos = { "wrench" } }) },
+    hint_tags = { "inline_pipe" },
+    actions = { native_panel.action({ protos = { "wrench", "rpd" } }) },
     properties = {
         on = { read = { "panel", "script" }, write = { "script" }, remote = true },
         target_kpa = { read = { "panel", "script" }, write = { "script" }, remote = true },
@@ -76,6 +77,7 @@ return {
         channel = "l3",
         conduit = "pipe",
         ports = "binary",
+        one_per_tile = false,
         port_volume_l = 200,
         powered = false,
         positions = { "shut", "armed" },

@@ -46,9 +46,10 @@ return {
     name = "temperature gate",
     sprite = "tgate_off_n",
     script = "temperature_gate",
+    hint_tags = { "inline_pipe" },
     actions = {
         pipe_alternate.action("reverse_sensor", "lunatic/tfs:ui.affordance.reverse_sensor"),
-        native_panel.action({ protos = { "wrench", "multitool" } }),
+        native_panel.action({ protos = { "wrench", "multitool", "rpd" } }),
     },
     properties = {
         on = { read = { "panel", "script" }, write = { "script" }, remote = true },
@@ -95,6 +96,7 @@ return {
         channel = "l3",
         conduit = "pipe",
         ports = "binary",
+        one_per_tile = false,
         port_volume_l = 200,
         powered = true,
         watts = 100.0,

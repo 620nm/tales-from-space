@@ -37,7 +37,8 @@ return {
     name = "digital valve",
     sprite = "dvalve_shut_ns",
     script = "digital_valve",
-    actions = { native_panel.action({ protos = { "wrench" } }) },
+    hint_tags = { "inline_pipe" },
+    actions = { native_panel.action({ protos = { "wrench", "rpd" } }) },
     properties = {
         on = { read = { "panel", "script" }, write = { "script" }, remote = true },
         in_kpa = { read = { "panel", "script" }, remote = true },
@@ -111,6 +112,7 @@ return {
         conduit = "pipe",
         ports = "binary",
         fuse = "switch",
+        one_per_tile = false,
         port_volume_l = 200,
         powered = false,
         positions = { "shut", "open" },

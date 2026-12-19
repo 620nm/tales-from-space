@@ -39,7 +39,8 @@ return {
     name = "temperature pump",
     sprite = "tpump_off_n",
     script = "temperature_pump",
-    actions = { native_panel.action({ protos = { "wrench" } }) },
+    hint_tags = { "inline_pipe" },
+    actions = { native_panel.action({ protos = { "wrench", "rpd" } }) },
     properties = {
         on = { read = { "panel", "script" }, write = { "script" }, remote = true },
         ratio = { read = { "panel", "script" }, write = { "script" }, remote = true },
@@ -81,6 +82,7 @@ return {
         channel = "l3",
         conduit = "pipe",
         ports = "binary",
+        one_per_tile = false,
         port_volume_l = 200,
         powered = true,
         watts = 500.0,

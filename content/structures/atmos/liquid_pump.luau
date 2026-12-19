@@ -21,9 +21,10 @@ return {
     name = "liquid pump",
     sprite = "liquid_pump_off_n",
     script = "liquid_pump",
+    hint_tags = { "inline_pipe" },
     actions = {
         pipe_alternate.action("toggle_limiters", "lunatic/tfs:ui.affordance.toggle_limiters"),
-        native_panel.action({ protos = { "wrench", "multitool" } }),
+        native_panel.action({ protos = { "wrench", "multitool", "rpd" } }),
     },
     properties = {
         on = { read = { "panel", "script" }, write = { "script" }, remote = true },
@@ -71,6 +72,7 @@ return {
         channel = "l3",
         conduit = "pipe",
         ports = "binary",
+        one_per_tile = false,
         port_volume_l = 200,
         powered = true,
         positions = { "off", "running", "fault" },
