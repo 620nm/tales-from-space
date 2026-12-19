@@ -9,8 +9,7 @@ return {
     id = "windoor_assembly_anchored",
     entity_class = "installed",
     visual_layer = "fixture",
-    -- Foreground edges draw over same-tile standing mobs; north stays behind them.
-    facing_visual_layers = { south = "above_mob", east = "above_mob", west = "above_mob" },
+    facing_visual_layers = windoor_assembly.FACING_VISUAL_LAYERS,
     name_label = "lunatic/tfs:entity.windoor_assembly_anchored.name",
     name = "anchored windoor assembly",
     sprite = "windoor_frame_left_s",

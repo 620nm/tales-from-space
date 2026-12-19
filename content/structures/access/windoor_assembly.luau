@@ -11,6 +11,7 @@ return {
     id = "windoor_assembly",
     entity_class = "installed",
     visual_layer = "fixture",
+    facing_visual_layers = windoor_assembly.FACING_VISUAL_LAYERS,
     name_label = "lunatic/tfs:entity.windoor_assembly.name",
     name = "windoor assembly",
     sprite = "windoor_frame_left_s",

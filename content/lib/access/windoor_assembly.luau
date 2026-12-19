@@ -38,6 +38,12 @@ export type Token = { [string]: boolean | number | string }
 windoor_assembly.LOOSE = "windoor_assembly"
 windoor_assembly.ANCHORED = "windoor_assembly_anchored"
 windoor_assembly.FACINGS = { "south", "west", "north", "east" }
+-- Foreground edges draw over same-tile standing mobs; north stays behind them.
+windoor_assembly.FACING_VISUAL_LAYERS = table.freeze({
+    south = "above_mob",
+    east = "above_mob",
+    west = "above_mob",
+})
 
 -- Every timed step is tg's four seconds (windoor_assembly.dm:117 plasteel,
 -- 137 cable, 168 circuit, 199 torch, 226 bolt, 249 unbolt, 282 cutters,
