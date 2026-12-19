@@ -83,7 +83,7 @@ return {
     states = { "anchored" },
     build = {
         sound = "smash",
-        on = { "component:station_base" },
+        on = { "component:station_base", "component:catwalk" },
         from_item = "connector_port_fitting",
         tool = "wrench",
         secs = 2.0,

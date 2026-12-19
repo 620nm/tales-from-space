@@ -74,7 +74,7 @@ return {
     },
     build = {
         sound = "smash",
-        on = { "component:station_base" },
+        on = { "component:station_base", "component:catwalk" },
         from_item = "radiator_junction_fitting",
         tool = "wrench",
         secs = 2.0,

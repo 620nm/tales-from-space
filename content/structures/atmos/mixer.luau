@@ -141,7 +141,7 @@ return {
     },
     build = {
         sound = "smash",
-        on = { "component:station_base" },
+        on = { "component:station_base", "component:catwalk" },
         from_item = "mixer_fitting",
         tool = "wrench",
         secs = 2.0,
@@ -202,7 +202,7 @@ return {
             facing_sprites = flipped_facing_sprites,
             build = {
                 sound = "smash",
-                on = { "component:station_base" },
+                on = { "component:station_base", "component:catwalk" },
                 from_item = "mixer_flipped_fitting",
                 tool = "wrench",
                 secs = 2.0,

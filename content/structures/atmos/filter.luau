@@ -146,7 +146,7 @@ return {
     -- (docs/CONSTRUCTION.md, "Fittings, portables, and the round trip").
     build = {
         sound = "smash",
-        on = { "component:station_base" },
+        on = { "component:station_base", "component:catwalk" },
         from_item = "filter_fitting",
         tool = "wrench",
         secs = 2.0,
@@ -231,7 +231,7 @@ return {
             facing_sprites = flipped_facing_sprites,
             build = {
                 sound = "smash",
-                on = { "component:station_base" },
+                on = { "component:station_base", "component:catwalk" },
                 from_item = "filter_flipped_fitting",
                 tool = "wrench",
                 secs = 2.0,

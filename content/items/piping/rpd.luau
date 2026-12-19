@@ -261,30 +261,56 @@ local content = {
 
 content.properties = dial_panel.properties(content.dials)
 
--- Subfloor recipes (conduits and pipe-layer adapters) need exposed pipe
--- access; over-tile atmospherics fixtures install on any station deck,
--- tiled and reinforced floors included.
-local subfloor_matches: { action_rules.Selector } = {}
-local seen_subfloor: { [string]: boolean } = {}
+-- Raw conduits need exposed pipe access on any tile; underfloor piping
+-- fixtures additionally require station base or catwalk support; over-tile
+-- atmospherics fixtures install on any station deck or catwalk, tiled and
+-- reinforced floors included.
+local conduit_matches: { action_rules.Selector } = {}
+local seen_conduit: { [string]: boolean } = {}
+local underfloor_matches: { action_rules.Selector } = {}
+local seen_underfloor: { [string]: boolean } = {}
 for _, recipe in RECIPES do
-    if (recipe.conduit_kind ~= nil or recipe.underfloor) and not seen_subfloor[recipe.label] then
-        seen_subfloor[recipe.label] = true
-        subfloor_matches[#subfloor_matches + 1] =
+    if recipe.conduit_kind ~= nil and not seen_conduit[recipe.label] then
+        seen_conduit[recipe.label] = true
+        conduit_matches[#conduit_matches + 1] =
+            action_rules.fact("held.dial", "recipe=" .. recipe.label)
+    elseif recipe.underfloor and not seen_underfloor[recipe.label] then
+        seen_underfloor[recipe.label] = true
+        underfloor_matches[#underfloor_matches + 1] =
             action_rules.fact("held.dial", "recipe=" .. recipe.label)
     end
 end
-local subfloor_recipe: action_rules.Selector = { any = subfloor_matches }
+local conduit_recipe: action_rules.Selector = { any = conduit_matches }
+local underfloor_fixture_recipe: action_rules.Selector = { any = underfloor_matches }
 
-local build_subfloor = action_rules.primary(
+local build_conduit = action_rules.primary(
     "build_pipe",
     action_rules.exposed_deck("pipe"),
     action_rules.fact("held.dial", "mode=Build")
 )
-build_subfloor.visible = subfloor_recipe
+build_conduit.visible = conduit_recipe
+
+local build_underfloor_fixture = action_rules.primary(
+    "build_pipe",
+    {
+        all = {
+            { any = { action_rules.kind("turf"), action_rules.kind("component") } },
+            action_rules.fact("target.conduit_installable", "pipe"),
+            {
+                any = {
+                    action_rules.fact("target.has_component", "station_base"),
+                    action_rules.fact("target.has_component", "catwalk"),
+                },
+            },
+        },
+    },
+    action_rules.fact("held.dial", "mode=Build")
+)
+build_underfloor_fixture.visible = underfloor_fixture_recipe
 
 local build_over_tile = action_rules.primary(
     "build_pipe",
-    action_rules.deck("station_base", "floor_tiles", "reinforcement", "grid_cover"),
+    action_rules.deck("station_base", "floor_tiles", "reinforcement", "grid_cover", "catwalk"),
     action_rules.fact("held.dial", "mode=Build")
 )
 
@@ -323,7 +349,8 @@ content.actions = {
         action_rules.conduit("pipe"),
         action_rules.fact("held.dial", "mode=Copy")
     ),
-    build_subfloor,
+    build_conduit,
+    build_underfloor_fixture,
     build_over_tile,
     build_on_pipe,
     build_on_inline_device,

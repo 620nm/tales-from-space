@@ -125,7 +125,7 @@ return {
     -- valve goes down on bare deck and the pipe is run up to it.
     build = {
         sound = "smash",
-        on = { "component:station_base" },
+        on = { "component:station_base", "component:catwalk" },
         from_item = "manual_valve_fitting",
         tool = "wrench",
         secs = 2.0,

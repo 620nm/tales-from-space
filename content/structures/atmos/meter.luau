@@ -101,7 +101,7 @@ return {
     states = { "attached" },
     build = {
         sound = "smash",
-        on = { "component:station_base" },
+        on = { "component:station_base", "component:catwalk" },
         from_item = "pipe_meter",
         tool = "wrench",
         -- tg's `wrench_act` on the fitting is instant, which reads as a

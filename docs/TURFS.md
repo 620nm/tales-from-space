@@ -30,11 +30,14 @@ uses the existing four-second, two-fuel welding step and returns no material.
 An unsupported final conduit placement rejects the operation. Installing a
 new supported component never exposes an intermediate unsupported state.
 
-Lattice and catwalk supply support without sealing the substrate or changing
-outdoors. Catwalk support is integrated. A power cable requires supporting
-ground, station base, or catwalk; lattice alone does not permit it. Explicit
-catwalk removal declares removal of power cables that lose support. Pipes
-have no corresponding support requirement and remain installed. Both smooth
+Lattice and catwalk supply support without sealing the substrate or implying a
+roof (unless overridden by `implies_roof`, as on `catwalk_roofed`). Catwalk
+support is integrated. A power cable requires supporting ground, station base,
+catwalk, or glass floor; lattice alone does not permit it. Explicit catwalk
+removal declares removal of power cables that lose support. Pipes have no
+corresponding support requirement and remain installed. Piping fixtures fasten
+onto station base or catwalk, refuse bare lattice or open space, and remain
+installed if the catwalk beneath them is removed. Lattice and catwalk smooth
 with each other and flow into adjacent floor and base tiles, joining them by
 component though those tiles smooth nothing back.
 

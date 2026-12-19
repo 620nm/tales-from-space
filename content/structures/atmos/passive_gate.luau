@@ -92,7 +92,7 @@ return {
     },
     build = {
         sound = "smash",
-        on = { "component:station_base" },
+        on = { "component:station_base", "component:catwalk" },
         from_item = "passive_gate_fitting",
         tool = "wrench",
         secs = 2.0,
