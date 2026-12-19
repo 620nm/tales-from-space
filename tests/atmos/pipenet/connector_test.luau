@@ -137,8 +137,8 @@ local dry = t.structure_at(1, 2)
 assert(dry ~= nil and dry.id == "connector_port", "a port stands on bare plating")
 assert(dry.state == "anchored", "bolted down, the only state a port has")
 assert(
-    dry.sprite == "connector_port_n",
-    "aimed north -- the deterministic fallback with nothing to aim at: " .. tostring(dry.sprite)
+    dry.sprite == "connector_port_s",
+    "aimed south -- matching the builder's facing with nothing to aim at: " .. tostring(dry.sprite)
 )
 assert(t.ledger_has("StructureStep", "connector_port", "built"), "and the raise is on the record")
 
@@ -155,6 +155,7 @@ assert(t.hands(p).held == "rpd", "the RPD is in hand")
 t.use_self(p)
 t.tick()
 set(p, RECIPE, pick(p, RECIPE, "Connector"))
+set(p, "facing", pick(p, "facing", "North"))
 
 local _ = t.messages(p)
 -- Under the bottle: a fitting goes UNDER the deck, so what is standing

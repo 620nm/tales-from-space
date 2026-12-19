@@ -9,7 +9,7 @@ if (!engine) throw Error("Pass the engine checkout path.");
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
   stdin: {
-    contents: "export { renderLabel } from './labels'; export { buildBody } from './documents/build'; export { powerBody } from './documents/power';",
+    contents: "export { renderLabel } from './labels'; export { buildBody } from './documents/build'; export { dialsBody } from './documents/dials'; export { powerBody } from './documents/power';",
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
     loader: "ts",
   },
@@ -155,5 +155,73 @@ test("multi-cell power panel ports resolve cell keys into readable titles", () =
   assert.equal(findNode(rows, "doc/21/1/port/0/1/title")?.text, "Line 2");
   assert.equal(findNode(rows, "doc/21/1/port/2/0/title")?.text, "aux port");
   assert.equal(findNode(rows, "doc/21/1/port/3/0/title")?.text, "Line 3");
+  assertLabelOutcomes([]);
+});
+
+test("dialsBody renders compass layout with optional center button and stable option ids", () => {
+  const doc = { id: 9, generation: 1, title: "rapid pipe dispenser" };
+  const state = {
+    kind: "dials",
+    dials: [
+      {
+        key: "facing",
+        label: "Facing",
+        direct: true,
+        layout: "compass",
+        options: [
+          { value: "0", label: "Auto", slot: "center", short_label: "Auto" },
+          { value: "1", label: "North", slot: "n", short_label: "N" },
+          { value: "2", label: "East", slot: "e", short_label: "E" },
+          { value: "3", label: "South", slot: "s", short_label: "S" },
+          { value: "4", label: "West", slot: "w", short_label: "W" },
+        ],
+      },
+      {
+        key: "mark_facing",
+        label: "Mark facing",
+        direct: false,
+        layout: "compass",
+        options: [
+          { value: "0", label: "South", slot: "s", short_label: "S" },
+          { value: "1", label: "North", slot: "n", short_label: "N" },
+          { value: "2", label: "East", slot: "e", short_label: "E" },
+          { value: "3", label: "West", slot: "w", short_label: "W" },
+        ],
+      },
+    ],
+  };
+  const live = {
+    "dial.facing": { kind: "choice", value: "0" },
+    "dial.mark_facing": { kind: "choice", value: "2" },
+  };
+  const rows = UI.dialsBody("doc/9/1", doc, state, live, true);
+  const autoCompass = findNode(rows, "doc/9/1/dial/facing/compass");
+  assert.equal(autoCompass?.children?.length, 9);
+  for (const corner of [0, 2, 6, 8]) {
+    assert.equal(autoCompass.children[corner].type, "row");
+    assert.deepEqual(autoCompass.children[corner].class, ["compass-spacer"]);
+  }
+  assert.equal(autoCompass.children[4].id, "doc/9/1/dial/facing/0");
+  assert.equal(autoCompass.children[4].text, "Auto");
+  assert.equal(autoCompass.children[4].label, "Auto");
+  assert.ok(autoCompass.children[4].class.includes("compass-cell-on"));
+  assert.equal(autoCompass.children[1].id, "doc/9/1/dial/facing/1");
+  assert.equal(autoCompass.children[1].text, "N");
+  assert.equal(autoCompass.children[1].label, "North");
+  assert.equal(autoCompass.children[3].id, "doc/9/1/dial/facing/4");
+  assert.equal(autoCompass.children[5].id, "doc/9/1/dial/facing/2");
+  assert.equal(autoCompass.children[7].id, "doc/9/1/dial/facing/3");
+
+  const cardinalCompass = findNode(rows, "doc/9/1/dial/mark_facing/compass");
+  assert.equal(cardinalCompass?.children?.length, 9);
+  assert.equal(cardinalCompass.children[4].type, "row");
+  assert.deepEqual(cardinalCompass.children[4].class, ["compass-spacer"]);
+  assert.equal(cardinalCompass.children[5].id, "doc/9/1/dial/mark_facing/2");
+  assert.equal(cardinalCompass.children[5].text, "E");
+  assert.ok(cardinalCompass.children[5].class.includes("compass-cell-on"));
+
+  const inactive = UI.dialsBody("doc/9/1", doc, state, live, false);
+  const inactiveAuto = findNode(inactive, "doc/9/1/dial/facing/0");
+  assert.equal(inactiveAuto?.disabled, true);
   assertLabelOutcomes([]);
 });

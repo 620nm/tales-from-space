@@ -53,9 +53,9 @@
 -- sim/atmos_machines/). A canister on an unplumbed port fills the room
 -- it stands in, exactly as one standing loose does (sim/vents.rs), so
 -- the mistake is visible on the gauge instead of being argued about at
--- the wrench. A port raised with no run in reach aims north, the
--- engine's deterministic fallback; turn the fitting first if you know
--- which way the pipe is coming from.
+-- the wrench. A port raised with no run in reach aims toward its
+-- builder's facing (or north with no builder, as on map load); turn the
+-- fitting first if you know which way the pipe is coming from.
 return {
     id = "connector_port",
     entity_class = "covered",

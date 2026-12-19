@@ -14,11 +14,13 @@ local rpd_shelf = require("@lib/rpd_shelf")
 -- where the device hands ITSELF to the fitting's `wrench_act`). Free,
 -- unlimited, 0.4 s a piece.
 --
--- THE THREE QUESTIONS a technician has to answer before any of that is
--- useful — which fitting, which piping layer, which paint — are more
--- than a cycling key can carry, so this device wears a window
+-- THE FOUR QUESTIONS a technician has to answer before any of that is
+-- useful — which fitting, which piping layer, which facing, which paint —
+-- are more than a cycling key can carry, so this device wears a window
 -- (`lib/dial_panel.luau`) the way tg's does. Press the in-hand key
--- to open it; every dial below is a row of buttons in it, and the
+-- to open it; every dial below renders its options (with Facing as a 3x3
+-- compass rose whose center Auto button aligns with adjacent runs while
+-- preferring the technician's facing on ties and open tiles), and the
 -- caption on each row is also a button that steps to the next position.
 --
 -- WHAT IS NOT HERE, and deliberately:
@@ -26,9 +28,8 @@ local rpd_shelf = require("@lib/rpd_shelf")
 -- * tg's D-pad of connection restrictions for smart pipe (`p_init_dir`,
 --   RPD.dm:232-253). We have no smart pipe, so there is nothing to
 --   restrict.
--- * tg's in-window rotation (`p_dir`). Loose fittings rotate directly
---   with Alt+left/Alt+right in this engine; flipped trinaries remain
---   explicit recipes, so there is no second direction dial here.
+-- * Flipped trinaries remain explicit recipes rather than a separate
+--   handedness toggle on the compass.
 -- * tg's multi-layer build, which lays the same run on several layers
 --   at once. One layer, one length: the dial names it.
 -- * A color on a DEVICE. Only the run under the deck carries one today
@@ -59,6 +60,26 @@ local COLORS = pipe_paints.colors
 -- __DEFINES/atmospherics/atmos_piping.dm:78-80).
 local CHANNELS = { "l1", "l2", "l3", "l4", "l5" }
 
+-- Facing compass: index 0 (`Auto`) passes `nil` so the engine aligns to
+-- adjacent runs with the technician's facing breaking ties; 1..4 force a
+-- specific cardinal direction.
+local FACING_OPTIONS: { string } = { "Auto", "North", "East", "South", "West" }
+table.freeze(FACING_OPTIONS)
+local FACING_SLOTS: { dial_panel.CompassSlot } = { "center", "n", "e", "s", "w" }
+table.freeze(FACING_SLOTS)
+local FACING_SHORT: { string } = { "Auto", "N", "E", "S", "W" }
+table.freeze(FACING_SHORT)
+local FACING_WORDS: { string } = { "north", "east", "south", "west" }
+table.freeze(FACING_WORDS)
+local FACING_SPEC: dial_panel.DialDisplaySpec = {
+    layout = "compass",
+    slots = FACING_SLOTS,
+    short_labels = FACING_SHORT,
+}
+table.freeze(FACING_SPEC)
+local PANEL_DISPLAY: dial_panel.PanelDisplay = { facing = FACING_SPEC }
+table.freeze(PANEL_DISPLAY)
+
 local BUILD, DESTROY, COPY = 0, 1, 2
 
 local function recipe_of(self: Handle): Recipe
@@ -67,6 +88,14 @@ end
 
 local function channel_of(self: Handle): string
     return CHANNELS[assert(sim.dial.read(self, "layer")).index + 1]
+end
+
+local function facing_of(self: Handle): string?
+    local index = assert(sim.dial.read(self, "facing")).index
+    if index == 0 then
+        return nil
+    end
+    return FACING_WORDS[index]
 end
 
 local function paint_of(self: Handle)
@@ -198,6 +227,14 @@ local content = {
             start = 2,
         },
         {
+            key = "facing",
+            label = "Facing",
+            options = FACING_OPTIONS,
+            -- Default to Auto (center compass button): align to neighboring
+            -- runs while preferring the technician's facing on ties/open deck.
+            start = 0,
+        },
+        {
             key = "paint",
             label = "Paint",
             options = (function()
@@ -323,7 +360,7 @@ if sim ~= nil then
             })
         end
     )
-    local panel = dial_panel.setup(content.dials)
+    local panel = dial_panel.setup(content.dials, PANEL_DISPLAY)
     script_definition:handle(
         "interaction.use",
         { kind = "replace", route = "self" },
@@ -448,7 +485,12 @@ if sim ~= nil then
             if not recipe.fixed_layer then
                 fitting_mode = assert(sim.dial.read(self, "layer")).index
             end
-            sim.structure.fit({ at = at, structure = structure, mode = fitting_mode })
+            sim.structure.fit({
+                at = at,
+                structure = structure,
+                mode = fitting_mode,
+                facing = facing_of(self),
+            })
             sim.sound.play({ sound = "ratchet", at = at })
         end)
         return true

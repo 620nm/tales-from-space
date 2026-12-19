@@ -40,7 +40,7 @@ end
 
 -- Which dial is which in the pack dial window (content/lib/dial_panel.luau):
 -- each dial streams its 0-based choice index under `live["dial." .. key]`.
-local MODE, RECIPE, LAYER, PAINT = "mode", "recipe", "layer", "paint"
+local MODE, RECIPE, LAYER, FACING, PAINT = "mode", "recipe", "layer", "facing", "paint"
 
 local function dial_spec(p: number, key: string): ui_controls.Record
     local data = ui_controls.record(ui_controls.state(p).data)
@@ -159,8 +159,14 @@ for _, dial in ipairs(ui_controls.rows(data.dials)) do
     end
 end
 assert(captions[MODE] == "Mode" and captions[RECIPE] == "Fitting", "every dial is labeled")
-assert(captions[LAYER] == "Piping layer" and captions[PAINT] == "Paint", "all four of them")
+assert(
+    captions[LAYER] == "Piping layer"
+        and captions[FACING] == "Facing"
+        and captions[PAINT] == "Paint",
+    "all five of them"
+)
 assert(options[LAYER] == 5, "five piping layers, tg's PIPING_LAYER_MIN..MAX")
+assert(options[FACING] == 5, "Auto center plus four cardinal facings")
 assert(options[PAINT] == 13, "tg's twelve paints plus TfS white")
 assert(options[RECIPE] >= 12, "the whole shelf, one button each: " .. options[RECIPE])
 assert(
@@ -171,11 +177,26 @@ assert(
 assert(green_swatch == "#50BE5F", "paint choices carry their real swatch color")
 
 -- Out of the crate it is set the way tg ships one: plain pipe, the
--- distribution layer, green (RPD.dm:51,61).
+-- distribution layer, Auto facing, green (RPD.dm:51,61).
 assert(shows(p, MODE) == "Build", "build mode")
 assert(shows(p, RECIPE) == "Pipe", "plain pipe")
 assert(shows(p, LAYER) == "3", "PIPING_LAYER_DEFAULT")
+assert(shows(p, FACING) == "Auto", "auto-aim by default")
 assert(shows(p, PAINT) == "green", "and tg's green")
+
+-- Facing renders as the shared 3x3 compass with the Auto button in the center.
+local compass = ui_controls.node(p, "/dial/" .. FACING .. "/compass", t.ui_document(p))
+local compass_cells = ui_controls.rows(compass.children)
+assert(#compass_cells == 9, "3x3 compass renders nine cells")
+assert(compass_cells[1].type == "row", "cardinal compass leaves corners as inert spacers")
+assert(
+    compass_cells[5].type == "button"
+        and compass_cells[5].text == "Auto"
+        and compass_cells[5].label == "Auto",
+    "center cell is the Auto button"
+)
+local north_btn = ui_controls.node(p, "/dial/" .. FACING .. "/1", t.ui_document(p))
+assert(north_btn.text == "N" and north_btn.label == "North", "cardinal cells use compact rose labels")
 
 -- Exact item and ground are different clicks. tg enables BUILD and
 -- DESTROY together, with loose pipe breakdown first, so Build mode
@@ -440,7 +461,7 @@ assert(ui_controls.find(p, "/dial/" .. PAINT .. "/99") == nil, "no choice beyond
 assert(shows(p, PAINT) == "red", "no rendered choice extends beyond the roster")
 assert(ui_controls.find(p, "/dial/dial7/0") == nil, "no invented dial")
 t.tick()
-assert(shows(p, PAINT) == "red", "nor invent a fifth dial")
+assert(shows(p, PAINT) == "red", "nor invent an unknown dial")
 assert(ui_controls.find(p, "/set/" .. LAYER .. "/value") == nil, "choices expose no numeric input")
 t.tick()
 assert(shows(p, LAYER) == "2", "nor reach a dial through a verb the panel has no controls for")
@@ -801,3 +822,150 @@ assert(offers_build(fl, 4, 1), "Meter offers build on tiled floor")
 composition.click_deck(fl, 4, 1)
 work(fl)
 assert(assert(t.structure_at(4, 1)).id == "meter", "Meter installs over a covered pipe")
+
+-- ---------------------------------------------------------------
+-- FACING COMPASS. Explicit N/E/S/W places directional pipe devices
+-- facing that exact direction (even across an orthogonal run or on
+-- bare deck); Auto aligns with adjacent runs while preferring the
+-- technician's facing on ties and open deck; non-directional
+-- structures (Meter) ignore explicit facing.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "rpd facing compass",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "############",
+                "#..........#",
+                "#..........#",
+                "#..........#",
+                "#..........#",
+                "############",
+            ],
+            structures: [(1, 1, "player_spawn")],
+            conduits: [
+                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 4, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 3, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 8, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 10, y: 2, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+            ],
+            items: [(1, 1, "rpd")],
+        ),
+    ],
+)]==],
+    7
+)
+
+local d = t.join()
+t.tick()
+t.click(d, 1, 1, assert(t.target_at(d, 1, 1, "rpd")))
+t.run_ticks(2)
+assert(t.hands(d).held == "rpd", "RPD in hand for facing test")
+t.use_self(d)
+t.tick()
+set(d, RECIPE, pick(d, RECIPE, "Pump"))
+assert(shows(d, FACING) == "Auto", "facing opens on Auto")
+
+-- Auto on a N-S pipe run breaks the N/S tie toward the technician's facing.
+walk(d, "east") -- (2, 1), north of (2, 2); clicking south faces South.
+composition.click_deck(d, 2, 2)
+work(d)
+assert(
+    assert(t.structure_at(2, 2)).sprite == "pump_off_s",
+    "Auto on N-S run facing South picks south: " .. tostring(assert(t.structure_at(2, 2)).sprite)
+)
+
+walk(d, "east") -- (3, 1)
+walk(d, "south") -- (3, 2)
+walk(d, "south") -- (3, 3)
+walk(d, "east") -- (4, 3), south of (4, 2); clicking north faces North.
+composition.click_deck(d, 4, 2)
+work(d)
+assert(
+    assert(t.structure_at(4, 2)).sprite == "pump_off_n",
+    "Auto on N-S run facing North picks north: " .. tostring(assert(t.structure_at(4, 2)).sprite)
+)
+
+-- Explicit East overrides both the N-S pipe run and the builder's North facing.
+walk(d, "east") -- (5, 3)
+walk(d, "east") -- (6, 3)
+set(d, FACING, pick(d, FACING, "East"))
+assert(shows(d, FACING) == "East", "facing switched to East")
+composition.click_deck(d, 6, 2)
+work(d)
+assert(
+    assert(t.structure_at(6, 2)).sprite == "pump_off_e",
+    "explicit East overrides N-S run: " .. tostring(assert(t.structure_at(6, 2)).sprite)
+)
+
+-- Auto still connects to an E-W run even when the technician faces South.
+set(d, FACING, pick(d, FACING, "Auto"))
+walk(d, "east") -- (7, 3)
+walk(d, "north") -- (7, 2)
+walk(d, "north") -- (7, 1)
+walk(d, "east") -- (8, 1)
+walk(d, "east") -- (9, 1), north of (9, 2); clicking south faces South.
+composition.click_deck(d, 9, 2)
+work(d)
+local ew_sprite = assert(t.structure_at(9, 2)).sprite
+assert(
+    ew_sprite == "pump_off_e" or ew_sprite == "pump_off_w",
+    "Auto connects along E-W run despite facing South: " .. tostring(ew_sprite)
+)
+
+-- Auto on bare deck with no adjacent runs faces the technician's direction.
+walk(d, "west") -- (8, 1)
+walk(d, "west") -- (7, 1)
+walk(d, "south") -- (7, 2)
+walk(d, "south") -- (7, 3)
+walk(d, "south") -- (7, 4)
+walk(d, "east") -- (8, 4), west of (9, 4); clicking east faces East.
+composition.click_deck(d, 9, 4)
+work(d)
+assert(
+    assert(t.structure_at(9, 4)).sprite == "pump_off_e",
+    "Auto on open deck faces builder East: " .. tostring(assert(t.structure_at(9, 4)).sprite)
+)
+
+-- Explicit N/E/S/W on open deck always honors the chosen compass cell.
+local explicit_checks: { { label: string, x: number, sprite: string } } = {
+    { label = "North", x = 7, sprite = "pump_off_n" },
+    { label = "East", x = 5, sprite = "pump_off_e" },
+    { label = "South", x = 3, sprite = "pump_off_s" },
+    { label = "West", x = 1, sprite = "pump_off_w" },
+}
+for index, check in explicit_checks do
+    if index > 1 then
+        walk(d, "west")
+        walk(d, "west")
+    end
+    set(d, FACING, pick(d, FACING, check.label))
+    composition.click_deck(d, check.x, 4)
+    work(d)
+    local built_pump = assert(t.structure_at(check.x, 4))
+    assert(
+        built_pump.sprite == check.sprite,
+        "explicit " .. check.label .. " placed " .. tostring(built_pump.sprite)
+    )
+end
+
+-- Non-directional Meter still fastens onto its pipe when an explicit facing is set.
+-- `d` stands at (2, 4), adjacent to the layer-3 pipe at (2, 3).
+set(d, FACING, pick(d, FACING, "East"))
+set(d, RECIPE, pick(d, RECIPE, "Meter"))
+composition.click_deck(d, 2, 3)
+work(d)
+assert(
+    assert(t.structure_at(2, 3)).id == "meter",
+    "non-directional Meter installs even with an explicit facing selected"
+)

@@ -1,4 +1,4 @@
-import type { Json, UiBitmapNode, UiLabel } from "@lunatic/ui";
+import type { CompassSlot, Json, UiBitmapNode, UiLabel } from "@lunatic/ui";
 
 // Consumed document fields: lunatic crates/lunatic-server/src/sim/ui/settings.rs
 // (`to_json`, `push_json`), ui/settings/files.rs,
@@ -314,12 +314,16 @@ export interface DialOptionView {
   icon?: string;
   group?: string;
   color?: string;
+  slot?: CompassSlot;
+  short_label?: string;
 }
+export type DialLayout = "grid" | "compass";
 export interface DialSpecView {
   key: string;
   label: string;
   options: DialOptionView[];
   direct?: boolean;
+  layout?: DialLayout;
 }
 export interface DialsState {
   kind: "dials";

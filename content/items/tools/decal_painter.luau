@@ -55,6 +55,18 @@ local DECALS: { DecalChoice } = {
 -- The engine takes a cardinal letter; the dial says the word.
 local FACING_WORDS = { "South", "North", "East", "West" }
 local FACING_LETTERS = { "s", "n", "e", "w" }
+local FACING_SLOTS: { dial_panel.CompassSlot } = { "s", "n", "e", "w" }
+table.freeze(FACING_SLOTS)
+local FACING_SHORT: { string } = { "S", "N", "E", "W" }
+table.freeze(FACING_SHORT)
+local FACING_SPEC: dial_panel.DialDisplaySpec = {
+    layout = "compass",
+    slots = FACING_SLOTS,
+    short_labels = FACING_SHORT,
+}
+table.freeze(FACING_SPEC)
+local PANEL_DISPLAY: dial_panel.PanelDisplay = { facing = FACING_SPEC }
+table.freeze(PANEL_DISPLAY)
 
 -- The engine's own ceiling on one tile (`MAX_DECALS_PER_TILE`, the
 -- engine's `docs/content-schema/decals.md`), read here only to tell a
@@ -136,7 +148,7 @@ if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
-    local panel = dial_panel.setup(content.dials)
+    local panel = dial_panel.setup(content.dials, PANEL_DISPLAY)
 
     script_definition:handle(
         "interaction.use",
