@@ -168,6 +168,7 @@ end
 function embedded_system.reset(): ()
     table.clear(pending_downloads)
     next_download_token = 0
+    laptop_apps.reset()
 end
 
 -- Whether `laptop` still has `spec`'s `.app` file installed and `actor` still

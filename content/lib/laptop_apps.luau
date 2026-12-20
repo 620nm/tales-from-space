@@ -32,6 +32,109 @@ export type InstalledApp = {
     sprite: string?,
 }
 
+type VerifiedEntry = {
+    manifest: AppManifest,
+    name: string,
+    bytes: number?,
+}
+
+local verified_by_laptop: { [string]: { [number]: VerifiedEntry } } = {}
+
+local function record_verified(
+    laptop_key: string,
+    uid: number,
+    name: string,
+    bytes: number?,
+    manifest: AppManifest
+): ()
+    local bucket = verified_by_laptop[laptop_key]
+    if bucket == nil then
+        bucket = {}
+        verified_by_laptop[laptop_key] = bucket
+    end
+    bucket[uid] = {
+        manifest = manifest,
+        name = name,
+        bytes = bytes,
+    }
+end
+
+local function invalidate_name(laptop_key: string, filename: string): ()
+    local bucket = verified_by_laptop[laptop_key]
+    if bucket == nil then
+        return
+    end
+    local remaining = false
+    for uid, cached in bucket do
+        if cached.name == filename then
+            bucket[uid] = nil
+        else
+            remaining = true
+        end
+    end
+    if not remaining then
+        verified_by_laptop[laptop_key] = nil
+    end
+end
+
+local function prune_missing(laptop_key: string, live_uids: { [number]: boolean }): ()
+    local bucket = verified_by_laptop[laptop_key]
+    if bucket == nil then
+        return
+    end
+    local remaining = false
+    for uid in bucket do
+        if not live_uids[uid] then
+            bucket[uid] = nil
+        else
+            remaining = true
+        end
+    end
+    if not remaining then
+        verified_by_laptop[laptop_key] = nil
+    end
+end
+
+local function read_verified(laptop: Handle, uid: number): (AppManifest?, string?)
+    if not (uid >= 0 and uid <= MAX_FILE_UID and uid % 1 == 0) then
+        return nil, nil
+    end
+    local doc = sim.documents.read(laptop, if uid == 0 then 0 else uid)
+    if doc == nil or doc.ext ~= laptop_apps.EXT then
+        return nil, nil
+    end
+    local manifest = laptop_apps.decode(doc.body)
+    if manifest == nil then
+        return nil, nil
+    end
+    return manifest, doc.name
+end
+
+local function resolve_entry(
+    laptop: Handle,
+    laptop_key: string,
+    entry: DocumentListEntry
+): AppManifest?
+    local manifest = read_verified(laptop, entry.uid)
+    if manifest ~= nil then
+        record_verified(laptop_key, entry.uid, entry.name, entry.bytes, manifest)
+        return manifest
+    end
+    local bucket = verified_by_laptop[laptop_key]
+    local cached = if bucket ~= nil then bucket[entry.uid] else nil
+    if
+        cached ~= nil
+        and cached.name == entry.name
+        and (cached.bytes == nil or cached.bytes == entry.bytes)
+    then
+        if cached.bytes == nil then
+            cached.bytes = entry.bytes
+        end
+        return cached.manifest
+    end
+    return nil
+end
+
 local function sanitize_value(value: string): string
     local clean = string.gsub(value, "[\r\n]", "")
     return clean
@@ -106,6 +209,11 @@ function laptop_apps.parse_uid(raw: unknown): number?
     return if uid == 0 then 0 else uid
 end
 
+-- Clear cached verified manifests on round bootstrap.
+function laptop_apps.reset(): ()
+    table.clear(verified_by_laptop)
+end
+
 -- Write or overwrite `<filename>.app` in `laptop`'s FileStore.
 function laptop_apps.write_app(
     laptop: Handle,
@@ -114,6 +222,7 @@ function laptop_apps.write_app(
     actor: Handle?,
     token: unknown?
 ): DocumentWriteRefusal?
+    invalidate_name(tostring(laptop), filename)
     return sim.documents.write({
         store = laptop,
         name = filename,
@@ -127,31 +236,37 @@ end
 
 -- Read and parse one `.app` file by UID from `laptop`'s FileStore.
 function laptop_apps.read_manifest(laptop: Handle, uid: number): AppManifest?
-    if not (uid >= 0 and uid <= MAX_FILE_UID and uid % 1 == 0) then
+    local manifest, name = read_verified(laptop, uid)
+    if manifest == nil then
         return nil
     end
-    local doc = sim.documents.read(laptop, if uid == 0 then 0 else uid)
-    if doc == nil or doc.ext ~= laptop_apps.EXT then
-        return nil
+    if name ~= nil then
+        record_verified(tostring(laptop), if uid == 0 then 0 else uid, name, nil, manifest)
     end
-    return laptop_apps.decode(doc.body)
+    return manifest
 end
 
 -- Whether `laptop`'s FileStore currently holds a valid `.app` file for `app_id`.
 function laptop_apps.has_app(laptop: Handle, app_id: string): boolean
+    local laptop_key = tostring(laptop)
     local entries = sim.documents.list(laptop)
     if entries == nil then
+        verified_by_laptop[laptop_key] = nil
         return false
     end
+    local live_uids: { [number]: boolean } = {}
+    local found = false
     for _, entry in entries do
         if entry.ext == laptop_apps.EXT then
-            local manifest = laptop_apps.read_manifest(laptop, entry.uid)
+            live_uids[entry.uid] = true
+            local manifest = resolve_entry(laptop, laptop_key, entry)
             if manifest ~= nil and manifest.app == app_id then
-                return true
+                found = true
             end
         end
     end
-    return false
+    prune_missing(laptop_key, live_uids)
+    return found
 end
 
 -- List all valid `.app` files installed in `laptop`'s FileStore, sorted by UID.
@@ -159,14 +274,18 @@ function laptop_apps.list_installed(
     laptop: Handle,
     resolve_meta: ((string) -> AppMeta?)?
 ): { InstalledApp }
+    local laptop_key = tostring(laptop)
     local entries = sim.documents.list(laptop)
     local out: { InstalledApp } = {}
     if entries == nil then
+        verified_by_laptop[laptop_key] = nil
         return out
     end
+    local live_uids: { [number]: boolean } = {}
     for _, entry in entries do
         if entry.ext == laptop_apps.EXT then
-            local manifest = laptop_apps.read_manifest(laptop, entry.uid)
+            live_uids[entry.uid] = true
+            local manifest = resolve_entry(laptop, laptop_key, entry)
             if manifest ~= nil then
                 local meta = if resolve_meta ~= nil then resolve_meta(manifest.app) else nil
                 out[#out + 1] = {
@@ -183,6 +302,7 @@ function laptop_apps.list_installed(
             end
         end
     end
+    prune_missing(laptop_key, live_uids)
     table.sort(out, function(a: InstalledApp, b: InstalledApp): boolean
         return a.uid < b.uid
     end)
