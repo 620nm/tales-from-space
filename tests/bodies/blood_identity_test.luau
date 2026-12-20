@@ -649,11 +649,21 @@ local function blood_decal_at(x: number, y: number): SpecDecal?
     return nil
 end
 
+local function ledger_int(raw: unknown): number?
+    if type(raw) == "number" then
+        return raw
+    end
+    if type(raw) == "string" then
+        return tonumber(raw)
+    end
+    return nil
+end
+
 local function forensics_row_for(instance: number): ui_controls.Record?
     local match: ui_controls.Record? = nil
     for _, row in t.ledger_rows("lunatic/tfs:deck_blood_forensics") do
         local fields = ui_controls.record(row.fields)
-        if fields.instance == instance then
+        if ledger_int(fields.instance) == instance then
             match = fields
         end
     end
@@ -661,7 +671,8 @@ local function forensics_row_for(instance: number): ui_controls.Record?
 end
 
 local rider_sets_before_wound = #kind_rows("rider_set")
-t.click(medic2, 1, 1, assert(t.target_at(medic2, 1, 1, "toolbox"), "toolbox on deck"))
+local toolbox = assert(t.target_at(medic2, 1, 1, "toolbox"), "toolbox on deck")
+t.click(medic2, 1, 1, toolbox)
 t.run_ticks(2)
 assert(t.hands(medic2).held == "toolbox", "medic2 holds toolbox")
 t.click(medic2, 3, 1, t.body_target(medic2, victim2))
@@ -674,7 +685,7 @@ local row1 = assert(
     "deck forensics is keyed by the blood decal instance"
 )
 assert(row1.victim == SHARED_NAME, "deck forensics names the wounded victim")
-assert(row1.dna == victim2_dna, "deck forensics records the victim's donor dna")
+assert(ledger_int(row1.dna) == victim2_dna, "deck forensics records the victim's donor dna")
 assert(row1.blood_type == TYPE_NAMES[victim2_type + 1], "deck forensics records victim's blood type")
 assert(
     #kind_rows("rider_set") == rider_sets_before_wound,
@@ -689,7 +700,8 @@ assert(t.pos(victim2) == 4, "victim2 steps clear of the blood decal")
 
 t.drop(medic2)
 t.run_ticks(2)
-t.click(medic2, 1, 2, assert(t.target_at(medic2, 1, 2, "decal_eraser"), "decal eraser on deck"))
+local eraser = assert(t.target_at(medic2, 1, 2, "decal_eraser"), "decal eraser on deck")
+t.click(medic2, 1, 2, eraser)
 t.run_ticks(2)
 assert(t.hands(medic2).held == "decal_eraser", "medic2 holds decal eraser")
 composition.click_deck(medic2, 3, 1)
@@ -702,7 +714,8 @@ assert(t.pos(victim2) == 3, "victim2 returns to the cleaned tile")
 
 t.drop(medic2)
 t.run_ticks(2)
-t.click(medic2, 2, 1, assert(t.target_at(medic2, 2, 1, "toolbox"), "toolbox at medic2's feet"))
+local toolbox_again = assert(t.target_at(medic2, 2, 1, "toolbox"), "toolbox at medic2's feet")
+t.click(medic2, 2, 1, toolbox_again)
 t.run_ticks(2)
 assert(t.hands(medic2).held == "toolbox", "medic2 picks up toolbox again")
 t.click(medic2, 3, 1, t.body_target(medic2, victim2))
@@ -715,7 +728,7 @@ local row2 = assert(
     "fresh deck forensics entry is keyed to the new decal instance"
 )
 assert(row2.victim == SHARED_NAME, "fresh deck forensics names the victim")
-assert(row2.dna == victim2_dna, "fresh deck forensics records the victim's donor dna")
+assert(ledger_int(row2.dna) == victim2_dna, "fresh deck forensics records the victim's donor dna")
 assert(
     row2.blood_type == TYPE_NAMES[victim2_type + 1],
     "fresh deck forensics records the victim's blood type"
