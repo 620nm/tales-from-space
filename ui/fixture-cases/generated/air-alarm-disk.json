@@ -143,7 +143,7 @@
               "ext": "disl",
               "fixed": true,
               "name": "airlock",
-              "size": 8135,
+              "size": 8149,
               "store": "media",
               "uid": 0
             },
@@ -152,7 +152,7 @@
               "ext": "md",
               "fixed": true,
               "name": "readme",
-              "size": 1658,
+              "size": 1745,
               "store": "media",
               "uid": 1
             }
@@ -204,6 +204,62 @@
           "script": {
             "actions": [
               {
+                "id": "alarm_reset",
+                "input": 0
+              },
+              {
+                "id": "alarm_trigger",
+                "input": 0
+              },
+              {
+                "id": "mode_contaminated",
+                "input": 0
+              },
+              {
+                "id": "mode_cycle",
+                "input": 0
+              },
+              {
+                "id": "mode_draft",
+                "input": 0
+              },
+              {
+                "id": "mode_filtering",
+                "input": 0
+              },
+              {
+                "id": "mode_off",
+                "input": 0
+              },
+              {
+                "id": "mode_panic_siphon",
+                "input": 0
+              },
+              {
+                "id": "mode_refill",
+                "input": 0
+              },
+              {
+                "id": "mode_siphon",
+                "input": 0
+              },
+              {
+                "id": "preset_cold_room",
+                "input": 0
+              },
+              {
+                "id": "preset_kitchen",
+                "input": 0
+              },
+              {
+                "id": "preset_no_checks",
+                "input": 0
+              },
+              {
+                "id": "preset_standard",
+                "input": 0
+              },
+              {
                 "id": "remote_choice",
                 "input": 64
               },
@@ -214,10 +270,700 @@
               {
                 "id": "remote_toggle",
                 "input": 40
+              },
+              {
+                "id": "reset_threshold",
+                "input": 48
+              },
+              {
+                "id": "set_threshold",
+                "input": 48
               }
             ],
             "channel": null,
-            "data": {},
+            "data": {
+              "actions": [
+                {
+                  "key": "mode_filtering",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.mode.filtering"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "mode_contaminated",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.mode.contaminated"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "mode_draft",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.mode.draft"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "mode_refill",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.mode.refill"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "mode_cycle",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.mode.cycle"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "mode_siphon",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.mode.siphon"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "mode_panic_siphon",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.mode.panic_siphon"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "mode_off",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.mode.off"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "alarm_trigger",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.action.trigger_alarm"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "alarm_reset",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.action.reset_alarm"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "preset_standard",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.preset.standard"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "preset_cold_room",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.preset.cold_room"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "preset_kitchen",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.preset.kitchen"
+                      }
+                    }
+                  }
+                },
+                {
+                  "key": "preset_no_checks",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.preset.no_checks"
+                      }
+                    }
+                  }
+                },
+                {
+                  "input_label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.input.set_threshold"
+                      }
+                    }
+                  },
+                  "key": "set_threshold",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.action.set_threshold"
+                      }
+                    }
+                  },
+                  "max_length": 48
+                },
+                {
+                  "input_label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.input.reset_threshold"
+                      }
+                    }
+                  },
+                  "key": "reset_threshold",
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.action.reset_threshold"
+                      }
+                    }
+                  },
+                  "max_length": 48
+                }
+              ],
+              "danger": "none",
+              "manual_alarm": false,
+              "mode": "filtering",
+              "preset": "standard",
+              "readouts": [
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.label.alert"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.atmosphere"
+                      }
+                    }
+                  },
+                  "tone": "on",
+                  "value": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.alert.none"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.label.mode"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.atmosphere"
+                      }
+                    }
+                  },
+                  "tone": "on",
+                  "value": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.mode.filtering"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.metric.pressure"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.atmosphere"
+                      }
+                    }
+                  },
+                  "tone": "on",
+                  "value": {
+                    "keyed": {
+                      "args": [
+                        {
+                          "name": "value",
+                          "value": {
+                            "plain": "101.3"
+                          }
+                        }
+                      ],
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.value.kpa"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.metric.temperature"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.atmosphere"
+                      }
+                    }
+                  },
+                  "tone": "on",
+                  "value": {
+                    "keyed": {
+                      "args": [
+                        {
+                          "name": "kelvin",
+                          "value": {
+                            "plain": "293.1"
+                          }
+                        },
+                        {
+                          "name": "celsius",
+                          "value": {
+                            "plain": "20.0"
+                          }
+                        }
+                      ],
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.value.temp"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.gas.o2"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.atmosphere"
+                      }
+                    }
+                  },
+                  "tone": "on",
+                  "value": {
+                    "keyed": {
+                      "args": [
+                        {
+                          "name": "kpa",
+                          "value": {
+                            "plain": "21.28"
+                          }
+                        },
+                        {
+                          "name": "pct",
+                          "value": {
+                            "plain": "21.0"
+                          }
+                        }
+                      ],
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.value.gas"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.gas.co2"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.atmosphere"
+                      }
+                    }
+                  },
+                  "tone": "on",
+                  "value": {
+                    "keyed": {
+                      "args": [
+                        {
+                          "name": "kpa",
+                          "value": {
+                            "plain": "0.00"
+                          }
+                        },
+                        {
+                          "name": "pct",
+                          "value": {
+                            "plain": "0.0"
+                          }
+                        }
+                      ],
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.value.gas"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.gas.n2"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.atmosphere"
+                      }
+                    }
+                  },
+                  "tone": "on",
+                  "value": {
+                    "keyed": {
+                      "args": [
+                        {
+                          "name": "kpa",
+                          "value": {
+                            "plain": "80.05"
+                          }
+                        },
+                        {
+                          "name": "pct",
+                          "value": {
+                            "plain": "79.0"
+                          }
+                        }
+                      ],
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.value.gas"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.label.preset"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.thresholds"
+                      }
+                    }
+                  },
+                  "tone": "idle",
+                  "value": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.preset.standard"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.metric.pressure"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.thresholds"
+                      }
+                    }
+                  },
+                  "value": {
+                    "keyed": {
+                      "args": [
+                        {
+                          "name": "hmin",
+                          "value": {
+                            "plain": "20"
+                          }
+                        },
+                        {
+                          "name": "wmin",
+                          "value": {
+                            "plain": "50"
+                          }
+                        },
+                        {
+                          "name": "wmax",
+                          "value": {
+                            "plain": "325"
+                          }
+                        },
+                        {
+                          "name": "hmax",
+                          "value": {
+                            "plain": "550"
+                          }
+                        }
+                      ],
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.value.tlv"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.metric.temperature"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.thresholds"
+                      }
+                    }
+                  },
+                  "value": {
+                    "keyed": {
+                      "args": [
+                        {
+                          "name": "hmin",
+                          "value": {
+                            "plain": "270.15"
+                          }
+                        },
+                        {
+                          "name": "wmin",
+                          "value": {
+                            "plain": "280.15"
+                          }
+                        },
+                        {
+                          "name": "wmax",
+                          "value": {
+                            "plain": "313.15"
+                          }
+                        },
+                        {
+                          "name": "hmax",
+                          "value": {
+                            "plain": "340.15"
+                          }
+                        }
+                      ],
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.value.tlv"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.gas.o2"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.thresholds"
+                      }
+                    }
+                  },
+                  "value": {
+                    "keyed": {
+                      "args": [
+                        {
+                          "name": "hmin",
+                          "value": {
+                            "plain": "16"
+                          }
+                        },
+                        {
+                          "name": "wmin",
+                          "value": {
+                            "plain": "19"
+                          }
+                        },
+                        {
+                          "name": "wmax",
+                          "value": {
+                            "plain": "-"
+                          }
+                        },
+                        {
+                          "name": "hmax",
+                          "value": {
+                            "plain": "-"
+                          }
+                        }
+                      ],
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.value.tlv"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.gas.co2"
+                      }
+                    }
+                  },
+                  "section": {
+                    "keyed": {
+                      "args": {},
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.section.thresholds"
+                      }
+                    }
+                  },
+                  "value": {
+                    "keyed": {
+                      "args": [
+                        {
+                          "name": "hmin",
+                          "value": {
+                            "plain": "-"
+                          }
+                        },
+                        {
+                          "name": "wmin",
+                          "value": {
+                            "plain": "-"
+                          }
+                        },
+                        {
+                          "name": "wmax",
+                          "value": {
+                            "plain": "5"
+                          }
+                        },
+                        {
+                          "name": "hmax",
+                          "value": {
+                            "plain": "10"
+                          }
+                        }
+                      ],
+                      "reference": {
+                        "pack": "lunatic/tfs:ui.air_alarm.value.tlv"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
             "linked": [],
             "live": {
               "parts": {
@@ -261,7 +1007,7 @@
                 "plain": "atmos stock disk"
               },
               "owner": "target",
-              "used": 9812
+              "used": 9913
             }
           ],
           "toggles": [
