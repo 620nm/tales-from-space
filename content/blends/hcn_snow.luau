@@ -1,7 +1,7 @@
--- HCN snow: the fallout of the cryo-hydrocarbon world's low air
--- (environments/cryo_hydrocarbon.luau). Hydrogen cyanide freezes at
--- 259.9 K, so at 94 K it falls and lies as frost; warmed indoors it melts
--- and boils (298.8 K) into a poison.
+-- HCN snow: the fallout of the cryo-hydrocarbon world's base air
+-- (environments/cryo_hydrocarbon.luau), cascading down into lower basins.
+-- Hydrogen cyanide freezes at 259.9 K, so at 94 K it falls and lies as frost;
+-- warmed indoors it melts and boils (298.8 K) into a poison.
 --
 -- A fallout reads only its rows' proportions and its temperature, and every
 -- row must rest condensed at that temperature. `:solid` says what it is.

@@ -30,6 +30,18 @@ local function barrier_controls()
     return result
 end
 
+-- Glass floors keep subfloor conduits visible and accessible for cabling and
+-- piping without prying up the pane.
+local function glass_floor_controls()
+    local result = { { id = "support", descendant = "support", default = "closed",
+        states = { { id = "closed", policy = policy(true, false) } } } }
+    for _, conduit in { "power", "pipe" } do
+        result[#result + 1] = { id = conduit, descendant = conduit, default = "closed",
+            states = { { id = "closed", policy = policy(true, true) } } }
+    end
+    return result
+end
+
 -- A translucent glazing pane keeps the grille and subfloor visible underneath
 -- while stopping picking, tool access and installation from bypassing the pane.
 local function glazing_controls()
@@ -230,7 +242,17 @@ local channel_paints: {[string]: string} = {}
 for index, channel in ipairs(pipe_channels) do
     channel_paints[channel] = assert(pipe_paints.defaults[index])
 end
-local supported = { substrate_support = true, any_component = { "station_base", "catwalk" } }
+local supported = {
+    substrate_support = true,
+    any_component = {
+        "station_base",
+        "catwalk",
+        "glass_floor",
+        "reinforced_glass_floor",
+        "lead_glass_floor",
+        "reinforced_lead_glass_floor",
+    },
+}
 
 local construction_components = { "station_base", "floor_tiles", "grid_cover", "reinforcement",
     "lattice", "catwalk", "wall", "reinforced_wall", "rock",
@@ -239,15 +261,14 @@ local construction_components = { "station_base", "floor_tiles", "grid_cover", "
 
 -- Floor windows over an open substrate (tg /turf/open/floor/glass, glass.dm:2-85, plus
 -- first-party radiologically shielded lead-glass variants): they hold a body and the air
--- (support, seal), show the level below, and show runs without tool access
--- (UNDERFLOOR_VISIBLE, glass.dm:8). Thermal is floor.dm:17-18 with the pack's floor
--- emissivity; ambient is the plating's, which a glass floor replaces.
--- Light passes a floor window as sight does (undeclared `light_transmission`); lead
--- glass tints transmitted light warm steeped-tea/amber through high-lead-oxide shielding glass.
+-- (support, seal), show the level below, and support/expose cabling and piping.
+-- Thermal is floor.dm:17-18 with the pack's floor emissivity; ambient is the plating's,
+-- which a glass floor replaces. Light passes a floor window as sight does (undeclared
+-- `light_transmission`); lead glass tints transmitted light warm steeped-tea/amber.
 local LEAD_GLASS_LIGHT = { r = 1.0, g = 0.82, b = 0.38 }
 
 local function glass_floor(id: string, label: string, light_transmission: { r: number, g: number, b: number }?)
-    return { id = id, label = label, layer = "cover", sprite = id .. "-0", cover = controls(true),
+    return { id = id, label = label, layer = "cover", sprite = id .. "-0", cover = glass_floor_controls(),
         floor_occupancy = { "glass" },
         physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true,
             implies_roof = true, light_transmission = light_transmission, thermal = thermal(20000, 0.02, 0.5) } }
@@ -495,6 +516,8 @@ local composition_declaration: { [string]: any } = {
             { component = "reinforcement", controls = { power = "open", pipe = "open" } } } },
         { id = "lattice", label = "Lattice", category = "floors", replace_components = construction_components, components = { { component = "lattice" } } },
         { id = "catwalk", label = "Catwalk", category = "floors", replace_components = construction_components, components = { { component = "catwalk" } } },
+        { id = "catwalk_roofed", label = "Catwalk, Roofed", category = "floors", variant_of = "catwalk",
+            implies_roof = true, replace_components = construction_components, components = { { component = "catwalk" } } },
         { id = "wall", label = "Wall", category = "walls", replace_components = construction_components, components = { { component = "station_base" }, { component = "wall" } } },
         { id = "reinforced_wall", label = "Reinforced Wall", category = "walls", variant_of = "wall", replace_components = construction_components, components = { { component = "station_base" }, { component = "reinforced_wall" } } },
         { id = "grille", label = "Grille", category = "walls", replace_components = construction_components,

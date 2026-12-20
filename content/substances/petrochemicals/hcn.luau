@@ -49,11 +49,11 @@ local content = {
     density = { solid = 0.9, liquid = 0.687 },
     flow = { viscosity = 0.2, surface_tension = 18.0, contact_angle = 15 },
     metabolism_rate = 0.02,
-    color = "#E6EEF0",
-    -- Colorless as a liquid; as snow, a pale frost.
+    color = "#A8D4EA",
+    -- Pale blue liquid and frost (HCN's faint cyan-blue cast).
     appearance = {
-        liquid = { profile = "puddle", tint = "#C8DCE0" },
-        solid = { profile = "crystalline", tint = "#F2F4F6" },
+        liquid = { profile = "puddle", tint = "#9ACCE6" },
+        solid = { profile = "crystalline", tint = "#B8DCF0" },
     },
     -- A thing the station is built to keep away from itself.
     dangerous = true,

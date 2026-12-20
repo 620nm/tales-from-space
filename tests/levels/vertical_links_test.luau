@@ -9,8 +9,7 @@
 --      panel's cell keeps the lamp lit a while), and laying it again from a
 --      coil set to "hub" brings it back;
 --   2. an adapter pair shares gas between two levels, and plain pipe under
---      a glass floor over plain pipe below shares none (glass holds no
---      cable, so pipe stands in for the "runs under glass" case);
+--      a glass floor over plain pipe below shares none;
 --   3. plain cable stacked over plain cable joins nothing.
 --
 -- The lamp is on the ground and the generator below it because bare

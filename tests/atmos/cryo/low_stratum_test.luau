@@ -1,12 +1,13 @@
--- The cryo-hydrocarbon world's low country, level -1 and below, has
--- methane-rich air and HCN snowfall. The snow reduces visibility under
--- open sky and deposits up to 1 cm of frost on a tile
--- (content/environments/cryo_hydrocarbon.luau).
+-- The cryo-hydrocarbon world's HCN snowfall starts on the highest unroofed
+-- level (`cryo_air`) and cascades downward through open floors into the
+-- methane-rich `lowland` basins (level -1 and below,
+-- content/environments/cryo_hydrocarbon.luau).
 --
 -- Sight: the snow's extinction is 0.87 per m, so Koschmieder's 3.912 / 0.87
--- = 4.50 m caps a viewer at four tiles (the engine's
--- docs/sim/sight-extinction.md). A crowbar three tiles off is seen and one six
--- off is not; on the upper level, which has no snow, both are.
+-- = 4.50 m caps an unroofed viewer at four tiles (the engine's
+-- docs/sim/sight-extinction.md). Indoors under an implied roof both crowbars
+-- (three and six tiles off) are seen; outdoors on level 0 or down in a basin
+-- under open sky, only the nearer one is seen.
 --
 -- Fallout: 0.01 kg/m2/s in 10 s batches is 0.1 kg a tile a batch. The cap is
 -- 1 cm of condensed matter, 0.01 m3 of HCN frost at 0.9 g/mL (the `hcn`
@@ -32,7 +33,33 @@ local function seen(viewer: number, x: number): boolean
     return false
 end
 
--- The upper air: no snow, so sight runs past six tiles.
+-- An enclosed room on level 0 (station_base implies roof) stays clear of snow.
+t.world(
+    [==[(
+    name: "cryo roofed room",
+    needs: ["gravity"],
+    environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(94.0)),
+    legend: {
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+    },
+    levels: [
+        (
+            rows: ["###########", "#.........#", "###########"],
+            structures: [(1, 1, "player_spawn")],
+            items: [(4, 1, "crowbar"), (7, 1, "crowbar")],
+        ),
+    ],
+)]==],
+    0,
+    "free_build"
+)
+assert(t.environment().id == "cryo_hydrocarbon", "a 94 K map rolls the cryo-hydrocarbon world")
+local indoors = t.join()
+t.run_ticks(4)
+assert(seen(indoors, 4) and seen(indoors, 7), "under an implied roof both crowbars stay in sight")
+
+-- Unroofed level 0 receives base HCN snowfall directly, capping sight at 4 tiles.
 t.world(
     [==[(
     name: "cryo upland",
@@ -50,14 +77,14 @@ t.world(
     0,
     "free_build"
 )
-assert(t.environment().id == "cryo_hydrocarbon", "a 94 K map rolls the cryo-hydrocarbon world")
 local upland = t.join()
 t.run_ticks(4)
-assert(seen(upland, 4) and seen(upland, 7), "in the upper air both crowbars are in sight")
+assert(seen(upland, 4), "on unroofed level 0 a crowbar three tiles off is in sight")
+assert(not seen(upland, 7), "and one six tiles off is lost in the snow")
 
 -- The low country: every column is carved one level down (`height: -1`), so
 -- level -1 is blank outdoor ground on the sheet ice with level 0 open above.
--- Level -1 lists first.
+-- Base snowfall starts at level 0 and cascades onto level -1.
 t.world(
     [==[(
     name: "cryo basin",
@@ -80,7 +107,7 @@ t.world(
 )
 local lowland = t.join()
 t.run_ticks(4)
-assert(seen(lowland, 4), "in the snow a crowbar three tiles off is in sight")
+assert(seen(lowland, 4), "in cascaded basin snow a crowbar three tiles off is in sight")
 assert(not seen(lowland, 7), "and one six tiles off is lost in it")
 
 local function deposits(): { SpecLedgerRow }
@@ -91,7 +118,7 @@ t.run_seconds(60)
 local first = deposits()
 assert(#first >= 5, "the snow falls every ten seconds, got " .. #first .. " batches in a minute")
 local open_sky = assert(first[1].cells :: number)
-assert(first[1].stratum == "lowland", "on the low stratum, got " .. tostring(first[1].stratum))
+assert(first[1].stratum == nil, "from base air cascading into the basin, got " .. tostring(first[1].stratum))
 assert(open_sky == BASIN_TILES, "on every basin tile, got " .. open_sky)
 local none_full = (first[1].capped :: number) == 0 and (first[1].refused :: number) == 0
 assert(none_full, "none full yet, none refused")

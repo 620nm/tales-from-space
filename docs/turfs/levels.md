@@ -27,28 +27,27 @@ column above: when a level exists above a tile, that upper level's floor or
 wall must cover it to seal the room; on the top level of a map, `station_base`
 (and every floor built on it) and the four `glass_floor` variants set
 `implies_roof = true` and enclose the tile without needing an extra roof level.
-`catwalk`, `lattice`, bare ground, and bare `open` tiles do not imply a roof.
+`catwalk`, `lattice`, bare ground, and bare `open` tiles do not imply a roof by
+default, though any floor tile can override `implies_roof` individually and the
+`catwalk_roofed` variant sets `implies_roof = true`.
 The `open` preset cuts a hole on any level, ground-level terrain included,
 except on the lowest level of a closed-below groundless environment. `bare` and
 `rock` write the `inherit` substrate: at or below ground it stands on a ground
 block beneath, else it is open; above ground it is open sky.
 
 The four glass floors (tg `glass.dm`) are floor windows over an open substrate.
-They hold a body and the air, show the level below, and show runs beneath
-without tool access. All four smooth as one group and imply a roof when on the
-top level. Their presets open the substrate, so they cannot go on the lowest
-level of a closed-below groundless environment; the four space environments
-declare `beyond = { below = "empty", above = "empty" }`, where a bare Open tile
-on the lowest level is legal and vents downward, and a bare Open tile on the
-top level vents upward to vacuum unless covered by a roof level above. With a
-level above, that level's floor decides, and an open floor there shares its air
-with the tile below it. A power cable needs supporting ground, station base or
-catwalk, so none runs on glass, and the glass preset is refused over a cable
-run (tg refuses cable where the underfloor is only visible, `cable.dm:692`);
-pipes have no such need. A crowbar pries a glass floor up at once for its one
-glass tile and leaves plating, as tg does (`floor.dm:144-174`,
-`glass.dm:16,74,92,108`). Laying a glass tile, crafting one from sheets and the
-starlight glow are not implemented.
+They hold a body and the air, show the level below, and support and expose
+power cables and pipes for installation and tooling. All four smooth as one
+group and imply a roof when on the top level. Their presets open the substrate,
+so they cannot go on the lowest level of a closed-below groundless environment;
+the four space environments declare `beyond = { below = "empty", above = "empty" }`,
+where a bare Open tile on the lowest level is legal and vents downward, and a
+bare Open tile on the top level vents upward to vacuum unless covered by a roof
+level above. With a level above, that level's floor decides, and an open floor
+there shares its air with the tile below it. A crowbar pries a glass floor up
+at once for its one glass tile and leaves plating, as tg does
+(`floor.dm:144-174`, `glass.dm:16,74,92,108`). Laying a glass tile, crafting one
+from sheets and the starlight glow are not implemented.
 
 Stairs (tg `stairs.dm`) are one structure, `stairs`, whose `dir` is the way
 up: a flight on plating and an undrawn top cell over open space a level up

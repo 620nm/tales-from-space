@@ -1,11 +1,12 @@
 -- A hole and a floor window over a rock basement. R1 (level 0) has an Open
 -- hole over its basement B1; R2 has a strip of two glass floors over B2. Both
 -- let a body see down; only the hole lets air out and drops a body. The glass
--- floors hold both, join as one smoothing group (tg glass.dm:9-11), and show
--- the pipe beneath them without tool access (glass.dm:8). In orbit they hold a
--- body with the station's gravity, as plating does (step 7). A stack of them
--- shows exactly the pack's `levels.view.depth` levels down (step 8).
+-- floors hold both, join as one smoothing group (tg glass.dm:9-11), and
+-- support/expose cabling and piping. In orbit they hold a body with the
+-- station's gravity, as plating does (step 7). A stack of them shows exactly
+-- the pack's `levels.view.depth` levels down (step 8).
 local composition = require("@helpers/composition")
+local conduit_channels = require("@helpers/conduit_channels")
 
 local BASEMENT = -1
 local TRACER = "co2"
@@ -44,6 +45,11 @@ t.world(
             structures: [
                 (1, 1, "player_spawn", { "jobs": "medic" }),
                 (5, 1, "player_spawn", { "jobs": "assistant" }),
+            ],
+            items: [
+                (5, 1, "cable_coil"),
+                (6, 1, "wirecutters"),
+                (7, 1, "wrench"),
             ],
             conduits: [
                 (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
@@ -144,13 +150,43 @@ assert(
     "the east window joins west, got " .. tostring(east.components[1])
 )
 
--- 5. Underfloor visible, not accessible.
+-- 5. Underfloor visible and accessible for cabling and piping.
 local pipe_rows = 0
-for _, row in ipairs(t.seen_composition(window_body, 7, 1)) do
-    if row.kind == "conduit" then pipe_rows = pipe_rows + 1 end
+for _, row in t.seen_composition(window_body, 7, 1) do
+    if row.kind == "conduit" then pipe_rows += 1 end
 end
 assert(pipe_rows > 0, "the pipe under the window is shown")
-assert(t.conduit_exposed(7, 1, "pipe") == false, "but cannot be tooled through the glass")
+assert(t.conduit_exposed(7, 1, "pipe") == true, "pipes on glass floor are accessible to tools")
+assert(t.conduit_exposed(6, 1, "power") == true, "cables on glass floor are accessible to tools")
+
+-- Lay a power cable on glass_floor, cut it with wirecutters, and wrench the
+-- pipe off reinforced_glass_floor.
+t.click(window_body, 5, 1, assert(t.target_at(window_body, 5, 1, "cable_coil")))
+t.run_ticks(2)
+assert(t.hands(window_body).held == "cable_coil", "assistant picks up cable coil")
+t.use_self(window_body)
+t.run_ticks(2)
+t.use_self(window_body)
+t.run_ticks(2)
+t.click_component(window_body, 6, 1, assert(t.component_instance(6, 1, "glass_floor")))
+t.run_seconds(1.5)
+assert(conduit_channels.at(6, 1, "power") == "l1", "cable installs on glass_floor")
+
+t.drop(window_body)
+t.run_ticks(2)
+t.click(window_body, 6, 1, assert(t.target_at(window_body, 6, 1, "wirecutters")))
+t.run_ticks(2)
+t.click_conduit(window_body, 6, 1, assert(t.conduit_instance(6, 1, "power", "l1", 0)))
+t.run_seconds(1.5)
+assert(conduit_channels.at(6, 1, "power") == "", "wirecutters cut cable on glass_floor")
+
+t.drop(window_body)
+t.run_ticks(2)
+t.click(window_body, 7, 1, assert(t.target_at(window_body, 7, 1, "wrench")))
+t.run_ticks(2)
+t.click_conduit(window_body, 7, 1, assert(t.conduit_instance(7, 1, "pipe", "l3", 0)))
+t.run_seconds(1.5)
+assert(t.conduit_instance(7, 1, "pipe", "l3", 0) == nil, "wrench removes pipe on reinforced_glass_floor")
 
 -- 6. On a world with ground the basement is not the lowest level: the
 -- environment generates ground under it, so a floor whose preset opens the

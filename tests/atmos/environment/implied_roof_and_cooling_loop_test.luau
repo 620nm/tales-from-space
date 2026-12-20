@@ -35,6 +35,8 @@ t.world(
         '3': (composition: (substrate: Open, components: [(component: "lead_glass_floor")])),
         '4': (composition: (substrate: Open, components: [(component: "reinforced_lead_glass_floor")])),
         'c': (composition: (components: [(component: "catwalk")])),
+        'C': (composition: (implies_roof: Some(true), components: [(component: "catwalk")])),
+        'u': (composition: (implies_roof: Some(false), components: [(component: "station_base")])),
         'l': (composition: (components: [(component: "lattice")])),
     },
     levels: [
@@ -44,7 +46,7 @@ t.world(
                 " ########## ",
                 " #pfgr1234# ",
                 " ########## ",
-                "  cl        ",
+                "  clCu      ",
             ],
             structures: [(2, 2, "player_spawn")],
         ),
@@ -54,10 +56,18 @@ t.world(
     "free_build"
 )
 
--- Bare ground, catwalk, and lattice stay exposed on the top level.
+-- Bare ground, catwalk, lattice, and unroofed override stay exposed on the top level.
 assert(t.exposed(0, 0), "bare ground is exposed to sky")
 assert(t.exposed(2, 4), "catwalk does not imply a roof")
 assert(t.exposed(3, 4), "lattice does not imply a roof")
+assert(not t.exposed(4, 4), "catwalk with implies_roof override is roofed on top level")
+assert(t.exposed(5, 4), "station_base with implies_roof = false override stays exposed")
+
+-- Presets toggle the per-tile implies_roof property cleanly.
+assert(t.set_composition(2, 4, "catwalk_roofed"))
+assert(not t.exposed(2, 4), "catwalk_roofed preset roofs a top-level catwalk")
+assert(t.set_composition(2, 4, "catwalk"))
+assert(t.exposed(2, 4), "repainting plain catwalk clears the roof override")
 
 -- Every station_base and glass_floor variant implies a roof on the top level.
 for x = 2, 9 do

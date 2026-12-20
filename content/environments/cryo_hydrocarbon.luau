@@ -7,9 +7,10 @@
 -- `insolation` is 0, so dry ground sleeps.
 --
 -- Two air layers (the engine's docs/gamemodes/air-layers.md). Level 0 and
--- up take `cryo_air`, 7.5 kPa of methane; level -1 and below, the basins
--- and seas, take `cryo_low_air`, 15 kPa, near its dew line, with HCN snow
--- falling on its open sky. Both are at 94 K, as every layer must be.
+-- up take `cryo_air`, 7.5 kPa of methane with HCN snow starting at the
+-- highest unroofed cell and cascading through open floors into lower
+-- basins; level -1 and below take `cryo_low_air`, 15 kPa, near its dew
+-- line. Both are at 94 K, as every layer must be.
 --
 -- The snow's `extinction_per_m` is chosen from the sight it leaves.
 -- Koschmieder: visibility V = 3.912 / sigma meters, and a tile is 1 m, so
@@ -20,15 +21,14 @@
 -- The snow falls 0.01 kg/m2/s (a chosen figure: 4 cm of solid frost an
 -- hour at 0.9 g/mL) in 10 s batches, 0.1 kg a tile each, until a tile holds
 -- 1 cm of condensed matter (cap_m): 9 kg, 90 batches, 15 minutes.
--- The upper air has no fallout: the snow is the low country's.
 local SNOW = {
     blend = "hcn_snow",
     kg_per_m2_s = 0.01,
     interval_s = 10,
     cap_m = 0.01,
     extinction_per_m = 0.87,
-    -- Pale frost-white with a warm cast; flakes 2 cm, falling at 1 m/s.
-    look = { tint = "#E4E2D6", particle_m = 0.02, fall_m_s = 1.0, particles_per_m2 = 40 },
+    -- Pale blue HCN frost flakes; 2 cm, falling at 1 m/s.
+    look = { tint = "#A8D4EA", particle_m = 0.02, fall_m_s = 1.0, particles_per_m2 = 40 },
 }
 
 return {
@@ -42,8 +42,9 @@ return {
     surface_temperature_k = 94.0,
     atmosphere = {
         blend = "cryo_air",
+        fallout = SNOW,
         strata = {
-            { id = "lowland", at_or_below = -1, blend = "cryo_low_air", fallout = SNOW },
+            { id = "lowland", at_or_below = -1, blend = "cryo_low_air" },
         },
     },
     -- The ground generated under a map: sheet ice on top, ice bedrock
