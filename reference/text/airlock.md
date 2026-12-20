@@ -16,9 +16,10 @@ blank disks for your own copies. To read a disk on the laptop itself, insert
 it into the laptop and open its file manager.
 
 Both buttons advance the same sequence: entry, exit, entry again. A press
-can interrupt a running cycle. Entry closes and bolts the exterior before
-filling to at least 100 kPa and opening the interior. Exit closes and bolts
-the interior before draining below 10 kPa and opening the exterior.
+can interrupt a running cycle. Entry closes and bolts the exterior, purges
+the chamber of all outdoor or toxic gas, fills to at least 100 kPa, and opens
+the interior only once the chamber reads clean breathable air. Exit closes and
+bolts the interior before draining below 1 kPa and opening the exterior.
 
 Edit the host copy to change the program. The permitted function accepts
 everyone by default; returning request.engineering restricts each press

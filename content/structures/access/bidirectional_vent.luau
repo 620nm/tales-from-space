@@ -2,6 +2,12 @@
 -- the process fills and siphons its turf and every atmos-adjacent one (:199-254).
 -- Station crews also call it the 'dual-port vent' or 'equalization port'.
 local native_panel = require("@lib/native_panel")
+local tile_geometry = require("@lib/tile_geometry")
+
+-- tg airlock_pump.dm:55 moves volume_rate 2000 of a 2500 L turf (0.8 per pass);
+-- derive the same fraction from the pack's tile volume (3000 L -> 2400 L/s).
+local TILE_LITERS = tile_geometry.width_m * tile_geometry.depth_m * tile_geometry.height_m * 1000
+local PUMP_RATE_LPS = TILE_LITERS * 0.8
 
 return {
     id = "bidirectional_vent",
@@ -48,12 +54,9 @@ return {
         release_below_kpa = 101.325,
         siphon_above_kpa = 109.431,
         -- tg airlock_pump.dm:207-254 works its turf and every atmos-adjacent one (:472-476).
-        -- The tuned quantity is the fraction: volume_rate 2000 (:55) of a 2500 L turf
-        -- (CELL_VOLUME, atmos_core.dm:152) moves 0.8 per process, and 800 L/s of our 1000 L
-        -- tile keeps it, where copying 2000 would empty a tile twice over.
         spread = "adjacent",
-        rate_lps = 800,
-        max_rate_lps = 800,
+        rate_lps = PUMP_RATE_LPS,
+        max_rate_lps = PUMP_RATE_LPS,
         transfers = {
             {
                 stage = 70,

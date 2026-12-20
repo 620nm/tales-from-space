@@ -72,14 +72,20 @@ The latest accepted request replaces unsent commands and gets a new
 correlation generation.
 
 Entry unbolts and closes the exterior in one command packet, waits for the
-actual motor completion, bolts it, fills through the intake to at least
-100 kPa, then stops the vent, unbolts and opens the interior, waits, and
-bolts it open. Exit reverses this sequence, draining through the effluent
-main below 10 kPa before opening space. A bolted-open door resists autoclose.
+actual motor completion, bolts it, purges through the effluent main below
+1e-12 kPa (pruning every trace of outdoor or toxic gas below molar epsilon),
+fills through the intake to at least 100 kPa, and verifies that the vent tile
+and both door-facing chamber tiles read clean station air (hazard `none`) before
+stopping the vent, unbolting and opening the interior, waiting, and bolting it
+open. If any trace hazard or cold air remains after filling (for instance,
+melted HCN snow), it re-purges and refills up to three times before faulting
+with both leaves bolted shut. Exit reverses this sequence, draining through the
+effluent main below 1 kPa before opening the exterior. A bolted-open door
+resists autoclose.
 The sensor is the vent's own tile, and the vent works the whole chamber
 evenly: `spread = "adjacent"` fills and siphons its tile and every tile open
 air joins to it (tg `unary_devices/airlock_pump.dm:207-254` over `check_turfs`,
-`:472-476`). It meters 800 L/s of each 1000 L tile, the fraction tg's
+`:472-476`). It meters 2400 L/s (80%) of each 3000 L tile, the fraction tg's
 `volume_rate` 2000 (`:55`) takes of its 2500 L turf, so every chamber tile
 stays level with the sensor and both thresholds hold for all four tiles.
 
@@ -112,7 +118,9 @@ the air on each side, `airlock_autodetect_both_air_test.luau` proves both
 sides breathing runs interlock-only, `airlock_autodetect_neither_test.luau`
 proves neither side seals until an engineer resets it, and
 `airlock_autodetect_faults_test.luau` proves a short roster refuses aloud
-and cycles again after rejoining.
+and cycles again after rejoining, and `airlock_cryo_hcn_test.luau` proves
+terrestrial cryo atmospheres and gaseous HCN purge completely before opening
+home while persistent solid HCN snow faults sealed.
 
 ## tgstation reference
 
