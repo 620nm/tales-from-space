@@ -69,7 +69,7 @@ function fileRow(
   const option = `${side}:${file.uid}:${file.binding}`;
   return column(item, [
     row(`${item}/head`, some(
-      icon(`${item}/icon`, `file_${file.ext}`),
+      icon(`${item}/icon`, file.ext === "app" ? "file_disl" : `file_${file.ext}`),
       press(`${item}/open`, S.fileName(file.name, file.ext), guard(id, documentAction(doc, "toggle", { field: "file_open", option })),
         { variant: file.open ? "selected" : "ghost", disabled: !active, submit: bodyId(id), cls: ["workspace-file-name"] }),
       text(`${item}/size`, S.bytes(file.size), ["fsize"]),

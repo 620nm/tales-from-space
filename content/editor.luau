@@ -716,8 +716,10 @@ add_group("structure", "piping", "controls", {
 })
 
 add_group("structure", "piping", "room", {
-    entry("vent", { "vent", "air", "supply", "atmos", "pipe", "pressure" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", true)),
+    entry("vent", { "vent", "air", "supply", "atmos", "pipe", "pressure" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l4", true)),
+    entry("vent.layer3", { "vent", "air", "supply", "layer", "layer3", "l3", "atmos", "pipe", "pressure" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", true)),
     entry("air_scrubber", { "scrubber", "air", "waste", "filter", "co2", "atmos", "pipe" }, { "name", "pipe", "channel", "filter" }, scrubber_properties("l2", false, "co2")),
+    entry("air_scrubber.layer3", { "scrubber", "air", "waste", "layer", "layer3", "l3", "filter", "co2", "atmos", "pipe" }, { "name", "pipe", "channel", "filter" }, scrubber_properties("l3", false, "co2")),
     entry("air_injector", { "injector", "air", "atmos", "pipe", "supply", "gas" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
     entry("passive_vent", { "vent", "passive", "grille", "air", "atmos", "pipe" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", true)),
     entry("bidirectional_vent", { "vent", "bidirectional", "airlock", "cycle", "atmos", "pump" }, { "name", "dir", "on" }, {

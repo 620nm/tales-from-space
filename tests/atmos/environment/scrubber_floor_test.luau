@@ -300,7 +300,7 @@ local LIVE_SUPPLY = [==[(
                 (5, 2, "player_spawn"),
                 (2, 1, "air_scrubber", "scrubbing"),
                 (5, 1, "vent"),
-                (3, 1, "connector_port"),
+                (3, 1, "connector_port", { "channel": "l4" }),
                 (3, 1, "canister", { "blend": "canister_air", "open": true }),
                 (5, 2, "apc"),
             ],

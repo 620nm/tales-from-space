@@ -124,16 +124,12 @@ local function analyzed(p, x, y)
     local _ = t.messages(p)
     t.click_turf(p, x, y)
     t.run_ticks(2)
-    local air, temp_k = false, nil
-    for _, line in ipairs(t.messages(p)) do
-        local kelvin = string.match(line, "^Temperature: .+ %(([%d%.%-]+) K%)$")
-        if kelvin then
-            temp_k = tonumber(kelvin)
-        end
-        air = air or line == "Results of analysis of the air."
-    end
-    assert(air, "the analyzer read the AIR over " .. x .. "," .. y .. ", not a pipe")
-    assert(temp_k ~= nil, "and printed a temperature for it")
+    local doc = ui_controls.record(assert(t.ui(p, "analyzer"), "the analyzer modal opened"))
+    local data = ui_controls.record(doc.data)
+    assert(data.kind == "analyzer" and data.target_kind == "room", "the analyzer read the AIR over " .. x .. "," .. y .. ", not a pipe")
+    local matter = ui_controls.record(data.matter)
+    local temp_k = matter.temperature_k
+    assert(type(temp_k) == "number", "and reported a temperature for it")
     return temp_k
 end
 

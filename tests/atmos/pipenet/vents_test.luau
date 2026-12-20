@@ -50,9 +50,9 @@ local function moles(kpa: number, m3: number)
 end
 
 -- Everything standing in the run under a tile, in moles.
-local function pipe_moles(x: number, y: number)
+local function pipe_moles(x: number, y: number, channel: string?): number
     local n = 0.0
-    for _, amount in pairs(conduit_matter.gas(x, y) or {}) do
+    for _, amount in conduit_matter.gas(x, y, channel) or {} do
         n = n + amount
     end
     return n
@@ -144,7 +144,7 @@ local SUPPLY_MAP = [==[(
             ],
             structures: [
                 (5, 1, "player_spawn"),
-                (2, 1, "vent"),
+                (2, 1, "vent.layer3"),
                 (3, 1, "pump", "running", { "dir": "west" }),
                 (4, 1, "connector_port", { "pipe": "west" }),
                 (4, 1, "canister", { "blend": "canister_air" }),
@@ -298,9 +298,9 @@ local RELIEF_MAP = [==[(
                 "#########",
             ],
             conduits: [
-                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
-                (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 2, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 3, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
+                (x: 4, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
                 (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
@@ -327,11 +327,11 @@ assert(assert(assert(t.store_at(6, 1)).delivering).environment == true, "this be
 -- to, in EITHER direction. The negative comes first because it is the
 -- one a machine with a sloppy dead band would fail.
 local idle_room = room_moles(ROOM)
-local idle_net = pipe_moles(2, 1)
+local idle_net = pipe_moles(2, 1, "l4")
 assert(idle_net > 0.0, "the run opens the shift charged")
 t.run_seconds(10)
 near(room_moles(ROOM), idle_room, 0.001, "a room at one atmosphere is not touched")
-near(pipe_moles(2, 1), idle_net, 0.001, "and neither is the run behind the vent")
+near(pipe_moles(2, 1, "l4"), idle_net, 0.001, "and neither is the run behind the vent")
 
 -- Foul it well past the siphon line. Thirty moles a cubic meter (90 on
 -- each 3 m3 cell) is what a runaway would put in a corridor; `t.foul_room`
@@ -355,7 +355,7 @@ assert(
         .. " kPa"
 )
 local fouled_far = assert(t.room_pressure(7, 1))
-local books = fouled_room + pipe_moles(2, 1)
+local books = fouled_room + pipe_moles(2, 1, "l4")
 
 t.run_seconds(120)
 
@@ -383,10 +383,10 @@ assert(
         .. " kPa"
 )
 assert(
-    pipe_moles(2, 1) > idle_net + 5.0,
-    "and the surplus went down the main: " .. idle_net .. " -> " .. pipe_moles(2, 1) .. " mol"
+    pipe_moles(2, 1, "l4") > idle_net + 5.0,
+    "and the surplus went down the main: " .. idle_net .. " -> " .. pipe_moles(2, 1, "l4") .. " mol"
 )
-near(room_moles(ROOM) + pipe_moles(2, 1), books, 0.001, "with every mole of it still somewhere")
+near(room_moles(ROOM) + pipe_moles(2, 1, "l4"), books, 0.001, "with every mole of it still somewhere")
 
 -- ---------------------------------------------------------------
 -- A PASSIVE VENT IS A HOLE, AND A HOLE WORKS BOTH WAYS.

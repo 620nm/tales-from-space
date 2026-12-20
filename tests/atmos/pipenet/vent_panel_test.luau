@@ -111,8 +111,8 @@ local BENCH = [==[(
                 // Charged well past a room's worth, because this bench asks the
                 // vent to hold a corridor ABOVE one atmosphere and a vent only
                 // hands over what its run holds (atmos_machines/vent.rs).
-                (3, 1, "pump", "running", { "dir": "west", "target_kpa": 900.0 }),
-                (4, 1, "connector_port", { "pipe": "west" }),
+                (3, 1, "pump", "running", { "dir": "west", "target_kpa": 900.0, "channel": "l4" }),
+                (4, 1, "connector_port", { "pipe": "west", "channel": "l4" }),
                 (4, 1, "canister", { "blend": "canister_air" }),
                 (7, 1, "apc"),
             ],

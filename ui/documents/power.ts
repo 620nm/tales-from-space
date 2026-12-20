@@ -4,11 +4,12 @@
 // load-class channels and main breaker, throttle lamps/breakers/dials,
 // gravity field start/stop, and one block per wired cable port.
 import type { Json, ListRow, UiNode } from "@lunatic/ui";
-import { Gauge, LabeledList, Section, Stack, t } from "@lunatic/ui";
+import { Gauge, LabeledList, Section, t } from "@lunatic/ui";
 import type { DocumentIdentity, LiveProperty, PowerState } from "../document-model";
 import { documentAction, scriptAction } from "../document-action";
-import { entry, press, row, text } from "../view";
+import { press, row, text } from "../view";
 import * as S from "../strings";
+import { rangeDial } from "./range-dial";
 
 type Live = Record<string, LiveProperty>;
 type NumberRow = Extract<LiveProperty, { kind: "number" }>;
@@ -151,46 +152,18 @@ function dial(
   const max = typeof limit.max === "number" ? limit.max : undefined;
   const step = limit.step ?? (max !== undefined ? Math.max(1, Math.round(max / 8)) : 1);
   const places = limit.decimals ?? 0;
-  const clamp = (to: number): number => Math.max(limit.min, max !== undefined ? Math.min(max, to) : to);
-  const rangeLabel = max !== undefined
-    ? S.range(limit.min.toFixed(places), max.toFixed(places), unit)
-    : S.rangeFrom(limit.min.toFixed(places), unit);
-  const send = (to: number) => scriptAction(doc, key, to.toFixed(places));
-  return Stack(
-    `${id}/${key}`,
-    [
-      row(
-        `${id}/${key}/head`,
-        [
-          text(`${id}/${key}/label`, label, ["grow", "list-label"]),
-          text(`${id}/${key}/range`, rangeLabel, ["hint"]),
-        ],
-        { cls: ["list-row"] },
-      ),
-      Stack(
-        `${id}/${key}/controls`,
-        [
-          press(`${id}/${key}/down`, S.LOWER, send(clamp(limit.value - step)), {
-            disabled: !active || limit.value <= limit.min,
-          }),
-          entry(
-            `${id}/${key}/value`,
-            limit.value.toFixed(places),
-            (typed) => {
-              const wanted = Number(typed);
-              return Number.isFinite(wanted) ? send(wanted) : undefined;
-            },
-            { cls: ["num"], disabled: !active, label },
-          ),
-          press(`${id}/${key}/up`, S.RAISE, send(clamp(limit.value + step)), {
-            disabled: !active || (max !== undefined && limit.value >= max),
-          }),
-        ],
-        { align: "center", gap: 4 },
-      ),
-    ],
-    { dir: "column", gap: 4, cls: ["card"] },
-  );
+  return rangeDial(`${id}/${key}`, {
+    label,
+    value: limit.value,
+    min: limit.min,
+    max: limit.max,
+    step,
+    decimals: places,
+    unit,
+    scale: "logit",
+    disabled: !active,
+    onCommit: (to) => scriptAction(doc, key, to.toFixed(places)),
+  });
 }
 
 function throttlesSection(id: string, doc: DocumentIdentity, live: Live, active: boolean): UiNode[] {

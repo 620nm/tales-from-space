@@ -175,7 +175,7 @@ t.world(
             ],
             structures: [
                 (1, 1, "player_spawn"),
-                (2, 1, "connector_port"), (10, 1, "vent"),
+                (2, 1, "connector_port"), (10, 1, "vent.layer3"),
                 (2, 1, "canister", { "blend": "canister_air", "open": true }),
                 (1, 1, "apc"),
             ],

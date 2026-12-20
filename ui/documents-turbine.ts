@@ -1,15 +1,18 @@
-// The gas turbine console (content/lib/power/gas_turbine_console.luau): the
-// linked rotor's readout, its power switch and its intake valve. Layout
-// after tg's TurbineComputer.tsx; every word is this pack's own.
+// The gas turbine control window (content/lib/power/gas_turbine_console.luau):
+// shared by local `turbine_computer` consoles and remote laptop `.app` windows.
+// Draws the linked rotor's readout, power switch, logit-graded RangeControl
+// intake valve, connected clients, and audit history.
 import type { ListRow, UiNode } from "@lunatic/ui";
-import { Gauge, LabeledList, Section, Stack } from "@lunatic/ui";
+import { Gauge, LabeledList, Section } from "@lunatic/ui";
 import type { DocumentIdentity, TurbineState } from "./document-model";
 import { documentAction, scriptAction } from "./document-action";
-import { entry, press, row, text } from "./view";
+import { rangeDial } from "./documents/range-dial";
+import { embeddedClientsAndHistory, type EmbeddedSystemFields } from "./documents-embedded";
+import { press, row, text } from "./view";
 import * as S from "./strings";
 
 // The valve as tg's `regulate` fraction (turbine_computer.dm:118), stepped
-// by tg's NumberInput step of one percent; the server clamps what it is sent.
+// by one percent; the server clamps what it is sent.
 const VALVE_MIN = 0.01;
 const VALVE_MAX = 1;
 const VALVE_STEP = 0.01;
@@ -30,28 +33,47 @@ function readings(state: TurbineState): ListRow[] {
   ];
 }
 
+function turbineAuditAction(action: string, detail?: string | null): string {
+  if (action === "start") return S.tfs("ui.turbine.audit_start");
+  if (action === "stop") return S.tfs("ui.turbine.audit_stop");
+  if (action === "set_intake") {
+    return S.tfs("ui.turbine.audit_set_intake", { value: detail ?? "" });
+  }
+  if (action === "disconnect_client") {
+    return S.tfs("ui.embedded.audit_disconnect_client", { mac: detail ?? "" });
+  }
+  return action;
+}
+
 function valve(id: string, doc: DocumentIdentity, state: TurbineState, active: boolean): UiNode {
   const clamp = (to: number): number =>
     Math.max(VALVE_MIN, Math.min(VALVE_MAX, Math.round(to * 100) / 100));
   const value = clamp(finite(state.intake));
   const send = (to: number) => scriptAction(doc, "regulate", spell(clamp(to)));
-  return Stack(`${id}/valve`, [
-    row(`${id}/head`, [
-      text(`${id}/label`, S.tfs("ui.turbine.intake"), ["grow", "list-label"]),
-      text(`${id}/range`, S.range(spell(VALVE_MIN), spell(VALVE_MAX), ""), ["hint"]),
-    ], { cls: ["list-row"] }),
-    Stack(`${id}/controls`, [
-      press(`${id}/down`, S.LOWER, send(value - VALVE_STEP), { disabled: !active || value <= VALVE_MIN }),
-      entry(id, spell(value), (typed) => {
-        const wanted = Number(typed);
-        return Number.isFinite(wanted) ? send(wanted) : undefined;
-      }, { cls: ["num"], disabled: !active, label: S.tfs("ui.turbine.intake") }),
-      press(`${id}/up`, S.RAISE, send(value + VALVE_STEP), { disabled: !active || value >= VALVE_MAX }),
-    ], { align: "center", gap: 4 }),
-  ], { dir: "column", gap: 4, cls: ["card"] });
+  return rangeDial(`${id}/valve`, {
+    label: S.tfs("ui.turbine.intake"),
+    value,
+    min: VALVE_MIN,
+    max: VALVE_MAX,
+    step: VALVE_STEP,
+    decimals: 2,
+    scale: "logit",
+    bookmarks: [
+      { value: 0.25, label: S.tfs("ui.turbine.percent", { value: "25" }) },
+      { value: 0.5, label: S.tfs("ui.turbine.percent", { value: "50" }) },
+      { value: 1, label: S.tfs("ui.turbine.percent", { value: "100" }) },
+    ],
+    manualInput: true,
+    showBookmarkChips: true,
+    disabled: !active,
+    inputId: id,
+    lowerId: `${id}/down`,
+    raiseId: `${id}/up`,
+    onCommit: (next) => send(next),
+  });
 }
 
-/** The working turbines on the console's hub, each one press away from being linked. */
+/** The working turbines on the hub, each one press away from being linked. */
 function candidates(id: string, doc: DocumentIdentity, state: TurbineState, active: boolean): UiNode {
   const rows = (Array.isArray(state.candidates) ? state.candidates : []).slice(0, 32);
   const items = rows.map((candidate, index) => {
@@ -71,10 +93,22 @@ function candidates(id: string, doc: DocumentIdentity, state: TurbineState, acti
 }
 
 export function turbineBody(id: string, doc: DocumentIdentity, state: TurbineState, active: boolean): UiNode[] {
-  if (state.linked !== true)
+  const embedded = state as TurbineState & EmbeddedSystemFields;
+  if (embedded.source_mode === "remote_app" && embedded.network_online === false) {
+    return [text(`${id}/offline`, S.tfs("ui.turbine.remote_offline"), ["notice"])];
+  }
+  if (embedded.revoked === true) {
+    return [
+      text(`${id}/revoked`, S.tfs("ui.turbine.remote_revoked"), ["notice"]),
+      candidates(id, doc, state, active),
+    ];
+  }
+  if (state.linked !== true) {
     return [text(`${id}/unlinked`, S.tfs("ui.turbine.unlinked"), ["notice"]), candidates(id, doc, state, active)];
-  if (state.connected !== true)
+  }
+  if (state.connected !== true) {
     return [text(`${id}/disconnected`, S.tfs("ui.turbine.disconnected"), ["notice"]), candidates(id, doc, state, active)];
+  }
   const running = state.active === true;
   const integrity = Math.max(0, Math.min(100, finite(state.integrity)));
   return [
@@ -98,6 +132,7 @@ export function turbineBody(id: string, doc: DocumentIdentity, state: TurbineSta
       }),
       LabeledList(`${id}/readings`, readings(state)),
     ]),
+    ...embeddedClientsAndHistory(id, doc, embedded, active, { actionLabel: turbineAuditAction }),
     candidates(id, doc, state, active),
   ];
 }

@@ -204,19 +204,39 @@ to_panel()
 -- is standing at it (network_test.luau, the router's case).
 local was_locked = at_box(function(panel)
     assert(rows(panel, "link_lock")[1].on, "it opens for whoever is standing at it")
-    local offered = rows(panel, "link_join")
+    local offered = {}
+    for _, row in rows(panel, "link_join") do
+        local subject = row.subject
+        if type(subject) ~= "table" or (subject :: { name: unknown }).name ~= "laptop" then
+            offered[#offered + 1] = row
+        end
+    end
     assert(#offered == 2, "both towers are on offer: " .. #offered)
     -- BOTH are rows a press takes. The panel feeding this island is
     -- eight tiles off, outside a wall box's five, so it is out of reach
     -- rather than grayed -- what a box's own feeder looks like when it
     -- IS in reach is access_point_test.luau's
     -- (../lunatic/docs/devices/joining.md).
+    local pressable_towers = 0
+    for _, row in ui_controls.pressable(panel, "link_join") do
+        local subject = row.subject
+        if type(subject) ~= "table" or (subject :: { name: unknown }).name ~= "laptop" then
+            pressable_towers += 1
+        end
+    end
     assert(
-        #ui_controls.pressable(panel, "link_join") == 2,
+        pressable_towers == 2,
         "and neither is grayed: nothing here is already above the box"
     )
     for _ = 1, 2 do
-        local offer = ui_controls.pressable(laptop.ui(speaker), "link_join")[1]
+        local offer = nil
+        for _, row in ui_controls.pressable(laptop.ui(speaker), "link_join") do
+            local subject = row.subject
+            if type(subject) ~= "table" or (subject :: { name: unknown }).name ~= "laptop" then
+                offer = row
+                break
+            end
+        end
         assert(offer ~= nil, "a tower the box can still take")
         laptop.toggle(speaker, "link_join", ui_controls.text(offer.option))
         t.tick()

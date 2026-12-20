@@ -241,7 +241,13 @@ assert(#t.ledger_rows("link_locked") == 1, "and the lock is on the record either
 -- hidden reads as a box standing alone, which is the thing the ruling
 -- is against.
 assert(#rows(panel, "link_drop") == 0, "nothing has joined it")
-local candidates = rows(panel, "link_join")
+local candidates = {}
+for _, row in rows(panel, "link_join") do
+    local subject = row.subject
+    if type(subject) ~= "table" or (subject :: { name: unknown }).name ~= "laptop" then
+        candidates[#candidates + 1] = row
+    end
+end
 assert(#candidates == 1, "the room's own panel, and nothing else: " .. #candidates)
 assert(
     ui_controls.label_reference(candidates[1].label, "structural") == "link.candidate.hub",
@@ -252,7 +258,14 @@ assert(
     why == "link.unavailable.would_cycle",
     "grayed, because it already feeds this box: " .. tostring(why)
 )
-assert(#ui_controls.pressable(panel, "link_join") == 0, "and no press on this list would land")
+local non_laptop_pressable = 0
+for _, row in ui_controls.pressable(panel, "link_join") do
+    local subject = row.subject
+    if type(subject) ~= "table" or (subject :: { name: unknown }).name ~= "laptop" then
+        non_laptop_pressable += 1
+    end
+end
+assert(non_laptop_pressable == 0, "and no press on the bench panel would land")
 
 -- ...AND THE ROW IS INERT. A client that ignores the graying finds a
 -- node that is really there and carries no gesture at all, and the

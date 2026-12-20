@@ -2,42 +2,65 @@ local conduit_matter = require("@helpers/conduit_matter")
 local conduit_channels = require("@helpers/conduit_channels")
 local atmos_cell = require("@helpers/atmos_cell")
 local vessel = require("@helpers/vessel")
+local ui_controls = require("@helpers/ui_controls")
 
--- The analyzer, and the three things worth pointing it at.
---
--- tg's `atmos_scan` (code/game/objects/items/devices/scanners/
--- gas_analyzer.dm:185-230) prints one line per fact about whatever atom
--- you clicked. This spec asserts those lines EXACTLY -- and it does not
--- pin magic numbers to do it: every number is cross-checked against the
--- same reading the spec API takes off the sim, so a readout that
--- silently drifted from the world it claims to describe fails here.
+-- The analyzer, and the three things worth pointing it at: room air
+-- (including standing puddles), a specific pipe layer, and a portable
+-- canister. Every reading opens the analyzer modal and records an
+-- inspection history entry with the canonical chemical MatterBlock
+-- (including substance color swatches), without spamming chat.
 
-local function r2(n: number)
-    local scaled = n * 100
-    local rounded = if scaled >= 0 then math.floor(scaled + 0.5) else math.ceil(scaled - 0.5)
-    return tostring(rounded / 100)
+local function approx(got: number, want: number, eps: number, label: string): ()
+    assert(
+        math.abs(got - want) <= eps,
+        label .. ": got " .. tostring(got) .. ", want " .. tostring(want)
+    )
 end
 
-local function has(lines: { string }, want: string)
-    for _, m in ipairs(lines) do
-        if m == want then
-            return true
-        end
+local function read_modal(player: number): ui_controls.Record
+    local doc = ui_controls.record(assert(t.ui(player, "analyzer"), "analyzer modal is open"))
+    assert(doc.document == "script", "analyzer opens a script document")
+    local data = ui_controls.record(doc.data)
+    assert(data.kind == "analyzer", "analyzer modal carries kind = analyzer")
+    return data
+end
+
+local function read_inspection(player: number): ui_controls.Record
+    local frames = t.received(player, "ExamineDocument")
+    assert(#frames == 1, "exactly one inspection receipt recorded, got " .. tostring(#frames))
+    local frame = ui_controls.record(frames[1])
+    assert(frame.op == "replace", "inspection receipt arrives as a document replace")
+    return ui_controls.record(frame.value)
+end
+
+local function state_for(matter: ui_controls.Record, phase: string): ui_controls.Record?
+    local raw_states = matter.states
+    if raw_states == nil then
+        return nil
     end
-    return false
-end
-
-local function matching(lines: { string }, prefix: string, suffix: string): string?
-    for _, m in ipairs(lines) do
-        if string.sub(m, 1, #prefix) == prefix and string.sub(m, -#suffix) == suffix then
-            return m
+    for _, state in ui_controls.rows(raw_states) do
+        if state.phase == phase then
+            return state
         end
     end
     return nil
 end
 
-local function walk(p, dir)
-    t.move(p, dir)
+local function row_for(state: ui_controls.Record, key: string): ui_controls.Record?
+    local raw_rows = state.rows
+    if raw_rows == nil then
+        return nil
+    end
+    for _, row in ui_controls.rows(raw_rows) do
+        if row.key == key then
+            return row
+        end
+    end
+    return nil
+end
+
+local function walk(player: number, dir: "north" | "south" | "east" | "west"): ()
+    t.move(player, dir)
     t.run_ticks(5)
 end
 
@@ -108,6 +131,9 @@ assert(t.hands(p).held == "analyzer", "analyzer in hand")
 -- Let the bottle bring the run up to its release setpoint.
 t.run_seconds(10)
 
+-- Enable wire frame capture for inspection history verification.
+local _ = t.received(p, "ExamineDocument")
+
 -- ---- the air ----
 --
 -- A turf click is the ground: tg falls back to `get_turf(...)` for
@@ -115,26 +141,71 @@ t.run_seconds(10)
 local _ = t.messages(p)
 t.click_turf(p, 2, 2)
 t.run_ticks(2)
-local air = t.messages(p)
-assert(has(air, "Results of analysis of the air."), "the header names what was read")
-assert(has(air, "Moles: " .. r2(0) .. " mol") == false, "and it is not empty")
+assert(#t.messages(p) == 0, "analyzing room air sends no chat spam")
+local air = read_modal(p)
 assert(
-    has(air, "Pressure: " .. r2(assert(t.room_pressure(2, 2))) .. " kPa"),
-    "the pressure it prints is the pressure the room is at"
+    ui_controls.label_reference(air.target_name, "pack") == "lunatic/tfs:ui.analyzer.target.air",
+    "modal names the air via locale label"
 )
+assert(air.target_kind == "room", "air reports room target_kind")
+assert(air.target_sprite == "analyzer", "air uses analyzer sprite")
+assert(air.empty == false, "room air is not empty")
+approx(
+    ui_controls.number(air.pressure_kpa),
+    assert(t.room_pressure(2, 2)),
+    0.01,
+    "modal pressure matches room pressure"
+)
+local air_matter = ui_controls.record(air.matter)
 -- One room cell is 3 m3 of station (`simulation.tile`, content/capabilities.luau).
 assert(
-    has(air, "Volume: " .. tostring(atmos_cell.CELL_VOLUME_M3 * 1000) .. " L"),
+    air_matter.volume_l == atmos_cell.CELL_VOLUME_M3 * 1000,
     "a tile of room is three thousand liters"
 )
-assert(
-    has(air, "Temperature: 20 °C (293.15 K)"),
-    "room temperature, in both scales, tg's T0C apart"
+approx(ui_controls.number(air_matter.temperature_k), 293.2, 0.1, "room temperature")
+assert(air_matter.sealed == nil, "room air has no seal state")
+local air_gas = assert(state_for(air_matter, "gas"), "room air has a gas state")
+assert(state_for(air_matter, "liquid") == nil, "a dry tile carries no liquid state")
+local air_n2 = assert(row_for(air_gas, "n2"), "nitrogen row present")
+local air_o2 = assert(row_for(air_gas, "o2"), "oxygen row present")
+assert(air_n2.name == "nitrogen", "nitrogen display name")
+assert(air_n2.color == "#808080", "nitrogen color swatch")
+assert(air_o2.name == "oxygen", "oxygen display name")
+assert(air_o2.color == "#808080", "oxygen color swatch")
+approx(
+    ui_controls.number(air_n2.moles) / ui_controls.number(air_gas.moles) * 100,
+    79,
+    0.5,
+    "four fifths nitrogen"
 )
--- Standard air, and the readout says so in tg's own shape: moles, then
--- the share of the whole. Sorted by substance id, so nitrogen leads.
-assert(matching(air, "Nitrogen: ", " mol (79 %)"), "four fifths nitrogen")
-assert(matching(air, "Oxygen: ", " mol (21 %)"), "one fifth oxygen")
+approx(
+    ui_controls.number(air_o2.moles) / ui_controls.number(air_gas.moles) * 100,
+    21,
+    0.5,
+    "one fifth oxygen"
+)
+
+local air_receipt = read_inspection(p)
+assert(
+    air_receipt.title == "lunatic/tfs:ui.analyzer.target.air",
+    "inspection receipt names the air via locale key"
+)
+assert(air_receipt.sprite == "analyzer", "inspection receipt sprite")
+local air_rec_matter = ui_controls.record(air_receipt.matter)
+assert(
+    air_rec_matter.volume_l == atmos_cell.CELL_VOLUME_M3 * 1000,
+    "inspection receipt records room volume"
+)
+approx(ui_controls.number(air_rec_matter.temperature_k), 293.2, 0.1, "inspection receipt temperature")
+local air_rec_gas = assert(state_for(air_rec_matter, "gas"), "inspection receipt records gas state")
+assert(
+    assert(row_for(air_rec_gas, "n2")).color == "#808080",
+    "inspection receipt nitrogen color swatch"
+)
+assert(
+    assert(row_for(air_rec_gas, "o2")).color == "#808080",
+    "inspection receipt oxygen color swatch"
+)
 
 -- The finished floor is a visible component over the plating. Step off it
 -- so both its exact component target and its center pixel are unobstructed.
@@ -142,23 +213,53 @@ walk(p, "east")
 local _ = t.messages(p)
 t.click_component(p, 1, 2, assert(t.component_instance(1, 2, "floor_tiles")))
 t.run_ticks(2)
-local deck = t.messages(p)
-assert(has(deck, "Results of analysis of the air."), "the floor component reads the room air")
+assert(#t.messages(p) == 0, "analyzing floor component sends no chat spam")
+local deck = read_modal(p)
 assert(
-    has(deck, "Pressure: " .. r2(assert(t.room_pressure(1, 2))) .. " kPa"),
+    ui_controls.label_reference(deck.target_name, "pack") == "lunatic/tfs:ui.analyzer.target.air",
+    "the floor component reads the room air"
+)
+approx(
+    ui_controls.number(deck.pressure_kpa),
+    assert(t.room_pressure(1, 2)),
+    0.01,
     "the deck reports the pressure over the clicked floor"
 )
+assert(
+    read_inspection(p).title == "lunatic/tfs:ui.analyzer.target.air",
+    "floor component records air inspection"
+)
+
 t.click_tile(p, 1, 2)
 t.run_ticks(2)
-assert(has(t.messages(p), "Results of analysis of the air."), "the floor center reads the room air")
+assert(#t.messages(p) == 0, "analyzing floor center sends no chat spam")
+assert(
+    ui_controls.label_reference(read_modal(p).target_name, "pack")
+        == "lunatic/tfs:ui.analyzer.target.air",
+    "the floor center reads the room air"
+)
+assert(
+    read_inspection(p).title == "lunatic/tfs:ui.analyzer.target.air",
+    "floor center records air inspection"
+)
 
 t.click_component(p, 3, 2, assert(t.component_instance(3, 2, "glass_floor")))
 t.run_ticks(2)
-local glass = t.messages(p)
-assert(has(glass, "Results of analysis of the air."), "a floor window reads the room air")
+assert(#t.messages(p) == 0, "analyzing glass floor sends no chat spam")
+local glass = read_modal(p)
 assert(
-    has(glass, "Pressure: " .. r2(assert(t.room_pressure(3, 2))) .. " kPa"),
+    ui_controls.label_reference(glass.target_name, "pack") == "lunatic/tfs:ui.analyzer.target.air",
+    "a floor window reads the room air"
+)
+approx(
+    ui_controls.number(glass.pressure_kpa),
+    assert(t.room_pressure(3, 2)),
+    0.01,
     "the pressure is from the air over the glass"
+)
+assert(
+    read_inspection(p).title == "lunatic/tfs:ui.analyzer.target.air",
+    "glass floor records air inspection"
 )
 
 local before_wall = #t.ledger_rows("ActionRowRefused")
@@ -169,6 +270,7 @@ assert(#refusals == before_wall + 1, "the wall click reaches the analyzer's acti
 local refusal = refusals[before_wall + 1]
 assert(refusal.action == "analyze" and refusal.fact == "target", "the analyzer rejects the wall target")
 assert(#t.messages(p) == 0, "the rejected wall produces no analyzer message")
+assert(#t.received(p, "ExamineDocument") == 0, "the rejected wall records no inspection")
 walk(p, "west")
 
 -- ---- the runs ----
@@ -180,59 +282,118 @@ walk(p, "west")
 local _ = t.messages(p)
 t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l3")))
 t.run_ticks(2)
-local pipe = t.messages(p)
-assert(has(pipe, "Results of analysis of the layer 3 pipe."), "the run touched, by name")
-assert(not has(pipe, "Results of analysis of the air."), "and nothing that was not touched")
-assert(not has(pipe, "Results of analysis of the layer 1 pipe."), "not even its neighbor")
+assert(#t.messages(p) == 0, "analyzing layer 3 pipe sends no chat spam")
+local pipe = read_modal(p)
 assert(
-    has(pipe, "Pressure: " .. r2(assert(conduit_matter.pressure(2, 1))) .. " kPa"),
+    ui_controls.label_reference(pipe.target_name, "pack")
+        == "lunatic/tfs:ui.analyzer.target.pipe_layer",
+    "the run touched, by locale label"
+)
+assert(
+    ui_controls.label_argument(pipe.target_name, "layer", "plain") == "3",
+    "layer 3 argument carried in label"
+)
+assert(pipe.target_layer == "3", "layer 3 metadata carried")
+assert(pipe.target_kind == "pipe", "pipe reports pipe target_kind")
+assert(pipe.target_sprite == "pipe", "pipe sprite")
+assert(pipe.empty == false, "canister-fed pipe is not empty")
+approx(
+    ui_controls.number(pipe.pressure_kpa),
+    assert(conduit_matter.pressure(2, 1)),
+    0.01,
     "and the number an engineer would read off a meter there"
 )
 -- Two lengths of tg's UNARY_PIPE_VOLUME * 2, which is 70 L each.
-assert(has(pipe, "Volume: 140 L"), "two lengths of pipe, and not the room")
+local pipe_matter = ui_controls.record(pipe.matter)
+assert(pipe_matter.volume_l == 140, "two lengths of pipe, and not the room")
+assert(state_for(pipe_matter, "gas") ~= nil, "pipe carries a gas state")
+
+local pipe_receipt = read_inspection(p)
+assert(
+    pipe_receipt.title == "lunatic/tfs:ui.analyzer.target.pipe_l3",
+    "inspection receipt names layer 3 pipe"
+)
+assert(pipe_receipt.sprite == "pipe", "inspection receipt pipe sprite")
+assert(
+    ui_controls.record(pipe_receipt.matter).volume_l == 140,
+    "inspection receipt records two lengths of pipe"
+)
 
 -- The other layer, touched instead: its own body of gas -- one lone
 -- length holding boot air, 70 L, not the canister-fed run beside it.
 local _ = t.messages(p)
 t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l1")))
 t.run_ticks(2)
-local other = t.messages(p)
-assert(has(other, "Results of analysis of the layer 1 pipe."), "the other run, by name")
-assert(not has(other, "Results of analysis of the layer 3 pipe."), "and only it")
-assert(has(other, "Volume: 70 L"), "one length, not the run beside it")
+assert(#t.messages(p) == 0, "analyzing layer 1 pipe sends no chat spam")
+local other = read_modal(p)
+assert(
+    ui_controls.label_reference(other.target_name, "pack")
+        == "lunatic/tfs:ui.analyzer.target.pipe_layer",
+    "the other run, by locale label"
+)
+assert(
+    ui_controls.label_argument(other.target_name, "layer", "plain") == "1",
+    "layer 1 argument carried in label"
+)
+assert(other.target_layer == "1", "layer 1 metadata carried")
+assert(other.target_sprite == "pipe", "layer 1 pipe sprite")
+assert(ui_controls.record(other.matter).volume_l == 70, "one length, not the run beside it")
+
+local other_receipt = read_inspection(p)
+assert(
+    other_receipt.title == "lunatic/tfs:ui.analyzer.target.pipe_l1",
+    "inspection receipt names layer 1 pipe"
+)
+assert(ui_controls.record(other_receipt.matter).volume_l == 70, "inspection receipt records 70 L")
 
 -- A click that touches NO run -- bare deck between the pipes -- falls
 -- through to the turf, pipes or no pipes under it.
 local _ = t.messages(p)
 t.click_turf(p, 2, 1)
 t.run_ticks(2)
-local ground = t.messages(p)
-assert(has(ground, "Results of analysis of the air."), "a miss means the air")
+assert(#t.messages(p) == 0, "analyzing wet deck sends no chat spam")
+local ground = read_modal(p)
 assert(
-    not has(ground, "Results of analysis of the layer 3 pipe."),
-    "and never a run nobody touched"
+    ui_controls.label_reference(ground.target_name, "pack") == "lunatic/tfs:ui.analyzer.target.air",
+    "a miss means the air"
 )
+assert(ground.target_sprite == "analyzer", "air uses analyzer sprite")
 
 -- ---- and what is lying on it ----
 --
--- tg's analyzer knows gas and nothing else: tg's reagents and tg's gas
--- mixtures are unrelated systems and a puddle belongs to neither. One
--- reading here answers for all three states, so the click that reads
--- the air over a tile reads what is standing on it too, in the
--- milliliters a vessel is authored in. Cross-checked against the same
--- reading the spec API takes, like every other number here.
-local ml = assert(t.room_liquid(2, 1)).naphtha * 1000
-assert(has(ground, "Liquid: " .. r2(ml) .. " mL"), "a liter of naphtha on the deck: " .. r2(ml))
+-- One reading answers for all states, so the click that reads the air
+-- over a tile reads the naphtha puddle standing on it too, with its
+-- declared chemical color swatch.
+local ground_matter = ui_controls.record(ground.matter)
 assert(
-    has(ground, "Naphtha: " .. r2(ml) .. " mL (100 %)"),
+    ground_matter.volume_l == atmos_cell.CELL_VOLUME_M3 * 1000,
+    "wet deck reads the tile volume, not a pipe"
+)
+assert(state_for(ground_matter, "gas") ~= nil, "wet deck still carries gas")
+local liquid = assert(state_for(ground_matter, "liquid"), "wet deck carries a liquid state")
+local naphtha = assert(row_for(liquid, "naphtha"), "naphtha row present")
+assert(naphtha.name == "naphtha", "naphtha display name")
+assert(naphtha.color == "#9B5A24", "naphtha color swatch")
+local liters = assert(t.room_liquid(2, 1)).naphtha
+approx(ui_controls.number(liquid.measure), liters, 0.01, "a liter of naphtha on the deck")
+approx(
+    ui_controls.number(naphtha.measure),
+    liters,
+    0.01,
     "and it is the whole of what is standing there"
 )
 
--- The dry deck the other side of the room says nothing about any of
--- it, which is the negative that makes the two lines above a fact
--- about that tile rather than a fixed footer.
-assert(matching(air, "Liquid: ", " mL") == nil, "a dry tile prints no puddle")
-assert(matching(air, "Naphtha: ", " %)") == nil, "and names nothing that is not on it")
+local ground_receipt = read_inspection(p)
+assert(
+    ground_receipt.title == "lunatic/tfs:ui.analyzer.target.air",
+    "wet deck receipt names air"
+)
+local ground_rec_liquid = assert(
+    state_for(ui_controls.record(ground_receipt.matter), "liquid"),
+    "wet deck inspection receipt includes liquid state"
+)
+local rec_naphtha = assert(row_for(ground_rec_liquid, "naphtha"), "receipt includes naphtha row")
+assert(rec_naphtha.color == "#9B5A24", "receipt preserves naphtha color swatch")
 
 -- ---- the bottle ----
 --
@@ -241,20 +402,38 @@ assert(matching(air, "Naphtha: ", " %)") == nil, "and names nothing that is not 
 local _ = t.messages(p)
 t.click(p, 1, 1, assert(t.target_at(p, 1, 1, "canister")))
 t.run_ticks(2)
-local can = t.messages(p)
-assert(has(can, "Results of analysis of the canister."), "the bottle answers for itself")
-assert(
-    has(can, "Pressure: " .. r2(assert(vessel.canister_pressure(1, 1))) .. " kPa"),
+assert(#t.messages(p) == 0, "analyzing canister sends no chat spam")
+local can = read_modal(p)
+assert(can.target_name == "canister", "the bottle answers for itself")
+assert(can.target_kind == "canister", "canister reports canister target_kind")
+assert(can.target_sprite == "canister", "canister sprite")
+assert(can.empty == false, "canister is pressurized")
+approx(
+    ui_controls.number(can.pressure_kpa),
+    assert(vessel.canister_pressure(1, 1)),
+    0.05,
     "at the pressure its own gauge lamps are a coarse picture of"
 )
 -- tg's canister is 2000 L.
-assert(has(can, "Volume: 2000 L"), "and it is a two thousand liter bottle")
+local can_matter = ui_controls.record(can.matter)
+assert(can_matter.volume_l == 2000, "and it is a two thousand liter bottle")
+assert(can_matter.sealed == true, "canister reports sealed shell")
+local can_gas = assert(state_for(can_matter, "gas"), "canister carries gas state")
+assert(assert(row_for(can_gas, "n2")).color == "#808080", "canister nitrogen swatch")
+assert(assert(row_for(can_gas, "o2")).color == "#808080", "canister oxygen swatch")
+
+local can_receipt = read_inspection(p)
+assert(can_receipt.title == "canister", "inspection receipt names canister")
+assert(can_receipt.sprite == "canister", "inspection receipt canister sprite")
+local can_rec_matter = ui_controls.record(can_receipt.matter)
+assert(can_rec_matter.volume_l == 2000, "inspection receipt canister volume")
+assert(can_rec_matter.sealed == true, "inspection receipt canister seal")
 
 -- ---- an empty run ----
 --
 -- What you build, you fill yourself: a length wrenched down this shift
--- is not commissioned, so it holds nothing at all. tg prints the volume
--- for an empty mixture and nothing else, deliberately.
+-- is not commissioned, so it holds nothing at all. Volume still reports
+-- while `empty` is true and no state blocks are emitted.
 t.swap_hands(p)
 t.click(p, 2, 2, assert(t.target_at(p, 2, 2, "pipe")))
 t.run_ticks(2)
@@ -271,11 +450,36 @@ t.swap_hands(p)
 local _ = t.messages(p)
 t.click_conduit(p, 5, 2, assert(t.conduit_instance(5, 2, "pipe", "l3")))
 t.run_ticks(2)
-local fresh = t.messages(p)
-assert(has(fresh, "Results of analysis of the layer 3 pipe."), "it is a pipe, named by layer")
-assert(has(fresh, "The layer 3 pipe is empty!"), "and nobody has filled it")
-assert(has(fresh, "Volume: 70 L"), "one length, and the volume still prints")
-assert(not has(fresh, "Results of analysis of the air."), "the run was touched, so only the run")
+assert(#t.messages(p) == 0, "analyzing empty pipe sends no chat spam")
+local fresh = read_modal(p)
+assert(
+    ui_controls.label_reference(fresh.target_name, "pack")
+        == "lunatic/tfs:ui.analyzer.target.pipe_layer",
+    "it is a pipe, named by layer"
+)
+assert(
+    ui_controls.label_argument(fresh.target_name, "layer", "plain") == "3",
+    "empty pipe carries layer 3 argument"
+)
+assert(fresh.target_sprite == "pipe", "empty pipe sprite")
+assert(fresh.empty == true, "and nobody has filled it")
+assert(ui_controls.number(fresh.pressure_kpa) == 0, "empty pipe has zero pressure")
+local fresh_matter = ui_controls.record(fresh.matter)
+assert(fresh_matter.volume_l == 70, "one length, and the volume still reports")
+assert(fresh_matter.headspace_l == 70, "all volume is headspace when empty")
+assert(fresh_matter.states == nil, "empty pipe emits no phase blocks")
+
+local fresh_receipt = read_inspection(p)
+assert(
+    fresh_receipt.title == "lunatic/tfs:ui.analyzer.target.pipe_l3",
+    "empty pipe receipt names layer 3 pipe"
+)
+local fresh_rec_matter = ui_controls.record(fresh_receipt.matter)
+assert(fresh_rec_matter.volume_l == 70, "empty pipe receipt carries volume")
+assert(
+    fresh_rec_matter.states == nil or #ui_controls.rows(fresh_rec_matter.states) == 0,
+    "empty pipe receipt has no phase blocks"
+)
 
 -- The floor above was exposed. Here rock covers its pixels, so the floor
 -- sharing this tile must not qualify a rock click for analysis.
@@ -288,6 +492,7 @@ assert(#rock_refusals == before_rock + 1, "the rock click reaches the analyzer's
 local rock_refusal = rock_refusals[before_rock + 1]
 assert(rock_refusal.action == "analyze" and rock_refusal.fact == "target", "the analyzer rejects the rock target")
 assert(#t.messages(p) == 0, "the rejected rock produces no analyzer message")
+assert(#t.received(p, "ExamineDocument") == 0, "the rejected rock records no inspection")
 
 -- ---- and it is an instrument, not a tool ----
 --

@@ -3,8 +3,10 @@
 // server wrote them in. The hover card and the menu over a tile are the
 // overlay package's, in `overlay/main.tsx`.
 import type { UiNode } from "@lunatic/ui";
-import { color, Pane, Stack } from "@lunatic/ui";
+import { color, Pane, Stack, t } from "@lunatic/ui";
+import type { MatterBlock, MatterRow } from "./document-model";
 import type { GameplayView } from "./model";
+import { kelvin, kpa, liters, mass, matterBlock } from "./matter-block";
 import { column, icon, panel, press, row, screen, some, text } from "./view";
 import * as S from "./strings";
 
@@ -17,13 +19,58 @@ let identity: number | null | undefined;
 let toastSequences: number[] = [];
 let lastSequence = -1;
 
+const PREVIEW_MATTER_ROWS = 3;
+
+function compactMatterMeasure(phase: string, entry: MatterRow): string {
+  if (phase === "gas") return kpa(entry.measure ?? 0);
+  if (phase === "suspended") return mass(entry.measure ?? 0);
+  return liters(entry.measure ?? 0);
+}
+
+/** Compact chemical swatch preview for collapsed inspection toasts. */
+function compactMatterPreview(id: string, block: MatterBlock): UiNode {
+  const entries: { phase: string; entry: MatterRow }[] = [];
+  for (const state of block.states ?? []) {
+    for (const entry of state.rows ?? []) {
+      entries.push({ phase: state.phase, entry });
+    }
+  }
+  const shown = entries.slice(0, PREVIEW_MATTER_ROWS);
+  const extra = entries.length - shown.length;
+  return column(
+    id,
+    some(
+      text(`${id}/temp`, kelvin(block.temperature_k ?? 0), ["hint"]),
+      ...shown.map(({ phase, entry }, index) => {
+        const paint = entry.color ? color(entry.color) : undefined;
+        return row(
+          `${id}/row/${index}`,
+          some(
+            paint
+              ? { id: `${id}/row/${index}/dot`, type: "panel" as const, class: ["dot"], style: { backgroundColor: paint } } // theme-lint: allow the substance's own color
+              : null,
+            text(`${id}/row/${index}/name`, entry.name, ["mname"]),
+            text(`${id}/row/${index}/value`, compactMatterMeasure(phase, entry), ["mval"]),
+          ),
+          { cls: ["mrow"] },
+        );
+      }),
+      extra > 0 ? text(`${id}/more`, S.tfs("ui.look.matter_more", { count: extra }), ["hint"]) : null,
+    ),
+    { cls: ["matter"] },
+  );
+}
+
 function inspectionCard(look: Inspection, history = false): UiNode {
   const id = `${history ? "history" : "inspect"}/${look.sequence}`;
   const pinned = pins.has(look.sequence);
-  // A toast shows two complete lines and offers the rest; the history
-  // window and an expanded receipt show every disclosed line.
+  // A toast shows two complete lines (plus a compact matter preview when
+  // present) and offers the rest; the history window and an expanded receipt
+  // show every disclosed line and the full matter breakdown.
   const open = history || opened.has(look.sequence);
   const lines = look.lines ?? [];
+  const matter = look.matter ?? null;
+  const expandable = !history && (lines.length > 2 || matter !== null);
   return {
     ...Pane(id, some(
       row(`${id}/head`, some(
@@ -39,7 +86,11 @@ function inspectionCard(look: Inspection, history = false): UiNode {
           : look.sprite
             ? icon(`${id}/icon`, look.sprite, "", ["inspect-icon"])
             : panel(`${id}/icon`, [], { cls: ["inspect-blank"] }),
-        text(`${id}/title`, look.title, ["inspect-title"]),
+        text(
+          `${id}/title`,
+          look.title.startsWith("lunatic/tfs:") ? t(look.title) : look.title,
+          ["inspect-title"],
+        ),
         press(`${id}/pin`, S.tfs(pinned ? "ui.look.unpin" : "ui.look.pin"), () => {
           if (pinned) pins.delete(look.sequence); else if (pins.size < 3) {
             pins.add(look.sequence);
@@ -53,8 +104,15 @@ function inspectionCard(look: Inspection, history = false): UiNode {
           return undefined;
         }, { variant: "ghost" }),
       ), { cls: ["inspect-head"] }),
-      open ? Stack(`${id}/lines`, examineLines(lines, id), { dir: "column", gap: 3 }) : column(`${id}/lines`, examineLines(lines.slice(0, 2), id), { cls: ["inspect-body"] }),
-      !history && lines.length > 2
+      lines.length || !matter
+        ? (open
+            ? Stack(`${id}/lines`, examineLines(lines, id), { dir: "column", gap: 3 })
+            : column(`${id}/lines`, examineLines(lines.slice(0, 2), id), { cls: ["inspect-body"] }))
+        : null,
+      matter
+        ? (open ? matterBlock(`${id}/matter`, matter) : compactMatterPreview(`${id}/matter`, matter))
+        : null,
+      expandable
         ? press(`${id}/full`, S.tfs(open ? "ui.look.read_less" : "ui.look.read_full"), () => {
             if (open) opened.delete(look.sequence); else opened.add(look.sequence);
             return undefined;

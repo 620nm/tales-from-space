@@ -348,13 +348,19 @@ assert(t.hands(reader).held == "analyzer", "the analyzer is in hand")
 t.messages(reader)
 t.click(reader, 5, 1, can)
 t.run_ticks(2)
-local printed = t.messages(reader)
-assert(has_text(printed, "Results of analysis") ~= nil, "it read the canister")
-local named = has_text(printed, "Nitrous oxide:")
-assert(named ~= nil, "and named it: " .. table.concat(printed, " / "))
+assert(#t.messages(reader) == 0, "the analyzer does not spam chat")
+local can_doc = ui_controls.record(assert(t.ui(reader, "analyzer"), "analyzer modal opened for canister"))
+local can_data = ui_controls.record(can_doc.data)
+assert(can_data.kind == "analyzer", "it read the canister in its analyzer modal")
+local can_matter = ui_controls.record(can_data.matter)
+local can_gas = ui_controls.rows(can_matter.states)[1]
+assert(can_gas ~= nil and can_gas.phase == "gas", "canister holds gas")
+local can_rows = ui_controls.rows(can_gas.rows)
+assert(#can_rows == 1, "the whole of what is in there is the one substance")
+assert(can_rows[1].name == "nitrous oxide", "and named it: " .. tostring(can_rows[1].name))
 assert(
-    string.find(named, "(100 %)", 1, true) ~= nil,
-    "the whole of what is in there is the one substance: " .. named
+    math.abs((can_rows[1].measure :: number) - (can_gas.measure :: number)) < 0.1,
+    "the whole of what is in there is the one substance: " .. tostring(can_rows[1].measure)
 )
 
 -- ...and the chamber the same map PAINTED, which is the other half of
@@ -372,21 +378,27 @@ assert(
 )
 local LOADED = loose + MAPPED
 
--- The analyzer over a TILE of it prints the same three words it
--- printed over the canister. The air in the room and the gas in the
+-- The analyzer over a TILE of it reports the same three words it
+-- reported over the canister. The air in the room and the gas in the
 -- bottle are one substance answering one readout, through the same
--- `sim.matter_read` (items/analyzer.luau reads a machine and a turf
--- through one printer).
+-- `sim.matter_block` (items/analyzer.luau reads a machine and a turf
+-- through one modal and inspection receipt).
 t.messages(reader)
 t.click_turf(reader, 3, 1)
 t.run_ticks(2)
-local air = t.messages(reader)
-assert(has_text(air, "Results of analysis of the air.") ~= nil, "it read the air")
-local air_named = has_text(air, "Nitrous oxide:")
-assert(air_named ~= nil, "and named it the same way: " .. table.concat(air, " / "))
+assert(#t.messages(reader) == 0, "air reading does not spam chat")
+local air_doc = ui_controls.record(assert(t.ui(reader, "analyzer"), "analyzer modal opened for air"))
+local air_data = ui_controls.record(air_doc.data)
+assert(air_data.kind == "analyzer" and air_data.target_kind == "room", "it read the air")
+local air_matter = ui_controls.record(air_data.matter)
+local air_gas = ui_controls.rows(air_matter.states)[1]
+assert(air_gas ~= nil and air_gas.phase == "gas", "room holds gas")
+local air_rows = ui_controls.rows(air_gas.rows)
+assert(#air_rows == 1, "and it is the whole of what a crewman in here is breathing")
+assert(air_rows[1].name == "nitrous oxide", "and named it the same way: " .. tostring(air_rows[1].name))
 assert(
-    string.find(air_named, "(100 %)", 1, true) ~= nil,
-    "and it is the whole of what a crewman in here is breathing: " .. air_named
+    math.abs((air_rows[1].measure :: number) - (air_gas.measure :: number)) < 0.1,
+    "and it is the whole of what a crewman in here is breathing: " .. tostring(air_rows[1].measure)
 )
 
 -- SURFACE 3 -- A PAIR OF LUNGS. Two crewmen, differing in one thing:

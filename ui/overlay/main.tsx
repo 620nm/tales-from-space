@@ -4,7 +4,7 @@
 // claims `state.hover` and `state.context` and the host wakes this guest
 // for nothing else (docs/pack-ui/sdk.md, "Slots").
 import type { GuestUi, UiNode } from "@lunatic/ui";
-import { Pane, Stack, t } from "@lunatic/ui";
+import { color, Pane, Stack, t } from "@lunatic/ui";
 import type { GameplayView, HoverAction } from "../model";
 import { renderLabel } from "../labels";
 import { begin, event, icon, panel, press, row, screen, some, text } from "../view";
@@ -108,19 +108,32 @@ function contextMenu(
         press("context-close", S.CLOSE_MARK, { kind: "dismiss", panel: "context" }, {
           variant: "ghost",
         }),
-      ], body: targets.map((target, index) => Stack(
-        `context/${index}`,
-        some(
-          icon(`context/${index}/icon`, target?.sprite),
-          press(
-            `context/${index}/use`,
-            target?.name ?? "",
-            { kind: "context", target: target?.target ?? null },
-            { variant: "ghost", cls: ["fname"] },
+      ], body: targets.map((target, index) => {
+        const label = target?.name_label ? renderLabel(target.name_label) : (target?.name ?? "");
+        const baseIcon = icon(`context/${index}/icon`, target?.sprite);
+        const tint = target?.color ? color(target.color) : undefined;
+        const preview = baseIcon && tint
+          ? { ...baseIcon, style: { tint } } // theme-lint: allow the conduit's own paint tint
+          : baseIcon;
+        const action = target?.kind === "conduit"
+          ? (target.examine !== undefined
+              ? { kind: "examine", target: target.examine }
+              : () => undefined)
+          : { kind: "context", target: target?.target ?? null };
+        return Stack(
+          `context/${index}`,
+          some(
+            preview,
+            press(
+              `context/${index}/use`,
+              label,
+              action,
+              { variant: "ghost", cls: ["fname"] },
+            ),
           ),
-        ),
-        { gap: 4, align: "center" },
-      )) }, { cls: ["pane"], fit: true, style: { width: 300, maxHeight: "60%" } }),
+          { gap: 4, align: "center" },
+        );
+      }) }, { cls: ["pane"], fit: true, style: { width: 300, maxHeight: "60%" } }),
   };
 }
 

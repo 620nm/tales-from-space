@@ -81,22 +81,11 @@
     "lunatic/tfs/doc/modules/empty": [
       {
         "start": 0,
-        "x": 49,
-        "y": 135,
-        "w": 120.484375,
-        "h": 13,
-        "slack": 253.515625,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/modules/heading": [
-      {
-        "start": 0,
         "x": 45,
         "y": 85,
-        "w": 128.015625,
-        "h": 18,
-        "slack": 0,
+        "w": 120.484375,
+        "h": 13,
+        "slack": 261.515625,
         "need": null
       }
     ],
@@ -104,7 +93,7 @@
       {
         "start": 0,
         "x": 45,
-        "y": 524.609375,
+        "y": 528.609375,
         "w": 30.5625,
         "h": 13,
         "slack": 0,

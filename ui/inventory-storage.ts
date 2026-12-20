@@ -16,6 +16,7 @@ interface BodySeat { kind: "graspers" | "worn"; index: number }
 interface StorageContents {
   items: ItemView[];
   label: string;
+  sprite?: string;
   cap?: number;
   store?: InventoryStoreSeat;
 }
@@ -229,10 +230,12 @@ function contents(view: GameplayView, current: InventoryState, which: Container)
   const items = contentsForOwner(view, current, owner);
   if (!items) return undefined;
   const label = body?.label ?? item?.name ?? S.STORAGE;
+  const sprite = item?.sprite || undefined;
   const cap = capacityOf(item);
   return {
     items,
     label,
+    ...(sprite === undefined ? {} : { sprite }),
     ...(cap === undefined ? {} : { cap }),
     store: storeForOwner(current, owner),
   };
@@ -452,6 +455,7 @@ export function storageRegion(view: GameplayView, place: Box = {}): UiNode | nul
       window: {
         key: id,
         title: S.storageTitle(disclosed.label),
+        ...(disclosed.sprite ? { titleAsset: disclosed.sprite } : {}),
         width: 320,
         height: Math.min(420, 100 + Math.max(1, Math.ceil(disclosed.items.length / 7)) * 48),
         ...(which.route.path.length

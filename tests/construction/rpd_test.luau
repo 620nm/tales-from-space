@@ -138,8 +138,11 @@ local ui = ui_controls.state(p)
 assert(ui, "the in-hand key opens the RPD's window")
 local data = ui_controls.record(ui.data)
 assert(ui.document == "script" and data.kind == "dials", "the pack dial window")
-local heading = ui_controls.node(p, "/heading", t.ui_document(p))
-assert(heading.text == "rapid pipe dispenser", "wearing the device's own name")
+local scope = assert(t.ui_document(p), "the RPD window is open")
+local win = ui_controls.record(
+    ui_controls.node(p, "doc/" .. scope.document .. "/" .. scope.generation, scope).window
+)
+assert(win.title == "rapid pipe dispenser", "wearing the device's own name")
 
 local captions: { [string]: string } = {}
 local options: { [string]: number } = {}

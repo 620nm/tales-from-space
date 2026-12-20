@@ -294,6 +294,7 @@
         ),
         (
             sheet: "catwalk",
+            pick_cutoff: 128,
             sprites: [
                 Junctions("catwalk", "catwalk"),
             ],

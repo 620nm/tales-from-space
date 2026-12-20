@@ -148,18 +148,17 @@ return {
     },
     sense = {},
     atmos = {
-        channel = "l3",
+        channel = "l4",
         conduit = "pipe",
         ports = "unary",
         port_volume_l = 200,
         powered = true,
         watts = 150.0,
         mouth_cap = "vent",
-        -- LAYER 3, the distribution layer, which is where tg puts
-        -- supply vents and where every dispenser hands out plain pipe.
-        -- The scrubber's layer 2 is the other half of that convention:
-        -- a supply main and a waste main share a corridor without ever
-        -- becoming one body of gas.
+        -- LAYER 4, which is where tg puts supply vents across its shipped
+        -- maps (air_scrubber.luau). The scrubber's layer 2 is the other
+        -- half of that convention: a supply main and a waste main share
+        -- a corridor without ever becoming one body of gas.
         --
         -- On out of the crate, and that is not a preset -- it is the
         -- machine. A vent has no handle in tg either; `on = TRUE` is
@@ -240,5 +239,8 @@ return {
             start = "You start unfastening the air vent.",
             done = "The air vent comes up off the deck.",
         },
+    },
+    variants = {
+        layer3 = { name_label = "lunatic/tfs:entity.vent_layer3.name", name = "air vent (layer 3)", props = { channel = "l3" } },
     },
 }

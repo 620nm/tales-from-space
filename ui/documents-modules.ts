@@ -100,16 +100,12 @@ export function moduleBody(
   doc: DocumentIdentity,
   state: Partial<ModuleState>,
   active: boolean,
-  heading = true,
 ): UiNode[] {
-  const out: UiNode[] = heading ? [
-    row(`${id}/eyebrow`, [text(`${id}/eyebrow/title`, doc.title)], { cls: ["mod-eyebrow"] }),
-  ] : [];
-  if (heading && state.name) out.push(text(`${id}/heading`, state.name, ["mod-head"]));
   const sections = moduleSections(id, doc, state, active);
-  out.push(...sections);
-  out.push(...moduleScriptExtras(id, doc, state.script, active, sections.length));
-  return out;
+  return [
+    ...sections,
+    ...moduleScriptExtras(id, doc, state.script, active, sections.length),
+  ];
 }
 
 /** A reading drawn to be read at a distance: its word over its number. */

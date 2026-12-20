@@ -78,44 +78,33 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/script/heading": [
-      {
-        "start": 0,
-        "x": 417,
-        "y": 75,
-        "w": 40.046875,
-        "h": 18,
-        "slack": 0,
-        "need": null
-      }
-    ],
     "lunatic/tfs/doc/script/paper/commit": [
       {
         "start": 0,
-        "x": 693.75,
-        "y": 416.609375,
+        "x": 321.75,
+        "y": 376.609375,
         "w": 28.5,
         "h": 14,
-        "slack": 527.5,
+        "slack": 535.5,
         "need": null
       }
     ],
     "lunatic/tfs/doc/script/paper/hint": [
       {
         "start": 0,
-        "x": 421,
-        "y": 445,
+        "x": 45,
+        "y": 405,
         "w": 325.21875,
         "h": 13,
-        "slack": 248.78125,
+        "slack": 256.78125,
         "need": null
       }
     ],
     "lunatic/tfs/doc/script/status": [
       {
         "start": 0,
-        "x": 417,
-        "y": 514.609375,
+        "x": 45,
+        "y": 528.609375,
         "w": 30.5625,
         "h": 13,
         "slack": 0,

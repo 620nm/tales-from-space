@@ -14,6 +14,7 @@ import type {
   ShelfState,
 } from "./document-model";
 import type {
+  AnalyzerState,
   CopierState,
   DialsState,
   DockPanelState,
@@ -56,6 +57,7 @@ import { stripBody } from "./documents/strip";
 import { pipePanelBody } from "./documents/pipe-panel";
 import { vesselBody } from "./documents/vessel";
 import { dockBody } from "./documents/dock";
+import { analyzerBody } from "./documents/analyzer";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -78,6 +80,7 @@ const WIDTH: Record<string, number> = {
   pipe: 460,
   vessel: 440,
   dock: 460,
+  analyzer: 440,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -147,6 +150,10 @@ function dockScript(data: Json | undefined): DockPanelState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "dock" ? data as unknown as DockPanelState : undefined;
 }
+function analyzerScript(data: Json | undefined): AnalyzerState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "analyzer" ? data as unknown as AnalyzerState : undefined;
+}
 
 export function documents(view: GameplayView): UiNode[] {
   const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !isCrewDocument(doc));
@@ -186,6 +193,7 @@ export function documents(view: GameplayView): UiNode[] {
       const pipe = pipePanelScript(state.data);
       const vessel = vesselScript(state.data);
       const dock = dockScript(state.data);
+      const analyzer = analyzerScript(state.data);
       if (shelf) {
         width = WIDTH.shelf;
         scriptNotice = shelf.notice || undefined;
@@ -208,6 +216,9 @@ export function documents(view: GameplayView): UiNode[] {
       } else if (dock) {
         width = WIDTH.dock;
         body = dockBody(id, doc, dock, (state as Partial<ScriptState>).live, active);
+      } else if (analyzer) {
+        width = WIDTH.analyzer;
+        body = analyzerBody(id, doc, analyzer, (state as Partial<ScriptState>).live);
       } else if (dials) {
         width = WIDTH.dials;
         body = dialsBody(id, doc, dials, (state as Partial<ScriptState>).live, active);
@@ -258,7 +269,7 @@ export function documents(view: GameplayView): UiNode[] {
             : WIDTH[module.presentation ?? "modules"] ?? WIDTH.modules;
         body = [
           ...(power ? powerBody(id, doc, power, module.script?.live, active) : []),
-          ...moduleBody(id, doc, module, active, false),
+          ...moduleBody(id, doc, module, active),
           ...(hasControls ? controlWorkspace(id, doc, module, active) : []),
         ];
       }
@@ -267,10 +278,10 @@ export function documents(view: GameplayView): UiNode[] {
     // belongs to the document, not to every surface the pack opens.
     const module = state as Partial<ModuleState>;
     const footer = scriptNotice ?? S.tfs(active ? "ui.document.available" : "ui.document.unavailable");
-    const heading = text(`${id}/heading`, module.name || doc.title || scriptTitle(state), ["doc-heading"]);
+    const link = linkMeta(id, module, ["doc-heading-meta"], ["doc-heading-state"]);
     const refusal = refusalDialog(id, doc, module);
     return screen(id, {
-      toolbar: [module.link ? row(`${id}/head`, some(heading, linkMeta(id, module, ["doc-heading-meta"], ["doc-heading-state"])), { cls: ["doc-head"] }) : heading],
+      ...(link ? { toolbar: [row(`${id}/head`, [link], { cls: ["doc-head"] })] } : {}),
       body: [column(`${id}/document`, body.length ? body : [text(`${id}/empty`, S.tfs("ui.document.empty"), ["hint"])], { cls: ["doc-body"] })],
       footer: [text(`${id}/status`, footer, [active ? "doc-status" : "doc-unavailable"])],
       ...(refusal ? { overlay: [refusal] } : {}),
@@ -292,14 +303,15 @@ export function documents(view: GameplayView): UiNode[] {
       && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
       && !dialsScript(script.data) && !statusDisplayScript(script.data)
       && !powerScript(script.data) && !pipePanelScript(script.data)
-      && !vesselScript(script.data) && !dockScript(script.data)
+      && !vesselScript(script.data) && !dockScript(script.data) && !analyzerScript(script.data)
       && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
       && !stripScript(script.data) && !isDesktop(script.data);
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }
       : {}), window: {
-      ...(node.class?.includes("computer-screen") ? { contentAspectRatio: 16 / 9, minWidth: 740, maximizable: true, titleAsset } : {}),
-      key: `document/${doc.id}/${doc.generation}`, title: tool?.name || doc.title || scriptTitle(doc.state ?? {}), source: "status",
+      ...(node.class?.includes("computer-screen") ? { contentAspectRatio: 16 / 9, minWidth: 740, maximizable: true } : {}),
+      ...(titleAsset ? { titleAsset } : {}),
+      key: `document/${doc.id}/${doc.generation}`, title: tool?.name || doc.title || module?.name || scriptTitle(doc.state ?? {}),
       close: `doc/${doc.id}/${doc.generation}/close`,
       document: doc.id, generation: doc.generation,
       height: plainScript ? scriptHeight(script) : 520, width: Number(node.style?.width) || 520 } };

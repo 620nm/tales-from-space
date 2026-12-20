@@ -82,40 +82,40 @@
       {
         "start": 0,
         "x": 220.859375,
-        "y": 234.984375,
+        "y": 184.984375,
         "w": 30.28125,
         "h": 14,
-        "slack": 325.71875,
+        "slack": 333.71875,
         "need": null
       }
     ],
     "lunatic/tfs/doc/script/data/0/title": [
       {
         "start": 0,
-        "x": 49,
-        "y": 143,
+        "x": 45,
+        "y": 93,
         "w": 70,
         "h": 18,
-        "slack": 304,
+        "slack": 312,
         "need": null
       }
     ],
     "lunatic/tfs/doc/script/data/0/value/0/label": [
       {
         "start": 0,
-        "x": 49,
-        "y": 173,
+        "x": 45,
+        "y": 123,
         "w": 32.796875,
         "h": 15,
-        "slack": 263,
+        "slack": 271,
         "need": null
       }
     ],
     "lunatic/tfs/doc/script/data/0/value/0/value": [
       {
         "start": 0,
-        "x": 352.796875,
-        "y": 173,
+        "x": 356.796875,
+        "y": 123,
         "w": 70.203125,
         "h": 15,
         "slack": 0,
@@ -125,32 +125,21 @@
     "lunatic/tfs/doc/script/data/0/value/1/label": [
       {
         "start": 0,
-        "x": 49,
-        "y": 201.1875,
+        "x": 45,
+        "y": 151.1875,
         "w": 61.71875,
         "h": 15,
-        "slack": 132.671875,
+        "slack": 140.671875,
         "need": null
       }
     ],
     "lunatic/tfs/doc/script/data/0/value/1/value": [
       {
         "start": 0,
-        "x": 251.40625,
-        "y": 201.1875,
+        "x": 255.40625,
+        "y": 151.1875,
         "w": 171.59375,
         "h": 15,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/heading": [
-      {
-        "start": 0,
-        "x": 45,
-        "y": 85,
-        "w": 128.015625,
-        "h": 18,
         "slack": 0,
         "need": null
       }
@@ -159,7 +148,7 @@
       {
         "start": 0,
         "x": 45,
-        "y": 290.609375,
+        "y": 294.609375,
         "w": 30.5625,
         "h": 13,
         "slack": 0,

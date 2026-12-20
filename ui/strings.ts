@@ -70,6 +70,9 @@ export const TEMPERATURE = tfs("ui.matter.temperature");
 export const SET = tfs("ui.module.set");
 export const LOWER = tfs("ui.module.lower");
 export const RAISE = tfs("ui.module.raise");
+export const SLIDER_WATER_FREEZE = tfs("ui.slider.bookmark.water_freeze");
+export const SLIDER_WATER_BOIL = tfs("ui.slider.bookmark.water_boil");
+export const SLIDER_ONE_ATM = tfs("ui.slider.bookmark.one_atm");
 
 export const hand = (index: number): string =>
   tfs("ui.tray.hand", { index: index + 1 });

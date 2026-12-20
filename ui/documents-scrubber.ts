@@ -3,11 +3,12 @@
 // beside the view: the switch, the run behind it with its gauge, the room
 // before it, supply and fault, the reach, the roster and the dials. Every
 // bound is the live machine's; the server judges what it is sent.
-import type { Json, ListRow, UiNode } from "@lunatic/ui";
+import type { Json, ListRow, SliderScale, UiNode } from "@lunatic/ui";
 import { Gauge, LabeledList, Section, Stack } from "@lunatic/ui";
 import type { DocumentIdentity, LiveProperty, ScrubberState } from "./document-model";
 import { documentAction, scriptAction } from "./document-action";
-import { entry, press, row, text } from "./view";
+import { rangeDial } from "./documents/range-dial";
+import { press, row, text } from "./view";
 import * as S from "./strings";
 
 type Live = Record<string, LiveProperty>;
@@ -59,33 +60,29 @@ function gauge(id: string, live: Live): UiNode[] {
   return [Gauge(`${id}/line/gauge`, share, { tone: share >= 1 ? "off" : share >= 0.8 ? "idle" : "on" })];
 }
 
-function dial(id: string, doc: DocumentIdentity, key: string, label: string, unit: string, dial: NumberRow, active: boolean): UiNode {
-  const max = typeof dial.max === "number" ? dial.max : undefined;
-  const step = dial.step ?? 1;
+function dial(
+  id: string,
+  doc: DocumentIdentity,
+  key: string,
+  label: string,
+  unit: string,
+  dial: NumberRow,
+  active: boolean,
+  scale: SliderScale = "linear",
+): UiNode {
   const places = dial.decimals ?? 0;
-  const clamp = (to: number): number => Math.max(dial.min, max !== undefined ? Math.min(max, to) : to);
-  const rangeLabel = max !== undefined
-    ? S.range(dial.min.toFixed(places), max.toFixed(places), unit)
-    : S.rangeFrom(dial.min.toFixed(places), unit);
-  // A step stays on the dial; a typed number goes as typed and the server
-  // refuses one off it.
-  const send = (to: number) => scriptAction(doc, key, to.toFixed(places));
-  return Stack(`${id}/${key}`, [
-    row(`${id}/${key}/head`, [
-      text(`${id}/${key}/label`, label, ["grow", "list-label"]),
-      text(`${id}/${key}/range`, rangeLabel, ["hint"]),
-    ], { cls: ["list-row"] }),
-    Stack(`${id}/${key}/controls`, [
-      press(`${id}/${key}/down`, S.LOWER, send(clamp(dial.value - step)), { disabled: !active || dial.value <= dial.min }),
-      entry(`${id}/${key}/value`, dial.value.toFixed(places), (typed) => {
-        const wanted = Number(typed);
-        return Number.isFinite(wanted) ? send(wanted) : undefined;
-      }, { cls: ["num"], disabled: !active, label }),
-      press(`${id}/${key}/up`, S.RAISE, send(clamp(dial.value + step)), {
-        disabled: !active || (max !== undefined && dial.value >= max),
-      }),
-    ], { align: "center", gap: 4 }),
-  ], { dir: "column", gap: 4, cls: ["card"] });
+  return rangeDial(`${id}/${key}`, {
+    label,
+    value: dial.value,
+    min: dial.min,
+    max: dial.max,
+    step: dial.step,
+    decimals: places,
+    unit,
+    scale,
+    disabled: !active,
+    onCommit: (to) => scriptAction(doc, key, to.toFixed(places)),
+  });
 }
 
 function reach(id: string, doc: DocumentIdentity, live: Live, active: boolean): UiNode[] {
@@ -162,7 +159,7 @@ export function scrubberBody(id: string, doc: DocumentIdentity, state: ScrubberS
     ]),
     Section(`${id}/reach`, S.tfs("ui.scrubber.reach"), reach(id, doc, live, settable)),
     Section(`${id}/roster`, S.tfs(liquid ? "ui.scrubber.liquid" : "ui.scrubber.roster"), roster(id, doc, live, liquid, settable)),
-    ...(rate?.kind === "number" ? [dial(id, doc, "rate_lps", S.tfs("ui.scrubber.rate"), S.tfs("ui.scrubber.unit_lps"), rate, settable)] : []),
-    ...(floor?.kind === "number" ? [dial(id, doc, "floor_kpa", S.tfs("ui.scrubber.stop_at"), S.tfs("ui.scrubber.unit_kpa"), floor, settable)] : []),
+    ...(rate?.kind === "number" ? [dial(id, doc, "rate_lps", S.tfs("ui.scrubber.rate"), S.tfs("ui.scrubber.unit_lps"), rate, settable, "logit")] : []),
+    ...(floor?.kind === "number" ? [dial(id, doc, "floor_kpa", S.tfs("ui.scrubber.stop_at"), S.tfs("ui.scrubber.unit_kpa"), floor, settable, "logit")] : []),
   ];
 }

@@ -210,14 +210,18 @@ end
 table.insert(decal_palette, { id = "blood", color = "#AA1010" })
 
 local paints = {}
-for _, paint in ipairs(pipe_paints.colors) do
+local pipe_paint_labels: { [string]: string } = {}
+for _, paint in pipe_paints.colors do
     local links = { paint.name, "omni" }
     if paint.name == "omni" then
         links = {}
-        for _, other in ipairs(pipe_paints.colors) do table.insert(links, other.name) end
+        for _, other in pipe_paints.colors do
+            links[#links + 1] = other.name
+        end
     end
-    table.insert(paints, { id = paint.name, color = paint.hex,
-        connects_to = links, connects_unpainted = true })
+    paints[#paints + 1] = { id = paint.name, color = paint.hex,
+        connects_to = links, connects_unpainted = true }
+    pipe_paint_labels[paint.name] = string.upper(string.sub(paint.name, 1, 1)) .. string.sub(paint.name, 2)
 end
 
 local power_channels = { "l1", "l2", "l3" }
@@ -429,7 +433,11 @@ local composition_declaration: { [string]: any } = {
         glass_floor("reinforced_lead_glass_floor", "reinforced lead glass floor", LEAD_GLASS_LIGHT),
     },
     conduits = {
-        { id = "power", label = "power cable", layer = "power", channels = power_channels, channel_preferences = { "l2", "l1", "l3" },
+        { id = "power", label = "power cable",
+            name_label = "Power Cable",
+            kind_labels = { cable = "Power Cable", hub = "Cable Hub" },
+            channel_labels = { l1 = "Layer 1", l2 = "Layer 2", l3 = "Layer 3" },
+            layer = "power", channels = power_channels, channel_preferences = { "l2", "l1", "l3" },
             solver = "energy", placement = supported, continuing = supported,
             -- What a panel switches whole (lib/load_classes.luau).
             load_classes = load_classes.power, default_load_class = load_classes.power_default,
@@ -439,7 +447,12 @@ local composition_declaration: { [string]: any } = {
                 -- it is cable; one channel per hub, a divergence from tg's all-layer hub.
                 { id = "hub", paintable = false, allowed_channels = power_channels, connects_to_kinds = { "hub", "cable" }, cross_level_adapter = true,
                     connectivity = 15, shapes = {}, shapes_by_channel = uniform_shapes(function(_channel: string) return "cable_hub" end, power_channels) } } },
-        { id = "pipe", label = "pipe", layer = "pipe", channels = pipe_channels, channel_preferences = { "l3", "l2", "l4", "l1", "l5" },
+        { id = "pipe", label = "pipe",
+            name_label = "Pipe",
+            kind_labels = { standard = "Pipe", adapter = "Pipe Adapter", radiator_pipe = "Radiator Pipe" },
+            channel_labels = { l1 = "Layer 1", l2 = "Layer 2", l3 = "Layer 3", l4 = "Layer 4", l5 = "Layer 5" },
+            paint_labels = pipe_paint_labels,
+            layer = "pipe", channels = pipe_channels, channel_preferences = { "l3", "l2", "l4", "l1", "l5" },
             solver = "matter", paints = paints, port_shapes = port_shapes(pipe_channels),
             channel_paints = channel_paints,
             kinds = { { id = "standard", paintable = true, allowed_channels = pipe_channels, connects_to_kinds = { "standard", "adapter" }, connectivity = 15, shapes = {}, shapes_by_channel = shapes("pipe", pipe_channels, false) },

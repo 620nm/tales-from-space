@@ -137,8 +137,11 @@ t.use_self(p)
 t.tick()
 local ui = ui_controls.state(p)
 local data = ui_controls.record(ui.data)
-local heading = ui_controls.node(p, "/heading", t.ui_document(p))
-assert(heading.text == "decal painter", "the in-hand key opens the painter's own window")
+local scope = assert(t.ui_document(p), "the painter window is open")
+local win = ui_controls.record(
+    ui_controls.node(p, "doc/" .. scope.document .. "/" .. scope.generation, scope).window
+)
+assert(win.title == "decal painter", "the in-hand key opens the painter's own window")
 local captions: { [string]: string } = {}
 local options: { [string]: number } = {}
 local blue_swatch: unknown = nil

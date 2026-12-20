@@ -78,91 +78,80 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/modules/heading": [
-      {
-        "start": 0,
-        "x": 45,
-        "y": 85,
-        "w": 59.453125,
-        "h": 18,
-        "slack": 0,
-        "need": null
-      }
-    ],
     "lunatic/tfs/doc/modules/part/0/title": [
       {
         "start": 0,
-        "x": 49,
-        "y": 143,
+        "x": 45,
+        "y": 93,
         "w": 70,
         "h": 18,
-        "slack": 304,
+        "slack": 312,
         "need": null
       }
     ],
     "lunatic/tfs/doc/modules/part/0/toggle/mode/safe/label": [
       {
         "start": 0,
-        "x": 57,
-        "y": 176.609375,
+        "x": 53,
+        "y": 126.609375,
         "w": 23.5625,
         "h": 14,
-        "slack": 81.765625,
+        "slack": 84.4375,
         "need": null
       }
     ],
     "lunatic/tfs/doc/modules/part/1/title": [
       {
         "start": 0,
-        "x": 49,
-        "y": 214,
+        "x": 45,
+        "y": 164,
         "w": 90,
         "h": 18,
-        "slack": 284,
+        "slack": 292,
         "need": null
       }
     ],
     "lunatic/tfs/doc/modules/part/1/toggle-index/1/label": [
       {
         "start": 0,
-        "x": 57,
-        "y": 247.609375,
+        "x": 53,
+        "y": 197.609375,
         "w": 43.171875,
         "h": 14,
-        "slack": 62.15625,
+        "slack": 64.828125,
         "need": null
       }
     ],
     "lunatic/tfs/doc/modules/part/1/toggle-index/2/label": [
       {
         "start": 0,
-        "x": 57,
-        "y": 280.609375,
+        "x": 53,
+        "y": 230.609375,
         "w": 26.25,
         "h": 14,
-        "slack": 79.078125,
+        "slack": 81.75,
         "need": null
       }
     ],
     "lunatic/tfs/doc/modules/part/1/toggle-index/3/label": [
       {
         "start": 0,
-        "x": 183.328125,
-        "y": 280.609375,
+        "x": 182,
+        "y": 230.609375,
         "w": 24.078125,
         "h": 14,
-        "slack": 81.25,
+        "slack": 83.921875,
         "need": null
       }
     ],
     "lunatic/tfs/doc/modules/part/1/toggle-index/4/label": [
       {
         "start": 0,
-        "x": 309.671875,
-        "y": 280.609375,
+        "x": 311,
+        "y": 230.609375,
         "w": 39.96875,
         "h": 14,
-        "slack": 65.359375,
+        "slack": 68.03125,
         "need": null
       }
     ],
@@ -170,7 +159,7 @@
       {
         "start": 0,
         "x": 45,
-        "y": 524.609375,
+        "y": 528.609375,
         "w": 30.5625,
         "h": 13,
         "slack": 0,

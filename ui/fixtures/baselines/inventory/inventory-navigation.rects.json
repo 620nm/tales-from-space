@@ -527,10 +527,16 @@
       "w": 8,
       "h": 130
     },
-    "lunatic/tfs/storage/equipment/back/#label": {
+    "lunatic/tfs/storage/equipment/back/#icon": {
       "x": 570,
+      "y": 649.609375,
+      "w": 18,
+      "h": 18
+    },
+    "lunatic/tfs/storage/equipment/back/#label": {
+      "x": 596,
       "y": 650.921875,
-      "w": 264,
+      "w": 240,
       "h": 15.390625
     },
     "lunatic/tfs/storage/equipment/back/#title": {
@@ -641,10 +647,16 @@
       "w": 8,
       "h": 130
     },
-    "lunatic/tfs/storage/equipment/back/0#label": {
+    "lunatic/tfs/storage/equipment/back/0#icon": {
       "x": 66,
+      "y": 67,
+      "w": 18,
+      "h": 18
+    },
+    "lunatic/tfs/storage/equipment/back/0#label": {
+      "x": 92,
       "y": 68.3125,
-      "w": 264,
+      "w": 240,
       "h": 15.390625
     },
     "lunatic/tfs/storage/equipment/back/0#title": {

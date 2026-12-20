@@ -152,11 +152,11 @@
     "lunatic/tfs/doc/modules#label": {
       "x": 41,
       "y": 43.3125,
-      "w": 1030,
+      "w": 1034,
       "h": 15.390625
     },
     "lunatic/tfs/doc/modules#maximize": {
-      "x": 1079,
+      "x": 1081,
       "y": 37,
       "w": 28,
       "h": 28
@@ -191,22 +191,10 @@
       "w": 1104,
       "h": 50
     },
-    "lunatic/tfs/doc/modules/machine-icon": {
-      "x": 49,
-      "y": 88,
-      "w": 32,
-      "h": 32
-    },
-    "lunatic/tfs/doc/modules/machine-name": {
-      "x": 87,
-      "y": 93.5,
-      "w": 920.515625,
-      "h": 21
-    },
     "lunatic/tfs/doc/modules/machine-status": {
-      "x": 1013.515625,
+      "x": 49,
       "y": 96.3125,
-      "w": 32.28125,
+      "w": 996.796875,
       "h": 15.390625
     },
     "lunatic/tfs/doc/modules/toggle/link_lock/switch": {

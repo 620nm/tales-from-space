@@ -161,5 +161,12 @@
   "lunatic/tfs:entity.life_support_power_unit.examine_grid": "The status indicator glows green on grid power.",
   "lunatic/tfs:entity.life_support_power_unit.examine_recharging": "The status indicator blinks green on grid power, recharging its cell.",
   "lunatic/tfs:entity.life_support_power_unit.examine_battery": "The status indicator glows amber on internal battery backup.",
-  "lunatic/tfs:entity.life_support_power_unit.examine_unpowered": "The status indicator glows red with no available power."
+  "lunatic/tfs:entity.life_support_power_unit.examine_unpowered": "The status indicator glows red with no available power.",
+  "lunatic/tfs:lib.embedded_system.access_denied": "Access denied. Required credentials not found.",
+  "lunatic/tfs:lib.embedded_system.app_not_found": "The application file could not be read.",
+  "lunatic/tfs:lib.embedded_system.download_failed": "Could not save the application to the laptop.",
+  "lunatic/tfs:lib.embedded_system.downloaded": "Saved {app} to the laptop.",
+  "lunatic/tfs:lib.embedded_system.unknown_app": "This application is not recognized by the terminal.",
+  "lunatic/tfs:lib.gas_turbine_console.revoked": "This terminal has been disconnected from the turbine. Re-download the app on site to reconnect.",
+  "lunatic/tfs:lib.gas_turbine_console.unauthorized": "This terminal does not have permission to manage connected clients."
 }

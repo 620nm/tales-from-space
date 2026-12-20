@@ -151,7 +151,7 @@
               "ext": "disl",
               "fixed": true,
               "name": "airlock",
-              "size": 8120,
+              "size": 8135,
               "store": "media",
               "uid": 0
             },
@@ -191,12 +191,17 @@
                 "input": 0
               },
               {
+                "id": "launch_app",
+                "input": 16
+              },
+              {
                 "id": "power",
                 "input": 0
               }
             ],
             "channel": null,
             "data": {
+              "apps": {},
               "card": false,
               "cartridge": true,
               "kind": "desktop",
@@ -232,7 +237,7 @@
                 "plain": "atmos stock disk"
               },
               "owner": "target",
-              "used": 9797
+              "used": 9812
             }
           ],
           "toggles": []

@@ -188,11 +188,13 @@ if event.kind == "button" then
  if f.mode == "sealed" then
   return seal()
  end
- -- First in; next the other way. Fresh read every press: a room
- -- that tasted home at knock may vent before the press lands.
+ -- First in; next the other way (fresh read each press).
  local inward = mem("last") ~= true
- mem("last", inward)
  local pm = f.mode == "pump"
+ if not pm and f.a.door.open ~= f.b.door.open then
+  inward = not f.a.door.open
+ end
+ mem("last", inward)
  local cm, om = pm and f.station.mac or f.a.mac, pm and f.other.mac or f.b.mac
  if inward then
   cm, om = om, cm

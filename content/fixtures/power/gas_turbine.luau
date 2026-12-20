@@ -1,3 +1,5 @@
+local connected_clients = require("@lib/connected_clients")
+local embedded_system = require("@lib/embedded_system")
 local gas_turbine = require("@lib/power/gas_turbine")
 local gas_turbine_run = require("@lib/power/gas_turbine_run")
 local gas_turbine_console = require("@lib/power/gas_turbine_console")
@@ -16,13 +18,31 @@ local steam_turbine_turns = require("@lib/power/steam_turbine_turns")
 -- turns of the run (lib/power/gas_turbine_run.luau), whose record the rotor keeps.
 local content = { id = "gas_turbine" }
 if sim ~= nil then
-    for _, key in ipairs(gas_turbine.message_keys()) do
+    connected_clients.register()
+    embedded_system.register_messages()
+    embedded_system.register_app({
+        app_id = "gas_turbine_control",
+        filename = "gas_turbine_control",
+        service = gas_turbine_service.SERVICE,
+        access_realm = "station",
+        access_permission = "engineering",
+        title_key = "lunatic/tfs:entity.turbine_computer.name",
+        sprite = "turbine_computer",
+        channel = gas_turbine_console.REMOTE_CHANNEL,
+        target_prototypes = { gas_turbine.CONSOLE, gas_turbine.CORE, gas_turbine.STEAM_CORE },
+        target_mac_of = gas_turbine_console.target_mac_of,
+        reauthorize_target = gas_turbine_console.reauthorize_target,
+        open_app = gas_turbine_console.open_remote,
+        on_act = gas_turbine_console.act,
+        on_reply = gas_turbine_console.on_reply,
+    })
+    for _, key in gas_turbine.message_keys() do
         sim.define("message", key, { placeholders = {} })
     end
-    for _, key in ipairs(gas_turbine_wrench.message_keys()) do
+    for _, key in gas_turbine_wrench.message_keys() do
         sim.define("message", key, { placeholders = {} })
     end
-    for _, key in ipairs(gas_turbine_console.message_keys()) do
+    for _, key in gas_turbine_console.message_keys() do
         sim.define("message", key, { placeholders = {} })
     end
     sim.define("entity_field", gas_turbine.LINKED, { schema = "bool", replicate = "sight" })
@@ -38,7 +58,7 @@ if sim ~= nil then
         max_pages_per_tick = 2,
     })
     refresh_sweep:handle("sweep.page", { kind = "react" }, gas_turbine_console.on_sweep_page)
-    for _, row in ipairs(gas_turbine_run.messages()) do
+    for _, row in gas_turbine_run.messages() do
         sim.define("message", row.key, { placeholders = row.placeholders })
     end
     sim.define("entity_field", gas_turbine_run.RUN, {

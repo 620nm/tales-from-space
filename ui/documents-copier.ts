@@ -28,7 +28,6 @@ export function copierBody(id: string, doc: DocumentIdentity, state: CopierState
   const ejectAction = "eject";
   return [
     row(`${id}/identity`, [
-      text(`${id}/identity/name`, state.name ?? doc.title, ["paper-title"]),
       text(`${id}/identity/power`, state.powered === false ? S.tfs("ui.copier.off") : S.tfs("ui.copier.ready"), ["hint"]),
       ...(paper === undefined ? [] : [text(`${id}/identity/paper`, S.tfs("ui.copier.paper", { value: paper }), ["hint"])]),
       ...(toner === undefined ? [] : [text(`${id}/identity/toner`, S.tfs("ui.copier.toner", { value: toner }), ["hint"])]),

@@ -555,14 +555,18 @@ t.world(
                 "#####",
                 "#...#",
                 "#...#",
+                "#...#",
                 "#####",
             ],
-            items: [(2, 2, "pipe")],
+            items: [(2, 2, "pipe"), (3, 2, "wrench"), (1, 2, "vent_fitting")],
             structures: [
                 (2, 2, "player_spawn"),
-                (1, 1, "vent"),
-                (2, 1, "manual_valve"),
-                (3, 1, "manual_valve", { "channel": "l2" }),
+                (1, 1, "vent.layer3"),
+                (2, 1, "air_scrubber.layer3"),
+                (3, 1, "manual_valve"),
+                (1, 3, "vent"),
+                (2, 3, "air_scrubber"),
+                (3, 3, "manual_valve", { "channel": "l2" }),
             ],
         ),
     ],
@@ -572,14 +576,27 @@ t.world(
 
 local h = t.join()
 t.tick()
+
+-- A loose vent_fitting bolts down on layer 4, matching `vent`'s own default.
+t.click(h, 3, 2, assert(t.target_at(h, 3, 2, "wrench")))
+t.run_ticks(2)
+assert(t.hands(h).held == "wrench", "wrench in hand")
+t.click(h, 1, 2, assert(t.target_at(h, 1, 2, "vent_fitting")))
+t.run_seconds(2.5)
+local built_vent = t.structure_at(1, 2)
+assert(built_vent ~= nil and built_vent.id == "vent", "vent_fitting bolts down into a vent")
+
+t.swap_hands(h)
 t.click(h, 2, 2, assert(t.target_at(h, 2, 2, "pipe")))
 t.run_ticks(2)
+assert(t.hands(h).held == "pipe", "pipe in hand")
 
-for _, x in ipairs({ 1, 2 }) do
+-- Layer 3 (pipe default): blocked by L3 variants and L3 manual_valve, crosses L2.
+for _, x in { 1, 2, 3 } do
     local _ = t.messages(h)
     t.click_tile(h, x, 1, -14, 14)
     t.run_seconds(1.5)
-    assert(conduit_channels.at(x, 1, "pipe") == "", "no raw pipe appeared under the component at " .. x)
+    assert(conduit_channels.at(x, 1, "pipe") == "", "no raw L3 pipe appeared under L3 component at " .. x)
     local messages = t.messages(h)
     assert(
         #messages == 0,
@@ -587,6 +604,45 @@ for _, x in ipairs({ 1, 2 }) do
     )
 end
 
-t.click_tile(h, 3, 1, -14, 14)
+t.click_tile(h, 3, 3, -14, 14)
 t.run_seconds(1.5)
-assert(conduit_channels.at(3, 1, "pipe") == "l3", "layer 3 crosses a layer-2 component")
+assert(conduit_channels.at(3, 3, "pipe") == "l3", "layer 3 crosses a layer-2 component")
+
+-- Layer 4 (l3 -> l4): blocked by default `vent` and wrench-built `vent_fitting`.
+t.use_self(h)
+t.tick()
+for _, tile in { { x = 1, y = 3 }, { x = 1, y = 2 } } do
+    local _ = t.messages(h)
+    t.click_tile(h, tile.x, tile.y, -14, 14)
+    t.run_seconds(1.5)
+    assert(conduit_channels.at(tile.x, tile.y, "pipe") == "", "no L4 pipe appeared under default L4 vent")
+    local messages = t.messages(h)
+    assert(#messages == 0, "the blocked L4 layer stays undisclosed; got " .. table.concat(messages, " | "))
+end
+
+-- Layer 2 (l4 -> l5 -> l1 -> l2): blocked by default `air_scrubber`.
+for _ = 1, 3 do
+    t.use_self(h)
+    t.tick()
+end
+local _ = t.messages(h)
+t.click_tile(h, 2, 3, -14, 14)
+t.run_seconds(1.5)
+assert(conduit_channels.at(2, 3, "pipe") == "", "no L2 pipe appeared under default L2 air_scrubber")
+local scrubber_messages = t.messages(h)
+assert(
+    #scrubber_messages == 0,
+    "the blocked L2 layer stays undisclosed; got " .. table.concat(scrubber_messages, " | ")
+)
+
+-- Back to layer 3 (l2 -> l3): crosses default L4 vents and default L2 air_scrubber.
+t.use_self(h)
+t.tick()
+for _, tile in { { x = 1, y = 3 }, { x = 1, y = 2 }, { x = 2, y = 3 } } do
+    t.click_tile(h, tile.x, tile.y, -14, 14)
+    t.run_seconds(1.5)
+    assert(
+        conduit_channels.at(tile.x, tile.y, "pipe") == "l3",
+        "layer 3 crosses off-layer room device at (" .. tile.x .. ", " .. tile.y .. ")"
+    )
+end

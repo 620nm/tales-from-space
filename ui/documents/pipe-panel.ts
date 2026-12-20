@@ -2,7 +2,7 @@
 // endpoint cards inside an air alarm's Controls workspace (`live.linked`).
 // Every control reads live declared properties and emits either a local
 // script action or a remote `<address>/<field>[/<value>]` action.
-import type { Json, ListRow, Tone, UiEventResult, UiNode } from "@lunatic/ui";
+import type { Json, ListRow, SliderScale, Tone, UiNode } from "@lunatic/ui";
 import { Gauge, LabeledList, Section, Stack } from "@lunatic/ui";
 import type {
   DocumentIdentity,
@@ -12,16 +12,17 @@ import type {
   PipePanelState,
 } from "../document-model";
 import { documentAction, scriptAction } from "../document-action";
-import { entry, press, row, text } from "../view";
+import { press, row, text, type Command } from "../view";
 import * as S from "../strings";
+import { rangeDial } from "./range-dial";
 
 type Live = Record<string, LiveProperty>;
 type NumberRow = Extract<LiveProperty, { kind: "number" }>;
 
 interface PipeSender {
-  toggle: (field: string) => UiEventResult;
-  choice: (field: string, value: string) => UiEventResult;
-  set: (field: string, value: string) => UiEventResult;
+  toggle: (field: string) => Command;
+  choice: (field: string, value: string) => Command;
+  set: (field: string, value: string) => Command;
 }
 
 const REACH: Record<string, string> = {
@@ -80,35 +81,23 @@ function dialNode(
   unit: string,
   dial: NumberRow,
   active: boolean,
-  scale = 1,
+  displayScale = 1,
+  sliderScale: SliderScale = "linear",
 ): UiNode {
-  const max = typeof dial.max === "number" ? dial.max : undefined;
-  const step = dial.step && dial.step > 0 ? dial.step : 1;
-  const places = scale > 1 ? 0 : (dial.decimals ?? 0);
-  const clamp = (to: number): number => Math.max(dial.min, max !== undefined ? Math.min(max, to) : to);
-  const show = (stored: number): string => (stored * scale).toFixed(places);
-  const rangeLabel = max !== undefined
-    ? S.range(show(dial.min), show(max), unit)
-    : S.rangeFrom(show(dial.min), unit);
-  const send = (stored: number) => sender.set(key, String(stored));
-  return Stack(`${id}/set/${key}`, [
-    row(`${id}/set/${key}/head`, [
-      text(`${id}/set/${key}/label`, label, ["grow", "list-label"]),
-      text(`${id}/set/${key}/range`, rangeLabel, ["hint"]),
-    ], { cls: ["list-row"] }),
-    Stack(`${id}/set/${key}/controls`, [
-      press(`${id}/set/${key}/down`, S.LOWER, send(clamp(dial.value - step)), {
-        disabled: !active || dial.value <= dial.min,
-      }),
-      entry(`${id}/set/${key}/value`, show(dial.value), (typed) => {
-        const wanted = Number(typed);
-        return Number.isFinite(wanted) ? send(wanted / scale) : undefined;
-      }, { cls: ["num"], disabled: !active, label }),
-      press(`${id}/set/${key}/up`, S.RAISE, send(clamp(dial.value + step)), {
-        disabled: !active || (max !== undefined && dial.value >= max),
-      }),
-    ], { align: "center", gap: 4 }),
-  ], { dir: "column", gap: 4, cls: ["card"] });
+  const places = displayScale > 1 ? 0 : (dial.decimals ?? 0);
+  return rangeDial(`${id}/set/${key}`, {
+    label,
+    value: dial.value,
+    min: dial.min,
+    max: dial.max,
+    step: dial.step,
+    decimals: places,
+    unit,
+    displayScale,
+    scale: sliderScale,
+    disabled: !active,
+    onCommit: (stored) => sender.set(key, String(stored)),
+  });
 }
 
 function switchWords(machine: string, live: Live): {
@@ -391,33 +380,33 @@ function renderPipeControls(
       : isPressureValve
         ? "ui.pipe.trip_pressure"
         : "ui.pipe.target_pressure";
-    nodes.push(dialNode(id, sender, "target_kpa", S.tfs(labelKey), unitKpa, targetKpa, active));
+    nodes.push(dialNode(id, sender, "target_kpa", S.tfs(labelKey), unitKpa, targetKpa, active, 1, "logit"));
   }
   const releaseBelow = numRow(live, "release_below_kpa");
   if (releaseBelow) {
-    nodes.push(dialNode(id, sender, "release_below_kpa", S.tfs("ui.pipe.feed_under"), unitKpa, releaseBelow, active));
+    nodes.push(dialNode(id, sender, "release_below_kpa", S.tfs("ui.pipe.feed_under"), unitKpa, releaseBelow, active, 1, "logit"));
   }
   const siphonAbove = numRow(live, "siphon_above_kpa");
   if (siphonAbove) {
-    nodes.push(dialNode(id, sender, "siphon_above_kpa", S.tfs("ui.pipe.empty_over"), unitKpa, siphonAbove, active));
+    nodes.push(dialNode(id, sender, "siphon_above_kpa", S.tfs("ui.pipe.empty_over"), unitKpa, siphonAbove, active, 1, "logit"));
   }
   const rate = numRow(live, "rate_lps");
   if (rate) {
-    nodes.push(dialNode(id, sender, "rate_lps", S.tfs("ui.pipe.transfer_rate"), unitLps, rate, active));
+    nodes.push(dialNode(id, sender, "rate_lps", S.tfs("ui.pipe.transfer_rate"), unitLps, rate, active, 1, "logit"));
   }
   const floor = numRow(live, "floor_kpa");
   if (floor) {
-    nodes.push(dialNode(id, sender, "floor_kpa", S.tfs("ui.scrubber.stop_at"), unitKpa, floor, active));
+    nodes.push(dialNode(id, sender, "floor_kpa", S.tfs("ui.scrubber.stop_at"), unitKpa, floor, active, 1, "logit"));
   }
   const targetK = numRow(live, "target_k");
   if (targetK) {
     const labelKey = isThermo ? "ui.pipe.thermostat" : "ui.pipe.gate_temperature";
-    nodes.push(dialNode(id, sender, "target_k", S.tfs(labelKey), unitK, targetK, active));
+    nodes.push(dialNode(id, sender, "target_k", S.tfs(labelKey), unitK, targetK, active, 1, "linear"));
   }
   const ratio = numRow(live, "ratio");
   if (ratio) {
     const labelKey = isMixer ? "ui.pipe.mix_ratio" : "ui.pipe.heat_transfer";
-    nodes.push(dialNode(id, sender, "ratio", S.tfs(labelKey), unitPct, ratio, active, 100));
+    nodes.push(dialNode(id, sender, "ratio", S.tfs(labelKey), unitPct, ratio, active, 100, "linear"));
   }
   nodes.push(...partsSection(id, live));
   return nodes;

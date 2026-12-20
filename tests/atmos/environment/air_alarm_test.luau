@@ -159,7 +159,7 @@ t.world(
             ],
             structures: [
                 (7, 2, "player_spawn"),
-                (2, 1, "vent"),
+                (2, 1, "vent", { "channel": "l3" }),
                 (3, 1, "pump", "running", { "dir": "west", "target_kpa": 900.0 }),
                 (4, 1, "connector_port", { "pipe": "west" }),
                 (4, 1, "canister", { "blend": "canister_air" }),

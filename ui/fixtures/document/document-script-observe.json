@@ -31,7 +31,6 @@
     "omitted": ["doc/7/1/data/0"],
     "nodes": {
       "doc/7/1": { "title": "Observe" },
-      "doc/7/1/heading": { "text": "Observe" },
       "doc/7/1/action/0": { "text": "Leave body to observe" }
     }
   }

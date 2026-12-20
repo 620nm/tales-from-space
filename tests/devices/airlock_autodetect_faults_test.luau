@@ -122,9 +122,12 @@ local joined = 0
 while true do
     local candidate
     for _, row in ipairs(ui_controls.rows(laptop.ui(operator).toggles or {})) do
+        local subject = row.subject
+        local is_laptop = type(subject) == "table" and (subject :: { name: unknown }).name == "laptop"
         if
             row.field == "link_join"
             and ui_controls.word(row.label) == "link.candidate.endpoint"
+            and not is_laptop
         then
             candidate = ui_controls.text(row.option)
             break

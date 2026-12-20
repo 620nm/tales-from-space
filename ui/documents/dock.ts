@@ -1,6 +1,6 @@
 // Dock machine panels (`content/lib/dock_panel.luau`): plain vessel docks,
 // thermostat docks, pipe-backed line docks, and chemical dispensers.
-import type { Json, ListRow, Tone, UiNode } from "@lunatic/ui";
+import type { Json, ListRow, SliderScale, Tone, UiNode } from "@lunatic/ui";
 import { Choice, ChoiceGrid, LabeledList, Section, Stack } from "@lunatic/ui";
 import type {
   DockDialState,
@@ -12,9 +12,10 @@ import type {
 } from "../document-model";
 import { documentAction, scriptAction } from "../document-action";
 import { matterBlock } from "../matter-block";
-import { bind, entry, press, row, text } from "../view";
+import { bind, press, row, text } from "../view";
 import * as S from "../strings";
 import { actionNodes, partsSection } from "./extras";
+import { rangeDial } from "./range-dial";
 
 type Live = Record<string, LiveProperty>;
 
@@ -47,34 +48,20 @@ function dialRow(
   unit: string,
   dial: DockDialState,
   active: boolean,
+  scale: SliderScale = "linear",
 ): UiNode {
-  const max = typeof dial.max === "number" ? dial.max : undefined;
-  const step = dial.step ?? 1;
-  const places = dial.decimals ?? 0;
-  const clamp = (to: number): number =>
-    Math.max(dial.min, max !== undefined ? Math.min(max, to) : to);
-  const rangeLabel = max !== undefined
-    ? S.range(dial.min.toFixed(places), max.toFixed(places), unit)
-    : S.rangeFrom(dial.min.toFixed(places), unit);
-  const send = (to: number) => scriptAction(doc, field, String(to));
-  return Stack(`${id}/set/${field}`, [
-    row(`${id}/set/${field}/head`, [
-      text(`${id}/set/${field}/label`, label, ["grow", "list-label"]),
-      text(`${id}/set/${field}/range`, rangeLabel, ["hint"]),
-    ], { cls: ["list-row"] }),
-    Stack(`${id}/set/${field}/controls`, [
-      press(`${id}/set/${field}/down`, S.LOWER, send(clamp(dial.value - step)), {
-        disabled: !active || dial.value <= dial.min,
-      }),
-      entry(`${id}/set/${field}/value`, dial.value.toFixed(places), (typed) => {
-        const wanted = Number(typed);
-        return Number.isFinite(wanted) ? send(wanted) : undefined;
-      }, { cls: ["num"], disabled: !active, label }),
-      press(`${id}/set/${field}/up`, S.RAISE, send(clamp(dial.value + step)), {
-        disabled: !active || (max !== undefined && dial.value >= max),
-      }),
-    ], { align: "center", gap: 4 }),
-  ], { dir: "column", gap: 4, cls: ["card"] });
+  return rangeDial(`${id}/set/${field}`, {
+    label,
+    value: dial.value,
+    min: dial.min,
+    max: dial.max,
+    step: dial.step,
+    decimals: dial.decimals,
+    unit,
+    scale,
+    disabled: !active,
+    onCommit: (to) => scriptAction(doc, field, String(to)),
+  });
 }
 
 function temperatureTone(kelvin: number, targetK: number): Tone {
@@ -158,7 +145,7 @@ export function dockBody(
     ], { cls: ["list-row"] }));
     const target = state.target_k;
     if (target) {
-      out.push(dialRow(id, doc, "temperature", S.tfs("module.dock.thermostat"), "K", target, active));
+      out.push(dialRow(id, doc, "temperature", S.tfs("module.dock.thermostat"), "K", target, active, "linear"));
     }
   }
 

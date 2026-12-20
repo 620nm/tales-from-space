@@ -78,33 +78,22 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/script/heading": [
-      {
-        "start": 0,
-        "x": 45,
-        "y": 85,
-        "w": 100.390625,
-        "h": 18,
-        "slack": 0,
-        "need": null
-      }
-    ],
     "lunatic/tfs/doc/script/product/0/name": [
       {
         "start": 0,
-        "x": 85,
-        "y": 172,
+        "x": 81,
+        "y": 122,
         "w": 101.296875,
         "h": 14,
-        "slack": 217.453125,
+        "slack": 225.453125,
         "need": null
       }
     ],
     "lunatic/tfs/doc/script/product/0/stock": [
       {
         "start": 0,
-        "x": 407.734375,
-        "y": 180.40625,
+        "x": 411.734375,
+        "y": 130.40625,
         "w": 6.140625,
         "h": 13,
         "slack": 0,
@@ -114,19 +103,19 @@
     "lunatic/tfs/doc/script/product/0/unavailable": [
       {
         "start": 0,
-        "x": 85,
-        "y": 188.796875,
+        "x": 81,
+        "y": 138.796875,
         "w": 59.875,
         "h": 13,
-        "slack": 258.875,
+        "slack": 266.875,
         "need": null
       }
     ],
     "lunatic/tfs/doc/script/product/0/vend": [
       {
         "start": 0,
-        "x": 426.875,
-        "y": 179.703125,
+        "x": 430.875,
+        "y": 129.703125,
         "w": 27.125,
         "h": 14,
         "slack": 0,
@@ -136,19 +125,19 @@
     "lunatic/tfs/doc/script/product/1/name": [
       {
         "start": 0,
-        "x": 85,
-        "y": 217.796875,
+        "x": 81,
+        "y": 167.796875,
         "w": 102.015625,
         "h": 14,
-        "slack": 216.734375,
+        "slack": 224.734375,
         "need": null
       }
     ],
     "lunatic/tfs/doc/script/product/1/stock": [
       {
         "start": 0,
-        "x": 408.375,
-        "y": 218.5,
+        "x": 412.375,
+        "y": 168.5,
         "w": 5.484375,
         "h": 13,
         "slack": 0.65625,
@@ -158,8 +147,8 @@
     "lunatic/tfs/doc/script/product/1/vend": [
       {
         "start": 0,
-        "x": 426.875,
-        "y": 217.796875,
+        "x": 430.875,
+        "y": 167.796875,
         "w": 27.125,
         "h": 14,
         "slack": 0,
@@ -169,11 +158,11 @@
     "lunatic/tfs/doc/script/shelf/0/title": [
       {
         "start": 0,
-        "x": 49,
-        "y": 143,
+        "x": 45,
+        "y": 93,
         "w": 50,
         "h": 18,
-        "slack": 364,
+        "slack": 372,
         "need": null
       }
     ],
@@ -181,7 +170,7 @@
       {
         "start": 0,
         "x": 45,
-        "y": 524.609375,
+        "y": 528.609375,
         "w": 30.5625,
         "h": 13,
         "slack": 0,

@@ -213,8 +213,8 @@
     "lunatic/tfs/storage/equipment/back//off": [
       {
         "start": 0,
-        "x": 667.796875,
-        "y": 687.21875,
+        "x": 691.796875,
+        "y": 711.21875,
         "w": 57.59375,
         "h": 14,
         "slack": 0,
@@ -224,8 +224,8 @@
     "lunatic/tfs/storage/equipment/back//store": [
       {
         "start": 0,
-        "x": 577,
-        "y": 687.21875,
+        "x": 601,
+        "y": 711.21875,
         "w": 64.796875,
         "h": 14,
         "slack": 0,
@@ -290,8 +290,8 @@
     "lunatic/tfs/stored/equipment/back/0/take/label": [
       {
         "start": 0,
-        "x": 569,
-        "y": 737.421875,
+        "x": 593,
+        "y": 761.421875,
         "w": 46.203125,
         "h": 13,
         "slack": -8.203125,

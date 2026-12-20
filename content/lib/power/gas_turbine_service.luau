@@ -1,17 +1,15 @@
+-- The gas turbine on the device network: the core rotor advertises one
+-- addressed service, `turbine.control`, and every remote hand rides it --
+-- the control console's window, remote laptop `.app` windows
+-- (lib/power/gas_turbine_console.luau), and controller guests
+-- (lib/controller.luau) alike. Connected clients, revocations, and audit
+-- history live directly on the core rotor via `lib/connected_clients.luau`.
+
+local connected_clients = require("@lib/connected_clients")
 local gas_turbine = require("@lib/power/gas_turbine")
 local gas_turbine_run = require("@lib/power/gas_turbine_run")
 local record_lib = require("@lib/power/gas_turbine_record")
 
--- The gas turbine on the device network: the core rotor advertises one
--- addressed service, `turbine.control`, and every remote hand rides it --
--- the control console's window (lib/power/gas_turbine_console.luau) and a
--- controller guest (lib/controller.luau) alike. A request is a plain table
--- naming one operation; the reply carries the rotor's readout, so reading
--- status and acting are the same round trip. Only a sender on the rotor's
--- own hub is answered: the hub itself (a guest's host) or a sibling joined
--- to it (the console). A turbine further up the same tree is another
--- room's plant, and one tree over is nobody this code can hear anyway
--- (the engine's docs/devices/services.md).
 local gas_turbine_service = {}
 
 gas_turbine_service.SERVICE = "turbine.control"
@@ -23,39 +21,92 @@ export type Reply = {
     op: string,
     ok: boolean,
     reason: string?,
+    revoked: boolean?,
+    privileged: boolean?,
     status: Status?,
+    clients: { connected_clients.ClientRecord }?,
+    history: { connected_clients.HistoryEntry }?,
 }
 export type Candidate = { mac: string, name: string }
+
+local MAX_MAC_BYTES = 32
+local MAX_TEXT_BYTES = 64
 
 local OPS: { [string]: boolean } = {
     status = true,
     start = true,
     stop = true,
     set_intake = true,
+    connect = true,
+    disconnect_client = true,
 }
--- The run module's refusal words, the only reasons a start or stop names.
+table.freeze(OPS)
+
+local ALLOWED_REQUEST_KEYS: { [string]: boolean } = {
+    op = true,
+    intake = true,
+    client_mac = true,
+    client_kind = true,
+    client_name = true,
+    actor_kind = true,
+    actor_name = true,
+}
+table.freeze(ALLOWED_REQUEST_KEYS)
+
+-- The run module's refusal words plus client-session refusals.
 local REFUSALS: { [string]: boolean } = {
     not_linked = true,
     running = true,
     not_running = true,
     wrecked = true,
     too_fast = true,
+    revoked = true,
+    unauthorized = true,
 }
+table.freeze(REFUSALS)
+
+local STATUS_NUMBERS: { string } = table.freeze({
+    "rpm",
+    "power_w",
+    "integrity",
+    "max_rpm",
+    "max_temperature_k",
+    "intake_k",
+    "intake",
+})
+
+local rotors: { [string]: Handle } = {}
 
 local function finite(value: unknown): boolean
     return type(value) == "number" and value == value and math.abs(value) ~= math.huge
 end
 
--- Whether `payload` is a request this service acts on. The controller
--- bridge asks the same question of a guest's plan, so a shape the rotor
--- would refuse never spends network traffic.
+local function optional_short_string(value: unknown, max_bytes: number): boolean
+    if value == nil then
+        return true
+    end
+    return type(value) == "string" and #value >= 1 and #value <= max_bytes
+end
+
+local function clamp_intake(fraction: number): number
+    if fraction < 0.01 then
+        return 0.01
+    end
+    if fraction > 1 then
+        return 1
+    end
+    return fraction
+end
+
+-- Whether `payload` is a request this service acts on. Both the rotor and
+-- `lib/controller.luau` call this so malformed shapes never spend traffic.
 function gas_turbine_service.valid_request(payload: unknown): boolean
     if type(payload) ~= "table" then
         return false
     end
     local fields = payload :: { [unknown]: unknown }
-    for key in pairs(fields) do
-        if key ~= "op" and key ~= "intake" then
+    for key in fields do
+        if type(key) ~= "string" or not ALLOWED_REQUEST_KEYS[key] then
             return false
         end
     end
@@ -63,14 +114,29 @@ function gas_turbine_service.valid_request(payload: unknown): boolean
     if type(op) ~= "string" or not OPS[op] then
         return false
     end
-    if op == "set_intake" then
-        return finite(fields.intake)
+    if fields.client_kind ~= nil and not connected_clients.is_valid_client_kind(fields.client_kind) then
+        return false
     end
-    return fields.intake == nil
+    if not optional_short_string(fields.client_name, MAX_TEXT_BYTES) then
+        return false
+    end
+    if fields.actor_kind ~= nil and not connected_clients.is_valid_actor_kind(fields.actor_kind) then
+        return false
+    end
+    if not optional_short_string(fields.actor_name, MAX_TEXT_BYTES) then
+        return false
+    end
+    if op == "set_intake" then
+        return finite(fields.intake) and fields.client_mac == nil
+    end
+    if op == "disconnect_client" then
+        return type(fields.client_mac) == "string"
+            and #(fields.client_mac :: string) >= 1
+            and #(fields.client_mac :: string) <= MAX_MAC_BYTES
+            and fields.intake == nil
+    end
+    return fields.intake == nil and fields.client_mac == nil
 end
-
-local STATUS_NUMBERS =
-    { "rpm", "power_w", "integrity", "max_rpm", "max_temperature_k", "intake_k", "intake" }
 
 local function clean_status(value: unknown): Status?
     if type(value) ~= "table" then
@@ -92,7 +158,7 @@ local function clean_status(value: unknown): Status?
         intake = 0,
     }
     local writable = status :: { [string]: unknown }
-    for _, field in ipairs(STATUS_NUMBERS) do
+    for _, field in STATUS_NUMBERS do
         if not finite(fields[field]) then
             return nil
         end
@@ -101,9 +167,86 @@ local function clean_status(value: unknown): Status?
     return status
 end
 
+local function clean_clients(value: unknown): { connected_clients.ClientRecord }?
+    if value == nil then
+        return nil
+    end
+    if type(value) ~= "table" then
+        return nil
+    end
+    local out: { connected_clients.ClientRecord } = {}
+    for _, row in value :: { unknown } do
+        if #out >= connected_clients.MAX_CLIENTS then
+            break
+        end
+        if type(row) == "table" then
+            local rec = row :: { [string]: unknown }
+            if
+                type(rec.mac) == "string"
+                and type(rec.name) == "string"
+                and connected_clients.is_valid_client_kind(rec.kind)
+                and finite(rec.connected_tick)
+            then
+                out[#out + 1] = {
+                    mac = rec.mac,
+                    name = rec.name,
+                    kind = rec.kind :: connected_clients.ClientKind,
+                    user_name = if type(rec.user_name) == "string" and rec.user_name ~= ""
+                        then rec.user_name
+                        else nil,
+                    connected_tick = rec.connected_tick :: number,
+                }
+            end
+        end
+    end
+    return out
+end
+
+local function clean_history(value: unknown): { connected_clients.HistoryEntry }?
+    if value == nil then
+        return nil
+    end
+    if type(value) ~= "table" then
+        return nil
+    end
+    local out: { connected_clients.HistoryEntry } = {}
+    for _, row in value :: { unknown } do
+        if #out >= connected_clients.MAX_HISTORY then
+            break
+        end
+        if type(row) == "table" then
+            local rec = row :: { [string]: unknown }
+            if
+                finite(rec.tick)
+                and connected_clients.is_valid_actor_kind(rec.actor_kind)
+                and type(rec.action) == "string"
+            then
+                out[#out + 1] = {
+                    tick = rec.tick :: number,
+                    actor_kind = rec.actor_kind :: connected_clients.ActorKind,
+                    actor_name = if type(rec.actor_name) == "string" and rec.actor_name ~= ""
+                        then rec.actor_name
+                        else nil,
+                    source_mac = if type(rec.source_mac) == "string" and rec.source_mac ~= ""
+                        then rec.source_mac
+                        else nil,
+                    source_name = if type(rec.source_name) == "string" and rec.source_name ~= ""
+                        then rec.source_name
+                        else nil,
+                    action = rec.action,
+                    detail = if type(rec.detail) == "string" and rec.detail ~= ""
+                        then rec.detail
+                        else nil,
+                }
+            end
+        end
+    end
+    return out
+end
+
 -- A reply, re-spelled as fresh plain data, or nil where it is not one a
--- reader may trust. The console caches only this, and the controller
--- bridge hands a guest only this.
+-- reader may trust. Consoles, remote laptop apps, and controller guests
+-- accept only this sanitized copy.
 function gas_turbine_service.sanitize_reply(payload: unknown): Reply?
     if type(payload) ~= "table" then
         return nil
@@ -121,7 +264,10 @@ function gas_turbine_service.sanitize_reply(payload: unknown): Reply?
     local reason = fields.reason
     if
         reason ~= nil
-        and (type(reason) ~= "string" or (not REFUSALS[reason] and reason ~= "bad_request" and reason ~= "unreachable"))
+        and (
+            type(reason) ~= "string"
+            or (not REFUSALS[reason] and reason ~= "bad_request" and reason ~= "unreachable")
+        )
     then
         return nil
     end
@@ -135,12 +281,20 @@ function gas_turbine_service.sanitize_reply(payload: unknown): Reply?
     if fields.ok and status == nil then
         return nil
     end
+    local privileged: boolean? = if type(fields.privileged) == "boolean"
+        then fields.privileged
+        else nil
+    local revoked: boolean? = if type(fields.revoked) == "boolean" then fields.revoked else nil
     return {
         kind = gas_turbine_service.REPLY_KIND,
         op = op :: string,
         ok = fields.ok :: boolean,
         reason = reason :: string?,
+        revoked = revoked,
+        privileged = privileged,
         status = status,
+        clients = if privileged == true then clean_clients(fields.clients) else nil,
+        history = if privileged == true then clean_history(fields.history) else nil,
     }
 end
 
@@ -168,38 +322,29 @@ local function hub_of(state: LinkState): string?
     return if state.role == "endpoint" then state.parent else state.mac
 end
 
--- Whether the sender `mac` stands on `rotor`'s hub, resolved out of the
--- tree the rotor already stands in -- the only address book there is
--- (the engine's docs/luau-api/devices.md). The hub itself counts: a
--- controller guest speaks as its host.
-local function same_hub(rotor: Handle, mac: string): boolean
-    local own = sim.link_state(rotor)
-    if own == nil or own.suspended or own.parent == nil or mac == own.mac then
-        return false
-    end
-    if mac == own.parent then
-        return true
-    end
-    for _, node in ipairs(sim.query.link_tree(rotor)) do
-        local state = sim.link_state(node)
-        if state ~= nil and state.mac == mac then
-            return state.parent == own.parent and not state.suspended
+-- Resolve a live sender handle and its link state from `rotor`'s link tree.
+local function find_sender(rotor: Handle, mac: string): (Handle?, LinkState?)
+    for _, node in sim.query.link_tree(rotor) do
+        if node.alive then
+            local state = sim.link_state(node)
+            if state ~= nil and state.mac == mac then
+                return node, state
+            end
         end
     end
-    return false
+    return nil, nil
 end
 
--- Every functional turbine standing on `subject`'s hub: a core rotor,
--- online, whose line inspects whole. Ascending by address, as the tree
--- read answers.
-function gas_turbine_service.candidates(subject: Handle): { Candidate }
+-- Every functional turbine standing on `subject`'s hub (or full tree when
+-- `network_wide` is true for silicon viewers), ascending by address.
+function gas_turbine_service.candidates(subject: Handle, network_wide: boolean?): { Candidate }
     local out: { Candidate } = {}
     local own = sim.link_state(subject)
     if own == nil or own.suspended then
         return out
     end
     local hub = hub_of(own)
-    if hub == nil then
+    if hub == nil and network_wide ~= true then
         return out
     end
     for _, node in sim.query.link_tree(subject) do
@@ -207,18 +352,37 @@ function gas_turbine_service.candidates(subject: Handle): { Candidate }
             local state = sim.link_state(node)
             if
                 state ~= nil
-                and state.parent == hub
                 and not state.suspended
+                and (network_wide == true or state.parent == hub)
                 and record_lib.linked(node)
             then
-                table.insert(out, { mac = state.mac, name = node.name or default_core_name(node) })
+                out[#out + 1] = { mac = state.mac, name = node.name or default_core_name(node) }
             end
         end
     end
     return out
 end
 
-local rotors: { [string]: Handle } = {}
+-- Find a live core rotor on `subject`'s hub matching `mac`, or nil.
+function gas_turbine_service.find_rotor_on_hub(subject: Handle, mac: string): Handle?
+    local own = sim.link_state(subject)
+    if own == nil or own.suspended then
+        return nil
+    end
+    local hub = hub_of(own)
+    if hub == nil then
+        return nil
+    end
+    for _, node in sim.query.link_tree(subject) do
+        if node.alive and gas_turbine.is_core(node) then
+            local state = sim.link_state(node)
+            if state ~= nil and state.mac == mac and state.parent == hub then
+                return node
+            end
+        end
+    end
+    return nil
+end
 
 local function advertise(rotor: Handle): ()
     if sim.link_state(rotor) == nil then
@@ -231,10 +395,6 @@ local function advertise(rotor: Handle): ()
     })
 end
 
--- `entity.initialize.done` through the sections' handler: a rotor joins
--- the advertisement registry. Its address is its own and never changes,
--- so advertising once stands; the directory pass below repeats it for
--- whatever a topology change may have missed.
 function gas_turbine_service.on_initialized(ev: EntityInitializeDonePayload): ()
     local rotor = ev.entity
     if not rotor.alive or not gas_turbine.is_core(rotor) then
@@ -244,9 +404,8 @@ function gas_turbine_service.on_initialized(ev: EntityInitializeDonePayload): ()
     advertise(rotor)
 end
 
--- `link.directory.changed`: hold every live rotor's advertisement.
 function gas_turbine_service.on_directory_changed(): ()
-    for key, rotor in pairs(rotors) do
+    for key, rotor in rotors do
         if not rotor.alive then
             rotors[key] = nil
         else
@@ -273,9 +432,10 @@ function gas_turbine_service.failure_reply(payload: unknown): Reply
     }
 end
 
--- `link.service.delivery` on the core rotor. The run module stays the
--- one answer for what a start, a stop and the valve do; this checks who
--- is asking and spells the outcome as data.
+-- `link.service.delivery` on the core rotor. Checks hub/tree reach,
+-- revocation, and privilege; routes turbine operations through
+-- `gas_turbine_run`, logs state changes into the rotor's audit history,
+-- and includes connected clients & history for privileged callers.
 function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
     local rotor = ev.self
     if ev.service ~= gas_turbine_service.SERVICE or not rotor.alive then
@@ -290,42 +450,183 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
         end
     end
     local correlation = ev.reply
-    local function reply(ok: boolean, reason: string?, with_status: boolean): ()
+    local function reply(
+        ok: boolean,
+        reason: string?,
+        with_status: boolean,
+        privileged: boolean,
+        revoked: boolean
+    ): ()
         if correlation == nil then
             return
+        end
+        local body: { [string]: unknown } = {
+            kind = gas_turbine_service.REPLY_KIND,
+            op = op,
+            ok = ok,
+            reason = reason,
+            status = if with_status then gas_turbine_run.readout(rotor) else nil,
+        }
+        if revoked then
+            body.revoked = true
+        end
+        if privileged and not revoked then
+            body.privileged = true
+            body.clients = connected_clients.list_clients(rotor)
+            body.history = connected_clients.list_history(rotor)
         end
         sim.link.reply({
             subject = rotor,
             correlation = correlation,
-            payload = {
-                kind = gas_turbine_service.REPLY_KIND,
-                op = op,
-                ok = ok,
-                reason = reason,
-                status = if with_status then gas_turbine_run.readout(rotor) else nil,
-            },
+            payload = body,
         })
     end
-    if not same_hub(rotor, ev.from) then
-        reply(false, "unreachable", false)
+    local own = sim.link_state(rotor)
+    if own == nil or own.suspended or ev.from == own.mac then
+        reply(false, "unreachable", false, false, false)
         return
     end
+    local sender, sender_state = find_sender(rotor, ev.from)
+    if sender == nil or sender_state == nil or sender_state.suspended then
+        reply(false, "unreachable", false, false, false)
+        return
+    end
+    local on_same_hub = own.parent ~= nil
+        and (ev.from == own.parent or sender_state.parent == own.parent)
     if not gas_turbine_service.valid_request(payload) then
-        reply(false, "bad_request", false)
+        if not on_same_hub then
+            reply(false, "unreachable", false, false, false)
+            return
+        end
+        reply(false, "bad_request", false, false, false)
         return
     end
-    local request = payload :: { op: string, intake: number? }
-    if request.op == "start" then
+    local request = payload :: {
+        op: string,
+        intake: number?,
+        client_mac: string?,
+        client_kind: connected_clients.ClientKind?,
+        client_name: string?,
+        actor_kind: connected_clients.ActorKind?,
+        actor_name: string?,
+    }
+    -- Derive sender trust strictly from the live sender entity's prototype so
+    -- untrusted DISL controllers cannot spoof embedded, laptop, or silicon roles.
+    local sender_proto = sender.base or sender.prototype
+    local registered_kind: connected_clients.ClientKind? = nil
+    local reachable = on_same_hub
+    local source_name = sender.name or ev.from
+    local audit_actor_kind: connected_clients.ActorKind = "user"
+    local audit_actor_name: string? = sender.name or ev.from
+    if sender_proto == gas_turbine.CONSOLE then
+        registered_kind = "embedded" :: connected_clients.ClientKind
+        reachable = on_same_hub
+        source_name = sender.name or "gas turbine control computer"
+        audit_actor_kind = "root" :: connected_clients.ActorKind
+        audit_actor_name = nil
+    elseif sender_proto == "laptop" then
+        local is_silicon = request.client_kind == "silicon" and request.actor_kind == "silicon"
+        registered_kind = (
+            if is_silicon then "silicon" else "laptop"
+        ) :: connected_clients.ClientKind
+        reachable = if is_silicon then true else on_same_hub
+        source_name = sender.name or "laptop"
+        audit_actor_kind = (
+            if is_silicon then "silicon" else "user"
+        ) :: connected_clients.ActorKind
+        audit_actor_name = request.actor_name
+    end
+    if not reachable then
+        reply(false, "unreachable", false, false, false)
+        return
+    end
+    if registered_kind == "laptop" and connected_clients.is_revoked(rotor, ev.from) then
+        reply(false, "revoked", false, false, true)
+        return
+    end
+    if registered_kind ~= nil then
+        local ok_touch, touch_reason = connected_clients.touch_client(
+            rotor,
+            ev.from,
+            source_name,
+            registered_kind,
+            if registered_kind == "embedded" then nil else audit_actor_name
+        )
+        if not ok_touch then
+            reply(false, touch_reason or "revoked", false, false, touch_reason == "revoked")
+            return
+        end
+    end
+    local privileged =
+        connected_clients.has_privileged_access(rotor, registered_kind, ev.from, on_same_hub)
+
+    if request.op == "connect" then
+        reply(true, nil, true, privileged, false)
+    elseif request.op == "disconnect_client" then
+        if not privileged then
+            reply(false, "unauthorized", true, false, false)
+            return
+        end
+        local target_mac = request.client_mac :: string
+        local target_is_laptop = false
+        for _, client in connected_clients.list_clients(rotor) do
+            if client.mac == target_mac then
+                target_is_laptop = client.kind == "laptop"
+                break
+            end
+        end
+        if not target_is_laptop then
+            reply(false, "unauthorized", true, privileged, false)
+            return
+        end
+        connected_clients.disconnect_client(rotor, target_mac, {
+            actor_kind = audit_actor_kind,
+            actor_name = audit_actor_name,
+            source_mac = ev.from,
+            source_name = source_name,
+            action = "disconnect_client",
+            detail = target_mac,
+        })
+        local self_revoked = registered_kind == "laptop" and target_mac == ev.from
+        reply(true, nil, not self_revoked, privileged and not self_revoked, self_revoked)
+    elseif request.op == "start" then
         local started, refusal = gas_turbine_run.start(rotor, nil)
-        reply(started, reason_of(refusal), true)
+        if started then
+            connected_clients.record_change(rotor, {
+                actor_kind = audit_actor_kind,
+                actor_name = audit_actor_name,
+                source_mac = ev.from,
+                source_name = source_name,
+                action = "start",
+            })
+        end
+        reply(started, reason_of(refusal), true, privileged, false)
     elseif request.op == "stop" then
         local stopped, refusal = gas_turbine_run.stop(rotor, nil)
-        reply(stopped, reason_of(refusal), true)
+        if stopped then
+            connected_clients.record_change(rotor, {
+                actor_kind = audit_actor_kind,
+                actor_name = audit_actor_name,
+                source_mac = ev.from,
+                source_name = source_name,
+                action = "stop",
+            })
+        end
+        reply(stopped, reason_of(refusal), true, privileged, false)
     elseif request.op == "set_intake" then
-        gas_turbine_run.set_intake(rotor, request.intake :: number)
-        reply(true, nil, true)
+        local clamped = clamp_intake(request.intake :: number)
+        gas_turbine_run.set_intake(rotor, clamped)
+        connected_clients.record_change(rotor, {
+            actor_kind = audit_actor_kind,
+            actor_name = audit_actor_name,
+            source_mac = ev.from,
+            source_name = source_name,
+            action = "set_intake",
+            detail = string.format("%.2f", clamped),
+        })
+        reply(true, nil, true, privileged, false)
     else
-        reply(true, nil, true)
+        reply(true, nil, true, privileged, false)
     end
 end
 

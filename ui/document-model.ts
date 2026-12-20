@@ -297,6 +297,21 @@ export interface DockPanelState {
   shelf?: DockShelfEntry[];
   actions?: ModuleScriptAction[];
 }
+/** The handheld gas/matter analyzer's modal view (`content/items/piping/analyzer.luau`). */
+export interface AnalyzerState {
+  kind: "analyzer";
+  target_name?: string | UiLabel | null;
+  target?: string | UiLabel | null;
+  target_sprite?: string | null;
+  sprite?: string | null;
+  target_kind?: string | UiLabel | null;
+  target_layer?: string | null;
+  location?: string | UiLabel | null;
+  pressure_kpa?: number | null;
+  matter?: MatterBlock | LiveMatter | null;
+  empty?: boolean;
+  notice?: string | UiLabel | null;
+}
 /** The scrubber window's view (content/lib/scrubber_panel.luau). */
 export interface ScrubberState {
   kind: "scrubber";
@@ -458,7 +473,7 @@ export interface MatterStateBlock {
   rows?: MatterRow[];
 }
 export interface MatterBlock {
-  section: UiLabel | null;
+  section?: UiLabel | null;
   volume_l: number;
   headspace_l: number;
   temperature_k: number;

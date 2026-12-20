@@ -244,4 +244,7 @@ return {
             done = "The air scrubber comes up off the deck.",
         },
     },
+    variants = {
+        layer3 = { name_label = "lunatic/tfs:entity.air_scrubber_layer3.name", name = "air scrubber (layer 3)", props = { channel = "l3" } },
+    },
 }

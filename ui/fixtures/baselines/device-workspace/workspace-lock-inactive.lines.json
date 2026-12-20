@@ -100,25 +100,14 @@
         "need": null
       }
     ],
-    "lunatic/tfs/doc/modules/machine-name": [
-      {
-        "start": 0,
-        "x": 87,
-        "y": 94.5,
-        "w": 144,
-        "h": 18,
-        "slack": 776.515625,
-        "need": null
-      }
-    ],
     "lunatic/tfs/doc/modules/machine-status": [
       {
         "start": 0,
-        "x": 1013.515625,
+        "x": 49,
         "y": 97.3125,
         "w": 32.28125,
         "h": 13,
-        "slack": 0,
+        "slack": 964.515625,
         "need": null
       }
     ],

@@ -22,10 +22,10 @@ local content = {
     -- sets it before it hands the part over (tg's `set_piping_layer`
     -- off the RPD, RPD.dm:569), and `attach_pipe_device` reads it when
     -- the machine stands up. Every `/obj/item/pipe` in tg carries one.
-    -- Starting on the distribution run, tg's PIPING_LAYER_DEFAULT
-    -- (__DEFINES/atmospherics/atmos_piping.dm:80).
+    -- Starting on the distribution run (`l4`), matching
+    -- `structures/atmos/vent.luau`.
     modes = 5,
-    mode = 2,
+    mode = 3,
     -- Alt+click turns it: tg gives every pipe item `simple_rotation`
     -- (code/game/machinery/pipe/construction.dm:169).
     gestures = pipe_layer_cycle.FITTING_GESTURES,

@@ -11,12 +11,16 @@ import {
 } from "./tokens";
 
 export const documentRules: UiStyleRule[] = [
-  // Host window parts: the title strip, and a body whose padding belongs
-  // to the document drawn inside it (docs/pack-ui/style-host.md).
+  // Host window parts: the title strip, its entity icon, and a body whose
+  // padding belongs to the document drawn inside it (docs/pack-ui/style-host.md).
   rule("window-title", {
-    minHeight: 24, alignItems: "center", paddingTop: 5, paddingBottom: 5, paddingLeft: 9, paddingRight: 9,
+    minHeight: 24, alignItems: "center", gap: 6, paddingTop: 5, paddingBottom: 5, paddingLeft: 9, paddingRight: 9,
     textTransform: "uppercase", backgroundColor: titleFace, borderBottom: edge(titleLine),
     fontFamily: "mono", fontSize: 11, letterSpacing: 1, color: ink,
+  }),
+  rule("window-icon", {
+    width: 18, height: 18, flexGrow: 0, flexShrink: 0, alignSelf: "center",
+    imageRendering: "pixelated", pointerEvents: "none",
   }),
   // The body hands scrolling down to the Screen laid in it
   // (docs/pack-ui/components.md, "Scrolling and the height chain").
@@ -40,9 +44,13 @@ export const documentRules: UiStyleRule[] = [
   rule("doc-heading-state", { fontFamily: "mono", fontSize: 11, whiteSpace: "nowrap" }),
   rule("doc-status", { fontSize: 11, color: dim }),
   rule("doc-unavailable", { fontSize: 11, color: ink }),
-  rule("toolbar", { padding: 12, borderBottom: edge(titleLine) }, { within: "doc-pane" }),
-  rule("screen-footer", { padding: 12, borderTop: edge(titleLine) }, { within: "doc-pane" }),
-  rule("doc-body", { padding: 16, gap: 6 }),
+  rule("toolbar", { paddingTop: 8, paddingBottom: 8, paddingLeft: 12, paddingRight: 12, borderBottom: edge(titleLine) }, { within: "doc-pane" }),
+  rule("screen-footer", { paddingTop: 8, paddingBottom: 8, paddingLeft: 12, paddingRight: 12, borderTop: edge(titleLine) }, { within: "doc-pane" }),
+  rule("doc-body", { padding: 12, gap: 6 }),
+  rule("slider", { accentColor: teal, color: ink }),
+  rule("analyzer-head", { alignItems: "center", gap: 8 }),
+  rule("analyzer-icon", { width: 24, height: 24, flexShrink: 0, imageRendering: "pixelated", pointerEvents: "none" }),
+  rule("analyzer-target", { fontSize: 14, fontWeight: 700, color: ink, minWidth: 0 }),
 
   // A module readout: eyebrow, heading, stat blocks, then its rows. A
   // stat's own label is an eyebrow too.
@@ -110,4 +118,8 @@ export const documentRules: UiStyleRule[] = [
   rule("copier-identity", { alignItems: "center", justifyContent: "space-between", gap: 8 }),
   rule("copier-controls", { width: "100%", alignItems: "center", gap: 8, paddingBottom: 8, borderBottom: edge(titleLine) }),
   rule("copier-paper", { display: "block", backgroundColor: paper, color: paperInk, padding: 12, minHeight: 180 }),
+  rule("embedded-root-badge", { fontFamily: "mono", fontWeight: 700, letterSpacing: 1 }),
+  rule("embedded-actor-row", { alignItems: "center", gap: 4 }),
+  rule("embedded-client-head", { alignItems: "center", gap: 6 }),
+  rule("desktop-apps-bar", { width: "100%", flexWrap: "wrap" }),
 ];

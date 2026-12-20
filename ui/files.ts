@@ -2,8 +2,8 @@
 // operation. Files keeps contact drives beside the reader. Details owns
 // connection management; Controls owns reached panels (docs/LAPTOP.md).
 import type { ScreenParts, ScrollAxis, UiNode } from "@lunatic/ui";
-import { Stack, Tabs } from "@lunatic/ui";
-import type { DocumentIdentity, ModuleState, StoreRow } from "./document-model";
+import { Stack, Tabs, t } from "@lunatic/ui";
+import type { DocumentIdentity, FileRow, ModuleState, StoreRow } from "./document-model";
 import { driveLetter, drivePane, plainCopy, type CopyTarget } from "./files-drive";
 import { editorGuard, editorPane } from "./files-editor";
 import { createFileDialog } from "./files-create";
@@ -14,7 +14,7 @@ import { linkMeta, refusalDialog } from "./documents-device";
 import { documentAction } from "./document-action";
 import { tfs } from "./strings";
 import { bodyId, currentBuffer, fileOption, localGuard, retainOpenFileBuffers, pollContinuation, guard } from "./files-buffer";
-import { bind, column, icon, nodeCount, panel, press, some, text } from "./view";
+import { bind, column, icon, nodeCount, panel, press, some, text, type Command } from "./view";
 
 /** The protocol's per-tree node budget (docs/pack-ui/components.md) and the
  *  share kept for the editor's own rows (~32), the screen wrappers and slack. */
@@ -25,6 +25,21 @@ export { retainOpenFileBuffers, pollContinuation, guard } from "./files-buffer";
 /** The held tool a contact workspace is worked through: the window's title. */
 export interface Identity { sprite?: string; name?: string }
 export interface WorkspaceParts extends ScreenParts { bodyAxis?: ScrollAxis }
+
+/** One installed `.app` file on a laptop desktop. */
+export interface DesktopApp {
+  uid: number;
+  name: string;
+  appId: string;
+  labelKey?: string;
+  sprite?: string;
+}
+
+/** Optional launcher hook supplied by a laptop desktop. */
+export interface DesktopAppLauncher {
+  apps: DesktopApp[];
+  launch: (uid: number) => Command;
+}
 
 type Owner = "tool" | "target";
 
@@ -48,10 +63,10 @@ interface Side { key: string; node: UiNode }
  *  wherever the owner has a slot, loaded or not. */
 interface Shown { owner: Owner; drives: string[]; selected: string; store?: StoreRow }
 
-/** The workspace's own bar: the device, its link, native lock action and the
- * machine's controls. */
+/** The workspace's own bar: the device (omitted when it duplicates the
+ *  window title), its link, native lock action and the machine's controls. */
 export function workspaceHeading(id: string, doc: DocumentIdentity, state: Partial<ModuleState>, status: string | undefined,
-  active: boolean, controls: UiNode[] = []): UiNode {
+  active: boolean, controls: UiNode[] = [], showIdentity = true): UiNode {
   const device = state.name ?? doc.title;
   const lock = state.toggles?.find((row) => row.field === "link_lock");
   const lockAction = lock ? documentAction(doc, "toggle", {
@@ -68,25 +83,120 @@ export function workspaceHeading(id: string, doc: DocumentIdentity, state: Parti
       });
     return { ...button, class: [...(button.class ?? []), "workspace-lock"] };
   })() : null;
+  const linkNode = linkMeta(id, state, ["workspace-machine-link"], ["workspace-machine-state"], true);
+  const statusCls = !showIdentity && !linkNode ? ["hint", "grow"] : ["hint"];
   return Stack(`${id}/heading`, some(
-    icon(`${id}/machine-icon`, state.owner_sprite ?? doc.owner_sprite, device),
-    text(`${id}/machine-name`, device, ["workspace-machine-name", ...(state.link ? [] : ["grow"])]),
-    linkMeta(id, state, ["workspace-machine-link"], ["workspace-machine-state"], true),
-    status ? text(`${id}/machine-status`, status, ["hint"]) : null,
+    showIdentity ? icon(`${id}/machine-icon`, state.owner_sprite ?? doc.owner_sprite, device) : null,
+    showIdentity
+      ? text(`${id}/machine-name`, device, ["workspace-machine-name", ...(state.link ? [] : ["grow"])])
+      : null,
+    linkNode,
+    status ? text(`${id}/machine-status`, status, statusCls) : null,
     lockButton,
     controls.length ? Stack(`${id}/machine-controls`, controls, { gap: 4, align: "center" }) : null,
   ), { align: "center", gap: 6, cls: ["workspace-frame", "workspace-heading"], style: { width: "100%" } });
 }
 
+function appCaption(app: DesktopApp): string {
+  return app.labelKey ? t(app.labelKey) : app.name;
+}
+
+/** Merge script-reported app metadata with the live host file list so copied
+ *  or deleted `.app` files stay immediately accurate. */
+function liveDesktopApps(state: Partial<ModuleState>, launcher: DesktopAppLauncher | undefined): DesktopApp[] {
+  if (!launcher) return [];
+  const byUid = new Map<number, DesktopApp>();
+  for (const app of launcher.apps) byUid.set(app.uid, app);
+  const hostFiles = (state.files ?? []).filter((file) => file.store === "host" && file.ext === "app");
+  if (!state.files) return launcher.apps;
+  return hostFiles.map((file) => {
+    const known = byUid.get(file.uid);
+    return known ?? { uid: file.uid, name: file.name, appId: file.name };
+  });
+}
+
+function appsToolbar(
+  id: string,
+  apps: DesktopApp[],
+  launcher: DesktopAppLauncher,
+  active: boolean,
+): UiNode | null {
+  if (!apps.length) return null;
+  return Stack(`${id}/apps-bar`, [
+    text(`${id}/apps-bar/label`, tfs("ui.desktop.apps"), ["hint"]),
+    ...apps.map((app) => press(
+      `${id}/app/${app.uid}/launch`,
+      appCaption(app),
+      launcher.launch(app.uid),
+      {
+        ...(app.sprite ? { icon: app.sprite } : {}),
+        variant: "primary",
+        disabled: !active,
+      },
+    )),
+  ], { align: "center", gap: 6, cls: ["workspace-frame", "desktop-apps-bar"] });
+}
+
+/** Inject Launch buttons beside `.app` entries on the laptop's host drive and
+ *  substitute each app's registered sprite for the fallback `file_disl` icon. */
+function attachAppFileActions(
+  node: UiNode,
+  id: string,
+  state: Partial<ModuleState>,
+  apps: DesktopApp[],
+  launcher: DesktopAppLauncher,
+  active: boolean,
+): UiNode {
+  const hostFiles = (state.files ?? []).filter((file) => file.store === "host");
+  const appByUid = new Map<number, DesktopApp>();
+  for (const app of apps) appByUid.set(app.uid, app);
+  const appByPrefix = new Map<string, { file: FileRow; app?: DesktopApp }>();
+  hostFiles.forEach((file, index) => {
+    if (file.ext === "app") {
+      appByPrefix.set(`${id}/drive/host/file/${index}`, { file, app: appByUid.get(file.uid) });
+    }
+  });
+  if (!appByPrefix.size) return node;
+
+  const visit = (current: UiNode): UiNode => {
+    if (current.id?.endsWith("/icon")) {
+      const prefix = current.id.slice(0, -"/icon".length);
+      const match = appByPrefix.get(prefix);
+      if (match) {
+        return { ...current, asset: match.app?.sprite ?? "file_disl" };
+      }
+    }
+    if (current.id?.endsWith("/actions")) {
+      const prefix = current.id.slice(0, -"/actions".length);
+      const match = appByPrefix.get(prefix);
+      if (match) {
+        const launchButton = press(
+          `${prefix}/launch`,
+          tfs("ui.desktop.launch_app"),
+          launcher.launch(match.file.uid),
+          { variant: "primary", disabled: !active },
+        );
+        return {
+          ...current,
+          children: [launchButton, ...(current.children ?? [])],
+        };
+      }
+    }
+    if (!current.children?.length) return current;
+    return { ...current, children: current.children.map(visit) };
+  };
+  return visit(node);
+}
+
 export function filePanes(id: string, doc: DocumentIdentity, state: Partial<ModuleState>, active: boolean,
-  controls: UiNode[] = [], tool?: Identity): WorkspaceParts {
+  controls: UiNode[] = [], tool?: Identity, appLauncher?: DesktopAppLauncher): WorkspaceParts {
   const stores = state.stores ?? [];
   const device = state.name ?? doc.title;
   const memory = `${doc.id}/${doc.generation}`;
   const hasControls = state.script?.linked !== undefined;
   const hasPrograms = state.program_slots !== undefined;
   const detailsState = ownState(state);
-  const readings = moduleBody(`${id}/information`, doc, detailsState, active, false);
+  const readings = moduleBody(`${id}/information`, doc, detailsState, active);
   const hasDetails = readings.length > 0;
   const remembered = selected.get(memory);
   const page: WorkspacePage = remembered === "details" && hasDetails
@@ -99,15 +209,21 @@ export function filePanes(id: string, doc: DocumentIdentity, state: Partial<Modu
           ? "files"
           : "controls";
   selected.set(memory, page);
+  // Keep target identity when remote-programming a different device; suppress
+  // redundant self-title on a plain desktop whose window title already matches.
+  const showIdentity = Boolean(tool) || (Boolean(device) && device !== doc.title);
   const heading = workspaceHeading(id, doc, state,
-    tool ? tfs("ui.workspace.connected") : state.link ? undefined : tfs("ui.workspace.ready"), active, controls);
+    tool ? tfs("ui.workspace.connected") : state.link ? undefined : tfs("ui.workspace.ready"),
+    active, controls, showIdentity);
   const tabs = workspaceTabs(id, doc, state, page, hasDetails, hasControls, hasPrograms);
+  const desktopApps = liveDesktopApps(state, appLauncher);
+  const appsBar = appLauncher ? appsToolbar(id, desktopApps, appLauncher, active) : null;
   const summary = hasPrograms
     ? programSummary(id, doc, state, active, localGuard(id, () => {
         selected.set(memory, "programs");
     }))
     : null;
-  let toolbar = some(heading, tabs, summary);
+  let toolbar = some(heading, appsBar, tabs, summary);
   let body: UiNode[];
   if (page === "details") {
     body = [panel(`${id}/details-body`, readings, {
@@ -123,10 +239,15 @@ export function filePanes(id: string, doc: DocumentIdentity, state: Partial<Modu
       cls: ["workspace-frame"], style: { width: "100%" },
     })];
   } else {
-    const [left, right] = tool ? contactSides(id, doc, state, tool.name ?? "", device, active) : plainSides(id, doc, state, active);
+    const [rawLeft, right] = tool
+      ? contactSides(id, doc, state, tool.name ?? "", device, active)
+      : plainSides(id, doc, state, active);
+    const left = rawLeft && appLauncher && !tool
+      ? { ...rawLeft, node: attachAppFileActions(rawLeft.node, id, state, desktopApps, appLauncher, active) }
+      : rawLeft;
     // The reader takes what the tree has left: two full drives alone can
     // approach the budget, and one node over faults the whole desktop.
-    const spent = nodeCount(some(heading, tabs, summary, left?.node ?? null, right?.node ?? null));
+    const spent = nodeCount(some(heading, appsBar, tabs, summary, left?.node ?? null, right?.node ?? null));
     const editor = editorPane(id, doc, state, active, TREE_NODES - TREE_RESERVE - spent);
     const children = some(
       left?.node ?? null,

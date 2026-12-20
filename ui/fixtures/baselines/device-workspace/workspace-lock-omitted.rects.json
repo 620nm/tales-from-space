@@ -152,11 +152,11 @@
     "lunatic/tfs/doc/modules#label": {
       "x": 41,
       "y": 43.3125,
-      "w": 1030,
+      "w": 1034,
       "h": 15.390625
     },
     "lunatic/tfs/doc/modules#maximize": {
-      "x": 1079,
+      "x": 1081,
       "y": 37,
       "w": 28,
       "h": 28
@@ -175,13 +175,13 @@
     },
     "lunatic/tfs/doc/modules/controls-body": {
       "x": 40,
-      "y": 179,
+      "y": 162.390625,
       "w": 1092,
       "h": 15.390625
     },
     "lunatic/tfs/doc/modules/controls/empty": {
       "x": 40,
-      "y": 179,
+      "y": 162.390625,
       "w": 1092,
       "h": 15.390625
     },
@@ -189,24 +189,12 @@
       "x": 40,
       "y": 79,
       "w": 1104,
-      "h": 50
-    },
-    "lunatic/tfs/doc/modules/machine-icon": {
-      "x": 49,
-      "y": 88,
-      "w": 32,
-      "h": 32
-    },
-    "lunatic/tfs/doc/modules/machine-name": {
-      "x": 87,
-      "y": 93.5,
-      "w": 1009.71875,
-      "h": 21
+      "h": 33.390625
     },
     "lunatic/tfs/doc/modules/machine-status": {
-      "x": 1102.71875,
-      "y": 96.3125,
-      "w": 32.28125,
+      "x": 49,
+      "y": 88,
+      "w": 1086,
       "h": 15.390625
     },
     "lunatic/tfs/doc/modules/workspace": {
@@ -217,31 +205,31 @@
     },
     "lunatic/tfs/doc/modules/workspace-tabs": {
       "x": 40,
-      "y": 133,
+      "y": 116.390625,
       "w": 1104,
       "h": 36
     },
     "lunatic/tfs/doc/modules/workspace/body": {
       "x": 40,
-      "y": 179,
+      "y": 162.390625,
       "w": 1104,
-      "h": 514
+      "h": 530.609375
     },
     "lunatic/tfs/doc/modules/workspace/controls": {
       "x": 112.40625,
-      "y": 133,
+      "y": 116.390625,
       "w": 79.59375,
       "h": 35
     },
     "lunatic/tfs/doc/modules/workspace/details": {
       "x": 40,
-      "y": 133,
+      "y": 116.390625,
       "w": 72.40625,
       "h": 35
     },
     "lunatic/tfs/doc/modules/workspace/files": {
       "x": 192,
-      "y": 133,
+      "y": 116.390625,
       "w": 86.796875,
       "h": 35
     },
@@ -249,7 +237,7 @@
       "x": 40,
       "y": 79,
       "w": 1104,
-      "h": 94
+      "h": 77.390625
     },
     "lunatic/tfs/gameplay": {
       "x": 0,

@@ -81,8 +81,8 @@
     "lunatic/tfs/doc/script/copy": [
       {
         "start": 0,
-        "x": 534.53125,
-        "y": 167.40625,
+        "x": 158.53125,
+        "y": 112,
         "w": 26.515625,
         "h": 14,
         "slack": 0,
@@ -92,32 +92,10 @@
     "lunatic/tfs/doc/script/eject": [
       {
         "start": 0,
-        "x": 587.0625,
-        "y": 167.40625,
+        "x": 211.0625,
+        "y": 112,
         "w": 59.796875,
         "h": 14,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/heading": [
-      {
-        "start": 0,
-        "x": 417,
-        "y": 75,
-        "w": 84.125,
-        "h": 18,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/identity/name": [
-      {
-        "start": 0,
-        "x": 421,
-        "y": 124,
-        "w": 94.09375,
-        "h": 30,
         "slack": 0,
         "need": null
       }
@@ -125,8 +103,8 @@
     "lunatic/tfs/doc/script/identity/paper": [
       {
         "start": 0,
-        "x": 795.828125,
-        "y": 132.703125,
+        "x": 314.1875,
+        "y": 85,
         "w": 37.640625,
         "h": 13,
         "slack": 0,
@@ -136,8 +114,8 @@
     "lunatic/tfs/doc/script/identity/power": [
       {
         "start": 0,
-        "x": 640.296875,
-        "y": 132.703125,
+        "x": 45,
+        "y": 85,
         "w": 30.34375,
         "h": 13,
         "slack": 0,
@@ -147,8 +125,8 @@
     "lunatic/tfs/doc/script/identity/toner": [
       {
         "start": 0,
-        "x": 958.671875,
-        "y": 132.703125,
+        "x": 590.671875,
+        "y": 85,
         "w": 36.328125,
         "h": 13,
         "slack": 0,
@@ -158,19 +136,19 @@
     "lunatic/tfs/doc/script/original/empty": [
       {
         "start": 0,
-        "x": 433,
-        "y": 218.796875,
+        "x": 57,
+        "y": 163.390625,
         "w": 95.453125,
         "h": 13,
-        "slack": 454.546875,
+        "slack": 462.546875,
         "need": null
       }
     ],
     "lunatic/tfs/doc/script/status": [
       {
         "start": 0,
-        "x": 417,
-        "y": 514.609375,
+        "x": 45,
+        "y": 528.609375,
         "w": 30.5625,
         "h": 13,
         "slack": 0,

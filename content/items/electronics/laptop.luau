@@ -1,6 +1,8 @@
-local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local embedded_system = require("@lib/embedded_system")
+local laptop_apps = require("@lib/laptop_apps")
 local media_drive = require("@lib/media_drive")
+local physical_profiles = require("@lib/physical_profiles")
 local pipe_panel = require("@lib/pipe_panel")
 
 -- Lid, power and cartridge gestures: tg laptop.dm:68-105 (a closed lid
@@ -83,6 +85,8 @@ local content = {
     drive = { seat = "drive" },
     files = { capacity = 65536, files = 16 },
     ui = { modules = { "files", "editor" } },
+    -- Network endpoint so laptops can join access points and run remote `.app` clients.
+    link = { device_link_interface = true, role = "endpoint", class = "terminal" },
     slots = {
         card = { seat = "card", accepts = { equipment = "id" } },
     },
@@ -136,6 +140,25 @@ content.actions = {
         label = "lunatic/tfs:ui.affordance.connect_not_ready",
         visible = { ["not"] = action_rules.fact("held.state", "on") },
         target = action_rules.fact("target.has_programming_interface", true),
+        held = false,
+        suggest = true,
+        suggest_implement = { item = "laptop", state = "on" },
+    },
+    {
+        id = "download_app",
+        gesture = "primary",
+        route = "held",
+        label = "lunatic/tfs:ui.affordance.download_app",
+        target = embedded_system.target_selector(),
+        held = action_rules.fact("held.state", "on"),
+    },
+    {
+        id = "download_app_not_ready",
+        gesture = "primary",
+        route = "held",
+        label = "lunatic/tfs:ui.affordance.connect_not_ready",
+        visible = { ["not"] = action_rules.fact("held.state", "on") },
+        target = embedded_system.target_selector(),
         held = false,
         suggest = true,
         suggest_implement = { item = "laptop", state = "on" },
@@ -227,14 +250,21 @@ if sim ~= nil then
     local function document(self: Handle, powered: boolean)
         local card = sim.seat.contents(self, "card")[1] ~= nil
         local cartridge = sim.seat.contents(self, "drive")[1] ~= nil
+        local apps = if powered
+            then laptop_apps.list_installed(self, embedded_system.meta_of)
+            else {}
         local view = {
             kind = "desktop",
             wallpaper = sim.field.get(self, WALLPAPER_FIELD),
             powered = powered,
             card = card,
             cartridge = cartridge,
+            apps = apps,
         }
         local actions: { [string]: number } = { power = 0, close = 0 }
+        if powered then
+            actions.launch_app = 16
+        end
         if card then
             actions.eject_id = 0
         end
@@ -252,6 +282,7 @@ if sim ~= nil then
     local function close(self: Handle)
         sim.field.set({ entity = self, key = OPEN_FIELD, value = false })
         sim.appearance.set_state({ entity = self, state = "closed" })
+        embedded_system.close_all(self)
         ui.close_all({ owner = self })
     end
 
@@ -267,6 +298,9 @@ if sim ~= nil then
         sim.field.set({ entity = self, key = POWERED_FIELD, value = powered })
         sim.appearance.set_state({ entity = self, state = if powered then "on" else "off" })
         sound(if powered then "computer_start" else "computer_end", at)
+        if not powered then
+            embedded_system.close_all(self)
+        end
         refresh(self, powered)
     end
 
@@ -344,7 +378,7 @@ if sim ~= nil then
         if held == nil then
             return { replaced = false }
         end
-        for _, entry in ipairs(SLOT_SEATS) do
+        for _, entry in SLOT_SEATS do
             if self:item_slot_accepts(entry.seat, held) then
                 local hand = media_drive.hand_holding(ev.actor, held)
                 if hand ~= nil then
@@ -443,7 +477,11 @@ if sim ~= nil then
     -- A shut lock is the engine's to show: the same session opens on the lock
     -- screen and widens once it opens (the engine's docs/pack-ui/server.md).
     behavior:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local self, target = ev.subject, ev.claim and ev.claim.entity
+        local self = ev.subject
+        local target = (ev.claim and ev.claim.entity) or ev.target
+        if embedded_system.try_download_app(self, target, ev.actor) then
+            return true
+        end
         -- The `connect` row's own fact: anything else keeps its ordinary click.
         local link = target and sim.link_state(target)
         if not link or not link.programming then
@@ -494,10 +532,14 @@ if sim ~= nil then
         return true
     end)
 
-    -- `connect` refused a laptop that is not on: say which step is missing.
+    -- `connect` / `download_app` refused a laptop that is not on: say which step is missing.
     behavior:handle("interaction.use.refused", { kind = "react", route = "use" }, function(ev)
         local r = ev.action_refusal
-        if r.action ~= "connect" or r.fact ~= "held.state" or r.resolved then
+        if
+            (r.action ~= "connect" and r.action ~= "download_app")
+            or r.fact ~= "held.state"
+            or r.resolved
+        then
             return
         end
         local missing = unready(ev.subject)
@@ -506,8 +548,29 @@ if sim ~= nil then
         end
     end)
 
+    behavior:handle("link.service.reply", { kind = "react" }, embedded_system.on_reply)
+
+    local function on_documents_changed(ev: DocumentsWriteDonePayload | DocumentsDeleteDonePayload): ()
+        local machine = ev.subject
+        if
+            machine == nil
+            or not machine.alive
+            or machine.prototype ~= "laptop"
+            or machine.state ~= "on"
+        then
+            return
+        end
+        refresh(machine, true)
+    end
+
+    sim.handle("documents.write.done", { kind = "react" }, on_documents_changed)
+    sim.handle("documents.delete.done", { kind = "react" }, on_documents_changed)
+
     behavior:handle("interaction.act", { kind = "replace", route = "act" }, function(ev)
         local self = ev.subject
+        if ev.channel ~= nil then
+            return embedded_system.on_act(ev)
+        end
         if self.state == "closed" then
             return true
         end
@@ -515,6 +578,11 @@ if sim ~= nil then
             close(self)
         elseif ev.action == "power" then
             switch(self, sim.field.get(self, POWERED_FIELD) ~= true, ev.at)
+        elseif ev.action == "launch_app" then
+            local uid = tonumber(ev.value)
+            if uid ~= nil and uid % 1 == 0 and uid > 0 then
+                embedded_system.launch(self, ev.actor, uid)
+            end
         elseif ev.action == "eject_id" then
             media_drive.eject(
                 self,

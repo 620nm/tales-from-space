@@ -178,10 +178,20 @@ local function join_all(p: number, x: number, y: number, id: string?, grayed: st
     end
     t.tick()
     assert(rows(t.ui(p, channel), "link_lock")[1].on, "the lock opens for whoever stands at it")
-    local listed = rows(t.ui(p, channel), "link_join")
+    local function non_laptop(list: { ui_controls.Record }): { ui_controls.Record }
+        local out: { ui_controls.Record } = {}
+        for _, row in list do
+            local subject = row.subject
+            if type(subject) ~= "table" or (subject :: { name: unknown }).name ~= "laptop" then
+                out[#out + 1] = row
+            end
+        end
+        return out
+    end
+    local listed = non_laptop(rows(t.ui(p, channel), "link_join"))
     local offered = #listed
     if grayed ~= nil then
-        local takeable = #ui_controls.pressable(ui_controls.record(t.ui(p, channel)), "link_join")
+        local takeable = #non_laptop(ui_controls.pressable(ui_controls.record(t.ui(p, channel)), "link_join"))
         assert(offered - takeable == 1, "one listed row is grayed: " .. (offered - takeable))
         for _, row in ipairs(listed) do
             local why = ui_controls.unavailable(row)
@@ -189,7 +199,7 @@ local function join_all(p: number, x: number, y: number, id: string?, grayed: st
         end
     end
     for _ = 1, offered do
-        local offer = ui_controls.pressable(ui_controls.record(t.ui(p, channel)), "link_join")[1]
+        local offer = non_laptop(ui_controls.pressable(ui_controls.record(t.ui(p, channel)), "link_join"))[1]
         if offer == nil then
             break
         end
@@ -197,7 +207,7 @@ local function join_all(p: number, x: number, y: number, id: string?, grayed: st
         t.tick()
     end
     assert(
-        #ui_controls.pressable(ui_controls.record(t.ui(p, channel)), "link_join") == 0,
+        #non_laptop(ui_controls.pressable(ui_controls.record(t.ui(p, channel)), "link_join")) == 0,
         "every row a press could take was taken"
     )
     t.ui_close(p, channel)

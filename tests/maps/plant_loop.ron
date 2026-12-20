@@ -56,7 +56,7 @@
                 (9, 1, "layer_adapter"),
                 // The ward: one supply vent, and one scrubber pointed at CO2 with
                 // the dial wide open and no floor, as a recovery leg.
-                (6, 3, "vent", { "pipe": "east" }),
+                (6, 3, "vent.layer3", { "pipe": "east" }),
                 (5, 1, "air_scrubber", "scrubbing", { "pipe": "east", "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }),
             ],
             conduits: [

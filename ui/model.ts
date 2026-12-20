@@ -1,5 +1,5 @@
 import type { Json, UiLabel } from "@lunatic/ui";
-import type { PanelDocument } from "./document-model";
+import type { MatterBlock, PanelDocument } from "./document-model";
 import type { StaffState } from "./staff/model";
 import type { StaffContactState } from "./contact/model";
 
@@ -133,6 +133,16 @@ export interface PreparationState {
   issue: PreparationIssue | null;
   limits?: PreparationDraftLimits;
 }
+export interface ContextTarget {
+  kind?: "conduit" | string;
+  sprite?: string | null;
+  color?: string | null;
+  name: string;
+  name_label?: UiLabel | null;
+  target?: Json;
+  conduit?: Json;
+  examine?: Json;
+}
 export interface GameplayView {
   body: boolean;
   documents?: Record<string, PanelDocument>;
@@ -168,6 +178,7 @@ export interface GameplayView {
       appearance?: string | null;
       title: string;
       lines: { spans: { text: string; color?: string | null }[] }[];
+      matter?: MatterBlock | null;
     }[];
     /** A thing in the world is read as the composed look the client
      *  minted for it; a thing in a slot has only its own sprite. */
@@ -182,7 +193,7 @@ export interface GameplayView {
       sprite?: string | null;
       actions?: HoverAction[];
     };
-    context?: { sprite?: string | null; name: string; target: Json }[];
+    context?: ContextTarget[];
     progress?: { job: number; sequence: number; ms: number }[];
     speech?: {
       id: number;
