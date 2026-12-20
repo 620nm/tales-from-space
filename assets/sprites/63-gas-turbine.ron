@@ -88,7 +88,10 @@
         (sheet: "steam_core", sprites: [
             Directions("steam_core_closed", "closed"),
             Directions("steam_core_open", "open"),
-            Directions("steam_core_running", "running"),
+            Anim("steam_core_running_s", "running", s),
+            Anim("steam_core_running_n", "running", n),
+            Anim("steam_core_running_e", "running", e),
+            Anim("steam_core_running_w", "running", w),
         ]),
         (sheet: "steam_exhaust", sprites: [
             Directions("steam_exhaust_closed", "closed"),
