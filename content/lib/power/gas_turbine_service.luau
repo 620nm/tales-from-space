@@ -23,11 +23,21 @@ export type Reply = {
     reason: string?,
     revoked: boolean?,
     privileged: boolean?,
+    silicon: boolean?,
     status: Status?,
     clients: { connected_clients.ClientRecord }?,
     history: { connected_clients.HistoryEntry }?,
 }
 export type Candidate = { mac: string, name: string }
+export type LaptopSessionDecision = {
+    is_silicon: boolean,
+    reachable: boolean,
+    revoked: boolean,
+    should_touch: boolean,
+    client_kind: connected_clients.ClientKind,
+    auth_kind: connected_clients.ClientKind,
+    audit_actor_kind: connected_clients.ActorKind,
+}
 
 local MAX_MAC_BYTES = 32
 local MAX_TEXT_BYTES = 64
@@ -285,6 +295,7 @@ function gas_turbine_service.sanitize_reply(payload: unknown): Reply?
         then fields.privileged
         else nil
     local revoked: boolean? = if type(fields.revoked) == "boolean" then fields.revoked else nil
+    local silicon: boolean? = if type(fields.silicon) == "boolean" then fields.silicon else nil
     return {
         kind = gas_turbine_service.REPLY_KIND,
         op = op :: string,
@@ -292,6 +303,7 @@ function gas_turbine_service.sanitize_reply(payload: unknown): Reply?
         reason = reason :: string?,
         revoked = revoked,
         privileged = privileged,
+        silicon = silicon,
         status = status,
         clients = if privileged == true then clean_clients(fields.clients) else nil,
         history = if privileged == true then clean_history(fields.history) else nil,
@@ -395,6 +407,32 @@ local function advertise(rotor: Handle): ()
     })
 end
 
+function gas_turbine_service.reset(): ()
+    table.clear(rotors)
+end
+
+-- Resolve access, revocation, and roster behavior for a request arriving from a
+-- physical laptop. A silicon acting through a laptop never changes the laptop's
+-- registered `kind` away from `"laptop"` and never clears its revocation.
+function gas_turbine_service.resolve_laptop_session(
+    actor_kind: connected_clients.ActorKind?,
+    on_same_hub: boolean,
+    laptop_revoked: boolean
+): LaptopSessionDecision
+    local is_silicon = actor_kind == "silicon"
+    return {
+        is_silicon = is_silicon,
+        reachable = if is_silicon then true else on_same_hub,
+        revoked = not is_silicon and laptop_revoked,
+        should_touch = not laptop_revoked,
+        client_kind = "laptop" :: connected_clients.ClientKind,
+        auth_kind = (if is_silicon then "silicon" else "laptop") :: connected_clients.ClientKind,
+        audit_actor_kind = (
+            if is_silicon then "silicon" else "user"
+        ) :: connected_clients.ActorKind,
+    }
+end
+
 function gas_turbine_service.on_initialized(ev: EntityInitializeDonePayload): ()
     local rotor = ev.entity
     if not rotor.alive or not gas_turbine.is_core(rotor) then
@@ -455,7 +493,8 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
         reason: string?,
         with_status: boolean,
         privileged: boolean,
-        revoked: boolean
+        revoked: boolean,
+        for_silicon: boolean
     ): ()
         if correlation == nil then
             return
@@ -470,6 +509,9 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
         if revoked then
             body.revoked = true
         end
+        if for_silicon then
+            body.silicon = true
+        end
         if privileged and not revoked then
             body.privileged = true
             body.clients = connected_clients.list_clients(rotor)
@@ -483,22 +525,22 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
     end
     local own = sim.link_state(rotor)
     if own == nil or own.suspended or ev.from == own.mac then
-        reply(false, "unreachable", false, false, false)
+        reply(false, "unreachable", false, false, false, false)
         return
     end
     local sender, sender_state = find_sender(rotor, ev.from)
     if sender == nil or sender_state == nil or sender_state.suspended then
-        reply(false, "unreachable", false, false, false)
+        reply(false, "unreachable", false, false, false, false)
         return
     end
     local on_same_hub = own.parent ~= nil
         and (ev.from == own.parent or sender_state.parent == own.parent)
     if not gas_turbine_service.valid_request(payload) then
         if not on_same_hub then
-            reply(false, "unreachable", false, false, false)
+            reply(false, "unreachable", false, false, false, false)
             return
         end
-        reply(false, "bad_request", false, false, false)
+        reply(false, "bad_request", false, false, false, false)
         return
     end
     local request = payload :: {
@@ -514,37 +556,47 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
     -- untrusted DISL controllers cannot spoof embedded, laptop, or silicon roles.
     local sender_proto = sender.base or sender.prototype
     local registered_kind: connected_clients.ClientKind? = nil
+    local auth_kind: connected_clients.ClientKind? = nil
+    local is_silicon = false
+    local should_touch = false
     local reachable = on_same_hub
     local source_name = sender.name or ev.from
     local audit_actor_kind: connected_clients.ActorKind = "user"
     local audit_actor_name: string? = sender.name or ev.from
     if sender_proto == gas_turbine.CONSOLE then
         registered_kind = "embedded" :: connected_clients.ClientKind
+        auth_kind = registered_kind
+        should_touch = true
         reachable = on_same_hub
         source_name = sender.name or "gas turbine control computer"
         audit_actor_kind = "root" :: connected_clients.ActorKind
         audit_actor_name = nil
     elseif sender_proto == "laptop" then
-        local is_silicon = request.client_kind == "silicon" and request.actor_kind == "silicon"
-        registered_kind = (
-            if is_silicon then "silicon" else "laptop"
-        ) :: connected_clients.ClientKind
-        reachable = if is_silicon then true else on_same_hub
+        local laptop_revoked = connected_clients.is_revoked(rotor, ev.from)
+        local decision =
+            gas_turbine_service.resolve_laptop_session(request.actor_kind, on_same_hub, laptop_revoked)
+        if not decision.reachable then
+            reply(false, "unreachable", false, false, false, decision.is_silicon)
+            return
+        end
+        if decision.revoked then
+            reply(false, "revoked", false, false, true, false)
+            return
+        end
+        is_silicon = decision.is_silicon
+        registered_kind = decision.client_kind
+        auth_kind = decision.auth_kind
+        should_touch = decision.should_touch
+        reachable = decision.reachable
         source_name = sender.name or "laptop"
-        audit_actor_kind = (
-            if is_silicon then "silicon" else "user"
-        ) :: connected_clients.ActorKind
+        audit_actor_kind = decision.audit_actor_kind
         audit_actor_name = request.actor_name
     end
     if not reachable then
-        reply(false, "unreachable", false, false, false)
+        reply(false, "unreachable", false, false, false, is_silicon)
         return
     end
-    if registered_kind == "laptop" and connected_clients.is_revoked(rotor, ev.from) then
-        reply(false, "revoked", false, false, true)
-        return
-    end
-    if registered_kind ~= nil then
+    if should_touch and registered_kind ~= nil then
         local ok_touch, touch_reason = connected_clients.touch_client(
             rotor,
             ev.from,
@@ -553,18 +605,18 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
             if registered_kind == "embedded" then nil else audit_actor_name
         )
         if not ok_touch then
-            reply(false, touch_reason or "revoked", false, false, touch_reason == "revoked")
+            reply(false, touch_reason or "revoked", false, false, touch_reason == "revoked", is_silicon)
             return
         end
     end
     local privileged =
-        connected_clients.has_privileged_access(rotor, registered_kind, ev.from, on_same_hub)
+        connected_clients.has_privileged_access(rotor, auth_kind, ev.from, on_same_hub)
 
     if request.op == "connect" then
-        reply(true, nil, true, privileged, false)
+        reply(true, nil, true, privileged, false, is_silicon)
     elseif request.op == "disconnect_client" then
         if not privileged then
-            reply(false, "unauthorized", true, false, false)
+            reply(false, "unauthorized", true, false, false, is_silicon)
             return
         end
         local target_mac = request.client_mac :: string
@@ -576,7 +628,7 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
             end
         end
         if not target_is_laptop then
-            reply(false, "unauthorized", true, privileged, false)
+            reply(false, "unauthorized", true, privileged, false, is_silicon)
             return
         end
         connected_clients.disconnect_client(rotor, target_mac, {
@@ -587,8 +639,8 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
             action = "disconnect_client",
             detail = target_mac,
         })
-        local self_revoked = registered_kind == "laptop" and target_mac == ev.from
-        reply(true, nil, not self_revoked, privileged and not self_revoked, self_revoked)
+        local self_revoked = registered_kind == "laptop" and not is_silicon and target_mac == ev.from
+        reply(true, nil, not self_revoked, privileged and not self_revoked, self_revoked, is_silicon)
     elseif request.op == "start" then
         local started, refusal = gas_turbine_run.start(rotor, nil)
         if started then
@@ -600,7 +652,7 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
                 action = "start",
             })
         end
-        reply(started, reason_of(refusal), true, privileged, false)
+        reply(started, reason_of(refusal), true, privileged, false, is_silicon)
     elseif request.op == "stop" then
         local stopped, refusal = gas_turbine_run.stop(rotor, nil)
         if stopped then
@@ -612,7 +664,7 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
                 action = "stop",
             })
         end
-        reply(stopped, reason_of(refusal), true, privileged, false)
+        reply(stopped, reason_of(refusal), true, privileged, false, is_silicon)
     elseif request.op == "set_intake" then
         local clamped = clamp_intake(request.intake :: number)
         gas_turbine_run.set_intake(rotor, clamped)
@@ -624,9 +676,9 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
             action = "set_intake",
             detail = string.format("%.2f", clamped),
         })
-        reply(true, nil, true, privileged, false)
+        reply(true, nil, true, privileged, false, is_silicon)
     else
-        reply(true, nil, true, privileged, false)
+        reply(true, nil, true, privileged, false, is_silicon)
     end
 end
 

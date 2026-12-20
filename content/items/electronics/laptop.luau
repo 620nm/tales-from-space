@@ -422,6 +422,9 @@ if sim ~= nil then
             flag = flag,
             on = sim.seat.contents(machine, seat)[1] ~= nil,
         })
+        if seat == "card" then
+            embedded_system.sync_sessions(machine)
+        end
         if machine.state ~= "closed" then
             refresh(machine, sim.field.get(machine, POWERED_FIELD) == true)
         end
@@ -550,7 +553,8 @@ if sim ~= nil then
 
     behavior:handle("link.service.reply", { kind = "react" }, embedded_system.on_reply)
 
-    local function on_documents_changed(ev: DocumentsWriteDonePayload | DocumentsDeleteDonePayload): ()
+    local function on_documents_write_done(ev: DocumentsWriteDonePayload): ()
+        embedded_system.on_write_done(ev)
         local machine = ev.subject
         if
             machine == nil
@@ -563,8 +567,22 @@ if sim ~= nil then
         refresh(machine, true)
     end
 
-    sim.handle("documents.write.done", { kind = "react" }, on_documents_changed)
-    sim.handle("documents.delete.done", { kind = "react" }, on_documents_changed)
+    local function on_documents_delete_done(ev: DocumentsDeleteDonePayload): ()
+        local machine = ev.subject
+        if
+            machine == nil
+            or not machine.alive
+            or machine.prototype ~= "laptop"
+            or machine.state ~= "on"
+        then
+            return
+        end
+        embedded_system.sync_sessions(machine)
+        refresh(machine, true)
+    end
+
+    sim.handle("documents.write.done", { kind = "react" }, on_documents_write_done)
+    sim.handle("documents.delete.done", { kind = "react" }, on_documents_delete_done)
 
     behavior:handle("interaction.act", { kind = "replace", route = "act" }, function(ev)
         local self = ev.subject
@@ -579,8 +597,8 @@ if sim ~= nil then
         elseif ev.action == "power" then
             switch(self, sim.field.get(self, POWERED_FIELD) ~= true, ev.at)
         elseif ev.action == "launch_app" then
-            local uid = tonumber(ev.value)
-            if uid ~= nil and uid % 1 == 0 and uid >= 0 then
+            local uid = laptop_apps.parse_uid(ev.value)
+            if uid ~= nil then
                 embedded_system.launch(self, ev.actor, uid)
             end
         elseif ev.action == "eject_id" then

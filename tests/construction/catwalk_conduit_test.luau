@@ -366,3 +366,54 @@ assert(composition.bare(4, 1, "space"), "cutting the catwalk reveals its Space s
 assert(conduit_channels.at(4, 1, "power") == "", "unsupported power cable leaves with the catwalk")
 local surviving_valve = t.structure_at(4, 1)
 assert(surviving_valve ~= nil and surviving_valve.id == "manual_valve", "cutting the catwalk leaves its piping fixture installed")
+
+-- M8: `life_support_power_unit` fittings fasten onto catwalks with a wrench and
+-- continue refusing bare lattice.
+t.world(
+    [==[(
+    name: "EVA LSPU catwalk fitting",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'l': (composition: (substrate: Named("space"), components: [(component: "lattice")])),
+        'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#####",
+                "#lc.#",
+                "#...#",
+                "#####",
+            ],
+            structures: [
+                (2, 2, "player_spawn"),
+            ],
+            items: [
+                (2, 2, "wrench"),
+                (1, 1, "life_support_power_unit_fitting"),
+                (2, 1, "life_support_power_unit_fitting"),
+            ],
+        ),
+    ],
+    environment: (gravity_m_s2: Exact(9.80665)),
+)]==],
+    7
+)
+
+local electrician = t.join()
+t.tick()
+t.click(electrician, 2, 2, assert(t.target_at(electrician, 2, 2, "wrench")))
+t.run_ticks(2)
+assert(t.hands(electrician).held == "wrench", "wrench in hand for LSPU fitting")
+
+t.click(electrician, 1, 1, assert(t.target_at(electrician, 1, 1, "life_support_power_unit_fitting")))
+t.run_seconds(2.5)
+assert(t.structure_at(1, 1) == nil, "LSPU fitting does not fasten on bare lattice")
+
+t.click(electrician, 2, 1, assert(t.target_at(electrician, 2, 1, "life_support_power_unit_fitting")))
+t.run_seconds(2.5)
+local lspu = t.structure_at(2, 1)
+assert(lspu ~= nil and lspu.id == "life_support_power_unit", "LSPU fitting fastens onto a catwalk")
+assert(t.is_breached(2, 1), "fastening an LSPU does not seal the catwalk's Space substrate")
+assert(t.exposed(2, 1), "fastening an LSPU keeps the catwalk exposed to open sky")

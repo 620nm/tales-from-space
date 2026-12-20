@@ -14,7 +14,7 @@ import type {
 import { documentAction, scriptAction } from "../document-action";
 import { press, row, text, type Command } from "../view";
 import * as S from "../strings";
-import { rangeDial } from "./range-dial";
+import { formatDialValue, rangeDial } from "./range-dial";
 
 type Live = Record<string, LiveProperty>;
 type NumberRow = Extract<LiveProperty, { kind: "number" }>;
@@ -96,7 +96,7 @@ function dialNode(
     displayScale,
     scale: sliderScale,
     disabled: !active,
-    onCommit: (stored) => sender.set(key, String(stored)),
+    onCommit: (stored) => sender.set(key, formatDialValue(stored)),
   });
 }
 

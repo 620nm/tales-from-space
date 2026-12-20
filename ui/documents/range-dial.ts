@@ -12,6 +12,74 @@ export type { SliderBookmark, SliderScale };
 export const WATER_FREEZE_K = 273.15;
 export const WATER_BOIL_K = 373.15;
 export const ONE_ATM_KPA = 101.325;
+export const MAX_DIAL_ACTION_BYTES = 16;
+
+const MAX_DIAL_DECIMALS = 6;
+
+function decimalPlaces(value: number): number {
+  if (!Number.isFinite(value) || value === 0) return 0;
+  const abs = Math.abs(value);
+  const text = Number(abs.toPrecision(10)).toString();
+  const expIndex = text.indexOf("e");
+  if (expIndex !== -1) {
+    const mantissa = text.slice(0, expIndex);
+    const exp = Number(text.slice(expIndex + 1));
+    const dot = mantissa.indexOf(".");
+    const fracLen = dot === -1 ? 0 : mantissa.length - dot - 1;
+    return Math.max(0, fracLen - exp);
+  }
+  const dot = text.indexOf(".");
+  return dot === -1 ? 0 : text.length - dot - 1;
+}
+
+function roundToDecimals(value: number, decimals: number): number {
+  if (!Number.isFinite(value) || Math.abs(value) >= 1e15) return value;
+  const places = Math.max(0, Math.min(MAX_DIAL_DECIMALS, Math.trunc(decimals)));
+  const rounded = Number(value.toFixed(places));
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function cleanDivided(value: number, factor: number): number {
+  const scaled = value / factor;
+  if (!Number.isFinite(scaled) || scaled === 0) return 0;
+  const cleaned = Number(scaled.toPrecision(12));
+  return Object.is(cleaned, -0) ? 0 : cleaned;
+}
+
+function trimFixed(value: number, decimals: number): string {
+  const fixed = value.toFixed(decimals);
+  const trimmed = decimals > 0 ? fixed.replace(/(\.\d*?[1-9])0+$|\.0+$/, "$1") : fixed;
+  return trimmed === "-0" ? "0" : trimmed;
+}
+
+/**
+ * Formats a dial value for script action payloads: strips IEEE-754 drift,
+ * drops trailing fractional zeros (up to `maxDecimals` places), normalizes
+ * `-0` to `"0"`, and keeps the string within `maxBytes` (the 16-byte server
+ * script-action limit).
+ */
+export function formatDialValue(
+  value: number,
+  maxDecimals = MAX_DIAL_DECIMALS,
+  maxBytes = MAX_DIAL_ACTION_BYTES,
+): string {
+  if (!Number.isFinite(value)) return "0";
+  const clean = Object.is(value, -0) ? 0 : value;
+  if (Math.abs(clean) < 1e12) {
+    const cap = Math.max(0, Math.min(MAX_DIAL_DECIMALS, Math.trunc(maxDecimals)));
+    for (let d = cap; d >= 0; d -= 1) {
+      const formatted = trimFixed(clean, d);
+      if (formatted.length <= maxBytes) return formatted;
+    }
+  }
+  for (let p = 10; p >= 1; p -= 1) {
+    const formatted = clean
+      .toPrecision(p)
+      .replace(/(\.\d*?[1-9])0+(?=e|$)|\.0+(?=e|$)/, "$1");
+    if (formatted.length <= maxBytes) return formatted === "-0" ? "0" : formatted;
+  }
+  return clean.toExponential(0).slice(0, maxBytes);
+}
 
 export interface RangeDialOpts {
   /** Human-readable control label. */
@@ -139,6 +207,13 @@ export function rangeDial(id: string, opts: RangeDialOpts): UiNode {
   const maxStored = hasMax ? (opts.max as number) : undefined;
   const clampStored = (stored: number): number =>
     Math.max(opts.min, maxStored !== undefined ? Math.min(maxStored, stored) : stored);
+  const displayExtraDecimals = factor > 1 ? Math.ceil(Math.log10(factor)) : 0;
+  const stepDecimals = Math.min(
+    MAX_DIAL_DECIMALS,
+    Math.max(decimalPlaces(storedStep), places + displayExtraDecimals),
+  );
+  const stepStored = (delta: number): number =>
+    clampStored(roundToDecimals(rawStored + delta, stepDecimals));
 
   const shownMin = opts.min * factor;
   const shownMax = maxStored !== undefined ? maxStored * factor : undefined;
@@ -179,7 +254,7 @@ export function rangeDial(id: string, opts: RangeDialOpts): UiNode {
               cls: ["btn-glyph"],
               disabled: locked || rawStored <= opts.min,
             }),
-            press(lowerId, S.LOWER, () => opts.onCommit(clampStored(rawStored - storedStep)), {
+            press(lowerId, S.LOWER, () => opts.onCommit(stepStored(-storedStep)), {
               disabled: locked || rawStored <= opts.min,
             }),
             entry(
@@ -189,11 +264,13 @@ export function rangeDial(id: string, opts: RangeDialOpts): UiNode {
                 const trimmed = typed.trim();
                 if (trimmed === "") return undefined;
                 const wanted = Number(trimmed);
-                return Number.isFinite(wanted) ? opts.onCommit(wanted / factor) : undefined;
+                return Number.isFinite(wanted)
+                  ? opts.onCommit(factor === 1 ? wanted : cleanDivided(wanted, factor))
+                  : undefined;
               },
               { cls: ["num"], disabled: locked, label: opts.label, submitOnly: opts.submitOnly ?? false },
             ),
-            press(raiseId, S.RAISE, () => opts.onCommit(clampStored(rawStored + storedStep)), {
+            press(raiseId, S.RAISE, () => opts.onCommit(stepStored(storedStep)), {
               disabled: locked || (maxStored !== undefined && rawStored >= maxStored),
             }),
           ],
@@ -210,18 +287,22 @@ export function rangeDial(id: string, opts: RangeDialOpts): UiNode {
 
   const sliderEvent = bind(`${id}/slider`, (e) => {
     const parsed = Number(e.value);
-    return Number.isFinite(parsed) ? opts.onCommit(clampStored(parsed / factor)) : undefined;
+    return Number.isFinite(parsed)
+      ? opts.onCommit(clampStored(roundToDecimals(parsed / factor, stepDecimals)))
+      : undefined;
   });
   const inputEvent = bind(inputId, (e) => {
     const trimmed = (e.value ?? "").trim();
     if (trimmed === "") return undefined;
     const parsed = Number(trimmed);
     // Typed manual input goes through unclamped so the server validates bounds.
-    return Number.isFinite(parsed) ? opts.onCommit(parsed / factor) : undefined;
+    return Number.isFinite(parsed)
+      ? opts.onCommit(factor === 1 ? parsed : cleanDivided(parsed, factor))
+      : undefined;
   });
   const minEvent = bind(minId, () => opts.onCommit(opts.min));
-  const lowerEvent = bind(lowerId, () => opts.onCommit(clampStored(rawStored - storedStep)));
-  const raiseEvent = bind(raiseId, () => opts.onCommit(clampStored(rawStored + storedStep)));
+  const lowerEvent = bind(lowerId, () => opts.onCommit(stepStored(-storedStep)));
+  const raiseEvent = bind(raiseId, () => opts.onCommit(stepStored(storedStep)));
   const maxEvent = bind(maxId, () => opts.onCommit(maxStored));
 
   const showBookmarkChips =
@@ -229,7 +310,11 @@ export function rangeDial(id: string, opts: RangeDialOpts): UiNode {
   if (showBookmarkChips) {
     bookmarks.forEach((mark, index) => {
       if (mark.label) {
-        bind(`${id}/bookmark/${index}`, () => opts.onCommit(clampStored(mark.value / factor)));
+        bind(`${id}/bookmark/${index}`, () =>
+          opts.onCommit(
+            clampStored(factor === 1 ? mark.value : cleanDivided(mark.value, factor)),
+          ),
+        );
       }
     });
   }

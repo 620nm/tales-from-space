@@ -35,6 +35,8 @@ if sim ~= nil then
         open_app = gas_turbine_console.open_remote,
         on_act = gas_turbine_console.act,
         on_reply = gas_turbine_console.on_reply,
+        on_close = gas_turbine_console.on_remote_close,
+        on_session_sync = gas_turbine_console.sync_remote_sessions,
     })
     for _, key in gas_turbine.message_keys() do
         sim.define("message", key, { placeholders = {} })
@@ -155,6 +157,12 @@ if sim ~= nil then
     -- Send verdicts and directory changes name no one console; each
     -- handler filters to its own kind.
     sim.handle("link.service.send.done", { kind = "react" }, gas_turbine_console.on_send_done)
+    sim.handle("ui.update.done", { kind = "react" }, gas_turbine_console.on_ui_update_done)
+    sim.handle("round.bootstrap", { kind = "react" }, function()
+        embedded_system.reset()
+        gas_turbine_service.reset()
+        gas_turbine_console.reset()
+    end)
     sim.handle("link.directory.changed", { kind = "react" }, function()
         gas_turbine_service.on_directory_changed()
         gas_turbine_console.on_directory_changed()

@@ -15,7 +15,7 @@ import { matterBlock } from "../matter-block";
 import { bind, press, row, text } from "../view";
 import * as S from "../strings";
 import { actionNodes, partsSection } from "./extras";
-import { rangeDial } from "./range-dial";
+import { formatDialValue, rangeDial } from "./range-dial";
 
 type Live = Record<string, LiveProperty>;
 
@@ -60,7 +60,7 @@ function dialRow(
     unit,
     scale,
     disabled: !active,
-    onCommit: (to) => scriptAction(doc, field, String(to)),
+    onCommit: (to) => scriptAction(doc, field, formatDialValue(to)),
   });
 }
 

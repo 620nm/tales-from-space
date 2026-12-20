@@ -24,6 +24,15 @@ export type AppSpec = {
     open_app: (Handle, Handle, laptop_apps.AppManifest) -> (),
     on_act: ((InteractionActPayload) -> boolean | { replaced: boolean })?,
     on_reply: ((LinkServiceReplyPayload) -> ())?,
+    on_close: ((Handle, Handle?) -> ())?,
+    on_session_sync: ((Handle) -> ())?,
+}
+
+type PendingDownload = {
+    laptop: Handle,
+    target: Handle,
+    actor: Handle,
+    spec: AppSpec,
 }
 
 -- Static prototype list for prototype-sandbox action selectors (separate from
@@ -45,6 +54,8 @@ local apps_by_id: { [string]: AppSpec } = {}
 local apps_by_prototype: { [string]: AppSpec } = {}
 local apps_by_channel: { [string]: AppSpec } = {}
 local apps_by_service: { [string]: AppSpec } = {}
+local pending_downloads: { [number]: PendingDownload } = {}
+local next_download_token = 0
 local messages_defined = false
 
 local function prototype_of(entity: Handle): string?
@@ -132,6 +143,44 @@ function embedded_system.has_access(actor: Handle, laptop: Handle, spec: AppSpec
     return false
 end
 
+-- Clear ephemeral download tracking on round bootstrap.
+function embedded_system.reset(): ()
+    table.clear(pending_downloads)
+    next_download_token = 0
+end
+
+-- Whether `laptop` still has `spec`'s `.app` file installed and `actor` still
+-- holds access to operate it remotely.
+function embedded_system.check_remote_session(
+    laptop: Handle,
+    actor: Handle,
+    spec: AppSpec
+): (boolean, string?)
+    if not laptop.alive or laptop.state ~= "on" then
+        return false, nil
+    end
+    if not laptop_apps.has_app(laptop, spec.app_id) then
+        return false, MSG_APP_NOT_FOUND
+    end
+    if not embedded_system.has_access(actor, laptop, spec) then
+        return false, MSG_ACCESS_DENIED
+    end
+    return true, nil
+end
+
+-- Channel-keyed wrapper over `check_remote_session` for app modules.
+function embedded_system.check_remote_channel(
+    laptop: Handle,
+    actor: Handle,
+    channel: string
+): (boolean, string?)
+    local spec = apps_by_channel[channel]
+    if spec == nil then
+        return false, nil
+    end
+    return embedded_system.check_remote_session(laptop, actor, spec)
+end
+
 -- Handle clicking a held `laptop` onto `target`. Returns true if `target` is
 -- an embedded-app source (even when refused), or false to let other laptop
 -- interactions (such as contact programming) run.
@@ -152,29 +201,60 @@ function embedded_system.try_download_app(
         notify(actor, "lunatic/tfs:entity.laptop.powered_off")
         return true
     end
+    if not sim.is_powered(target) then
+        notify(actor, "lunatic/tfs:entity.laptop.contact_unpowered")
+        return true
+    end
     if not embedded_system.has_access(actor, laptop, spec) then
         notify(actor, MSG_ACCESS_DENIED)
         return true
     end
+    next_download_token += 1
+    local token = next_download_token
+    pending_downloads[token] = {
+        laptop = laptop,
+        target = target,
+        actor = actor,
+        spec = spec,
+    }
     local target_mac = if spec.target_mac_of ~= nil then spec.target_mac_of(target) else nil
     local refusal = laptop_apps.write_app(laptop, spec.filename, {
         app = spec.app_id,
         service = spec.service,
         target_mac = target_mac,
         label_key = spec.title_key,
-    }, actor)
+    }, actor, token)
     if refusal ~= nil then
+        pending_downloads[token] = nil
         notify(actor, MSG_DOWNLOAD_FAILED)
         return true
     end
-    if spec.reauthorize_target ~= nil then
-        local link = sim.link_state(laptop)
+    return true
+end
+
+-- Settle a pending `.app` download only after `documents.write.done` confirms it.
+function embedded_system.on_write_done(ev: DocumentsWriteDonePayload): ()
+    local token = ev.token
+    if type(token) ~= "number" then
+        return
+    end
+    local pending = pending_downloads[token]
+    if pending == nil then
+        return
+    end
+    pending_downloads[token] = nil
+    if ev.result ~= "done" then
+        notify(pending.actor, MSG_DOWNLOAD_FAILED)
+        return
+    end
+    local spec = pending.spec
+    if spec.reauthorize_target ~= nil and pending.laptop.alive and pending.target.alive then
+        local link = sim.link_state(pending.laptop)
         if link ~= nil then
-            spec.reauthorize_target(target, link.mac)
+            spec.reauthorize_target(pending.target, link.mac)
         end
     end
-    notify(actor, MSG_DOWNLOADED, { app = spec.filename .. "." .. laptop_apps.EXT })
-    return true
+    notify(pending.actor, MSG_DOWNLOADED, { app = spec.filename .. "." .. laptop_apps.EXT })
 end
 
 -- Launch an installed `.app` file (by FileStore UID) from `laptop`.
@@ -205,7 +285,8 @@ function embedded_system.launch(laptop: Handle, actor: Handle, uid: number): boo
     return true
 end
 
--- Route a remote app window's `interaction.act` on `laptop` by channel.
+-- Route a remote app window's `interaction.act` on `laptop` by channel,
+-- re-verifying installed `.app` presence and access on every action.
 function embedded_system.on_act(ev: InteractionActPayload): boolean | { replaced: boolean }
     local channel = ev.channel
     if channel == nil then
@@ -214,6 +295,18 @@ function embedded_system.on_act(ev: InteractionActPayload): boolean | { replaced
     local spec = apps_by_channel[channel]
     if spec == nil or spec.on_act == nil then
         return { replaced = false }
+    end
+    local laptop = ev.subject
+    local allowed, refusal_key = embedded_system.check_remote_session(laptop, ev.actor, spec)
+    if not allowed then
+        ui.close_all({ owner = laptop, viewer = ev.actor, channel = channel })
+        if spec.on_close ~= nil then
+            spec.on_close(laptop, ev.actor)
+        end
+        if refusal_key ~= nil then
+            notify(ev.actor, refusal_key)
+        end
+        return true
     end
     return spec.on_act(ev)
 end
@@ -226,10 +319,26 @@ function embedded_system.on_reply(ev: LinkServiceReplyPayload): ()
     end
 end
 
+-- Re-verify open remote app sessions on `laptop` after card or file changes.
+function embedded_system.sync_sessions(laptop: Handle): ()
+    if not laptop.alive or laptop.state ~= "on" then
+        embedded_system.close_all(laptop)
+        return
+    end
+    for _, spec in apps_by_id do
+        if spec.on_session_sync ~= nil then
+            spec.on_session_sync(laptop)
+        end
+    end
+end
+
 -- Close all open remote app windows owned by `laptop` (e.g. on power off).
 function embedded_system.close_all(laptop: Handle): ()
     for _, spec in apps_by_id do
         ui.close_all({ owner = laptop, channel = spec.channel })
+        if spec.on_close ~= nil then
+            spec.on_close(laptop, nil)
+        end
     end
 end
 

@@ -1276,6 +1276,7 @@
   "lunatic/tfs:structures.electrolyzer.panel_opened": "You open the electrolyzer's maintenance panel.",
   "lunatic/tfs:structures.electrolyzer.pry_done": "The electrolyzer comes apart, leaving its frame standing.",
   "lunatic/tfs:structures.electrolyzer.pry_start": "You start prying the electrolyzer apart.",
+  "lunatic/tfs:structures.grille_unbolted.needs_deck": "The grille needs deck plating to bolt onto.",
   "lunatic/tfs:structures.pyrolyzer.panel_closed": "You close the pyrolyzer's maintenance panel.",
   "lunatic/tfs:structures.pyrolyzer.panel_opened": "You open the pyrolyzer's maintenance panel.",
   "lunatic/tfs:structures.pyrolyzer.pry_done": "The pyrolyzer comes apart, leaving its frame standing.",

@@ -1,6 +1,9 @@
 -- Loose, draggable metal grille unfastened from the deck (tg's grille.dm).
--- Screwdriver bolts it back into the `grille` turf component; cutters snip it
--- back into two rods. Unbolted grilles take no glazing sheets.
+-- Screwdriver bolts it back into the `grille` turf component over deck plating;
+-- cutters snip it back into two rods. Unbolted grilles take no glazing sheets.
+local action_rules = require("@lib/action_rules")
+local ui_label = require("@lib/ui_label")
+
 return {
     id = "grille_unbolted",
     entity_class = "installed",
@@ -27,6 +30,26 @@ return {
             at = "unbolted",
             tool = "screwdriver",
             into = "add_component:grille",
+            -- Match `grille.luau`'s `build.on = { "component:station_base" }`:
+            -- `floor_tiles` and `reinforcement` hide `station_base` disclosure
+            -- while still standing exclusively on deck plating, so check both
+            -- bare plating and plated floor covers and refuse space, lattice,
+            -- catwalks, and glass floors.
+            refuse = {
+                {
+                    when = {
+                        ["not"] = {
+                            any = {
+                                action_rules.fact("target.has_component", "station_base"),
+                                action_rules.fact("target.has_component", "floor_tiles"),
+                                action_rules.fact("target.has_component", "reinforcement"),
+                                action_rules.fact("target.has_component", "grid_cover"),
+                            },
+                        },
+                    },
+                    label = ui_label.pack("lunatic/tfs:structures.grille_unbolted.needs_deck"),
+                },
+            },
             done = "You fasten the grille to the floor.",
         },
         {

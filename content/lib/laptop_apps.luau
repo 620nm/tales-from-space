@@ -5,7 +5,10 @@
 
 local laptop_apps = {}
 
+local MAX_FILE_UID = 0xFFFFFFFF
+
 laptop_apps.EXT = "app"
+laptop_apps.MAX_FILE_UID = MAX_FILE_UID
 
 export type AppManifest = {
     app: string,
@@ -91,12 +94,25 @@ function laptop_apps.decode(body: string): AppManifest?
     }
 end
 
+-- Parse a client-supplied UID string into an integer in `0 ..= u32::MAX`, or nil.
+function laptop_apps.parse_uid(raw: unknown): number?
+    if type(raw) ~= "string" then
+        return nil
+    end
+    local uid = tonumber(raw)
+    if uid == nil or not (uid >= 0 and uid <= MAX_FILE_UID and uid % 1 == 0) then
+        return nil
+    end
+    return if uid == 0 then 0 else uid
+end
+
 -- Write or overwrite `<filename>.app` in `laptop`'s FileStore.
 function laptop_apps.write_app(
     laptop: Handle,
     filename: string,
     manifest: AppManifest,
-    actor: Handle?
+    actor: Handle?,
+    token: unknown?
 ): DocumentWriteRefusal?
     return sim.documents.write({
         store = laptop,
@@ -105,16 +121,37 @@ function laptop_apps.write_app(
         body = laptop_apps.encode(manifest),
         overwrite = true,
         actor = actor,
+        token = token,
     })
 end
 
 -- Read and parse one `.app` file by UID from `laptop`'s FileStore.
 function laptop_apps.read_manifest(laptop: Handle, uid: number): AppManifest?
-    local doc = sim.documents.read(laptop, uid)
+    if not (uid >= 0 and uid <= MAX_FILE_UID and uid % 1 == 0) then
+        return nil
+    end
+    local doc = sim.documents.read(laptop, if uid == 0 then 0 else uid)
     if doc == nil or doc.ext ~= laptop_apps.EXT then
         return nil
     end
     return laptop_apps.decode(doc.body)
+end
+
+-- Whether `laptop`'s FileStore currently holds a valid `.app` file for `app_id`.
+function laptop_apps.has_app(laptop: Handle, app_id: string): boolean
+    local entries = sim.documents.list(laptop)
+    if entries == nil then
+        return false
+    end
+    for _, entry in entries do
+        if entry.ext == laptop_apps.EXT then
+            local manifest = laptop_apps.read_manifest(laptop, entry.uid)
+            if manifest ~= nil and manifest.app == app_id then
+                return true
+            end
+        end
+    end
+    return false
 end
 
 -- List all valid `.app` files installed in `laptop`'s FileStore, sorted by UID.
