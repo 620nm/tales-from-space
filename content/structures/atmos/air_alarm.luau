@@ -108,52 +108,49 @@ return {
     drive = { seat = "drive", reads = { "disl" } },
     program_slots = { "controller" },
     -- WHAT IT LOOKS LIKE IS WHAT IT IS DOING. tg draws this box shut
-    -- (`alarmp`) with a teal lamp laid over it, and draws NO lamp at
-    -- all while it is unpowered, broken or shorted
-    -- (_air_alarm.dm:557, :526-527). The two states this engine can
-    -- derive land on exactly those two pictures: a live box on a live
-    -- segment shows the lamp, a dead cord or a box off the air shows
-    -- the same panel dark. `offline` and `unpowered` are the same cell
-    -- on purpose -- tg draws one picture for "not working" and so does
-    -- this. The yellow and red faces are baked and named by nothing
-    -- yet; they want a threshold pass over the room's mix
-    -- (assets/sprites/73-network.ron).
-    --
-    -- No entry-wide `appearance.mounted`: every row here carries its
-    -- own four faces, which is what a mount needs and what lets the
-    -- picture change without losing the wall it hangs on
-    -- (docs/content-schema/appearance.md).
-    appearance = {
-        device = {
-            online = {
-                sprite = "air_alarm_lit",
-                mounted = {
-                    north = "air_alarm_lit_n",
-                    south = "air_alarm_lit_s",
-                    east = "air_alarm_lit_e",
-                    west = "air_alarm_lit_w",
-                },
-            },
-            offline = {
-                sprite = "air_alarm",
-                mounted = {
-                    north = "air_alarm_n",
-                    south = "air_alarm_s",
-                    east = "air_alarm_e",
-                    west = "air_alarm_w",
-                },
-            },
-            unpowered = {
-                sprite = "air_alarm",
-                mounted = {
-                    north = "air_alarm_n",
-                    south = "air_alarm_s",
-                    east = "air_alarm_e",
-                    west = "air_alarm_w",
-                },
-            },
+    -- (`alarmp`) with a lamp overlay chosen by `danger_level` (`alarm0` teal,
+    -- `alarm2` yellow warning, `alarm1` red hazard) and draws no lamp while
+    -- unpowered, broken or shorted (`_air_alarm.dm:526-569`). `lib/atmos/air_alarm_control.luau`
+    -- selects between these four states and matches tg's indicator glow
+    -- (`#00FFCC`, `#FFAA00`, `#FF0022`, dark when offline/unpowered).
+    -- Every state names both its unmounted sprite and its four wall-mount
+    -- faces (assets/sprites/73-network.ron, assets/sprites.ron).
+    states = { "off", "normal", "warning", "hazard" },
+    scripted_states = { "off", "normal", "warning", "hazard" },
+    state_sprites = {
+        off = "air_alarm",
+        normal = "air_alarm_lit",
+        warning = "air_alarm_warning",
+        hazard = "air_alarm_hazard",
+    },
+    facing_sprites = {
+        off = {
+            north = "air_alarm_n",
+            south = "air_alarm_s",
+            east = "air_alarm_e",
+            west = "air_alarm_w",
+        },
+        normal = {
+            north = "air_alarm_lit_n",
+            south = "air_alarm_lit_s",
+            east = "air_alarm_lit_e",
+            west = "air_alarm_lit_w",
+        },
+        warning = {
+            north = "air_alarm_warning_n",
+            south = "air_alarm_warning_s",
+            east = "air_alarm_warning_e",
+            west = "air_alarm_warning_w",
+        },
+        hazard = {
+            north = "air_alarm_hazard_n",
+            south = "air_alarm_hazard_s",
+            east = "air_alarm_hazard_e",
+            west = "air_alarm_hazard_w",
         },
     },
+    -- Indicator glow owned by `lib/atmos/air_alarm_control.luau` (draws no extra cord load).
+    light = { range = 1.5, power = 0.26, color = "#00FFCC", enabled = false },
     category = "atmospherics",
     parts = { seat = "parts", slots = { "device_link" } },
     link = {

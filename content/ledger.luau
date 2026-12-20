@@ -84,6 +84,21 @@ return {
         ["lunatic/tfs:dressed"] = {
             fields = { actor = "body", target = "body", slot = "text", item = "entity" },
         },
+        -- Operator switching an air alarm's operating mode (lib/atmos/air_alarm_control.luau).
+        ["lunatic/tfs:air_alarm_mode"] = {
+            fields = { alarm = "entity", mode = "text", members = "int" },
+        },
+        -- Operator changing an air alarm's TLV preset or bounds (lib/atmos/air_alarm_control.luau).
+        ["lunatic/tfs:air_alarm_threshold"] = {
+            fields = {
+                alarm = "entity",
+                preset = "text?",
+                metric = "text?",
+                bound = "text?",
+                value = "real?",
+                reset = "bool?",
+            },
+        },
     },
     streams = {
         audit = { scope = "round", select = { groups = { "all" } } },

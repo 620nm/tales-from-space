@@ -26,16 +26,6 @@ Done: the pack defines its target groupings and declares what happens when
 an aimed part is absent on the target's body plan, with a spec for a target
 that lacks the aimed part.
 
-## Air alarm modes and thresholds
-
-`content/fixtures/air_alarm.luau` and `content/structures/atmos/air_alarm.luau`
-read joined machines through the reach proxy but carry no tg modes or
-thresholds.
-
-Done: tg's air alarm modes and threshold tables run as pack Luau over the
-reach proxy, cited `file:line` against the tg checkout, with specs in
-`tests/atmos/environment/air_alarm_test.luau`.
-
 ## Speech stacking
 
 `ui/voice.ts` and `ui/world-overlays.ts` stack each speaker's bounded queue
