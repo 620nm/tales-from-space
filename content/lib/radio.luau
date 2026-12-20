@@ -43,29 +43,35 @@ radio.channels = {
 local key_for: { [string]: string } = {}
 radio.key_for = key_for
 local channel_words: { [string]: string } = radio.channels
-for department, word in pairs(channel_words) do
+for department, word in channel_words do
     radio.key_for["encryption_key." .. department] = word
 end
 
+local CLEAR_FRACTION = 0.75
+local LOCAL_RADIUS = 10
+local TRANSCEIVER_RADIUS = 30
+local DEVICE_LINK_MULT = 1.2
+
 -- How far a handheld radio carries on its own: the local circle every
 -- transmission gets whatever the towers are doing.
-radio.LOCAL_RADIUS = 10
+radio.LOCAL_RADIUS = LOCAL_RADIUS
 -- One powered tower's reach: a 60-tile diameter.
-radio.TRANSCEIVER_RADIUS = 30
+radio.TRANSCEIVER_RADIUS = TRANSCEIVER_RADIUS
 -- Each further POWERED tower on the same device-network tree stretches
 -- every tower on it by a fifth. THE HARDWARE IS THE AMPLIFIER: a
 -- blank-keyed tower still buffs the tree it stands in, an unpowered
 -- one contributes nothing, and keys decide only which channels a tower
 -- CARRIES, never how far its tree reaches.
-radio.DEVICE_LINK_MULT = 1.2
+radio.DEVICE_LINK_MULT = DEVICE_LINK_MULT
 -- Inside this fraction of a circle the words arrive whole; between it
 -- and the rim they drop out character by character.
-radio.CLEAR_FRACTION = 0.75
+radio.CLEAR_FRACTION = CLEAR_FRACTION
 
 -- What one tower on a tree of `n` powered towers reaches.
-function radio.radius_for(n: number): number
-    return radio.TRANSCEIVER_RADIUS * math.pow(radio.DEVICE_LINK_MULT, n - 1)
+local function radius_for(n: number): number
+    return TRANSCEIVER_RADIUS * math.pow(DEVICE_LINK_MULT, n - 1)
 end
+radio.radius_for = radius_for
 
 -- The circle that reaches (x, y) best and the fraction of its radius
 -- the listener stands at. Above 1 the listener is outside every circle
@@ -75,7 +81,7 @@ end
 local function nearest(circles: { Circle }, x: number, y: number): (Circle?, number)
     local best: Circle? = nil
     local best_f = math.huge
-    for _, circle in ipairs(circles) do
+    for _, circle in circles do
         local dx, dy = x - circle.x, y - circle.y
         local f = math.sqrt(dx * dx + dy * dy) / circle.radius
         if f < best_f then
@@ -107,9 +113,9 @@ end
 -- the quality bar is "spread a seed over 4096 buckets", nothing more.
 local function mix32(n: number): number
     local h = n % 4294967296
-    h = (h * 33 + 421 + math.floor(h / 8192)) % 4294967296
-    h = (h * 33 + 421 + math.floor(h / 128)) % 4294967296
-    h = (h * 33 + 421 + math.floor(h / 131072)) % 4294967296
+    h = (h * 33 + 421 + h // 8192) % 4294967296
+    h = (h * 33 + 421 + h // 128) % 4294967296
+    h = (h * 33 + 421 + h // 131072) % 4294967296
     return h
 end
 
@@ -120,10 +126,10 @@ end
 -- per CIRCLE rather than once per listener -- the host meters fuel per
 -- invocation, and an exhausted handler forfeits its whole answer.
 local function garble_seeded(seed: number, text: string, f: number): string
-    if f <= radio.CLEAR_FRACTION then
+    if f <= CLEAR_FRACTION then
         return text
     end
-    local g = (f - radio.CLEAR_FRACTION) / (1 - radio.CLEAR_FRACTION)
+    local g = (f - CLEAR_FRACTION) / (1 - CLEAR_FRACTION)
     local out = {}
     for i = 1, #text do
         local c = string.sub(text, i, i)
@@ -144,10 +150,14 @@ end
 -- (`Handle.components`, docs/luau-api/queries.md), so a swapped key counts
 -- from the tick the swap settled.
 local function keyed_words(machine: Handle): { string }?
+    local components = machine.components
+    if components == nil then
+        return nil
+    end
     local words: { string }? = nil
-    for _, slot in ipairs(machine.components or {}) do
+    for _, slot in components do
         if slot.kind == "encryption" then
-            local word = radio.key_for[slot.item]
+            local word = key_for[slot.item]
             if word ~= nil then
                 words = words or {}
                 words[#words + 1] = word
@@ -211,22 +221,18 @@ function radio.deliver(ev: SpeechRadioPayload): { listeners: { SpeechListenerRow
         end
         band[#band + 1] = { x = x, y = y, radius = radius, text = text, spoken = {} }
     end
-    circle(ev.channel, ev.at.x, ev.at.y, radio.LOCAL_RADIUS, ev.text)
-    for _, source in ipairs(ev.sources) do
-        circle(
-            source.channel,
-            source.at.x,
-            source.at.y,
-            radio.radius_for(source.peers),
-            source.text
-        )
+    local ev_at = ev.at
+    circle(ev.channel, ev_at.x, ev_at.y, LOCAL_RADIUS, ev.text)
+    for _, source in ev.sources do
+        local at = source.at
+        circle(source.channel, at.x, at.y, radius_for(source.peers), source.text)
     end
 
     -- One djb2 per CIRCLE and one garble per distinct fraction of it --
     -- listeners cluster on few of them -- so a crowd costs rows, not
     -- hashes (the fuel argument on `garble_seeded`).
     local answered: { SpeechListenerRow } = {}
-    for index, row in ipairs(ev.listeners) do
+    for index, row in ev.listeners do
         -- A LIVING listener may have no tile at all: a body shut in
         -- a closet keeps its radio and loses its coordinates
         -- (t.bodies_at's "no tile" case). A signal model has one

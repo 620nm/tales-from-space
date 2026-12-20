@@ -12,6 +12,8 @@ local writing = require("@lib/writing")
 local content = { id = "fax" }
 local NAME_FIELD = "lunatic/tfs:fax_name"
 local ADVERTISED_FIELD = "lunatic/tfs:fax_advertised"
+local FAX_FIELDS = { NAME_FIELD, ADVERTISED_FIELD }
+local FAX_SERVICES = { service.print, service.send }
 local BUSY = "lunatic/tfs:fax_busy"
 local REPLY_TIMEOUT_TIMER = "lunatic/tfs:fax_reply_timeout"
 type ViewerState = { page: number, target: string?, confirming: boolean? }
@@ -39,17 +41,19 @@ local function body(payload: unknown): string?
     if type(payload) ~= "table" or type(payload.chunks) ~= "table" then
         return nil
     end
-    local text = ""
-    for _, chunk in ipairs(payload.chunks :: { unknown }) do
+    local parts: { string } = {}
+    local total = 0
+    for _, chunk in payload.chunks :: { unknown } do
         if type(chunk) ~= "string" or #chunk > service.max_chunk then
             return nil
         end
-        text ..= chunk
-        if #text > service.max_payload then
+        total += #chunk
+        if total > service.max_payload then
             return nil
         end
+        parts[#parts + 1] = chunk
     end
-    return text
+    return table.concat(parts)
 end
 
 local function reply(ev: LinkServiceDeliveryPayload, payload: unknown)
@@ -71,12 +75,13 @@ if sim ~= nil then
     local reply_timeout_timer =
         sim.define("timer", REPLY_TIMEOUT_TIMER, { scope = "entity", payload_schema = "seq:int" })
     local function advertise(machine: Handle)
-        local advertised = sim.field.get(machine, ADVERTISED_FIELD)
+        local fields = sim.field.read(machine, FAX_FIELDS)
+        local advertised = fields[ADVERTISED_FIELD]
         if advertised == nil then
             advertised = true
             sim.field.set({ entity = machine, key = ADVERTISED_FIELD, value = true })
         end
-        local name = sim.field.get(machine, NAME_FIELD)
+        local name = fields[NAME_FIELD]
         if name == nil then
             name = machine.name
             sim.field.set({ entity = machine, key = NAME_FIELD, value = name })
@@ -84,17 +89,20 @@ if sim ~= nil then
         if advertised == false or sim.link_state(machine) == nil then
             return
         end
-        for _, id in ipairs({ service.print, service.send }) do
+        for _, id in FAX_SERVICES do
             sim.link.advertise({ subject = machine, service = id, name = name })
         end
     end
-    local function resource(machine: Handle, id: string)
-        for _, row in ipairs(sim.resources.read(machine)) do
-            if row.id == id then
-                return row.current
+    local function resources_stock(machine: Handle): (number, number)
+        local paper, toner = 0, 0
+        for _, row in sim.resources.read(machine) do
+            if row.id == "paper" then
+                paper = row.current
+            elseif row.id == "toner" then
+                toner = row.current
             end
         end
-        return 0
+        return paper, toner
     end
     -- A request is unsettled from acceptance until its verdict, a little
     -- past the job itself; its `expires` tick frees an endpoint whose settling
@@ -130,15 +138,17 @@ if sim ~= nil then
         local names: { [string]: number } = {}
         local state = sim.link_state(machine)
         local page = sim.query.link_directory(machine, service.send, (page_index or 0) * 32)
-        for _, row in ipairs(page.rows or {}) do
-            if state ~= nil and row.mac == state.mac then
-                continue
+        if page.rows ~= nil then
+            for _, row in page.rows do
+                if state ~= nil and row.mac == state.mac then
+                    continue
+                end
+                local name = row.name or row.mac
+                names[name] = (names[name] or 0) + 1
+                rows[#rows + 1] = { id = row.mac, address = row.mac, name = name, online = true }
             end
-            local name = row.name or row.mac
-            names[name] = (names[name] or 0) + 1
-            table.insert(rows, { id = row.mac, address = row.mac, name = name, online = true })
         end
-        for _, row in ipairs(rows) do
+        for _, row in rows do
             if names[row.name] > 1 then
                 row.name = row.name .. " [" .. row.address .. "]"
             end
@@ -153,7 +163,7 @@ if sim ~= nil then
         local cursor = 0
         repeat
             local page = sim.query.link_directory(machine, service.send, cursor)
-            for _, row in ipairs(page.rows) do
+            for _, row in page.rows do
                 if row.mac == target then
                     return true
                 end
@@ -197,16 +207,18 @@ if sim ~= nil then
             selected.target = nil
             selected.confirming = false
         end
+        local fields = sim.field.read(machine, FAX_FIELDS)
+        local paper, toner = resources_stock(machine)
         return {
             kind = "fax",
-            name = sim.field.get(machine, NAME_FIELD) or machine.name,
+            name = fields[NAME_FIELD] or machine.name,
             powered = sim.is_powered(machine),
             address = state and state.mac,
             device_link = state and state.parent,
-            advertised = sim.field.get(machine, ADVERTISED_FIELD) == true,
+            advertised = fields[ADVERTISED_FIELD] == true,
             loadedpaper = loaded(machine),
-            paper = resource(machine, "paper"),
-            toner = resource(machine, "toner"),
+            paper = paper,
+            toner = toner,
             busy = occupied(machine),
             directory = directory_rows,
             directory_more = directory_more,
@@ -256,8 +268,11 @@ if sim ~= nil then
         })
     end
     local function refresh(machine: Handle): ()
-        local rows = viewers[tostring(machine)] or {}
-        for key, viewer in pairs(rows) do
+        local rows = viewers[tostring(machine)]
+        if rows == nil then
+            return
+        end
+        for key, viewer in rows do
             local ok, refused = pcall(update, machine, viewer)
             if not ok or refused ~= nil then
                 rows[key] = nil
@@ -382,8 +397,9 @@ if sim ~= nil then
         if refusal ~= nil then
             return refusal
         end
-        local exchange = tostring(sim.tick()) .. ":" .. tostring(machine)
-        pending[tostring(machine)] = {
+        local machine_key = tostring(machine)
+        local exchange = sim.tick() .. ":" .. machine_key
+        pending[machine_key] = {
             actor = actor,
             token = token,
             success = service.sent,
@@ -449,10 +465,10 @@ if sim ~= nil then
     -- open viewers; the table contains no retained document data or handles
     -- supplied by a guest.
     local function refresh_all_faxes()
-        for key, rows in pairs(viewers) do
+        for key, rows in viewers do
             local machine = viewer_machines[key]
             if machine ~= nil then
-                for viewer_key, viewer in pairs(rows) do
+                for viewer_key, viewer in rows do
                     local ok, refused = pcall(update, machine, viewer)
                     if not ok or refused ~= nil then
                         rows[viewer_key] = nil
@@ -462,7 +478,7 @@ if sim ~= nil then
         end
     end
     sim.handle("link.directory.changed", { kind = "react" }, function()
-        for key, machine in pairs(machines) do
+        for key, machine in machines do
             if not machine.alive then
                 machines[key] = nil
                 viewers[key] = nil
@@ -651,7 +667,7 @@ if sim ~= nil then
         then
             return true
         end
-        local correlation = tostring(sim.tick()) .. ":" .. tostring(machine)
+        local correlation = sim.tick() .. ":" .. tostring(machine)
         local refusal = start_loaded_send(machine, destination, ev.actor, nil, correlation)
         if refusal ~= nil then
             if refusal == "too_long" then

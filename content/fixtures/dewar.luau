@@ -55,7 +55,7 @@ if sim ~= nil then
                 return true
             end
             local liquid_moles = 0
-            for _, entry in pairs(source.contents) do
+            for _, entry in source.contents do
                 liquid_moles = liquid_moles + (entry.liquid or 0)
             end
             if liquid_moles < DREGS_MOL then

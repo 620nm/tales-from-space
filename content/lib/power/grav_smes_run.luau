@@ -65,8 +65,8 @@ local function base_of(state: string?): string?
     return string.match(state, "^[^_]+")
 end
 
-local function set_state(body: Handle, state: string): ()
-    if body.state ~= state then
+local function set_state(body: Handle, state: string, current_state: string?): ()
+    if (current_state or body.state) ~= state then
         sim.appearance.set_state({ entity = body, state = state })
     end
 end
@@ -102,26 +102,29 @@ local function dressed(body: Handle, base: string, report: Report?): string?
     if seen == nil then
         return nil
     end
-    return `{base}_{status_of(seen, base == ACTIVE)}`
+    return base .. "_" .. status_of(seen, base == ACTIVE)
 end
 
 -- The state a machine settling into `base` takes: dressed in its glyph
 -- at once, since a state set this tick is not yet the one `body` reads.
-function grav_smes_run.settled(body: Handle, base: string): string
+local function settled(body: Handle, base: string): string
     return dressed(body, base, nil) or base
 end
+grav_smes_run.settled = settled
 
 -- Dresses a steady machine in the glyph its report asks for.
-function grav_smes_run.show_status(body: Handle, report: Report?): ()
-    local base = base_of(body.state)
+local function show_status(body: Handle, report: Report?): ()
+    local cur = body.state
+    local base = base_of(cur)
     if base ~= STANDBY and base ~= ACTIVE then
         return
     end
     local state = dressed(body, if base == ACTIVE then ACTIVE else STANDBY, report)
     if state ~= nil then
-        set_state(body, state)
+        set_state(body, state, cur)
     end
 end
+grav_smes_run.show_status = show_status
 
 -- Load and field off, the shutdown animation, then standby. Both
 -- commands name the same body, so one refusal answers for both.
@@ -177,10 +180,11 @@ function grav_smes_run.on_timer_fire(ev: TimerFirePayload): ()
     if body == nil or not body.alive then
         return
     end
-    if body.state == SHUTDOWN then
-        set_state(body, grav_smes_run.settled(body, STANDBY))
-    elseif body.state == STARTUP then
-        set_state(body, grav_smes_run.settled(body, ACTIVE))
+    local cur = body.state
+    if cur == SHUTDOWN then
+        set_state(body, settled(body, STANDBY), cur)
+    elseif cur == STARTUP then
+        set_state(body, settled(body, ACTIVE), cur)
     end
 end
 
@@ -210,13 +214,13 @@ end
 -- store report.
 function grav_smes_run.on_changed(ev: StructureChangedPayload): ()
     if ev.previous == "cased" and ev.state == STANDBY then
-        grav_smes_run.show_status(ev.structure, nil)
+        show_status(ev.structure, nil)
     end
 end
 
 -- `flow.store.done`: the glyph follows the store.
 function grav_smes_run.on_store(ev: FlowStoreDonePayload): ()
-    grav_smes_run.show_status(ev.subject, {
+    show_status(ev.subject, {
         charging = ev.charging,
         fed = ev.fed,
         level = ev.level,
@@ -229,9 +233,10 @@ function grav_smes_run.on_load(ev: FlowLoadDonePayload): ()
     if ev.supplied then
         return
     end
-    local base = base_of(ev.subject.state)
+    local subject = ev.subject
+    local base = base_of(subject.state)
     if base == ACTIVE or base == STARTUP then
-        spin_down(ev.subject)
+        spin_down(subject)
     end
 end
 
@@ -249,7 +254,7 @@ function grav_smes_run.on_initialize(ev: EntityInitializeDonePayload): ()
             values = { internal_load = true, ["gravity_source.on"] = true },
         })
     end
-    grav_smes_run.show_status(body, nil)
+    show_status(body, nil)
 end
 
 return grav_smes_run

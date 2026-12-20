@@ -70,7 +70,7 @@ local cards = require("@lib/cards")
 -- about the machine that ran it.
 local function shuffled()
     local order = {}
-    for i, face in ipairs(cards.FACES) do
+    for i, face in cards.FACES do
         order[i] = cards.slug(face)
     end
     for i = #order, 2, -1 do
@@ -144,7 +144,7 @@ content.actions = {
     action_rules.primary("return_card", action_rules.fact("target.proto", "card")),
     action_rules.primary("deal", deal_target),
 }
-table.insert(content.actions, action_rules.self_use("shuffle"))
+content.actions[#content.actions + 1] = action_rules.self_use("shuffle")
 
 if sim ~= nil then
     sim.define("entity_field", ORDER_FIELD, {

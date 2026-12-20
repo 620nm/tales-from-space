@@ -51,12 +51,16 @@ local OXY_QUANTUM = 0.25
 -- of the blood gone, an unconscious bleeder keeps paying (blood.dm:259).
 local OXYLOSS_PASSOUT_THRESHOLD = 50
 
+local LIQUID_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "liquid" }
+
 -- Bring the blood toward the plan's normal. Returns the blood the body
 -- will hold once this pass's effects land, for the oxygen rule.
 local function restore(body: Handle, blood: number, normal: number, seconds: number): number
     if blood < normal then
         local circulation = sim.capacity(body, "blood") or 0
-        local gain = math.min(normal - blood, REGEN_PER_S * circulation * seconds)
+        local missing = normal - blood
+        local rate_gain = REGEN_PER_S * circulation * seconds
+        local gain = if missing < rate_gain then missing else rate_gain
         if gain > 0 then
             sim.matter.deposit({
                 owner = body,
@@ -64,13 +68,14 @@ local function restore(body: Handle, blood: number, normal: number, seconds: num
                 moles = gain,
                 temp_k = BLOOD_TEMP_K,
             })
+            return blood + gain
         end
-        return blood + math.max(gain, 0)
+        return blood
     elseif blood > normal then
         sim.matter.extract({
             owner = body,
             amount = blood - normal,
-            phases = { "liquid" },
+            phases = LIQUID_PHASES,
             substance = BLOOD,
         })
         return normal
@@ -88,14 +93,14 @@ local function pay_for_missing_blood(
     normal: number,
     seconds: number
 )
-    local target = math.max((1 - blood / normal) * 100, 0)
-    if target <= 0 then
+    local raw_target = (1 - blood / normal) * 100
+    if raw_target <= 0 then
         return
     end
     -- `sim.body.read` nests the declared pools under `.pools`.
     local oxy: number = state.pools.oxy or 0
-    if oxy < target or (target >= OXYLOSS_PASSOUT_THRESHOLD and not state.controllable) then
-        local per_second = math.floor(OXY_PER_MISSING_MOLE * (normal - blood) / OXY_QUANTUM + 0.5)
+    if oxy < raw_target or (raw_target >= OXYLOSS_PASSOUT_THRESHOLD and not state.controllable) then
+        local per_second = ((OXY_PER_MISSING_MOLE * (normal - blood) / OXY_QUANTUM + 0.5) // 1)
             * OXY_QUANTUM
         if per_second > 0 then
             sim.damage.apply({ target = body, amounts = { oxy = per_second * seconds } })

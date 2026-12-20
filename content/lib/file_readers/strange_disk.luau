@@ -76,7 +76,7 @@ end
 
 local function upsert_open(state: DeviceAudio, entry: OpenStrangeFile): ()
     if state.open_files[entry.key] == nil then
-        table.insert(state.open_order, entry.key)
+        state.open_order[#state.open_order + 1] = entry.key
     end
     state.open_files[entry.key] = entry
 end

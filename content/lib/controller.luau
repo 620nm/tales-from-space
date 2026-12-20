@@ -67,8 +67,10 @@ local controller = {}
 local timers: { [string]: { host: Handle, task: Task } } = {}
 local pending_services: { [string]: PendingService } = {}
 
+local DIRECTORY_SERVICES = { "fax.print", "fax.send", gas_turbine_service.SERVICE }
+
 local function members(host: Handle)
-    for key, pending in pairs(pending_services) do
+    for key, pending in pending_services do
         if pending.host == nil or not pending.host.alive then
             pending_services[key] = nil
         end
@@ -81,13 +83,13 @@ local function members(host: Handle)
         return handles, rows, directory
     end
     local reach: { [string]: boolean } = {}
-    for _, obj in ipairs(sim.query.link_reach(host)) do
+    for _, obj in sim.query.link_reach(host) do
         local state = sim.link_state(obj)
         if state then
             reach[state.mac] = true
         end
     end
-    for _, obj in ipairs(sim.query.link_members(host)) do
+    for _, obj in sim.query.link_members(host) do
         local state = sim.link_state(obj)
         if state and not state.suspended and reach[state.mac] then
             local leaf = sim.door.state(obj)
@@ -113,28 +115,31 @@ local function members(host: Handle)
                 )
             if kind then
                 handles[state.mac] = obj
-                table.insert(rows, {
+                local tile = assert(obj.tile)
+                rows[#rows + 1] = {
                     mac = state.mac,
                     kind = kind,
                     class = state.class,
-                    x = assert(obj.tile).x,
-                    y = assert(obj.tile).y,
+                    x = tile.x,
+                    y = tile.y,
                     door = door,
                     vent = vent,
                     air = air,
-                })
+                }
             end
         end
     end
     -- Keep the service directory separate from direct members. A reachable
     -- service may be behind another endpoint and still be a legal target.
-    for _, service in ipairs({ "fax.print", "fax.send", gas_turbine_service.SERVICE }) do
+    for _, service in DIRECTORY_SERVICES do
         local cursor: number? = 0
         local pages = 0
         repeat
             local page = sim.query.link_directory(host, service, cursor)
-            for _, row in ipairs(page.rows or {}) do
-                table.insert(directory, { mac = row.mac, service = row.service, name = row.name })
+            if page.rows ~= nil then
+                for _, row in page.rows do
+                    directory[#directory + 1] = { mac = row.mac, service = row.service, name = row.name }
+                end
             end
             cursor = page.next
             pages += 1
@@ -206,9 +211,9 @@ end
 local function fail(host: Handle, handles: { [string]: Handle }, why: string, voice: Voice?): ()
     device_queue.clear(host)
     local commands = {}
-    for mac, obj in pairs(handles) do
+    for mac, obj in handles do
         if sim.atmos.read(obj) then
-            table.insert(commands, { mac = mac, op = "vent", id = "fault", on = false })
+            commands[#commands + 1] = { mac = mac, op = "vent", id = "fault", on = false }
         end
     end
     if #commands > 0 then
@@ -227,13 +232,23 @@ local function fields(value: unknown, allowed: { [string]: boolean }): boolean
     if type(value) ~= "table" then
         return false
     end
-    for key in pairs(value) do
+    for key in value do
         if type(key) ~= "string" or not allowed[key] then
             return false
         end
     end
     return true
 end
+local PLAN_FIELDS: { [string]: boolean } = {
+    commands = true,
+    status = true,
+    timer = true,
+    replace = true,
+    accepted = true,
+}
+table.freeze(PLAN_FIELDS)
+local TIMER_FIELDS: { [string]: boolean } = { id = true, seconds = true }
+table.freeze(TIMER_FIELDS)
 local COMMAND_FIELDS: { [string]: { [string]: boolean } } = {
     open = { mac = true, op = true, id = true },
     close = { mac = true, op = true, id = true },
@@ -262,12 +277,7 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
     if type(result.commands) ~= "table" or #result.commands > 6 then
         return false
     end
-    if
-        not fields(
-            result,
-            { commands = true, status = true, timer = true, replace = true, accepted = true }
-        )
-    then
+    if not fields(result, PLAN_FIELDS) then
         return false
     end
     if result.accepted ~= nil and type(result.accepted) ~= "boolean" then
@@ -291,17 +301,13 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
             return false
         end
         local timer = result.timer :: { [string]: unknown }
-        if
-            not fields(timer, { id = true, seconds = true })
-            or not token(timer.id)
-            or not duration(timer.seconds)
-        then
+        if not fields(timer, TIMER_FIELDS) or not token(timer.id) or not duration(timer.seconds) then
             return false
         end
     end
     local count = 0
     local services = 0
-    for index, value in pairs(result.commands) do
+    for index, value in result.commands do
         count += 1
         if
             type(index) ~= "number"
@@ -387,19 +393,18 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
     return count == #result.commands
 end
 
-local function schedule(host: Handle, timer: (Timer | false)?): ()
+local function schedule(host: Handle, host_key: string, timer: (Timer | false)?): ()
     if timer == nil then
         return
     end
-    for identity, row in pairs(timers) do
+    for identity, row in timers do
         if not row.host.alive then
             timers[identity] = nil
         end
     end
-    local key = tostring(host)
-    if timers[key] then
-        timers[key].task:cancel()
-        timers[key] = nil
+    if timers[host_key] then
+        timers[host_key].task:cancel()
+        timers[host_key] = nil
     end
     if timer == false then
         sim.field.clear({ entity = host, key = CONTROLLER_TIMER_FIELD })
@@ -412,20 +417,22 @@ local function schedule(host: Handle, timer: (Timer | false)?): ()
         value = { id = timer.id, due = due },
     })
     local task = sim.spawn_task(host, function()
-        sim.sleep(sim.seconds(math.max(1, due - sim.tick())))
-        timers[key] = nil
+        local wait = due - sim.tick()
+        sim.sleep(sim.seconds(if wait > 1 then wait else 1))
+        timers[host_key] = nil
         local current = sim.field.get(host, CONTROLLER_TIMER_FIELD) :: { id: string, due: number }?
         if current and current.id == timer.id and current.due == due then
             sim.field.clear({ entity = host, key = CONTROLLER_TIMER_FIELD })
             controller.run(host, { kind = "timeout", id = current.id })
         end
     end)
-    timers[key] = { host = host, task = task }
+    timers[host_key] = { host = host, task = task }
 end
 
 -- `voice` is set for a button event only (see `status`).
-function controller.run(host: Handle, event: Event, voice: Voice?): boolean
-    local service_state = pending_services[tostring(host)]
+local function run(host: Handle, event: Event, voice: Voice?): boolean
+    local host_key = tostring(host)
+    local service_state = pending_services[host_key]
     if
         event.kind == "timeout"
         and service_state
@@ -460,12 +467,11 @@ function controller.run(host: Handle, event: Event, voice: Voice?): boolean
     if answer.replace then
         device_queue.clear(host)
     end
-    schedule(host, answer.timer)
+    schedule(host, host_key, answer.timer)
     local device_commands: { Command } = {}
-    for _, command in ipairs(answer.commands) do
+    for _, command in answer.commands do
         if command.op == "service" then
-            local key = tostring(host)
-            local pending: PendingService = pending_services[key] or { host = host, active = nil }
+            local pending: PendingService = pending_services[host_key] or { host = host, active = nil }
             if pending.active ~= nil then
                 -- A second request cannot be admitted while its native token
                 -- is outstanding. Refuse it at the bridge boundary without
@@ -474,7 +480,7 @@ function controller.run(host: Handle, event: Event, voice: Voice?): boolean
             else
                 pending.active = command
             end
-            pending_services[key] = pending
+            pending_services[host_key] = pending
         elseif command.op == "vent" and not command.on then
             local clean: VentCommand = {
                 op = "vent" :: "vent",
@@ -484,12 +490,12 @@ function controller.run(host: Handle, event: Event, voice: Voice?): boolean
                 target = nil :: unknown,
                 direction = nil :: unknown,
             }
-            table.insert(device_commands, clean)
+            device_commands[#device_commands + 1] = clean
         else
-            table.insert(device_commands, command)
+            device_commands[#device_commands + 1] = command
         end
     end
-    local pending = pending_services[tostring(host)]
+    local pending = pending_services[host_key]
     if pending and pending.active ~= nil and pending.active.sent ~= true then
         local command = pending.active
         command.sent = true
@@ -513,9 +519,9 @@ function controller.run(host: Handle, event: Event, voice: Voice?): boolean
     -- pumping. Queued behind the leaves, never instead of them.
     if answer.status == "failsafe" then
         local halts = {}
-        for mac, obj in pairs(handles) do
+        for mac, obj in handles do
             if sim.atmos.read(obj) then
-                table.insert(halts, { mac = mac, op = "vent", id = "failsafe", on = false })
+                halts[#halts + 1] = { mac = mac, op = "vent", id = "failsafe", on = false }
             end
         end
         if #halts > 0 then
@@ -542,6 +548,7 @@ function controller.run(host: Handle, event: Event, voice: Voice?): boolean
     end
     return answer.accepted == true
 end
+controller.run = run
 
 type OrderDoor = (Handle, "open" | "close", string) -> DoorRefusal?
 
@@ -654,12 +661,14 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
         then
             return
         end
-        local seen = (sim.field.get(ev.self, CONTROLLER_REQUEST_FIELD) :: { SeenRequest }?) or {}
+        local seen = sim.field.get(ev.self, CONTROLLER_REQUEST_FIELD) :: { SeenRequest }?
         local last_seq = 0
-        for _, entry in ipairs(seen) do
-            if entry.mac == ev.from then
-                last_seq = entry.seq
-                break
+        if seen ~= nil then
+            for _, entry in seen do
+                if entry.mac == ev.from then
+                    last_seq = entry.seq
+                    break
+                end
             end
         end
         local sequence = p.sequence :: number
@@ -701,23 +710,25 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
     end
     local sender_at = sender.tile
     local voice = if event.kind == "button" and sender_at ~= nil then { at = sender_at, said = said } else nil
-    local accepted = controller.run(ev.self, event, voice)
+    local accepted = run(ev.self, event, voice)
     if event.kind == "button" and accepted then
-        local seen = (sim.field.get(ev.self, CONTROLLER_REQUEST_FIELD) :: { SeenRequest }?) or {}
+        local seen = sim.field.get(ev.self, CONTROLLER_REQUEST_FIELD) :: { SeenRequest }?
         local updated: { SeenRequest } = {}
         local replaced = false
-        for _, entry in ipairs(seen) do
-            if handles[entry.mac] ~= nil then
-                if entry.mac == ev.from then
-                    table.insert(updated, { mac = ev.from, seq = event.sequence :: number })
-                    replaced = true
-                else
-                    table.insert(updated, entry)
+        if seen ~= nil then
+            for _, entry in seen do
+                if handles[entry.mac] ~= nil then
+                    if entry.mac == ev.from then
+                        updated[#updated + 1] = { mac = ev.from, seq = event.sequence :: number }
+                        replaced = true
+                    else
+                        updated[#updated + 1] = entry
+                    end
                 end
             end
         end
         if not replaced then
-            table.insert(updated, { mac = ev.from, seq = event.sequence :: number })
+            updated[#updated + 1] = { mac = ev.from, seq = event.sequence :: number }
         end
         sim.field.set({ entity = ev.self, key = CONTROLLER_REQUEST_FIELD, value = updated })
     end
@@ -768,7 +779,7 @@ function controller.message(ev: MessageEvent): ()
         end
         pending.active = nil
         pending_services[key] = nil
-        controller.run(ev.self, {
+        run(ev.self, {
             kind = "service",
             service = ev.service,
             payload = payload,
@@ -780,7 +791,7 @@ function controller.message(ev: MessageEvent): ()
             return
         end
         local events = packet.events :: { unknown }
-        for _, request in ipairs(events) do
+        for _, request in events do
             if
                 type(request) ~= "table"
                 or (
@@ -793,7 +804,7 @@ function controller.message(ev: MessageEvent): ()
             end
         end
         local said = {}
-        for _, request in ipairs(events) do
+        for _, request in events do
             receive_one(ev, request, said)
         end
     else
@@ -834,7 +845,7 @@ function controller.service_send_done(ev: LinkServiceSendDonePayload): ()
         local payload: unknown = if ev.service == gas_turbine_service.SERVICE
             then gas_turbine_service.failure_reply(active.payload)
             else { kind = "fax.failed" }
-        controller.run(ev.self, {
+        run(ev.self, {
             kind = "service",
             service = ev.service,
             payload = payload,

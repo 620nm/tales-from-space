@@ -53,7 +53,7 @@ function firearm.load_row(mag_id: string): { [string]: any }
     local rounds = {}
     local first: string? = nil
     for round_id in COMPATIBLE[mag_id] or {} do
-        table.insert(rounds, { fact = "held.proto", value = round_id })
+        rounds[#rounds + 1] = { fact = "held.proto", value = round_id }
         first = first or round_id
     end
     local holding = { fact = "held.present", value = "true" }
@@ -96,7 +96,7 @@ function firearm.fire(subject: Handle, actor: Handle, primary: Handle?): ()
     })
     local listed = false
     if found ~= nil then
-        for _, candidate in ipairs(found) do
+        for _, candidate in found do
             if candidate == primary then
                 listed = true
                 break
@@ -141,16 +141,19 @@ function firearm.reload(weapon: Handle, actor: Handle): ()
         return
     end
     local fed = 0
-    for _, row in ipairs(sim.inventory(actor)) do
+    for _, row in sim.inventory(actor) do
         local rounds = COMPATIBLE[row.item.prototype or ""]
         if rounds ~= nil then
-            for _, round in ipairs(row.item.contents or {}) do
-                if rounds[round.prototype or ""] == true and have + fed < MAG_ROUNDS then
-                    sim.store.exchange({
-                        consume = { item = round, contents = "refuse" },
-                        charges = { item = weapon, amount = 1 },
-                    })
-                    fed += 1
+            local contents = row.item.contents
+            if contents ~= nil then
+                for _, round in contents do
+                    if rounds[round.prototype or ""] == true and have + fed < MAG_ROUNDS then
+                        sim.store.exchange({
+                            consume = { item = round, contents = "refuse" },
+                            charges = { item = weapon, amount = 1 },
+                        })
+                        fed += 1
+                    end
                 end
             end
         end

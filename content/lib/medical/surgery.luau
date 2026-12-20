@@ -486,19 +486,37 @@ local function is_hot(item: Handle): boolean
     return matter ~= nil and matter.moles > 0 and matter.temp_k >= IMPLEMENT_HOT_AT_K
 end
 
-local function implement_mult(op: Operation, item: Handle?): number?
-    if item == nil then
-        return nil
-    end
+type ImplementContext = {
+    item: Handle,
+    proto: string?,
+    props: ToolProps?,
+    speed: number,
+    organ_checked: boolean,
+    is_organ: boolean,
+    hot_checked: boolean,
+    hot: boolean,
+}
+
+local function make_implement_context(item: Handle, held_organ_checked: boolean, is_organ: boolean): ImplementContext
     local proto = item.prototype
     local props = if proto ~= nil then TOOLS[proto] else nil
     local speed = if props ~= nil and props.tool_speed ~= nil then props.tool_speed else 1.0
-    local organ_checked = false
-    local is_organ = false
-    local hot_checked = false
-    local hot = false
+    return {
+        item = item,
+        proto = proto,
+        props = props,
+        speed = speed,
+        organ_checked = held_organ_checked,
+        is_organ = is_organ,
+        hot_checked = false,
+        hot = false,
+    }
+end
 
-    for _, spec in ipairs(op.implements) do
+local function implement_mult_ctx(op: Operation, ctx: ImplementContext): number?
+    local proto = ctx.proto
+    local props = ctx.props
+    for _, spec in op.implements do
         local matched = true
         if spec.tool ~= nil then
             if props == nil or props.tool ~= spec.tool then
@@ -518,11 +536,11 @@ local function implement_mult(op: Operation, item: Handle?): number?
                 matched = false
             end
         elseif spec.organ then
-            if not organ_checked then
-                organ_checked = true
-                is_organ = sim.organ(item) ~= nil
+            if not ctx.organ_checked then
+                ctx.organ_checked = true
+                ctx.is_organ = sim.organ(ctx.item) ~= nil
             end
-            if not is_organ then
+            if not ctx.is_organ then
                 matched = false
             end
         elseif not spec.heat then
@@ -530,25 +548,32 @@ local function implement_mult(op: Operation, item: Handle?): number?
         end
 
         if matched and spec.heat then
-            if not hot_checked then
-                hot_checked = true
-                hot = is_hot(item)
+            if not ctx.hot_checked then
+                ctx.hot_checked = true
+                ctx.hot = is_hot(ctx.item)
             end
-            if not hot then
+            if not ctx.hot then
                 matched = false
             end
         end
 
         if matched then
-            return spec.mult * speed
+            return spec.mult * ctx.speed
         end
     end
     return nil
 end
 
+local function implement_mult(op: Operation, item: Handle?): number?
+    if item == nil then
+        return nil
+    end
+    return implement_mult_ctx(op, make_implement_context(item, false, false))
+end
+
 local function is_covered(patient: Handle, zone: string): boolean
     local listing = sim.inventory(patient, { nested = false })
-    for _, row in ipairs(listing) do
+    for _, row in listing do
         if row.location.kind == "worn" then
             local proto = row.item.prototype
             local zones = if proto ~= nil then CLOTHING_COVERS[proto] else nil
@@ -566,7 +591,7 @@ local function location_mod(patient: Handle): number
         return BARE_SURFACE_MOD
     end
     local best = BARE_SURFACE_MOD
-    for _, entity in ipairs(sim.query.range(tile, 0, {})) do
+    for _, entity in sim.query.range(tile, 0, {}) do
         local proto = entity.prototype
         local mod = if proto ~= nil then SURFACE_MODS[proto] else nil
         if mod ~= nil and mod < best then
@@ -580,7 +605,7 @@ local function list_has(list: { string }?, needle: string): boolean
     if list == nil then
         return false
     end
-    for _, entry in ipairs(list) do
+    for _, entry in list do
         if entry == needle then
             return true
         end
@@ -594,7 +619,7 @@ local function part_matches(op: Operation, part: PartRead): boolean
     end
     if op.part_any ~= nil then
         local found = false
-        for _, tag in ipairs(op.part_any) do
+        for _, tag in op.part_any do
             if list_has(part.tags, tag) then
                 found = true
                 break
@@ -605,7 +630,7 @@ local function part_matches(op: Operation, part: PartRead): boolean
         end
     end
     if op.part_none ~= nil then
-        for _, tag in ipairs(op.part_none) do
+        for _, tag in op.part_none do
             if list_has(part.tags, tag) then
                 return false
             end
@@ -613,7 +638,7 @@ local function part_matches(op: Operation, part: PartRead): boolean
     end
     local flags = part.flags
     if op.requires ~= nil then
-        for _, flag in ipairs(op.requires) do
+        for _, flag in op.requires do
             if flags[flag] ~= true then
                 return false
             end
@@ -621,7 +646,7 @@ local function part_matches(op: Operation, part: PartRead): boolean
     end
     if op.any ~= nil then
         local found = false
-        for _, flag in ipairs(op.any) do
+        for _, flag in op.any do
             if flags[flag] == true then
                 found = true
                 break
@@ -632,7 +657,7 @@ local function part_matches(op: Operation, part: PartRead): boolean
         end
     end
     if op.blocked ~= nil then
-        for _, flag in ipairs(op.blocked) do
+        for _, flag in op.blocked do
             if flags[flag] == true then
                 return false
             end
@@ -646,7 +671,7 @@ local function socket_flags_ok(socket_id: string, flags: { [string]: boolean }):
     if needed == nil then
         return true
     end
-    for _, flag in ipairs(needed) do
+    for _, flag in needed do
         if flags[flag] ~= true then
             return false
         end
@@ -656,8 +681,8 @@ end
 
 local function sorted_keys<V>(map: { [string]: V }): { string }
     local keys: { string } = {}
-    for key in pairs(map) do
-        table.insert(keys, key)
+    for key in map do
+        keys[#keys + 1] = key
     end
     table.sort(keys)
     return keys
@@ -675,6 +700,9 @@ local function collect_candidates(
     ignore_lying: boolean,
     ignore_clothes: boolean
 ): { Candidate }
+    if implement == nil then
+        return {}
+    end
     local body = sim.body.read(patient)
     if body == nil then
         return {}
@@ -688,11 +716,13 @@ local function collect_candidates(
     local lying = body.posture == "lying"
     local covered = if ignore_clothes then false else is_covered(patient, zone)
     local sockets = sim.sockets(patient)
-    local socket_ids = if sockets ~= nil then sorted_socket_ids(sockets) else {}
-    local held_organ = if implement ~= nil then sim.organ(implement) else nil
+    local socket_ids: { string } = if sockets ~= nil then sorted_socket_ids(sockets) else {}
+    local held_organ = sim.organ(implement)
+    local impl_ctx = make_implement_context(implement, true, held_organ ~= nil)
+    local implement_name: string? = nil
 
     local out: { Candidate } = {}
-    for _, op in ipairs(OPERATIONS) do
+    for _, op in OPERATIONS do
         if op.self_only and not is_self then
             continue
         end
@@ -708,7 +738,7 @@ local function collect_candidates(
         if not ignore_clothes and not op.ignore_clothes and covered then
             continue
         end
-        local mult = implement_mult(op, implement)
+        local mult = implement_mult_ctx(op, impl_ctx)
         if mult == nil then
             continue
         end
@@ -717,38 +747,41 @@ local function collect_candidates(
         end
 
         if op.organ == nil then
-            table.insert(out, {
+            out[#out + 1] = {
                 id = op.id,
                 op = op,
                 tool_mult = mult,
                 socket = nil,
                 organ_name = nil,
-            })
+            }
         elseif sockets ~= nil then
-            for _, socket_id in ipairs(socket_ids) do
+            for _, socket_id in socket_ids do
                 local sock = sockets[socket_id]
                 if sock.zone ~= zone or not socket_flags_ok(socket_id, part.flags) then
                     continue
                 end
                 if op.organ == "insert" then
                     if sock.seated == false and held_organ ~= nil and held_organ.slot == socket_id then
-                        table.insert(out, {
+                        if implement_name == nil then
+                            implement_name = implement.name or socket_id
+                        end
+                        out[#out + 1] = {
                             id = op.id .. "|" .. socket_id,
                             op = op,
                             tool_mult = mult,
                             socket = socket_id,
-                            organ_name = if implement ~= nil then implement.name else socket_id,
-                        })
+                            organ_name = implement_name,
+                        }
                     end
                 elseif op.organ == "remove" then
                     if sock.seated ~= false then
-                        table.insert(out, {
+                        out[#out + 1] = {
                             id = op.id .. "|" .. socket_id,
                             op = op,
                             tool_mult = mult,
                             socket = socket_id,
                             organ_name = sock.name or socket_id,
-                        })
+                        }
                     end
                 elseif op.organ == "repair" then
                     if
@@ -757,13 +790,13 @@ local function collect_candidates(
                         and sock.damage ~= nil
                         and sock.damage > 0
                     then
-                        table.insert(out, {
+                        out[#out + 1] = {
                             id = op.id .. "|" .. socket_id,
                             op = op,
                             tool_mult = mult,
                             socket = socket_id,
                             organ_name = sock.name or socket_id,
-                        })
+                        }
                     end
                 end
             end
@@ -774,10 +807,10 @@ end
 
 local function apply_chunked_damage(target: Handle, part: string, amounts: { [string]: number }): ()
     bloodshed.suppress_for(target)
-    for _, pool in ipairs(sorted_keys(amounts)) do
+    for _, pool in sorted_keys(amounts) do
         local left = amounts[pool]
         while left > 1e-6 do
-            local chunk = math.min(left, MAX_EFFECT_CHUNK)
+            local chunk = if left < MAX_EFFECT_CHUNK then left else MAX_EFFECT_CHUNK
             sim.damage.apply({
                 target = target,
                 part = part,
@@ -789,10 +822,10 @@ local function apply_chunked_damage(target: Handle, part: string, amounts: { [st
 end
 
 local function apply_chunked_heal(target: Handle, part: string, amounts: { [string]: number }): ()
-    for _, pool in ipairs(sorted_keys(amounts)) do
+    for _, pool in sorted_keys(amounts) do
         local left = amounts[pool]
         while left > 1e-6 do
-            local chunk = math.min(left, MAX_EFFECT_CHUNK)
+            local chunk = if left < MAX_EFFECT_CHUNK then left else MAX_EFFECT_CHUNK
             sim.healing.apply({
                 target = target,
                 part = part,
@@ -811,7 +844,7 @@ local function apply_chunked_organ(
 ): ()
     local left = total
     while left > 1e-6 do
-        local chunk = math.min(left, MAX_EFFECT_CHUNK)
+        local chunk = if left < MAX_EFFECT_CHUNK then left else MAX_EFFECT_CHUNK
         if mend then
             sim.component.mend({ host = host, selector = socket_id, amount = chunk })
         else
@@ -836,12 +869,13 @@ local function start_operation(
     local op = candidate.op
     local loc = if op.self_only then 1.0 else location_mod(patient)
     local raw_m = candidate.tool_mult * loc
-    local m = math.max(0.01, math.floor(raw_m * 100 + 0.5) / 100)
-    local real_secs = op.time * math.min(m, FAILURE_THRESHOLD)
+    local rounded_m = ((raw_m * 100 + 0.5) // 1) / 100
+    local m = if rounded_m > 0.01 then rounded_m else 0.01
+    local real_secs = op.time * (if m < FAILURE_THRESHOLD then m else FAILURE_THRESHOLD)
     local failure_pct = 0
     if m > FAILURE_THRESHOLD then
         failure_pct = math.clamp(
-            math.floor(FAILURE_PER_SECOND * op.time * (m - FAILURE_THRESHOLD) + 0.5),
+            (FAILURE_PER_SECOND * op.time * (m - FAILURE_THRESHOLD) + 0.5) // 1,
             0,
             99
         )
@@ -927,7 +961,7 @@ local function start_operation(
                 end
             end
 
-            if failure_pct > 0 and math.floor(sim.random("surgery") * 100) < failure_pct then
+            if failure_pct > 0 and (sim.random("surgery") * 100) // 1 < failure_pct then
                 if
                     op.organ == "repair"
                     and op.organ_damage ~= nil
@@ -1012,16 +1046,16 @@ local function open_choices(
         implement = implement,
         serial = serial,
     }
-    local prefix = zone .. ":" .. tostring(serial) .. ":"
+    local prefix = zone .. ":" .. serial .. ":"
     local rows: { any } = {}
-    for _, c in ipairs(candidates) do
-        table.insert(rows, {
+    for _, c in candidates do
+        rows[#rows + 1] = {
             id = prefix .. c.id,
             op = c.op.id,
             op_name = c.op.name,
             socket = c.socket,
             organ_name = c.organ_name,
-        })
+        }
     end
     ui.open({
         viewer = surgeon,
@@ -1141,7 +1175,7 @@ function surgery.on_choice_act(ev: any): any
     if implement == nil or implement ~= ctx.implement or zone == nil or zone ~= pick_zone then
         return true
     end
-    for _, candidate in ipairs(collect_candidates(surgeon, patient, zone, implement, false, false)) do
+    for _, candidate in collect_candidates(surgeon, patient, zone, implement, false, false) do
         if candidate.id == pick_id then
             start_operation(surgeon, patient, zone, implement, candidate)
             return true
@@ -1153,8 +1187,8 @@ end
 -- Compact read-only catalog for the operating computer's pack UI.
 function surgery.console_ops(): { any }
     local out: { any } = {}
-    for _, op in ipairs(OPERATIONS) do
-        table.insert(out, {
+    for _, op in OPERATIONS do
+        out[#out + 1] = {
             id = op.id,
             name = op.name,
             recommended_tool = op.recommended_tool,
@@ -1168,7 +1202,7 @@ function surgery.console_ops(): { any }
             dead_only = op.dead_only == true,
             organ = op.organ,
             organ_tag = op.organ_tag,
-        })
+        }
     end
     return out
 end
@@ -1177,25 +1211,26 @@ function surgery.clothing_covers(): { [string]: { string } }
     return CLOTHING_COVER_LISTS
 end
 
+local DEFAULT_ZONE_ORDER = { "head", "chest", "pelvis", "l_arm", "r_arm", "l_leg", "r_leg" }
+
 function surgery.zones_for(actor: Handle): { { id: string, label: string } }
     local parts = sim.parts(actor)
     if parts == nil then
         return {}
     end
-    local order = { "head", "chest", "pelvis", "l_arm", "r_arm", "l_leg", "r_leg" }
     local seen: { [string]: boolean } = {}
     local out: { { id: string, label: string } } = {}
-    for _, id in ipairs(order) do
+    for _, id in DEFAULT_ZONE_ORDER do
         local row = parts[id]
         if row ~= nil then
             seen[id] = true
-            table.insert(out, { id = id, label = row.label })
+            out[#out + 1] = { id = id, label = row.label }
         end
     end
-    for _, id in ipairs(sorted_keys(parts)) do
+    for _, id in sorted_keys(parts) do
         if not seen[id] then
             local row = parts[id]
-            table.insert(out, { id = id, label = row.label })
+            out[#out + 1] = { id = id, label = row.label }
         end
     end
     return out

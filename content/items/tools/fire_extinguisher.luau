@@ -96,7 +96,7 @@ content.actions = {
     }),
     action_rules.primary("discharge", true),
 }
-table.insert(content.actions, action_rules.self_use("toggle_safety"))
+content.actions[#content.actions + 1] = action_rules.self_use("toggle_safety")
 
 local vessel_spec: vessel.Spec = {
     id = content.id,
@@ -141,7 +141,7 @@ if sim ~= nil then
             if source ~= nil then
                 local co2 = source.contents.co2
                 local uncontaminated = true
-                for key, entry in pairs(source.contents) do
+                for key, entry in source.contents do
                     if key ~= "co2"
                         and (entry.gas or 0) + (entry.liquid or 0) + (entry.solid or 0) > 1e-9
                     then

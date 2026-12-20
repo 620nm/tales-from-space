@@ -45,10 +45,6 @@ local function remove_attempt(attempt: ClimbAttempt): ()
     end
 end
 
-local function same_tile(a: TileAddress?, b: TileAddress): boolean
-    return a ~= nil and a.absolute_x == b.absolute_x and a.absolute_y == b.absolute_y and a.z == b.z
-end
-
 -- Who may climb: a live, controllable body. tg refuses an immobile climber
 -- before the wait (`code/datums/elements/climbable.dm:140`) and never checks
 -- lying. Returns the refusal reason, or nil when the actor may climb.
@@ -93,14 +89,19 @@ local function step_height_m(at: TileAddress): number
     return block.height_m or tile_geometry.height_m
 end
 
+local function same_tile_coords(a: TileAddress?, x: number, y: number, z: number): boolean
+    return a ~= nil and a.absolute_x == x and a.absolute_y == y and a.z == z
+end
+
 -- Whether `mover` stands on a climbable structure on tile `at`: a body on a
 -- crate or rack is up already and steps across onto a ledge beside it.
 local function on_support(mover: Handle, at: TileAddress): boolean
-    for _, candidate in ipairs(sim.query.range(at, 0, {})) do
+    local at_x, at_y, at_z = at.absolute_x, at.absolute_y, at.z
+    for _, candidate in sim.query.range(at, 0, {}) do
         if
             candidate.alive
             and candidate.climbable ~= nil
-            and same_tile(candidate.tile, at)
+            and same_tile_coords(candidate.tile, at_x, at_y, at_z)
             and sim.is_supported_by(mover, candidate)
         then
             return true
@@ -122,14 +123,18 @@ end
 -- Whether `actor`'s issued climb lands on tile `at`: its ground step, or
 -- the tile of its support.
 local function committing_to(actor: Handle, at: TileAddress): boolean
-    for _, attempt in ipairs(active_attempts) do
+    if #active_attempts == 0 then
+        return false
+    end
+    local at_x, at_y, at_z = at.absolute_x, at.absolute_y, at.z
+    for _, attempt in active_attempts do
         if attempt.actor == actor and attempt.committing then
             local onto = attempt.target.onto
             local support = attempt.target.support
-            if onto ~= nil and same_tile(onto, at) then
+            if onto ~= nil and same_tile_coords(onto, at_x, at_y, at_z) then
                 return true
             end
-            if support ~= nil and support.alive and same_tile(support.tile, at) then
+            if support ~= nil and support.alive and same_tile_coords(support.tile, at_x, at_y, at_z) then
                 return true
             end
         end
@@ -193,7 +198,7 @@ local function start(
         return false
     end
 
-    table.insert(active_attempts, attempt)
+    active_attempts[#active_attempts + 1] = attempt
     send(actor, "lunatic/tfs:lib.climbing.start")
     return true
 end
@@ -252,7 +257,7 @@ function climbing.begin(actor: Handle, support: Handle): boolean
 end
 
 -- Climb onto the ground step on tile `at`, beside the actor.
-function climbing.begin_onto(actor: Handle, at: TileAddress): boolean
+local function begin_onto(actor: Handle, at: TileAddress): boolean
     if actor.alive ~= true then
         return false
     end
@@ -264,6 +269,7 @@ function climbing.begin_onto(actor: Handle, at: TileAddress): boolean
         { actor = actor, target = { onto = at }, request = nil, committing = false }
     return start(attempt, STEP_CLIMB_SECONDS, { stationary = true })
 end
+climbing.begin_onto = begin_onto
 
 function climbing.on_ledge_bump(ev: MoveLedgeBumpPayload): ()
     local mover = ev.mover
@@ -300,9 +306,11 @@ end
 -- tg's `climb_walkable` table top, but must climb up onto one. Only the
 -- climb's own crossing passes. A pulled body is towed up freely: a pull is
 -- an external move, which runs no `move.cross`.
+local ALLOW_CROSS = { canceled = false }
+
 function climbing.on_cross_veto(ev: MoveCrossPayload): { canceled: boolean }
     if not rises_onto_ledge(ev.mover, ev.from, ev.to) then
-        return { canceled = false }
+        return ALLOW_CROSS
     end
     return { canceled = not committing_to(ev.mover, ev.to) }
 end
@@ -316,7 +324,7 @@ function climbing.on_cross_done(ev: MoveCrossDonePayload): ()
     if not rises_onto_ledge(ev.mover, ev.from, ev.to) then
         return
     end
-    climbing.begin_onto(ev.mover, ev.to)
+    begin_onto(ev.mover, ev.to)
 end
 
 -- `climb.done` ends the matching attempt and reports what actually committed.

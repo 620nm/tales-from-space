@@ -58,7 +58,7 @@ local content = {
     },
 }
 content.actions = { action_rules.primary("spray", true) }
-table.insert(content.actions, action_rules.self_use("set_spray_mode"))
+content.actions[#content.actions + 1] = action_rules.self_use("set_spray_mode")
 
 if sim ~= nil then
     local d = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
@@ -92,7 +92,7 @@ if sim ~= nil then
             local source = sim.matter_read(target_entity)
             if source ~= nil and not source.sealed then
                 local condensed = 0
-                for _, entry in pairs(source.contents) do
+                for _, entry in source.contents do
                     condensed += (entry.liquid or 0) + (entry.solid or 0)
                 end
                 if condensed > 0 then

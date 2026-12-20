@@ -63,7 +63,7 @@ if sim ~= nil then
             return
         end
         local state = "empty"
-        for _, row in ipairs(sim.resources.read(bin)) do
+        for _, row in sim.resources.read(bin) do
             if row.id == "paper" and row.current > 0 then
                 state = "full"
             end

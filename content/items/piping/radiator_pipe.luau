@@ -65,7 +65,7 @@ if sim ~= nil then
         -- three tg drew art for, so the dial never stops somewhere the
         -- wrench would refuse.
         local next_layer = LAYERS[1]
-        for i, candidate in ipairs(LAYERS) do
+        for i, candidate in LAYERS do
             if candidate == layer then
                 next_layer = LAYERS[(i % #LAYERS) + 1]
                 break

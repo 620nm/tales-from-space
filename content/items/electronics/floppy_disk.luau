@@ -125,8 +125,18 @@ if sim ~= nil then
         return acc
     end
 
+    local POW2: { [number]: number } = {}
+    do
+        local p = 1
+        for i = 0, 32 do
+            POW2[i] = p
+            p *= 2
+        end
+    end
+    table.freeze(POW2)
+
     local function mix_scaled(acc: number, value: number, scale: number): number
-        return mix_u32(acc, math.floor(value * scale + 0.5) % 4294967296)
+        return mix_u32(acc, ((value * scale + 0.5) // 1) % 4294967296)
     end
 
     local function sample_tile(acc: number, tile: TileAddress?): number
@@ -140,12 +150,12 @@ if sim ~= nil then
         end
         acc = mix_scaled(acc, matter.temp_k, 1000)
         acc = mix_scaled(acc, matter.pressure_kpa, 1000)
-        local names = {}
-        for id in pairs(matter.contents) do
-            table.insert(names, id)
+        local names: { string } = {}
+        for id in matter.contents do
+            names[#names + 1] = id
         end
         table.sort(names)
-        for _, id in ipairs(names) do
+        for _, id in names do
             local row = matter.contents[id]
             acc = mix_str(acc, id)
             acc = mix_scaled(acc, row.gas or 0, 10000)
@@ -160,27 +170,30 @@ if sim ~= nil then
         if center == nil then
             return mix_scaled(5381, sim.random_for("strange_disk/placeless", self), 1000000000)
         end
+        local center_z = center.z
         local extent = sim.map_extent(center)
         if extent == nil or extent.width == 0 or extent.height == 0 then
-            return mix_u32(5381, center.z % 4294967296)
+            return mix_u32(5381, center_z % 4294967296)
         end
-        local acc = mix_u32(mix_u32(mix_u32(5381, extent.width), extent.height), center.z % 4294967296)
+        local width, height = extent.width, extent.height
+        local acc = mix_u32(mix_u32(mix_u32(5381, width), height), center_z % 4294967296)
         for row = 0, 2 do
             for column = 0, 2 do
-                local x = math.floor((column * 2 + 1) * extent.width / 6)
-                local y = math.floor((row * 2 + 1) * extent.height / 6)
+                local x = ((column * 2 + 1) * width) // 6
+                local y = ((row * 2 + 1) * height) // 6
                 acc = mix_u32(mix_u32(acc, x), y)
-                acc = sample_tile(acc, sim.map_tile(center, x, y, center.z))
+                acc = sample_tile(acc, sim.map_tile(center, x, y, center_z))
             end
         end
-        acc = mix_u32(mix_u32(acc, center.x), center.y)
+        local center_x, center_y = center.x, center.y
+        acc = mix_u32(mix_u32(acc, center_x), center_y)
         for dy = -1, 1 do
             for dx = -1, 1 do
-                local x, y = center.x + dx, center.y + dy
-                if x < 0 or y < 0 or x >= extent.width or y >= extent.height then
+                local x, y = center_x + dx, center_y + dy
+                if x < 0 or y < 0 or x >= width or y >= height then
                     acc = mix_u32(acc, 3)
                 else
-                    acc = sample_tile(acc, sim.map_tile(center, x, y, center.z))
+                    acc = sample_tile(acc, sim.map_tile(center, x, y, center_z))
                 end
             end
         end
@@ -188,7 +201,7 @@ if sim ~= nil then
     end
 
     local function seed_for(self: Handle, fingerprint: number, purpose: string): number
-        local seed = math.floor(sim.random_for("strange_disk/" .. purpose, self) * 4294967296)
+        local seed = (sim.random_for("strange_disk/" .. purpose, self) * 4294967296) // 1
         return (seed * 33 + fingerprint) % 4294967296
     end
 
@@ -196,7 +209,11 @@ if sim ~= nil then
         local seed = initial
         return function(count: number): number
             seed = (seed * 1664525 + 1013904223) % 4294967296
-            return math.floor(seed / 4294967296 * math.pow(2, count))
+            local divisor = POW2[32 - count]
+            if divisor ~= nil then
+                return seed // divisor
+            end
+            return (seed / 4294967296 * math.pow(2, count)) // 1
         end
     end
 

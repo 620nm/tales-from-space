@@ -51,7 +51,12 @@ function closing.expect(container: Handle, actor: Handle, body: Handle): boolean
 		return false
 	end
 	forget_entrant(container)
-	table.insert(pending_entrants, { container = container, actor = actor, body = body, tick = sim.tick() })
+	pending_entrants[#pending_entrants + 1] = {
+		container = container,
+		actor = actor,
+		body = body,
+		tick = sim.tick(),
+	}
 	return true
 end
 
@@ -61,13 +66,13 @@ end
 type Candidate = { entity: Handle, on_tray: boolean }
 local function candidates(container: Handle): { Candidate }
 	local found: { Candidate } = {}
-	for _, entity in ipairs(sim.query.range(assert(container.tile), 0, {})) do
-		table.insert(found, { entity = entity, on_tray = false })
+	for _, entity in sim.query.range(assert(container.tile), 0, {}) do
+		found[#found + 1] = { entity = entity, on_tray = false }
 	end
 	local tray_tile = tray.tile(container)
 	if tray_tile ~= nil then
-		for _, entity in ipairs(sim.query.range(tray_tile, 0, {})) do
-			table.insert(found, { entity = entity, on_tray = true })
+		for _, entity in sim.query.range(tray_tile, 0, {}) do
+			found[#found + 1] = { entity = entity, on_tray = true }
 		end
 	end
 	return found
@@ -76,9 +81,9 @@ end
 -- Tg's `horizontal && density` (`closets.dm:501,583`): a standing body is
 -- dense, a lying one is not. A rider on an open crate stands on its tile and
 -- counts (`crates.dm:118-121`, `climbable.dm:110-129`).
-local function standing_in_horizontal(container: Handle, readout: BodyRead): boolean
+local function is_horizontal(container: Handle): boolean
 	local family = data.family_of(container.prototype)
-	return family ~= nil and family.horizontal and readout.posture ~= "lying"
+	return family ~= nil and family.horizontal
 end
 
 -- Tg's `can_close` (`closets.dm:493-505`): another closet in the way, or a
@@ -89,19 +94,22 @@ end
 -- the pack's hide drag (`lib/body_drag.luau`) enters standing. `riders_leave`
 -- skips the bodies riding `container`, for a click that knocks them off
 -- first (`climbable.dm:48-59`).
-function closing.refusal(container: Handle, actor: Handle, riders_leave: boolean): (string?, string?)
+local function refusal(container: Handle, actor: Handle, riders_leave: boolean): (string?, string?)
 	local entrant = pending_entrant(container, actor)
-	for _, candidate in ipairs(sim.query.range(assert(container.tile), 0, {})) do
+	local horizontal = is_horizontal(container)
+	for _, candidate in sim.query.range(assert(container.tile), 0, {}) do
 		if candidate ~= container then
-			if data.family_of(candidate.prototype) ~= nil then
+			local candidate_proto = candidate.prototype
+			if data.family_of(candidate_proto) ~= nil then
 				return "lunatic/tfs:lib.closets.close_blocked_closet",
-					actor_context.subject_name(candidate, candidate.prototype or "closet")
+					actor_context.subject_name(candidate, candidate_proto or "closet")
 			end
 			local readout = sim.body.read(candidate)
 			if readout ~= nil
 				and candidate ~= entrant
 				and not (riders_leave and sim.is_supported_by(candidate, container))
-				and standing_in_horizontal(container, readout)
+				and horizontal
+				and readout.posture ~= "lying"
 			then
 				return "lunatic/tfs:lib.closets.close_blocked_large",
 					actor_context.subject_name(container, container.prototype or "closet")
@@ -110,12 +118,13 @@ function closing.refusal(container: Handle, actor: Handle, riders_leave: boolean
 	end
 	return nil, nil
 end
+closing.refusal = refusal
 
 -- Tells `actor` why a close would be refused, as tg does
 -- (`closets.dm:497-498,502-503`); true when it would be. A veto cannot
 -- send, so the writable segment that starts the close asks this first.
 function closing.tell_refusal(actor: Handle, container: Handle, riders_leave: boolean): boolean
-	local key, name = closing.refusal(container, actor, riders_leave)
+	local key, name = refusal(container, actor, riders_leave)
 	if key == nil then
 		return false
 	end
@@ -124,7 +133,7 @@ function closing.tell_refusal(actor: Handle, container: Handle, riders_leave: bo
 end
 
 function closing.veto(ev: ContainerClosingPayload)
-	local key = closing.refusal(ev.subject, ev.actor, false)
+	local key = refusal(ev.subject, ev.actor, false)
 	if key ~= nil then
 		forget_entrant(ev.subject)
 	end
@@ -165,7 +174,8 @@ function closing.gather(ev: ContainerClosingPayload)
 			bodies += 1
 		end
 	end
-	for _, place in ipairs(candidates(container)) do
+	local horizontal = is_horizontal(container)
+	for _, place in candidates(container) do
 		local candidate = place.entity
 		if candidate ~= container and candidate ~= entrant then
 			if total >= data.item_capacity then
@@ -176,14 +186,14 @@ function closing.gather(ev: ContainerClosingPayload)
 				if readout ~= nil then
 					if bodies < data.body_capacity
 						and body_fits(readout)
-						and (place.on_tray or not standing_in_horizontal(container, readout))
+						and (place.on_tray or not (horizontal and readout.posture ~= "lying"))
 					then
-						table.insert(take, candidate)
+						take[#take + 1] = candidate
 						bodies += 1
 						total += 1
 					end
 				elseif candidate.kind == "item" then
-					table.insert(take, candidate)
+					take[#take + 1] = candidate
 					total += 1
 				end
 			end

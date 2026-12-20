@@ -164,7 +164,7 @@ function build_recipes.has_recipe(material_id: string, recipe_id: string): boole
     if list == nil then
         return false
     end
-    for _, row in ipairs(list) do
+    for _, row in list do
         if row.recipe == recipe_id then
             return true
         end

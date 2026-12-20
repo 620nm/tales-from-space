@@ -91,12 +91,10 @@ function shift.validate(mode: string, rules: Rules): ()
     if type(rules.warnings) ~= "table" then
         fail(mode, "warnings must be a list of seconds-remaining marks")
     end
-    -- `on_start` walks the marks with `ipairs`, which stops at the
-    -- first hole and never sees a named key. Counting `pairs` against
-    -- the length is what makes a mark that would silently never fire a
-    -- load failure instead.
+    -- Counting generalized iteration entries against `#` makes a warning
+    -- mark past a hole or on a named key a load failure instead of silent drift.
     local entries = 0
-    for _ in pairs(rules.warnings) do
+    for _ in rules.warnings do
         entries += 1
     end
     if entries ~= #rules.warnings then
@@ -104,7 +102,7 @@ function shift.validate(mode: string, rules: Rules): ()
     end
     local total = rules.shift_minutes * MINUTE
     local seen: { [number]: boolean } = {}
-    for _, mark in ipairs(rules.warnings) do
+    for _, mark in rules.warnings do
         -- A mark is a whole minute of REMAINING time, so the crew hears
         -- a round number and the sentence needs no fractions.
         if not whole(mark, MINUTE, total - MINUTE) or mark % MINUTE ~= 0 then
@@ -178,7 +176,7 @@ function shift.on_start(rules: Rules): ()
     left_after = {}
     local total = rules.shift_minutes * MINUTE
     arm_timer(END_TIMER, nil, nil, total)
-    for _, mark in ipairs(rules.warnings) do
+    for _, mark in rules.warnings do
         arm_timer(WARNING_TIMER, tostring(mark), { minutes = mark // MINUTE }, total - mark)
     end
 end
@@ -196,7 +194,7 @@ end
 function shift.cancel(rules: Rules): ()
     left_after = {}
     sim.timer.cancel({ scope = "round", id = END_TIMER })
-    for _, mark in ipairs(rules.warnings) do
+    for _, mark in rules.warnings do
         sim.timer.cancel({ scope = "round", id = WARNING_TIMER, key = tostring(mark) })
     end
 end

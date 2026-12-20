@@ -77,10 +77,19 @@ function blast.apply(at: TileAddress, size: BlastSize?): ()
     bloodshed.note_blast(at)
     local bands = size or GRENADE
     local radius = if size ~= nil then size.light * math.sqrt(2) + REACH_SLACK else RADIUS
-    for _, target in ipairs(sim.query.range(at, radius, {})) do
+    local at_x, at_y = at.x, at.y
+    for _, target in sim.query.range(at, radius, {}) do
         local tile = target.tile
         if tile ~= nil and sim.body.read(target) ~= nil then
-            local distance = math.max(math.abs(tile.x - at.x), math.abs(tile.y - at.y))
+            local dx = tile.x - at_x
+            if dx < 0 then
+                dx = -dx
+            end
+            local dy = tile.y - at_y
+            if dy < 0 then
+                dy = -dy
+            end
+            local distance = if dx > dy then dx else dy
             local amounts = band(bands, distance)
             if amounts ~= nil and sim.query.crossing(at, tile, CROSSING) then
                 sim.damage.apply({ target = target, amounts = amounts })
@@ -90,18 +99,18 @@ function blast.apply(at: TileAddress, size: BlastSize?): ()
 end
 
 local function round_sym(v: number): number
-    return if v >= 0 then math.floor(v + 0.5) else math.ceil(v - 0.5)
+    return if v >= 0 then (v + 0.5) // 1 else -((0.5 - v) // 1)
 end
 
 -- Ray target along `angle` within `SHRAPNEL_RADIUS`, stepped inward until a
 -- live map tile exists so launches near a map edge keep their heading.
-local function ray_target(at: TileAddress, angle: number): TileAddress
+local function ray_target(at: TileAddress, at_x: number, at_y: number, at_z: number, angle: number): TileAddress
     local ca = math.cos(angle)
     local sa = math.sin(angle)
     for r = SHRAPNEL_RADIUS, 1, -1 do
-        local tx = at.x + round_sym(ca * r)
-        local ty = at.y + round_sym(sa * r)
-        local tile = sim.map_tile(at, tx, ty, at.z)
+        local tx = at_x + round_sym(ca * r)
+        local ty = at_y + round_sym(sa * r)
+        local tile = sim.map_tile(at, tx, ty, at_z)
         if tile ~= nil then
             return tile
         end
@@ -118,12 +127,13 @@ function blast.burst(at: TileAddress): ()
     local base_angle = burst_seq * GOLDEN_ANGLE
     burst_seq += 1
     local step = (2 * math.pi) / count
+    local at_x, at_y, at_z = at.x, at.y, at.z
     for i = 0, count - 1 do
-        local target = ray_target(at, base_angle + i * step)
+        local target = ray_target(at, at_x, at_y, at_z, base_angle + i * step)
         sim.entity.spawn({
             definition = "shrapnel",
             at = at,
-            token = string.format("%d,%d,%d", target.x, target.y, target.z),
+            token = target.x .. "," .. target.y .. "," .. target.z,
         })
     end
 end
@@ -138,12 +148,13 @@ end
 local RING_SHARE = 1
 function blast.ground(at: TileAddress): ()
     local center_share = residue_kinds.cloudy_per_blast - 8 * RING_SHARE
+    local at_x, at_y, at_z = at.x, at.y, at.z
     for dy = -1, 1 do
         for dx = -1, 1 do
             local share = if dx == 0 and dy == 0 then center_share else RING_SHARE
             local target = if dx == 0 and dy == 0
                 then at
-                else sim.map_tile(at, at.x + dx, at.y + dy, at.z)
+                else sim.map_tile(at, at_x + dx, at_y + dy, at_z)
             if target ~= nil then
                 sim.residue.deposit({
                     at = target,
@@ -163,15 +174,16 @@ local BLAST_EFFECT = "lunatic/tfs:blast"
 -- `light` reach up to each layer's native ceiling, plus the explosion sound.
 function blast.cast(at: TileAddress, size: BlastSize?): ()
     bloodshed.note_blast(at)
-    local scale = if size ~= nil then math.max(size.light, 1) else 1
+    local scale = if size ~= nil and size.light > 1 then size.light else 1
     sim.visual.emit({ effect = BLAST_EFFECT, at = at, scale = scale })
     sim.sound.play({ sound = "explosion", at = at })
     -- A hotspot per flame tile (tg explosions.dm:703-704) at the spark's heat.
     ignition.expose(at, ignition.SPARK_K)
+    local at_x, at_y, at_z = at.x, at.y, at.z
     for dy = -1, 1 do
         for dx = -1, 1 do
             if dx ~= 0 or dy ~= 0 then
-                local near = ignition.tile_beside(at, dx, dy)
+                local near = sim.map_tile(at, at_x + dx, at_y + dy, at_z)
                 if near ~= nil then
                     ignition.expose(near, ignition.SPARK_K)
                 end

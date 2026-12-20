@@ -69,7 +69,7 @@ local function decode_notes(source: string): { Note }?
 			or (duration ~= 3 and duration ~= 4 and duration ~= 6 and duration ~= 12) then return nil end
 		total += duration
 		if total > 384 or #notes >= 128 then return nil end
-		table.insert(notes, { pitch = pitch, duration = duration })
+		notes[#notes + 1] = { pitch = pitch, duration = duration }
 		cursor = comma + 1
 	end
 	if total ~= 384 or #notes == 0 or not valid_aabb(notes) then return nil end

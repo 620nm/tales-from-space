@@ -57,7 +57,7 @@ local vessel_spec: vessel.Spec = {
     pour = { units = 10 },
 }
 content.actions = vessel.actions(vessel_spec)
-table.insert(content.actions, action_rules.self_use("toggle_flask_valve"))
+content.actions[#content.actions + 1] = action_rules.self_use("toggle_flask_valve")
 
 if sim ~= nil then
     local definition = vessel.attach(vessel_spec)

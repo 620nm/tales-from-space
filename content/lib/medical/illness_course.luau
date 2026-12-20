@@ -25,9 +25,9 @@ local RNG_PURPOSES = {
 
 type PurposeKeys = { [string]: string }
 local RNG_KEYS: { [string]: PurposeKeys } = {}
-for _, illness_id in ipairs(illnesses.IDS) do
+for _, illness_id in illnesses.IDS do
     local purposes: PurposeKeys = {}
-    for _, purpose in ipairs(RNG_PURPOSES) do
+    for _, purpose in RNG_PURPOSES do
         purposes[purpose] = "illness:" .. illness_id .. ":" .. purpose
     end
     RNG_KEYS[illness_id] = purposes
@@ -47,8 +47,12 @@ export type ProgressResult = {
     resistance: boolean,
 }
 
+local function by_index(left: InfectionRecord, right: InfectionRecord): boolean
+    return left.index < right.index
+end
+
 local function percentage(value: number): number
-    return math.max(0, math.min(100, value))
+    return if value < 0 then 0 elseif value > 100 then 100 else value
 end
 
 local function valid_number(value: unknown): boolean
@@ -62,7 +66,7 @@ function illness_course.copy_records(raw: any): { InfectionRecord }
         return records
     end
 
-    for _, raw_value in ipairs(raw) do
+    for _, raw_value in raw do
         if typeof(raw_value) == "table" then
             -- The named view keeps stored values unknown until validated below.
             local row = raw_value :: RawInfectionRecord
@@ -92,34 +96,34 @@ function illness_course.copy_records(raw: any): { InfectionRecord }
                         and peaked_cycles >= 0
                     then
                         seen[index] = true
-                        table.insert(records, {
+                        records[#records + 1] = {
                             id = definition.id,
                             index = definition.index,
                             stage = stage,
                             half_stage = half_stage,
                             stage_peaked = stage_peaked,
                             peaked_cycles = peaked_cycles,
-                        })
+                        }
                     end
                 end
             end
         end
     end
 
-    table.sort(records, function(left: InfectionRecord, right: InfectionRecord): boolean
-        return left.index < right.index
-    end)
+    if #records > 1 then
+        table.sort(records, by_index)
+    end
     return records
 end
 
 function illness_course.canonical_indices(indices: { number }): { number }
     local seen: { [number]: boolean } = {}
     local canonical: { number } = {}
-    for _, index in ipairs(indices) do
+    for _, index in indices do
         if valid_number(index) and index >= 0 and index % 1 == 0 and illnesses.get(index) ~= nil then
             if not seen[index] then
                 seen[index] = true
-                table.insert(canonical, index)
+                canonical[#canonical + 1] = index
             end
         end
     end
@@ -139,7 +143,7 @@ local function keyed_roll(body: Handle, illness_id: string, purpose: string): nu
     return sim.random_for(key, body)
 end
 
-function illness_course.spt(
+local function spt(
     body: Handle,
     illness_id: string,
     purpose: string,
@@ -157,8 +161,9 @@ function illness_course.spt(
     local roll = keyed_roll(body, illness_id, purpose)
     return roll ~= nil and roll < chance
 end
+illness_course.spt = spt
 
-function illness_course.prob(
+local function prob(
     body: Handle,
     illness_id: string,
     purpose: string,
@@ -174,9 +179,10 @@ function illness_course.prob(
     local roll = keyed_roll(body, illness_id, purpose)
     return roll ~= nil and roll < bounded / 100
 end
+illness_course.prob = prob
 
 -- tg: code/datums/diseases/_disease.dm:157-165,189-192,244-263.
-function illness_course.progress(
+local function progress(
     body: Handle,
     definition: IllnessDefinition,
     infection: InfectionRecord,
@@ -186,16 +192,13 @@ function illness_course.progress(
         infection.stage_peaked = true
     end
 
-    if illness_course.spt(
-        body,
-        definition.id,
-        "stage",
-        definition.stage_probability * 2,
-        elapsed_seconds
-    ) then
+    if spt(body, definition.id, "stage", definition.stage_probability * 2, elapsed_seconds) then
         if infection.half_stage then
             infection.half_stage = false
-            infection.stage = math.min(infection.stage + 1, definition.max_stages)
+            local next_stage = infection.stage + 1
+            infection.stage = if next_stage < definition.max_stages
+                then next_stage
+                else definition.max_stages
             if infection.stage == definition.max_stages then
                 infection.stage_peaked = true
             end
@@ -217,9 +220,9 @@ function illness_course.progress(
     end
     recovery_chance = percentage(recovery_chance)
 
-    if illness_course.spt(body, definition.id, "natural_recovery", recovery_chance, elapsed_seconds) then
+    if spt(body, definition.id, "natural_recovery", recovery_chance, elapsed_seconds) then
         if infection.stage == 1
-            and illness_course.prob(
+            and prob(
                 body,
                 definition.id,
                 "final_cure",
@@ -228,11 +231,13 @@ function illness_course.progress(
         then
             return { cured = true, resistance = true }
         end
-        infection.stage = math.max(infection.stage - 1, 1)
+        local prev_stage = infection.stage - 1
+        infection.stage = if prev_stage > 1 then prev_stage else 1
     end
 
     return { cured = false, resistance = false }
 end
+illness_course.progress = progress
 
 local function send_felt_message(body: Handle, key: string): ()
     sim.message.send({
@@ -248,13 +253,7 @@ local function public_symptom(
     symptom: string,
     elapsed_seconds: number
 ): ()
-    if not illness_course.spt(
-        body,
-        infection.id,
-        symptom,
-        definition.symptom_probability,
-        elapsed_seconds
-    ) then
+    if not spt(body, infection.id, symptom, definition.symptom_probability, elapsed_seconds) then
         return
     end
     local tile = body.tile
@@ -277,13 +276,7 @@ local function private_symptom(
     symptom: string,
     elapsed_seconds: number
 ): ()
-    if illness_course.spt(
-        body,
-        infection.id,
-        symptom,
-        definition.symptom_probability,
-        elapsed_seconds
-    ) then
+    if spt(body, infection.id, symptom, definition.symptom_probability, elapsed_seconds) then
         send_felt_message(body, symptom)
     end
 end
@@ -325,8 +318,8 @@ local function rest_cures(
     end
 
     local lying_cure = state.posture == "lying"
-        and illness_course.spt(body, infection.id, "rest_lying", lying_chance, elapsed_seconds)
-    local baseline_cure = illness_course.spt(body, infection.id, "rest_baseline", other_chance, elapsed_seconds)
+        and spt(body, infection.id, "rest_lying", lying_chance, elapsed_seconds)
+    local baseline_cure = spt(body, infection.id, "rest_baseline", other_chance, elapsed_seconds)
     return lying_cure or baseline_cure
 end
 
@@ -338,7 +331,7 @@ function illness_course.tick(
     state: any,
     elapsed_seconds: number
 ): ProgressResult
-    local result = illness_course.progress(body, definition, infection, elapsed_seconds)
+    local result = progress(body, definition, infection, elapsed_seconds)
     if result.cured then
         return result
     end

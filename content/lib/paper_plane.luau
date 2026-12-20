@@ -47,6 +47,7 @@ local ASH_MOLES = 0.05
 -- tg's view radius (mod.toml `[view]`): what a crewman sees.
 local VISIBLE_RADIUS = 7
 
+local HEADING_FIELDS = { paper_plane.HEADING_X_VAR, paper_plane.HEADING_Y_VAR }
 local NO_GLIDE: TileStep = { x = 0, y = 0 }
 
 local function sign(n: number): number
@@ -81,8 +82,9 @@ local function heading(facts: FallFacts): TileStep?
         end
         return dominant_step(dx, dy)
     elseif facts.cause == "slide" then
-        local dx = sim.field.get(facts.entity, paper_plane.HEADING_X_VAR)
-        local dy = sim.field.get(facts.entity, paper_plane.HEADING_Y_VAR)
+        local fields = sim.field.read(facts.entity, HEADING_FIELDS)
+        local dx = fields[paper_plane.HEADING_X_VAR]
+        local dy = fields[paper_plane.HEADING_Y_VAR]
         if type(dx) ~= "number" or type(dy) ~= "number" then
             return nil
         end
@@ -91,15 +93,16 @@ local function heading(facts: FallFacts): TileStep?
     return nil
 end
 
-function paper_plane.is_folded(item: Handle): boolean
+local function is_folded(item: Handle): boolean
     return (item.base or item.prototype) == paper_plane.PAPER_ID
         and item.state == paper_plane.FOLDED_STATE
 end
+paper_plane.is_folded = is_folded
 
 -- How far a folded plane carries along its heading: twice the levels it
 -- would drop. Anything else, or a plane with no heading, drops straight.
 function paper_plane.glide(ev: MotionFallPayload): TileStep
-    if not paper_plane.is_folded(ev.entity) then
+    if not is_folded(ev.entity) then
         return NO_GLIDE
     end
     local step = heading(ev)
@@ -115,7 +118,7 @@ end
 -- so a plane over an already-hot hole still catches fire: tg's plane burns
 -- whenever it is set alight (paperplane.dm:38, `burn_on_item_ignition`),
 -- with no difference test. No landing (a pack with no level height): none.
-function paper_plane.updraft(at: TileAddress, landing: TileAddress?): Updraft?
+local function updraft(at: TileAddress, landing: TileAddress?): Updraft?
     if landing == nil then
         return nil
     end
@@ -130,6 +133,7 @@ function paper_plane.updraft(at: TileAddress, landing: TileAddress?): Updraft?
     end
     return { below_k = below.temp_k, here_k = here.temp_k }
 end
+paper_plane.updraft = updraft
 
 local function hole_key(at: TileAddress): string
     return at.absolute_x .. ":" .. at.absolute_y .. ":" .. at.z
@@ -141,7 +145,7 @@ local function has_surfed(item: Handle, at: TileAddress): boolean
         return false
     end
     local key = hole_key(at)
-    for _, held in ipairs(surfed) do
+    for _, held in surfed do
         if held == key then
             return true
         end
@@ -154,13 +158,13 @@ local function mark_surfed(item: Handle, at: TileAddress, cause: MotionCause): (
     local held = sim.field.get(item, paper_plane.SURFED_VAR)
     local surfed: { string } = {}
     if cause == "slide" and type(held) == "table" then
-        for _, key in ipairs(held) do
+        for _, key in held do
             if type(key) == "string" then
-                table.insert(surfed, key)
+                surfed[#surfed + 1] = key
             end
         end
     end
-    table.insert(surfed, hole_key(at))
+    surfed[#surfed + 1] = hole_key(at)
     sim.field.set({ entity = item, key = paper_plane.SURFED_VAR, value = surfed })
 end
 
@@ -168,7 +172,7 @@ end
 -- slide that settles it on a hole it already surfed (a wall or a bounce
 -- brought it back) ends the surf: it falls, so heat cannot loop it.
 function paper_plane.rides_thermal(ev: MotionFallPayload): boolean
-    if not paper_plane.is_folded(ev.entity) or paper_plane.updraft(ev.at, ev.landing) == nil then
+    if not is_folded(ev.entity) or updraft(ev.at, ev.landing) == nil then
         return false
     end
     return not (ev.cause == "slide" and has_surfed(ev.entity, ev.at))
@@ -183,22 +187,21 @@ local function say(at: TileAddress, key: string): ()
 end
 
 local function set_heading(item: Handle, x: number, y: number): ()
-    if
-        sim.field.get(item, paper_plane.HEADING_X_VAR) ~= x
-        or sim.field.get(item, paper_plane.HEADING_Y_VAR) ~= y
-    then
+    local fields = sim.field.read(item, HEADING_FIELDS)
+    if fields[paper_plane.HEADING_X_VAR] ~= x or fields[paper_plane.HEADING_Y_VAR] ~= y then
         sim.field.set({ entity = item, key = paper_plane.HEADING_X_VAR, value = x })
         sim.field.set({ entity = item, key = paper_plane.HEADING_Y_VAR, value = y })
     end
 end
 
 -- Forget the heading and the holes surfed: a plane picked up starts over.
-function paper_plane.forget(item: Handle): ()
+local function forget(item: Handle): ()
     set_heading(item, 0, 0)
     if sim.field.has(item, paper_plane.SURFED_VAR) then
         sim.field.clear({ entity = item, key = paper_plane.SURFED_VAR })
     end
 end
+paper_plane.forget = forget
 
 -- Alight: the flame picture, then ash on the tile it burns out over.
 local function ignite(item: Handle, at: TileAddress): ()
@@ -234,11 +237,11 @@ function paper_plane.on_fall_done(ev: MotionFallDonePayload): ()
         return
     end
     local item = ev.entity
-    local lift = if not ev.fell and paper_plane.is_folded(item)
-        then paper_plane.updraft(ev.at, ev.landing)
+    local lift = if not ev.fell and is_folded(item)
+        then updraft(ev.at, ev.landing)
         else nil
     if lift == nil then
-        paper_plane.forget(item)
+        forget(item)
         return
     end
     if lift.below_k >= IGNITION_K then

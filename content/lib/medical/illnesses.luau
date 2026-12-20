@@ -85,13 +85,14 @@ local CATALOG: { IllnessDefinition } = {
 local IDS: { string } = { "rhinovirus" }
 illnesses.IDS = IDS
 
+local INDEX_BY_ID: { [string]: number } = {}
+for index, id in IDS do
+    INDEX_BY_ID[id] = index - 1
+end
+table.freeze(INDEX_BY_ID)
+
 function illnesses.index_of(id: string): number?
-    for index, candidate in ipairs(IDS) do
-        if candidate == id then
-            return index - 1
-        end
-    end
-    return nil
+    return INDEX_BY_ID[id]
 end
 
 function illnesses.get(index: number): IllnessDefinition?

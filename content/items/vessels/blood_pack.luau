@@ -96,7 +96,7 @@ local content = {
 local prototype_prefix = content.id .. "."
 local random_prototype = prototype_prefix .. "random"
 local typed_indices: { [string]: number } = {}
-for index, id in ipairs(blood_identity.IDS) do
+for index, id in blood_identity.IDS do
     typed_indices[prototype_prefix .. id] = index - 1
 end
 

@@ -41,9 +41,8 @@ local function hand_slot_of(holder: Handle, material: Handle): number?
     if not holder.alive then
         return nil
     end
-    local target_key = tostring(material)
-    for _, row in ipairs(sim.inventory(holder, { nested = false })) do
-        if row.location.kind == "hand" and tostring(row.item) == target_key then
+    for _, row in sim.inventory(holder, { nested = false }) do
+        if row.location.kind == "hand" and row.item == material then
             return row.location.slot
         end
     end
@@ -65,15 +64,15 @@ local function build_view(
 ): { [string]: any }
     local have = material.count or 1
     local rows = {}
-    for _, row in ipairs(recipes) do
-        table.insert(rows, {
+    for _, row in recipes do
+        rows[#rows + 1] = {
             item = material_id,
             recipe = row.recipe,
             sprite = row.sprite,
             have = have,
             cost = row.cost,
             secs = row.secs,
-        })
+        }
     end
     return {
         kind = "build",
@@ -129,7 +128,7 @@ local function sync_watched_entry(key: string, entry: WatchedMaterial): ()
 end
 
 local function recipe_secs(recipes: { build_recipes.BuildRecipe }, recipe_id: string): number
-    for _, row in ipairs(recipes) do
+    for _, row in recipes do
         if row.recipe == recipe_id then
             return row.secs
         end
@@ -223,15 +222,16 @@ local function ensure_fields(): ()
         end
     end)
     sim.handle("clock.second", { kind = "react" }, function()
-        for key, entry in pairs(watched) do
+        for key, entry in watched do
             sync_watched_entry(key, entry)
         end
     end)
     sim.handle("entity.location.changed", { kind = "react" }, function(ev)
         local material = ev.entity
-        local key = tostring(material)
         if not material.alive then
-            watched[key] = nil
+            if next(watched) ~= nil then
+                watched[tostring(material)] = nil
+            end
             return
         end
         local proto = material.prototype
@@ -242,6 +242,7 @@ local function ensure_fields(): ()
         if recipes == nil then
             return
         end
+        local key = tostring(material)
         if armed_of(material) ~= "" then
             sim.field.clear({ entity = material, key = ARMED_KEY })
             if watched[key] ~= nil then

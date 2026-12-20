@@ -55,7 +55,7 @@ local function ranked_choices(candidate: AllocationCandidate): { string }
         end
         if type(entry) == "string" and #entry > 0 and #entry <= MAX_CHOICE_ID_BYTES and not seen[entry] then
             seen[entry] = true
-            table.insert(out, entry)
+            out[#out + 1] = entry
         end
     end
     return out
@@ -85,7 +85,7 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
         ranked_by_candidate[index] = ranked
         max_rank = math.max(max_rank, #ranked)
     end
-    for _, spec in ipairs(roles.list) do
+    for _, spec in roles.list do
         known[spec.id] = true
         if spec.cap ~= nil then
             remaining[spec.id] = spec.cap
@@ -96,7 +96,7 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
     -- lower preference never gets an advantage from a second random draw.
     local order = shuffled_order(#candidates)
     for rank = 1, max_rank do
-        for _, index in ipairs(order) do
+        for _, index in order do
             if assignments[index].kit == nil then
                 local key = ranked_by_candidate[index][rank]
                 if key ~= nil and has_capacity(known, remaining, key) then
@@ -109,7 +109,7 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
 
     local fallback = roles.fallback
     if has_capacity(known, remaining, fallback) then
-        for _, index in ipairs(order) do
+        for _, index in order do
             if
                 assignments[index].kit == nil
                 and fallback_consent(candidates[index])

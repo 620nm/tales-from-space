@@ -15,7 +15,7 @@ local function matches(tokens: { string }?, value: unknown): boolean
     if type(value) ~= "string" then
         return false
     end
-    for _, token in ipairs(tokens) do
+    for _, token in tokens do
         if token == value then
             return true
         end
@@ -57,11 +57,11 @@ local function choose(
     local candidates: { { marker: Handle, weight: number } } = {}
     local total = 0
     local join = sim.join_instance()
-    for _, marker in ipairs(sim.query.all(definition)) do
+    for _, marker in sim.query.all(definition) do
         local marker_weight = weight(marker)
         if marker_weight > 0 and on_join(marker, join) and eligible(marker) then
             total += marker_weight
-            table.insert(candidates, { marker = marker, weight = marker_weight })
+            candidates[#candidates + 1] = { marker = marker, weight = marker_weight }
         end
     end
     if total <= 0 then
@@ -69,7 +69,7 @@ local function choose(
     end
 
     local pick = sim.random(stream) * total
-    for _, candidate in ipairs(candidates) do
+    for _, candidate in candidates do
         if pick < candidate.weight then
             return candidate.marker.tile
         end

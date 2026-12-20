@@ -85,6 +85,7 @@ local REVERSE: { [string]: string } = { north = "south", south = "north", east =
 -- ported: the sway animation (:41). The tick it ends on, by `tostring`.
 local STAGGER_STEP_ADD_SECONDS = 0.085
 local staggered_until: { [string]: number } = {}
+local staggered_count = 0
 
 local function animate(body: Handle): boolean
     local snapshot = sim.body.read(body)
@@ -99,10 +100,19 @@ local function stagger(body: Handle, seconds: number): ()
     end
     local key = tostring(body)
     local now = sim.tick()
-    staggered_until[key] = math.max(staggered_until[key] or now, now) + sim.ticks(seconds)
+    local existing = staggered_until[key]
+    local base = if existing ~= nil and existing > now then existing else now
+    local until_tick = base + sim.ticks(seconds)
+    staggered_until[key] = until_tick
+    if existing == nil then
+        staggered_count += 1
+    end
 end
 
 local function is_staggered(body: Handle): boolean
+    if staggered_count == 0 then
+        return false
+    end
     local key = tostring(body)
     local until_tick = staggered_until[key]
     if until_tick == nil then
@@ -110,6 +120,7 @@ local function is_staggered(body: Handle): boolean
     end
     if until_tick <= sim.tick() or not animate(body) then
         staggered_until[key] = nil
+        staggered_count -= 1
         return false
     end
     return true
@@ -143,9 +154,10 @@ end
 -- The flight of `structures/stairs/stairs.luau` standing at `at` itself,
 -- never one whose top cell is there.
 local function flight_at(at: TileAddress): Handle?
-    for _, candidate in ipairs(sim.query.range(at, 0, { prototype = "stairs" })) do
+    local at_x, at_y, at_z = at.x, at.y, at.z
+    for _, candidate in sim.query.range(at, 0, { prototype = "stairs" }) do
         local tile = candidate.tile
-        if candidate.alive and tile ~= nil and tile.x == at.x and tile.y == at.y and tile.z == at.z then
+        if candidate.alive and tile ~= nil and tile.x == at_x and tile.y == at_y and tile.z == at_z then
             return candidate
         end
     end
@@ -186,7 +198,7 @@ local function caught_by_flight(ev: MotionLandDonePayload): boolean
     ev.actor:hold_posture("knockdown", TUMBLE_KNOCKDOWN_SECONDS)
     stagger(ev.actor, TUMBLE_STAGGER_SECONDS)
     local span = TUMBLE_BRUTE_MAX - TUMBLE_BRUTE_MIN + 1
-    local brute = TUMBLE_BRUTE_MIN + math.floor(sim.random("stairs.tumble") * span)
+    local brute = TUMBLE_BRUTE_MIN + (sim.random("stairs.tumble") * span) // 1
     sim.damage.apply({ target = ev.actor, amounts = { brute = brute } })
     roll(ev.actor, flight)
     return true

@@ -40,13 +40,13 @@ function native_panel.action(exclude: ExcludeSpec?): { [string]: any }
     if exclude ~= nil then
         local clauses: { any } = {}
         if exclude.protos ~= nil then
-            for _, proto in ipairs(exclude.protos) do
-                table.insert(clauses, { ["not"] = { fact = "held.proto", value = proto } })
+            for _, proto in exclude.protos do
+                clauses[#clauses + 1] = { ["not"] = { fact = "held.proto", value = proto } }
             end
         end
         if exclude.tags ~= nil then
-            for _, tag in ipairs(exclude.tags) do
-                table.insert(clauses, { ["not"] = { fact = "held.tag", value = tag } })
+            for _, tag in exclude.tags do
+                clauses[#clauses + 1] = { ["not"] = { fact = "held.tag", value = tag } }
             end
         end
         if #clauses == 1 then
@@ -74,7 +74,7 @@ function native_panel.opener(opts: PanelOpts): (ev: InteractionUsePayload) -> bo
     local actions_map: { [string]: number } = {}
     if opts.actions ~= nil and #opts.actions > 0 then
         local rows: { { [string]: any } } = {}
-        for index, spec in ipairs(opts.actions) do
+        for index, spec in opts.actions do
             local max_len = spec.max_length or 0
             actions_map[spec.key] = max_len
             local row: { [string]: any } = {
@@ -90,7 +90,7 @@ function native_panel.opener(opts: PanelOpts): (ev: InteractionUsePayload) -> bo
         actions_view = rows
     end
     if opts.raw_actions ~= nil then
-        for key, max_len in pairs(opts.raw_actions) do
+        for key, max_len in opts.raw_actions do
             actions_map[key] = max_len
         end
     end
@@ -107,7 +107,7 @@ function native_panel.opener(opts: PanelOpts): (ev: InteractionUsePayload) -> bo
     end
     local declined: { [string]: boolean } = {}
     if opts.decline_protos ~= nil then
-        for _, proto in ipairs(opts.decline_protos) do
+        for _, proto in opts.decline_protos do
             declined[proto] = true
         end
     end

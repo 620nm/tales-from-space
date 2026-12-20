@@ -52,7 +52,7 @@ local function read_stock(machine: Handle, shelf: shelves.ShelfConfig): { number
         return copy
     end
     local initial: { number } = {}
-    for i, row in ipairs(shelf.vends) do
+    for i, row in shelf.vends do
         initial[i] = row.amount
     end
     return initial
@@ -60,14 +60,14 @@ end
 
 local function build_view(shelf: shelves.ShelfConfig, stock: { number }): { [string]: any }
     local products = {}
-    for i, row in ipairs(shelf.vends) do
-        table.insert(products, {
+    for i, row in shelf.vends do
+        products[#products + 1] = {
             item = row.item,
             label = row.name,
             sprite = row.sprite,
             category = row.category,
             stock = stock[i],
-        })
+        }
     end
     local view: { [string]: any } = {
         kind = "shelf",
@@ -138,7 +138,7 @@ function vending.attach(behavior: Definition): ()
             return true
         end
         local stock = read_stock(machine, shelf)
-        for i, row in ipairs(shelf.vends) do
+        for i, row in shelf.vends do
             if row.item == wanted then
                 local infinite = is_infinite(shelf)
                 if not infinite and stock[i] <= 0 then

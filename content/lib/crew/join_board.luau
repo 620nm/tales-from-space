@@ -38,7 +38,7 @@ local mind_roles: { MindRoleEntry } = {}
 local mind_pending: { MindRoleEntry } = {}
 
 local function find_mind_role(entries: { MindRoleEntry }, mind: Mind): string?
-    for _, entry in ipairs(entries) do
+    for _, entry in entries do
         if entry.mind == mind then
             return entry.role
         end
@@ -47,7 +47,7 @@ local function find_mind_role(entries: { MindRoleEntry }, mind: Mind): string?
 end
 
 local function set_mind_role(entries: { MindRoleEntry }, mind: Mind, role: string?): ()
-    for index, entry in ipairs(entries) do
+    for index, entry in entries do
         if entry.mind == mind then
             if role == nil then
                 table.remove(entries, index)
@@ -58,7 +58,7 @@ local function set_mind_role(entries: { MindRoleEntry }, mind: Mind, role: strin
         end
     end
     if role ~= nil then
-        table.insert(entries, { mind = mind, role = role })
+        entries[#entries + 1] = { mind = mind, role = role }
     end
 end
 
@@ -75,8 +75,8 @@ local function is_playing(): boolean
     return round_playing
 end
 
-local function mind_has_body(mind: Mind): boolean
-    local player = mind.player
+local function mind_has_body(mind: Mind, cached_player: Player?): boolean
+    local player = if cached_player ~= nil then cached_player else mind.player
     return (player ~= nil and player.body ~= nil) or mind.prior ~= nil
 end
 
@@ -88,26 +88,28 @@ function join_board.stage_cohort_claim(player_key: string, role_id: string): ()
     cohort_claims[player_key] = role_id
 end
 
-local function current_counts(): { [string]: number }
+local function current_counts(existing_minds: { Mind }?): { [string]: number }
     local counts: { [string]: number } = {}
-    for _, spec in ipairs(roles.list) do
+    for _, spec in roles.list do
         counts[spec.id] = 0
     end
     local counted: { [string]: boolean } = {}
-    local minds = sim.query.minds({ current = true })
-    for _, mind in ipairs(minds) do
+    local minds = existing_minds or sim.query.minds({ current = true })
+    local players: { [number]: Player? } = {}
+    for idx, mind in minds do
+        local player = mind.player
+        players[idx] = player
         local id = find_mind_role(mind_pending, mind)
         if id ~= nil and counts[id] ~= nil then
             counts[id] += 1
-            local player = mind.player
             if player ~= nil then
                 counted[player.key] = true
             end
         end
     end
-    for _, mind in ipairs(minds) do
-        local player = mind.player
-        if (player == nil or not counted[player.key]) and mind_has_body(mind) then
+    for idx, mind in minds do
+        local player = players[idx]
+        if (player == nil or not counted[player.key]) and mind_has_body(mind, player) then
             local id = find_mind_role(mind_roles, mind)
             if id ~= nil and counts[id] ~= nil then
                 counts[id] += 1
@@ -121,7 +123,7 @@ local function counts_equal(left: { [string]: number }?, right: { [string]: numb
     if left == nil then
         return false
     end
-    for _, spec in ipairs(roles.list) do
+    for _, spec in roles.list do
         if left[spec.id] ~= right[spec.id] then
             return false
         end
@@ -129,9 +131,9 @@ local function counts_equal(left: { [string]: number }?, right: { [string]: numb
     return true
 end
 
-local function build_view(player: Player, counts: { [string]: number }): { [string]: any }
+local function build_view(player: Player, counts: { [string]: number }): JsonObjectInput
     local role_rows = {}
-    for index, spec in ipairs(roles.list) do
+    for index, spec in roles.list do
         role_rows[index] = {
             id = spec.id,
             label = ui_label.pack(spec.label),
@@ -139,7 +141,8 @@ local function build_view(player: Player, counts: { [string]: number }): { [stri
             cap = spec.cap,
         }
     end
-    local view: { [string]: any } = {
+    local note = notes[player.key]
+    return {
         kind = "crew",
         title = ui_label.pack("lunatic/tfs:ui.crew.title"),
         hint = ui_label.pack("lunatic/tfs:ui.crew.hint"),
@@ -148,12 +151,8 @@ local function build_view(player: Player, counts: { [string]: number }): { [stri
         generated_name = player.draft == nil,
         reply = replies[player.key] or 0,
         roles = role_rows,
+        note = if note ~= nil then ui_label.pack("lunatic/tfs:ui.crew." .. note) else nil,
     }
-    local note = notes[player.key]
-    if note ~= nil then
-        view.note = ui_label.pack("lunatic/tfs:ui.crew." .. note)
-    end
-    return view
 end
 
 local function send_screen(player: Player, counts: { [string]: number }, opening: boolean): ()
@@ -163,22 +162,23 @@ local function send_screen(player: Player, counts: { [string]: number }, opening
             participant = player,
             channel = join_board.CHANNEL,
             title = sim.msg("lunatic/tfs:ui.crew.title", {}),
-            view = build_view(player, counts) :: any,
+            view = build_view(player, counts),
             actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
         })
     else
         ui.update_participant({
             participant = player,
             channel = join_board.CHANNEL,
-            view = build_view(player, counts) :: any,
+            view = build_view(player, counts),
             actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
         })
     end
 end
 
-local function push_all(counts: { [string]: number }): ()
+local function push_all(counts: { [string]: number }, existing_minds: { Mind }?): ()
     last_counts = counts
-    for _, mind in ipairs(sim.query.minds({ current = true })) do
+    local minds = existing_minds or sim.query.minds({ current = true })
+    for _, mind in minds do
         local player = mind.player
         if player ~= nil and participants[player.key] then
             send_screen(player, counts, false)
@@ -186,14 +186,18 @@ local function push_all(counts: { [string]: number }): ()
     end
 end
 
-function join_board.refresh_if_changed(): ()
+local function refresh_if_changed_with(minds: { Mind }?): ()
     if not active then
         return
     end
-    local ok, counts = pcall(current_counts)
+    local ok, counts = pcall(current_counts, minds)
     if ok and not counts_equal(last_counts, counts) then
-        push_all(counts)
+        push_all(counts, minds)
     end
+end
+
+function join_board.refresh_if_changed(): ()
+    refresh_if_changed_with(nil)
 end
 
 local function reply_player(player: Player, status: string, counts: { [string]: number }?): ()
@@ -228,15 +232,16 @@ end
 local function on_round_start(): ()
     round_playing = true
     table.clear(last_action_tick)
-    local counts = current_counts()
+    local minds = sim.query.minds({ current = true })
+    local counts = current_counts(minds)
     if next(cohort_claims) ~= nil then
-        for _, mind in ipairs(sim.query.minds({ current = true })) do
+        for _, mind in minds do
             local player = mind.player
             if player == nil then
                 continue
             end
             local role_id = cohort_claims[player.key]
-            if role_id ~= nil and mind_has_body(mind) then
+            if role_id ~= nil and mind_has_body(mind, player) then
                 set_mind_role(mind_roles, mind, role_id)
                 crew_record.record_role(mind, role_id)
                 sim.ledger.record({
@@ -250,7 +255,7 @@ local function on_round_start(): ()
         end
         table.clear(cohort_claims)
     end
-    push_all(counts)
+    push_all(counts, minds)
 end
 
 function join_board.on_round_end(): ()
@@ -390,18 +395,19 @@ function join_board.on_second(_ev: ClockSecondPayload): ()
     if not is_playing() then
         return
     end
-    for _, mind in ipairs(sim.query.minds({ current = true })) do
+    local minds = sim.query.minds({ current = true })
+    for _, mind in minds do
         if
             find_mind_role(mind_roles, mind) ~= nil
             and find_mind_role(mind_pending, mind) == nil
-            and not mind_has_body(mind)
+            and not mind_has_body(mind, nil)
         then
             set_mind_role(mind_roles, mind, nil)
         end
     end
     local counts: { [string]: number }? = nil
     if next(cooldown_drops) ~= nil then
-        for _, mind in ipairs(sim.query.minds({ current = true })) do
+        for _, mind in minds do
             local player = mind.player
             if player == nil then
                 continue
@@ -412,14 +418,14 @@ function join_board.on_second(_ev: ClockSecondPayload): ()
                 cooldown_drops[key] = nil
                 if participants[key] then
                     notes[key] = "cooldown"
-                    counts = counts or current_counts()
+                    counts = counts or current_counts(minds)
                     pcall(send_screen, player, assert(counts), false)
                 end
             end
         end
         table.clear(cooldown_drops)
     end
-    join_board.refresh_if_changed()
+    refresh_if_changed_with(minds)
 end
 
 function join_board.install(behavior: Definition): ()

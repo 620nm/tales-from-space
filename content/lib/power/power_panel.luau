@@ -39,28 +39,28 @@ local BASE_LIVE: { string } = {
 
 local function live_keys(cfg: Config): { string }
     local keys: { string } = {}
-    for _, key in ipairs(BASE_LIVE) do
-        table.insert(keys, key)
+    for _, key in BASE_LIVE do
+        keys[#keys + 1] = key
     end
     if cfg.gates then
-        table.insert(keys, "gates.master")
-        table.insert(keys, "gates.delivering")
-        table.insert(keys, "gates.tripped")
+        keys[#keys + 1] = "gates.master"
+        keys[#keys + 1] = "gates.delivering"
+        keys[#keys + 1] = "gates.tripped"
     end
     if cfg.throttles then
-        table.insert(keys, "input_on")
-        table.insert(keys, "output_on")
-        table.insert(keys, "input_limit_w")
-        table.insert(keys, "output_limit_w")
+        keys[#keys + 1] = "input_on"
+        keys[#keys + 1] = "output_on"
+        keys[#keys + 1] = "input_limit_w"
+        keys[#keys + 1] = "output_limit_w"
     end
     if cfg.gravity_controls then
-        table.insert(keys, "internal_load")
-        table.insert(keys, "internal_load.supplied")
-        table.insert(keys, "gravity_source.on")
-        table.insert(keys, "gravity_source.effective")
+        keys[#keys + 1] = "internal_load"
+        keys[#keys + 1] = "internal_load.supplied"
+        keys[#keys + 1] = "gravity_source.on"
+        keys[#keys + 1] = "gravity_source.effective"
     end
     if cfg.parts then
-        table.insert(keys, "parts")
+        keys[#keys + 1] = "parts"
     end
     return keys
 end
@@ -93,7 +93,7 @@ end
 -- Map one panel action and client-supplied text onto a `sim.property.set`
 -- values table against the unfiltered `sim.property.read(subject)` snapshot.
 -- Undeclared, non-canonical, unwired, or invalid inputs resolve to `nil`.
-function power_panel.resolve_act(
+local function resolve_act(
     cfg: Config,
     action: string,
     text: string,
@@ -123,7 +123,7 @@ function power_panel.resolve_act(
     elseif action == "port_mode" then
         local cell, layer, mode = string.match(text, "^(%d+)%.(%d+):([a-z]+)$")
         if cell ~= nil and layer ~= nil and mode ~= nil and PORT_MODES[mode] then
-            local key = `ports.{cell}.{layer}.mode`
+            local key = "ports." .. cell .. "." .. layer .. ".mode"
             local row = now[key]
             if row ~= nil and row.value ~= mode then
                 return { [key] = mode }
@@ -132,7 +132,7 @@ function power_panel.resolve_act(
     elseif cfg.gates and action == "port_reserve" then
         local cell, layer = string.match(text, "^(%d+)%.(%d+)$")
         if cell ~= nil and layer ~= nil then
-            local key = `ports.{cell}.{layer}.reserve`
+            local key = "ports." .. cell .. "." .. layer .. ".reserve"
             local row = now[key]
             if row ~= nil then
                 return { [key] = not row.value }
@@ -141,6 +141,7 @@ function power_panel.resolve_act(
     end
     return nil
 end
+power_panel.resolve_act = resolve_act
 
 -- Attach `interaction.use` and `interaction.act` handlers to `behavior`.
 function power_panel.handle(behavior: any, cfg: Config): ()
@@ -187,7 +188,7 @@ function power_panel.handle(behavior: any, cfg: Config): ()
             local now = sim.property.read(ev.subject) :: { [string]: Row }?
             if now ~= nil then
                 local text = if type(ev.value) == "string" then ev.value else ""
-                local values = power_panel.resolve_act(cfg, action, text, now)
+                local values = resolve_act(cfg, action, text, now)
                 if values ~= nil then
                     sim.property.set({ subject = ev.subject, values = values })
                 end

@@ -54,6 +54,7 @@ type PendingActorIndex = { [string]: PendingActorBucket }
 local MODE_VAR = "lunatic/tfs:iv_mode"
 local RATE_VAR = "lunatic/tfs:iv_rate"
 local CONNECTED_VAR = "lunatic/tfs:iv_connected"
+local STATE_FIELDS = { MODE_VAR, RATE_VAR, CONNECTED_VAR }
 -- Pack room radius follows content/lib/controller.luau:186-190, not tg hearing.
 local ROOM_MESSAGE_RADIUS = 5
 
@@ -112,18 +113,29 @@ local function alive(handle: Handle): boolean
     return handle.alive == true
 end
 
-local function snapshot_pending_actor_attempts(actor: Handle): { PendingActorEntry }
-    local members = pending_actor_attempts[opaque_key(actor)]
-    local snapshot: { PendingActorEntry } = {}
+local function snapshot_pending_actor_attempts(actor: Handle, actor_key: string): { PendingActorEntry }?
+    if next(pending_actor_attempts) == nil then
+        return nil
+    end
+    local members = pending_actor_attempts[actor_key]
+    local snapshot: { PendingActorEntry }? = nil
     if members ~= nil then
-        for stand_key, attempt in pairs(members) do
-            table.insert(snapshot, { stand_key = stand_key, attempt = attempt })
+        local out: { PendingActorEntry } = {}
+        for stand_key, attempt in members do
+            out[#out + 1] = { stand_key = stand_key, attempt = attempt }
         end
+        snapshot = out
     elseif not alive(actor) then
-        for _, actor_members in pairs(pending_actor_attempts) do
-            for stand_key, attempt in pairs(actor_members) do
+        for _, actor_members in pending_actor_attempts do
+            for stand_key, attempt in actor_members do
                 if attempt.actor == actor then
-                    table.insert(snapshot, { stand_key = stand_key, attempt = attempt })
+                    if snapshot == nil then
+                        snapshot = {}
+                    end
+                    (snapshot :: { PendingActorEntry })[#(snapshot :: { PendingActorEntry }) + 1] = {
+                        stand_key = stand_key,
+                        attempt = attempt,
+                    }
                 end
             end
         end
@@ -148,8 +160,18 @@ local function same_plane(left: TileAddress, right: TileAddress): boolean
 end
 
 local function adjacent(left: TileAddress, right: TileAddress): boolean
-    return same_plane(left, right)
-        and math.max(math.abs(left.x - right.x), math.abs(left.y - right.y)) <= 1
+    if not same_plane(left, right) then
+        return false
+    end
+    local dx = left.x - right.x
+    if dx < 0 then
+        dx = -dx
+    end
+    local dy = left.y - right.y
+    if dy < 0 then
+        dy = -dy
+    end
+    return dx <= 1 and dy <= 1
 end
 
 local function visible(actor: Handle, target: Handle): boolean
@@ -192,8 +214,8 @@ local function bounded_rate(value: unknown, fallback: number): number
     if type(value) ~= "number" or value ~= value then
         return fallback
     end
-    local clamped = math.max(0, math.min(5, value))
-    return math.floor(clamped * 100 + 0.5) / 100
+    local clamped = if value < 0 then 0 elseif value > 5 then 5 else value
+    return ((clamped * 100 + 0.5) // 1) / 100
 end
 
 local function current_mode(drip: Handle): Mode
@@ -225,10 +247,14 @@ local function broadcast_settled_event(at: TileAddress?, key: string): ()
 end
 
 local function mode_state(drip: Handle): ModeState
-    local mode = current_mode(drip)
-    local rate = current_rate(drip)
+    local fields = if drip.alive then sim.field.read(drip, STATE_FIELDS) else nil
+    local mode: Mode = if fields ~= nil and fields[MODE_VAR] == "draw" then "draw" else "inject"
+    local rate = bounded_rate(if fields ~= nil then fields[RATE_VAR] else nil, 5)
     local record = lifecycles[opaque_key(drip)]
-    local connected = record ~= nil and record.active ~= nil and read_field(drip, CONNECTED_VAR) == true
+    local connected = record ~= nil
+        and record.active ~= nil
+        and fields ~= nil
+        and fields[CONNECTED_VAR] == true
     local state: string
     if connected and rate > 0 then
         state = if mode == "inject" then "iv_drip_injecting" else "iv_drip_donating"
@@ -253,7 +279,7 @@ local function add_endpoints(line: ActiveLine): ()
     local unique: { [string]: boolean } = {}
     -- E10 covers Body/Structure edges only; E9 catches dock removal within two seconds.
     local handles = { line.drip, line.patient, line.vessel }
-    for _, handle in ipairs(handles) do
+    for _, handle in handles do
         local key = opaque_key(handle)
         if not unique[key] then
             unique[key] = true
@@ -263,13 +289,13 @@ local function add_endpoints(line: ActiveLine): ()
                 endpoint_drips[key] = members
             end
             members[line.key] = true
-            table.insert(line.endpoint_keys, key)
+            line.endpoint_keys[#line.endpoint_keys + 1] = key
         end
     end
 end
 
 local function remove_endpoints(line: ActiveLine): ()
-    for _, endpoint_key in ipairs(line.endpoint_keys) do
+    for _, endpoint_key in line.endpoint_keys do
         local members = endpoint_drips[endpoint_key]
         if members ~= nil then
             members[line.key] = nil
@@ -641,39 +667,52 @@ function iv_line.mode_state(drip: Handle): ModeState
 end
 
 function iv_line.on_location_changed(ev: { entity: Handle }): ()
-    for _, entry in ipairs(snapshot_pending_actor_attempts(ev.entity)) do
-        local record = lifecycles[entry.stand_key]
-        if record ~= nil and current_attempt(record, entry.attempt) then
-            retire_attempt(record, entry.attempt, nil)
+    if next(pending_actor_attempts) == nil and next(endpoint_drips) == nil and next(lifecycles) == nil then
+        return
+    end
+    local entity = ev.entity
+    local entity_key = opaque_key(entity)
+    local pending_entries = snapshot_pending_actor_attempts(entity, entity_key)
+    if pending_entries ~= nil then
+        for _, entry in pending_entries do
+            local record = lifecycles[entry.stand_key]
+            if record ~= nil and current_attempt(record, entry.attempt) then
+                retire_attempt(record, entry.attempt, nil)
+            end
         end
     end
 
-    local members = endpoint_drips[opaque_key(ev.entity)]
-    local affected: { string } = {}
+    local members = endpoint_drips[entity_key]
+    local affected: { string }? = nil
     if members ~= nil then
-        for key in pairs(members) do
-            table.insert(affected, key)
+        local out: { string } = {}
+        for key in members do
+            out[#out + 1] = key
         end
-    elseif not alive(ev.entity) then
-        for key, record in pairs(lifecycles) do
+        affected = out
+    elseif not alive(entity) then
+        for key, record in lifecycles do
             local line = record.active
             if
                 line ~= nil
                 and (
-                    line.drip == ev.entity
-                    or line.patient == ev.entity
-                    or line.vessel == ev.entity
+                    line.drip == entity
+                    or line.patient == entity
+                    or line.vessel == entity
                 )
             then
-                table.insert(affected, key)
+                if affected == nil then
+                    affected = {}
+                end
+                (affected :: { string })[#(affected :: { string }) + 1] = key
             end
         end
     end
-    if #affected == 0 then
+    if affected == nil or #affected == 0 then
         return
     end
-    local moved_at = own_tile(ev.entity)
-    for _, key in ipairs(affected) do
+    local moved_at = own_tile(entity)
+    for _, key in affected do
         local record = lifecycles[key]
         local line = record and record.active or nil
         if line ~= nil and record ~= nil and current_line(record, line) then
@@ -704,8 +743,11 @@ function iv_line.on_location_changed(ev: { entity: Handle }): ()
 end
 
 function iv_line.on_second(_ev: unknown): ()
-    local stale: { Lifecycle } = {}
-    for _, record in pairs(lifecycles) do
+    if next(lifecycles) == nil then
+        return
+    end
+    local stale: { Lifecycle }? = nil
+    for _, record in lifecycles do
         local line = record.active
         local attempt = record.pending
         if line ~= nil then
@@ -715,7 +757,10 @@ function iv_line.on_second(_ev: unknown): ()
                 or not alive(line.vessel)
                 or not instance_alive(line.instance)
             then
-                table.insert(stale, record)
+                if stale == nil then
+                    stale = {}
+                end
+                (stale :: { Lifecycle })[#(stale :: { Lifecycle }) + 1] = record
             end
         elseif attempt ~= nil then
             if
@@ -729,8 +774,10 @@ function iv_line.on_second(_ev: unknown): ()
             end
         end
     end
-    for _, record in ipairs(stale) do
-        retire_all(record, nil, nil)
+    if stale ~= nil then
+        for _, record in stale do
+            retire_all(record, nil, nil)
+        end
     end
 end
 
@@ -744,7 +791,7 @@ function iv_line.attach(): ()
     })
     sim.define("entity_field", RATE_VAR, { schema = "float", replicate = "server" })
     sim.define("entity_field", CONNECTED_VAR, { schema = "bool", replicate = "server" })
-    for _, key in ipairs(MESSAGE_KEYS) do
+    for _, key in MESSAGE_KEYS do
         sim.define("message", key, { placeholders = {} })
     end
     sim.handle("entity.location.changed", { kind = "react" }, iv_line.on_location_changed)

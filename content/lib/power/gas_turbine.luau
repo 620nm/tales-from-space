@@ -101,8 +101,8 @@ function gas_turbine.message_keys(): { string }
         STOP_FIRST,
         UNLINKED,
     }
-    for _, refusal in ipairs(REFUSALS) do
-        table.insert(keys, MESSAGE .. refusal)
+    for _, refusal in REFUSALS do
+        keys[#keys + 1] = MESSAGE .. refusal
     end
     return keys
 end
@@ -120,9 +120,9 @@ local REVERSE: { [string]: string } =
 -- `<prototype>_<state>_<n|s|e|w>`, baked in assets/sprites/63-gas-turbine.ron.
 function gas_turbine.facing_sprites(prototype: string): { [string]: { [string]: string } }
     local pictures: { [string]: { [string]: string } } = {}
-    for _, state in ipairs(gas_turbine.STATES) do
+    for _, state in gas_turbine.STATES do
         local row: { [string]: string } = {}
-        for _, facing in ipairs(gas_turbine.FACINGS) do
+        for _, facing in gas_turbine.FACINGS do
             row[facing] = prototype .. "_" .. state .. "_" .. SUFFIX[facing]
         end
         pictures[state] = row
@@ -228,7 +228,7 @@ local function section_at(tile: TileAddress?, prototype: string): Handle?
     if tile == nil then
         return nil
     end
-    for _, candidate in ipairs(sim.query.range(tile, 0, {})) do
+    for _, candidate in sim.query.range(tile, 0, { prototype = prototype }) do
         if candidate.alive and prototype_of(candidate) == prototype then
             return candidate
         end
@@ -245,16 +245,16 @@ local function facing_of(section: Handle): string
     return facing
 end
 
-local function aligned(section: Handle, facing: string): boolean
-    local own = facing_of(section)
+local function aligned_facing(own: string, facing: string): boolean
     return own == facing or own == REVERSE[facing]
 end
 
 -- The tile one step along a section's own facing (`get_step(loc, dir)`), or
 -- one step behind it with `sign = -1`; nil past the map edge.
-function gas_turbine.along(section: Handle, sign: number): TileAddress?
+local function along(section: Handle, sign: number): TileAddress?
     return beside(section.tile, facing_of(section), sign)
 end
+gas_turbine.along = along
 
 -- The compressor behind a rotor and the outlet ahead of it, either nil
 -- where none stands; `inspect` says whether they make a line.
@@ -263,8 +263,10 @@ function gas_turbine.ends(core: Handle): (Handle?, Handle?)
     if fam == nil then
         return nil, nil
     end
-    return section_at(gas_turbine.along(core, -1), fam.compressor),
-        section_at(gas_turbine.along(core, 1), fam.outlet)
+    local tile = core.tile
+    local facing = facing_of(core)
+    return section_at(beside(tile, facing, -1), fam.compressor),
+        section_at(beside(tile, facing, 1), fam.outlet)
 end
 
 -- The rotor a section turns with: itself, the one ahead of a compressor, or
@@ -285,13 +287,13 @@ function gas_turbine.core_of(section: Handle): Handle?
     if sign == 0 then
         return nil
     end
-    return section_at(gas_turbine.along(section, sign), fam.core)
+    return section_at(along(section, sign), fam.core)
 end
 
 -- tg's `core_rotor/activate_parts` (turbine.dm:497-572), its checks in its
 -- order: nil when the line is whole, else the refusal it names. The part
 -- checks fall away: a section's socket cannot stand empty here.
-function gas_turbine.inspect(core: Handle): string?
+local function inspect(core: Handle): string?
     local fam = family_of(core)
     if fam == nil then
         return "missing_compressor"
@@ -311,7 +313,8 @@ function gas_turbine.inspect(core: Handle): string?
     if compressor == nil then
         return "missing_compressor"
     end
-    if not aligned(compressor, facing) then
+    local comp_facing = facing_of(compressor)
+    if not aligned_facing(comp_facing, facing) then
         return "compressor_misaligned"
     end
     if compressor.state == OPEN then
@@ -320,7 +323,8 @@ function gas_turbine.inspect(core: Handle): string?
     if turbine == nil then
         return "missing_turbine"
     end
-    if not aligned(turbine, facing) then
+    local turb_facing = facing_of(turbine)
+    if not aligned_facing(turb_facing, facing) then
         return "turbine_misaligned"
     end
     if turbine.state == OPEN then
@@ -328,15 +332,16 @@ function gas_turbine.inspect(core: Handle): string?
     end
     -- tg: all three face the same way, which reads as the ends facing apart
     -- (:556-559); two reversed ends are not a valid line either.
-    if facing_of(compressor) ~= facing or facing_of(turbine) ~= facing then
+    if comp_facing ~= facing or turb_facing ~= facing then
         return "not_facing_away"
     end
     return nil
 end
+gas_turbine.inspect = inspect
 
 -- Checks the line and remembers the answer; an actor hears a refusal.
 local function link(core: Handle, actor: Handle?): boolean
-    local refusal = gas_turbine.inspect(core)
+    local refusal = inspect(core)
     if refusal == nil then
         sim.field.set({ entity = core, key = gas_turbine.LINKED, value = true })
     else
@@ -351,9 +356,10 @@ end
 -- Whether the rotor's line is linked and still whole: tg's `check_only`
 -- pass (turbine.dm:626). A section gone without its panel opening first (a
 -- blast, a staff delete) leaves the flag stale, which this read clears.
-function gas_turbine.connected(core: Handle): boolean
+local function connected(core: Handle): boolean
     return sim.field.get(core, gas_turbine.LINKED) == true and link(core, nil)
 end
+gas_turbine.connected = connected
 
 -- The rotors a section can belong to: itself, or one a step away in its family.
 local function cores_around(section: Handle): { Handle }
@@ -364,11 +370,15 @@ local function cores_around(section: Handle): { Handle }
     if prototype_of(section) == fam.core then
         return { section }
     end
+    local tile = section.tile
+    if tile == nil then
+        return {}
+    end
     local cores: { Handle } = {}
     for _, facing in gas_turbine.FACINGS do
-        local core = section_at(beside(section.tile, facing, 1), fam.core)
+        local core = section_at(beside(tile, facing, 1), fam.core)
         if core ~= nil then
-            table.insert(cores, core)
+            cores[#cores + 1] = core
         end
     end
     return cores
@@ -382,7 +392,7 @@ local function recheck_around(section: Handle): ()
         return
     end
     for _, core in cores_around(section) do
-        gas_turbine.connected(core)
+        connected(core)
     end
 end
 
@@ -395,7 +405,7 @@ function gas_turbine.on_section_initialized(ev: EntityInitializeDonePayload): ()
     if not section.alive then
         return
     end
-    for _, core in ipairs(cores_around(section)) do
+    for _, core in cores_around(section) do
         link(core, nil)
     end
 end
@@ -440,7 +450,7 @@ function gas_turbine.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineL
         return { lines = lines }
     end
     if sim.field.get(subject, gas_turbine.LINKED) ~= true then
-        table.insert(lines, { key = "turbine_unlinked", message = sim.msg(UNLINKED, {}) })
+        lines[#lines + 1] = { key = "turbine_unlinked", message = sim.msg(UNLINKED, {}) }
     end
     return { lines = lines }
 end

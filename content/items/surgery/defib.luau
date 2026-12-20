@@ -61,13 +61,13 @@ local function refusal(patient: Handle): Message?
     if body.animate then
         return sim.msg("lunatic/tfs:items.defib.beating", {}) -- tg refuses the living
     end
-    for _, id in ipairs(body.thresholds) do
+    for _, id in body.thresholds do
         if id == "dead" then
             return sim.msg("lunatic/tfs:items.defib.too_severe", {})
         end
     end
     local heart: Handle?, brain: Handle? = nil, nil
-    for _, part in pairs(assert(sim.parts(patient))) do
+    for _, part in assert(sim.parts(patient)) do
         local found_heart = part.organs.heart
         if found_heart then
             heart = heart or found_heart
@@ -152,7 +152,7 @@ if sim ~= nil then
             -- clear a threshold -- if the body is otherwise fit to live,
             -- the engine's own `viability` says so on this write and the
             -- plan's handler says the word.
-            for _, part in pairs(assert(sim.parts(patient))) do
+            for _, part in assert(sim.parts(patient)) do
                 local found_heart = part.organs.heart
                 if found_heart then
                     sim.component.mend({

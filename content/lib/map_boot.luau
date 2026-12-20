@@ -35,7 +35,7 @@ local SEAM_ROUTES: { [string]: SeamRoute } = {
 }
 
 local function landing_has_tag(at: TileAddress, wanted_tag: string): boolean
-    for _, tag in ipairs(sim.area_tags(at)) do
+    for _, tag in sim.area_tags(at) do
         if tag == wanted_tag then
             return true
         end
@@ -98,7 +98,7 @@ local function cross_seam(mover: Handle, at: TileAddress): ()
     if #tags == 0 then
         return
     end
-    for _, tag in ipairs(tags) do
+    for _, tag in tags do
         local route = SEAM_ROUTES[tag]
         if route ~= nil then
             local landing = find_seam_landing(PREFIX .. route.target_map, route.landing_tag)

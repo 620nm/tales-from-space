@@ -114,7 +114,7 @@ end
 -- `target.has_material`). Space, lattice and bare plating have none.
 function rules.ground(): Selector
     local clauses = underfoot_clauses()
-    table.insert(clauses, rules.fact("target.has_material", true))
+    clauses[#clauses + 1] = rules.fact("target.has_material", true)
     return { all = clauses }
 end
 

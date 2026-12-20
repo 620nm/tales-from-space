@@ -61,7 +61,7 @@ local function schedule_step(observer: Handle, step: PendingStep): ()
     })
 end
 local function read_trip(mind: Mind): Trip?
-    for _, entry in ipairs(trips) do
+    for _, entry in trips do
         if entry.mind == mind then
             return entry.trip
         end
@@ -69,7 +69,7 @@ local function read_trip(mind: Mind): Trip?
     return nil
 end
 local function clear_trip(mind: Mind): ()
-    for index, entry in ipairs(trips) do
+    for index, entry in trips do
         if entry.mind == mind then
             table.remove(trips, index)
             return
@@ -81,13 +81,13 @@ local function write_trip(mind: Mind, phase: Phase, body: EntityRef, id: number?
         next_id += 1
     end
     local trip: Trip = { id = id or next_id, phase = phase, body = body }
-    for _, entry in ipairs(trips) do
+    for _, entry in trips do
         if entry.mind == mind then
             entry.trip = trip
             return trip
         end
     end
-    table.insert(trips, { mind = mind, trip = trip })
+    trips[#trips + 1] = { mind = mind, trip = trip }
     return trip
 end
 local function direct_tile(body: Handle): TileAddress?

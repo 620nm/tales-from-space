@@ -85,19 +85,25 @@ local function sync_light(unit: Handle, state: string): ()
         return
     end
     local cur = sim.light.read(unit)
-    local cur_period = if cur ~= nil and cur.pulse_period_s ~= nil then cur.pulse_period_s else 0
-    local cur_min = if cur ~= nil and cur.pulse_min ~= nil then cur.pulse_min else 0
-    local want_min = spec.pulse_min or 0
-    if
-        cur == nil
-        or not cur.enabled
-        or cur.color ~= spec.color
-        or math.abs(cur.range - spec.range) > 1e-4
-        or math.abs(cur.power - spec.power) > 1e-4
-        or math.abs(cur_period - spec.pulse_period_s) > 1e-4
-        -- `LightPulse::floor` quantizes to u8 (1/255 ≈ 0.00392), so compare above half a step.
-        or (spec.pulse_period_s > 0 and math.abs(cur_min - want_min) > 1e-2)
-    then
+    local needs_update = cur == nil or not cur.enabled or cur.color ~= spec.color
+    if not needs_update and cur ~= nil then
+        local cur_period = cur.pulse_period_s or 0
+        local dr = cur.range - spec.range
+        local dp = cur.power - spec.power
+        local dper = cur_period - spec.pulse_period_s
+        needs_update = dr > 1e-4
+            or dr < -1e-4
+            or dp > 1e-4
+            or dp < -1e-4
+            or dper > 1e-4
+            or dper < -1e-4
+        if not needs_update and spec.pulse_period_s > 0 then
+            -- `LightPulse::floor` quantizes to u8 (1/255 ≈ 0.00392), so compare above half a step.
+            local dm = (cur.pulse_min or 0) - (spec.pulse_min or 0)
+            needs_update = dm > 1e-2 or dm < -1e-2
+        end
+    end
+    if needs_update then
         sim.light.set({
             entity = unit,
             enabled = true,
@@ -408,6 +414,17 @@ local function handle_examine(ev: ExamineLinesPayload): { lines: { ExamineLineRo
     return { lines = lines }
 end
 
+local function maybe_sync_holder(holder: Handle?, seat: string?): ()
+    if
+        seat == CELL_SEAT
+        and holder ~= nil
+        and holder.alive
+        and holder.prototype == content.id
+    then
+        sync_visuals(holder, nil, nil)
+    end
+end
+
 local function handle_transfer_done(ev: EntityTransferDonePayload): ()
     local notice = pending_notices[ev.request]
     pending_notices[ev.request] = nil
@@ -421,18 +438,8 @@ local function handle_transfer_done(ev: EntityTransferDonePayload): ()
             message = sim.msg(notice.key, { cell = notice.cell }),
         })
     end
-    local function maybe_sync(holder: Handle?, seat: string?): ()
-        if
-            holder ~= nil
-            and holder.alive
-            and holder.prototype == content.id
-            and seat == CELL_SEAT
-        then
-            sync_visuals(holder, nil, nil)
-        end
-    end
-    maybe_sync(ev.holder, ev.seat)
-    maybe_sync(ev.from_holder, ev.from_seat)
+    maybe_sync_holder(ev.holder, ev.seat)
+    maybe_sync_holder(ev.from_holder, ev.from_seat)
 end
 
 if sim ~= nil then
@@ -460,7 +467,8 @@ if sim ~= nil then
 
     definition:handle("entity.initialize.done", { kind = "react" }, function(ev)
         local entity = ev.entity
-        local initial_open = entity.state == "open_empty" or entity.state == "open_cell"
+        local state = entity.state
+        local initial_open = state == "open_empty" or state == "open_cell"
         if initial_open then
             sim.field.set({ entity = entity, key = OPEN_FIELD, value = true })
         end

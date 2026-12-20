@@ -12,6 +12,14 @@ local COLOR_FIELD = "lunatic/tfs:photocopier_color"
 local FAILED_FIELD = "lunatic/tfs:photocopier_failed"
 local REASON_FIELD = "lunatic/tfs:photocopier_reason"
 local BUSY = "lunatic/tfs:photocopier_busy"
+local VIEW_FIELDS = { COUNT_FIELD, COLOR_FIELD, FAILED_FIELD, REASON_FIELD }
+local COPY_FIELDS = { COUNT_FIELD, COLOR_FIELD }
+local ACTIONS = {
+    set_count = 8,
+    set_color = 8,
+    copy = 16,
+    eject = 8,
+}
 
 if sim ~= nil then
     sim.define("entity_field", COUNT_FIELD, { schema = "int", replicate = "server" })
@@ -22,13 +30,16 @@ if sim ~= nil then
     sim.define("entity_field", FAILED_FIELD, { schema = "bool", replicate = "server" })
     sim.define("entity_field", REASON_FIELD, { schema = "str", replicate = "server" })
     sim.define("entity_field", BUSY, { schema = "float", replicate = "server" })
-    local function resource(machine: Handle, id: string): number
-        for _, row in ipairs(sim.resources.read(machine)) do
-            if row.id == id then
-                return row.current
+    local function resources_stock(machine: Handle): (number, number)
+        local paper, toner = 0, 0
+        for _, row in sim.resources.read(machine) do
+            if row.id == "paper" then
+                paper = row.current
+            elseif row.id == "toner" then
+                toner = row.current
             end
         end
-        return 0
+        return paper, toner
     end
     local function preview(machine: Handle)
         local source = sim.seat.contents(machine, "drive")[1]
@@ -42,18 +53,20 @@ if sim ~= nil then
         return writing.fragments(document)
     end
     local function view(machine: Handle)
+        local fields = sim.field.read(machine, VIEW_FIELDS)
+        local paper, toner = resources_stock(machine)
         return {
             kind = "copier",
             name = machine.name,
             powered = sim.is_powered(machine),
             original = preview(machine),
-            count = sim.field.get(machine, COUNT_FIELD) or 1,
-            mode = sim.field.get(machine, COLOR_FIELD) or "bw",
+            count = fields[COUNT_FIELD] or 1,
+            mode = fields[COLOR_FIELD] or "bw",
             busy = printing.busy(machine, BUSY),
-            paper = resource(machine, "paper"),
-            toner = resource(machine, "toner"),
-            failed = sim.field.get(machine, FAILED_FIELD) == true,
-            reason = sim.field.get(machine, REASON_FIELD),
+            paper = paper,
+            toner = toner,
+            failed = fields[FAILED_FIELD] == true,
+            reason = fields[REASON_FIELD],
         }
     end
     local function open(machine: Handle, viewer: Handle)
@@ -62,12 +75,7 @@ if sim ~= nil then
             owner = machine,
             channel = "copier",
             view = view(machine),
-            actions = {
-                set_count = 8,
-                set_color = 8,
-                copy = 16,
-                eject = 8,
-            },
+            actions = ACTIONS,
             presentation_key = "writing/copier",
         })
     end
@@ -77,12 +85,7 @@ if sim ~= nil then
             owner = machine,
             channel = "copier",
             view = view(machine),
-            actions = {
-                set_count = 8,
-                set_color = 8,
-                copy = 16,
-                eject = 8,
-            },
+            actions = ACTIONS,
         })
     end
     local function update_all(machine: Handle)
@@ -90,12 +93,7 @@ if sim ~= nil then
             owner = machine,
             channel = "copier",
             view = view(machine),
-            actions = {
-                set_count = 8,
-                set_color = 8,
-                copy = 16,
-                eject = 8,
-            },
+            actions = ACTIONS,
         })
     end
     -- A job that ends before its last page (power lost, stock gone, a raise
@@ -171,7 +169,8 @@ if sim ~= nil then
                 update(machine, ev.actor)
                 return true
             end
-            local count = sim.field.get(machine, COUNT_FIELD) or 1
+            local copy_fields = sim.field.read(machine, COPY_FIELDS)
+            local count = copy_fields[COUNT_FIELD] or 1
             if
                 type(count) ~= "number"
                 or count % 1 ~= 0
@@ -184,7 +183,7 @@ if sim ~= nil then
             sim.field.clear({ entity = machine, key = REASON_FIELD })
             local document_source: DocumentFileSource =
                 { store = source, uid = 0, expected_revision = snapshot.revision }
-            local color: DocumentColor = if sim.field.get(machine, COLOR_FIELD) == "color"
+            local color: DocumentColor = if copy_fields[COLOR_FIELD] == "color"
                 then "preserve"
                 else "monochrome"
             local refusal = printing.start(machine, {

@@ -115,8 +115,8 @@ local function inventory_direct(body: Handle): { InventoryItem }
     return sim.inventory(body, { nested = false })
 end
 
-local function wears_mask(body: Handle): boolean
-    for _, row in ipairs(inventory_direct(body)) do
+local function wears_mask_in(rows: { InventoryItem }): boolean
+    for _, row in rows do
         if row.location.kind == "worn"
             and row.location.equipment_slot == "mask"
             and matches_proto(row.item, MASK_PROTOS)
@@ -127,8 +127,8 @@ local function wears_mask(body: Handle): boolean
     return false
 end
 
-local function wears_pressure_proof(body: Handle): boolean
-    for _, row in ipairs(inventory_direct(body)) do
+local function wears_pressure_proof_in(rows: { InventoryItem }): boolean
+    for _, row in rows do
         if row.location.kind == "worn"
             and row.location.equipment_slot == "suit"
             and matches_proto(row.item, PRESSURE_PROOF_PROTOS)
@@ -139,8 +139,12 @@ local function wears_pressure_proof(body: Handle): boolean
     return false
 end
 
-local function directly_carried(body: Handle, item: Handle): boolean
-    for _, row in ipairs(inventory_direct(body)) do
+local function wears_pressure_proof(body: Handle): boolean
+    return wears_pressure_proof_in(inventory_direct(body))
+end
+
+local function directly_carried_in(rows: { InventoryItem }, item: Handle): boolean
+    for _, row in rows do
         if (row.location.kind == "hand" or row.location.kind == "worn") and row.item == item then
             return true
         end
@@ -216,7 +220,7 @@ local function clear_supply(
                     message = sim.msg(MSG_SUPPLY_LOST, {}),
                 })
             else
-                local tank_name = if tank ~= nil and tank.name ~= nil then tank.name else "tank"
+                local tank_name = (if tank ~= nil then tank.name else nil) or "tank"
                 sim.message.send({
                     recipient = body,
                     message = sim.msg(MSG_VALVE_SHUT, { tank = tank_name }),
@@ -230,7 +234,11 @@ local function clear_supply(
     end
 end
 
-local function revalidate_entry(body_key: string, entry: SupplyEntry): Handle?
+local function revalidate_entry(
+    body_key: string,
+    entry: SupplyEntry,
+    inventory: { InventoryItem }?
+): Handle?
     local body = sim.resolve(entry.body_ref)
     local tank = sim.resolve(entry.tank_ref)
     if body == nil or not body.alive or tank == nil or not tank.alive then
@@ -242,32 +250,33 @@ local function revalidate_entry(body_key: string, entry: SupplyEntry): Handle?
         clear_supply(body_key, entry, true, false)
         return nil
     end
-    if not directly_carried(body, tank) or not wears_mask(body) then
+    local rows = inventory or inventory_direct(body)
+    if not directly_carried_in(rows, tank) or not wears_mask_in(rows) then
         clear_supply(body_key, entry, true, true)
         return nil
     end
     return tank
 end
 
-local function revalidate_body(body: Handle): Handle?
+local function revalidate_body(body: Handle, inventory: { InventoryItem }?): Handle?
     local bkey = entity_key(body)
     local entry = supply_by_body[bkey]
     if entry == nil then
         return nil
     end
-    return revalidate_entry(bkey, entry)
+    return revalidate_entry(bkey, entry, inventory)
 end
 
 local function revalidate_all_supplies(): ()
     local keys: { string } = {}
-    for bkey in pairs(supply_by_body) do
-        table.insert(keys, bkey)
+    for bkey in supply_by_body do
+        keys[#keys + 1] = bkey
     end
     table.sort(keys)
-    for _, bkey in ipairs(keys) do
+    for _, bkey in keys do
         local entry = supply_by_body[bkey]
         if entry ~= nil then
-            revalidate_entry(bkey, entry)
+            revalidate_entry(bkey, entry, nil)
         end
     end
 end
@@ -278,7 +287,7 @@ function breathing.set_supply_listener(
     supply_listener = fn
 end
 
-function breathing.is_supply(body: Handle, tank: Handle): boolean
+local function is_supply(body: Handle, tank: Handle): boolean
     local bkey = entity_key(body)
     local entry = supply_by_body[bkey]
     if entry == nil then
@@ -287,24 +296,26 @@ function breathing.is_supply(body: Handle, tank: Handle): boolean
     local resolved = sim.resolve(entry.tank_ref)
     return resolved ~= nil and resolved == tank
 end
+breathing.is_supply = is_supply
 
 function breathing.is_using_internals(body: Handle): boolean
-    return revalidate_body(body) ~= nil
+    return revalidate_body(body, nil) ~= nil
 end
 
 function breathing.tank_view(body: Handle, tank: Handle): JsonObjectInput
-    return tank_view(breathing.is_supply(body, tank))
+    return tank_view(is_supply(body, tank))
 end
 
-function breathing.open_tank_window(body: Handle, tank: Handle): ()
+local function open_tank_window(body: Handle, tank: Handle): ()
     ui.open({
         viewer = body,
         owner = tank,
-        view = breathing.tank_view(body, tank),
+        view = tank_view(is_supply(body, tank)),
         actions = HELD_TANK_ACTIONS,
         live = { keys = HELD_TANK_LIVE },
     })
 end
+breathing.open_tank_window = open_tank_window
 
 function breathing.handle_tank_act(ev: InteractionActPayload): boolean | { replaced: boolean }
     if ev.action ~= "release_kpa" then
@@ -350,27 +361,28 @@ function breathing.toggle_internals(body: Handle, tank: Handle): boolean
         local current_tank = sim.resolve(current.tank_ref)
         if current_tank ~= nil and current_tank == tank then
             clear_supply(bkey, current, false, true)
-            breathing.open_tank_window(body, tank)
+            open_tank_window(body, tank)
             return true
         end
     end
     if not matches_proto(tank, TANK_PROTOS) then
         return true
     end
-    if not directly_carried(body, tank) then
+    local rows = inventory_direct(body)
+    if not directly_carried_in(rows, tank) then
         sim.message.send({
             recipient = body,
             message = sim.msg(MSG_NOT_CARRIED, {}),
         })
-        breathing.open_tank_window(body, tank)
+        open_tank_window(body, tank)
         return true
     end
-    if not wears_mask(body) then
+    if not wears_mask_in(rows) then
         sim.message.send({
             recipient = body,
             message = sim.msg(MSG_NO_APPARATUS, {}),
         })
-        breathing.open_tank_window(body, tank)
+        open_tank_window(body, tank)
         return true
     end
     if current ~= nil then
@@ -396,17 +408,17 @@ function breathing.toggle_internals(body: Handle, tank: Handle): boolean
         kind = LEDGER_INTERNALS_OPENED,
         fields = { target = body, tank = tank },
     })
-    local tank_name = if tank.name ~= nil then tank.name else "tank"
+    local tank_name = tank.name or "tank"
     sim.message.send({
         recipient = body,
         message = sim.msg(MSG_VALVE_OPEN, { tank = tank_name }),
     })
     notify_supply_listener(body, tank, true)
-    breathing.open_tank_window(body, tank)
+    open_tank_window(body, tank)
     return true
 end
 
-function breathing.on_body_stopped(body: Handle): ()
+local function on_body_stopped(body: Handle): ()
     local bkey = entity_key(body)
     local entry = supply_by_body[bkey]
     if entry ~= nil then
@@ -416,8 +428,9 @@ function breathing.on_body_stopped(body: Handle): ()
         sim.field.clear({ entity = body, key = WASTE_OVERLOAD_FIELD })
     end
 end
+breathing.on_body_stopped = on_body_stopped
 
-function breathing.schedule(body: Handle): ()
+local function schedule(body: Handle): ()
     if not body.alive then
         return
     end
@@ -427,6 +440,7 @@ function breathing.schedule(body: Handle): ()
         delay_seconds = BREATH_PERIOD_SECONDS,
     })
 end
+breathing.schedule = schedule
 
 local function clear_waste_clock(body: Handle): ()
     if sim.field.get(body, WASTE_OVERLOAD_FIELD) ~= nil then
@@ -461,7 +475,7 @@ local function snapshot_matter(read: MatterRead?): (number, number, { [string]: 
     end
     local airborne = 0.0
     local gas_map: { [string]: number } = {}
-    for id, phases in pairs(read.contents) do
+    for id, phases in read.contents do
         local g = phases.gas or 0.0
         local s = phases.suspended or 0.0
         if g > 0.0 then
@@ -472,6 +486,24 @@ local function snapshot_matter(read: MatterRead?): (number, number, { [string]: 
     return read.temp_k, airborne, gas_map
 end
 
+local GAS_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "gas" }
+
+local function drawn_of(pending: PendingStroke, drawn_mol: number, id: string): number
+    if pending.src_airborne <= 0.0 or drawn_mol <= 0.0 then
+        return 0.0
+    end
+    local share = (pending.src_gas[id] or 0.0) / pending.src_airborne
+    return drawn_mol * share
+end
+
+local function pp_kpa_of(pending: PendingStroke, drawn_mol: number, id: string): number
+    local mol = drawn_of(pending, drawn_mol, id)
+    if mol <= 0.0 or pending.src_temp_k <= 0.0 then
+        return 0.0
+    end
+    return mol * R_GAS * pending.src_temp_k / BREATH_VOLUME_M3 / 1000.0
+end
+
 local function on_timer_fire(ev: TimerFirePayload): ()
     local body = ev.scope_entity
     if body == nil or not body.alive then
@@ -479,14 +511,14 @@ local function on_timer_fire(ev: TimerFirePayload): ()
     end
     -- Always keep the entity timer armed while the body exists so revival
     -- (staff_restore / defib) resumes breathing without re-spawning.
-    breathing.schedule(body)
+    schedule(body)
 
     if not breathing_enabled() then
         return
     end
     local snapshot = sim.body.read(body)
     if snapshot == nil or not snapshot.animate then
-        breathing.on_body_stopped(body)
+        on_body_stopped(body)
         return
     end
     local lungs_cap = sim.capacity(body, "breathing")
@@ -507,7 +539,8 @@ local function on_timer_fire(ev: TimerFirePayload): ()
     end
     local lungs: Handle = lungs_seated
 
-    local tank = revalidate_body(body)
+    local rows = inventory_direct(body)
+    local tank = revalidate_body(body, rows)
     local at = body.tile or body.site
     local ambient_read = if at ~= nil then sim.matter_read(at.matter) else nil
     local ambient_kpa = if ambient_read ~= nil then ambient_read.pressure_kpa else 0.0
@@ -522,7 +555,7 @@ local function on_timer_fire(ev: TimerFirePayload): ()
         tank_ref = if tank ~= nil then tank:ref() else nil,
         lungs_cap = lungs_cap,
         ambient_kpa = ambient_kpa,
-        pressure_proof = wears_pressure_proof(body),
+        pressure_proof = wears_pressure_proof_in(rows),
         src_temp_k = src_temp_k,
         src_airborne = src_airborne,
         src_gas = src_gas,
@@ -563,25 +596,9 @@ local function on_stroke_done(ev: BellowsStrokeDonePayload): ()
     local drawn_mol = ev.drawn_mol
     local scale = pending.lungs_cap
 
-    local function drawn_of(id: string): number
-        if pending.src_airborne <= 0.0 or drawn_mol <= 0.0 then
-            return 0.0
-        end
-        local share = (pending.src_gas[id] or 0.0) / pending.src_airborne
-        return drawn_mol * share
-    end
-
-    local function pp_kpa_of(id: string): number
-        local mol = drawn_of(id)
-        if mol <= 0.0 or pending.src_temp_k <= 0.0 then
-            return 0.0
-        end
-        return mol * R_GAS * pending.src_temp_k / BREATH_VOLUME_M3 / 1000.0
-    end
-
     local breathable_pp = 0.0
-    for id in pairs(BREATHABLE) do
-        breathable_pp += pp_kpa_of(id)
+    for id in BREATHABLE do
+        breathable_pp += pp_kpa_of(pending, drawn_mol, id)
     end
     local oxy_dmg = 0.0
     local oxy_heal = 0.0
@@ -596,8 +613,8 @@ local function on_stroke_done(ev: BellowsStrokeDonePayload): ()
     end
 
     local waste_pp = 0.0
-    for id in pairs(WASTE) do
-        waste_pp += pp_kpa_of(id)
+    for id in WASTE do
+        waste_pp += pp_kpa_of(pending, drawn_mol, id)
     end
     if waste_pp > WASTE_MAX_KPA then
         local now_s = sim.seconds(sim.tick())
@@ -619,14 +636,17 @@ local function on_stroke_done(ev: BellowsStrokeDonePayload): ()
 
     local toxic_pp = 0.0
     local toxic_mol = 0.0
-    for id in pairs(TOXIC) do
-        toxic_pp += pp_kpa_of(id)
-        toxic_mol += drawn_of(id)
+    for id in TOXIC do
+        toxic_pp += pp_kpa_of(pending, drawn_mol, id)
+        toxic_mol += drawn_of(pending, drawn_mol, id)
     end
     local tox_dmg = 0.0
     if toxic_pp > TOXIC_MAX_KPA then
         local raw = (toxic_mol / TOXIC_MAX_KPA) * TOXIC_DAMAGE_SCALE
-        tox_dmg += math.clamp(raw, TOXIC_DAMAGE_MIN, TOXIC_DAMAGE_MAX)
+        tox_dmg += if raw < TOXIC_DAMAGE_MIN
+            then TOXIC_DAMAGE_MIN
+            elseif raw > TOXIC_DAMAGE_MAX then TOXIC_DAMAGE_MAX
+            else raw
     end
 
     local damage_amounts: { [string]: number } = {}
@@ -651,14 +671,14 @@ local function on_stroke_done(ev: BellowsStrokeDonePayload): ()
     local lungs = sim.resolve(pending.lungs_ref)
     if lungs ~= nil and lungs.alive then
         local bkey = entity_key(body)
-        for _, rule in ipairs(INHALE_RULES) do
+        for _, rule in INHALE_RULES do
             local substance = rule.id
-            local take = drawn_of(substance) * rule.fraction * scale
+            local take = drawn_of(pending, drawn_mol, substance) * rule.fraction * scale
             if take > INHALE_EPSILON then
                 sim.matter.transfer({
                     from = lungs,
                     to = body,
-                    phases = { "gas" },
+                    phases = GAS_PHASES,
                     substance = substance,
                     amount = take,
                     channel = "circulation",
@@ -678,7 +698,7 @@ local function on_stroke_done(ev: BellowsStrokeDonePayload): ()
 
     if pending.tank_ref ~= nil then
         local tank = sim.resolve(pending.tank_ref)
-        if tank ~= nil and tank.alive and breathing.is_supply(body, tank) then
+        if tank ~= nil and tank.alive and is_supply(body, tank) then
             local tank_read = sim.matter_read(tank)
             write_supply_kpa(body, if tank_read ~= nil then tank_read.pressure_kpa else 0.0)
         end
@@ -686,24 +706,27 @@ local function on_stroke_done(ev: BellowsStrokeDonePayload): ()
 end
 
 local function on_location_changed(ev: EntityLocationChangedPayload): ()
+    if next(supply_by_body) == nil and next(body_by_tank) == nil then
+        return
+    end
     local moved_key = entity_key(ev.entity)
     local tank_owner_key = body_by_tank[moved_key]
     if tank_owner_key ~= nil then
         local entry = supply_by_body[tank_owner_key]
         if entry ~= nil then
-            revalidate_entry(tank_owner_key, entry)
+            revalidate_entry(tank_owner_key, entry, nil)
         end
     end
     if ev.from_holder ~= nil then
         local holder_key = entity_key(ev.from_holder)
         local entry = supply_by_body[holder_key]
         if entry ~= nil then
-            revalidate_entry(holder_key, entry)
+            revalidate_entry(holder_key, entry, nil)
         end
     end
     local self_entry = supply_by_body[moved_key]
     if self_entry ~= nil then
-        revalidate_entry(moved_key, self_entry)
+        revalidate_entry(moved_key, self_entry, nil)
     end
 end
 

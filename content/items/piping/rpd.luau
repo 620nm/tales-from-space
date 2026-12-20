@@ -48,7 +48,7 @@ type Recipe = rpd_shelf.Recipe
 
 local RECIPES = rpd_shelf.recipes
 local BREAKDOWN = {}
-for _, recipe in ipairs(RECIPES) do
+for _, recipe in RECIPES do
     BREAKDOWN[recipe.item] = true
 end
 
@@ -197,21 +197,21 @@ local content = {
             label = "Fitting",
             options = (function()
                 local names = {}
-                for i, r in ipairs(RECIPES) do
+                for i, r in RECIPES do
                     names[i] = r.label
                 end
                 return names
             end)(),
             icons = (function()
                 local icons = {}
-                for i, r in ipairs(RECIPES) do
+                for i, r in RECIPES do
                     icons[i] = r.icon
                 end
                 return icons
             end)(),
             groups = (function()
                 local groups = {}
-                for i, r in ipairs(RECIPES) do
+                for i, r in RECIPES do
                     groups[i] = r.group
                 end
                 return groups
@@ -239,14 +239,14 @@ local content = {
             label = "Paint",
             options = (function()
                 local names = {}
-                for i, c in ipairs(COLORS) do
+                for i, c in COLORS do
                     names[i] = c.name
                 end
                 return names
             end)(),
             colors = (function()
                 local colors = {}
-                for i, c in ipairs(COLORS) do
+                for i, c in COLORS do
                     colors[i] = c.hex
                 end
                 return colors
@@ -443,10 +443,10 @@ if sim ~= nil then
             if conduit == nil or conduit.conduit ~= "pipe" then
                 return { replaced = false }
             end
-            for index, channel in ipairs(CHANNELS) do
+            for index, channel in CHANNELS do
                 if channel == conduit.channel then
                     sim.dial.set({ entity = self, key = "layer", index = index - 1 })
-                    for c, color in ipairs(COLORS) do
+                    for c, color in COLORS do
                         if color.name == conduit.paint then
                             sim.dial.set({ entity = self, key = "paint", index = c - 1 })
                             sim.message.send({

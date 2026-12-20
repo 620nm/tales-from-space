@@ -55,7 +55,7 @@ local waiting_queue: { EntityRef } = {}
 local trips_state: GhostTrips = { round = 0, players = {} }
 
 local function get_left(mind: Mind): EntityRef?
-    for _, entry in ipairs(left_bodies) do
+    for _, entry in left_bodies do
         if entry.mind == mind then
             return entry.ref
         end
@@ -64,7 +64,7 @@ local function get_left(mind: Mind): EntityRef?
 end
 
 local function set_left(mind: Mind, ref: EntityRef?): ()
-    for index, entry in ipairs(left_bodies) do
+    for index, entry in left_bodies do
         if entry.mind == mind then
             if ref == nil then
                 table.remove(left_bodies, index)
@@ -75,7 +75,7 @@ local function set_left(mind: Mind, ref: EntityRef?): ()
         end
     end
     if ref ~= nil then
-        table.insert(left_bodies, { mind = mind, ref = ref })
+        left_bodies[#left_bodies + 1] = { mind = mind, ref = ref }
     end
 end
 
@@ -208,7 +208,7 @@ local function living_action(player: Player, action: string, is_staff: boolean):
     end
     local request = { id = trip.id, body = body:ref(), at = at }
     living_observe.write_trip(mind, "pending", request.body, request.id)
-    table.insert(living_observe.requests, request)
+    living_observe.requests[#living_observe.requests + 1] = request
     sim.body.spawn({ plan = living_observe.PLAN, at = at })
     ghost_offer(player, "none", "living_waiting", false)
     return true
@@ -258,8 +258,8 @@ local function spawn_wide(body: Handle, at: TileAddress): ()
     if #waiting_queue == 0 then
         table.clear(wide_positions)
     end
-    table.insert(waiting_queue, body:ref())
-    table.insert(wide_positions, at)
+    waiting_queue[#waiting_queue + 1] = body:ref()
+    wide_positions[#wide_positions + 1] = at
     sim.body.spawn({ plan = observe.PLAN, at = at })
 end
 
@@ -593,7 +593,7 @@ function observe.on_observer_sweep(ev: SweepPagePayload): ()
     if ev.sweep ~= observe.CLEANUP_SWEEP or round_ended then
         return
     end
-    for _, observer in ipairs(ev.entities) do
+    for _, observer in ev.entities do
         if observer.alive and observer.mind == nil and pending_returns[tostring(observer)] == nil then
             sim.entity.despawn({ entity = observer })
         end

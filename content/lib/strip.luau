@@ -101,7 +101,7 @@ local function actor_ready(actor: Handle): boolean
     if not body.controllable or not body.animate then
         return false
     end
-    for _, id in ipairs(body.thresholds) do
+    for _, id in body.thresholds do
         if id == "dead" or id == "undone" or id == "crit" or id == "unconscious" then
             return false
         end
@@ -137,7 +137,7 @@ local function active_hand_item(actor: Handle): Handle?
 end
 
 local function find_worn_row(rows: { WornSlotView }, slot: string): WornSlotView?
-    for _, row in ipairs(rows) do
+    for _, row in rows do
         if row.slot == slot then
             return row
         end
@@ -166,11 +166,10 @@ local function build_view(wearer: Handle, viewer: Handle): JsonObjectInput?
     local attempt = live_attempt(viewer)
     local busy = attempt ~= nil
     local held = active_hand_item(viewer)
-    local held_slot = if held ~= nil and type(held.prototype) == "string"
-        then WEARABLE_SLOTS[held.prototype]
-        else nil
+    local held_proto = if held ~= nil then held.prototype else nil
+    local held_slot = if type(held_proto) == "string" then WEARABLE_SLOTS[held_proto] else nil
     local slots: { { [string]: any } } = {}
-    for _, row in ipairs(rows) do
+    for _, row in rows do
         local label = SLOT_LABELS[row.slot] or row.slot
         local entry: { [string]: any }
         if row.covered then
@@ -210,7 +209,7 @@ local function build_view(wearer: Handle, viewer: Handle): JsonObjectInput?
                 state = "empty",
             }
         end
-        table.insert(slots, entry)
+        slots[#slots + 1] = entry
     end
     return {
         kind = "strip",
@@ -270,10 +269,10 @@ local function refresh_wearer_viewers(wearer: Handle): ()
         return
     end
     local snapshot: { ViewerEntry } = {}
-    for _, entry in pairs(bucket) do
-        table.insert(snapshot, entry)
+    for _, entry in bucket do
+        snapshot[#snapshot + 1] = entry
     end
-    for _, entry in ipairs(snapshot) do
+    for _, entry in snapshot do
         refresh_viewer(entry.viewer, entry.wearer)
     end
 end
@@ -281,13 +280,13 @@ end
 local function refresh_for_viewer(viewer: Handle): ()
     local viewer_key = tostring(viewer)
     local snapshot: { ViewerEntry } = {}
-    for _, bucket in pairs(open_viewers) do
+    for _, bucket in open_viewers do
         local entry = bucket[viewer_key]
         if entry ~= nil then
-            table.insert(snapshot, entry)
+            snapshot[#snapshot + 1] = entry
         end
     end
-    for _, entry in ipairs(snapshot) do
+    for _, entry in snapshot do
         refresh_viewer(entry.viewer, entry.wearer)
     end
 end
@@ -371,8 +370,9 @@ function strip.on_act(ev: InteractionActPayload): { replaced: boolean }
             return { replaced = true }
         end
         local item_name = expected.name or "item"
-        local secs = if type(expected.prototype) == "string"
-            then STRIP_SECS[expected.prototype] or DEFAULT_STRIP_SECS
+        local expected_proto = expected.prototype
+        local secs = if type(expected_proto) == "string"
+            then STRIP_SECS[expected_proto] or DEFAULT_STRIP_SECS
             else DEFAULT_STRIP_SECS
         next_serial += 1
         local serial = next_serial
@@ -430,7 +430,7 @@ function strip.on_act(ev: InteractionActPayload): { replaced: boolean }
                     refresh_viewer(actor, wearer)
                     return
                 end
-                table.insert(pending_transfers, {
+                pending_transfers[#pending_transfers + 1] = {
                     request = request,
                     actor = actor,
                     wearer = wearer,
@@ -438,7 +438,7 @@ function strip.on_act(ev: InteractionActPayload): { replaced: boolean }
                     item = expected,
                     item_name = item_name,
                     dress = false,
-                })
+                }
             end)
         end)
         if not spawned then
@@ -471,15 +471,12 @@ function strip.on_act(ev: InteractionActPayload): { replaced: boolean }
         return { replaced = true }
     end
     local held = active_hand_item(actor)
-    if
-        held == nil
-        or type(held.prototype) ~= "string"
-        or WEARABLE_SLOTS[held.prototype] ~= slot
-    then
+    local held_proto = if held ~= nil then held.prototype else nil
+    if held == nil or type(held_proto) ~= "string" or WEARABLE_SLOTS[held_proto] ~= slot then
         return { replaced = true }
     end
     local item_name = held.name or "item"
-    local secs = EQUIP_OTHER_SECS[held.prototype] or DEFAULT_EQUIP_OTHER_SECS
+    local secs = EQUIP_OTHER_SECS[held_proto] or DEFAULT_EQUIP_OTHER_SECS
     next_serial += 1
     local serial = next_serial
     active_attempts[actor_key] = {
@@ -535,7 +532,7 @@ function strip.on_act(ev: InteractionActPayload): { replaced: boolean }
                 refresh_viewer(actor, wearer)
                 return
             end
-            table.insert(pending_transfers, {
+            pending_transfers[#pending_transfers + 1] = {
                 request = request,
                 actor = actor,
                 wearer = wearer,
@@ -543,7 +540,7 @@ function strip.on_act(ev: InteractionActPayload): { replaced: boolean }
                 item = held,
                 item_name = item_name,
                 dress = true,
-            })
+            }
         end)
     end)
     if not spawned then

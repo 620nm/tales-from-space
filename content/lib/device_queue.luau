@@ -5,6 +5,7 @@ type OrderEntry = { key: string, count: number }
 local OUTBOX_FIELD = "lunatic/tfs:device_outbox"
 local SENDING_FIELD = "lunatic/tfs:device_sending"
 local ORDERS_FIELD = "lunatic/tfs:device_orders"
+local SEND_FIELDS = { OUTBOX_FIELD, SENDING_FIELD }
 
 local device_queue = {}
 function device_queue.clear(device: Handle): ()
@@ -34,7 +35,7 @@ function device_queue.expect(
     local bytes = #key + ORDER_COUNT_BYTES
     local count = #orders
     local found_index: number? = nil
-    for index, entry in ipairs(orders) do
+    for index, entry in orders do
         bytes += #entry.key + ORDER_COUNT_BYTES
         if entry.key == key then
             found_index = index
@@ -51,7 +52,7 @@ function device_queue.expect(
     if found_index ~= nil then
         orders[found_index] = { key = key, count = orders[found_index].count + 1 }
     else
-        table.insert(orders, { key = key, count = 1 })
+        orders[#orders + 1] = { key = key, count = 1 }
     end
     sim.field.set({ entity = device, key = ORDERS_FIELD, value = orders })
 end
@@ -67,7 +68,7 @@ function device_queue.settle(
     end
     local key = order_key(family, operation, request_id)
     local found_index: number? = nil
-    for index, entry in ipairs(orders) do
+    for index, entry in orders do
         if entry.key == key then
             found_index = index
             break
@@ -85,14 +86,15 @@ function device_queue.settle(
     sim.field.set({ entity = device, key = ORDERS_FIELD, value = orders })
     return true
 end
-function device_queue.send(device: Handle, payload: Packet): boolean
-    local queue = (sim.field.get(device, OUTBOX_FIELD) :: { Packet }?) or {}
+local function send(device: Handle, payload: Packet): boolean
+    local fields = sim.field.read(device, SEND_FIELDS)
+    local queue = (fields[OUTBOX_FIELD] :: { Packet }?) or {}
     if #queue >= 4 then
         return false
     end
-    table.insert(queue, payload)
+    queue[#queue + 1] = payload
     sim.field.set({ entity = device, key = OUTBOX_FIELD, value = queue })
-    if sim.field.get(device, SENDING_FIELD) == true then
+    if fields[SENDING_FIELD] == true then
         return true
     end
     sim.field.set({ entity = device, key = SENDING_FIELD, value = true })
@@ -116,19 +118,22 @@ function device_queue.send(device: Handle, payload: Packet): boolean
     end)
     return true
 end
+device_queue.send = send
 local function batch(device: Handle, kind: string, event: unknown): boolean
-    local queue = (sim.field.get(device, OUTBOX_FIELD) :: { Packet }?) or {}
-    for _, packet in ipairs(queue) do
-        if packet.kind == kind and packet.events then
-            if #packet.events >= 16 then
-                return false
+    local queue = sim.field.get(device, OUTBOX_FIELD) :: { Packet }?
+    if queue ~= nil then
+        for _, packet in queue do
+            if packet.kind == kind and packet.events then
+                if #packet.events >= 16 then
+                    return false
+                end
+                packet.events[#packet.events + 1] = event
+                sim.field.set({ entity = device, key = OUTBOX_FIELD, value = queue })
+                return true
             end
-            table.insert(packet.events, event)
-            sim.field.set({ entity = device, key = OUTBOX_FIELD, value = queue })
-            return true
         end
     end
-    return device_queue.send(device, { kind = kind, events = { event } })
+    return send(device, { kind = kind, events = { event } })
 end
 function device_queue.button(device: Handle, request: unknown): boolean
     return batch(device, "buttons", request)

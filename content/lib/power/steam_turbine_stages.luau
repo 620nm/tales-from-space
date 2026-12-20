@@ -87,12 +87,16 @@ function steam_turbine_stages.admit_moles(
     if inlet.gas_moles <= 0 or inlet.temp_k <= 0 or inlet.volume_l <= 0 then
         return 0
     end
-    local delta_kpa = inlet.pressure_kpa - math.max(exhaust_kpa, 0)
+    local delta_kpa = inlet.pressure_kpa - (if exhaust_kpa > 0 then exhaust_kpa else 0)
     if delta_kpa < MIN_DELTA_KPA then
         return 0
     end
-    local drive = math.min(delta_kpa * 1000.0 / (R * inlet.temp_k), inlet.gas_moles * 0.85)
-    return math.max(drive * math.clamp(intake, 0.01, 1.0), 0)
+    local raw_drive = delta_kpa * 1000.0 / (R * inlet.temp_k)
+    local cap = inlet.gas_moles * 0.85
+    local drive = if raw_drive < cap then raw_drive else cap
+    local throttle = if intake < 0.01 then 0.01 elseif intake > 1.0 then 1.0 else intake
+    local admitted = drive * throttle
+    return if admitted > 0 then admitted else 0
 end
 
 -- Compute Rankine electrical work, power, and shaft RPM from `steam_moles`
@@ -113,34 +117,39 @@ function steam_turbine_stages.rankine_work(
     if steam_moles <= 0 or inlet_k < STEAM_BOIL_K - 0.1 or pass_seconds <= 0 then
         return { extracted_j = 0, power_w = 0, rpm = 0 }
     end
-    local p_out = math.max(exhaust_kpa, 1.0)
+    local p_out = if exhaust_kpa > 1.0 then exhaust_kpa else 1.0
     local pr = inlet_kpa / p_out
     if pr <= MIN_PRESSURE_RATIO then
         return { extracted_j = 0, power_w = 0, rpm = 0 }
     end
     local t_sink = if exhaust_k > 0
-        then math.max(exhaust_k, WATER_FREEZE_K)
+        then (if exhaust_k > WATER_FREEZE_K then exhaust_k else WATER_FREEZE_K)
         else VACUUM_SINK_K
     if inlet_k <= t_sink then
         return { extracted_j = 0, power_w = 0, rpm = 0 }
     end
 
-    local eta_carnot = math.clamp(1.0 - t_sink / inlet_k, 0.0, MAX_CARNOT)
-    local eta_pressure = math.clamp(math.log(pr) / FULL_PR_LOG, 0.0, 1.0)
-    local eta_parts = math.clamp((eff_inlet + eff_core) * 0.5 * eff_exhaust, 0.1, 0.90)
+    local raw_carnot = 1.0 - t_sink / inlet_k
+    local eta_carnot = if raw_carnot < 0.0 then 0.0 elseif raw_carnot > MAX_CARNOT then MAX_CARNOT else raw_carnot
+    local raw_pressure = math.log(pr) / FULL_PR_LOG
+    local eta_pressure = if raw_pressure < 0.0 then 0.0 elseif raw_pressure > 1.0 then 1.0 else raw_pressure
+    local raw_parts = (eff_inlet + eff_core) * 0.5 * eff_exhaust
+    local eta_parts = if raw_parts < 0.1 then 0.1 elseif raw_parts > 0.90 then 0.90 else raw_parts
 
     local sensible_j = steam_moles * WATER_CV_GAS * (inlet_k - t_sink)
     local latent_j = steam_moles * WATER_L_VAP
     local work_j = (sensible_j + latent_j) * eta_carnot * eta_pressure * eta_parts
 
+    local safe_dt = inlet_k - WATER_SAFE_MIN_K
     local max_cool_j = steam_moles
-        * (WATER_CV_GAS * math.max(inlet_k - WATER_SAFE_MIN_K, 0) + WATER_L_VAP * MAX_LATENT_EXTRACT)
-    local extracted_j = math.min(work_j, max_cool_j)
+        * (WATER_CV_GAS * (if safe_dt > 0 then safe_dt else 0) + WATER_L_VAP * MAX_LATENT_EXTRACT)
+    local extracted_j = if work_j < max_cool_j then work_j else max_cool_j
     if extracted_j <= 0 or extracted_j ~= extracted_j then
         return { extracted_j = 0, power_w = 0, rpm = 0 }
     end
     local power_w = extracted_j / pass_seconds
-    local rpm = math.min(power_w / WATTS_PER_RPM, max_rpm)
+    local raw_rpm = power_w / WATTS_PER_RPM
+    local rpm = if raw_rpm < max_rpm then raw_rpm else max_rpm
     return {
         extracted_j = extracted_j,
         power_w = power_w,
@@ -155,13 +164,16 @@ function steam_turbine_stages.add_energy(
     joules: number,
     progress: TransferProgress?
 ): number
-    if joules == 0 or joules ~= joules or math.abs(joules) == math.huge then
+    if joules == 0 or joules ~= joules or joules == math.huge or joules == -math.huge then
         return 0
     end
     local remaining = joules
     local applied = 0
     while remaining ~= 0 do
-        local chunk = math.clamp(remaining, -ENERGY_CHUNK_J, ENERGY_CHUNK_J)
+        local chunk = if remaining < -ENERGY_CHUNK_J
+            then -ENERGY_CHUNK_J
+            elseif remaining > ENERGY_CHUNK_J then ENERGY_CHUNK_J
+            else remaining
         local refused = sim.matter.add_energy({ owner = owner, joules = chunk })
         if refused ~= nil then
             return applied

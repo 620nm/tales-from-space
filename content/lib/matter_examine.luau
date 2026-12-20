@@ -73,9 +73,10 @@ end
 -- A volume in the unit its own size asks for (the engine's fmt_liters).
 local function liters(ml: number): string
     local l = ml / 1000
-    if math.abs(l) < 1 then
+    local abs_l = if l < 0 then -l else l
+    if abs_l < 1 then
         return string.format("%.1f mL", ml)
-    elseif math.abs(l) < 100 then
+    elseif abs_l < 100 then
         return string.format("%.2f L", l)
     end
     return string.format("%.0f L", l)
@@ -92,13 +93,20 @@ local function amount(entry: MatterPhases, phase: Phase): (number?, number)
     return entry.suspended, 0
 end
 
+local function by_moles_desc(a: Row, b: Row): boolean
+    if a.moles ~= b.moles then
+        return a.moles > b.moles
+    end
+    return a.name < b.name
+end
+
 -- Rows grouped by display name and state, at or over MIN_MOL, most first.
 -- `keep(entry, phase)` picks which (substance, state) amounts count.
 -- Substances are visited in id order, so a shared name's color is stable.
 local function rows(read: MatterRead, keep: (MatterPhases, Phase) -> boolean): { Row }
     local ids: { string } = {}
     for id in read.contents do
-        table.insert(ids, id)
+        ids[#ids + 1] = id
     end
     table.sort(ids)
     local out: { Row } = {}
@@ -111,19 +119,20 @@ local function rows(read: MatterRead, keep: (MatterPhases, Phase) -> boolean): {
                 for _, row in out do
                     if row.name == entry.name and row.phase == phase then
                         found = row
+                        break
                     end
                 end
                 if found ~= nil then
                     found.moles += moles
                     found.ml += ml
                 else
-                    table.insert(out, {
+                    out[#out + 1] = {
                         name = entry.name,
                         color = entry.color,
                         phase = phase,
                         moles = moles,
                         ml = ml,
-                    })
+                    }
                 end
             end
         end
@@ -131,15 +140,10 @@ local function rows(read: MatterRead, keep: (MatterPhases, Phase) -> boolean): {
     local kept: { Row } = {}
     for _, row in out do
         if row.moles >= MIN_MOL then
-            table.insert(kept, row)
+            kept[#kept + 1] = row
         end
     end
-    table.sort(kept, function(a: Row, b: Row): boolean
-        if a.moles ~= b.moles then
-            return a.moles > b.moles
-        end
-        return a.name < b.name
-    end)
+    table.sort(kept, by_moles_desc)
     return kept
 end
 
@@ -159,6 +163,10 @@ local function plain(key: string, line: string): ExamineLineRow
     return { key = key, message = sim.msg(M .. line, {}) }
 end
 
+local function numbered_key(prefix: string, i: number): string
+    return prefix .. (if i < 10 then ".0" else ".") .. i
+end
+
 -- `found` as lines `<prefix>.NN`, naming `named` and folding the rest.
 local function listed(
     lines: { ExamineLineRow },
@@ -169,14 +177,30 @@ local function listed(
 )
     for i, row in found do
         if i > named then
-            table.insert(lines, {
-                key = string.format("%s.%02d", prefix, i),
+            lines[#lines + 1] = {
+                key = numbered_key(prefix, i),
                 message = sim.msg(M .. "more", { count = #found - named }),
-            })
+            }
             return
         end
-        table.insert(lines, said(string.format("%s.%02d", prefix, i), line(row), row))
+        lines[#lines + 1] = said(numbered_key(prefix, i), line(row), row)
     end
+end
+
+local function keep_all(_entry: MatterPhases, _phase: Phase): boolean
+    return true
+end
+
+local function keep_liquid_drawn(entry: MatterPhases, phase: Phase): boolean
+    return phase == "liquid" and entry.liquid_drawn == true
+end
+
+local function keep_solid_drawn(entry: MatterPhases, phase: Phase): boolean
+    return phase == "solid" and entry.solid_drawn == true
+end
+
+local function holds_phase_line(row: Row): string
+    return "holds." .. row.phase
 end
 
 -- A vessel's lines under `prefix`: its condition and warmth first (keys
@@ -189,45 +213,38 @@ local function vessel(lines: { ExamineLineRow }, prefix: string, read: MatterRea
             then read.pressure_kpa >= (integrity.strain_kpa or STRAIN_KPA)
             else read.pressure_kpa > STRAIN_KPA
         if straining and not (integrity ~= nil and integrity.broken) then
-            table.insert(lines, plain(prefix .. ".0.1", "straining"))
+            lines[#lines + 1] = plain(prefix .. ".0.1", "straining")
         end
         if integrity ~= nil and integrity.leaking then
-            table.insert(lines, plain(prefix .. ".0.2", "leaking"))
+            lines[#lines + 1] = plain(prefix .. ".0.2", "leaking")
         elseif integrity ~= nil and integrity.broken then
-            table.insert(lines, plain(prefix .. ".0.2", "broken"))
+            lines[#lines + 1] = plain(prefix .. ".0.2", "broken")
         end
     end
     if read.closed_shell then
         return
     end
-    local held = rows(read, function()
-        return true
-    end)
+    local held = rows(read, keep_all)
     if #held == 0 then
-        table.insert(lines, plain(prefix .. ".1.00", "empty"))
+        lines[#lines + 1] = plain(prefix .. ".1.00", "empty")
         return
     end
     local feel = warmth(read.temp_k)
     if feel ~= nil then
-        table.insert(lines, plain(prefix .. ".0.3", feel))
+        lines[#lines + 1] = plain(prefix .. ".0.3", feel)
     end
-    listed(lines, prefix .. ".1", held, named, function(row: Row): string
-        return "holds." .. row.phase
-    end)
+    listed(lines, prefix .. ".1", held, named, holds_phase_line)
 end
 
 -- What is lying on a tile, condensed phases only and only what its
 -- matter overlay draws; never the air over it.
 local function lying(lines: { ExamineLineRow }, ev: ExamineLinesPayload, read: MatterRead)
-    local liquid = rows(read, function(entry, phase)
-        return phase == "liquid" and entry.liquid_drawn == true
-    end)
+    local liquid = rows(read, keep_liquid_drawn)
+    local liquid_line = if ev.bed then "bed.liquid" else "puddle"
     listed(lines, "matter.t.1", liquid, NAMED_LAYER, function(): string
-        return if ev.bed then "bed.liquid" else "puddle"
+        return liquid_line
     end)
-    local solid = rows(read, function(entry, phase)
-        return phase == "solid" and entry.solid_drawn == true
-    end)
+    local solid = rows(read, keep_solid_drawn)
     local place = if ev.bed then "bed.solid" elseif ev.ground_shown then "on_ground" else "deck"
     listed(lines, "matter.t.2", solid, NAMED_LAYER, function(): string
         return place
@@ -255,7 +272,7 @@ function matter_examine.append(ev: ExamineLinesPayload): { ExamineLineRow }
             vessel(lines, "matter.a", read, named)
         end
         if docked ~= nil then
-            table.insert(lines, plain("matter.b.0", "docked_vessel"))
+            lines[#lines + 1] = plain("matter.b.0", "docked_vessel")
             if held ~= nil then
                 vessel(lines, "matter.b", held, named)
             end

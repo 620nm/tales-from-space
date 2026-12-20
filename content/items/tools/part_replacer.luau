@@ -70,9 +70,9 @@ if sim ~= nil then
         -- upgrades the first laser socket and not both of them.
         local spent: { [number]: boolean } = {}
         local fitted = 0
-        for index, socket in ipairs(sockets) do
+        for index, socket in sockets do
             local best, best_tier = nil, socket.tier
-            for slot, held in ipairs(bag) do
+            for slot, held in bag do
                 local part = held.component
                 if
                     not spent[slot]

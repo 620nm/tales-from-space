@@ -83,11 +83,11 @@ local function flipped(now: { string }, key: string): { string }
         if held == key then
             had = true
         else
-            table.insert(out, held)
+            out[#out + 1] = held
         end
     end
     if not had then
-        table.insert(out, key)
+        out[#out + 1] = key
     end
     return out
 end
@@ -105,7 +105,7 @@ end
 
 local function finite_number(text: string): number?
     local number = tonumber(text)
-    if number == nil or number ~= number or math.abs(number) == math.huge then
+    if number == nil or number ~= number or number == math.huge or number == -math.huge then
         return nil
     end
     return number
@@ -114,7 +114,7 @@ end
 -- Resolve one local pipe-panel action against `now`. Returns `(values, play_click)`
 -- or `(nil, false)` when the input is unknown, non-finite, unchanged, or exceeds
 -- the 16-substance filter cap (never faulting or spamming refusals).
-function pipe_panel.resolve_local_write(
+local function resolve_local_write(
     action: string,
     text: string,
     now: { [string]: any }
@@ -126,7 +126,7 @@ function pipe_panel.resolve_local_write(
     if type(row.value) == "boolean" then
         return { [action] = not row.value }, true
     elseif action == "filter" and type(row.value) == "table" then
-        if table.find(row.options or {}, text) == nil then
+        if row.options == nil or table.find(row.options, text) == nil then
             return nil, false
         end
         local next_filter = flipped(row.value, text)
@@ -135,7 +135,7 @@ function pipe_panel.resolve_local_write(
         end
         return { filter = next_filter }, true
     elseif type(row.value) == "string" then
-        if text == row.value or table.find(row.options or {}, text) == nil then
+        if text == row.value or row.options == nil or table.find(row.options, text) == nil then
             return nil, false
         end
         return { [action] = text }, true
@@ -149,11 +149,12 @@ function pipe_panel.resolve_local_write(
     end
     return nil, false
 end
+pipe_panel.resolve_local_write = resolve_local_write
 
 -- Resolve one remote console action against an allowlisted remote key and `now`.
 -- Returns `(values, play_click)` or `(nil, false)` on any forged key, unknown
 -- option, non-finite number, or >16 filter selection.
-function pipe_panel.resolve_remote_write(
+local function resolve_remote_write(
     action: string,
     key: string,
     arg: string?,
@@ -174,7 +175,7 @@ function pipe_panel.resolve_remote_write(
         end
         local chosen: string = arg
         if key == "filter" and type(row.value) == "table" then
-            if table.find(row.options or {}, chosen) == nil then
+            if row.options == nil or table.find(row.options, chosen) == nil then
                 return nil, false
             end
             local next_filter = flipped(row.value, chosen)
@@ -183,7 +184,7 @@ function pipe_panel.resolve_remote_write(
             end
             return { filter = next_filter }, true
         elseif type(row.value) == "string" then
-            if chosen == row.value or table.find(row.options or {}, chosen) == nil then
+            if chosen == row.value or row.options == nil or table.find(row.options, chosen) == nil then
                 return nil, false
             end
             return { [key] = chosen }, true
@@ -202,11 +203,12 @@ function pipe_panel.resolve_remote_write(
     end
     return nil, false
 end
+pipe_panel.resolve_remote_write = resolve_remote_write
 
 -- Return a `interaction.use` opener callback suitable for `pipe_alternate.attach`'s `on_other`.
 function pipe_panel.opener(spec: PipePanelSpec): (InteractionUsePayload) -> boolean
     local declined: { [string]: boolean } = {}
-    for _, proto in ipairs(spec.decline_protos or { "wrench" }) do
+    for _, proto in spec.decline_protos or { "wrench" } do
         declined[proto] = true
     end
     local view = { kind = "pipe", machine = spec.machine }
@@ -244,7 +246,7 @@ function pipe_panel.handle_acts(behavior: any, spec: PipePanelSpec)
             return { refused = CONTROLLED }
         end
         local text = if type(ev.value) == "string" then ev.value else ""
-        local values, changes = pipe_panel.resolve_local_write(action, text, now)
+        local values, changes = resolve_local_write(action, text, now)
         if values == nil then
             return true
         end
@@ -296,7 +298,7 @@ function pipe_panel.remote_act(ev: any): any
     end
     local recipients = sim.link.recipients(ev.subject)
     local target: any = nil
-    for _, entry in ipairs(recipients) do
+    for _, entry in recipients do
         if entry.address == address then
             target = entry.entity
             break
@@ -309,7 +311,7 @@ function pipe_panel.remote_act(ev: any): any
     if now == nil then
         return true
     end
-    local values, changes = pipe_panel.resolve_remote_write(action, key, arg, now)
+    local values, changes = resolve_remote_write(action, key, arg, now)
     if values == nil then
         return true
     end

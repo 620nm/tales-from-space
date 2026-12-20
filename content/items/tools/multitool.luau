@@ -67,9 +67,9 @@ if sim ~= nil then
         -- words and a conjunction, and joining those is the composition
         -- rule's third clause (docs/LOCALIZATION.md 5).
         local carried: { string } = {}
-        for _, class in ipairs(load_classes.power) do
+        for _, class in load_classes.power do
             if live.classes[class] then
-                table.insert(carried, class)
+                carried[#carried + 1] = class
             end
         end
         local key = if #carried == 0

@@ -61,6 +61,7 @@ local ALARM_CLEAR_ABOVE = 75
 local ALARM = "lunatic/tfs:power_alarm"
 -- Whether this panel currently holds `low_power` on its device network.
 local DIMMED = "lunatic/tfs:apc_dimmed"
+local APC_FIELDS = { DIMMED, ALARM }
 
 type ApcLightFace = "black" | "red" | "blue" | "green"
 type ApcLightSpec = { enabled: boolean, color: string?, range: number?, power: number? }
@@ -100,13 +101,19 @@ local function sync_apc_light(subject: Handle, face: ApcLightFace)
     -- `cur.range` and `cur.power` widen from `f32`, so compare with tolerance.
     local want_range = spec.range :: number
     local want_power = spec.power :: number
-    if
-        cur == nil
-        or not cur.enabled
-        or cur.color ~= spec.color
-        or math.abs(cur.range - want_range) > 1e-4
-        or math.abs(cur.power - want_power) > 1e-4
-    then
+    if cur == nil or not cur.enabled or cur.color ~= spec.color then
+        sim.light.set({
+            entity = subject,
+            enabled = true,
+            color = spec.color,
+            range = want_range,
+            power = want_power,
+        })
+        return
+    end
+    local dr = cur.range - want_range
+    local dp = cur.power - want_power
+    if dr > 1e-4 or dr < -1e-4 or dp > 1e-4 or dp < -1e-4 then
         sim.light.set({
             entity = subject,
             enabled = true,
@@ -138,39 +145,33 @@ local function checked_first_shed(): number
 end
 local FIRST_SHED = checked_first_shed()
 
--- Which classes a cell at this charge keeps delivering.
-local function wanted(charge_j: number, percent: number): { [string]: boolean }
-    local want = {}
-    for _, class in load_classes.power do
-        want[class] = charge_j > 0 and percent >= RUNGS[class]
-    end
-    return want
-end
-
 local function on_store_done(ev: FlowStoreDonePayload)
-    local store = sim.flow.store(ev.subject)
+    local subject = ev.subject
+    local store = sim.flow.store(subject)
     if store == nil then
         return
     end
-    sync_apc_light(ev.subject, apc_light_face(ev.charge_j, ev.charging))
+    sync_apc_light(subject, apc_light_face(ev.charge_j, ev.charging))
 
-    local dim_state: ApcDimState = sim.field.get(ev.subject, DIMMED) or {}
+    local fields = sim.field.read(subject, APC_FIELDS)
+    local dim_state: ApcDimState? = fields[DIMMED]
     local should_dim = not ev.tripped and (ev.on_reserve or store.gave or store.fed_from_storage)
-    local was_dimmed = dim_state.dimmed == true
-    if dim_state.dirty or should_dim ~= was_dimmed then
+    local was_dimmed = dim_state ~= nil and dim_state.dimmed == true
+    local was_dirty = dim_state ~= nil and dim_state.dirty == true
+    if was_dirty or should_dim ~= was_dimmed then
         local refused = sim.link.emit({
-            subject = ev.subject,
+            subject = subject,
             payload = netmsg.light_flag(if should_dim then "set" else "clear", "low_power"),
         })
         local unsent = refused ~= nil
         if should_dim or unsent then
             sim.field.set({
-                entity = ev.subject,
+                entity = subject,
                 key = DIMMED,
                 value = { dimmed = should_dim, dirty = if unsent then true else nil },
             })
         else
-            sim.field.clear({ entity = ev.subject, key = DIMMED })
+            sim.field.clear({ entity = subject, key = DIMMED })
         end
     end
 
@@ -179,23 +180,24 @@ local function on_store_done(ev: FlowStoreDonePayload)
         return
     end
     local percent = 100 * ev.level
-    local want = wanted(ev.charge_j, percent)
+    local has_charge = ev.charge_j > 0
     for _, class in load_classes.power do
-        if gates[class] ~= want[class] then
+        local want = has_charge and percent >= RUNGS[class]
+        if gates[class] ~= want then
             sim.property.set({
-                subject = ev.subject,
-                values = { ["gates." .. class] = want[class] },
+                subject = subject,
+                values = { ["gates." .. class] = want },
             })
         end
     end
     -- A tripped network delivers nothing whatever the cell holds,
     -- so the panel calls that too, and keeps calling it until the
     -- breaker is back and the cell is above the clear line.
-    local alarmed = sim.field.get(ev.subject, ALARM) == true
+    local alarmed = fields[ALARM] == true
     if not alarmed and (ev.tripped or percent < FIRST_SHED) then
-        sim.field.set({ entity = ev.subject, key = ALARM, value = true })
+        sim.field.set({ entity = subject, key = ALARM, value = true })
     elseif alarmed and not ev.tripped and percent > ALARM_CLEAR_ABOVE then
-        sim.field.clear({ entity = ev.subject, key = ALARM })
+        sim.field.clear({ entity = subject, key = ALARM })
     end
 end
 

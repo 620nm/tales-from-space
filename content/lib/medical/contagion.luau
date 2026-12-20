@@ -10,7 +10,7 @@ export type FluidExposure = (body: Handle, indices: { number }) -> ()
 local function canonical_indices(indices: { number }): { number }
     local seen: { [number]: boolean } = {}
     local canonical: { number } = {}
-    for _, index in ipairs(indices) do
+    for _, index in indices do
         if typeof(index) ~= "number"
             or index ~= index
             or index < 0
@@ -21,7 +21,7 @@ local function canonical_indices(indices: { number }): { number }
         end
         if not seen[index] then
             seen[index] = true
-            table.insert(canonical, index)
+            canonical[#canonical + 1] = index
         end
     end
     table.sort(canonical)
@@ -47,7 +47,7 @@ local function same_indices(left: { number }, right: { number }): boolean
     if #left ~= #right then
         return false
     end
-    for index, value in ipairs(left) do
+    for index, value in left do
         if value ~= right[index] then
             return false
         end
@@ -60,7 +60,7 @@ local function settled_matches(rows: { RiderEntry }?, desired: { number }): bool
         return false
     end
     local count = 0
-    for _, row in ipairs(rows) do
+    for _, row in rows do
         if row.id == contagion.KIND then
             count += 1
             if count ~= 1 or row.pending == true then
@@ -78,7 +78,7 @@ local function has_rider(rows: { RiderEntry }?): boolean
     if rows == nil then
         return false
     end
-    for _, row in ipairs(rows) do
+    for _, row in rows do
         if row.id == contagion.KIND then
             return true
         end
@@ -86,29 +86,28 @@ local function has_rider(rows: { RiderEntry }?): boolean
     return false
 end
 
-function contagion.indices(owner: Handle): { number }
+local function read_indices(owner: Handle): { number }
     local found: { [number]: boolean } = {}
     local rows = rider_rows(owner)
     if rows ~= nil then
-        for _, row in ipairs(rows) do
+        for _, row in rows do
             if row.id == contagion.KIND then
-                for _, index in ipairs(row_indices(row)) do
+                for _, index in row_indices(row) do
                     found[index] = true
                 end
             end
         end
     end
     local result: { number } = {}
-    for index, present in pairs(found) do
-        if present then
-            table.insert(result, index)
-        end
+    for index in found do
+        result[#result + 1] = index
     end
     table.sort(result)
     return result
 end
+contagion.indices = read_indices
 
-function contagion.replace_indices(owner: Handle, indices: { number }): ()
+local function replace_indices(owner: Handle, indices: { number }): ()
     local desired = canonical_indices(indices)
     if not owner.alive then
         return
@@ -130,10 +129,11 @@ function contagion.replace_indices(owner: Handle, indices: { number }): ()
     end
     sim.rider.set({ owner = owner, rider = contagion.KIND, fields = { illnesses = desired } })
 end
+contagion.replace_indices = replace_indices
 
 function contagion.seed_vessel(vessel: Handle, ids: { string }): ()
     local requested: { number } = {}
-    for _, id in ipairs(ids) do
+    for _, id in ids do
         if typeof(id) ~= "string" then
             error("invalid contagion illness id")
         end
@@ -141,18 +141,18 @@ function contagion.seed_vessel(vessel: Handle, ids: { string }): ()
         if index == nil then
             error("unknown contagion illness id")
         end
-        table.insert(requested, index)
+        requested[#requested + 1] = index
     end
 
-    local combined = contagion.indices(vessel)
-    for _, index in ipairs(requested) do
-        table.insert(combined, index)
+    local combined = read_indices(vessel)
+    for _, index in requested do
+        combined[#combined + 1] = index
     end
     local desired = canonical_indices(combined)
     if not vessel.alive then
         return
     end
-    contagion.replace_indices(vessel, desired)
+    replace_indices(vessel, desired)
     disinfection.arrived(vessel, desired)
 end
 
@@ -160,7 +160,7 @@ local function on_arrived(expose_fluid: FluidExposure, ev: MatterRiderArrivedPay
     if ev.rider ~= contagion.KIND or ev.result ~= "done" then
         return
     end
-    local indices = contagion.indices(ev.holder)
+    local indices = read_indices(ev.holder)
     if ev.body ~= nil then
         expose_fluid(ev.body, indices)
     else
@@ -172,14 +172,14 @@ local function on_meet(expose_fluid: FluidExposure, ev: MatterRiderMeetPayload):
     if ev.rider ~= contagion.KIND or ev.result ~= "done" then
         return
     end
-    local indices = contagion.indices(ev.holder)
+    local indices = read_indices(ev.holder)
     if ev.body ~= nil then
         -- Exposure owns host acceptance and synchronizes the bloodstream rider.
         expose_fluid(ev.body, indices)
         return
     end
 
-    contagion.replace_indices(ev.holder, indices)
+    replace_indices(ev.holder, indices)
     disinfection.arrived(ev.holder, indices)
 end
 

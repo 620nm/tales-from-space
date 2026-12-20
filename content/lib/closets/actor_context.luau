@@ -39,7 +39,7 @@ function actor_context.actor_ready(actor: Handle): boolean
 end
 
 function actor_context.held_in_hand(actor: Handle, item: Handle): boolean
-	for _, row in ipairs(sim.inventory(actor, { nested = false })) do
+	for _, row in sim.inventory(actor, { nested = false }) do
 		if row.item == item and row.location.kind == "hand" then
 			return true
 		end

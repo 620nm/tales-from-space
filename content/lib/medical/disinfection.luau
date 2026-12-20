@@ -60,13 +60,13 @@ end
 local function normalize_indices(indices: { number }): { number }?
     local found: { [number]: boolean } = {}
     local result: { number } = {}
-    for _, index in ipairs(indices) do
+    for _, index in indices do
         if not valid_index(index) then
             return nil
         end
         if not found[index] then
             found[index] = true
-            table.insert(result, index)
+            result[#result + 1] = index
         end
     end
     table.sort(result)
@@ -118,11 +118,11 @@ local function rule_for(index: number): InactivationConfig?
 
     local thresholds: { Threshold } = {}
     if fractions == nil then
-        for _, agent in ipairs(DEFAULT_ORDER) do
-            table.insert(thresholds, {
+        for _, agent in DEFAULT_ORDER do
+            thresholds[#thresholds + 1] = {
                 agent = agent,
                 fraction = DEFAULT_FRACTIONS[agent],
-            })
+            }
         end
     else
         if typeof(fractions) ~= "table" then
@@ -131,7 +131,7 @@ local function rule_for(index: number): InactivationConfig?
             return invalid
         end
         local agents: { string } = {}
-        for agent, fraction in pairs(fractions) do
+        for agent, fraction in fractions do
             if typeof(agent) ~= "string"
                 or agent == ""
                 or typeof(fraction) ~= "number"
@@ -143,14 +143,14 @@ local function rule_for(index: number): InactivationConfig?
                 configs[index] = invalid
                 return invalid
             end
-            table.insert(agents, agent)
+            agents[#agents + 1] = agent
         end
         table.sort(agents)
-        for _, agent in ipairs(agents) do
-            table.insert(thresholds, {
+        for _, agent in agents do
+            thresholds[#thresholds + 1] = {
                 agent = agent,
                 fraction = fractions[agent],
-            })
+            }
         end
     end
 
@@ -164,12 +164,8 @@ local function rule_for(index: number): InactivationConfig?
 end
 
 local function read_liquid_sample(holder: Handle): LiquidSample?
-    for index = #liquid_names, 1, -1 do
-        liquid_names[index] = nil
-    end
-    for name in pairs(liquid_amounts) do
-        liquid_amounts[name] = nil
-    end
+    table.clear(liquid_names)
+    table.clear(liquid_amounts)
     liquid_sample.total_ml = 0
 
     local matter = sim.matter_read(holder)
@@ -177,16 +173,16 @@ local function read_liquid_sample(holder: Handle): LiquidSample?
         return nil
     end
 
-    for name, phases in pairs(matter.contents) do
+    for name, phases in matter.contents do
         if typeof(name) ~= "string" or typeof(phases) ~= "table" then
             return nil
         end
-        table.insert(liquid_names, name)
+        liquid_names[#liquid_names + 1] = name
     end
     table.sort(liquid_names)
 
     local total_ml = 0
-    for _, name in ipairs(liquid_names) do
+    for _, name in liquid_names do
         local phases = matter.contents[name]
         local liquid_ml: any = phases.liquid_ml
         if liquid_ml == nil then
@@ -209,7 +205,7 @@ local function potency(sample: LiquidSample?, config: InactivationConfig): numbe
         return nil
     end
     local total = 0
-    for _, threshold in ipairs(config.thresholds) do
+    for _, threshold in config.thresholds do
         local agent_ml = sample.amount_by_name[threshold.agent] or 0
         total += (agent_ml / sample.total_ml) / threshold.fraction
         if not finite_number(total) then
@@ -253,7 +249,7 @@ local function read_rider(holder: Handle): (RiderStatus, { number }?)
     end
 
     local found: RiderEntry? = nil
-    for _, row in ipairs(rows) do
+    for _, row in rows do
         if row.id == "contagion" then
             if found ~= nil then
                 return "invalid", nil
@@ -273,7 +269,7 @@ local function read_rider(holder: Handle): (RiderStatus, { number }?)
         return "invalid", nil
     end
     local indices: { number } = {}
-    for key, index in pairs(raw) do
+    for key, index in raw do
         if typeof(key) ~= "number"
             or key < 1
             or key % 1 ~= 0
@@ -282,7 +278,7 @@ local function read_rider(holder: Handle): (RiderStatus, { number }?)
         then
             return "invalid", nil
         end
-        table.insert(indices, index)
+        indices[#indices + 1] = index
     end
     if #raw ~= #indices then
         return "invalid", nil
@@ -307,13 +303,11 @@ local function reset_clocks(entry: HolderEntry): ()
 end
 
 local function prune_clocks(entry: HolderEntry, indices: { number }): ()
-    for index in pairs(present_indices) do
-        present_indices[index] = nil
-    end
-    for _, index in ipairs(indices) do
+    table.clear(present_indices)
+    for _, index in indices do
         present_indices[index] = true
     end
-    for index in pairs(entry.clocks) do
+    for index in entry.clocks do
         if not present_indices[index] then
             entry.clocks[index] = nil
         end
@@ -341,12 +335,13 @@ local function observe(
     entry: HolderEntry,
     indices: { number },
     tick: number,
-    sample: LiquidSample?
+    sample: LiquidSample?,
+    one_second_ticks: number,
+    maximum_sample_gap_ticks: number?
 ): { number }
     prune_clocks(entry, indices)
 
     local cured: { number } = {}
-    local one_second_ticks = sim.ticks(1)
     if not finite_number(tick)
         or tick < 0
         or tick % 1 ~= 0
@@ -356,9 +351,9 @@ local function observe(
         reset_clocks(entry)
         return cured
     end
-    local maximum_sample_gap_ticks = max_sample_gap_ticks(one_second_ticks)
+    local gap_limit = maximum_sample_gap_ticks or max_sample_gap_ticks(one_second_ticks)
 
-    for _, index in ipairs(indices) do
+    for _, index in indices do
         local config = rule_for(index)
         local current_potency: number? = nil
         if config ~= nil and config.valid then
@@ -370,7 +365,7 @@ local function observe(
             local clock = entry.clocks[index]
             if clock == nil
                 or tick < clock.last_tick
-                or tick - clock.last_tick > maximum_sample_gap_ticks
+                or tick - clock.last_tick > gap_limit
             then
                 clock = { since_tick = tick, last_tick = tick }
                 entry.clocks[index] = clock
@@ -380,7 +375,7 @@ local function observe(
 
             local elapsed_seconds = sim.seconds(tick - clock.since_tick)
             if finite_number(elapsed_seconds) and elapsed_seconds >= config.contact_seconds then
-                table.insert(cured, index)
+                cured[#cured + 1] = index
                 entry.clocks[index] = nil
             end
         end
@@ -397,13 +392,13 @@ local function apply_cures(
         return
     end
     local removed: { [number]: boolean } = {}
-    for _, index in ipairs(cured) do
+    for _, index in cured do
         removed[index] = true
     end
     local remaining: { number } = {}
-    for _, index in ipairs(indices) do
+    for _, index in indices do
         if not removed[index] then
-            table.insert(remaining, index)
+            remaining[#remaining + 1] = index
         end
     end
 
@@ -419,10 +414,12 @@ local function sample_entry(
     entry: HolderEntry,
     holder: Handle,
     indices: { number },
-    tick: number
+    tick: number,
+    one_second_ticks: number,
+    maximum_sample_gap_ticks: number?
 ): ()
     local sample = read_liquid_sample(holder)
-    local cured = observe(entry, indices, tick, sample)
+    local cured = observe(entry, indices, tick, sample, one_second_ticks, maximum_sample_gap_ticks)
     apply_cures(holder, indices, cured)
 end
 
@@ -444,7 +441,7 @@ function disinfection.arrived(holder: Handle, indices: { number }): ()
     local entry = entry_for(holder)
     entry.initial_missing_sweeps = 0
     sim.tag.add({ entity = holder, tag = disinfection.TAG_ID })
-    sample_entry(entry, holder, normalized, sim.tick())
+    sample_entry(entry, holder, normalized, sim.tick(), sim.ticks(1), nil)
 end
 
 function disinfection.cleared(holder: Handle): ()
@@ -456,7 +453,11 @@ function disinfection.on_sweep_page(ev: SweepPagePayload): ()
         return
     end
     local tick = sim.tick()
-    for _, holder in ipairs(ev.entities) do
+    local one_second_ticks = sim.ticks(1)
+    local gap_limit: number? = if finite_number(one_second_ticks) and one_second_ticks >= 1
+        then max_sample_gap_ticks(one_second_ticks)
+        else nil
+    for _, holder in ev.entities do
         if not holder.alive then
             local key = tostring(holder)
             local existing = entries[key]
@@ -472,7 +473,7 @@ function disinfection.on_sweep_page(ev: SweepPagePayload): ()
                 else
                     entry.confirmed = true
                     entry.initial_missing_sweeps = 0
-                    sample_entry(entry, holder, indices, tick)
+                    sample_entry(entry, holder, indices, tick, one_second_ticks, gap_limit)
                 end
             elseif status == "missing" then
                 if entry.confirmed then

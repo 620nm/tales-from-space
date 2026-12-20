@@ -74,11 +74,11 @@ local function flipped(now: { string }, key: string): { string }
         if held == key then
             had = true
         else
-            table.insert(out, held)
+            out[#out + 1] = held
         end
     end
     if not had then
-        table.insert(out, key)
+        out[#out + 1] = key
     end
     return out
 end
@@ -87,7 +87,7 @@ local MAX_FILTER_SUBSTANCES = 16
 
 local function finite_number(text: string): number?
     local number = tonumber(text)
-    if number == nil or number ~= number or math.abs(number) == math.huge then
+    if number == nil or number ~= number or number == math.huge or number == -math.huge then
         return nil
     end
     return number
@@ -113,7 +113,7 @@ local function act(ev: any): any
     if action == "on" or action == "whole_air" then
         values[action] = not row.value
     elseif action == "filter" then
-        if table.find(row.options or {}, text) == nil then
+        if row.options == nil or table.find(row.options, text) == nil then
             return true
         end
         local next_filter = flipped(row.value, text)
@@ -122,7 +122,7 @@ local function act(ev: any): any
         end
         values.filter = next_filter
     elseif action == "service" then
-        if text == row.value or table.find(row.options or {}, text) == nil then
+        if text == row.value or row.options == nil or table.find(row.options, text) == nil then
             return true
         end
         values.service = text

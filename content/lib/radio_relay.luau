@@ -25,7 +25,11 @@ local radio_relay = {}
 -- Whether a machine's encryption sockets carry `channel`. A machine
 -- with no keys in it carries nothing, which is the blank tower.
 local function keyed_to(node: Handle, channel: string): boolean
-    for _, word in ipairs(radio.keyed_words(node) or {}) do
+    local words = radio.keyed_words(node)
+    if words == nil then
+        return false
+    end
+    for _, word in words do
         if word == channel then
             return true
         end
@@ -51,7 +55,7 @@ end
 -- channel, in the engine's ascending-address order. None means the tree
 -- has no business with this line at all.
 function radio_relay.read(ev: RadioReadPayload): { reader: Handle } | { canceled: boolean }
-    for _, row in ipairs(ev.relays) do
+    for _, row in ev.relays do
         if keyed_to(row.node, ev.channel) then
             return { reader = row.node }
         end

@@ -31,7 +31,7 @@ local function writer_style(implement: Handle?): WriterStyle?
     if spec == nil then
         return nil
     end
-    for _, color in ipairs(spec.colors) do
+    for _, color in spec.colors do
         if #spec.colors == 1 or color.name == implement.state then
             return { font_family = spec.font_family, color = color.color, weight = spec.weight }
         end
@@ -62,7 +62,7 @@ end
 
 function writing.fragments(document: DocumentView): { Fragment }
     local out: { Fragment } = {}
-    for index, fragment in ipairs(document.fragments or {}) do
+    for index, fragment in document.fragments or {} do
         if index > writing.max_fragments then
             break
         end

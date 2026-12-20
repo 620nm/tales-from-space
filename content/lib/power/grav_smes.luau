@@ -81,10 +81,10 @@ function grav_smes.message_keys(): { string }
         MESSAGE .. "ring_stopped",
         MESSAGE .. "ring_done",
     }
-    for _, part in ipairs(PARTS) do
-        table.insert(keys, MESSAGE .. "missing." .. part.position)
-        table.insert(keys, MESSAGE .. "loose." .. part.position)
-        table.insert(keys, MESSAGE .. "facing." .. part.position)
+    for _, part in PARTS do
+        keys[#keys + 1] = MESSAGE .. "missing." .. part.position
+        keys[#keys + 1] = MESSAGE .. "loose." .. part.position
+        keys[#keys + 1] = MESSAGE .. "facing." .. part.position
     end
     return keys
 end
@@ -94,7 +94,7 @@ local function send(actor: Handle, key: string): ()
 end
 
 local function part_at(tile: TileAddress, prototype: string): Handle?
-    for _, candidate in ipairs(sim.query.range(tile, 0, {})) do
+    for _, candidate in sim.query.range(tile, 0, { prototype = prototype }) do
         if candidate.alive and candidate.prototype == prototype then
             return candidate
         end
@@ -111,9 +111,10 @@ local function implied_center(part: Handle): TileAddress?
     if tile == nil then
         return nil
     end
+    local proto = part.prototype
     local facing = part.facing or "north"
-    for _, spec in ipairs(PARTS) do
-        if spec.prototype == part.prototype and spec.facing == facing then
+    for _, spec in PARTS do
+        if spec.prototype == proto and spec.facing == facing then
             return tile_beside(tile, -spec.dx, -spec.dy)
         end
     end
@@ -135,7 +136,7 @@ local function inspect(part: Handle): Inspection
         result.refusal = MESSAGE .. "blocked"
         return result
     end
-    for _, spec in ipairs(PARTS) do
+    for _, spec in PARTS do
         local at = tile_beside(center, spec.dx, spec.dy)
         local found = if at ~= nil then part_at(at, spec.prototype) else nil
         if found == nil and at ~= nil and spec.prototype == RING and part_at(at, PACKED_RING) ~= nil then
@@ -154,7 +155,7 @@ local function inspect(part: Handle): Inspection
             result.refusal = MESSAGE .. "facing." .. spec.position
             return result
         end
-        table.insert(result.parts, found)
+        result.parts[#result.parts + 1] = found
     end
     return result
 end
@@ -177,12 +178,10 @@ local function ring_fit(tile: TileAddress): RingFit
     local east = bolted_emitter_beside(tile, 1, 0)
     local south = bolted_emitter_beside(tile, 0, 1)
     local west = bolted_emitter_beside(tile, -1, 0)
-    local count = 0
-    for _, beside in ipairs({ north, east, south, west }) do
-        if beside then
-            count += 1
-        end
-    end
+    local count = (if north then 1 else 0)
+        + (if east then 1 else 0)
+        + (if south then 1 else 0)
+        + (if west then 1 else 0)
     if count < 2 then
         return { refusal = MESSAGE .. "ring_too_few" }
     end
@@ -198,10 +197,10 @@ local function ring_fit(tile: TileAddress): RingFit
     return { facing = if west then "south" else "west" }
 end
 
-local function ring_replacement(cart: Handle, fit: RingFit): StructureReplaceCommand
+local function ring_replacement(cart: Handle, tile: TileAddress, fit: RingFit): StructureReplaceCommand
     return {
         remove = { cart },
-        spawn = { definition = RING, at = assert(cart.tile), state = ANCHORED, facing = fit.facing },
+        spawn = { definition = RING, at = tile, state = ANCHORED, facing = fit.facing },
     }
 end
 
@@ -217,7 +216,7 @@ local function set_ring_command(cart: Handle, actor: Handle): StructureReplaceCo
         send(actor, fit.refusal)
         return nil
     end
-    local command = ring_replacement(cart, fit)
+    local command = ring_replacement(cart, tile, fit)
     if not sim.structure.can_replace(command).ok then
         send(actor, MESSAGE .. "ring_blocked")
         return nil
@@ -294,13 +293,14 @@ function grav_smes.weld_row(): { [string]: any }
 end
 
 local function mark(part: Handle): ()
-    if part.prototype == EMITTER or part.prototype == RING then
+    local proto = part.prototype
+    if proto == EMITTER or proto == RING then
         sim.hints.set_flag({
             entity = part,
             flag = grav_smes.ASSEMBLY_READY,
             on = inspect(part).refusal == nil,
         })
-    elseif part.prototype == PACKED_RING then
+    elseif proto == PACKED_RING then
         local tile = part.tile
         sim.hints.set_flag({
             entity = part,
@@ -315,7 +315,7 @@ local function refresh_around(part: Handle): ()
     if tile == nil then
         return
     end
-    for _, near in ipairs(sim.query.range(tile, REFRESH_TILES, {})) do
+    for _, near in sim.query.range(tile, REFRESH_TILES, {}) do
         if near.alive then
             mark(near)
         end

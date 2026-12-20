@@ -46,11 +46,11 @@ end
 -- Every message key, with its placeholders, for the roster file to define.
 function gas_turbine_run.messages(): { MessageRow }
     local rows: { MessageRow } = {}
-    for _, name in ipairs(REFUSALS) do
-        table.insert(rows, row(name, {}))
+    for _, name in REFUSALS do
+        rows[#rows + 1] = row(name, {})
     end
-    table.insert(rows, row("failed", {}))
-    table.insert(rows, row("damage_alarm", { "integrity" }))
+    rows[#rows + 1] = row("failed", {})
+    rows[#rows + 1] = row("damage_alarm", { "integrity" })
     return rows
 end
 
@@ -138,7 +138,7 @@ function gas_turbine_run.start(rotor: Handle, _actor: Handle?): (boolean, string
     -- One state write per section, the last of an occurrence being the one
     -- kept: a shut section turns; a stalled one still wearing `running` is
     -- shut, and its own change sets it turning afresh (`on_section_changed`).
-    for _, section in ipairs({ compressor, rotor, outlet }) do
+    for _, section in { compressor, rotor, outlet } do
         local now = if section ~= nil and section.alive then section.state else nil
         if now == gas_turbine.CLOSED then
             sim.appearance.set_state({ entity = section :: Handle, state = gas_turbine.RUNNING })
@@ -212,7 +212,7 @@ end
 -- The regulator: the share of the intake's pressure the compressor draws
 -- to (`regulate`, turbine_computer.dm:107-119). Raises on a non-finite share.
 function gas_turbine_run.set_intake(rotor: Handle, fraction: number): ()
-    if fraction ~= fraction or math.abs(fraction) == math.huge then
+    if fraction ~= fraction or fraction == math.huge or fraction == -math.huge then
         error("gas_turbine_run.set_intake: fraction must be finite")
     end
     local record = record_lib.read(rotor)

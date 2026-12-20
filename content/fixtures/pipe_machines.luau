@@ -56,7 +56,7 @@ if sim ~= nil then
         },
     }
 
-    for _, spec in ipairs(specs) do
+    for _, spec in specs do
         local def = sim.define("behavior", "lunatic/tfs:" .. spec.machine, { prototype = spec.machine })
         pipe_panel.handle(def, spec)
     end

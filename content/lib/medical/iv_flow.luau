@@ -185,7 +185,10 @@ local function stroke(
             end
         end
 
-        amount = math.min(amount, headspace_l * BLOOD_MOLES_PER_LITER)
+        local max_draw = headspace_l * BLOOD_MOLES_PER_LITER
+        if max_draw < amount then
+            amount = max_draw
+        end
         from = connection.patient
         to = connection.vessel
     end
@@ -249,9 +252,12 @@ local function run(connection: FlowConnection, context: FlowContext): ()
             continue
         end
 
-        local rate = math.min(connection.rate(), MAX_RATE_UNITS_PER_SECOND)
+        local rate = connection.rate()
         if rate ~= rate or rate <= 0 then
             continue
+        end
+        if rate > MAX_RATE_UNITS_PER_SECOND then
+            rate = MAX_RATE_UNITS_PER_SECOND
         end
         if not stroke(connection, context, body, mode, rate, headspace) then
             return

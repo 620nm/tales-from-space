@@ -43,7 +43,7 @@ local SPECIAL_PRIORITY: { { string } } = {
 }
 
 local function has_special(specials: { string }, word: string): boolean
-    for _, candidate in ipairs(specials) do
+    for _, candidate in specials do
         if candidate == word then
             return true
         end
@@ -55,19 +55,19 @@ local function layers_for_summary(summary: BlendHazardRead): { string }
     local layers: { string } = {}
     local health = HEALTH_SPRITES[summary.health + 1]
     if health ~= nil then
-        table.insert(layers, health)
+        layers[#layers + 1] = health
     end
     local fire = FIRE_SPRITES[summary.fire + 1]
     if fire ~= nil then
-        table.insert(layers, fire)
+        layers[#layers + 1] = fire
     end
     local instability = INSTABILITY_SPRITES[summary.instability + 1]
     if instability ~= nil then
-        table.insert(layers, instability)
+        layers[#layers + 1] = instability
     end
-    for _, row in ipairs(SPECIAL_PRIORITY) do
+    for _, row in SPECIAL_PRIORITY do
         if has_special(summary.specials, row[1]) then
-            table.insert(layers, row[2])
+            layers[#layers + 1] = row[2]
             break
         end
     end

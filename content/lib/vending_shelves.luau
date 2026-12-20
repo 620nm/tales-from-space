@@ -968,7 +968,7 @@ function vending_shelves.stocks(machine_id: string, item_id: string): boolean
     if shelf == nil then
         return false
     end
-    for _, row in ipairs(shelf.vends) do
+    for _, row in shelf.vends do
         if row.item == item_id then
             return true
         end

@@ -57,7 +57,7 @@ if sim ~= nil then
             return nil
         end
         local n = 0
-        for _, phases in pairs(read.contents) do
+        for _, phases in read.contents do
             n = n + (phases.liquid or 0) + (phases.solid or 0)
         end
         return n
@@ -66,7 +66,7 @@ if sim ~= nil then
     -- The one blank on the tray, or nil. A pill that already holds
     -- something is somebody's dose and is never topped up.
     local function blank_at(tile: TileAddress): Handle?
-        for _, pill in ipairs(sim.query.range(tile, 0, { prototype = "pill" })) do
+        for _, pill in sim.query.range(tile, 0, { prototype = "pill" }) do
             local read = sim.matter_read(pill)
             if read ~= nil and read.moles < 1e-9 then
                 return pill
@@ -83,7 +83,7 @@ if sim ~= nil then
         if wanted == nil or (wanted.solid or 0) + DREGS_MOL < amount then
             return false
         end
-        for id, phases in pairs(read.contents) do
+        for id, phases in read.contents do
             if id ~= substance and (phases.solid or 0) > DREGS_MOL then
                 return false
             end

@@ -47,7 +47,7 @@ function body_ops.gib(body: Handle, opts: GibOptions?): GibOutcome
     local drop_reason = if opts ~= nil and opts.reason ~= nil then opts.reason else "gib"
 
     -- Drop direct held and worn items first; nested storage rides with its carrier.
-    for _, row in ipairs(sim.inventory(body, { nested = false })) do
+    for _, row in sim.inventory(body, { nested = false }) do
         if row.location.kind == "hand" or row.location.kind == "worn" then
             sim.entity.transfer({ entity = row.item, to = site, reason = drop_reason })
         end
@@ -58,11 +58,11 @@ function body_ops.gib(body: Handle, opts: GibOptions?): GibOutcome
     local sockets = sim.sockets(body)
     if sockets ~= nil then
         local socket_ids: { string } = {}
-        for id in pairs(sockets) do
-            table.insert(socket_ids, id)
+        for id in sockets do
+            socket_ids[#socket_ids + 1] = id
         end
         table.sort(socket_ids)
-        for _, id in ipairs(socket_ids) do
+        for _, id in socket_ids do
             local seated = sockets[id].seated
             if seated ~= false then
                 sim.entity.transfer({ entity = seated, to = site, reason = drop_reason })
@@ -73,12 +73,12 @@ function body_ops.gib(body: Handle, opts: GibOptions?): GibOutcome
     local parts = sim.parts(body)
     if parts ~= nil then
         local zones: { string } = {}
-        for zone in pairs(parts) do
-            table.insert(zones, zone)
+        for zone in parts do
+            zones[#zones + 1] = zone
         end
         table.sort(zones)
-        for _, zone in ipairs(zones) do
-            for _, item in ipairs(sim.seat.contents(body, zone)) do
+        for _, zone in zones do
+            for _, item in sim.seat.contents(body, zone) do
                 sim.entity.transfer({ entity = item, to = site, reason = drop_reason })
             end
         end
@@ -86,7 +86,7 @@ function body_ops.gib(body: Handle, opts: GibOptions?): GibOutcome
 
     local extra = body_ops.EXTRA_REMAINS_BY_PLAN[snap.plan]
     if extra ~= nil then
-        for _, proto in ipairs(extra) do
+        for _, proto in extra do
             sim.entity.spawn({ definition = proto, at = site })
         end
     end

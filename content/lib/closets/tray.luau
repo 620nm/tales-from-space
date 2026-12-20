@@ -43,7 +43,7 @@ function tray.slide_out(ev: ContainerOpenDonePayload): ()
 	if family == nil or family.tray == nil then
 		return
 	end
-	for _, candidate in ipairs(sim.query.range(assert(container.tile), 0, {})) do
+	for _, candidate in sim.query.range(assert(container.tile), 0, {}) do
 		if candidate ~= container
 			and data.family_of(candidate.prototype) == nil
 			and (candidate.kind == "item" or sim.body.read(candidate) ~= nil)

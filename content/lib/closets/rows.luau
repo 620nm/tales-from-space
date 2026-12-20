@@ -24,8 +24,8 @@ end
 -- The open and close rows, for an empty hand, and the last row, which shows
 -- nothing, for any other.
 local function append_door(list: { Row }, shut: Row): ()
-    table.insert(list, bare_hand("open", "lunatic/tfs:action.open", shut))
-    table.insert(list, bare_hand("close", "lunatic/tfs:action.close", state_is(data.open_state)))
+    list[#list + 1] = bare_hand("open", "lunatic/tfs:action.open", shut)
+    list[#list + 1] = bare_hand("close", "lunatic/tfs:action.close", state_is(data.open_state))
     local reach_handler: Row = {
         id = "reach_handler",
         gesture = "primary",
@@ -34,15 +34,15 @@ local function append_door(list: { Row }, shut: Row): ()
         held = { fact = "held.present", value = "true" },
         visible = false,
     }
-    table.insert(list, reach_handler)
+    list[#list + 1] = reach_handler
 end
 
 -- The door alone, for a closet with no weld or lock. `lit_states` are its
 -- scripted shut states, which open as `closed` does.
 function rows.door_actions(lit_states: { string }): { Row }
     local shut: { Row } = { state_is(data.closed_state) }
-    for _, state in ipairs(lit_states) do
-        table.insert(shut, state_is(state))
+    for _, state in lit_states do
+        shut[#shut + 1] = state_is(state)
     end
     local list: { Row } = {}
     append_door(list, { any = shut })
@@ -65,8 +65,8 @@ function rows.actions(secure: string?): { Row }
     }
     if secure ~= nil then
         local ids = {}
-        for _, id in ipairs(data.id_prototypes) do
-            table.insert(ids, { fact = "held.proto", value = id })
+        for _, id in data.id_prototypes do
+            ids[#ids + 1] = { fact = "held.proto", value = id }
         end
         local toggle_lock: Row = {
             id = "toggle_lock",
@@ -83,7 +83,7 @@ function rows.actions(secure: string?): { Row }
             uses_held = true,
             suggest_implement = { item = data.id_prototypes[1] },
         }
-        table.insert(list, toggle_lock)
+        list[#list + 1] = toggle_lock
     end
     append_door(list, state_is(data.closed_state))
     return list

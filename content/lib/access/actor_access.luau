@@ -12,7 +12,7 @@ local CARD_SLOT = "card"
 
 function actor_access.derive(ev: AccessDerivePayload)
     local union = sim.access.empty(STATION_REALM)
-    for _, row in ipairs(sim.inventory(ev.holder, { nested = false })) do
+    for _, row in sim.inventory(ev.holder, { nested = false }) do
         local place = row.location
         local carried = place.kind == "hand"
             or (place.kind == "worn" and place.equipment_slot == ID_SLOT)

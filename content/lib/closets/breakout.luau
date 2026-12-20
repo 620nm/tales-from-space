@@ -35,7 +35,7 @@ local function is_direct_occupant(holder: Handle, body: Handle): boolean
 	if contents == nil then
 		return false
 	end
-	for _, held in ipairs(contents) do
+	for _, held in contents do
 		if held == body then
 			return true
 		end
@@ -45,7 +45,7 @@ end
 
 -- Drops the latch orders a bust-open left outstanding.
 local function forget_orders(operation: BreakoutOperation)
-	for _, request_id in ipairs(operation.request_ids) do
+	for _, request_id in operation.request_ids do
 		latch_orders.take_breakout(request_id)
 	end
 	table.clear(operation.request_ids)
@@ -168,7 +168,7 @@ end
 -- hear (`closets.dm:1103-1105,1113-1114`). `sim.message.broadcast` has no
 -- exclusion: send per onlooker. `heard` goes to those in earshot without sight.
 local function tell_onlookers(body: Handle, at: TileAddress, seen: Message, heard: Message?): ()
-	for _, onlooker in ipairs(sim.query.range(at, BREAKOUT_ONLOOKER_RADIUS, {})) do
+	for _, onlooker in sim.query.range(at, BREAKOUT_ONLOOKER_RADIUS, {}) do
 		if onlooker ~= body and sim.body.read(onlooker) ~= nil then
 			if sim.query.crossing(onlooker, at, "sight") then
 				sim.message.send({ recipient = onlooker, message = seen })
@@ -221,28 +221,28 @@ local function bust_open(operation: BreakoutOperation): ()
 	local latches = sim.latch.of(holder) or {}
 	local request_ids = operation.request_ids
 	local cleared: { string } = {}
-	for _, latch in ipairs(data.holding_latches) do
+	for _, latch in data.holding_latches do
 		if latches[latch] == true then
-			table.insert(request_ids, latch_orders.order_breakout(holder, latch, false))
-			table.insert(cleared, latch)
+			request_ids[#request_ids + 1] = latch_orders.order_breakout(holder, latch, false)
+			cleared[#cleared + 1] = latch
 		end
 	end
 	local broken: string? = nil
 	if latches[data.broken_latch] == false then
-		table.insert(request_ids, latch_orders.order_breakout(holder, data.broken_latch, true))
+		request_ids[#request_ids + 1] = latch_orders.order_breakout(holder, data.broken_latch, true)
 		broken = data.broken_latch
 	end
 	-- The orders apply when this segment commits; their completions follow.
 	local confirmed = #request_ids == 0
 		or await_confirmation(function()
-			for _, request_id in ipairs(request_ids) do
+			for _, request_id in request_ids do
 				if not latch_orders.breakout_answered(request_id) then
 					return false
 				end
 			end
 			return true
 		end)
-	for _, request_id in ipairs(request_ids) do
+	for _, request_id in request_ids do
 		local order = latch_orders.take_breakout(request_id)
 		if order == nil or not order.answered or not order.success then
 			confirmed = false
@@ -328,7 +328,7 @@ local function begin_breakout(body: Handle, holder: Handle): ()
 			error(failure, 0)
 		end
 	end)
-	table.insert(active_breakouts, operation)
+	active_breakouts[#active_breakouts + 1] = operation
 	actor_context.send_message(body, "lunatic/tfs:lib.closets.start_breakout")
 	announce_breakout_start(operation)
 end

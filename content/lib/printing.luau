@@ -95,7 +95,7 @@ function printing.actions(): { { [string]: any } }
 end
 
 local function stock(machine: Handle, id: string): number
-    for _, row in ipairs(sim.resources.read(machine)) do
+    for _, row in sim.resources.read(machine) do
         if row.id == id then
             return row.current
         end
@@ -110,7 +110,7 @@ function printing.affordable(machine: Handle, pages: number): PrintRefusal?
     if not sim.is_powered(machine) then
         return "offline"
     end
-    for _, cost in ipairs(printing.costs()) do
+    for _, cost in printing.costs() do
         if stock(machine, cost.resource) < cost.amount * pages then
             return "insufficient_supplies"
         end

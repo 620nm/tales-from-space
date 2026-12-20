@@ -73,7 +73,7 @@ function service.chunks(text: string): { string }
             end
             finish = if candidate + width - 1 > original then candidate - 1 else original
         end
-        table.insert(out, string.sub(text, at, finish))
+        out[#out + 1] = string.sub(text, at, finish)
         at = finish + 1
     end
     return out

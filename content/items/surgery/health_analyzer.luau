@@ -26,7 +26,7 @@ local function play_scan_sound(user: Handle): ()
 end
 
 local function rounded(value: number): number
-    return math.floor(value + 0.5)
+    return (value + 0.5) // 1
 end
 
 local function subject_name(target: Handle): string
@@ -41,17 +41,14 @@ local function type_name(type_index: number?): string?
 end
 
 local function compatible_donor_names(receiver: number): string
-    local names = ""
-    for _, donor in ipairs(blood_identity.donors_for(receiver)) do
+    local names: { string } = {}
+    for _, donor in blood_identity.donors_for(receiver) do
         local name = blood_identity.NAMES[donor + 1]
         if name ~= nil then
-            if names ~= "" then
-                names = names .. ", "
-            end
-            names ..= name
+            names[#names + 1] = name
         end
     end
-    return names
+    return table.concat(names, ", ")
 end
 
 local function report_body(user: Handle, target: Handle, state: BodyRead): ()

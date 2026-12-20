@@ -19,15 +19,17 @@ local hit_seq = 0
 
 local function next_hit_key(target: Handle, at: TileAddress): string
     hit_seq += 1
-    local raw = string.format(
-        "%s_%d_%d_%d_%d_%d",
-        tostring(target),
-        at.x,
-        at.y,
-        at.z,
-        sim.tick(),
-        hit_seq
-    )
+    local raw = tostring(target)
+        .. "_"
+        .. at.x
+        .. "_"
+        .. at.y
+        .. "_"
+        .. at.z
+        .. "_"
+        .. sim.tick()
+        .. "_"
+        .. hit_seq
     local tail = raw:lower():gsub("[^a-z0-9_./-]", "_"):sub(1, 100)
     return "lunatic/tfs:impact/" .. tail
 end
@@ -39,9 +41,9 @@ local function pick_blood_zone(target: Handle, key: string): string?
     end
     local present: { string } = {}
     local has_default = false
-    for zone, part in pairs(parts) do
+    for zone, part in parts do
         if part.present then
-            table.insert(present, zone)
+            present[#present + 1] = zone
             if zone == DEFAULT_ZONE then
                 has_default = true
             end
@@ -58,12 +60,12 @@ local function pick_blood_zone(target: Handle, key: string): string?
         return DEFAULT_ZONE
     end
     local total = 0
-    for _, zone in ipairs(present) do
+    for _, zone in present do
         total += PART_WEIGHTS[zone] or 4
     end
     local roll = sim.random_keyed("impact.shrapnel.zone_pick", key) * total
     local acc = 0
-    for _, zone in ipairs(present) do
+    for _, zone in present do
         acc += PART_WEIGHTS[zone] or 4
         if roll < acc then
             return zone
@@ -78,9 +80,9 @@ local function wear_random_organ(target: Handle, amount: number, key: string): (
         return
     end
     local seated: { string } = {}
-    for id, row in pairs(sockets) do
+    for id, row in sockets do
         if row.seated ~= false then
-            table.insert(seated, id)
+            seated[#seated + 1] = id
         end
     end
     if #seated == 0 then
@@ -90,10 +92,9 @@ local function wear_random_organ(target: Handle, amount: number, key: string): (
         return
     end
     table.sort(seated)
-    local index = math.min(
-        #seated,
-        math.floor(sim.random_keyed("impact.shrapnel.organ_pick", key) * #seated) + 1
-    )
+    local count = #seated
+    local raw_index = (sim.random_keyed("impact.shrapnel.organ_pick", key) * count) // 1 + 1
+    local index = if raw_index < count then raw_index else count
     sim.component.wear({
         host = target,
         selector = seated[index],

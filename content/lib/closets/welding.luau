@@ -225,7 +225,7 @@ function welding.begin(
 		return
 	end
 	operation.task = task
-	table.insert(active_welder_operations, operation)
+	active_welder_operations[#active_welder_operations + 1] = operation
 	if start_state == data.open_state then
 		actor_context.send_message(actor, "lunatic/tfs:lib.closets.start_cut", name_snapshot)
 	end

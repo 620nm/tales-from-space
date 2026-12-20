@@ -94,7 +94,7 @@ local content = {
             label = "Decal",
             options = (function()
                 local names = {}
-                for index, choice in ipairs(DECALS) do
+                for index, choice in DECALS do
                     names[index] = choice.label
                 end
                 return names
@@ -109,14 +109,14 @@ local content = {
             label = "Paint",
             options = (function()
                 local names = {}
-                for index, paint in ipairs(PAINTS) do
+                for index, paint in PAINTS do
                     names[index] = paint.id
                 end
                 return names
             end)(),
             colors = (function()
                 local hexes = {}
-                for index, paint in ipairs(PAINTS) do
+                for index, paint in PAINTS do
                     hexes[index] = paint.hex
                 end
                 return hexes

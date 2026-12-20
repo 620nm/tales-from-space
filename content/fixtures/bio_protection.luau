@@ -21,7 +21,7 @@ if sim ~= nil then
         assert(airborne.source_is_blocked(false, true), "internals block source emission")
         assert(not airborne.source_is_blocked(false, false), "an unmasked source without internals emits")
 
-        local synthetic_inventory = {
+        local synthetic_inventory: { airborne.AirborneInventoryRow<{ bio: number }> } = {
             {
                 item = { bio = 40 },
                 location = { kind = "worn", equipment_slot = "head" },
@@ -40,14 +40,14 @@ if sim ~= nil then
             },
         }
         assert(
-            airborne.bio_protection_from_inventory(synthetic_inventory :: any, function(entry)
+            airborne.bio_protection_from_inventory(synthetic_inventory, function(entry)
                 return entry.bio
             end) == 90,
             "BIO sums worn head and mask only"
         )
 
         local nearby_internals_user = false
-        for _, candidate in ipairs(sim.query.range(actor.tile, 3, {})) do
+        for _, candidate in sim.query.range(actor.tile, 3, {}) do
             if candidate ~= actor and sim.body.read(candidate) ~= nil then
                 if airborne.uses_internals(candidate) then
                     assert(airborne.body_source_is_blocked(candidate), "the active internals body cannot emit")
@@ -81,12 +81,12 @@ if sim ~= nil then
             return 0.749
         end), "active internals block three quarters of catches")
 
-        local stages = ""
+        local stages: { string } = {}
         assert(airborne.protection_allows_catch(50, true, function(stage)
-            stages ..= stage .. ","
+            stages[#stages + 1] = stage
             return if stage == "internals" then 0.75 else 0.5
         end), "BIO runs after an internals pass")
-        assert(stages == "internals,bio,", "catch gates preserve tg short-circuit order")
+        assert(table.concat(stages, ",") == "internals,bio", "catch gates preserve tg short-circuit order")
 
         sim.message.send({
             recipient = actor,

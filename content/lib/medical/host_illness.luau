@@ -20,6 +20,11 @@ type SocketMap = { [string]: SocketRead }
 
 local INFECTIONS_KEY = "lunatic/tfs:illnesses"
 local RESISTANCE_KEY = "lunatic/tfs:illness_resistance"
+local HOST_FIELDS = { INFECTIONS_KEY, RESISTANCE_KEY }
+
+local function by_index(left: InfectionRecord, right: InfectionRecord): boolean
+    return left.index < right.index
+end
 
 local function valid_number(value: any): boolean
     return typeof(value) == "number" and value == value and value > -math.huge and value < math.huge
@@ -29,18 +34,21 @@ local function read_infections(body: Handle): { InfectionRecord }
     return illness_course.copy_records(sim.field.get(body, INFECTIONS_KEY))
 end
 
-local function copy_resistance(body: Handle): ResistanceMap
-    local raw: any = sim.field.get(body, RESISTANCE_KEY)
+local function parse_resistance(raw: any): ResistanceMap
     local resistance: ResistanceMap = {}
     if typeof(raw) ~= "table" then
         return resistance
     end
-    for _, id in ipairs(raw) do
+    for _, id in raw do
         if typeof(id) == "string" then
             resistance[id] = true
         end
     end
     return resistance
+end
+
+local function copy_resistance(body: Handle): ResistanceMap
+    return parse_resistance(sim.field.get(body, RESISTANCE_KEY))
 end
 
 local function write_infections(body: Handle, records: { InfectionRecord }): ()
@@ -49,9 +57,9 @@ end
 
 local function write_resistance(body: Handle, resistance: ResistanceMap): ()
     local list: { string } = {}
-    for id, immune in pairs(resistance) do
+    for id, immune in resistance do
         if immune == true then
-            table.insert(list, id)
+            list[#list + 1] = id
         end
     end
     table.sort(list)
@@ -63,8 +71,8 @@ local function active_indices(records: { InfectionRecord }, state: any): { numbe
     if state == nil or not valid_number(state.fluid) or state.fluid <= 0 then
         return indices
     end
-    for _, infection in ipairs(records) do
-        table.insert(indices, infection.index)
+    for _, infection in records do
+        indices[#indices + 1] = infection.index
     end
     return indices
 end
@@ -81,7 +89,7 @@ local function has_required_organs(sockets: SocketMap?, definition: IllnessDefin
     if sockets == nil then
         return false
     end
-    for _, id in ipairs(definition.required_organs) do
+    for _, id in definition.required_organs do
         local socket = sockets[id]
         if socket == nil or not socket.ok then
             return false
@@ -96,7 +104,7 @@ end
 
 local function grant_resistance(resistance: ResistanceMap, illness_id: string): ResistanceMap
     local next_resistance: ResistanceMap = {}
-    for id, immune in pairs(resistance) do
+    for id, immune in resistance do
         if immune then
             next_resistance[id] = true
         end
@@ -110,15 +118,15 @@ function host_illness.snapshot(body: Handle): { InfectionSnapshot }
     if not body.alive then
         return rows
     end
-    for _, infection in ipairs(read_infections(body)) do
+    for _, infection in read_infections(body) do
         local definition = illnesses.get(infection.index)
         if definition ~= nil then
-            table.insert(rows, {
+            rows[#rows + 1] = {
                 id = definition.id,
                 index = definition.index,
                 stage = infection.stage,
                 max_stages = definition.max_stages,
-            })
+            }
         end
     end
     return rows
@@ -168,32 +176,30 @@ function host_illness.expose(body: Handle, indices: { number }, route: ExposureR
         local resistance = copy_resistance(body)
         local active: { [number]: boolean } = {}
         local prior_count = #records
-        for _, infection in ipairs(records) do
+        for _, infection in records do
             active[infection.index] = true
         end
 
-        for _, index in ipairs(illness_course.canonical_indices(indices)) do
+        for _, index in illness_course.canonical_indices(indices) do
             local definition = illnesses.get(index)
             if definition ~= nil
                 and has_required_organs(sockets, definition)
                 and not active[index]
                 and resistance[definition.id] ~= true
             then
-                table.insert(records, {
+                records[#records + 1] = {
                     id = definition.id,
                     index = definition.index,
                     stage = 1,
                     half_stage = false,
                     stage_peaked = false,
                     peaked_cycles = 0,
-                })
+                }
                 active[index] = true
             end
         end
-        table.sort(records, function(left: InfectionRecord, right: InfectionRecord): boolean
-            return left.index < right.index
-        end)
         if #records > prior_count then
+            table.sort(records, by_index)
             write_infections(body, records)
         end
     end
@@ -246,13 +252,18 @@ function host_illness.on_life(ev: MobLifePayload): ()
         return
     end
 
-    local records = read_infections(body)
-    local resistance = copy_resistance(body)
+    local fields = sim.field.read(body, HOST_FIELDS)
+    local records = illness_course.copy_records(fields[INFECTIONS_KEY])
+    if #records == 0 then
+        synchronize_blood(body, records, state)
+        return
+    end
+    local resistance = parse_resistance(fields[RESISTANCE_KEY])
     local next_records: { InfectionRecord } = {}
     local resistance_changed = false
     local sockets = sockets_for(body)
 
-    for _, infection in ipairs(records) do
+    for _, infection in records do
         local definition = illnesses.get(infection.index)
         if definition ~= nil and has_required_organs(sockets, definition) then
             local result = illness_course.tick(body, definition, infection, state, elapsed_seconds)
@@ -262,14 +273,12 @@ function host_illness.on_life(ev: MobLifePayload): ()
                     resistance_changed = true
                 end
             else
-                table.insert(next_records, infection)
+                next_records[#next_records + 1] = infection
             end
         end
     end
 
-    if #records > 0 then
-        write_infections(body, next_records)
-    end
+    write_infections(body, next_records)
     if resistance_changed then
         write_resistance(body, resistance)
     end

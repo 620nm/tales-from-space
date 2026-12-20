@@ -20,7 +20,7 @@ local POLICIES: { [string]: Predicate } = {
             local body = sim.body.read(ev.character)
             if body ~= nil then
                 local unconscious = false
-                for _, id in ipairs(body.thresholds) do
+                for _, id in body.thresholds do
                     if id == "crit" or id == "dead" or id == "undone" then
                         return true
                     elseif id == "unconscious" then

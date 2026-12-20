@@ -169,20 +169,22 @@ end
 -- How much is in it, in moles: the reading's own total, which is the
 -- same sum over the same mixture (sim/owner.rs, `reading`). `nil` for a
 -- thing with no inside at all.
-function vessel.moles(obj: MatterOwner | Handle): number?
+local function moles_of(obj: MatterOwner | Handle): number?
     local read = sim.matter_read(obj)
     return read and read.moles
 end
+vessel.moles = moles_of
 
 -- How much room is left, in liters: the shell minus what the condensed
 -- phases actually take up, so "full" is a VOLUME fact and never a count
 -- of moles -- capacity is geometry.
-function vessel.headspace_l(obj: MatterOwner | Handle): number?
+local function headspace_l_of(obj: MatterOwner | Handle): number?
     local read = sim.matter_read(obj)
     return read and read.headspace_l
 end
+vessel.headspace_l = headspace_l_of
 
-local total = vessel.moles
+local total = moles_of
 
 -- THE FOUR TRANSFERS, each behind one call over `sim.matter.transfer`.
 -- Each returns the command's refusal word, nil when accepted.
@@ -352,7 +354,7 @@ local function draw_reservoir(
         return true
     end
     local source_liquid = 0
-    for _, entry in pairs(source_read.contents) do
+    for _, entry in source_read.contents do
         source_liquid = source_liquid + (entry.liquid or 0)
     end
     if source_liquid < DREGS_MOL then
@@ -411,7 +413,7 @@ local function read_deck(at: TileAddress, pinned_solids: { [string]: boolean }?)
         return found
     end
     local most_ml = 0
-    for substance, entry in pairs(deck.contents) do
+    for substance, entry in deck.contents do
         found.liquid = found.liquid + (entry.liquid or 0)
         local ml = entry.liquid_ml or 0
         found.liquid_l = found.liquid_l + ml / 1000
@@ -456,7 +458,7 @@ local function soak(
     -- A stroke sweeps settled dust whether or not it lifts anything:
     -- dust rests on the deck, not in the head.
     sim.residue.clear({ at = at })
-    if (vessel.headspace_l(self) or 0) <= HEADSPACE_L then
+    if (headspace_l_of(self) or 0) <= HEADSPACE_L then
         sim.message.send({ recipient = user, message = said(lines.full) })
         return
     end
@@ -491,11 +493,12 @@ end
 -- stays that much lower. tg's open-container test and "is full" refusal
 -- (reagent_scoopable_atom.dm:28,34-35).
 local function scoop(spec: Spec, self: Handle, user: Handle, at: TileAddress, deck: DeckReading)
-    if assert(sim.matter_read(self)).sealed then
+    local mine = assert(sim.matter_read(self))
+    if mine.sealed then
         sim.message.send({ recipient = user, message = sim.msg(SCOOP_SEALED, { noun = spec.noun }) })
         return
     end
-    if (vessel.headspace_l(self) or 0) <= HEADSPACE_L then
+    if mine.headspace_l <= HEADSPACE_L then
         sim.message.send({ recipient = user, message = sim.msg(SOAK_FULL, { noun = spec.noun }) })
         return
     end
@@ -520,7 +523,7 @@ end
 local stroking: { { mop: Handle, ends: number } } = {}
 
 local function stroke_index(mop: Handle): number?
-    for index, stroke in ipairs(stroking) do
+    for index, stroke in stroking do
         if stroke.mop == mop then
             return index
         end
@@ -548,7 +551,7 @@ local function begin_soak(
         end
         table.remove(stroking, busy)
     end
-    table.insert(stroking, { mop = self, ends = sim.tick() + ticks })
+    stroking[#stroking + 1] = { mop = self, ends = sim.tick() + ticks }
     sim.spawn_task(user, function()
         local outcome = sim.do_after(user, spec.seconds, { stationary = true })
         local index = stroke_index(self)
@@ -588,62 +591,47 @@ function vessel.actions(spec: Spec): { action_rules.Action }
     local actions: { action_rules.Action } = {}
     if spec.pour ~= nil then
         if holds_liquid(spec) then
-            table.insert(
-                actions,
-                action_rules.primary("draw", {
-                    all = {
-                        action_rules.kind("machine"),
-                        action_rules.fact("target.proto", "dewar"),
-                    },
-                })
-            )
-        end
-        table.insert(
-            actions,
-            action_rules.primary("charge_vessel", {
+            actions[#actions + 1] = action_rules.primary("draw", {
                 all = {
                     action_rules.kind("machine"),
-                    { ["not"] = action_rules.fact("target.proto", "dewar") },
-                    action_rules.fact("target.has_matter", true),
+                    action_rules.fact("target.proto", "dewar"),
                 },
             })
-        )
-        table.insert(
-            actions,
-            action_rules.primary("pour", {
-                all = {
-                    { ["not"] = action_rules.kind("machine") },
-                    { ["not"] = action_rules.kind("player") },
-                    action_rules.fact("target.has_matter", true),
-                },
-            })
-        )
+        end
+        actions[#actions + 1] = action_rules.primary("charge_vessel", {
+            all = {
+                action_rules.kind("machine"),
+                { ["not"] = action_rules.fact("target.proto", "dewar") },
+                action_rules.fact("target.has_matter", true),
+            },
+        })
+        actions[#actions + 1] = action_rules.primary("pour", {
+            all = {
+                { ["not"] = action_rules.kind("machine") },
+                { ["not"] = action_rules.kind("player") },
+                action_rules.fact("target.has_matter", true),
+            },
+        })
     end
     if spec.sip ~= nil then
-        table.insert(
-            actions,
-            action_rules.primary("drink", {
-                all = {
-                    { any = { action_rules.kind("turf"), action_rules.kind("component") } },
-                    action_rules.fact("target.is_actor_tile", true),
-                },
-            })
-        )
+        actions[#actions + 1] = action_rules.primary("drink", {
+            all = {
+                { any = { action_rules.kind("turf"), action_rules.kind("component") } },
+                action_rules.fact("target.is_actor_tile", true),
+            },
+        })
     end
     if spec.spill ~= nil or spec.soak ~= nil then
-        table.insert(
-            actions,
-            action_rules.primary(
-                if spec.soak then "soak" else "spill",
-                if spec.soak
-                    then action_rules.underfoot_tile()
-                    else {
-                        any = {
-                            action_rules.deck("floor_tiles", "grid_cover", "station_base"),
-                            action_rules.ground(),
-                        },
-                    }
-            )
+        actions[#actions + 1] = action_rules.primary(
+            if spec.soak then "soak" else "spill",
+            if spec.soak
+                then action_rules.underfoot_tile()
+                else {
+                    any = {
+                        action_rules.deck("floor_tiles", "grid_cover", "station_base"),
+                        action_rules.ground(),
+                    },
+                }
         )
     end
     return actions

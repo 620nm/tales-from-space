@@ -143,9 +143,10 @@ local function relight(
     flags: LightFlags?,
     base_power: number?,
     feed: LightFeed?,
-    socket: LightSocketState?
+    socket: LightSocketState?,
+    existing: LightState?
 )
-    local v: LightState = sim.field.get(self, LIGHT_FLAGS_FIELD) or {}
+    local v: LightState = existing or sim.field.get(self, LIGHT_FLAGS_FIELD) or {}
     base = base or v.base
     base_power = base_power or v.base_power
     local base_range = v.base_range
@@ -204,11 +205,12 @@ local function relight(
         return
     end
     if source == "store" then
+        local scaled_power = ON_STORE.power_mul * (level or 1)
         sim.light.set({
             entity = self,
             color = ON_STORE.color,
             range = if base_range ~= nil then base_range * ON_STORE.range_mul else nil,
-            power = math.max(ON_STORE.power_min, ON_STORE.power_mul * (level or 1)),
+            power = if ON_STORE.power_min > scaled_power then ON_STORE.power_min else scaled_power,
             watts = if base_watts ~= nil then 0 else nil,
             pulse_period_s = 0,
         })
@@ -291,21 +293,26 @@ if sim ~= nil then
         end
         local self = ev.self
         local v: LightState = sim.field.get(self, LIGHT_FLAGS_FIELD) or {}
-        local raw_flags: LightFlags = v.flags or {}
-        local flags: LightFlags = {
-            deadly = if raw_flags.deadly then table.clone(raw_flags.deadly) else nil,
-            unbreathable = if raw_flags.unbreathable then table.clone(raw_flags.unbreathable) else nil,
-            low_power = if raw_flags.low_power then table.clone(raw_flags.low_power) else nil,
-        }
+        local raw_flags: LightFlags? = v.flags
         local name: string = ev.payload.flag
-        local held: { string } = flag_holders(flags, name) or {}
-        local idx = table.find(held, ev.from)
+        local raw_held: { string }? = if raw_flags ~= nil then flag_holders(raw_flags, name) else nil
+        local idx = if raw_held ~= nil then table.find(raw_held, ev.from) else nil
         local on = ev.payload.op == "set"
         if (idx ~= nil) == on then
             -- A repeat of what this sender already said. It relights
             -- nothing and writes nothing.
             return
         end
+        local flags: LightFlags = {
+            deadly = if raw_flags ~= nil and raw_flags.deadly then table.clone(raw_flags.deadly) else nil,
+            unbreathable = if raw_flags ~= nil and raw_flags.unbreathable
+                then table.clone(raw_flags.unbreathable)
+                else nil,
+            low_power = if raw_flags ~= nil and raw_flags.low_power
+                then table.clone(raw_flags.low_power)
+                else nil,
+        }
+        local held: { string } = flag_holders(flags, name) or {}
         if on then
             held[#held + 1] = ev.from
             set_flag_holders(flags, name, held)
@@ -313,7 +320,7 @@ if sim ~= nil then
             table.remove(held, idx)
             set_flag_holders(flags, name, if #held > 0 then held else nil)
         end
-        relight(self, v.base, flags, v.base_power)
+        relight(self, v.base, flags, v.base_power, nil, nil, v)
     end)
 
     -- OFF THE GRID AND BACK. The engine decides where a fitting draws
@@ -414,7 +421,8 @@ if sim ~= nil then
         if l == nil then
             return true
         end
-        local socket = socket_of(self)
+        local stored: LightState? = sim.field.get(self, LIGHT_FLAGS_FIELD)
+        local socket: LightSocketState = (stored and stored.socket) or "ok"
         local id = target.prototype
 
         if id == "light_replacer" then
@@ -483,7 +491,7 @@ if sim ~= nil then
             })
             return true
         end
-        local v: LightState = sim.field.get(self, LIGHT_FLAGS_FIELD) or {}
+        local v: LightState = stored or {}
         sim.field.set({
             entity = self,
             key = LIGHT_FLAGS_FIELD,
@@ -500,10 +508,11 @@ if sim ~= nil then
         })
         sim.light.set({ entity = self, enabled = false })
         sync_picture(self, "broken", l.lit)
-        sim.sound.play({ sound = "glass_break", at = self.tile })
+        local tile = self.tile
+        sim.sound.play({ sound = "glass_break", at = tile })
         -- Only a tube that was on sparks when it breaks (tg light.dm:690-702).
         if l.lit then
-            ignition.spark(self.tile)
+            ignition.spark(tile)
         end
         sim.message.send({
             recipient = user,

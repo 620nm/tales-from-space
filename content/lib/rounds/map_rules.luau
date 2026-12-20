@@ -41,7 +41,7 @@ function map_rules.parse_filter(value: unknown, known: { [string]: boolean }?): 
             return nil
         end
         seen[token] = true
-        table.insert(result, token)
+        result[#result + 1] = token
     end
     return result
 end
@@ -104,19 +104,19 @@ function map_rules.fallback_spawn_rows(
         if placed_weight(placed) > 0 then
             return nil
         end
-        table.insert(unweighted, {
+        unweighted[#unweighted + 1] = {
             severity = REFUSED,
             message = message(map_rules.UNWEIGHTED_FALLBACK),
             placement = placed.reference,
             property = "weight",
-        })
+        }
     end
     local rows = table.clone(ev.diagnostics)
     if #unweighted == 0 then
-        table.insert(rows, { severity = REFUSED, message = message(map_rules.NO_FALLBACK_SPAWN) })
+        rows[#rows + 1] = { severity = REFUSED, message = message(map_rules.NO_FALLBACK_SPAWN) }
     end
     for _, row in unweighted do
-        table.insert(rows, row)
+        rows[#rows + 1] = row
     end
     return rows
 end

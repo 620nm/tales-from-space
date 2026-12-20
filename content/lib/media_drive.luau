@@ -39,7 +39,7 @@ end
 
 -- Which hand seat on `actor` currently holds `item`, if any.
 function media_drive.hand_holding(actor: Handle, item: Handle): string?
-    for _, seat in ipairs(HAND_SEATS) do
+    for _, seat in HAND_SEATS do
         if sim.seat.contents(actor, seat)[1] == item then
             return seat
         end
@@ -64,15 +64,15 @@ function media_drive.free_hand(actor: Handle, preferred: string?): string?
     local order: { string } = {}
     local active = HAND_SEATS[(tonumber(listing.active_hand) or 0) + 1]
     if active ~= nil then
-        table.insert(order, active)
+        order[#order + 1] = active
     end
     if preferred ~= nil and (preferred == "left_grasper" or preferred == "right_grasper") then
-        table.insert(order, preferred)
+        order[#order + 1] = preferred
     end
-    for _, seat in ipairs(HAND_SEATS) do
-        table.insert(order, seat)
+    for _, seat in HAND_SEATS do
+        order[#order + 1] = seat
     end
-    for _, seat in ipairs(order) do
+    for _, seat in order do
         if sim.seat.contents(actor, seat)[1] == nil then
             return seat
         end

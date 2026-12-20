@@ -3,6 +3,16 @@ export type BitSource = { read: (self: BitSource, count: number) -> number }
 
 local bits = {}
 
+local POW2: { [number]: number } = {}
+do
+	local p = 1
+	for i = 0, 24 do
+		POW2[i] = p
+		p *= 2
+	end
+end
+table.freeze(POW2)
+
 function bits.new(draw: (count: number) -> number): BitSource
 	local word = 0
 	local remaining = 0
@@ -15,11 +25,12 @@ function bits.new(draw: (count: number) -> number): BitSource
 				word = draw(24) % 16777216
 				remaining = 24
 			end
-			local used = math.min(needed, remaining)
+			local used = if needed < remaining then needed else remaining
 			local shift = remaining - used
-			local divisor = math.pow(2, shift)
-			local part = math.floor(word / divisor) % math.pow(2, used)
-			value = value * math.pow(2, used) + part
+			local divisor = POW2[shift]
+			local scale = POW2[used]
+			local part = (word // divisor) % scale
+			value = value * scale + part
 			word %= divisor
 			remaining -= used
 			needed -= used

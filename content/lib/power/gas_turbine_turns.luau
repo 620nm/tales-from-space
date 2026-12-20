@@ -72,7 +72,7 @@ local BLAST_BANDS: { BlastBand } = {
 -- The failure's blast for a shaft turning at `rpm`.
 local function failure_blast(rpm: number): blast.BlastSize
     local base = turbine_parts.max_rpm(1)
-    for _, band in ipairs(BLAST_BANDS) do
+    for _, band in BLAST_BANDS do
         if rpm < band.below * base then
             return band.size
         end
@@ -120,7 +120,8 @@ end
 local function sleep_to(epoch: number, phase: number): ()
     local period = sim.ticks(record_lib.PASS_SECONDS)
     local now = sim.tick()
-    local pass = math.max(math.floor((now - epoch - phase) / period) + 1, 1)
+    local raw_pass = (now - epoch - phase) // period + 1
+    local pass = if raw_pass > 1 then raw_pass else 1
     sim.sleep(sim.seconds(epoch + pass * period + phase - now))
 end
 
@@ -153,12 +154,17 @@ end
 local function wear(rotor: Handle, record: RunRecord, intake_k: number, max_k: number): boolean
     local archived = record.damage
     local difference = intake_k - max_k
-    local curve = math.log(math.max(difference, 1), DAMAGE_LOG_BASE)
+    local curve = math.log(if difference > 1 then difference else 1, DAMAGE_LOG_BASE)
     local done = stages.round_to(curve, DAMAGE_ROUNDING)
-    local damage = math.max(archived + done * DAMAGE_SCALE, 0)
-    damage = math.min(archived + MAX_DAMAGE_PER_PASS, damage)
+    local raw_damage = archived + done * DAMAGE_SCALE
+    local damage = if raw_damage > 0 then raw_damage else 0
+    local max_damage = archived + MAX_DAMAGE_PER_PASS
+    if max_damage < damage then
+        damage = max_damage
+    end
     if difference < 0 then
-        damage = math.max(damage - DAMAGE_HEALING, 0)
+        local healed = damage - DAMAGE_HEALING
+        damage = if healed > 0 then healed else 0
     end
     record.damage = damage
     local now = sim.tick()
@@ -166,7 +172,8 @@ local function wear(rotor: Handle, record: RunRecord, intake_k: number, max_k: n
         return true
     end
     -- DM's one-argument `round` is a floor (turbine.dm:643).
-    local cooldown = math.max(math.floor(ALARM_START - done), ALARM_MIN_SECONDS)
+    local raw_cd = (ALARM_START - done) // 1
+    local cooldown = if raw_cd > ALARM_MIN_SECONDS then raw_cd else ALARM_MIN_SECONDS
     record.alarm_tick = now + sim.ticks(cooldown)
     local integrity = record_lib.integrity(damage)
     if integrity > 0 then
@@ -278,7 +285,7 @@ local function rotor_loop(rotor: Handle, run: number, epoch: number): ()
             else nil
         local turbine_work = 0
         if held ~= nil and outlet ~= nil then
-            local remove = math.abs(rotor_work)
+            local remove = if rotor_work < 0 then -rotor_work else rotor_work
             turbine_work = stages.transfer(
                 rotor,
                 held.rotor,
@@ -362,6 +369,8 @@ local function compressor_loop(compressor: Handle, rotor: Handle, run: number, e
     end
 end
 
+local GAS_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "gas" }
+
 -- Moves `moles` of the outlet's gas onto `tile`; false when refused, as
 -- nothing left the outlet to spin the shaft.
 local function expel(outlet: Handle, tile: TileAddress, moles: number): boolean
@@ -369,7 +378,7 @@ local function expel(outlet: Handle, tile: TileAddress, moles: number): boolean
         from = outlet,
         to = tile.matter,
         amount = moles,
-        phases = { "gas" },
+        phases = GAS_PHASES,
     })
     return refused == nil
 end
@@ -427,7 +436,7 @@ local function outlet_loop(outlet: Handle, rotor: Handle, run: number, epoch: nu
         local refused = sim.property.set({
             subject = rotor,
             values = { output_w = record.power_w },
-            hold_s = OUTPUT_HOLD_PASSES * record_lib.PASS_SECONDS,
+            hold_s = OUTPUT_HOLD_SECONDS,
         })
         if refused ~= nil then
             record.power_w = 0

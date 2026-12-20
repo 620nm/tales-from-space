@@ -71,7 +71,7 @@ function brace.toward(ev: MoveBracePayload): { toward: { string } }
     end
     local toward: { string } = {}
     for word in open do
-        table.insert(toward, word)
+        toward[#toward + 1] = word
     end
     return { toward = toward }
 end

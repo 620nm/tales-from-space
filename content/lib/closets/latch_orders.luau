@@ -133,7 +133,7 @@ function latch_orders.is_secured(holder: Handle): boolean
 	if latches == nil then
 		return false
 	end
-	for _, latch in ipairs(data.holding_latches) do
+	for _, latch in data.holding_latches do
 		if latches[latch] == true then
 			return true
 		end

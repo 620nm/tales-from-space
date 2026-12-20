@@ -16,7 +16,7 @@ type PendingSwing = { valve: Handle, actor: Handle }
 if sim ~= nil then
     local pending: { [string]: PendingSwing } = {}
     local function prune_dead()
-        for key, entry in pairs(pending) do
+        for key, entry in pending do
             if not entry.valve.alive then
                 pending[key] = nil
             end

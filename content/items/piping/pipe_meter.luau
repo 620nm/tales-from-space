@@ -74,7 +74,7 @@ if sim ~= nil then
         if conduit == nil or conduit.conduit ~= "pipe" then
             return { replaced = false }
         end
-        for index, channel in ipairs(CHANNELS) do
+        for index, channel in CHANNELS do
             if conduit.channel == channel then
                 sim.mode.set({ entity = self, mode = index - 1 })
                 sim.message.send({

@@ -13,7 +13,7 @@ end
 
 local function report_body(user: Handle, target: Handle): boolean
     local found = false
-    for _, infection in ipairs(host_illness.snapshot(target)) do
+    for _, infection in host_illness.snapshot(target) do
         local definition = illnesses.get(infection.index)
         if definition ~= nil and definition.id == infection.id then
             sim.message.send({
@@ -32,7 +32,7 @@ end
 
 local function report_vessel(user: Handle, target: Handle): boolean
     local found = false
-    for _, index in ipairs(contagion.indices(target)) do
+    for _, index in contagion.indices(target) do
         local definition = illnesses.get(index)
         if definition ~= nil then
             sim.message.send({

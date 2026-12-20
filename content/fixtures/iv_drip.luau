@@ -73,7 +73,7 @@ if sim ~= nil then
             return nil
         end
         local scaled = rate * 100
-        local rounded = math.floor(scaled + 0.5)
+        local rounded = (scaled + 0.5) // 1
         if scaled < rounded - 0.000001 or scaled > rounded + 0.000001 then
             return nil
         end
@@ -87,9 +87,9 @@ if sim ~= nil then
             return tostring(whole)
         end
         if fraction % 10 == 0 then
-            return tostring(whole) .. "." .. tostring(fraction // 10)
+            return whole .. "." .. (fraction // 10)
         end
-        return tostring(whole) .. "." .. (fraction < 10 and "0" or "") .. tostring(fraction)
+        return whole .. "." .. (if fraction < 10 then "0" else "") .. fraction
     end
 
     local function set_rate(drip: Handle, actor: Handle, cents: number): ()

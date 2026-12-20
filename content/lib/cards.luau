@@ -15,12 +15,12 @@ local cards = {}
 local FACES: { string } = {}
 FACES[1] = "Joker Clown"
 FACES[2] = "Joker Mime"
-for _, suit in ipairs({ "Hearts", "Spades", "Clubs", "Diamonds" }) do
+for _, suit in { "Hearts", "Spades", "Clubs", "Diamonds" } do
     FACES[#FACES + 1] = "Ace of " .. suit
     for pip = 2, 10 do
         FACES[#FACES + 1] = pip .. " of " .. suit
     end
-    for _, court in ipairs({ "Jack", "Queen", "King" }) do
+    for _, court in { "Jack", "Queen", "King" } do
         FACES[#FACES + 1] = court .. " of " .. suit
     end
 end
@@ -45,7 +45,7 @@ end
 -- bystander is allowed to see.
 local states: { string } = {}
 local state_sprites: { [string]: string } = {}
-for _, face in ipairs(FACES) do
+for _, face in FACES do
     local key = cards.slug(face)
     -- Face down first, so a card whose state was somehow never set
     -- lands on a back rather than on a face -- the safe half of the
@@ -62,7 +62,7 @@ cards.state_sprites = state_sprites
 -- turn one over. Built from the roster rather than by un-slugging, so
 -- the two can never disagree.
 local NAMES: { [string]: string } = {}
-for _, face in ipairs(FACES) do
+for _, face in FACES do
     NAMES[cards.slug(face)] = face
 end
 cards.NAMES = NAMES

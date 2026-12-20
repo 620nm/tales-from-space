@@ -74,7 +74,7 @@ content.actions = {
         action_rules.fact("held.state", "lit")
     ),
 }
-table.insert(content.actions, action_rules.self_use("toggle_flame"))
+content.actions[#content.actions + 1] = action_rules.self_use("toggle_flame")
 
 if sim ~= nil then
     local script_definition =

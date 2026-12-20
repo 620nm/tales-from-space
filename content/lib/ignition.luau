@@ -175,16 +175,21 @@ local function burnable(reading: MatterRead, check: BurnCheck): boolean
 end
 
 -- Nil past the map's edge.
-function ignition.tile_beside(center: TileAddress, dx: number, dy: number): TileAddress?
+local function tile_beside(center: TileAddress, dx: number, dy: number): TileAddress?
     return sim.map_tile(center, center.x + dx, center.y + dy, center.z)
 end
+ignition.tile_beside = tile_beside
 
 local function cell_key(at: TileAddress): string
-    return string.format("%d:%d:%d", at.absolute_x, at.absolute_y, at.z)
+    return at.absolute_x .. ":" .. at.absolute_y .. ":" .. at.z
 end
 
-local function tending_row(at: TileAddress): Tending?
-    for _, row in tending[cell_key(at)] or {} do
+local function tending_row(key: string, at: TileAddress): Tending?
+    local rows = tending[key]
+    if rows == nil then
+        return nil
+    end
+    for _, row in rows do
         if row.at == at then
             return row
         end
@@ -204,11 +209,14 @@ local function stop_tending(row: Tending): ()
     end
 end
 
+local expose: (at: TileAddress, heat_k: number) -> boolean
+
 local function spread(at: TileAddress): ()
+    local at_x, at_y, at_z = at.x, at.y, at.z
     for _, step in CARDINALS do
-        local beside = ignition.tile_beside(at, step.dx, step.dy)
+        local beside = sim.map_tile(at, at_x + step.dx, at_y + step.dy, at_z)
         if beside ~= nil then
-            ignition.expose(beside, FLAME_K)
+            expose(beside, FLAME_K)
         end
     end
 end
@@ -224,10 +232,12 @@ end
 -- `anchored` call replaces a row a tool or a neighbor began.
 local function ensure_tending(at: TileAddress, anchored: boolean): Tending
     local spread_ticks = sim.ticks(SPREAD_SECONDS)
-    local held = tending_row(at)
-    local latched = sim.tick()
+    local key = cell_key(at)
+    local held = tending_row(key, at)
+    local now = sim.tick()
+    local latched = now
     if held ~= nil then
-        local live = sim.tick() - held.visited <= spread_ticks * STALE_SPREADS
+        local live = now - held.visited <= spread_ticks * STALE_SPREADS
         if live and (held.anchored or not anchored) then
             return held
         end
@@ -236,18 +246,21 @@ local function ensure_tending(at: TileAddress, anchored: boolean): Tending
         end
         stop_tending(held)
     end
-    local key = cell_key(at)
     local instance = at.instance
     local row: Tending = {
         at = at,
         key = key,
-        visited = sim.tick(),
+        visited = now,
         lit = false,
         latched = latched,
         anchored = anchored,
     }
-    tending[key] = tending[key] or {}
-    table.insert(tending[key], row)
+    local bucket = tending[key]
+    if bucket == nil then
+        bucket = {}
+        tending[key] = bucket
+    end
+    bucket[#bucket + 1] = row
     sim.spawn_task("round", function()
         while true do
             sim.sleep(SPREAD_SECONDS)
@@ -264,13 +277,14 @@ local function ensure_tending(at: TileAddress, anchored: boolean): Tending
                 stop_tending(row)
                 return
             end
-            local quiet = not row.lit and sim.tick() - row.latched >= spread_ticks * QUIET_SPREADS
+            local current_tick = sim.tick()
+            local quiet = not row.lit and current_tick - row.latched >= spread_ticks * QUIET_SPREADS
             if quiet or not burnable(reading, "tending") then
                 clear_latch(at, reading)
                 stop_tending(row)
                 return
             end
-            row.visited = sim.tick()
+            row.visited = current_tick
             if row.lit then
                 spread(at)
             end
@@ -281,7 +295,7 @@ end
 
 -- A hot-enough source can expose an eligible tile. Returns true when
 -- the tile is eligible and holds the latch or accepts the write.
-function ignition.expose(at: TileAddress, heat_k: number): boolean
+expose = function(at: TileAddress, heat_k: number): boolean
     if heat_k < IGNITE_K then
         return false
     end
@@ -298,15 +312,16 @@ function ignition.expose(at: TileAddress, heat_k: number): boolean
     ensure_tending(at, false)
     return true
 end
+ignition.expose = expose
 
 function ignition.spark(at: TileAddress): ()
     sim.visual.emit({ effect = IGNITION_EFFECT, at = at })
-    ignition.expose(at, SPARK_K)
+    expose(at, SPARK_K)
 end
 
 -- A lit tool clicked on a tile: lights it when it burns, else declines.
 function ignition.act(self: Handle, user: Handle, ev: InteractionUsePayload): { replaced: boolean }
-    if self.state ~= LIT_STATE or not ignition.expose(ev.at, FLAME_K) then
+    if self.state ~= LIT_STATE or not expose(ev.at, FLAME_K) then
         return { replaced = false }
     end
     sim.message.send({
@@ -363,7 +378,7 @@ function ignition.on_timer_fire(ev: TimerFirePayload): ()
     end
     local site = self.site
     if site ~= nil then
-        ignition.expose(site, FLAME_K)
+        expose(site, FLAME_K)
     end
     sim.timer.schedule({
         id = ignition.FLAME_TIMER,

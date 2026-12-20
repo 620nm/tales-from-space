@@ -29,8 +29,11 @@ export type ThermostatOpts = {
 }
 
 local tasks: { [string]: Task } = {}
+local SCALE_KEYS = { "parts.scale" }
+local ON_KEYS = { "on" }
+local POWERED_KEYS = { "dock.powered" }
 
-function dock_thermostat.scale_knob(
+local function scale_knob(
     scales: { [string]: ScaleLaw }?,
     knob: string,
     base: number
@@ -51,25 +54,27 @@ function dock_thermostat.scale_knob(
     end
     return out
 end
+dock_thermostat.scale_knob = scale_knob
 
-function dock_thermostat.read_scales(
+local function read_scales(
     machine: Handle,
     has_parts: boolean?
 ): { [string]: ScaleLaw }?
     if not has_parts then
         return nil
     end
-    local read = sim.property.read(machine, { "parts.scale" })
+    local read = sim.property.read(machine, SCALE_KEYS)
     if read == nil then
         return nil
     end
     local row = read["parts.scale"] :: { value: { [string]: ScaleLaw }? }?
     return if row ~= nil then row.value else nil
 end
+dock_thermostat.read_scales = read_scales
 
-function dock_thermostat.is_on(machine: Handle, opts: ThermostatOpts): boolean
+local function is_on(machine: Handle, opts: ThermostatOpts): boolean
     if opts.pipe_switch then
-        local read = sim.property.read(machine, { "on" })
+        local read = sim.property.read(machine, ON_KEYS)
         if read == nil then
             return false
         end
@@ -78,30 +83,34 @@ function dock_thermostat.is_on(machine: Handle, opts: ThermostatOpts): boolean
     end
     return sim.field.get(machine, ON_FIELD) == true
 end
+dock_thermostat.is_on = is_on
 
-function dock_thermostat.target_k(machine: Handle, opts: ThermostatOpts): number
+local function target_k(machine: Handle, opts: ThermostatOpts): number
     local stored = sim.field.get(machine, TARGET_FIELD)
     if type(stored) == "number" then
         return stored
     end
     return opts.target_k
 end
+dock_thermostat.target_k = target_k
 
-function dock_thermostat.is_powered(machine: Handle): boolean
-    local read = sim.property.read(machine, { "dock.powered" })
+local function is_powered(machine: Handle): boolean
+    local read = sim.property.read(machine, POWERED_KEYS)
     if read == nil then
         return false
     end
     local row = read["dock.powered"] :: { value: boolean }?
     return row ~= nil and row.value == true
 end
+dock_thermostat.is_powered = is_powered
 
-function dock_thermostat.sync_appearance(
+local function sync_appearance_with(
     machine: Handle,
     opts: ThermostatOpts,
     override_on: boolean?,
-    override_loaded: boolean?
-)
+    override_loaded: boolean?,
+    override_powered: boolean?
+): ()
     if not machine.alive then
         return
     end
@@ -123,8 +132,8 @@ function dock_thermostat.sync_appearance(
     if opts.state_driven then
         local on = if override_on ~= nil
             then override_on
-            else dock_thermostat.is_on(machine, opts)
-        local running = on and dock_thermostat.is_powered(machine)
+            else is_on(machine, opts)
+        local running = on and (if override_powered ~= nil then override_powered else is_powered(machine))
         local wanted = if running and loaded
             then "running_loaded"
             elseif running then "running"
@@ -136,16 +145,27 @@ function dock_thermostat.sync_appearance(
     end
 end
 
+local function sync_appearance(
+    machine: Handle,
+    opts: ThermostatOpts,
+    override_on: boolean?,
+    override_loaded: boolean?
+)
+    sync_appearance_with(machine, opts, override_on, override_loaded, nil)
+end
+dock_thermostat.sync_appearance = sync_appearance
+
 function dock_thermostat.dial_view(
     machine: Handle,
     opts: ThermostatOpts,
     override_target_k: number?
 ): { [string]: any }
-    local scales = dock_thermostat.read_scales(machine, opts.has_parts)
-    local max_k = math.max(TCMB_K, dock_thermostat.scale_knob(scales, "max_k", opts.max_k))
+    local scales = read_scales(machine, opts.has_parts)
+    local scaled_max = scale_knob(scales, "max_k", opts.max_k)
+    local max_k = if scaled_max > TCMB_K then scaled_max else TCMB_K
     local target = if override_target_k ~= nil
         then override_target_k
-        else dock_thermostat.target_k(machine, opts)
+        else target_k(machine, opts)
     return {
         value = math.clamp(target, TCMB_K, max_k),
         min = TCMB_K,
@@ -156,28 +176,31 @@ function dock_thermostat.dial_view(
 end
 
 local function heat_step(machine: Handle, opts: ThermostatOpts)
-    local powered = dock_thermostat.is_powered(machine)
-    if opts.state_driven then
-        dock_thermostat.sync_appearance(machine, opts, true, nil)
-    end
-    if not powered then
-        return
-    end
+    local powered = is_powered(machine)
     local vessel = sim.seat.contents(machine, SEAT)[1]
-    if vessel == nil or not vessel.alive then
+    if opts.state_driven then
+        sync_appearance_with(machine, opts, true, vessel ~= nil, powered)
+    end
+    if not powered or vessel == nil or not vessel.alive then
         return
     end
     local read = sim.matter_read(vessel)
     if read == nil or read.moles <= MOLAR_EPSILON or read.heat_capacity_j_per_k <= 0 then
         return
     end
-    local scales = dock_thermostat.read_scales(machine, opts.has_parts)
-    local coeff = dock_thermostat.scale_knob(scales, "coeff", opts.coeff)
-    local max_k = math.max(TCMB_K, dock_thermostat.scale_knob(scales, "max_k", opts.max_k))
-    local target = math.clamp(dock_thermostat.target_k(machine, opts), TCMB_K, max_k)
-    local fraction = math.clamp(coeff * CADENCE_SECS, 0, 1)
+    local scales = read_scales(machine, opts.has_parts)
+    local coeff = scale_knob(scales, "coeff", opts.coeff)
+    local scaled_max = scale_knob(scales, "max_k", opts.max_k)
+    local max_k = if scaled_max > TCMB_K then scaled_max else TCMB_K
+    local raw_target = target_k(machine, opts)
+    local target = if raw_target < TCMB_K
+        then TCMB_K
+        elseif raw_target > max_k then max_k
+        else raw_target
+    local raw_fraction = coeff * CADENCE_SECS
+    local fraction = if raw_fraction < 0 then 0 elseif raw_fraction > 1 then 1 else raw_fraction
     local energy = (target - read.temp_k) * read.heat_capacity_j_per_k * fraction
-    if math.abs(energy) > MOLAR_EPSILON then
+    if energy > MOLAR_EPSILON or energy < -MOLAR_EPSILON then
         sim.matter.add_energy({ owner = vessel, joules = energy })
     end
 end
@@ -206,7 +229,7 @@ local function start_loop(machine: Handle, opts: ThermostatOpts)
     task = sim.spawn_task(machine, function()
         while true do
             sim.sleep(next_pass_wait())
-            if not machine.alive or not dock_thermostat.is_on(machine, opts) then
+            if not machine.alive or not is_on(machine, opts) then
                 break
             end
             heat_step(machine, opts)
@@ -215,7 +238,7 @@ local function start_loop(machine: Handle, opts: ThermostatOpts)
             tasks[key] = nil
         end
         if machine.alive and opts.state_driven then
-            dock_thermostat.sync_appearance(machine, opts, false, nil)
+            sync_appearance(machine, opts, false, nil)
         end
     end)
     tasks[key] = task
@@ -226,7 +249,7 @@ function dock_thermostat.toggle(
     opts: ThermostatOpts,
     at: TileAddress?
 ): boolean
-    local next_on = not dock_thermostat.is_on(machine, opts)
+    local next_on = not is_on(machine, opts)
     if opts.pipe_switch then
         sim.property.set({ subject = machine, values = { on = next_on } })
     else
@@ -237,7 +260,7 @@ function dock_thermostat.toggle(
     else
         stop_loop(machine)
     end
-    dock_thermostat.sync_appearance(machine, opts, next_on, nil)
+    sync_appearance(machine, opts, next_on, nil)
     if at ~= nil then
         sim.sound.play({ sound = "click", at = at })
     end
@@ -254,9 +277,10 @@ function dock_thermostat.set_temperature(
     if typed == nil or typed ~= typed or typed == math.huge or typed == -math.huge then
         return nil
     end
-    local scales = dock_thermostat.read_scales(machine, opts.has_parts)
-    local max_k = math.max(TCMB_K, dock_thermostat.scale_knob(scales, "max_k", opts.max_k))
-    local current = math.clamp(dock_thermostat.target_k(machine, opts), TCMB_K, max_k)
+    local scales = read_scales(machine, opts.has_parts)
+    local scaled_max = scale_knob(scales, "max_k", opts.max_k)
+    local max_k = if scaled_max > TCMB_K then scaled_max else TCMB_K
+    local current = math.clamp(target_k(machine, opts), TCMB_K, max_k)
     local clamped = math.clamp(typed, TCMB_K, max_k)
     sim.field.set({ entity = machine, key = TARGET_FIELD, value = clamped })
     if clamped ~= current and at ~= nil then

@@ -55,8 +55,19 @@ local BLAST_BANDS: { BlastBand } = table.freeze({
     { below = 2.5 * 2.5 * 2.5, size = { devastation = 2, heavy = 5, light = 7 } },
 })
 
+local GAS_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "gas" }
+local LIQUID_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "liquid" }
+local GAS_LIQUID_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "gas", "liquid" }
+
 local function round_to(x: number, step: number): number
-    return math.floor(x / step + 0.5) * step
+    return ((x / step + 0.5) // 1) * step
+end
+
+local function read_num(value: unknown): number
+    if type(value) == "number" then
+        return value
+    end
+    return tonumber(value) or 0
 end
 
 local function read_steam_state(rotor: Handle): SteamState
@@ -66,10 +77,10 @@ local function read_steam_state(rotor: Handle): SteamState
     end
     local fields = stored :: { [string]: unknown }
     return {
-        intake_kpa = tonumber(fields.intake_kpa) or 0,
-        intake_temp_k = tonumber(fields.intake_temp_k) or 0,
-        exhaust_kpa = tonumber(fields.exhaust_kpa) or 0,
-        exhaust_temp_k = tonumber(fields.exhaust_temp_k) or 0,
+        intake_kpa = read_num(fields.intake_kpa),
+        intake_temp_k = read_num(fields.intake_temp_k),
+        exhaust_kpa = read_num(fields.exhaust_kpa),
+        exhaust_temp_k = read_num(fields.exhaust_temp_k),
     }
 end
 
@@ -89,7 +100,8 @@ end
 local function sleep_to(epoch: number, phase: number): ()
     local period = sim.ticks(record_lib.PASS_SECONDS)
     local now = sim.tick()
-    local pass = math.max(math.floor((now - epoch - phase) / period) + 1, 1)
+    local raw_pass = (now - epoch - phase) // period + 1
+    local pass = if raw_pass > 1 then raw_pass else 1
     sim.sleep(sim.seconds(epoch + pass * period + phase - now))
 end
 
@@ -130,19 +142,25 @@ end
 local function wear(rotor: Handle, record: RunRecord, intake_k: number, max_k: number): boolean
     local archived = record.damage
     local difference = intake_k - max_k
-    local curve = math.log(math.max(difference, 1), DAMAGE_LOG_BASE)
+    local curve = math.log(if difference > 1 then difference else 1, DAMAGE_LOG_BASE)
     local done = round_to(curve, DAMAGE_ROUNDING)
-    local damage = math.max(archived + done * DAMAGE_SCALE, 0)
-    damage = math.min(archived + MAX_DAMAGE_PER_PASS, damage)
+    local raw_damage = archived + done * DAMAGE_SCALE
+    local damage = if raw_damage > 0 then raw_damage else 0
+    local max_damage = archived + MAX_DAMAGE_PER_PASS
+    if max_damage < damage then
+        damage = max_damage
+    end
     if difference < 0 then
-        damage = math.max(damage - DAMAGE_HEALING, 0)
+        local healed = damage - DAMAGE_HEALING
+        damage = if healed > 0 then healed else 0
     end
     record.damage = damage
     local now = sim.tick()
     if (damage - archived < ALARM_JUMP and damage <= ALARM_START) or now < record.alarm_tick then
         return true
     end
-    local cooldown = math.max(math.floor(ALARM_START - done), ALARM_MIN_SECONDS)
+    local raw_cd = (ALARM_START - done) // 1
+    local cooldown = if raw_cd > ALARM_MIN_SECONDS then raw_cd else ALARM_MIN_SECONDS
     record.alarm_tick = now + sim.ticks(cooldown)
     local integrity = record_lib.integrity(damage)
     if integrity > 0 then
@@ -187,7 +205,7 @@ local function forward_all(from: Handle, to: MatterOwner | Handle): boolean
         from = from,
         to = to,
         amount = total,
-        phases = { "gas", "liquid" },
+        phases = GAS_LIQUID_PHASES,
     })
     return refused == nil
 end
@@ -301,7 +319,7 @@ local function inlet_loop(inlet: Handle, rotor: Handle, run: number, epoch: numb
                     from = intake_tile.matter,
                     to = inlet,
                     amount = admitted,
-                    phases = { "gas" },
+                    phases = GAS_PHASES,
                 })
             end
         else
@@ -347,7 +365,7 @@ local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: n
         local can_exhaust = exhaust_tile ~= nil and exh_info ~= nil and exh_info.volume_l > 0
         local exhaust_kpa = if can_exhaust and exh_info ~= nil
             then exh_info.pressure_kpa
-            else math.max(state.intake_kpa, BLOCKED_KPA)
+            else (if state.intake_kpa > BLOCKED_KPA then state.intake_kpa else BLOCKED_KPA)
         local exhaust_temp_k = if can_exhaust and exh_info ~= nil then exh_info.temp_k else 0
         state.exhaust_kpa = exhaust_kpa
         state.exhaust_temp_k = exhaust_temp_k
@@ -363,7 +381,7 @@ local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: n
                     from = outlet,
                     to = exhaust_tile.matter,
                     amount = out_info.gas_moles,
-                    phases = { "gas" },
+                    phases = GAS_PHASES,
                 })
                 gas_moved = gas_refused == nil
             end
@@ -372,14 +390,14 @@ local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: n
                     from = outlet,
                     to = exhaust_tile.matter,
                     amount = out_info.liquid_moles,
-                    phases = { "liquid" },
+                    phases = LIQUID_PHASES,
                 })
             end
             if gas_moved and out_info.steam_moles > 0 then
                 local inlet = gas_turbine.ends(rotor)
                 local max_rpm = record_lib.ratings(rotor)
                 local steam_temp_k = if state.intake_temp_k > 0
-                    then math.min(state.intake_temp_k, out_info.temp_k)
+                    then (if state.intake_temp_k < out_info.temp_k then state.intake_temp_k else out_info.temp_k)
                     else out_info.temp_k
                 local work = stages.rankine_work(
                     out_info.steam_moles,
@@ -394,13 +412,13 @@ local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: n
                     record_lib.PASS_SECONDS
                 )
                 if work.extracted_j > 0 then
-                    local extra_ticks = math.max(math.ceil(work.extracted_j / 1e6) - 1, 0)
+                    local raw_extra = math.ceil(work.extracted_j / 1e6) - 1
+                    local extra_ticks = if raw_extra > 0 then raw_extra else 0
                     local period_ticks = sim.ticks(record_lib.PASS_SECONDS)
-                    local est_periods = math.max(
-                        1,
-                        math.floor((EXPEL_PHASE + extra_ticks) / period_ticks) + 1
-                    )
-                    hold_s = math.max(OUTPUT_HOLD_SECONDS, (est_periods + 1) * record_lib.PASS_SECONDS)
+                    local raw_est = (EXPEL_PHASE + extra_ticks) // period_ticks + 1
+                    local est_periods = if raw_est > 1 then raw_est else 1
+                    local est_hold = (est_periods + 1) * record_lib.PASS_SECONDS
+                    hold_s = if OUTPUT_HOLD_SECONDS > est_hold then OUTPUT_HOLD_SECONDS else est_hold
                     if est_periods > 1 then
                         record.power_w = 0
                         record_lib.save(rotor, record)
@@ -411,16 +429,16 @@ local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: n
                         -work.extracted_j,
                         { rotor = rotor, run = run, hold_s = hold_s }
                     )
-                    local actual_j = math.max(-applied, 0)
+                    local actual_j = if -applied > 0 then -applied else 0
                     if actual_j > 0 then
-                        local elapsed_ticks = math.max(sim.tick() - pass, 0)
-                        local actual_periods = math.max(1, math.floor(elapsed_ticks / period_ticks) + 1)
+                        local raw_elapsed = sim.tick() - pass
+                        local elapsed_ticks = if raw_elapsed > 0 then raw_elapsed else 0
+                        local raw_act = elapsed_ticks // period_ticks + 1
+                        local actual_periods = if raw_act > 1 then raw_act else 1
                         local elapsed_s = actual_periods * record_lib.PASS_SECONDS
                         power_w = actual_j / elapsed_s
-                        rpm = math.min(
-                            work.rpm * (actual_j / work.extracted_j) * (record_lib.PASS_SECONDS / elapsed_s),
-                            max_rpm
-                        )
+                        local scaled_rpm = work.rpm * (actual_j / work.extracted_j) * (record_lib.PASS_SECONDS / elapsed_s)
+                        rpm = if scaled_rpm < max_rpm then scaled_rpm else max_rpm
                     end
                 end
             end

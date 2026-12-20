@@ -8,10 +8,10 @@ local power_panel = require("@lib/power/power_panel")
 -- native transition in structures/power/grav_smes.luau.
 local content = { id = "grav_smes" }
 if sim ~= nil then
-    for _, key in ipairs(grav_smes.message_keys()) do
+    for _, key in grav_smes.message_keys() do
         sim.define("message", key, { placeholders = {} })
     end
-    for _, key in ipairs(grav_smes_run.message_keys()) do
+    for _, key in grav_smes_run.message_keys() do
         sim.define("message", key, { placeholders = {} })
     end
     local ramp_timer = sim.define("timer", grav_smes_run.RAMP_TIMER, { scope = "entity" })

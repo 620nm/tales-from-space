@@ -29,29 +29,34 @@ wading.SWIM_MIN_DEPTH_M = 1.2
 -- swimming_tile.dm:131), so 0.1 s and 0.8 s. tg's depth is the turf's type;
 -- these thresholds are this pack's: a sea's 0.5 m shallows wade, its 1.5 m
 -- swims, a 1 m lake wades, and a spill under 0.2 m is a puddle.
-wading.BANDS = {
+local BANDS: { WadingBand } = {
     { key = "swimming", min_depth_m = wading.SWIM_MIN_DEPTH_M, step_add_s = 0.8, swims = true },
     { key = "wading", min_depth_m = 0.2, step_add_s = 0.1, swims = false },
-} :: { WadingBand }
+}
+wading.BANDS = BANDS
 
 -- Pack-data viscosity curve scaling `step_add_s`: water (~1.002 mPa*s) is
 -- 1.0x; thicker liquids (blood ~4, syrup/concentrated acid ~24, honey-thick)
 -- slow steps monotonically up to `max_scale`.
-wading.VISCOSITY = {
+local VISCOSITY = {
     reference_mpa_s = 1.002,
     log_slope = 0.38,
     min_scale = 0.75,
     max_scale = 4.0,
 }
+wading.VISCOSITY = VISCOSITY
 
-function wading.viscosity_scale(viscosity_mpa_s: number): number
+local function viscosity_scale(viscosity_mpa_s: number): number
     if type(viscosity_mpa_s) ~= "number" or not (viscosity_mpa_s > 0) then
         return 1.0
     end
-    local cfg = wading.VISCOSITY
-    local raw = 1.0 + cfg.log_slope * math.log(viscosity_mpa_s / cfg.reference_mpa_s)
-    return math.clamp(raw, cfg.min_scale, cfg.max_scale)
+    local raw = 1.0 + VISCOSITY.log_slope * math.log(viscosity_mpa_s / VISCOSITY.reference_mpa_s)
+    return if raw < VISCOSITY.min_scale
+        then VISCOSITY.min_scale
+        elseif raw > VISCOSITY.max_scale then VISCOSITY.max_scale
+        else raw
 end
+wading.viscosity_scale = viscosity_scale
 
 -- The swimming status effect's numbers (swimming_tile.dm:113-169).
 wading.SWIM = {
@@ -89,7 +94,7 @@ local function depth_m(at: TileAddress): number
         return 0
     end
     local ml = 0
-    for _, phases in pairs(read.contents) do
+    for _, phases in read.contents do
         ml += phases.liquid_ml or 0
     end
     return ml / ML_PER_M_DEPTH
@@ -98,10 +103,11 @@ end
 -- The `layer = "support"` components of content/compositions.luau that
 -- stand above a tile's liquid (not plating, which seals the ground): a body
 -- on one is out of the water, so it neither wades nor swims.
-wading.RAISED_SUPPORTS = { "catwalk", "lattice" }
+local RAISED_SUPPORTS = { "catwalk", "lattice" }
+wading.RAISED_SUPPORTS = RAISED_SUPPORTS
 
 local function held_above_liquid(at: TileAddress): boolean
-    for _, component in ipairs(wading.RAISED_SUPPORTS) do
+    for _, component in RAISED_SUPPORTS do
         if sim.has_component(at, component) then
             return true
         end
@@ -109,24 +115,25 @@ local function held_above_liquid(at: TileAddress): boolean
     return false
 end
 
-local function same_tile(a: TileAddress?, b: TileAddress): boolean
-    return a ~= nil and a.absolute_x == b.absolute_x and a.absolute_y == b.absolute_y and a.z == b.z
-end
-
 -- Height in meters of the tallest climbable structure currently supporting
 -- `body` on `at`, or 0 when standing directly on the tile.
 local function support_elevation_m(body: Handle, at: TileAddress): number
     local tallest = 0
-    for _, candidate in ipairs(sim.query.range(at, 0, {})) do
-        if
-            candidate.alive
-            and candidate.climbable ~= nil
-            and same_tile(candidate.tile, at)
-            and sim.is_supported_by(body, candidate)
-        then
-            local h = sim.entity.height_m(candidate) or 1.0
-            if h > tallest then
-                tallest = h
+    local at_x, at_y, at_z = at.absolute_x, at.absolute_y, at.z
+    for _, candidate in sim.query.range(at, 0, {}) do
+        if candidate.alive and candidate.climbable ~= nil then
+            local tile = candidate.tile
+            if
+                tile ~= nil
+                and tile.absolute_x == at_x
+                and tile.absolute_y == at_y
+                and tile.z == at_z
+                and sim.is_supported_by(body, candidate)
+            then
+                local h = sim.entity.height_m(candidate) or 1.0
+                if h > tallest then
+                    tallest = h
+                end
             end
         end
     end
@@ -134,7 +141,7 @@ local function support_elevation_m(body: Handle, at: TileAddress): number
 end
 
 local function band_for_depth(depth: number): WadingBand?
-    for _, band in ipairs(wading.BANDS) do
+    for _, band in BANDS do
         if depth >= band.min_depth_m then
             return band
         end
@@ -146,7 +153,8 @@ local function effective_depth_m(body: Handle, at: TileAddress, raw_depth: numbe
     if raw_depth <= 0 or held_above_liquid(at) then
         return 0
     end
-    return math.max(0, raw_depth - support_elevation_m(body, at))
+    local diff = raw_depth - support_elevation_m(body, at)
+    return if diff > 0 then diff else 0
 end
 
 -- `move.cross` contribute on a body plan: a step costs the band of the
@@ -163,7 +171,7 @@ function wading.on_cross(ev: MoveCrossPayload): { [string]: any }
     if band == nil then
         return NO_COST
     end
-    return { move_cost = { add = band.step_add_s * wading.viscosity_scale(ev.liquid_viscosity_mpa_s) } }
+    return { move_cost = { add = band.step_add_s * viscosity_scale(ev.liquid_viscosity_mpa_s) } }
 end
 
 local function stop_swim(body: Handle): ()
@@ -178,7 +186,7 @@ local function standing_tile(body: Handle): TileAddress?
     return body.tile
 end
 
-function wading.swim_depth(body: Handle): number?
+local function swim_depth(body: Handle): number?
     local at = standing_tile(body)
     if at == nil then
         return nil
@@ -194,6 +202,7 @@ function wading.swim_depth(body: Handle): number?
     end
     return nil
 end
+wading.swim_depth = swim_depth
 
 -- tg's exemptions (swimming_tile.dm:156-165): a standing body keeps its head
 -- out while water is below its height, a body that does not breathe cannot
@@ -252,7 +261,7 @@ function wading.on_timer_fire(ev: TimerFirePayload): ()
     if body == nil or not body.alive then
         return
     end
-    local depth = wading.swim_depth(body)
+    local depth = swim_depth(body)
     if depth == nil then
         return
     end
@@ -264,22 +273,23 @@ function wading.on_timer_fire(ev: TimerFirePayload): ()
     })
 end
 
-function wading.sync_swim(body: Handle): ()
+local function sync_swim(body: Handle): ()
     if not body.alive then
         stop_swim(body)
         return
     end
-    if wading.swim_depth(body) == nil then
+    if swim_depth(body) == nil then
         stop_swim(body)
         return
     end
     start_swim(body)
 end
+wading.sync_swim = sync_swim
 
 -- `move.cross.done` react on a body plan: sync swim state on the body's live tile.
 function wading.on_cross_done(ev: MoveCrossDonePayload): ()
     if ev.result == "done" then
-        wading.sync_swim(ev.mover)
+        sync_swim(ev.mover)
     end
 end
 
@@ -287,14 +297,14 @@ end
 -- (a fall runs no `move.cross`).
 function wading.on_land_done(ev: MotionLandDonePayload): ()
     if ev.result == "done" and ev.actor.kind == "body" then
-        wading.sync_swim(ev.actor)
+        sync_swim(ev.actor)
     end
 end
 
 -- `mob.life` react on a body plan: catches flooding in place, catwalk removal,
 -- external moves/transfers, and spawning into deep water.
 function wading.on_life(ev: MobLifePayload): ()
-    wading.sync_swim(ev.entity)
+    sync_swim(ev.entity)
 end
 
 return wading

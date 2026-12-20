@@ -47,7 +47,9 @@ local function adjacent(left: Handle, right: Handle): boolean
     if left_tile.instance ~= right_tile.instance or left_tile.z ~= right_tile.z then
         return false
     end
-    return math.max(math.abs(left_tile.x - right_tile.x), math.abs(left_tile.y - right_tile.y)) <= 1
+    local dx = left_tile.x - right_tile.x
+    local dy = left_tile.y - right_tile.y
+    return dx >= -1 and dx <= 1 and dy >= -1 and dy <= 1
 end
 
 local function actor_ready(actor: Handle): boolean
@@ -69,7 +71,7 @@ local function lay_actor_ready(actor: Handle): boolean
     if not body.controllable or not body.animate then
         return false
     end
-    for _, id in ipairs(body.thresholds) do
+    for _, id in body.thresholds do
         if id == "dead" or id == "undone" or id == "crit" or id == "unconscious" then
             return false
         end
@@ -95,9 +97,20 @@ local function lay_blocked(dest: TileAddress, body: Handle): boolean
     if state == nil or not state.walkable or state.body_occupied then
         return true
     end
-    for _, other in ipairs(sim.query.range(dest, 0, {})) do
-        if other ~= body and same_tile(other.tile, dest) and is_colliding_body(other) then
-            return true
+    local dest_inst, dest_x, dest_y, dest_z = dest.instance, dest.x, dest.y, dest.z
+    for _, other in sim.query.range(dest, 0, {}) do
+        if other ~= body then
+            local tile = other.tile
+            if
+                tile ~= nil
+                and tile.instance == dest_inst
+                and tile.x == dest_x
+                and tile.y == dest_y
+                and tile.z == dest_z
+                and is_colliding_body(other)
+            then
+                return true
+            end
         end
     end
     return false
@@ -216,13 +229,13 @@ local function begin_lay(ev: InteractionDragPayload): boolean
             if not issued or request == nil then
                 return
             end
-            table.insert(pending_lays, {
+            pending_lays[#pending_lays + 1] = {
                 request = request,
                 actor = actor,
                 body = body,
                 onto = onto,
                 dest = dest,
-            })
+            }
         end)
     end)
     if not spawned then

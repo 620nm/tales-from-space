@@ -40,16 +40,15 @@ local COMPRESSOR_STATOR_INTERACTION = 0.15
 local TCMB = 2.7
 
 -- DM's `round(x, step)`: the nearest multiple of `step`.
-function gas_turbine_stages.round_to(x: number, step: number): number
-    return math.floor(x / step + 0.5) * step
+local function round_to(x: number, step: number): number
+    return ((x / step + 0.5) // 1) * step
 end
-
-local round_to = gas_turbine_stages.round_to
+gas_turbine_stages.round_to = round_to
 
 -- A MatterRead as the gas mixture tg's turbine arithmetic expects.
-function gas_turbine_stages.gas_read(reading: MatterRead): GasRead
+local function gas_read(reading: MatterRead): GasRead
     local moles = 0
-    for _, row in pairs(reading.contents) do
+    for _, row in reading.contents do
         moles += row.gas or 0
     end
     return {
@@ -60,6 +59,7 @@ function gas_turbine_stages.gas_read(reading: MatterRead): GasRead
         heat_capacity_j_per_k = reading.gas_heat_capacity_j_per_k,
     }
 end
+gas_turbine_stages.gas_read = gas_read
 
 -- The three sections' gas, or nil while any of them cannot be read.
 function gas_turbine_stages.read(compressor: Handle, rotor: Handle, outlet: Handle): Stages?
@@ -69,25 +69,23 @@ function gas_turbine_stages.read(compressor: Handle, rotor: Handle, outlet: Hand
         return nil
     end
     return {
-        compressor = gas_turbine_stages.gas_read(first),
-        rotor = gas_turbine_stages.gas_read(second),
-        outlet = gas_turbine_stages.gas_read(third),
+        compressor = gas_read(first),
+        rotor = gas_read(second),
+        outlet = gas_read(third),
     }
 end
 
 -- `PRESSURE_MAX` of a holder's pressure.
-function gas_turbine_stages.floored_kpa(reading: GasRead): number
-    return math.max(reading.pressure_kpa, MINIMUM_KPA)
+local function floored_kpa(reading: GasRead): number
+    local p = reading.pressure_kpa
+    return if p > MINIMUM_KPA then p else MINIMUM_KPA
 end
+gas_turbine_stages.floored_kpa = floored_kpa
 
 -- `gas_pressure_calculate`'s plain form (gas_mixture.dm:584-604): the moles
 -- that bring `output` to `target_kpa`. The engine's pumps skip tg's
 -- quadratic branch too (its docs/atmos/in-line-machines.md).
-function gas_turbine_stages.pump_moles(
-    input: GasRead,
-    output: GasRead,
-    target_kpa: number
-): number
+local function pump_moles(input: GasRead, output: GasRead, target_kpa: number): number
     if input.moles <= 0 or input.temp_k <= 0 or input.volume_l <= 0 or output.volume_l <= 0 then
         return 0
     end
@@ -97,19 +95,26 @@ function gas_turbine_stages.pump_moles(
     if delta < MIN_PUMP_DELTA_KPA then
         return 0
     end
-    return math.min(delta * output.volume_l / (input.temp_k * R), input.moles)
+    local needed = delta * output.volume_l / (input.temp_k * R)
+    return if needed < input.moles then needed else input.moles
 end
+gas_turbine_stages.pump_moles = pump_moles
 
 -- Yielding between calls keeps same-owner folding from recombining chunks
 -- above the engine's 1 MJ cap without spending one task spawn per chunk.
 local ENERGY_CHUNK_J = 1e6
+local GAS_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "gas" }
+
 local function add_energy(owner: Handle, joules: number, progress: TransferProgress?): boolean
-    if joules ~= joules or math.abs(joules) == math.huge then
+    if joules ~= joules or joules == math.huge or joules == -math.huge then
         return true
     end
     local remaining = joules
     while remaining ~= 0 do
-        local chunk = math.clamp(remaining, -ENERGY_CHUNK_J, ENERGY_CHUNK_J)
+        local chunk = if remaining < -ENERGY_CHUNK_J
+            then -ENERGY_CHUNK_J
+            elseif remaining > ENERGY_CHUNK_J then ENERGY_CHUNK_J
+            else remaining
         sim.matter.add_energy({ owner = owner, joules = chunk })
         if progress ~= nil and not progress_lib.touch(progress.rotor, progress.run, progress.hold_s) then
             return false
@@ -136,21 +141,19 @@ function gas_turbine_stages.transfer(
     intake: number,
     progress: TransferProgress?
 ): number
-    local moles = gas_turbine_stages.pump_moles(input, output, input.pressure_kpa * intake)
+    local moles = pump_moles(input, output, input.pressure_kpa * intake)
     if moles <= 0 then
         return 0
     end
-    local parcel_kpa = math.max(moles * R * input.temp_k / input.volume_l, MINIMUM_KPA)
+    local raw_parcel_kpa = moles * R * input.temp_k / input.volume_l
+    local parcel_kpa = if raw_parcel_kpa > MINIMUM_KPA then raw_parcel_kpa else MINIMUM_KPA
     local work = round_to(moles, MOLAR_ACCURACY)
         * R
         * input.temp_k
-        * math.log(
-            (input.volume_l * parcel_kpa)
-                / (output.volume_l * gas_turbine_stages.floored_kpa(output))
-        )
+        * math.log((input.volume_l * parcel_kpa) / (output.volume_l * floored_kpa(output)))
         * WORK_CONVERSION
     work -= remove
-    local refused = sim.matter.transfer({ from = from, to = to, amount = moles, phases = { "gas" } })
+    local refused = sim.matter.transfer({ from = from, to = to, amount = moles, phases = GAS_PHASES })
     if refused ~= nil then
         return 0
     end
@@ -162,8 +165,12 @@ function gas_turbine_stages.transfer(
     local capacity = output.heat_capacity_j_per_k + parcel
     local temp_k = (output.heat_capacity_j_per_k * output.temp_k + parcel * input.temp_k)
         / capacity
-    work = math.min(work, (capacity * temp_k - capacity * TCMB) / HEAT_CONVERSION)
-    local heated_k = math.max((temp_k * capacity + work * HEAT_CONVERSION) / capacity, TCMB)
+    local max_work = (capacity * temp_k - capacity * TCMB) / HEAT_CONVERSION
+    if max_work < work then
+        work = max_work
+    end
+    local raw_heated_k = (temp_k * capacity + work * HEAT_CONVERSION) / capacity
+    local heated_k = if raw_heated_k > TCMB then raw_heated_k else TCMB
     if not add_energy(to, capacity * (heated_k - temp_k), progress) then
         return 0
     end
@@ -179,12 +186,14 @@ function gas_turbine_stages.ejected_work(
     compressor_work: number,
     turbine_work: number
 ): number
-    local ejected_kpa = math.max(moles * R * outlet.temp_k / outlet.volume_l, MINIMUM_KPA)
+    local raw_ejected_kpa = moles * R * outlet.temp_k / outlet.volume_l
+    local ejected_kpa = if raw_ejected_kpa > MINIMUM_KPA then raw_ejected_kpa else MINIMUM_KPA
     local work = round_to(moles, MOLAR_ACCURACY)
         * R
         * outlet.temp_k
         * math.log(compressor_kpa / ejected_kpa)
-    return math.max(work - compressor_work * COMPRESSOR_STATOR_INTERACTION - turbine_work, 0)
+    local net = work - compressor_work * COMPRESSOR_STATOR_INTERACTION - turbine_work
+    return if net > 0 then net else 0
 end
 
 -- `rpm` off the work and the three parts' efficiencies, rounded up and
@@ -196,8 +205,8 @@ function gas_turbine_stages.rpm(
     stator: number,
     max_rpm: number
 ): number
-    local rpm = math.pow(work * compressor, stator) * rotor / RPM_CONVERSION
-    return math.min(math.ceil(rpm), max_rpm)
+    local rpm = math.ceil(math.pow(work * compressor, stator) * rotor / RPM_CONVERSION)
+    return if rpm < max_rpm then rpm else max_rpm
 end
 
 -- The grid's watts at `rpm`: tg adds `rpm * 0.3 * 15 * seconds_per_tick`

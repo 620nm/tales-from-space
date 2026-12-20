@@ -54,10 +54,10 @@ end
 
 local function closed_chambers(instance: MapInstance): { Handle }
     local closed: { Handle } = {}
-    for _, chamber in ipairs(sim.query.all(CHAMBER)) do
+    for _, chamber in sim.query.all(CHAMBER) do
         local at = chamber.tile
         if at ~= nil and at.instance == instance and chamber.state == closet_data.closed_state then
-            table.insert(closed, chamber)
+            closed[#closed + 1] = chamber
         end
     end
     return closed
@@ -83,7 +83,7 @@ function cadaver_stock.stock(instance: MapInstance): ()
 end
 
 local function dress(body: Handle): ()
-    for _, row in ipairs(KITS[roll(#KITS)]) do
+    for _, row in KITS[roll(#KITS)] do
         sim.body.dress({ body = body, slot = row.slot, item = row.item, contents = row.contents })
     end
 end

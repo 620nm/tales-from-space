@@ -42,15 +42,15 @@ end
 local function pourable_hold(): action_rules.Selector
     local groups: { action_rules.Selector } = {}
     local group: { action_rules.Selector } = {}
-    for _, id in ipairs(POURABLE) do
-        table.insert(group, action_rules.fact("held.proto", id))
+    for _, id in POURABLE do
+        group[#group + 1] = action_rules.fact("held.proto", id)
         if #group == 8 then
-            table.insert(groups, { any = group })
+            groups[#groups + 1] = { any = group }
             group = {}
         end
     end
     if #group > 0 then
-        table.insert(groups, { any = group })
+        groups[#groups + 1] = { any = group }
     end
     return { any = groups }
 end
@@ -62,7 +62,7 @@ local function condensed_moles(held: Handle): number
         return 0
     end
     local moles = 0
-    for _, entry in pairs(reading.contents) do
+    for _, entry in reading.contents do
         moles = moles + (entry.liquid or 0) + (entry.solid or 0)
     end
     return moles
@@ -81,7 +81,7 @@ function wheeled_tub.actions(spec: Spec): { action_rules.Action }
         },
     }
     if spec.dump_seconds ~= nil then
-        table.insert(actions, {
+        actions[#actions + 1] = {
             id = "dump",
             gesture = "secondary",
             route = "self_use",
@@ -89,7 +89,7 @@ function wheeled_tub.actions(spec: Spec): { action_rules.Action }
             target = true,
             held = action_rules.fact("held.proto", "crowbar"),
             uses_held = true,
-        })
+        }
     end
     return actions
 end
@@ -119,7 +119,7 @@ local function can_dump_at(at: TileAddress): boolean
     if state.walkable or sim.turf.material_at(at) ~= nil then
         return true
     end
-    for _, component in ipairs(SUPPORT_COMPONENTS) do
+    for _, component in SUPPORT_COMPONENTS do
         if sim.has_component(at, component) then
             return true
         end

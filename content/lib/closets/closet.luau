@@ -23,7 +23,7 @@ type FixtureExternalRemoval = {
 local FIXTURE_MAP_SOURCE = "closet_cut_test"
 local FIXTURE_MAP_LOGICAL = "lunatic/tfs:closet_cut_test"
 local ID_PROTOTYPES: { [string]: boolean } = {}
-for _, id in ipairs(data.id_prototypes) do
+for _, id in data.id_prototypes do
 	ID_PROTOTYPES[id] = true
 end
 
@@ -33,7 +33,7 @@ local function knock_off_riders(actor: Handle, support: Handle): ()
 	if actor_tile == nil or support_tile == nil then
 		return
 	end
-	for _, candidate in ipairs(sim.query.range(support_tile, 0, {})) do
+	for _, candidate in sim.query.range(support_tile, 0, {}) do
 		if candidate ~= actor
 			and sim.body.read(candidate) ~= nil
 			and sim.is_supported_by(candidate, support)
