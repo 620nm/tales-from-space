@@ -81,7 +81,7 @@ function stateLabel(state) {
 // Ladders a script carries on in another structure (a swap the roster's
 // rows cannot show), each with the spec that walks it down to its teardown.
 const SCRIPT_CONTINUED_LADDERS = new Map([
-  ["windoor_assembly", "tests/construction/windoor_assembly_test.luau"],
+  ["windoor_assembly", "tests/construction/windoor/windoor_assembly_test.luau"],
 ]);
 
 function assertConstructionGraph(packRoster, continued = new Map()) {
