@@ -80,14 +80,17 @@ sprite and provides maximize/restore and reader-local dismissal.
 
 New offers Markdown (`.md`), Luau source (`.disl`), atmosphere records (`.atmo`)
 and access material (`.pem`). Source uses the trusted editor and native
-diagnostics and a scrollable source view. Read-only files carry tags in the
-file list and viewer; their views omit rename, save and revert controls.
+diagnostics and a scrollable source view. Application packages (`.app`) are
+non-creatable and read-only (`content/filetypes.luau`), visible in Files,
+copyable to floppies and deletable; opening one renders a read-only package
+card with a Launch button on A: (or a copy-to-launch hint on B:), never falling
+back to editable text. Other read-only files carry tags in the file list and
+viewer and omit rename, save and revert controls.
 Markdown, valid ATMO and PEM switch between View and Edit (View and Source
-for read-only files),
-preserving unsaved text across switches. Markdown is bounded, inert content.
-Valid ATMO JSON has a pack
-reader; malformed or empty records stay editable. PEM files are ordinary
-text: writing one grants no credentials or authentication authority.
+for read-only files), preserving unsaved text across switches. Markdown is
+bounded, inert content. Valid ATMO JSON has a pack reader; malformed or empty
+records stay editable. PEM files are ordinary text: writing one grants no
+credentials or authentication authority.
 
 The strange disk's `Adam.HC` opens as a generated picture and song. Its
 64×48 picture displays at 4× size with sharp pixels, shrinking proportionally
@@ -147,6 +150,20 @@ it into the program slot — or connect with the disk still in and copy from the
 Network connectivity alone offers no laptop connection, and using the laptop on
 a device does not play a dummy typing sound.
 
+## Embedded apps
+
+The laptop is a network endpoint (`class = "terminal"`) able to join access
+points and run downloaded `.app` clients (`content/lib/embedded_system.luau`,
+`content/lib/laptop_apps.luau`). Clicking an open, powered laptop onto an
+embedded-app target (`turbine_computer`, `core_rotor`, or `steam_core`) checks
+the actor's carried access or the laptop's card slot (or silicon status),
+writes `<filename>.app` (e.g. `gas_turbine_control.app`) to the laptop's A:
+store, and clears any prior MAC revocation on that target. Installed `.app`
+files on A: appear as launchers on the powered desktop and also launch from
+their Files package card (including UID 0), rechecking access and opening the
+remote app window over the shared device network (`docs/power/gas-turbine.md`).
+Closing the lid or switching off closes all open remote app windows.
+
 ## Reference
 
 Paths below are relative to the read-only tgstation checkout.
@@ -163,5 +180,5 @@ Paths below are relative to the read-only tgstation checkout.
 
 Lid, power and screen remain separate presses; Alt-click closes an open lid
 as in the reference. Accessible inventory items support the same gestures,
-including laptops in bags. Battery drain, modular hardware, programs and
-background computer audio are absent.
+including laptops in bags. Battery drain, modular hardware, arbitrary
+general-purpose programs and background computer audio are absent.

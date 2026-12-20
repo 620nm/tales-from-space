@@ -55,14 +55,27 @@ changing their identity:
 
 | component | authored contract |
 |---|---|
-| `air_scrubber` | An `atmos` endpoint on pipe layer `l2`; filters `co2` at 5 L/s and returns whole air down to 100 kPa. Its `siphoning` position is the zero-floor whole-air override. |
-| `air_injector` | A powered `l3` endpoint that injects at 50 L/s by default, with no pressure setpoint or ceiling. |
+| `vent` | A powered `l4` supply endpoint (`vent.layer3` on `l3`, `150 W` ceiling) with a `101.325`–`109.431 kPa` dead band, releasing below `101.325 kPa` and siphoning above `109.431 kPa`. |
+| `air_scrubber` | A powered `l2` waste endpoint (`air_scrubber.layer3` on `l3`); filters `co2` at 5 L/s and returns whole air down to 100 kPa. Its `siphoning` position is the zero-floor whole-air override. |
+| `air_injector` | A powered `l3` endpoint that injects at 50 L/s by default (`4,000 W` ceiling / `1,000 W` stock), with no pressure setpoint or ceiling. |
+| `liquid_pump` | A powered brass `l3` volumetric liquid pump (`10 L/s` stock, `50 L/s` max, `800 W` ceiling / `160 W` stock, `9,000 kPa` stop ceiling, `fault` on block); multitool `overclocked` bypass spills 10% onto the deck. |
 | `manual_valve` | An unpowered `l3` topology switch. Open joins the two runs; shut separates them. |
 | `layer_adapter` | The deliberate bridge between pipe layers. It has no pump, direction or power draw; joining it joins the connected layers. |
-| `reflection_chamber` | A 1,000 L, 4,500 kPa rated (`5,000 kPa` rupture limit) non-rotatable East/West thermal-siphon reservoir on `l3` (`facings = { "east" }`) that convects denser gas one-way from its inlet port (`convect`, capped by `stop_kpa`, default 4,500 kPa) and relieves pressurized gas strictly downhill to its outlet port (`relief`, gated by `target_kpa`, default 0 kPa), reversible (`West -> East` / `East -> West`) via its panel or a multitool (`inverted`). Its panel displays live inlet line, internal chamber, and outlet line readings alongside both pressure dials. Once engaged from its tank window (or placed with `engaged = true`), it heats held `uf6` nonlinearly (`100·n² + 600·n` W) and advances through `standby` / `subcritical` / `critical` / `overheated` / `supercritical` while its panel is shut. |
+| `reflection_chamber` | A 1,000 L, 4,500 kPa rated (`5,000 kPa` rupture limit) non-rotatable East/West thermal-siphon reservoir on `l3` (`facings = { "east" }`) that convects denser gas one-way from its inlet port (`convect`, capped by `stop_kpa`, default 4,500 kPa) and relieves pressurized gas strictly downhill to its outlet port (`relief`, gated by `target_kpa`, default 0 kPa), reversible (`West -> East` / `East -> West`) via its panel or a multitool (`inverted`). Its panel displays live inlet line, internal chamber, and outlet line readings alongside both pressure dials. Once engaged (panel or `engaged = true`), it steps at 5 Hz (`0.2 s`), heating held `uf6` nonlinearly (`100·n² + 600·n` W) and advancing through `standby` / `subcritical` / `critical` / `overheated` / `supercritical` while its panel is shut. |
 | `stationary_tank` | A 2,500 L, 46,000 kPa reservoir on `l3` with four open mouths. The placement supplies its contents and starting pressure instead of a gas-specific prototype. |
 | `canister` | A portable 2,000 L vessel. It arrives empty and shut; a placement may charge it with a blend and open it, and an unfastened open vessel releases into its room. |
 | `dewar` | A portable 1,000 L liquid vessel rated to 2,500 kPa with a 1,200 kPa boil-off relief valve. Fastened to a connector port it equalizes liquid with the pipe run; loose and open it drains liquid at 0–50 L/s onto its tile, and open vessels can draw from or pour into it. |
+
+The nine binary inline pipe devices (`digital_valve`, `liquid_pump`,
+`manual_valve`, `passive_gate`, `pressure_valve`, `pump`, `temperature_gate`,
+`temperature_pump`, `volume_pump`) declare `one_per_tile = false` so they stack
+across pipe layers (`tests/atmos/pipenet/fitting_layers_test.luau`). All 26
+piping fixtures fasten onto `station_base` or `catwalk` (and stay installed if
+a catwalk is removed; `docs/TURFS.md`). Submerged `radiator_pipe` coils raise
+heat exchange from `0.1` to `0.7` at `0.10 m³` (100 L) of tile liquid
+(`content/lib/thermal.luau`). The handheld `analyzer` opens a `MatterBlock`
+modal and records structured inspection history receipts with substance swatches
+instead of chat text (`tests/atmos/environment/analyzer_test.luau`).
 
 Every property bag is an override. Omitted fields keep the prototype's
 default, so a fixture can test one changed setting without silently inventing
@@ -84,16 +97,16 @@ systems, not to a canister or tank prototype.
 
 ## Tuning
 
-`content/tuning.luau` overrides the engine's feel constants:
+`content/tuning.luau` overrides the engine's feel constants (out-of-range values fall back to engine defaults with a warning):
 
 | key | value | what reads it |
 |---|---|---|
 | `hazard` | bands table | what a powered vent or scrubber reports about its own tile |
-| `cord_range` | 6 | the power side |
-
-Out-of-range or broken values fall back to engine defaults with a
-warning; the engine's own test suite pins the engine defaults and never
-this file's numbers.
+| `power.pipe_device_w` / `cord_range` | `25` W / `6` tiles | standby floor for active pipe devices (`docs/POWER.md`) and power cord reach |
+| `pipe.length_volume_m3` | `0.070` m³ | per-length share of a pipe run's volume |
+| `wind_slide_pa` / `wind_drag_pa` | `0.3` / `0.15` Pa | dynamic pressure thresholds for sliding items and dragging bodies |
+| `stir_mob_mps` / `stir_throw_scale` | `0.02` / `0.01` | air stirred by walking bodies and thrown items |
+| `vessel_tile_coeff` / `vessel_tile_deadband_k` | `0.02` / `0.5` K | loose vessel heat exchange with its tile |
 
 ## Focused coverage
 
@@ -109,14 +122,17 @@ are not a claim that one map assembles a station-scale department:
   liquid charge, headspace and vapor behavior.
 - `tests/atmos/liquid/dewar_test.luau` checks `dewar` connector-port liquid
   equalization, gas headspace isolation, handheld vessel drawing and pouring,
-  volumetric drain and fill-band sprites, and boil-off relief versus rupture.
+  volumetric drain and fill-band sprites, and boil-off relief versus rupture;
+  `tests/atmos/liquid/liquid_pump_test.luau` checks liquid-only pumping, 9,000 kPa
+  block/fault, overclock spill, scaled power billing, and wrench round-trip.
 - `tests/atmos/pipenet/stationary_tank_test.luau`, `tank_fill_test.luau`,
-  `tank_flow_test.luau` and `tank_mouths_test.luau` check placement fills,
-  ideal-gas amounts, transfer and four-mouth sharing. The `tests/maps/tank_row.ron`
-  fixture and `tank_row_test.luau` check seven independent substances without
-  cross-talk.
-- `tests/maps/cold_outpost.ron` and `tests/maps/flooded_alcove.ron` are focused
-  map fixtures whose specs assert authored ambient air and liquid containment.
+  `tank_flow_test.luau`, `tank_mouths_test.luau`, `heat_exchange_test.luau`
+  (submerged `radiator_pipe`), and `tests/construction/catwalk_conduit_test.luau`
+  (catwalk piping fixtures) check tanks, radiation, and deck mounts. `tests/maps/tank_row.ron`
+  and `tank_row_test.luau` check seven independent substances without cross-talk.
+- `tests/maps/cold_outpost.ron`, `tests/maps/flooded_alcove.ron`, and
+  `tests/atmos/environment/implied_roof_and_cooling_loop_test.luau` assert
+  authored ambient air, derived roofs, cooling loops, and liquid containment.
 - `tests/maps/plant_loop.ron` and `tests/atmos/pipenet/plant_loop_test.luau`
   compose two legs of an air plant on one ward: stores→mixer→supply main→vent
   lifts a thin ward to breathable and holds it; scrubber→waste main→layer

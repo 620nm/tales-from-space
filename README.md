@@ -12,13 +12,13 @@ This standalone repository is loaded by the lunatic engine through
 
 | Directory        | Contents |
 | ---------------- | -------- |
-| `content/`       | The mod itself: the three optional fixed-name entrypoints (`audiences.luau` for delivery rosters, `visual_effects.luau` for visual effects, then `main.luau` for other top-level declarations), `capabilities.luau`, `part_tree.luau`, `lib/` (shared tables the rosters read), pack rosters (`items/`, `kits/`, `bodies/`, `gamemodes/`, `fixtures/`, `substances/`, `reactions/`, `air/`) whose `.luau` files return prototype data and register behavior through explicit `Definition:handle` calls, plus `editor.luau` editor declarations and `tuning.luau` feel knobs. |
+| `content/`       | The mod itself: the three optional fixed-name entrypoints (`audiences.luau` for delivery rosters, `visual_effects.luau` for visual effects, then `main.luau` for other top-level declarations), `capabilities.luau`, `part_tree.luau`, `lib/` (shared tables the rosters read), pack rosters (`access/`, `blends/`, `bodies/`, `columns/`, `environments/`, `fixtures/`, `gamemodes/`, `items/`, `kits/`, `machines/`, `reactions/`, `rosters/`, `structures/`, `substances/`) whose `.luau` files return prototype data and register behavior through explicit `Definition:handle` calls, plus `editor.luau` editor declarations and `tuning.luau` feel knobs. |
 | `ui/`           | Restricted TypeScript/TSX gameplay presentation and semantic bindings, delivered separately from client wasm. |
 | `maps/`          | Shipped RON maps: `closet_cut_test.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
 | `reference/`     | ID catalog and raw preset file bodies; guest programs in `scripts/` are standalone Luau sources, separate from trusted content. |
 | `assets/`        | Sprite, sound and whole-picture source manifests plus the tracked `tg-revision` (verified by `cargo run -p xtask -- bake-atlas`) and `lunatic-revision` (verified by `engine-revision`). |
 | `tests/`         | Luau specs (`tests/**/*_test.luau`) run by the engine's spec runner, with focused RON fixtures in `tests/maps/` or embedded inline where needed. |
-| `locale/`        | One flat catalog per language, `<tag>.json`, holding every word this pack writes: its interface, its key bindings, a rendering for every settings-module label id, its own message keys, and its wording for the engine keys it overrides (`docs/WORDS.md`). |
+| `locale/`, `server_locale/` | Flat catalogs per language (`<tag>.json`): `locale/` holds every public word this pack writes (interface, key bindings, settings-module labels, message keys); `server_locale/` holds authority-only wording and `engine.*` overrides (`docs/WORDS.md`). |
 | `docs/`          | This pack's own contracts — what it ships and the numbers it chose: `ART.md` (art direction and the station, department and enemy palettes), `ATMOS.md` (airs, atmos components and their focused specs), `BIOLOGY.md` (body and surgery tuning), `CHEMISTRY.md` (the shelf), `GAMEMODES.md` (the two modes and preparation policy), `POWER.md` (load classes, the panel ladder and emergency cells), `UI.md` (gameplay surfaces), plus controls, terminology and `scripting/` for guest controllers and reference files. A bare `docs/…` citation names a file HERE; an engine contract is always written "the engine's `docs/…`". |
 | `tools/`         | `sh tools/check.sh` is this pack's gate (§Running). `node tools/test.mjs <engine>` is its `pack-node` lane and runs every node check: `theme-lint.mjs` (colors only in `ui/theme/tokens.ts`, inline style is placement only), `keyed-messages.mjs --check`, and the `test-*.mjs` tests (`ui/` surfaces, the editor declaration, the roster, the bake, and `map-fixture-coverage.mjs`). To preview a surface, draw its fixture with the engine's GPUI `ui_shot` (`docs/UI.md` §Acceptance loop). |
 
@@ -31,7 +31,7 @@ row:
 <!-- tree-debt-table -->
 | Directory | Files | Why |
 |---|---|---|
-| `content/lib/` | 53 | The flat lib holds every shared module side by side. Matter handling (`vessel`, `dock`, `matter_examine`, `thermal`, `wading`, `wheeled_tub`) moves into `content/lib/matter/`, and the game pieces (`cards`, `dice`, `paper_plane`) into `content/lib/games/`, as `power/` and `process/` already did. |
+| `content/lib/` | 72 | The flat lib holds every shared module side by side. Remaining matter helpers (`vessel`, `dock`, `matter_examine`, `thermal`, `wading`, `wheeled_tub`) move into `content/lib/matter/` alongside `phase_flush`, panel helpers into `content/lib/panels/`, and the game pieces (`cards`, `dice`, `paper_plane`) into `content/lib/games/`, as `power/` and `process/` already did. |
 <!-- end -->
 
 ## Running
@@ -256,11 +256,13 @@ supplies the component kit and default theme these screens are built from
 | `lobby.ts`, `chat.ts`, `inspect.ts` | the crew board and condition card, comms, examine and the tile menu |
 | `inventory.ts`, `inventory-storage.ts`, `doll.ts` | the tray, an opened container with the shared inventory gesture precedence and snapshot-bound item claims, and the body-target figure |
 | `documents.ts` | one pane per document; the discriminator picks the body, `presentation` the shape |
-| `documents-desktop.ts` | the shared 16:9 computer screen, laptop wallpaper and physical controls |
-| `documents-modules.ts` | readouts, switches, label rows and setpoints, grouped by section |
-| `documents-choices.ts`, `documents-shelf.ts` | dials as choice grids, and the pictured shelf |
-| `files.ts`, `files-drive.ts`, `files-editor.ts`, `files-buffer.ts`, `files-reader.ts` | the shared computer frameset, drives, editing controller and bounded readers |
-| `world-overlays.ts` | anchored speech and progress over the station |
+| `documents-desktop.ts`, `documents-embedded.ts` | the shared 16:9 computer screen, laptop wallpaper, physical controls, `.app` launchers, and shared embedded Clients/History chrome |
+| `documents-modules.ts`, `documents-controls.ts`, `documents-device.ts` | readouts, switches, label rows and setpoints, grouped by section, plus linked-device workspaces and lock-refusal dialogs |
+| `documents-choices.ts`, `documents-copier.ts`, `documents-fax.ts`, `documents-paper.ts`, `documents-scrubber.ts`, `documents-turbine.ts` | choice grids, writing/printing surfaces, scrubber/sump panels, and gas/steam turbine consoles |
+| `documents/` | modular script panels: `analyzer.ts`, `build.ts`, `dials.ts`, `dock.ts`, `extras.ts`, `pipe-panel.ts`, `power.ts`, `range-dial.ts`, `shelf.ts`, `status-display.ts`, `strip.ts`, `vessel.ts` |
+| `medical/` | `operating-computer.ts` and `surgery.ts` surgical consoles and procedure choosers |
+| `files.ts`, `files-drive.ts`, `files-editor.ts`, `files-buffer.ts`, `files-create.ts`, `files-programs.ts`, `files-reader.ts` | the shared computer frameset, drives, editing controller, create/program dialogs, and bounded readers (`.md`, `.atmo`, `.pem`, `.app`, `.HC`) |
+| `overlay/`, `world-overlays.ts` | hover interaction cards, anchored speech, and progress over the station |
 | `staff/` | the separate BWOINK package: live tools, cases and account profiles |
 | `contact/` | the ordinary player's private staff conversations |
 | `model.ts`, `document-model.ts` | the provider fields these surfaces consume |
@@ -425,7 +427,7 @@ position. World-ground items keep their `Ground` site and `Feet` remains
 unchanged.
 These commands use the player's disclosed inventory receipt. The UI event
 regression runs from the engine checkout with
-`node "$LUNATIC_PACK/tools/test-inventory-events.mjs" "$PWD"`.
+`node --import "$LUNATIC_PACK/tools/node/sdk-preamble.mjs" "$LUNATIC_PACK/tools/test-inventory-events.mjs" "$PWD"`.
 
 UI specs select actual nodes from `t.ui_tree(p)` and use `t.ui_press` or
 `t.ui_edit`; the rendered callback supplies the action and payload. Edits

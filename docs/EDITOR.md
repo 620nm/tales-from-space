@@ -17,7 +17,7 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
 | `power` | `apc` | lenses `subfloor`, `device_links` | power cables/hubs, distribution, generation, network hubs |
 | `machines` | `chem_dispenser` | — | medical fixtures, process plants, computers, vendors, comms |
 | `furniture` | `locker` | — | tables, racks, seating, beds, lockers, crates, freezers |
-| `equipment` | `toolbox` | — | ID cards, portable electronics, tools, wearables, gear |
+| `equipment` | `toolbox` | — | ID cards, portable electronics, tools, wearables, fittings, power cells & machine components |
 | `markers` | `marker_player_spawn` | — | spawn markers (`spawns`) |
 | `decor` | `nfpa_704_placard` | — | decals, signs, posters, lighting |
 
@@ -56,11 +56,21 @@ rows under localized headings alongside `lunatic/tfs:editor.prop.*` labels.
 Prototype `previews` are ordered rules: the first matching `when` selects a
 bottom-to-top `layers` stack. Conditions read placement properties over the
 roster's defaults, including variant defaults. Airlock previews cover public,
-engineering and interior paint, glass, open position and bolts. Open rules
-precede bolted rules: an open leaf has no bolt lamp, while closed bolted rules
-layer the paint's bolt lamp over the selected leaf. These are authored editor
-appearances; live power and motion are simulation state, and
-`content/structures/access/airlock.luau` owns runtime art.
+engineering and interior paint, glass, open position and bolts (open rules
+precede bolted rules so open leaves draw no bolt lamp). Window door previews
+(`windoor`, `windoor_secure`) cover left/right hand, open/closed leaf and all
+four edge facings, and directional window previews (`window`,
+`window_reinforced`, `window_lead`, `window_reinforced_lead`) cover all four
+edge facings. These are authored editor appearances; live power and motion are
+simulation state, owned by the runtime structures under `content/structures/access/`.
+
+Palette `variant_of` folding groups `windoor_secure` under `windoor`, the
+directional windows under `window`, `power_cell.tier_2..5` under `power_cell`,
+`catwalk_roofed` under `catwalk`, glazed grilles under `grille`,
+`reinforced_wall` under `wall`, and glass-floor variants under `glass_floor`.
+`life_support_power_unit` exposes a `cell` choice row (empty or
+`power_cell`..`tier_5`), while `vent.layer3` and `air_scrubber.layer3` offer
+single-line Layer 3 variants beside the default Layer 4 / Layer 2 fixtures.
 
 To add a preview for another structure, add its `kind` and `id` to `prototypes`
 with specific combinations before broader fallbacks:

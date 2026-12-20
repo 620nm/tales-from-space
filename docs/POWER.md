@@ -14,8 +14,9 @@ citation of "docs/POWER.md, Outlets and cords" or "Layers and ports"
 names that engine doc. This file owns only what THIS pack chose.
 
 Sources: `content/compositions.luau`, `content/lib/load_classes.luau`,
-`content/structures/power/{apc,smes,light}.luau`,
-`content/fixtures/{apc,light}.luau`, `content/lib/netmsg.luau`,
+`content/structures/power/{apc,smes,grav_smes,light,life_support_power_unit}.luau`,
+`content/fixtures/{apc,light,life_support_power_unit}.luau`,
+`content/items/electronics/power_cell.luau`, `content/lib/netmsg.luau`,
 `content/items/tools/multitool.luau`, `tests/power/`.
 
 ## Load classes
@@ -28,13 +29,13 @@ machine default (`_machinery.dm:118`).
 
 | class | tg | who draws on it |
 |---|---|---|
-| `equipment` | AREA_USAGE_EQUIP | every corded structure and machine naming none: `content/machines/*.luau`, the access point, the cadaver chamber, and the Bay-line evaporator and steam generator (not tg atmospherics) |
+| `equipment` | AREA_USAGE_EQUIP | every corded structure and machine naming none: `content/machines/*.luau`, `access_point`, `cadaver_chamber`, `freezer`, and the Bay-line `evaporator` and `steam_generator` (not tg atmospherics) |
 | `lighting` | AREA_USAGE_LIGHT, `light.dm:12` | `light` |
-| `environment` | AREA_USAGE_ENVIRON, `door.dm:16`, `atmosmachinery.dm:18`, `_air_alarm.dm:10` | `airlock`, `airlock_wide`; `vent`, `bidirectional_vent`, `air_scrubber`, `air_injector`, `pump`, `volume_pump`, `liquid_pump`, `sump_pump`, `temperature_gate`, `temperature_pump`, `filter`, `mixer`, `thermomachine`; `air_alarm` |
+| `environment` | AREA_USAGE_ENVIRON, `door.dm:16`, `atmosmachinery.dm:18`, `_air_alarm.dm:10` | `airlock`, `airlock_wide`, `windoor`, `windoor_secure`; `vent`, `bidirectional_vent`, `air_scrubber`, `air_injector`, `pump`, `volume_pump`, `liquid_pump`, `sump_pump`, `temperature_gate`, `temperature_pump`, `filter`, `mixer`, `thermomachine`; `air_alarm` |
 
 ### Powered atmospheric fixture draws
 
-Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_rate_lps × service` on rate-dialed fixtures, or `watts × service` on non-rate fixtures). Active-transfer fixtures bill their power-window average physical load (compression and flow work for gas, thermal rate for heat, moved-volume share for liquid) down to a `25 W` standby floor (`tuning.power.pipe_device_w`, capped at the fixture's ceiling). Script-driven dock heaters (`evaporator`, `steam_generator`) bill flat `atmos.watts` while on. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation.
+Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_rate_lps × service` on rate-dialed fixtures, or `watts × service` on non-rate fixtures). Active-transfer fixtures bill their power-window average physical load (compression/flow work for gas, thermal rate for heat, moved-volume share for liquid) down to a `25 W` standby floor (`tuning.power.pipe_device_w`, capped at the fixture's ceiling). Script-driven dock heaters (`evaporator`, `steam_generator`) bill flat `atmos.watts` while on. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation; `digital_valve` is likewise unpowered (`0 W`) while remaining remote-controllable.
 
 | fixture | ceiling `watts` (stock ceiling) |
 |---|---|
@@ -43,9 +44,7 @@ Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_r
 | `liquid_pump` / `filter` / `mixer`, `temperature_pump` | 800 W (160 W @ 10 L/s) / 600 W / 500 W |
 | `air_scrubber` / `vent`, `bidirectional_vent` / `temperature_gate` | 400 W (10 W @ 5 L/s) / 150 W / 100 W |
 
-A utility outlet port draws on no class: it passes whatever its cable
-carries. tg's high-volume vent is EQUIP (`vent_pump.dm:362-364`) and is
-not shipped. `air_sensor` declares no network and draws nothing.
+`utility_outlet_port` and `life_support_power_unit` draw on no load class: they pass whatever their cable carries. tg's high-volume vent is EQUIP (`vent_pump.dm:362-364`) and is not shipped. `air_sensor` declares no network and draws nothing.
 
 ## Between levels
 
@@ -58,48 +57,22 @@ lateral side, unlike tg's one-mouth adapter. The coil's dial lays a hub
 after its three lines; the dispenser and RPD dispense the adapter
 (`tests/levels/vertical_links_test.luau`).
 
-## Floor outlet covers and connections
+## Floor outlet covers and LSPU
 
-Utility outlet ports are small flush floor plates with a round removable
-cap. They start closed; an empty-hand primary click within reach opens or
-closes the cap. Tools keep their normal use priority. The closed cap hides
-the three independent cable-layer lamps and opening it shows them; it never
-changes electrical delivery or what a lamp reports.
+Utility outlet ports are flush floor plates with a removable cap (starting closed; empty-hand click toggles it, tools keep priority). Closing hides the three cable-layer lamps without changing delivery. Hovering an open port draws arrows to visible consumers: solid green (powered), solid amber (unpowered), or faint dashed gray (reachable alternatives), governed by the engine's `docs/looks/connections.md`.
 
-Hovering an open port draws arrows to visible consumers: solid green for a
-powered connection, solid amber for an unpowered connection, and thinner,
-faint dashed gray for reachable alternatives with lower preference. Closed
-covers and a pointer outside the port draw no arrows. The prototype owns
-all three styles and its `open` eligibility state.
-
-The engine's `docs/looks/connections.md` owns selection and disclosure:
-current serving selection wins, otherwise a physically cabled outlet may
-remain selected without power. These are derived preferences, not manually
-stored plugs. Hidden consumers never appear in the overlay.
+`life_support_power_unit` (LSPU) is an inline manifold bolted onto `station_base` across all five pipe layers without mixing them (`fuse = "per_layer"`). It taps deck cabling on layers 1–3 and holds one `power_cell` behind a screwdriver panel (concealed while closed; cell + charge LED overlaid when open; editor `cell` picker). It delivers fallback power over attached pipenets in priority order (`direct wire -> UOP -> LSPU direct wire -> LSPU battery`), recharges from non-emergency surplus, and drives status LEDs plus dim color-coordinated ambient lights across all states (`powered_*` green, `battery_*` amber, `unpowered*` red/orange, blinking at 0.4 s when active/demanded), including while its panel is open (`tests/power/lspu_test.luau`).
 
 ## What each prototype stores
 
 | prototype | declares | tg |
 |---|---|---|
-| `apc` | `store` 1 MJ, charging at 10 kW, `report`; `bridge.gates` | STANDARD_BATTERY_CHARGE (`power.dm:32`, `battery.dm:17`); 1% of the cell a second (CHARGELEVEL, `apc_main.dm:9`, `:708`) |
-| `smes` | `store` 5 MJ, 200 kW in and out; `bridge.throttles` | five batteries (`machine_circuitboards.dm:374`), each STANDARD_BATTERY_CHARGE (`battery.dm:17`); `smes.dm:26`, `:37` |
+| `apc` | `store` 1 MJ, charging at 10 kW, `report`; `bridge.gates` | STANDARD_BATTERY_CHARGE (`power.dm:32`, `battery.dm:17`); 1%/s (`apc_main.dm:9`, `:708`) |
+| `smes` / `grav_smes` | `store` 5 MJ, 200 kW in/out; `bridge.throttles` (`grav_smes` adds 3 kW `self_draw_w` for its 30-tile gravity field and four 3-layer edge ports) | five plain batteries (`machine_circuitboards.dm:374`, `battery.dm:17`); `smes.dm:26`, `:37` |
 | `light` | `load_class = "lighting"`; `store` 1.2 kJ, charged and drained at 2 W | cell/emergency_light (`cell.dm:237`); LIGHT_EMERGENCY_POWER_USE (`lights.dm:2`, `power.dm:27`) |
+| `power_cell` (tiers 1–5) | `power_cell` 10 kJ/500 W; `tier_2` 100 kJ/7.5 kW; `tier_3` 200 kJ/10 kW; `tier_4` 300 kJ/15 kW; `tier_5` 400 kJ/20 kW | STANDARD_CELL_CHARGE/RATE (`power.dm`), `cell.dm` base..bluespace |
 
-Four choices differ from tg on purpose. The panel fits the plain 1 MJ
-battery where tg's APC ships the 2.5 MJ upgraded one (`battery.dm:29`,
-`apc_main.dm:43`), and starts full where tg's starts at 90%
-(`apc_main.dm:41`). The bank holds five plain batteries, 5 MJ, and
-starts full, where tg's board ships five high-capacity ones empty
-(`machine_circuitboards.dm:376`; `battery.dm:35`, 50 MJ;
-`power_store.dm:53`). The bank's throttles start at their 200 kW caps
-where tg's start at 50 kW (`smes.dm:24`, `:35`); the engine sets a level
-at its store's own cap.
-
-Faces are tg's overlay stacks. The panel wears its cover lock, its
-charge screen and one lamp per class (`apc_appearance.dm:49-61`); the
-atlas holds only tg's unlocked lock picture (`apcox-0`), so both lock
-states draw it. The bank wears its output lamp, its input lamp and a
-five-segment bar (`smes.dm:144-150`, `:344-346`).
+Four choices differ from tg on purpose: APC fits the plain 1 MJ cell full (tg: 2.5 MJ at 90%, `apc_main.dm:41-43`), SMES holds five plain 1 MJ cells full with 200 kW initial throttles (tg: five 10 MJ cells empty at 50 kW, `smes.dm:24,35`). APC overlays its cover lock (`apcox-0` for both lock states), charge screen, and class lamps (`apc_appearance.dm:49-61`); SMES wears input/output lamps and a five-segment bar (`smes.dm:144-150`, `:344-346`). APC, SMES, and gravity battery panels share the compact single-row power line widget (`LINE N`, flow arrow / `DEAD`, direction buttons, `RSV` toggle).
 
 ## The panel ladder
 

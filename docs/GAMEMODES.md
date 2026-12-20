@@ -71,7 +71,7 @@ cargo run -p lunatic-server -- "$LUNATIC_MAP" --mode free_build
 
 ## View lenses
 
-`mod.toml` declares three body lenses and requests the pack's `wide_view`
+`mod.toml` declares four body lenses and requests the pack's `wide_view`
 permission; `modlist.toml` approves that request. The engine's
 `docs/sim/view-lens.md` owns lens resolution and disclosure rules.
 
@@ -80,6 +80,7 @@ permission; `modlist.toml` approves that request. The engine's
 | `drift` | The active observer uses a 7-by-7 unoccluded box, sees concealed bodies, discloses no light, keeps no Mind memory and hears plane speech. |
 | `departed` | A stopped human body uses ordinary sight, keeps Mind memory and hears plane speech. Revival clears the lens. |
 | `retired` | A stopped observer uses ordinary sight, keeps no Mind memory and hears plane speech. |
+| `room_observation` | A living `room_observer` uses ordinary sight and hearing without writing to Mind memory (`content/lib/observation/living.luau`). |
 
 The observer body is concealed, so ordinary player lenses receive no row for
 it. Medical status displays are available to revealed bodies and viewers whose

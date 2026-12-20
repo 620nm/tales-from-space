@@ -52,7 +52,7 @@ head or hatch by hand: the specs build them from the `spec_intake_head` and
   to the wall on all four faces, as tg's `dirs=4` wallmounts do, over a 4-slot brass weir.
   The head roster's `offsets` displace `scupper_<dir>` and `scupper_draining_<dir>` by a
   whole tile (`±32`) toward the wall. The flat `scupper` carries no offset: it is what the
-  fixture draws off its wall (`docs/construction/mounts.md`).
+  fixture draws off its wall (the engine's `docs/construction/mounts.md`).
 - **The intake** pairs a full-tile top-down orthographic floor face (`intake_floor`,
   `32×32`, `1,024` opaque pixels with a `3 px` stationary outer curb at `0..2` and `29..31`
   and a `24×24` hexagonal shaft aperture at `4..27`) on level `z` with an independent

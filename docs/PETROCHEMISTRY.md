@@ -18,6 +18,13 @@ canisters and the reaction chamber:
 | wax | naphtha, with sulfuric acid | 370–400 K |
 | toner | 4 polymer resin + carbon + wax | 320–340 K |
 
+Cryo-hydrocarbon environments (`content/reactions/organics/`) add three
+feedstock routes: `methane_pyrolysis` cracks methane over iron (700–900 C) into
+carbon and hydrogen; `ethane_to_naphtha` upgrades 4 ethane over
+`synthesis_catalyst` (450–470 K) into naphtha and 4 hydrogen; and
+`hcn_polymerization` sets 4 liquid HCN into `tholin` with ammonia as catalyst
+(blocked by sulfuric acid).
+
 The naphtha gas route folds reverse water-gas shift and Fischer–Tropsch
 upgrading into one reaction. It is intentionally easier than an industrial
 refinery: charge a sealed vessel with the two gases and at least 0.025 mol

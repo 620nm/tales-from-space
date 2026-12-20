@@ -38,12 +38,27 @@ Storage and inspection history open as host windows. Their bodies scroll
 without consuming the essential control region.
 
 `view.ts:screen` roots every window and document: fixed toolbar, one growing
-body scroller, optional footer (such as an unavailable-device status bar), and
-optional modal overlay. Non-computer document windows auto-size vertically to
-their content up to the default height cap. Independent scrollers are the
-bounded inspection stack and the host action list. Nested computer panes retain
-their own height chain; `window-body` lays out its screen children as a flex
-column. `overflow: hidden` clips; it is never a substitute for a scrolling body.
+body scroller, optional footer (such as an unavailable-device status bar; active
+panels omit a 'Ready' footer), and optional modal overlay. Non-computer document
+modals cascade on open, show the entity icon on their titlebar without duplicate
+interior titles, and auto-size vertically via `fitContent` up to the default
+height cap; vending shelf notices appear directly under the window title.
+Independent scrollers are the bounded inspection stack and the host action list.
+Nested computer panes retain their own height chain; `window-body` lays out its
+screen children as a flex column. `overflow: hidden` clips; it is never a
+substitute for a scrolling body.
+
+Numeric setpoints use graded `RangeControl` sliders (`ui/documents/range-dial.ts`)
+with unit-aware bookmarks (water freeze/boil, 1 atm), `<<`/`>>` min/max buttons,
+and persistent manual numeric input. Specialized pack surfaces include the
+handheld gas/matter analyzer `MatterBlock` modal (`ui/documents/analyzer.ts`,
+which suppresses the inspect HUD toast while recording inspection history and
+preserving pinned examines), substance color swatches on atmospheric filter gas
+buttons, the compact single-row power line widget (`LINE N`, directional flow
+arrow / `DEAD`, direction buttons, right-floated `RSV` toggle in
+`ui/documents/power.ts`), `Compass` direction pickers on RPD and decal-painter
+dials (`ui/documents/dials.ts`), and shared embedded Clients/History chrome
+(`ui/documents-embedded.ts`).
 
 Each document uses the supplied title/name and shows its unavailable status
 footer when not accepting actions. Empty rosters show an empty explanation.

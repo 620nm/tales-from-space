@@ -89,17 +89,22 @@ to replace a deadline with an earlier one without polling.
 
 ## The turbine service
 
-A core rotor advertises `turbine.control` in `directory`. A `service`
-command to it carries `{ op = "status" }`, `{ op = "start" }`,
-`{ op = "stop" }` or `{ op = "set_intake", intake = <fraction> }` and
-nothing else; ask with `request = true`. The reply arrives as a service
-event whose payload is `{ kind = "turbine.status", op, ok, reason?,
-status? }`: `status` holds `connected`, `active`, `rpm`, `power_w`,
-`integrity`, `max_rpm`, `max_temperature_k`, `intake_k` and `intake`, and
-a refused switch names its `reason` (`running`, `not_running`,
-`not_linked`, `wrecked`, `too_fast`). The rotor answers only its own hub:
-the hub hosting the guest, or a console joined to it. A refused send
-replies `ok = false, reason = "unreachable"` in the same shape.
+Both `core_rotor` (gas) and `steam_core` (Rankine steam) advertise
+`turbine.control` in `directory`. A `service` command to one carries
+`{ op = "status" }`, `{ op = "start" }`, `{ op = "stop" }`,
+`{ op = "set_intake", intake = <fraction> }`, `{ op = "connect" }`, or
+`{ op = "disconnect_client", client_mac = <mac> }` (with optional client/actor
+metadata for consoles and laptops); ask with `request = true`. The reply
+arrives as a service event whose payload is `{ kind = "turbine.status", op, ok,
+reason?, revoked?, privileged?, status?, clients?, history? }`: `status` holds
+`connected`, `active`, `rpm`, `power_w`, `integrity`, `max_rpm`,
+`max_temperature_k`, `intake_k` and `intake`, and a refused request names its
+`reason` (`running`, `not_running`, `not_linked`, `wrecked`, `too_fast`,
+`revoked`, `unauthorized`). The rotor derives sender trust strictly from the
+live sender entity's prototype (so DiSL controllers cannot spoof embedded
+consoles, laptops or silicons) and answers senders on its own hub (plus
+network-wide silicon laptops). A refused send replies
+`ok = false, reason = "unreachable"` in the same shape.
 
 ## Delivery and limits
 

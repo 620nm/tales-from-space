@@ -15,7 +15,7 @@ revision [assets/tg-revision](../../assets/tg-revision) pins; sprite rosters are
 #### A. Substrates & Backdrop
 | Sprite ID | Manifest Location | Source (`tgstation/icons/...` or `assets/originals/...`) | Content Usage |
 |---|---|---|---|
-| `space_backdrop` (`_0_0`..`_14_14`) | [`assets/sprites.ron`](../../assets/sprites.ron) | `effects/parallax.dmi` (`"layer1"` Over + `"layer2"` Add + `"layer3"` Add, 15×15 grid) | `content/environments/space.luau`, `meadow.luau` |
+| `space_backdrop` (`_0_0`..`_14_14`) | [`assets/sprites.ron`](../../assets/sprites.ron) | `effects/parallax.dmi` (`"layer1"` Over + `"layer2"` Add + `"layer3"` Add, 15×15 grid) | `content/environments/{dead_space,microgravity,orbit,sunward}.luau` |
 | `space` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/space.dmi` `"space"` | `substrate` in [`compositions.luau`](../../content/compositions.luau) |
 | `ground` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/snow.dmi` `"snow"` | `substrate` in [`compositions.luau`](../../content/compositions.luau) (`#C8C0B0`) |
 | `rock_floor` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"asteroid"` | `substrate` in [`compositions.luau`](../../content/compositions.luau) (`#4B3E38`) |
@@ -23,12 +23,12 @@ revision [assets/tg-revision](../../assets/tg-revision) pins; sprite rosters are
 #### B. Covers, Floors, Supports, Walls & Rock
 | Sprite ID | Manifest Location | Source | Content Usage |
 |---|---|---|---|
-| `plating` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"plating"` | `station_base` (`support`) & `grid_cover` (`cover`) |
+| `plating` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"plating"` | `station_base` (`support`) |
 | `lattice-0`..`255` (47 states) | [`90-smooth-structures.ron`](../../assets/sprites/90-smooth-structures.ron) | `obj/smooth_structures/lattice.dmi` `Junctions("lattice", "lattice")` | `lattice` (`support`, `smooth_group = "lattice"`) |
 | `catwalk-0`..`255` (47 states) | [`90-smooth-structures.ron`](../../assets/sprites/90-smooth-structures.ron) | `obj/smooth_structures/catwalk.dmi` `Junctions("catwalk", "catwalk")` | `catwalk` (`support`, `smooth_group = "catwalk"`) |
 | `floor` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"floor"` | `floor_tiles` (`cover`) |
-| `open_floor` | [`95-originals.ron`](../../assets/sprites/95-originals.ron) | `originals/art/turf/open_floor.aseprite` `"open_floor"` | `floor_tiles` when `controls = "open"` (`exposed_cover`) |
-| `reinforced_floor` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"engine"` | `floor_tiles` variant & `reinforcement` (`cover`) |
+| `open_floor` | [`95-originals.ron`](../../assets/sprites/95-originals.ron) | `originals/art/turf/open_floor.aseprite` `"open_floor"` | `grid_cover` (`cover`) & `floor_tiles` when `controls = "open"` (`exposed_cover`) |
+| `reinforced_floor` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"engine"` | `reinforcement` (`cover`) |
 | `wall` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/walls/wall.dmi` `"wall-0"` (unsmoothed single state) | `wall` (`cover`) |
 | `reinforced_wall` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/walls/reinforced_wall.dmi` `"reinforced_wall-0"` (unsmoothed) | `reinforced_wall` (`cover`) |
 | `reinforced_wall_1`..`6` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/walls/reinforced_states.dmi` `"r_wall-1..6"` | [`reinforced_wall_frame.luau`](../../content/structures/construction/reinforced_wall_frame.luau) |

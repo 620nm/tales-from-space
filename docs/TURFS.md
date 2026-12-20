@@ -14,8 +14,12 @@ cover independently controls power and pipe disclosure and tool access. A
 closed grid permits seeing and examining the runs beneath it, but prevents
 tooling or installing them. Removing either cover leaves the base and opens
 access. Reinforcement has the same physical properties in its closed and open
-cover states. Bare space, ground, rock floor, ice sheet, and station base have
-no cover controls.
+cover states. The four glass floors (`glass_floor_controls`) keep power cables
+and pipes both visible and accessible for installation and tooling without
+prying the pane, while grilles and glazing panes (`grille`, `window_pane`
+variants) live as `cover` and `glazing` components (`glazing_controls` keeps
+subfloor/grille visible while blocking direct access through the pane). Bare
+space, ground, rock floor, ice sheet, and station base have no cover controls.
 
 The tiled and reinforced floor presets each ship an `, Exposed` variant that
 is the same preset with the power and pipe controls opened; the palette folds
@@ -42,10 +46,13 @@ with each other and flow into adjacent floor and base tiles, joining them by
 component though those tiles smooth nothing back.
 
 The power conduit declares three channels and the pipe conduit five. Their
-channel identities, preferences, kind connectivity, paints, and shape artwork
-are content data. Radiator pipe fits channels two through four and
-joins its own kind. Pipe paints preserve the existing same-color and omni
-connectivity rules. Maps and exports store authored conduit identities.
+channel identities, preferences, kind connectivity, paints (defaulting L1–L5
+to `cyan`, `red`, `white`, `blue`, `dark`), and shape artwork are content data.
+Radiator pipe fits channels two through four, joins its own kind, and scales
+its heat-exchange coefficient from `0.1` in dry air to `0.7` at `0.10 m³`
+(100 L) of tile liquid (`content/lib/thermal.luau`). Pipe paints preserve the
+existing same-color and omni connectivity rules. Maps and exports store
+authored conduit identities.
 
 Thermal profiles retain the existing capacities, conductivities, and
 emissivities. The last installed component declaring a profile supplies it;
@@ -79,12 +86,13 @@ independent composition properties.
 
 ## Decals
 
-`content/compositions.luau` declares eleven floor decals on a `decal` visual
-layer between the deck and everything lying on it. A trim decal names no shape:
-it names one sprite per seam piece, and the seam is derived from which
-neighboring tiles hold the same decal in the same color. A mark decal names
-one sprite per facing, or one sprite and no facing at all. Decals paint onto
-station base, floor tiles and reinforcement; gratings and walls are not decks.
+`content/compositions.luau` declares twelve crew floor decals (plus the
+script-only `blood` wound splatter) on a `decal` visual layer between the deck
+and everything lying on it. A trim decal names no shape: it names one sprite
+per seam piece, and the seam is derived from which neighboring tiles hold the
+same decal in the same color. A mark decal names one sprite per facing, or one
+sprite and no facing at all. Decals paint onto station base, floor tiles and
+reinforcement; gratings and walls are not decks.
 
 `content/lib/decal_paints.luau` owns the twelve paints and their order. Trim and
 tiling are grayscale art tinted at runtime and drawn at opacity 110; hazard
