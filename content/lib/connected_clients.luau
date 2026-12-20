@@ -345,19 +345,20 @@ function connected_clients.has_privileged_access(
 end
 
 -- Record or refresh a connected client on `device`. Refuses revoked laptops.
+-- Third return value reports whether the client MAC was newly added.
 function connected_clients.touch_client(
     device: Handle,
     mac: string,
     name: string,
     kind: ClientKind,
     user_name: string?
-): (boolean, string?)
+): (boolean, string?, boolean?)
     local clean_mac = truncate(mac, MAX_MAC_BYTES)
     if clean_mac == nil then
-        return false, "bad_request"
+        return false, "bad_request", nil
     end
     if kind == "laptop" and connected_clients.is_revoked(device, clean_mac) then
-        return false, "revoked"
+        return false, "revoked", nil
     end
     local clean_name = truncate(name, MAX_TEXT_BYTES) or clean_mac
     local clean_user = if kind == "embedded" then nil else truncate(user_name, MAX_TEXT_BYTES)
@@ -393,7 +394,7 @@ function connected_clients.touch_client(
         key = connected_clients.CLIENTS_FIELD,
         value = clients,
     })
-    return true, nil
+    return true, nil, not updated
 end
 
 -- Record one state-changing audit entry in the bounded history ring buffer.

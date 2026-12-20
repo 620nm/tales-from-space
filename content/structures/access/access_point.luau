@@ -26,7 +26,8 @@
 -- (docs/CONTENT-SCHEMA.md §1.10c). One built by hand out of a wall
 -- frame has no placement and therefore no key -- which is still a lock,
 -- because it has to be worked by somebody standing at it, and the
--- engineer who screwed it together is exactly that somebody.
+-- engineer who screwed it together is exactly that somebody. Endpoint
+-- joins follow that same `access` key directly (`endpoint_join = "access"`).
 local media_drive = require("@lib/media_drive")
 local native_panel = require("@lib/native_panel")
 local ui_label = require("@lib/ui_label")
@@ -119,7 +120,14 @@ return {
     -- No `category`: the group derives from the `link` block below.
     seats = { parts = { layout = "list", cap = 1 } },
     parts = { seat = "parts", slots = { "device_link" } },
-    link = { role = "hub", radius = 5, capacity = 64, socket = "device_link", locked = true },
+    link = {
+        role = "hub",
+        radius = 5,
+        capacity = 64,
+        socket = "device_link",
+        locked = true,
+        endpoint_join = "access",
+    },
     examine = {
         flavor = "A flat panel with one indicator on it. Whatever it is "
             .. "carrying, it carries quietly.",

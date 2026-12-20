@@ -195,6 +195,18 @@
                 "input": 16
               },
               {
+                "id": "network_auto_discover",
+                "input": 8
+              },
+              {
+                "id": "network_disconnect",
+                "input": 0
+              },
+              {
+                "id": "network_join",
+                "input": 32
+              },
+              {
                 "id": "power",
                 "input": 0
               }
@@ -204,7 +216,28 @@
               "apps": {},
               "card": false,
               "cartridge": true,
+              "history": {},
               "kind": "desktop",
+              "network": {
+                "auto_discover": true,
+                "can_manage": true,
+                "hardwired": false,
+                "hubs": [
+                  {
+                    "available": false,
+                    "connected": false,
+                    "distance": 3,
+                    "locked": true,
+                    "mac": "7a-73-da-c6-6b-68",
+                    "name": "APC",
+                    "online": true,
+                    "refusal": "locked"
+                  }
+                ],
+                "mac": "5a-a9-28-1c-1d-84",
+                "online": false,
+                "state": "unbound"
+              },
               "powered": true,
               "wallpaper": "wallpaper_moonlake"
             }

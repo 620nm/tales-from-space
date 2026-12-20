@@ -246,14 +246,19 @@ assert(#t.ledger_rows("link_locked") == 1, "and the lock is on the record either
 -- (../lunatic/docs/devices/joining.md). A box whose one candidate is
 -- hidden reads as a box standing alone, which is the thing the ruling
 -- is against.
-assert(#rows(panel, "link_drop") == 0, "nothing has joined it")
-local candidates = {}
-for _, row in rows(panel, "link_join") do
-    local subject = row.subject
-    if type(subject) ~= "table" or (subject :: { name: unknown }).name ~= "laptop" then
-        candidates[#candidates + 1] = row
+local function non_laptop_rows(panel_ui: ui_controls.Record, field: string): { ui_controls.Record }
+    local out: { ui_controls.Record } = {}
+    for _, row in rows(panel_ui, field) do
+        local subject = row.subject
+        if type(subject) ~= "table" or (subject :: { name: unknown }).name ~= "laptop" then
+            out[#out + 1] = row
+        end
     end
+    return out
 end
+
+assert(#non_laptop_rows(panel, "link_drop") == 0, "no other device has joined it")
+local candidates = non_laptop_rows(panel, "link_join")
 assert(#candidates == 1, "the room's own panel, and nothing else: " .. #candidates)
 assert(
     ui_controls.label_reference(candidates[1].label, "structural") == "link.candidate.hub",
@@ -290,7 +295,7 @@ assert(
 )
 t.tick()
 panel = laptop.ui(p)
-assert(#rows(panel, "link_drop") == 0, "the box took nothing")
+assert(#non_laptop_rows(panel, "link_drop") == 0, "the box took nothing new")
 assert(#t.ledger_rows("link_accepted") == sewn, "and wrote no join of its own")
 assert(
     #t.ledger_rows("link_denied") == refused,

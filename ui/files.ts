@@ -3,11 +3,13 @@
 // connection management; Controls owns reached panels (docs/LAPTOP.md).
 import type { ScreenParts, ScrollAxis, UiNode } from "@lunatic/ui";
 import { Stack, Tabs, t } from "@lunatic/ui";
-import type { DocumentIdentity, FileRow, ModuleState, StoreRow } from "./document-model";
+import type { DeviceNetworkView, DocumentIdentity, FileRow, ModuleState, StoreRow } from "./document-model";
 import { driveLetter, drivePane, plainCopy, type CopyTarget } from "./files-drive";
 import { editorGuard, editorPane, type DesktopApp, type DesktopAppLauncher } from "./files-editor";
 import { createFileDialog } from "./files-create";
 import { programSlotRows, programSummary } from "./files-programs";
+import { auditHistoryPanel, type AuditHistoryRow } from "./documents/audit-history";
+import { networkPanel } from "./documents/network-panel";
 import { moduleBody } from "./documents-modules";
 import { controlWorkspace } from "./documents-controls";
 import { linkMeta, refusalDialog } from "./documents-device";
@@ -25,6 +27,10 @@ export { retainOpenFileBuffers, pollContinuation, guard } from "./files-buffer";
 /** The held tool a contact workspace is worked through: the window's title. */
 export interface Identity { sprite?: string; name?: string }
 export interface WorkspaceParts extends ScreenParts { bodyAxis?: ScrollAxis }
+export interface DesktopWorkspaceExtras {
+  network?: DeviceNetworkView;
+  history?: AuditHistoryRow[];
+}
 
 export type { DesktopApp, DesktopAppLauncher } from "./files-editor";
 
@@ -34,7 +40,7 @@ type Owner = "tool" | "target";
  *  never sent. */
 const shown = new Map<string, string>();
 /** The selected workspace page for each live document identity. */
-type WorkspacePage = "details" | "controls" | "programs" | "files";
+type WorkspacePage = "details" | "controls" | "programs" | "files" | "network" | "logs";
 const selected = new Map<string, WorkspacePage>();
 
 /** Forget drive and page choices for documents no longer open. */
@@ -175,13 +181,23 @@ function attachAppFileActions(
   return visit(node);
 }
 
-export function filePanes(id: string, doc: DocumentIdentity, state: Partial<ModuleState>, active: boolean,
-  controls: UiNode[] = [], tool?: Identity, appLauncher?: DesktopAppLauncher): WorkspaceParts {
+export function filePanes(
+  id: string,
+  doc: DocumentIdentity,
+  state: Partial<ModuleState>,
+  active: boolean,
+  controls: UiNode[] = [],
+  tool?: Identity,
+  appLauncher?: DesktopAppLauncher,
+  desktopExtras?: DesktopWorkspaceExtras,
+): WorkspaceParts {
   const stores = state.stores ?? [];
   const device = state.name ?? doc.title;
   const memory = `${doc.id}/${doc.generation}`;
   const hasControls = state.script?.linked !== undefined;
   const hasPrograms = state.program_slots !== undefined;
+  const hasNetwork = desktopExtras?.network !== undefined;
+  const hasLogs = desktopExtras?.history !== undefined;
   const detailsState = ownState(state);
   const readings = moduleBody(`${id}/information`, doc, detailsState, active);
   const hasDetails = readings.length > 0;
@@ -192,9 +208,13 @@ export function filePanes(id: string, doc: DocumentIdentity, state: Partial<Modu
       ? "controls"
       : remembered === "programs" && hasPrograms
         ? "programs"
-        : remembered === "files" || !hasControls
-          ? "files"
-          : "controls";
+        : remembered === "network" && hasNetwork
+          ? "network"
+          : remembered === "logs" && hasLogs
+            ? "logs"
+            : remembered === "files" || !hasControls
+              ? "files"
+              : "controls";
   selected.set(memory, page);
   // Keep target identity when remote-programming a different device; suppress
   // redundant self-title on a plain desktop whose window title already matches.
@@ -202,7 +222,7 @@ export function filePanes(id: string, doc: DocumentIdentity, state: Partial<Modu
   const heading = workspaceHeading(id, doc, state,
     tool ? tfs("ui.workspace.connected") : state.link ? undefined : tfs("ui.workspace.ready"),
     active, controls, showIdentity);
-  const tabs = workspaceTabs(id, doc, state, page, hasDetails, hasControls, hasPrograms);
+  const tabs = workspaceTabs(id, doc, state, page, hasDetails, hasControls, hasPrograms, hasNetwork, hasLogs);
   const desktopApps = liveDesktopApps(state, appLauncher);
   const appsBar = appLauncher ? appsToolbar(id, desktopApps, appLauncher, active) : null;
   const summary = hasPrograms
@@ -224,6 +244,14 @@ export function filePanes(id: string, doc: DocumentIdentity, state: Partial<Modu
   } else if (page === "programs") {
     body = [panel(`${id}/programs-body`, [programSlotRows(id, doc, state, active)], {
       cls: ["workspace-frame"], style: { width: "100%" },
+    })];
+  } else if (page === "network") {
+    body = [panel(`${id}/network-body`, networkPanel(id, doc, desktopExtras?.network, active), {
+      cls: ["workspace-details-body"], style: { width: "100%" },
+    })];
+  } else if (page === "logs") {
+    body = [panel(`${id}/logs-body`, [auditHistoryPanel(id, desktopExtras?.history)], {
+      cls: ["workspace-details-body"], style: { width: "100%" },
     })];
   } else {
     const [rawLeft, right] = tool
@@ -290,6 +318,8 @@ function workspaceTabs(
   hasDetails: boolean,
   hasControls: boolean,
   hasPrograms: boolean,
+  hasNetwork: boolean,
+  hasLogs: boolean,
 ): UiNode {
   const memory = `${doc.id}/${doc.generation}`;
   const options = [
@@ -297,6 +327,8 @@ function workspaceTabs(
     ...(hasControls ? [{ key: "controls", label: tfs("ui.workspace.controls") }] : []),
     ...(hasPrograms ? [{ key: "programs", label: tfs("ui.workspace.programs", { count: state.program_slots?.length ?? 0 }) }] : []),
     { key: "files", label: tfs("ui.workspace.files", { count: storageCount(state) }) },
+    ...(hasNetwork ? [{ key: "network", label: tfs("ui.workspace.network") }] : []),
+    ...(hasLogs ? [{ key: "logs", label: tfs("ui.workspace.logs") }] : []),
   ];
   const tabs = Tabs(`${id}/workspace-tabs`, options.map((tab) => {
     const eventId = `${id}/workspace/${tab.key}`;

@@ -1,5 +1,7 @@
 local action_rules = require("@lib/action_rules")
 local android_app = require("@lib/remote/android_app")
+local connected_clients = require("@lib/connected_clients")
+local device_networking = require("@lib/device_networking")
 local embedded_system = require("@lib/embedded_system")
 local laptop_apps = require("@lib/laptop_apps")
 local media_drive = require("@lib/media_drive")
@@ -226,14 +228,24 @@ content.actions = {
 local WALLPAPER_FIELD = "lunatic/tfs:laptop_wallpaper"
 local POWERED_FIELD = "lunatic/tfs:laptop_powered"
 local OPEN_FIELD = "lunatic/tfs:laptop_open"
+local NET_ACTIVE_TAG = "lunatic/tfs:laptop_net_active"
+local NET_SWEEP = "lunatic/tfs:laptop_network_sweep"
 
 if sim ~= nil then
+    device_networking.register()
     sim.define("entity_field", WALLPAPER_FIELD, {
         schema = { kind = "enum", values = WALLPAPERS },
         replicate = "server",
     })
     sim.define("entity_field", POWERED_FIELD, { schema = "bool", replicate = "server" })
     sim.define("entity_field", OPEN_FIELD, { schema = "bool", replicate = "server" })
+    sim.define("tag", NET_ACTIVE_TAG, {})
+    local network_sweep = sim.define("sweep", NET_SWEEP, {
+        tag = NET_ACTIVE_TAG,
+        period_seconds = 1,
+        page_size = 16,
+        max_pages_per_tick = 2,
+    })
     local behavior = sim.define("behavior", "lunatic/tfs:laptop", { prototype = "laptop" })
 
     local SLOT_SEATS: { { seat: string, reason: string } } = {
@@ -243,6 +255,112 @@ if sim ~= nil then
     -- Last hand an actor inserted from, used to break ties when both hands are
     -- empty on eject since Luau has no active-grasper read.
     local last_hand: { [string]: string } = {}
+    local LAPTOP_UI_UPDATE_TOKEN = "laptop_desktop_ui"
+    local powered_laptops: { [string]: Handle } = {}
+    local readers: { [string]: { [string]: Handle } } = {}
+    local reader_gen: { [string]: { [string]: number } } = {}
+    local last_net_sig: { [string]: { [string]: string } } = {}
+    local next_reader_gen = 0
+
+    local function reader_in_reach(machine: Handle, reader: Handle): boolean
+        if not reader.alive then
+            return false
+        end
+        local holder = sim.custody.holder(machine)
+        return if holder ~= nil then holder == reader else sim.entity.in_reach(reader, machine)
+    end
+
+    local function register_reader(machine: Handle, user: Handle): (string, string)
+        local key, reader_key = tostring(machine), tostring(user)
+        local map = readers[key]
+        if map == nil then
+            map = {}
+            readers[key] = map
+        end
+        local gens = reader_gen[key]
+        if gens == nil then
+            gens = {}
+            reader_gen[key] = gens
+        end
+        next_reader_gen += 1
+        map[reader_key] = user
+        gens[reader_key] = next_reader_gen
+        return key, reader_key
+    end
+
+    local function ensure_reader(machine: Handle, user: Handle): ()
+        local map = readers[tostring(machine)]
+        if map == nil or map[tostring(user)] == nil then
+            register_reader(machine, user)
+        end
+    end
+
+    local function clear_readers(laptop_key: string): ()
+        readers[laptop_key] = nil
+        reader_gen[laptop_key] = nil
+        last_net_sig[laptop_key] = nil
+    end
+
+    local function drop_reader(laptop_key: string, reader_key: string): ()
+        local map = readers[laptop_key]
+        if map ~= nil then
+            map[reader_key] = nil
+            for _ in map do
+                local gens = reader_gen[laptop_key]
+                if gens ~= nil then
+                    gens[reader_key] = nil
+                end
+                local sigs = last_net_sig[laptop_key]
+                if sigs ~= nil then
+                    sigs[reader_key] = nil
+                end
+                return
+            end
+        end
+        clear_readers(laptop_key)
+    end
+
+    local function set_reader_sig(laptop_key: string, reader_key: string, sig: string?): ()
+        local sigs = last_net_sig[laptop_key]
+        if sig == nil then
+            if sigs ~= nil then
+                sigs[reader_key] = nil
+            end
+            return
+        end
+        if sigs == nil then
+            sigs = {}
+            last_net_sig[laptop_key] = sigs
+        end
+        sigs[reader_key] = sig
+    end
+
+    local function sorted_live_readers(
+        machine: Handle,
+        laptop_key: string
+    ): ({ string }, { [string]: Handle }?)
+        local map = readers[laptop_key]
+        if map == nil then
+            return {}, nil
+        end
+        local live: { string } = {}
+        local dead: { string } = {}
+        for reader_key, reader in map do
+            if reader_in_reach(machine, reader) then
+                live[#live + 1] = reader_key
+            else
+                dead[#dead + 1] = reader_key
+            end
+        end
+        for i = 1, #dead do
+            drop_reader(laptop_key, dead[i])
+        end
+        if #live == 0 then
+            return live, nil
+        end
+        table.sort(live)
+        return live, readers[laptop_key]
+    end
 
     local function sound(asset: string, at: TileAddress)
         sim.sound.play({ sound = asset, at = at })
@@ -262,14 +380,28 @@ if sim ~= nil then
         return nil
     end
 
-    local function document(self: Handle, powered: boolean)
+    local function document(
+        self: Handle,
+        powered: boolean,
+        viewer: Handle?,
+        precomputed_network: device_networking.NetworkSnapshot?
+    ): ({ [string]: unknown }, { [string]: number }, string?)
         local card = sim.seat.contents(self, "card")[1] ~= nil
         local cartridge = sim.seat.contents(self, "drive")[1] ~= nil
         local apps = if powered
             then laptop_apps.list_installed(self, embedded_system.meta_of)
             else {}
         local active_app = if powered then android_app.active_view(self) else nil
-        local view = {
+        local network: device_networking.NetworkSnapshot? = nil
+        local history: { connected_clients.HistoryEntry }? = nil
+        local net_sig: string? = nil
+        if powered then
+            local snap = precomputed_network or device_networking.snapshot(self, viewer, true)
+            network = snap
+            history = connected_clients.list_history(self)
+            net_sig = device_networking.signature(snap)
+        end
+        local view: { [string]: unknown } = {
             kind = "desktop",
             wallpaper = sim.field.get(self, WALLPAPER_FIELD),
             powered = powered,
@@ -277,10 +409,15 @@ if sim ~= nil then
             cartridge = cartridge,
             apps = apps,
             active_app = active_app,
+            network = network,
+            history = history,
         }
         local actions: { [string]: number } = { power = 0, close = 0 }
         if powered then
             actions.launch_app = 16
+            actions.network_auto_discover = device_networking.ACTIONS.network_auto_discover
+            actions.network_join = device_networking.ACTIONS.network_join
+            actions.network_disconnect = device_networking.ACTIONS.network_disconnect
         end
         if active_app ~= nil then
             actions.close_app = 0
@@ -291,13 +428,67 @@ if sim ~= nil then
         if cartridge then
             actions.eject_cartridge = 0
         end
-        return view, actions
+        return view, actions, net_sig
     end
 
-    local function refresh(self: Handle, powered: boolean)
-        local view, actions = document(self, powered)
-        ui.update_all({ owner = self, view = view, actions = actions, include_native = powered })
+    local function sync_readers(self: Handle, powered: boolean, only_if_changed: boolean): ()
+        if not self.alive then
+            return
+        end
+        local key = tostring(self)
+        local reader_keys, map = sorted_live_readers(self, key)
+        if map == nil then
+            return
+        end
+        local gens = reader_gen[key]
+        for i = 1, #reader_keys do
+            local reader_key = reader_keys[i]
+            local reader = map[reader_key]
+            if reader == nil then
+                continue
+            end
+            local snap: device_networking.NetworkSnapshot? = nil
+            if only_if_changed then
+                local current = device_networking.snapshot(self, reader, true)
+                local sigs = last_net_sig[key]
+                local prev_sig = if sigs ~= nil then sigs[reader_key] else nil
+                if prev_sig == device_networking.signature(current) then
+                    continue
+                end
+                snap = current
+            end
+            local view, actions, net_sig = document(self, powered, reader, snap)
+            set_reader_sig(key, reader_key, net_sig)
+            local refused = ui.update({
+                viewer = reader,
+                owner = self,
+                view = view,
+                actions = actions,
+                include_native = powered,
+                token = {
+                    kind = LAPTOP_UI_UPDATE_TOKEN,
+                    laptop = key,
+                    reader = reader_key,
+                    gen = if gens ~= nil then gens[reader_key] else nil,
+                },
+            })
+            if refused ~= nil then
+                drop_reader(key, reader_key)
+            end
+        end
     end
+
+    local function refresh(self: Handle, powered: boolean): ()
+        sync_readers(self, powered, false)
+    end
+
+    local function on_network_refresh(machine: Handle): ()
+        if machine.alive and machine.state == "on" then
+            refresh(machine, true)
+        end
+    end
+
+    device_networking.on_refresh("laptop", on_network_refresh)
 
     android_app.set_refresh(function(machine: Handle): ()
         if machine.alive and machine.state ~= "closed" then
@@ -308,6 +499,7 @@ if sim ~= nil then
     local function close(self: Handle, actor: Handle?)
         sim.field.set({ entity = self, key = OPEN_FIELD, value = false })
         sim.appearance.set_state({ entity = self, state = "closed" })
+        clear_readers(tostring(self))
         embedded_system.close_all(self, actor)
         ui.close_all({ owner = self })
     end
@@ -324,7 +516,16 @@ if sim ~= nil then
         sim.field.set({ entity = self, key = POWERED_FIELD, value = powered })
         sim.appearance.set_state({ entity = self, state = if powered then "on" else "off" })
         sound(if powered then "computer_start" else "computer_end", at)
-        if not powered then
+        local key = tostring(self)
+        if powered then
+            powered_laptops[key] = self
+            sim.tag.add({ entity = self, tag = NET_ACTIVE_TAG })
+            device_networking.auto_connect(self, actor, true)
+        else
+            powered_laptops[key] = nil
+            last_net_sig[key] = nil
+            sim.tag.remove({ entity = self, tag = NET_ACTIVE_TAG })
+            device_networking.release_on_power_off(self)
             embedded_system.close_all(self, actor)
         end
         refresh(self, powered)
@@ -334,14 +535,22 @@ if sim ~= nil then
     -- running, so an unpowered desktop opens without native disclosure.
     local function view_interface(self: Handle, user: Handle)
         local powered = sim.field.get(self, POWERED_FIELD) == true
-        local view, actions = document(self, powered)
-        ui.open({
+        local key, reader_key = register_reader(self, user)
+        if powered then
+            device_networking.auto_connect(self, user, true)
+        end
+        local view, actions, net_sig = document(self, powered, user, nil)
+        set_reader_sig(key, reader_key, net_sig)
+        local refused = ui.open({
             viewer = user,
             owner = self,
             view = view,
             actions = actions,
             include_native = powered,
         })
+        if refused ~= nil then
+            drop_reader(key, reader_key)
+        end
     end
 
     -- A mapped laptop's lid, power and disk were seeded before this runs,
@@ -363,6 +572,11 @@ if sim ~= nil then
             flag = "card",
             on = sim.seat.contents(self, "card")[1] ~= nil,
         })
+        if sim.field.get(self, POWERED_FIELD) == true then
+            powered_laptops[tostring(self)] = self
+            sim.tag.add({ entity = self, tag = NET_ACTIVE_TAG })
+            device_networking.auto_connect(self, nil, true)
+        end
     end)
 
     behavior:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
@@ -448,11 +662,15 @@ if sim ~= nil then
             flag = flag,
             on = sim.seat.contents(machine, seat)[1] ~= nil,
         })
+        local powered = sim.field.get(machine, POWERED_FIELD) == true
         if seat == "card" then
             embedded_system.sync_sessions(machine)
+            if powered then
+                device_networking.auto_connect(machine, nil, true)
+            end
         end
         if machine.state ~= "closed" then
-            refresh(machine, sim.field.get(machine, POWERED_FIELD) == true)
+            refresh(machine, powered)
         end
     end
 
@@ -594,33 +812,109 @@ if sim ~= nil then
     local function on_documents_write_done(ev: DocumentsWriteDonePayload): ()
         embedded_system.on_write_done(ev)
         local machine = ev.subject
-        if
-            machine == nil
-            or not machine.alive
-            or machine.prototype ~= "laptop"
-            or machine.state ~= "on"
-        then
+        if machine == nil or not machine.alive then
             return
         end
-        refresh(machine, true)
+        if machine.prototype == "laptop" and machine.state == "on" then
+            refresh(machine, true)
+        end
     end
 
     local function on_documents_delete_done(ev: DocumentsDeleteDonePayload): ()
         local machine = ev.subject
+        if machine == nil or not machine.alive then
+            return
+        end
+        if machine.prototype == "laptop" and machine.state == "on" then
+            embedded_system.sync_sessions(machine)
+            refresh(machine, true)
+        end
+    end
+
+    local function on_ui_update_done(ev: UiUpdateDonePayload): ()
+        if ev.result == "done" or ev.reason == "viewer_disabled" or type(ev.token) ~= "table" then
+            return
+        end
+        local rec = ev.token :: { [string]: unknown }
+        if rec.kind ~= LAPTOP_UI_UPDATE_TOKEN then
+            return
+        end
+        local laptop_key, reader_key, token_gen = rec.laptop, rec.reader, rec.gen
         if
-            machine == nil
-            or not machine.alive
-            or machine.prototype ~= "laptop"
-            or machine.state ~= "on"
+            type(laptop_key) ~= "string"
+            or type(reader_key) ~= "string"
+            or type(token_gen) ~= "number"
         then
             return
         end
-        embedded_system.sync_sessions(machine)
-        refresh(machine, true)
+        local map, gens = readers[laptop_key], reader_gen[laptop_key]
+        if
+            map ~= nil
+            and gens ~= nil
+            and map[reader_key] ~= nil
+            and gens[reader_key] == token_gen
+        then
+            drop_reader(laptop_key, reader_key)
+        end
+    end
+
+    local function poll_powered_laptop(laptop: Handle, key: string): ()
+        if not laptop.alive then
+            powered_laptops[key] = nil
+            clear_readers(key)
+        elseif sim.field.get(laptop, POWERED_FIELD) ~= true then
+            powered_laptops[key] = nil
+            last_net_sig[key] = nil
+            sim.tag.remove({ entity = laptop, tag = NET_ACTIVE_TAG })
+        else
+            powered_laptops[key] = laptop
+            local history_changed = device_networking.observe_link_drop(laptop)
+            device_networking.auto_connect(laptop, nil, true)
+            if laptop.state == "on" then
+                sync_readers(laptop, true, not history_changed)
+            end
+        end
+    end
+
+    local function on_network_sweep_page(ev: SweepPagePayload): ()
+        if ev.sweep ~= NET_SWEEP then
+            return
+        end
+        for _, laptop in ev.entities do
+            poll_powered_laptop(laptop, tostring(laptop))
+        end
+    end
+
+    local function on_directory_changed(): ()
+        local keys: { string } = {}
+        for key in powered_laptops do
+            keys[#keys + 1] = key
+        end
+        table.sort(keys)
+        for i = 1, #keys do
+            local key = keys[i]
+            local laptop = powered_laptops[key]
+            if laptop ~= nil then
+                poll_powered_laptop(laptop, key)
+            end
+        end
+    end
+
+    local function on_round_bootstrap(): ()
+        table.clear(powered_laptops)
+        table.clear(readers)
+        table.clear(reader_gen)
+        table.clear(last_net_sig)
+        table.clear(last_hand)
+        next_reader_gen = 0
     end
 
     sim.handle("documents.write.done", { kind = "react" }, on_documents_write_done)
     sim.handle("documents.delete.done", { kind = "react" }, on_documents_delete_done)
+    sim.handle("ui.update.done", { kind = "react" }, on_ui_update_done)
+    network_sweep:handle("sweep.page", { kind = "react" }, on_network_sweep_page)
+    sim.handle("link.directory.changed", { kind = "react" }, on_directory_changed)
+    sim.handle("round.bootstrap", { kind = "react" }, on_round_bootstrap)
 
     behavior:handle("interaction.act", { kind = "replace", route = "act" }, function(ev)
         local self = ev.subject
@@ -633,8 +927,10 @@ if sim ~= nil then
         if ev.action == "close" then
             close(self, ev.actor)
         elseif ev.action == "power" then
+            ensure_reader(self, ev.actor)
             switch(self, sim.field.get(self, POWERED_FIELD) ~= true, ev.at, ev.actor)
         elseif ev.action == "launch_app" then
+            ensure_reader(self, ev.actor)
             local uid = laptop_apps.parse_uid(ev.value)
             if uid ~= nil then
                 embedded_system.launch(self, ev.actor, uid)
@@ -643,9 +939,16 @@ if sim ~= nil then
                 end
             end
         elseif embedded_system.on_desktop_act(self, ev.actor, ev.action, ev.value) then
+            ensure_reader(self, ev.actor)
             if self.state == "on" then
                 refresh(self, true)
             end
+        elseif
+            sim.field.get(self, POWERED_FIELD) == true
+            and device_networking.handle_action(self, ev.action, ev.value, ev.actor, true)
+        then
+            ensure_reader(self, ev.actor)
+            refresh(self, true)
         elseif ev.action == "eject_id" then
             media_drive.eject(
                 self,

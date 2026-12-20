@@ -73,40 +73,30 @@ disclosure and actions without losing saved files. A desktop left open while
 switched off has no native file workspace: composition follows power, not
 the lid.
 
-The screen below the trusted title bar stays 16:9. Its wallpaper lies beneath
-translucent information, drive and reader frames. Drive panes resize locally;
-removing B: expands the center reader. The title bar shows the actual owner
-sprite and provides maximize/restore and reader-local dismissal.
+The screen below the trusted title bar stays 16:9 over the wallpaper; drive
+panes resize locally and removing B: expands the center reader. The title bar
+shows the owner sprite and provides maximize/restore and reader-local dismissal.
 
 New offers Markdown (`.md`), Luau source (`.disl`), atmosphere records (`.atmo`)
 and access material (`.pem`). Source uses the trusted editor and native
-diagnostics and a scrollable source view. Application packages (`.app`) are
-non-creatable and read-only (`content/filetypes.luau`), visible in Files,
-copyable to floppies and deletable; opening one renders a read-only package
-card with a Launch button on A: (or a copy-to-launch hint on B:), never falling
-back to editable text. Other read-only files carry tags in the file list and
-viewer and omit rename, save and revert controls.
-Markdown, valid ATMO and PEM switch between View and Edit (View and Source
-for read-only files), preserving unsaved text across switches. Markdown is
-bounded, inert content. Valid ATMO JSON has a pack reader; malformed or empty
-records stay editable. PEM files are ordinary text: writing one grants no
-credentials or authentication authority.
+diagnostics. Application packages (`.app`) are non-creatable and read-only
+(`content/filetypes.luau`), visible in Files, copyable to floppies and
+deletable; opening one renders a read-only package card with a Launch button on
+A: (or a copy-to-launch hint on B:). Other read-only files carry tags and omit
+rename, save and revert controls. Markdown, valid ATMO and PEM switch between
+View and Edit (View and Source when read-only), preserving unsaved text.
+Markdown is bounded, inert content; valid ATMO JSON uses a pack reader while
+malformed or empty records stay editable; PEM files grant no credentials.
 
-The strange disk's `Adam.HC` opens as a generated picture and song. Its
-64×48 picture displays at 4× size with sharp pixels, shrinking proportionally
-when the reader is narrower than 256px. Source shows the stored media data.
+The strange disk's `Adam.HC` opens as a generated 64×48 picture (4× sharp
+pixels, shrinking below 256px) and song; Source shows the stored media data.
 
-Save/Discard/Cancel protects unsaved work when changing files, workspace pages,
+Save/Discard/Cancel guards unsaved work when changing files, workspace pages,
 locking the device or dismissing the workspace. Navigation captures the mounted
-editor's latest text; hidden editors do not advertise Save shortcuts.
-Save waits for a matching accepted revision before continuing.
-Create retains its filename and extension while the unsaved-work guard
-owns the workspace. Cancel restores Create with that naming draft; Save
-keeps the guard open until its receipt; Discard continues once. Cancel also
-releases a pending save guard so a refused save cannot trap the naming draft;
-a late receipt cannot continue the canceled operation.
-Disk ejection guards only dirty work on B:. Revoked providers, lost media and
-closed documents cancel pending continuations.
+editor's latest text; Save waits for a matching accepted revision; Create keeps
+its naming draft across Cancel and releases pending save guards so refused saves
+never trap it. Disk ejection guards only dirty work on B:; revoked providers,
+lost media and closed documents cancel pending continuations.
 
 ## Contact programming
 
@@ -149,6 +139,25 @@ A: on the desktop, then copy it from the laptop's A: to the device's A: and load
 it into the program slot — or connect with the disk still in and copy from the laptop's B:.
 Network connectivity alone offers no laptop connection, and using the laptop on
 a device does not play a dummy typing sound.
+
+## Wireless networking and logs
+
+The powered desktop exposes **Networking** and **Logs** workspace tabs beside
+**Files** (`ui/files.ts`, `content/lib/device_networking.luau`). **Networking**
+shows current link state, MAC address, connected hub, an **Auto-discover**
+toggle, manual **Disconnect**, and nearby hubs with distance and availability.
+**Logs** lists newest-first device audit entries (`network_join`,
+`network_disconnect`).
+
+Auto-discover defaults on for laptops and joins the nearest online, accessible
+hub on power-on, opening the desktop, card insertion, `link.directory.changed`,
+and the 1 s `laptop_network_sweep`, roaming automatically when walking out of a
+hub's radius. Manual **Disconnect** turns Auto-discover off and releases the
+link so the laptop stays disconnected until manually joined or Auto-discover is
+re-enabled. Access points declare `endpoint_join = "access"`: keyless APs admit
+wireless endpoints even while their management lock is shut, whereas keyed APs
+require the acting body or the laptop's `card` slot to satisfy the AP's `access`
+word; locked APCs remain gated on `unlocked` and are never auto-joined.
 
 ## Embedded apps
 

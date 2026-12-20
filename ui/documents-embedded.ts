@@ -1,16 +1,32 @@
-// Reusable Embedded System chrome: Connected Clients (with Disconnect) and
-// Audit History (distinguishing `root` console access from authenticated users
-// and silicon units). Any embedded-system document can append
-// `embeddedClientsAndHistory(...)` in one line.
+// Reusable Embedded System chrome: per-document Control / Networking / Logs
+// tabs and privileged Connected Clients section (with Disconnect). Audit
+// history is delegated to `ui/documents/audit-history.ts`.
 import type { UiNode } from "@lunatic/ui";
-import { Section, Stack } from "@lunatic/ui";
-import type { DocumentIdentity } from "./document-model";
+import { Section, Tabs } from "@lunatic/ui";
+import type { DeviceNetworkView, DocumentIdentity } from "./document-model";
 import { scriptAction } from "./document-action";
-import { column, press, row, some, text } from "./view";
+import {
+  auditHistoryPanel,
+  defaultAuditActionLabel,
+  type AuditActorKind,
+  type AuditHistoryOptions,
+  type AuditHistoryRow,
+} from "./documents/audit-history";
+import { bind, column, press, row, some, text } from "./view";
 import * as S from "./strings";
 
+export {
+  auditHistoryPanel,
+  defaultAuditActionLabel,
+  type AuditActorKind,
+  type AuditHistoryOptions,
+  type AuditHistoryRow,
+};
+
 export type EmbeddedClientKind = "embedded" | "laptop" | "silicon";
-export type EmbeddedActorKind = "root" | "user" | "silicon";
+export type EmbeddedActorKind = AuditActorKind;
+export type EmbeddedHistoryRow = AuditHistoryRow;
+export type EmbeddedTab = "control" | "network" | "logs";
 
 export interface EmbeddedClientRow {
   mac?: string;
@@ -20,58 +36,91 @@ export interface EmbeddedClientRow {
   connected_tick?: number;
 }
 
-export interface EmbeddedHistoryRow {
-  tick?: number;
-  actor_kind?: EmbeddedActorKind | string;
-  actor_name?: string | null;
-  source_mac?: string | null;
-  source_name?: string | null;
-  action?: string;
-  detail?: string | null;
-}
-
 export interface EmbeddedSystemFields {
   source_mode?: "embedded" | "remote_app" | string;
   network_online?: boolean;
   revoked?: boolean;
   self_mac?: string;
   privileged?: boolean;
+  network?: DeviceNetworkView;
   clients?: EmbeddedClientRow[];
-  history?: EmbeddedHistoryRow[];
+  history?: AuditHistoryRow[];
 }
 
-export interface EmbeddedChromeOptions {
-  /** Localizes one audit action code + optional detail for the owning device. */
-  actionLabel?: (action: string, detail?: string | null) => string;
+export interface EmbeddedTabsOptions {
+  showNetwork?: boolean;
+  showLogs?: boolean;
+}
+
+const embeddedTab = new Map<string, EmbeddedTab>();
+
+/** Forget selected embedded-system tabs for documents no longer open. */
+export function retainEmbeddedTabs(open: DocumentIdentity[]): void {
+  const live = new Set(open.map((doc) => `${doc.id}/${doc.generation}`));
+  for (const key of embeddedTab.keys()) if (!live.has(key)) embeddedTab.delete(key);
+}
+
+/** Local Control / Networking / Logs tab bar pinned in an embedded window's toolbar. */
+export function embeddedTabs(
+  id: string,
+  doc: DocumentIdentity,
+  state: EmbeddedSystemFields,
+  options: EmbeddedTabsOptions = {},
+): { tab: EmbeddedTab; bar: UiNode } {
+  const showNetwork = options.showNetwork ?? (state.network !== undefined || state.privileged === true);
+  const showLogs = options.showLogs ?? (state.history !== undefined || state.privileged === true);
+  const memory = `${doc.id}/${doc.generation}`;
+  const remembered = embeddedTab.get(memory);
+  const tab: EmbeddedTab = remembered === "network" && showNetwork
+    ? "network"
+    : remembered === "logs" && showLogs
+      ? "logs"
+      : "control";
+  embeddedTab.set(memory, tab);
+
+  const tabDefs: { key: EmbeddedTab; label: string }[] = [
+    { key: "control", label: S.tfs("ui.embedded.tab_control") },
+    ...(showNetwork ? [{ key: "network" as const, label: S.tfs("ui.embedded.tab_network") }] : []),
+    ...(showLogs ? [{ key: "logs" as const, label: S.tfs("ui.embedded.tab_logs") }] : []),
+  ];
+
+  const rawTabs = Tabs(`${id}/embedded-tabs`, tabDefs.map((entry) => {
+    const eventId = `${id}/tab/${entry.key}`;
+    return {
+      key: entry.key,
+      label: entry.label,
+      selected: entry.key === tab,
+      event: bind(eventId, entry.key === tab ? () => undefined : () => {
+        embeddedTab.set(memory, entry.key);
+        return undefined;
+      }),
+    };
+  }), { cls: ["workspace-tabs", "embedded-tabs"] });
+
+  const bar: UiNode = {
+    ...rawTabs,
+    children: rawTabs.children?.map((child, index) => {
+      const key = tabDefs[index]?.key ?? "control";
+      const isSelected = key === tab;
+      return {
+        ...child,
+        id: `${id}/tab/${key}`,
+        class: [
+          ...(child.class ?? []),
+          "workspace-tab",
+          ...(isSelected ? ["workspace-tab-active"] : []),
+        ],
+      };
+    }),
+  };
+
+  return { tab, bar };
 }
 
 function clientKindLabel(kind: string | undefined): string {
   if (kind === "embedded") return S.tfs("ui.embedded.kind_embedded");
   if (kind === "silicon") return S.tfs("ui.embedded.kind_silicon");
   return S.tfs("ui.embedded.kind_laptop");
-}
-
-function defaultActionLabel(action: string, detail?: string | null): string {
-  if (action === "disconnect_client") {
-    return S.tfs("ui.embedded.audit_disconnect_client", { mac: detail ?? "" });
-  }
-  return action;
-}
-
-function actorBadge(baseId: string, entry: EmbeddedHistoryRow): UiNode {
-  if (entry.actor_kind === "root") {
-    return text(`${baseId}/actor`, S.tfs("ui.embedded.actor_root"), ["chip", "chip-key", "embedded-root-badge"]);
-  }
-  const actorName = entry.actor_name && entry.actor_name.length > 0
-    ? entry.actor_name
-    : S.tfs("ui.embedded.actor_unknown");
-  if (entry.actor_kind === "silicon") {
-    return row(`${baseId}/actor`, [
-      text(`${baseId}/actor/tag`, S.tfs("ui.embedded.actor_silicon"), ["chip", "chip-key"]),
-      text(`${baseId}/actor/name`, actorName, ["list-label"]),
-    ], { cls: ["embedded-actor-row"] });
-  }
-  return text(`${baseId}/actor`, actorName, ["list-label"]);
 }
 
 function clientsSection(
@@ -116,50 +165,13 @@ function clientsSection(
   ]);
 }
 
-function historySection(
-  id: string,
-  state: EmbeddedSystemFields,
-  actionLabel: (action: string, detail?: string | null) => string,
-): UiNode {
-  const raw = Array.isArray(state.history) ? state.history.slice(-32) : [];
-  const entries = [...raw].reverse();
-  const items = entries.map((entry, index) => {
-    const rowId = `${id}/history/${index}`;
-    const actionText = actionLabel(entry.action ?? "", entry.detail);
-    const source = entry.source_name || entry.source_mac || "";
-    const tick = typeof entry.tick === "number" && Number.isFinite(entry.tick)
-      ? Math.round(entry.tick).toString()
-      : "0";
-    const meta = source
-      ? S.tfs("ui.embedded.history_meta", { source, tick })
-      : S.tfs("ui.embedded.history_tick", { tick });
-    return column(rowId, [
-      row(`${rowId}/top`, [
-        actorBadge(rowId, entry),
-        text(`${rowId}/action`, actionText, ["grow", "list-value"]),
-      ], { cls: ["list-row"] }),
-      text(`${rowId}/meta`, meta, ["hint"]),
-    ], { cls: ["card"] });
-  });
-  return Section(`${id}/history`, S.tfs("ui.embedded.history"), [
-    ...(items.length
-      ? [Stack(`${id}/history/list`, items, { dir: "column", gap: 4 })]
-      : [text(`${id}/history/empty`, S.tfs("ui.embedded.history_empty"), ["hint"])]),
-  ]);
-}
-
-/** Shared Connected Clients + Audit History sections for privileged viewers. */
-export function embeddedClientsAndHistory(
+/** Connected Clients section for privileged viewers, or null otherwise. */
+export function embeddedClientsSection(
   id: string,
   doc: DocumentIdentity,
   state: EmbeddedSystemFields,
   active: boolean,
-  options: EmbeddedChromeOptions = {},
-): UiNode[] {
-  if (state.privileged !== true) return [];
-  const formatAction = options.actionLabel ?? defaultActionLabel;
-  return [
-    clientsSection(id, doc, state, active),
-    historySection(id, state, formatAction),
-  ];
+): UiNode | null {
+  if (state.privileged !== true) return null;
+  return clientsSection(id, doc, state, active);
 }

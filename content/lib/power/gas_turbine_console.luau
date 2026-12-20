@@ -7,6 +7,8 @@
 
 local actor_context = require("@lib/closets/actor_context")
 local connected_clients = require("@lib/connected_clients")
+local console_view = require("@lib/power/gas_turbine_console_view")
+local device_networking = require("@lib/device_networking")
 local embedded_system = require("@lib/embedded_system")
 local gas_turbine = require("@lib/power/gas_turbine")
 local gas_turbine_service = require("@lib/power/gas_turbine_service")
@@ -15,36 +17,10 @@ local record_lib = require("@lib/power/gas_turbine_record")
 
 local gas_turbine_console = {}
 
-export type SourceMode = "embedded" | "remote_app"
-
-type RequestOptions = {
-    intake: number?,
-    client_mac: string?,
-    actor: Handle?,
-}
-
-type SessionSnapshot = {
-    status: gas_turbine_service.Status?,
-    status_mac: string?,
-    privileged: boolean,
-    revoked: boolean,
-    clients: { connected_clients.ClientRecord }?,
-    history: { connected_clients.HistoryEntry }?,
-    pending_op: string?,
-    pending_actor: Handle?,
-    pending_since: number,
-    status_pending_since: number,
-}
-
-type Watch = {
-    console: Handle,
-    source_mode: SourceMode,
-    channel: string,
-    readers: { [string]: Handle },
-    reader_gen: { [string]: number },
-    regular: SessionSnapshot,
-    silicon: SessionSnapshot,
-}
+export type SourceMode = console_view.SourceMode
+type RequestOptions = console_view.RequestOptions
+type SessionSnapshot = console_view.SessionSnapshot
+type Watch = console_view.Watch
 
 local CHANNEL = "turbine"
 local REMOTE_CHANNEL = "app.gas_turbine_control"
@@ -55,6 +31,9 @@ local ACTIONS: { [string]: number } = {
     regulate = 16,
     select = 32,
     disconnect_client = 32,
+    network_auto_discover = device_networking.ACTIONS.network_auto_discover,
+    network_join = device_networking.ACTIONS.network_join,
+    network_disconnect = device_networking.ACTIONS.network_disconnect,
 }
 table.freeze(ACTIONS)
 local REFRESH_SECONDS = 2
@@ -81,38 +60,6 @@ table.freeze(REFUSALS)
 local watches: { [string]: Watch } = {}
 local next_reader_gen = 0
 
-local function new_snapshot(): SessionSnapshot
-    return {
-        status = nil,
-        status_mac = nil,
-        privileged = false,
-        revoked = false,
-        clients = nil,
-        history = nil,
-        pending_op = nil,
-        pending_actor = nil,
-        pending_since = 0,
-        status_pending_since = 0,
-    }
-end
-
-local function clear_snapshot_telemetry(snap: SessionSnapshot): ()
-    snap.status = nil
-    snap.status_mac = nil
-    snap.clients = nil
-    snap.history = nil
-    snap.privileged = false
-end
-
-local function reset_snapshot(snap: SessionSnapshot): ()
-    clear_snapshot_telemetry(snap)
-    snap.revoked = false
-    snap.pending_op = nil
-    snap.pending_actor = nil
-    snap.pending_since = 0
-    snap.status_pending_since = 0
-end
-
 local function is_remote_device(device: Handle): boolean
     return (device.base or device.prototype) == "laptop"
 end
@@ -135,8 +82,8 @@ local function slot(console: Handle): Watch
             channel = channel_for(console),
             readers = {},
             reader_gen = {},
-            regular = new_snapshot(),
-            silicon = new_snapshot(),
+            regular = console_view.new_snapshot(),
+            silicon = console_view.new_snapshot(),
         }
         watches[key] = created
         return created
@@ -149,80 +96,22 @@ local function selected(console: Handle): string?
     return if type(target) == "string" and target ~= "" then target else nil
 end
 
-local function is_silicon_viewer(watch: Watch, viewer: Handle?): boolean
-    return watch.source_mode == "remote_app" and connected_clients.actor_is_silicon(viewer)
+local function sorted_reader_keys(watch: Watch): { string }
+    local keys: { string } = {}
+    for reader_key in watch.readers do
+        keys[#keys + 1] = reader_key
+    end
+    table.sort(keys)
+    return keys
 end
 
-local function snapshot_for(watch: Watch, viewer: Handle?): SessionSnapshot
-    return if is_silicon_viewer(watch, viewer) then watch.silicon else watch.regular
-end
-
--- The candidates as the window spells them: duplicate names carry their MAC.
-local function candidates(console: Handle, network_wide: boolean): { gas_turbine_service.Candidate }
-    local rows = gas_turbine_service.candidates(console, network_wide)
-    local names: { [string]: number } = {}
-    for _, row in rows do
-        names[row.name] = (names[row.name] or 0) + 1
+local function sorted_watch_keys(): { string }
+    local keys: { string } = {}
+    for key in watches do
+        keys[#keys + 1] = key
     end
-    for _, row in rows do
-        if names[row.name] > 1 then
-            row.name = row.name .. " [" .. row.mac .. "]"
-        end
-    end
-    return rows
-end
-
-local function view(console: Handle, viewer: Handle): { [string]: unknown }
-    local watch = slot(console)
-    local target = selected(console)
-    local link = sim.link_state(console)
-    local network_online = link ~= nil and not link.suspended and link.parent ~= nil
-    local silicon = is_silicon_viewer(watch, viewer)
-    local snap = if silicon then watch.silicon else watch.regular
-    local rows: { { mac: string, name: string, selected: boolean } } = {}
-    local available = false
-    for _, row in candidates(console, silicon) do
-        local mine = row.mac == target
-        available = available or mine
-        rows[#rows + 1] = { mac = row.mac, name = row.name, selected = mine }
-    end
-    local out: { [string]: unknown } = {
-        kind = "turbine",
-        source_mode = watch.source_mode,
-        network_online = network_online,
-        revoked = snap.revoked,
-        self_mac = if link ~= nil then link.mac else nil,
-        privileged = snap.privileged and not snap.revoked,
-        linked = target ~= nil,
-        selected = target,
-        available = available,
-        candidates = rows,
-        connected = false,
-    }
-    local status = snap.status
-    if
-        status ~= nil
-        and target ~= nil
-        and snap.status_mac == target
-        and available
-        and not snap.revoked
-        and network_online
-    then
-        out.connected = status.connected
-        out.active = status.active
-        out.rpm = status.rpm
-        out.power_w = status.power_w
-        out.integrity = status.integrity
-        out.max_rpm = status.max_rpm
-        out.max_temperature_k = status.max_temperature_k
-        out.intake_k = status.intake_k
-        out.intake = status.intake
-        if snap.privileged then
-            out.clients = snap.clients or {}
-            out.history = snap.history or {}
-        end
-    end
-    return out
+    table.sort(keys)
+    return keys
 end
 
 local function reader_in_reach(watch: Watch, reader: Handle): boolean
@@ -265,7 +154,11 @@ end
 
 local function prune(watch: Watch, close_unauthorized: boolean): boolean
     local any = false
-    for key, reader in watch.readers do
+    for _, key in sorted_reader_keys(watch) do
+        local reader = watch.readers[key]
+        if reader == nil then
+            continue
+        end
         if not reader.alive then
             drop_reader(watch, key)
         elseif watch.source_mode == "remote_app" then
@@ -303,20 +196,17 @@ local function refresh(console: Handle): ()
         return
     end
     prune(watch, true)
-    local snapshot_keys: { string } = {}
-    local snapshot_readers: { Handle } = {}
-    for reader_key, reader in watch.readers do
-        snapshot_keys[#snapshot_keys + 1] = reader_key
-        snapshot_readers[#snapshot_readers + 1] = reader
-    end
-    for index = 1, #snapshot_keys do
-        local reader_key = snapshot_keys[index]
-        local reader = snapshot_readers[index]
+    local target = selected(console)
+    for _, reader_key in sorted_reader_keys(watch) do
+        local reader = watch.readers[reader_key]
+        if reader == nil then
+            continue
+        end
         local refused = ui.update({
             viewer = reader,
             owner = console,
             channel = watch.channel,
-            view = view(console, reader),
+            view = console_view.view(console, watch, target, reader),
             actions = ACTIONS,
             token = {
                 kind = UI_UPDATE_TOKEN,
@@ -332,32 +222,6 @@ local function refresh(console: Handle): ()
     drop_watch_if_empty(console, key)
 end
 
-local function build_request_payload(
-    console: Handle,
-    watch: Watch,
-    op: string,
-    opts: RequestOptions?,
-    for_silicon: boolean
-): { [string]: unknown }
-    local payload: { [string]: unknown } = {
-        op = op,
-        intake = if opts ~= nil then opts.intake else nil,
-        client_mac = if opts ~= nil then opts.client_mac else nil,
-    }
-    if watch.source_mode == "embedded" then
-        payload.client_kind = "embedded"
-        payload.client_name = console.name or "gas turbine control computer"
-        payload.actor_kind = "root"
-    else
-        local actor = if opts ~= nil then opts.actor else nil
-        payload.client_kind = "laptop"
-        payload.client_name = console.name or "laptop"
-        payload.actor_kind = if for_silicon then "silicon" else "user"
-        payload.actor_name = connected_clients.resolve_actor_name(actor, console)
-    end
-    return payload
-end
-
 -- Send one operation at the linked rotor. Regular and silicon sessions track
 -- independent pending state so neither interferes with the other.
 local function request(console: Handle, op: string, opts: RequestOptions?): boolean
@@ -371,7 +235,7 @@ local function request(console: Handle, op: string, opts: RequestOptions?): bool
     end
     local watch = slot(console)
     local actor = if opts ~= nil then opts.actor else nil
-    local for_silicon = is_silicon_viewer(watch, actor)
+    local for_silicon = console_view.is_silicon_viewer(watch, actor)
     local snap = if for_silicon then watch.silicon else watch.regular
     local now = sim.tick()
     local is_poll = op == "status"
@@ -398,21 +262,29 @@ local function request(console: Handle, op: string, opts: RequestOptions?): bool
         subject = console,
         to = target,
         service = gas_turbine_service.SERVICE,
-        payload = build_request_payload(console, watch, op, opts, for_silicon),
+        payload = console_view.build_request_payload(console, watch, op, opts, for_silicon),
         request = true,
         token = if for_silicon then "silicon" else "regular",
     })
     return true
 end
 
-local function poll_active_sessions(console: Handle, watch: Watch): boolean
+local function poll_active_sessions(
+    console: Handle,
+    watch: Watch,
+    only_when_missing: boolean
+): boolean
     if watch.source_mode == "embedded" then
+        if only_when_missing and (watch.regular.status ~= nil or watch.regular.revoked) then
+            return false
+        end
         return request(console, "status", nil)
     end
     local regular_reader: Handle? = nil
     local silicon_reader: Handle? = nil
-    for _, reader in watch.readers do
-        if reader.alive then
+    for _, reader_key in sorted_reader_keys(watch) do
+        local reader = watch.readers[reader_key]
+        if reader ~= nil and reader.alive then
             if connected_clients.actor_is_silicon(reader) then
                 if silicon_reader == nil then
                     silicon_reader = reader
@@ -420,16 +292,33 @@ local function poll_active_sessions(console: Handle, watch: Watch): boolean
             elseif regular_reader == nil then
                 regular_reader = reader
             end
+            if regular_reader ~= nil and silicon_reader ~= nil then
+                break
+            end
         end
     end
     local sent = false
-    if regular_reader ~= nil and not watch.regular.revoked then
+    if
+        regular_reader ~= nil
+        and not watch.regular.revoked
+        and (not only_when_missing or watch.regular.status == nil)
+    then
         sent = request(console, "status", { actor = regular_reader }) or sent
     end
-    if silicon_reader ~= nil then
+    if silicon_reader ~= nil and (not only_when_missing or watch.silicon.status == nil) then
         sent = request(console, "status", { actor = silicon_reader }) or sent
     end
     return sent
+end
+
+local function sync_network_online(device: Handle, watch: Watch): boolean
+    local link = sim.link_state(device)
+    local network_online = link ~= nil and not link.suspended and link.parent ~= nil
+    if not network_online then
+        console_view.clear_snapshot_telemetry(watch.regular)
+        console_view.clear_snapshot_telemetry(watch.silicon)
+    end
+    return network_online
 end
 
 local function watch_reader(console: Handle, reader: Handle): Watch
@@ -446,11 +335,12 @@ local function open_embedded(console: Handle, reader: Handle): ()
     local watch = watch_reader(console, reader)
     watch.source_mode = "embedded"
     watch.channel = CHANNEL
+    device_networking.auto_connect(console, reader, false)
     ui.open({
         viewer = reader,
         owner = console,
         channel = CHANNEL,
-        view = view(console, reader),
+        view = console_view.view(console, watch, selected(console), reader),
         actions = ACTIONS,
         presentation_key = PRESENTATION,
     })
@@ -557,12 +447,18 @@ function gas_turbine_console.on_sweep_page(ev: SweepPagePayload): ()
         elseif current == nil or not prune(current, true) then
             watches[key] = nil
             sim.tag.remove({ entity = console, tag = gas_turbine_console.WATCH_TAG })
-        elseif selected(console) ~= nil then
-            if not poll_active_sessions(console, current) then
+        else
+            device_networking.observe_link_drop(console)
+            if current.source_mode == "embedded" then
+                device_networking.auto_connect(console, nil, false)
+            end
+            if selected(console) ~= nil then
+                if not poll_active_sessions(console, current, false) then
+                    refresh(console)
+                end
+            else
                 refresh(console)
             end
-        else
-            refresh(console)
         end
     end
 end
@@ -576,7 +472,7 @@ function gas_turbine_console.open_remote(
     local watch = watch_reader(laptop, actor)
     watch.source_mode = "remote_app"
     watch.channel = REMOTE_CHANNEL
-    local snap = snapshot_for(watch, actor)
+    local snap = console_view.snapshot_for(watch, actor)
     snap.revoked = false
     if manifest.target_mac ~= nil and manifest.target_mac ~= "" then
         local current_target = selected(laptop)
@@ -586,15 +482,15 @@ function gas_turbine_console.open_remote(
                 key = gas_turbine_console.TARGET,
                 value = manifest.target_mac,
             })
-            reset_snapshot(watch.regular)
-            reset_snapshot(watch.silicon)
+            console_view.reset_snapshot(watch.regular)
+            console_view.reset_snapshot(watch.silicon)
         end
     end
     ui.open({
         viewer = actor,
         owner = laptop,
         channel = REMOTE_CHANNEL,
-        view = view(laptop, actor),
+        view = console_view.view(laptop, watch, selected(laptop), actor),
         actions = ACTIONS,
         presentation_key = PRESENTATION,
     })
@@ -633,12 +529,9 @@ function gas_turbine_console.reauthorize_target(target: Handle, laptop_mac: stri
     if rotor_mac == nil then
         return
     end
-    local targets: { Watch } = {}
-    for _, watch in watches do
-        targets[#targets + 1] = watch
-    end
-    for _, watch in targets do
-        if watch.console.alive and selected(watch.console) == rotor_mac then
+    for _, key in sorted_watch_keys() do
+        local watch = watches[key]
+        if watch ~= nil and watch.console.alive and selected(watch.console) == rotor_mac then
             local link = sim.link_state(watch.console)
             if link ~= nil and link.mac == laptop_mac then
                 watch.regular.revoked = false
@@ -663,10 +556,10 @@ function gas_turbine_console.on_reply(ev: LinkServiceReplyPayload): ()
     end
     local reply = gas_turbine_service.sanitize_reply(ev.payload)
     if reply == nil then
-        clear_snapshot_telemetry(watch.regular)
+        console_view.clear_snapshot_telemetry(watch.regular)
         watch.regular.pending_actor, watch.regular.pending_op = nil, nil
         watch.regular.status_pending_since = 0
-        clear_snapshot_telemetry(watch.silicon)
+        console_view.clear_snapshot_telemetry(watch.silicon)
         watch.silicon.pending_actor, watch.silicon.pending_op = nil, nil
         watch.silicon.status_pending_since = 0
         refresh(console)
@@ -683,7 +576,7 @@ function gas_turbine_console.on_reply(ev: LinkServiceReplyPayload): ()
     end
     if reply.revoked == true or reply.reason == "revoked" then
         snap.revoked = true
-        clear_snapshot_telemetry(snap)
+        console_view.clear_snapshot_telemetry(snap)
         if actor ~= nil and reply.op ~= "status" then
             say(actor, MESSAGE .. "revoked")
         end
@@ -735,18 +628,31 @@ function gas_turbine_console.on_send_done(ev: LinkServiceSendDonePayload): ()
     local actor = if ordered then snap.pending_actor else nil
     snap.pending_actor, snap.pending_op = nil, nil
     snap.status_pending_since = 0
-    clear_snapshot_telemetry(snap)
+    console_view.clear_snapshot_telemetry(snap)
     say(actor, MESSAGE .. "unreachable")
     refresh(console)
 end
 
+-- Refresh an open console or remote app window after a network join or release.
+function gas_turbine_console.on_network_refresh(device: Handle): ()
+    if not device.alive then
+        return
+    end
+    local key = tostring(device)
+    local watch = watches[key]
+    if watch == nil then
+        return
+    end
+    local network_online = sync_network_online(device, watch)
+    refresh(device)
+    if network_online and watches[key] ~= nil and selected(device) ~= nil then
+        poll_active_sessions(device, watch, false)
+    end
+end
+
 -- The candidate list and network online status follow the forest.
 function gas_turbine_console.on_directory_changed(): ()
-    local keys: { string } = {}
-    for key in watches do
-        keys[#keys + 1] = key
-    end
-    for _, key in keys do
+    for _, key in sorted_watch_keys() do
         local watch = watches[key]
         if watch == nil then
             continue
@@ -754,43 +660,14 @@ function gas_turbine_console.on_directory_changed(): ()
         if not watch.console.alive then
             watches[key] = nil
         else
-            local link = sim.link_state(watch.console)
-            local network_online = link ~= nil and not link.suspended and link.parent ~= nil
-            if not network_online then
-                clear_snapshot_telemetry(watch.regular)
-                clear_snapshot_telemetry(watch.silicon)
+            device_networking.observe_link_drop(watch.console)
+            if watch.source_mode == "embedded" then
+                device_networking.auto_connect(watch.console, nil, false)
             end
+            local network_online = sync_network_online(watch.console, watch)
             refresh(watch.console)
             if network_online and watches[key] ~= nil and selected(watch.console) ~= nil then
-                if watch.source_mode == "embedded" then
-                    if watch.regular.status == nil and not watch.regular.revoked then
-                        request(watch.console, "status", nil)
-                    end
-                else
-                    local regular_reader: Handle? = nil
-                    local silicon_reader: Handle? = nil
-                    for _, reader in watch.readers do
-                        if reader.alive then
-                            if connected_clients.actor_is_silicon(reader) then
-                                if silicon_reader == nil then
-                                    silicon_reader = reader
-                                end
-                            elseif regular_reader == nil then
-                                regular_reader = reader
-                            end
-                        end
-                    end
-                    if
-                        regular_reader ~= nil
-                        and watch.regular.status == nil
-                        and not watch.regular.revoked
-                    then
-                        request(watch.console, "status", { actor = regular_reader })
-                    end
-                    if silicon_reader ~= nil and watch.silicon.status == nil then
-                        request(watch.console, "status", { actor = silicon_reader })
-                    end
-                end
+                poll_active_sessions(watch.console, watch, true)
             end
         end
     end
@@ -815,7 +692,11 @@ function gas_turbine_console.act(ev: InteractionActPayload): boolean | { replace
         return { replaced = false }
     end
     local console, actor = ev.subject, ev.actor
-    if ev.channel == REMOTE_CHANNEL then
+    if ev.channel == CHANNEL then
+        if not sim.is_powered(console) then
+            return true
+        end
+    else
         local allowed, refusal_key =
             embedded_system.check_remote_channel(console, actor, REMOTE_CHANNEL)
         if not allowed then
@@ -828,19 +709,31 @@ function gas_turbine_console.act(ev: InteractionActPayload): boolean | { replace
         end
     end
     local watch = watch_reader(console, actor)
-    local snap = snapshot_for(watch, actor)
+    local snap = console_view.snapshot_for(watch, actor)
+    if
+        device_networking.handle_action(
+            console,
+            ev.action,
+            ev.value,
+            actor,
+            console_view.default_auto_discover(watch)
+        )
+    then
+        refresh(console)
+        return true
+    end
     if ev.action == "select" then
         local wanted = ev.value
-        local silicon = is_silicon_viewer(watch, actor)
-        for _, row in candidates(console, silicon) do
+        local silicon = console_view.is_silicon_viewer(watch, actor)
+        for _, row in console_view.candidates(console, silicon) do
             if row.mac == wanted then
                 sim.field.set({
                     entity = console,
                     key = gas_turbine_console.TARGET,
                     value = wanted,
                 })
-                reset_snapshot(watch.regular)
-                reset_snapshot(watch.silicon)
+                console_view.reset_snapshot(watch.regular)
+                console_view.reset_snapshot(watch.silicon)
                 refresh(console)
                 request(console, "connect", { actor = actor })
                 return true

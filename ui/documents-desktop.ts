@@ -2,8 +2,9 @@
 // native providers supply files.
 import type { Json, ScreenParts, UiNode } from "@lunatic/ui";
 import { Pane, Stack, Viewport } from "@lunatic/ui";
-import type { DocumentIdentity, DocumentState, ModuleState, ScriptState } from "./document-model";
+import type { DeviceNetworkView, DocumentIdentity, DocumentState, ModuleState, ScriptState } from "./document-model";
 import { documentAction, scriptAction } from "./document-action";
+import type { AuditHistoryRow } from "./documents/audit-history";
 import { bodyId } from "./files-buffer";
 import type { GameplayView } from "./model";
 import { isValidCameraKey, remoteHudScope, type HudScope } from "./hud-scope";
@@ -42,6 +43,8 @@ interface DesktopData {
   cartridge?: boolean;
   apps?: DesktopAppData[];
   active_app?: DesktopActiveApp | null;
+  network?: DeviceNetworkView;
+  history?: AuditHistoryRow[];
 }
 
 export type RemoteHudRenderer = (view: GameplayView, scope: HudScope) => UiNode[];
@@ -247,10 +250,20 @@ export function desktopPane(
   ];
   const canLaunch = Boolean(data.powered) && Boolean(state.actions?.some((offered) => offered.id === "launch_app"));
   const apps = data.powered ? installedApps(data) : [];
+  const desktopExtras = data.powered && (data.network !== undefined || data.history !== undefined)
+    ? { network: data.network, history: data.history }
+    : undefined;
   const parts: WorkspaceParts = data.powered && native?.stores
-    ? filePanes(id, doc, native, active, controls, undefined, canLaunch
-      ? { apps, launch: (uid) => scriptAction(doc, "launch_app", String(uid)) }
-      : undefined)
+    ? filePanes(
+      id,
+      doc,
+      native,
+      active,
+      controls,
+      undefined,
+      canLaunch ? { apps, launch: (uid) => scriptAction(doc, "launch_app", String(uid)) } : undefined,
+      desktopExtras,
+    )
     : { toolbar: [Stack(`${id}/heading`, some(
       showIdentity ? icon(`${id}/machine-icon`, native?.owner_sprite ?? doc.owner_sprite, ownName) : null,
       showIdentity

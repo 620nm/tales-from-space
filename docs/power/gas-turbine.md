@@ -39,9 +39,21 @@ access, the laptop's card slot, or silicon status), writes
 Consoles, same-hub laptops, and network-wide silicon laptops support
 many-to-many remote control; the rotor stores up to 16 connected clients, 32
 revoked MACs, and 32 audit entries (`lib/connected_clients.luau`), distinguishing
-`root` console access from authenticated `user` and `silicon` actors. Privileged
-clients (same-hub embedded consoles and silicon) see the Clients and History
-sections and can disconnect/revoke laptop clients.
+`root` console access from authenticated `user` and `silicon` actors.
+
+Both `turbine_computer` and `app.gas_turbine_control` pin three tabs in the
+window toolbar (`ui/documents-turbine.ts`, `ui/documents-embedded.ts`):
+
+- **Control**: rotor telemetry, power switch, intake valve slider, and hub
+  rotor candidates.
+- **Networking**: endpoint network link state, Auto-discover toggle, nearby
+  hubs (`lib/device_networking.luau`), and — for privileged viewers (same-hub
+  embedded consoles, authorized same-hub laptops, and silicon) — Connected
+  Clients with laptop disconnect/revoke.
+- **Logs**: newest-first audit history merging rotor events and local device
+  network logs, recording both turbine control actions (`start`, `stop`,
+  `set_intake`) and client/network lifecycle events (`connect_client`,
+  `disconnect_client`, `network_join`, `network_disconnect`).
 
 ## Running and thermodynamics
 

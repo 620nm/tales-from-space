@@ -147,5 +147,14 @@ export const documentRules: UiStyleRule[] = [
   rule("embedded-root-badge", { fontFamily: "mono", fontWeight: 700, letterSpacing: 1 }),
   rule("embedded-actor-row", { alignItems: "center", gap: 4 }),
   rule("embedded-client-head", { alignItems: "center", gap: 6 }),
+  rule("embedded-tabs", { minHeight: 32, borderRadius: 2, borderBottom: none }, { within: "doc-pane" }),
+  rule("network-hub-head", { alignItems: "center", gap: 6, flexWrap: "wrap" }),
+  rule("network-hub-sub", { alignItems: "center", gap: 6, flexWrap: "wrap" }),
+  rule("network-section", {
+    padding: 8, backgroundColor: alpha(surface, 0.92), border: edge(alpha(dim, 0.65)),
+  }, { within: "computer-screen" }),
+  rule("audit-section", {
+    padding: 8, backgroundColor: alpha(surface, 0.92), border: edge(alpha(dim, 0.65)),
+  }, { within: "computer-screen" }),
   rule("desktop-apps-bar", { width: "100%", flexWrap: "wrap" }),
 ];

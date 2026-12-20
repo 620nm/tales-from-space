@@ -209,6 +209,12 @@ local function find_app_file(actor: number): ui_controls.Record?
     return nil
 end
 
+local function desktop_data(actor: number): ui_controls.Record
+    local state = ui_controls.record(assert(t.ui(actor), "laptop desktop is open"))
+    local script = if state.script then ui_controls.record(state.script) else state
+    return ui_controls.record(script.data)
+end
+
 -- M2: Unpowered `turbine_computer` in Room 2 refuses bare-hand open and `.app` download.
 t.click(u, 9, 3, assert(t.target_at(u, 9, 3, "turbine_computer")))
 t.run_ticks(2)
@@ -250,28 +256,25 @@ laptop.ready(p, 4, 4)
 t.click(p, 3, 4, assert(t.target_at(p, 3, 4, "turbine_computer")))
 t.run_ticks(2)
 
-walk(p, "east", 1)
-walk(p, "north", 2)
-walk(p, "west", 1)
-assert(laptop.connect(p, 3, 1, "access_point") ~= nil, "laptop connects to access point")
-laptop.unlock(p)
-t.run_ticks(2)
-local offer = ui_controls.pressable(laptop.ui(p), "link_join")[1]
-assert(offer ~= nil, "laptop joinable on access point")
-laptop.toggle(p, "link_join", ui_controls.text(offer.option))
-t.run_ticks(2)
-laptop.close(p)
-
-walk(p, "east", 1)
-walk(p, "south", 2)
-walk(p, "west", 1)
 t.drop(p)
 t.run_ticks(2)
 
--- Both `p` (assistant) and `q` (medic) launch the remote app off the shared floor laptop.
+-- Both `p` (assistant) and `q` (medic) open the shared floor laptop; auto-discover
+-- joins the keyless AP at (3, 1) without manual unlocking or link_join.
 t.use_item(p, assert(t.target_at(p, 4, 4, "laptop")), "secondary")
 t.use_item(q, assert(t.target_at(q, 4, 4, "laptop")), "secondary")
 t.run_ticks(2)
+assert(
+    eventually(function()
+        local net = desktop_data(p).network
+        if type(net) ~= "table" then
+            return false
+        end
+        local rec = ui_controls.record(net)
+        return rec.online == true and rec.auto_discover == true
+    end, 3),
+    "powered laptop auto-discovers the nearby keyless access point"
+)
 local app_file = assert(find_app_file(p), "downloaded .app file is present")
 local app_uid = ui_controls.number(app_file.uid)
 

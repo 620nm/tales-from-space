@@ -45,6 +45,7 @@ import {
   type RemoteHudRenderer,
 } from "./documents-desktop";
 import { filePanes, guard, retainOpenFileBuffers, retainWorkspaces } from "./files";
+import { retainEmbeddedTabs } from "./documents-embedded";
 import { linkMeta, refusalDialog, retainRefusals } from "./documents-device";
 import { bind, column, entry, press, row, screen, some, text } from "./view";
 import * as S from "./strings";
@@ -54,7 +55,7 @@ import { isCrewDocument } from "./lobby";
 import { paperBody } from "./documents-paper";
 import { faxBody } from "./documents-fax";
 import { copierBody } from "./documents-copier";
-import { turbineBody } from "./documents-turbine";
+import { turbineParts } from "./documents-turbine";
 import { scrubberBody } from "./documents-scrubber";
 import { dialsBody } from "./documents/dials";
 import { statusDisplayBody } from "./documents/status-display";
@@ -77,7 +78,7 @@ const WIDTH: Record<string, number> = {
   paper: 620,
   fax: 760,
   copier: 620,
-  turbine: 420,
+  turbine: 460,
   scrubber: 460,
   dials: 520,
   status_display: 420,
@@ -167,6 +168,7 @@ export function documents(view: GameplayView, renderRemoteHud?: RemoteHudRendere
   const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !isCrewDocument(doc));
   retainOpenFileBuffers(open);
   retainWorkspaces(open);
+  retainEmbeddedTabs(open);
   retainRefusals(open);
   return open.map((doc) => {
     const id = `doc/${doc.id}/${doc.generation}`;
@@ -184,6 +186,7 @@ export function documents(view: GameplayView, renderRemoteHud?: RemoteHudRendere
       generation: doc.generation,
     }));
     let body: UiNode[];
+    let extraToolbar: UiNode[] = [];
     let width = WIDTH.modules;
     if (state.document === "script") {
       const shelf = shelfScript(state.data);
@@ -242,7 +245,9 @@ export function documents(view: GameplayView, renderRemoteHud?: RemoteHudRendere
         body = stripBody(id, doc, strip, active);
       } else if (turbine) {
         width = WIDTH.turbine;
-        body = turbineBody(id, doc, turbine, active);
+        const parts = turbineParts(id, doc, turbine, active);
+        extraToolbar = parts.toolbar;
+        body = parts.body;
       } else if (writing?.document === "paper") {
         width = WIDTH.paper;
         body = paperBody(id, doc, writing, active);
@@ -285,15 +290,19 @@ export function documents(view: GameplayView, renderRemoteHud?: RemoteHudRendere
     const module = state as Partial<ModuleState>;
     const link = linkMeta(id, module, ["doc-heading-meta"], ["doc-heading-state"]);
     const refusal = refusalDialog(id, doc, module);
+    const toolbar = [
+      ...(link ? [row(`${id}/head`, [link], { cls: ["doc-head"] })] : []),
+      ...extraToolbar,
+    ];
     return screen(id, {
-      ...(link ? { toolbar: [row(`${id}/head`, [link], { cls: ["doc-head"] })] } : {}),
+      ...(toolbar.length ? { toolbar } : {}),
       body: [column(`${id}/document`, body.length ? body : [text(`${id}/empty`, S.tfs("ui.document.empty"), ["hint"])], { cls: ["doc-body"] })],
       ...(active ? {} : { footer: [text(`${id}/status`, S.tfs("ui.document.unavailable"), ["doc-unavailable"])] }),
       ...(refusal ? { overlay: [refusal] } : {}),
     }, {
       fit: true,
       cls: ["pane", "doc-pane"],
-      style: { width, maxWidth: "100%", maxHeight: 540 },
+      style: { width, maxWidth: "100%" },
     });
   }).map((node, index) => {
     const doc = open[index]!;

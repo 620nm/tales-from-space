@@ -1,4 +1,5 @@
 local connected_clients = require("@lib/connected_clients")
+local device_networking = require("@lib/device_networking")
 local embedded_system = require("@lib/embedded_system")
 local gas_turbine = require("@lib/power/gas_turbine")
 local gas_turbine_run = require("@lib/power/gas_turbine_run")
@@ -19,6 +20,12 @@ local steam_turbine_turns = require("@lib/power/steam_turbine_turns")
 local content = { id = "gas_turbine" }
 if sim ~= nil then
     connected_clients.register()
+    device_networking.register()
+    device_networking.on_refresh(
+        gas_turbine.CONSOLE,
+        gas_turbine_console.on_network_refresh
+    )
+    device_networking.on_refresh("laptop", gas_turbine_console.on_network_refresh)
     embedded_system.register_messages()
     embedded_system.register_app({
         app_id = "gas_turbine_control",

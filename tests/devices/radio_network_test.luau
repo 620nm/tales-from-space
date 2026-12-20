@@ -234,6 +234,12 @@ local was_locked = at_box(function(panel)
         pressable_towers == 2,
         "and neither is grayed: nothing here is already above the box"
     )
+    local before_joins = 0
+    for _, row in ipairs(t.ledger_rows("link_accepted")) do
+        if not row.hardwired then
+            before_joins = before_joins + 1
+        end
+    end
     for _ = 1, 2 do
         local offer = nil
         for _, row in ui_controls.pressable(laptop.ui(speaker), "link_join") do
@@ -247,18 +253,18 @@ local was_locked = at_box(function(panel)
         laptop.toggle(speaker, "link_join", ui_controls.text(offer.option))
         t.tick()
     end
+    -- Two joins on the record, counting the ones somebody MADE: the
+    -- electrical pass files its own sews on the same row type, flagged
+    -- `hardwired` (../lunatic/docs/devices/joining.md).
+    local made = 0
+    for _, row in ipairs(t.ledger_rows("link_accepted")) do
+        if not row.hardwired then
+            made = made + 1
+        end
+    end
+    assert(made - before_joins == 2, "two joins on the record: " .. (made - before_joins))
 end)
 assert(was_locked, "the box boots behind its lock screen")
--- Two joins on the record, counting the ones somebody MADE: the
--- electrical pass files its own sews on the same row type, flagged
--- `hardwired` (../lunatic/docs/devices/joining.md).
-local made = 0
-for _, row in ipairs(t.ledger_rows("link_accepted")) do
-    if not row.hardwired then
-        made = made + 1
-    end
-end
-assert(made == 2, "two joins on the record: " .. made)
 to_mark()
 
 -- The tower's own sentence now reports the relay: joined under the
@@ -303,7 +309,13 @@ assert(rim_ok, "a blank tower on the tree still amplifies: " .. table.concat(hea
 -- ---------------------------------------------------------------
 to_panel()
 at_box(function(panel)
-    local held = rows(panel, "link_drop")
+    local held = {}
+    for _, row in rows(panel, "link_drop") do
+        local subject = row.subject
+        if type(subject) ~= "table" or (subject :: { name: unknown }).name ~= "laptop" then
+            held[#held + 1] = row
+        end
+    end
     assert(#held == 2, "the box holds both towers")
     laptop.toggle(speaker, "link_drop", ui_controls.text(held[2].option))
     t.tick()
@@ -332,7 +344,14 @@ at_box(function(panel)
     -- panel feeding the room, and what the wire sewed is exactly what
     -- an engineer may move (../lunatic/docs/devices/joining.md), so it
     -- comes back as a control rather than a grayed row.
-    local offer = ui_controls.pressable(panel, "link_join")[1]
+    local offer = nil
+    for _, row in ui_controls.pressable(panel, "link_join") do
+        local subject = row.subject
+        if type(subject) ~= "table" or (subject :: { name: unknown }).name ~= "laptop" then
+            offer = row
+            break
+        end
+    end
     assert(offer ~= nil, "the released tower is offerable again")
     laptop.toggle(speaker, "link_join", ui_controls.text(offer.option))
     t.tick()

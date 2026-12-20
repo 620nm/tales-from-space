@@ -19,6 +19,7 @@ const EXPECTED_SECTIONS = [
   { key: "machines", label: "lunatic/tfs:editor.section.machines", icon: "chem_dispenser" },
   { key: "furniture", label: "lunatic/tfs:editor.section.furniture", icon: "locker" },
   { key: "equipment", label: "lunatic/tfs:editor.section.equipment", icon: "toolbox" },
+  { key: "mobs", label: "lunatic/tfs:editor.section.mobs", icon: "android" },
   { key: "markers", label: "lunatic/tfs:editor.section.markers", icon: "marker_player_spawn" },
   { key: "decor", label: "lunatic/tfs:editor.section.decor", icon: "nfpa_704_placard" },
 ];
@@ -32,6 +33,7 @@ const EXPECTED_HOMES = {
   structures: "build",
   machines: "machines",
   items: "equipment",
+  mobs: "mobs",
 };
 
 const EXPECTED_CONDUIT_SECTIONS = {
@@ -41,7 +43,7 @@ const EXPECTED_CONDUIT_SECTIONS = {
 
 // Station staples file under declared section keys, not their simulation
 // domains: a mapper building a room navigates Build, Natural, Piping, Power,
-// Machines, Furniture, Equipment, Markers, and Decor.
+// Machines, Furniture, Equipment, Mobs, Markers, and Decor.
 const STRUCTURE_SECTIONS = {
   build: [
     "airlock",
@@ -117,6 +119,10 @@ const ITEM_SECTIONS = {
   ],
 };
 
+const MOB_SECTIONS = {
+  mobs: ["android_shell"],
+};
+
 const EXPECTED_VIEWS = [
   {
     key: "piping",
@@ -151,10 +157,10 @@ const EXPECTED_PROGRAM_ENVS = {
   carry: ["content", "channel", "source", "pass", "mem"],
 };
 
-test("palette_layout declares the nine canonical sections and built-in homes", { skip }, () => {
+test("palette_layout declares the ten canonical sections and built-in homes", { skip }, () => {
   const layout = manifest.palette_layout;
   assert(layout, "editor manifest declares palette_layout");
-  assert.equal(layout.sections.length, EXPECTED_SECTIONS.length, "nine canonical palette sections");
+  assert.equal(layout.sections.length, EXPECTED_SECTIONS.length, "ten canonical palette sections");
   for (const [index, want] of EXPECTED_SECTIONS.entries()) {
     const got = layout.sections[index];
     assert.equal(got.key, want.key, `section[${index}] key`);
@@ -185,6 +191,7 @@ test("station staples declare their palette sections", { skip }, () => {
     ["structure", STRUCTURE_SECTIONS],
     ["machine", MACHINE_SECTIONS],
     ["item", ITEM_SECTIONS],
+    ["mob", MOB_SECTIONS],
   ]) {
     for (const [section, ids] of Object.entries(groups)) {
       for (const id of ids) {
@@ -271,10 +278,14 @@ test("grav_smes declares all 12 multi-cell port rows in Power with resolved labe
 });
 
 test("zero served prototypes fall back to category misc", { skip }, () => {
-  for (const kind of ["items", "structures", "machines"]) {
+  for (const kind of ["items", "structures", "machines", "mobs"]) {
     const entries = served.roster[kind] ?? [];
     assert(entries.length > 0, `served roster carries ${kind}`);
     const misc = entries.filter((entry) => entry.category === "misc").map((entry) => entry.id);
     assert.deepEqual(misc, [], `${kind} has no prototypes in category "misc"`);
   }
+  const android = (served.roster.mobs ?? []).find((entry) => entry.id === "android_shell");
+  assert(android, "served roster mobs includes android_shell");
+  assert.equal(android.sprite, "android", "android_shell serves the android sprite");
+  assert.deepEqual(android.summary, ["id"], "android_shell serves its id summary key");
 });

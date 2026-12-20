@@ -29,7 +29,9 @@ assert(assert(t.room_pressure(6, 3)) < 1, "the chamber starts evacuated")
 local function members()
     local rows = {}
     for _, row in ipairs(ui_controls.rows(laptop.ui(operator).toggles or {})) do
-        if row.field == "link_drop" then
+        local subject = row.subject
+        local is_laptop = type(subject) == "table" and (subject :: { name: unknown }).name == "laptop"
+        if row.field == "link_drop" and not is_laptop then
             table.insert(rows, ui_controls.text(row.option))
         end
     end
@@ -510,13 +512,7 @@ laptop.take(operator, 3, 3)
 laptop.connect(operator, 4, 3, host)
 local released = 0
 while true do
-    local member
-    for _, row in ipairs(ui_controls.rows(laptop.ui(operator).toggles or {})) do
-        if row.field == "link_drop" then
-            member = ui_controls.text(row.option)
-            break
-        end
-    end
+    local member = members()[1]
     if not member then
         break
     end

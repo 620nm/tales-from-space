@@ -75,7 +75,9 @@ laptop.unlock(operator)
 t.run_ticks(2)
 local held = {}
 for _, row in ipairs(ui_controls.rows(laptop.ui(operator).toggles or {})) do
-    if row.field == "link_drop" then
+    local subject = row.subject
+    local is_laptop = type(subject) == "table" and (subject :: { name: unknown }).name == "laptop"
+    if row.field == "link_drop" and not is_laptop then
         table.insert(held, ui_controls.text(row.option))
     end
 end

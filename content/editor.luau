@@ -880,6 +880,16 @@ add_group("item", "equipment", nil, {
     entry("power_cell.tier_5", { "cell", "battery", "power", "bluespace", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
 })
 
+-- Mobs: assembled robotic shells and creatures placed directly on levels.
+add_group("mob", "mobs", "robotics", {
+    entry(
+        "android_shell",
+        { "android", "robot", "silicon", "shell", "assembled", "mob" },
+        { "id" },
+        nil
+    ),
+})
+
 local composed_tools: { ComposedToolDecl } = {}
 
 local palette_layout: PaletteLayoutDecl = {
@@ -954,6 +964,12 @@ local palette_layout: PaletteLayoutDecl = {
             },
         },
         {
+            key = "mobs",
+            label = "lunatic/tfs:editor.section.mobs",
+            icon = "android",
+            categories = { "robotics", "mobs" },
+        },
+        {
             key = "markers",
             label = "lunatic/tfs:editor.section.markers",
             icon = "marker_player_spawn",
@@ -975,6 +991,7 @@ local palette_layout: PaletteLayoutDecl = {
         structures = "build",
         machines = "machines",
         items = "equipment",
+        mobs = "mobs",
     },
     conduit_sections = {
         power = "power",

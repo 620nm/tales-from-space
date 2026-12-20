@@ -1,13 +1,20 @@
 // The gas turbine control window (content/lib/power/gas_turbine_console.luau):
 // shared by local `turbine_computer` consoles and remote laptop `.app` windows.
-// Draws the linked rotor's readout, power switch, logit-graded RangeControl
-// intake valve, connected clients, and audit history.
+// Pins Control | Networking | Logs tabs in the toolbar, keeping the rotor's
+// telemetry and intake valve on Control, network & clients on Networking, and
+// audit history on Logs.
 import type { ListRow, UiNode } from "@lunatic/ui";
 import { Gauge, LabeledList, Section } from "@lunatic/ui";
 import type { DocumentIdentity, TurbineState } from "./document-model";
 import { documentAction, scriptAction } from "./document-action";
+import { auditHistoryPanel, defaultAuditActionLabel } from "./documents/audit-history";
+import { networkPanel } from "./documents/network-panel";
 import { rangeDial } from "./documents/range-dial";
-import { embeddedClientsAndHistory, type EmbeddedSystemFields } from "./documents-embedded";
+import {
+  embeddedClientsSection,
+  embeddedTabs,
+  type EmbeddedSystemFields,
+} from "./documents-embedded";
 import { press, row, text } from "./view";
 import * as S from "./strings";
 
@@ -39,10 +46,7 @@ function turbineAuditAction(action: string, detail?: string | null): string {
   if (action === "set_intake") {
     return S.tfs("ui.turbine.audit_set_intake", { value: detail ?? "" });
   }
-  if (action === "disconnect_client") {
-    return S.tfs("ui.embedded.audit_disconnect_client", { mac: detail ?? "" });
-  }
-  return action;
+  return defaultAuditActionLabel(action, detail);
 }
 
 function valve(id: string, doc: DocumentIdentity, state: TurbineState, active: boolean): UiNode {
@@ -92,8 +96,13 @@ function candidates(id: string, doc: DocumentIdentity, state: TurbineState, acti
   ]);
 }
 
-export function turbineBody(id: string, doc: DocumentIdentity, state: TurbineState, active: boolean): UiNode[] {
-  const embedded = state as TurbineState & EmbeddedSystemFields;
+function turbineControlBody(
+  id: string,
+  doc: DocumentIdentity,
+  state: TurbineState,
+  embedded: EmbeddedSystemFields,
+  active: boolean,
+): UiNode[] {
   if (embedded.source_mode === "remote_app" && embedded.network_online === false) {
     return [text(`${id}/offline`, S.tfs("ui.turbine.remote_offline"), ["notice"])];
   }
@@ -132,7 +141,28 @@ export function turbineBody(id: string, doc: DocumentIdentity, state: TurbineSta
       }),
       LabeledList(`${id}/readings`, readings(state)),
     ]),
-    ...embeddedClientsAndHistory(id, doc, embedded, active, { actionLabel: turbineAuditAction }),
     candidates(id, doc, state, active),
   ];
+}
+
+/** Split the gas turbine console into pinned embedded tabs and active tab body. */
+export function turbineParts(
+  id: string,
+  doc: DocumentIdentity,
+  state: TurbineState,
+  active: boolean,
+): { toolbar: UiNode[]; body: UiNode[] } {
+  const embedded = state as TurbineState & EmbeddedSystemFields;
+  const { tab, bar } = embeddedTabs(id, doc, embedded);
+  let body: UiNode[];
+  if (tab === "network") {
+    body = networkPanel(id, doc, embedded.network, active, {
+      clients: embeddedClientsSection(id, doc, embedded, active),
+    });
+  } else if (tab === "logs") {
+    body = [auditHistoryPanel(id, embedded.history, { actionLabel: turbineAuditAction })];
+  } else {
+    body = turbineControlBody(id, doc, state, embedded, active);
+  }
+  return { toolbar: [bar], body };
 }

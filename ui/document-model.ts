@@ -71,6 +71,31 @@ export interface CopierState {
   failed?: boolean;
   reason?: string;
 }
+/** One visible access point row reported inside a device's network snapshot. */
+export interface NetworkHubRow {
+  mac?: string;
+  name?: string;
+  distance?: number;
+  online?: boolean;
+  locked?: boolean;
+  connected?: boolean;
+  available?: boolean;
+  refusal?: string | null;
+}
+
+/** Unified networking view streamed by embedded systems and laptops. */
+export interface DeviceNetworkView {
+  mac?: string | null;
+  state?: string;
+  online?: boolean;
+  parent_mac?: string | null;
+  parent_name?: string | null;
+  auto_discover?: boolean;
+  hardwired?: boolean;
+  can_manage?: boolean;
+  hubs?: NetworkHubRow[];
+}
+
 /** The gas turbine console's view (content/lib/power/gas_turbine_console.luau). */
 export interface TurbineCandidate {
   mac?: string;
@@ -92,6 +117,7 @@ export interface TurbineState {
   max_temperature_k?: number;
   intake_k?: number;
   intake?: number;
+  network?: DeviceNetworkView;
 }
 
 /** The LAYOUT a module list asks for; never a renderer, never an act. */

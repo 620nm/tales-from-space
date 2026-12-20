@@ -117,6 +117,12 @@ local function desktop_files(): { ui_controls.Record }
     return ui_controls.rows(desktop.files or {})
 end
 
+local function desktop_data(): ui_controls.Record
+    local state = ui_controls.record(assert(t.ui(p), "laptop desktop is open"))
+    local script = if state.script then ui_controls.record(state.script) else state
+    return ui_controls.record(script.data)
+end
+
 local function find_app_file(): ui_controls.Record?
     for _, file in desktop_files() do
         if file.store == "host" and file.name == "gas_turbine_control" and file.ext == "app" then
@@ -140,11 +146,53 @@ local embedded_view = data_of(CONSOLE_CHANNEL)
 assert(embedded_view.source_mode == "embedded", "console runs in embedded mode")
 assert(embedded_view.privileged == true, "embedded console has privileged access")
 assert(#ui_controls.rows(embedded_view.clients) >= 1, "embedded console appears in clients")
-assert(ui_controls.find(p, "/clients", scope_of(CONSOLE_CHANNEL)), "clients section is drawn")
-assert(ui_controls.find(p, "/history", scope_of(CONSOLE_CHANNEL)), "history section is drawn")
+assert(ui_controls.find(p, "/tab/control", scope_of(CONSOLE_CHANNEL)), "Control tab is pinned")
+assert(ui_controls.find(p, "/tab/network", scope_of(CONSOLE_CHANNEL)), "Networking tab is pinned")
+assert(ui_controls.find(p, "/tab/logs", scope_of(CONSOLE_CHANNEL)), "Logs tab is pinned")
+assert(
+    ui_controls.find(p, "/clients", scope_of(CONSOLE_CHANNEL)) == nil,
+    "clients section is omitted on initial Control tab"
+)
+assert(
+    ui_controls.find(p, "/history", scope_of(CONSOLE_CHANNEL)) == nil,
+    "history section is omitted on initial Control tab"
+)
 assert(
     ui_controls.find(p, "/regulate/valve/slider", scope_of(CONSOLE_CHANNEL)),
     "intake valve renders RangeControl slider"
+)
+
+t.ui_press(p, control(CONSOLE_CHANNEL, "/tab/network"))
+t.run_ticks(1)
+assert(
+    ui_controls.find(p, "/clients", scope_of(CONSOLE_CHANNEL)),
+    "clients section is drawn on Networking tab"
+)
+assert(
+    ui_controls.find(p, "/network/current", scope_of(CONSOLE_CHANNEL)),
+    "network status section is drawn on Networking tab"
+)
+assert(
+    ui_controls.find(p, "/history", scope_of(CONSOLE_CHANNEL)) == nil,
+    "history section stays off Networking tab"
+)
+
+t.ui_press(p, control(CONSOLE_CHANNEL, "/tab/logs"))
+t.run_ticks(1)
+assert(
+    ui_controls.find(p, "/history", scope_of(CONSOLE_CHANNEL)),
+    "history section is drawn on Logs tab"
+)
+assert(
+    ui_controls.find(p, "/clients", scope_of(CONSOLE_CHANNEL)) == nil,
+    "clients section stays off Logs tab"
+)
+
+t.ui_press(p, control(CONSOLE_CHANNEL, "/tab/control"))
+t.run_ticks(1)
+assert(
+    ui_controls.find(p, "/toggle_power", scope_of(CONSOLE_CHANNEL)),
+    "switching back to Control tab restores power switch"
 )
 
 t.ui_press(p, control(CONSOLE_CHANNEL, "/toggle_power"))
@@ -172,19 +220,28 @@ assert(
 )
 
 local root_history = ui_controls.rows(data_of(CONSOLE_CHANNEL).history)
-assert(#root_history >= 3, "start, regulate, and stop are audited")
+assert(#root_history >= 4, "connect, start, regulate, and stop are audited")
+local saw_root_connect = false
 local saw_root_start = false
 local saw_root_intake = false
+local saw_root_stop = false
 for _, entry in root_history do
     assert(entry.actor_kind == "root", "direct console actions attribute to root")
     assert(entry.actor_name == nil, "root entries carry no user name")
-    if entry.action == "start" then
+    if entry.action == "connect_client" then
+        saw_root_connect = true
+    elseif entry.action == "start" then
         saw_root_start = true
     elseif entry.action == "set_intake" and entry.detail == "0.50" then
         saw_root_intake = true
+    elseif entry.action == "stop" then
+        saw_root_stop = true
     end
 end
-assert(saw_root_start and saw_root_intake, "audit log records root start and intake changes")
+assert(
+    saw_root_connect and saw_root_start and saw_root_intake and saw_root_stop,
+    "audit log records root connect, start, intake, and stop events"
+)
 t.ui_close(p, CONSOLE_CHANNEL)
 t.run_ticks(2)
 
@@ -284,18 +341,20 @@ local direct_uid = ui_controls.number(direct_app.uid)
 t.ui_close(p)
 t.run_ticks(2)
 
--- 4. Join laptop to the turbine's access point, launch app, and control turbine.
-assert(laptop.connect(p, 3, 1, "access_point") ~= nil, "laptop reaches the access point")
-laptop.unlock(p)
-t.run_ticks(2)
-local offer = ui_controls.pressable(laptop.ui(p), "link_join")[1]
-assert(offer ~= nil, "laptop is joinable on the access point")
-laptop.toggle(p, "link_join", ui_controls.text(offer.option))
-t.run_ticks(2)
-laptop.close(p)
-
+-- 4. Powered laptop auto-discovers the nearby keyless AP; launch app and control turbine.
 t.use_self(p)
 t.run_ticks(2)
+assert(
+    eventually(function()
+        local net = desktop_data().network
+        if type(net) ~= "table" then
+            return false
+        end
+        local rec = ui_controls.record(net)
+        return rec.online == true and rec.auto_discover == true
+    end, 3),
+    "powered laptop auto-discovers and joins the nearby keyless access point"
+)
 t.ui_press(p, control(nil, "/app/" .. tostring(direct_uid) .. "/launch"))
 t.run_ticks(2)
 assert(
@@ -337,6 +396,7 @@ assert(
 
 local user_history = ui_controls.rows(data_of(REMOTE_CHANNEL).history)
 local saw_user_start = false
+local saw_user_connect = false
 for _, entry in user_history do
     if entry.action == "start" and entry.actor_kind == "user" then
         assert(
@@ -344,9 +404,14 @@ for _, entry in user_history do
             "laptop actions log the authenticated user name"
         )
         saw_user_start = true
+    elseif entry.action == "connect_client" and entry.actor_kind == "user" then
+        saw_user_connect = true
     end
 end
-assert(saw_user_start, "audit history attributes laptop start to authenticated user")
+assert(
+    saw_user_start and saw_user_connect,
+    "audit history records authenticated user connect and start"
+)
 
 -- 5. Disconnect laptop from privileged `turbine_computer`: revokes laptop access.
 t.ui_close(p, REMOTE_CHANNEL)
@@ -374,6 +439,8 @@ for index, client in console_clients do
     end
 end
 assert(laptop_index ~= nil, "console sees connected laptop in client roster")
+t.ui_press(p, control(CONSOLE_CHANNEL, "/tab/network"))
+t.run_ticks(1)
 t.ui_press(p, control(CONSOLE_CHANNEL, "/clients/" .. tostring(laptop_index) .. "/disconnect"))
 assert(
     eventually(function()
@@ -386,6 +453,19 @@ assert(
     end, 5),
     "disconnecting removes laptop from connected clients"
 )
+t.ui_press(p, control(CONSOLE_CHANNEL, "/tab/logs"))
+t.run_ticks(1)
+assert(
+    ui_controls.find(p, "/history", scope_of(CONSOLE_CHANNEL)),
+    "Logs tab renders audit history after disconnect"
+)
+local saw_disconnect = false
+for _, entry in ui_controls.rows(data_of(CONSOLE_CHANNEL).history) do
+    if entry.action == "disconnect_client" and entry.detail == laptop_mac then
+        saw_disconnect = true
+    end
+end
+assert(saw_disconnect, "disconnect_client is recorded in Logs")
 t.ui_close(p, CONSOLE_CHANNEL)
 t.run_ticks(2)
 

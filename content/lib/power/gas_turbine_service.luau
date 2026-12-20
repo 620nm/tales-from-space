@@ -597,7 +597,7 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
         return
     end
     if should_touch and registered_kind ~= nil then
-        local ok_touch, touch_reason = connected_clients.touch_client(
+        local ok_touch, touch_reason, client_added = connected_clients.touch_client(
             rotor,
             ev.from,
             source_name,
@@ -607,6 +607,16 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
         if not ok_touch then
             reply(false, touch_reason or "revoked", false, false, touch_reason == "revoked", is_silicon)
             return
+        end
+        if client_added then
+            connected_clients.record_change(rotor, {
+                actor_kind = audit_actor_kind,
+                actor_name = audit_actor_name,
+                source_mac = ev.from,
+                source_name = source_name,
+                action = "connect_client",
+                detail = source_name .. " [" .. ev.from .. "]",
+            })
         end
     end
     local privileged =

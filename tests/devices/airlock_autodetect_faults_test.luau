@@ -90,7 +90,9 @@ local host = assert(t.target_at(operator, 4, 3, "access_point"))
 local function members()
     local rows = {}
     for _, row in ipairs(ui_controls.rows(laptop.ui(operator).toggles or {})) do
-        if row.field == "link_drop" then
+        local subject = row.subject
+        local is_laptop = type(subject) == "table" and (subject :: { name: unknown }).name == "laptop"
+        if row.field == "link_drop" and not is_laptop then
             table.insert(rows, ui_controls.text(row.option))
         end
     end

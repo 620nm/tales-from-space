@@ -6,7 +6,7 @@ labels, view names and sample descriptions localized in `locale/en.json`.
 
 ## Palette layout, views and programs
 
-`palette_layout` declares nine rail sections in order (`lunatic/tfs:editor.section.*`),
+`palette_layout` declares ten rail sections in order (`lunatic/tfs:editor.section.*`),
 each with an atlas `icon`, ordered `categories`, and optional relevance hints:
 
 | Section | Icon | Relevance hints | Role |
@@ -18,14 +18,16 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
 | `machines` | `chem_dispenser` | — | medical fixtures, process plants, computers, vendors, comms |
 | `furniture` | `locker` | — | tables, racks, seating, beds, lockers, crates, freezers |
 | `equipment` | `toolbox` | — | ID cards, portable electronics, tools, wearables, fittings, power cells & machine components |
+| `mobs` | `android` | — | assembled robotic shells and creatures (`robotics`, `mobs`) |
 | `markers` | `marker_player_spawn` | — | spawn markers (`spawns`) |
 | `decor` | `nfpa_704_placard` | — | decals, signs, posters, lighting |
 
 `palette_layout.homes` files built-in sources that name no `section`:
 `compositions` → `build`, `terrain` → `natural`, `matter_blends` → `piping`,
 `conduits` → `power`, `decals` → `decor`, `structures` → `build`,
-`machines` → `machines`, and `items` → `equipment`. `conduit_sections` routes
-`power` → `power` and `pipe` → `piping`. `composed_tools` is empty.
+`machines` → `machines`, `items` → `equipment`, and `mobs` → `mobs`.
+`conduit_sections` routes `power` → `power` and `pipe` → `piping`.
+`composed_tools` is empty.
 
 `views` declares four Strata presets (`lunatic/tfs:editor.view.*`):
 - `piping`: `subfloor` lens, shows `pipe` conduits, dims `placed` and `decals`.
@@ -42,9 +44,9 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
   env docs for `content`, `channel`, `source`, `pass`, and `mem`
   (`content/lib/radio_relay.luau`).
 
-`tools/test-editor-sections.mjs` pins the nine sections, `homes`,
-`conduit_sections`, staple section assignments, four `views`, both
-`programs.slots`, and zero `misc` prototypes.
+`tools/test-editor-sections.mjs` pins the ten sections, `homes` (including
+`mobs`), `conduit_sections`, staple section assignments (including `mob:android_shell`),
+four `views`, both `programs.slots`, and zero `misc` prototypes.
 
 ## Prototype metadata and previews
 
@@ -71,6 +73,11 @@ glazed grilles under `grille`,
 `life_support_power_unit` exposes a `cell` choice row (empty or
 `power_cell`..`tier_5`), while `vent.layer3` and `air_scrubber.layer3` offer
 single-line Layer 3 variants beside the default Layer 4 / Layer 2 fixtures.
+
+`android_shell` (`kind = "mob"`, `content/mobs/android_shell.luau`) files under
+`mobs` / `robotics` with `summary = { "id" }`; mob entries admit `section`,
+`category`, `keywords`, `variant_of`, `summary` (`id`), and unconditional
+`previews`, refusing `mirror`, `state`, `properties`, `defaults`, and `presets`.
 
 To add a preview for another structure, add its `kind` and `id` to `prototypes`
 with specific combinations before broader fallbacks:
