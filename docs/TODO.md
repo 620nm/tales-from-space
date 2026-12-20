@@ -38,11 +38,16 @@ reach proxy, cited `file:line` against the tg checkout, with specs in
 
 ## Speech stacking
 
-`ui/voice.ts` draws each speech bubble alone, so overlapping speakers
-overprint.
+`ui/voice.ts` and `ui/world-overlays.ts` stack each speaker's bounded queue
+vertically inside an entity-anchored `rune-stack` column (newest nearest the
+speaker, older lines pushed upward with per-bubble expiry);
+`ui/fixtures/hover/speech-stack.json`, `tools/test-speech-stacking.mjs` and
+`tools/ui-geometry-check.mjs` cover the contract, leaving only the GPUI
+`ui_shot` acceptance capture.
 
-Done: `ui/voice.ts` stacks bubbles over the engine's bounded per-speaker
-queue, newest nearest the speaker, with a UI acceptance capture.
+Done: `ui_shot` baselines are recorded and reviewed for
+`ui/fixtures/hover/speech-stack.json` (and refreshed for `speech-spawn` and
+`speech-expiry`) with `ui-shots` green.
 
 ## Pin the engine revision
 

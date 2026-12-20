@@ -146,6 +146,47 @@ test("hover cards preserve declared row and priority ordering", () => {
   assert.ok(wire.y < view.y, "lower order hover row sits above higher order row");
 });
 
+test("speech-stack.rects.json: bubbles stack upward per speaker without overprinting and collapse on expiry", () => {
+  const geometry = readJson("hover/speech-stack.rects.json");
+  assert.equal(geometry.viewport.w, 800);
+  assert.equal(geometry.viewport.h, 500);
+  const { boxes } = geometry;
+  const expired = boxes["lunatic/tfs/speech/1/6"];
+  assert.ok(!expired || (expired.w === 0 && expired.h === 0), "expired bubble collapses to zero area");
+
+  const stack1 = requiredBox(boxes, "lunatic/tfs/speech/1");
+  const b7 = requiredBox(boxes, "lunatic/tfs/speech/1/7");
+  const b9 = requiredBox(boxes, "lunatic/tfs/speech/1/9");
+  const b11 = requiredBox(boxes, "lunatic/tfs/speech/1/11");
+  const stack2 = requiredBox(boxes, "lunatic/tfs/speech/2");
+  const b8 = requiredBox(boxes, "lunatic/tfs/speech/2/8");
+  const b10 = requiredBox(boxes, "lunatic/tfs/speech/2/10");
+  const comms = requiredBox(boxes, "lunatic/tfs/hud-comms");
+
+  for (const [name, box] of [
+    ["speech/1", stack1], ["speech/2", stack2],
+    ["speech/1/7", b7], ["speech/1/9", b9], ["speech/1/11", b11],
+    ["speech/2/8", b8], ["speech/2/10", b10],
+  ]) {
+    assert.ok(box.x >= 0 && box.y >= 0, `${name} starts inside viewport`);
+    assert.ok(box.x + box.w <= 800 && box.y + box.h <= 500, `${name} ends inside viewport`);
+    assert.ok(!intersects(box, comms), `${name} stays clear of hud-comms`);
+  }
+
+  assert.ok(Math.abs(stack1.y - b7.y) < 0.5, "expired bubble leaves no gap above speaker 1 oldest active bubble");
+  assert.ok(b7.y + b7.h < b9.y, "speaker 1 oldest bubble sits strictly above wrapped middle bubble");
+  assert.ok(b9.y + b9.h < b11.y, "speaker 1 wrapped bubble sits strictly above newest bubble");
+  assert.ok(b9.h > b11.h, "wrapped middle bubble is taller than single-line newest bubble");
+  assert.ok(Math.abs((b11.y + b11.h) - 240) < 0.5, "speaker 1 newest bubble sits on its bottom anchor");
+  assert.ok(Math.abs((stack1.y + stack1.h) - 240) < 0.5, "speaker 1 stack bottom sits on its anchor");
+
+  assert.ok(b8.y + b8.h < b10.y, "speaker 2 older bubble sits strictly above newest bubble");
+  assert.ok(Math.abs((b10.y + b10.h) - 240) < 0.5, "speaker 2 newest bubble sits on its bottom anchor");
+  assert.ok(Math.abs((stack2.y + stack2.h) - 240) < 0.5, "speaker 2 stack bottom sits on its anchor");
+  assert.ok(!intersects(stack1, stack2), "separate speakers do not overlap");
+  assert.ok(stack1.x + stack1.w < stack2.x, "speaker 1 and speaker 2 stay horizontally separated");
+});
+
 const inventoryControls = ["hand/0/pick", "hand/1/pick", "hand-controls", "carry"];
 for (const [name, path, root, nested, parent] of [
   ["worn", "inventory/inventory-worn-roster.rects.json", "storage/equipment/back/", "storage/equipment/back/0", "stored/equipment/back/0/take"],

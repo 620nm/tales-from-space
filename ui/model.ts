@@ -143,6 +143,15 @@ export interface ContextTarget {
   conduit?: Json;
   examine?: Json;
 }
+export interface SpeechRow {
+  id: number;
+  sequence: number;
+  channel?: string | null;
+  /** Who was heard: what the lettering's color is hashed from. */
+  name?: string | null;
+  text: string;
+  whisper?: boolean;
+}
 export interface GameplayView {
   body: boolean;
   documents?: Record<string, PanelDocument>;
@@ -195,14 +204,6 @@ export interface GameplayView {
     };
     context?: ContextTarget[];
     progress?: { job: number; sequence: number; ms: number }[];
-    speech?: {
-      id: number;
-      sequence: number;
-      channel?: string | null;
-      /** Who was heard: what the lettering's color is hashed from. */
-      name?: string | null;
-      text: string;
-      whisper?: boolean;
-    }[];
+    speech?: SpeechRow[];
   };
 }

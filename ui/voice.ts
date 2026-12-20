@@ -1,14 +1,45 @@
-// The color a voice wears over the station, ported from tgstation's
-// `colorize_string` (code/__HELPERS/colors.dm:118-153) so a speaker
-// keeps one pastel hue wherever they are heard. The band is tg's own
+// Voice color and per-speaker speech bubble stacking over the station.
+//
+// The color a voice wears is ported from tgstation's `colorize_string`
+// (code/__HELPERS/colors.dm:118-153) so a speaker keeps one pastel hue
+// wherever they are heard. The band is tg's own
 // (code/__DEFINES/colors.dm:536-539); only the hash differs, because a
 // UI guest has neither md5 nor a round id to salt one with.
+//
+// Bubbles are lettering, not boxes (tgstation `interface/skin.dmf:79`
+// `.maptext`, `code/datums/chatmessage.dm:1-18`). Each speaker's bounded
+// queue (`docs/pack-ui/surfaces.md` §Speech rows) stacks in one bottom-
+// anchored column over their entity: oldest line at the top, newest at
+// the bottom nearest the speaker, each bubble expiring independently.
+import type { UiNode } from "@lunatic/ui";
+import { color } from "@lunatic/ui";
+import type { SpeechRow } from "./model";
+import { column, row, some, text } from "./view";
+import * as S from "./strings";
 
 /** tg `CM_COLOR_SAT_MIN`/`MAX`, `CM_COLOR_LUM_MIN`/`MAX`. */
 const SAT_MIN = 0.6;
 const SAT_MAX = 0.7;
 const LUM_MIN = 0.65;
 const LUM_MAX = 0.75;
+
+/** Engine per-speaker speech queue cap (`docs/pack-ui/surfaces.md`). */
+export const SPEECH_PER_SPEAKER = 4;
+/** Engine total speech row cap across all speakers. */
+export const SPEECH_ROWS = 64;
+
+// tg CHAT_MESSAGE_SPAWN_TIME (0.2s) fades linearly
+// (tgstation/code/datums/chatmessage.dm:293); this pack pairs that fade with
+// its own 8px rise. tg CHAT_MESSAGE_LIFESPAN is 5s and CHAT_MESSAGE_EOL_FADE
+// the last 0.7s of it, which is exactly what the host does to an expiring node
+// — so the lifetime is the whole 5s.
+export const SPEECH_LIFESPAN_MS = 5000;
+
+export interface SpeakerSpeechStack {
+  speakerId: number;
+  /** Retained lines for this speaker, oldest first (top) to newest last (bottom). */
+  rows: SpeechRow[];
+}
 
 // tg reads three bytes out of `md5(name + round_id)` at a per-round
 // offset. A 32-bit FNV-1a over the name stands in: same three bytes,
@@ -61,4 +92,99 @@ export function voiceColor(name: string): string {
   // `sector` is clamped to 0..5 above, so the index cannot miss.
   const [r, g, b] = wheel[sector]!;
   return `#${hex(r)}${hex(g)}${hex(b)}`;
+}
+
+/**
+ * Group speech rows by speaker while honoring the engine's bounded queue
+ * (`perSpeaker` newest lines per speaker, `totalCap` across all speakers),
+ * deduplicating repeated `(id, sequence)` entries and ordering each stack
+ * oldest-first so bottom-anchoring places the newest line nearest its speaker.
+ */
+export function stackSpeechRows(
+  rows: readonly SpeechRow[] | undefined,
+  perSpeaker = SPEECH_PER_SPEAKER,
+  totalCap = SPEECH_ROWS,
+): SpeakerSpeechStack[] {
+  if (!rows?.length || perSpeaker <= 0 || totalCap <= 0) return [];
+  const ordered = rows
+    .filter((entry) => Number.isFinite(entry.id) && Number.isFinite(entry.sequence))
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => (a.entry.sequence - b.entry.sequence) || (a.index - b.index));
+
+  const kept: SpeechRow[] = [];
+  const counts = new Map<number, number>();
+  for (const { entry } of ordered) {
+    const duplicate = kept.findIndex(
+      (existing) => existing.id === entry.id && existing.sequence === entry.sequence,
+    );
+    if (duplicate >= 0) {
+      kept[duplicate] = entry;
+      continue;
+    }
+    const spoken = counts.get(entry.id) ?? 0;
+    if (spoken >= perSpeaker) {
+      const oldest = kept.findIndex((existing) => existing.id === entry.id);
+      if (oldest >= 0) kept.splice(oldest, 1);
+      counts.set(entry.id, Math.max(0, spoken - 1));
+    } else if (kept.length >= totalCap) {
+      const dropped = kept.shift();
+      if (dropped) {
+        const next = (counts.get(dropped.id) ?? 1) - 1;
+        if (next > 0) counts.set(dropped.id, next);
+        else counts.delete(dropped.id);
+      }
+    }
+    kept.push(entry);
+    counts.set(entry.id, (counts.get(entry.id) ?? 0) + 1);
+  }
+
+  const bySpeaker = new Map<number, SpeechRow[]>();
+  for (const entry of kept) {
+    const stack = bySpeaker.get(entry.id);
+    if (stack) stack.push(entry);
+    else bySpeaker.set(entry.id, [entry]);
+  }
+  const out: SpeakerSpeechStack[] = [];
+  for (const [speakerId, speakerRows] of bySpeaker) {
+    out.push({ speakerId, rows: speakerRows });
+  }
+  return out;
+}
+
+function speechBubble(speech: SpeechRow): UiNode {
+  // A voice keeps one hue wherever it is heard; a name the wire left
+  // empty falls back to the speaker's own id so the hue is still theirs.
+  const paint = color(voiceColor(speech.name || String(speech.id)));
+  const key = `speech/${speech.id}/${speech.sequence}`;
+  return {
+    ...row(
+      key,
+      some(
+        speech.channel
+          ? text(`${key}/chan`, S.channel(speech.channel), ["rune-chan"])
+          : null,
+        text(
+          `${key}/text`,
+          speech.whisper
+            ? S.tfs("ui.comms.whispered", { text: speech.text })
+            : speech.text,
+          ["rune-said"],
+          // theme-lint: allow the speaker's own hue
+          paint ? { color: paint } : undefined,
+        ),
+      ),
+      { cls: ["rune"], style: { motion: { name: "speech-spawn" } } },
+    ),
+    expires: SPEECH_LIFESPAN_MS,
+  };
+}
+
+/** One entity-anchored vertical stack per speaker, newest line at the bottom. */
+export function speechOverlays(rows: readonly SpeechRow[] | undefined): UiNode[] {
+  return stackSpeechRows(rows).map(({ speakerId, rows: speakerRows }) => ({
+    ...column(`speech/${speakerId}`, speakerRows.map(speechBubble), {
+      cls: ["rune-stack"],
+    }),
+    anchor: String(speakerId),
+  }));
 }

@@ -162,6 +162,12 @@ export const hudRules: UiStyleRule[] = [
   // of its native 11 (`PIXEL_NATIVE`), the one nearest the 12 the tile
   // ratio would give. Fixed width, because an anchored box with auto
   // width shrink-wraps against the viewport edge into a word tower.
+  // Each speaker's stack is bottom-anchored as one column so older lines
+  // rise cleanly above newer ones regardless of wrapped line height.
+  rule("rune-stack", {
+    width: 168, gap: 3, alignItems: "center",
+    backgroundColor: "transparent", border: none, boxShadow: flat, pointerEvents: "none",
+  }),
   rule("rune", {
     width: 168, gap: 3, paddingLeft: 2, paddingRight: 2,
     flexWrap: "wrap", alignItems: "center", justifyContent: "center", textAlign: "center",

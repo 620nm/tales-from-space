@@ -1,0 +1,121 @@
+{
+  "note": "Overlapping bubbles stack per speaker with the newest nearest the anchor, wrapped lines pushing older bubbles upward without overprinting, and expired lines collapsing cleanly.",
+  "viewport": { "width": 800, "height": 500, "dpr": 1 },
+  "timeMs": 300,
+  "anchors": {
+    "1": { "x": 460, "y": 240 },
+    "2": { "x": 660, "y": 240 }
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": { "you": 1, "name": "Chief Engineer" },
+      "speech": [
+        { "id": 1, "sequence": 6, "name": "Chief Engineer", "text": "Earlier line that expires" }
+      ]
+    },
+    "documents": {},
+    "log": []
+  },
+  "expect": {
+    "visible": ["speech/1", "speech/1/6", "speech/1/6/text"]
+  },
+  "steps": [
+    {
+      "type": "view",
+      "timeMs": 2000,
+      "view": {
+        "version": 5,
+        "revision": 2,
+        "body": true,
+        "state": {
+          "identity": { "you": 1, "name": "Chief Engineer" },
+          "speech": [
+            { "id": 1, "sequence": 6, "name": "Chief Engineer", "text": "Earlier line that expires" },
+            { "id": 1, "sequence": 7, "name": "Chief Engineer", "text": "Hold the line at airlock two." },
+            { "id": 2, "sequence": 8, "channel": "common", "name": "Quartermaster", "text": "Supply shuttle inbound." },
+            { "id": 1, "sequence": 9, "name": "Chief Engineer", "text": "Pressure is climbing fast in the east hallway, seal the bulkhead now." },
+            { "id": 2, "sequence": 10, "name": "Quartermaster", "text": "Meet me by cargo", "whisper": true },
+            { "id": 1, "sequence": 11, "name": "Chief Engineer", "text": "Clear!" }
+          ]
+        },
+        "documents": {},
+        "log": []
+      },
+      "expect": {
+        "visible": ["speech/1", "speech/1/6"]
+      }
+    },
+    {
+      "type": "view",
+      "timeMs": 2500,
+      "view": {
+        "version": 5,
+        "revision": 3,
+        "body": true,
+        "state": {
+          "identity": { "you": 1, "name": "Chief Engineer" },
+          "speech": [
+            { "id": 1, "sequence": 6, "name": "Chief Engineer", "text": "Earlier line that expires" },
+            { "id": 1, "sequence": 7, "name": "Chief Engineer", "text": "Hold the line at airlock two." },
+            { "id": 2, "sequence": 8, "channel": "common", "name": "Quartermaster", "text": "Supply shuttle inbound." },
+            { "id": 1, "sequence": 9, "name": "Chief Engineer", "text": "Pressure is climbing fast in the east hallway, seal the bulkhead now." },
+            { "id": 2, "sequence": 10, "name": "Quartermaster", "text": "Meet me by cargo", "whisper": true },
+            { "id": 1, "sequence": 11, "name": "Chief Engineer", "text": "Clear!" }
+          ]
+        },
+        "documents": {},
+        "log": []
+      },
+      "expect": {
+        "visible": [
+          "speech/1",
+          "speech/1/6",
+          "speech/1/7",
+          "speech/1/9",
+          "speech/1/11",
+          "speech/2",
+          "speech/2/8",
+          "speech/2/10"
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "timeMs": 5100,
+      "view": {
+        "version": 5,
+        "revision": 4,
+        "body": true,
+        "state": {
+          "identity": { "you": 1, "name": "Chief Engineer" },
+          "speech": [
+            { "id": 1, "sequence": 6, "name": "Chief Engineer", "text": "Earlier line that expires" },
+            { "id": 1, "sequence": 7, "name": "Chief Engineer", "text": "Hold the line at airlock two." },
+            { "id": 2, "sequence": 8, "channel": "common", "name": "Quartermaster", "text": "Supply shuttle inbound." },
+            { "id": 1, "sequence": 9, "name": "Chief Engineer", "text": "Pressure is climbing fast in the east hallway, seal the bulkhead now." },
+            { "id": 2, "sequence": 10, "name": "Quartermaster", "text": "Meet me by cargo", "whisper": true },
+            { "id": 1, "sequence": 11, "name": "Chief Engineer", "text": "Clear!" }
+          ]
+        },
+        "documents": {},
+        "log": []
+      },
+      "expect": {
+        "absent": ["speech/1/6"],
+        "visible": [
+          "speech/1",
+          "speech/1/7",
+          "speech/1/9",
+          "speech/1/11",
+          "speech/2",
+          "speech/2/8",
+          "speech/2/10"
+        ]
+      }
+    }
+  ]
+}
