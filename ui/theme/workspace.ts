@@ -7,7 +7,7 @@
 import type { RolePatch, UiStyleRule } from "@lunatic/ui";
 import { kitTheme, rule } from "@lunatic/ui";
 import { roles, screenRoles } from "./roles";
-import { cover, edge, none } from "./parts";
+import { cover, edge, flat, none } from "./parts";
 import { alpha, black, dim, ink, line, phosphor, screen, surface } from "./tokens";
 
 const SCREEN = "computer-screen";
@@ -49,7 +49,11 @@ export const workspaceRules: UiStyleRule[] = [
   rule("computer-off", { backgroundColor: black }),
   rule("computer-remote", { display: "flex", flexDirection: "column", backgroundColor: black }),
   rule("computer-toolbar", { flexShrink: 0, paddingTop: 4, paddingBottom: 4, paddingLeft: 8, paddingRight: 8 }),
-  rule("remote-screen-stage", { flexGrow: 1, minHeight: 0, width: "100%", position: "relative", overflow: "hidden", backgroundColor: black }),
+  rule("remote-screen-stage", {
+    flexGrow: 1, minWidth: 0, minHeight: 0, width: "100%", maxWidth: "100%",
+    padding: 0, gap: 0, border: none, borderRadius: 0, boxShadow: flat,
+    position: "relative", overflow: "hidden", backgroundColor: black,
+  }),
   rule("remote-viewport", { width: "100%", height: "100%", pointerEvents: "auto" }),
   rule("remote-target-name", { fontSize: 12, color: dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }),
   rule("remote-link-badge", { flexShrink: 0 }),

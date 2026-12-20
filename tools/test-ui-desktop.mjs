@@ -12,6 +12,7 @@ const built = await build({
     contents: `export { readoutText } from './labels';
       export { desktopPane } from './documents-desktop';
       export { default as hud, renderGameplayHud } from './main';
+      export { workspaceRules } from './theme/workspace';
       export { begin, event } from './view';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
     loader: "ts",
@@ -22,7 +23,7 @@ const built = await build({
   platform: "node",
   write: false,
 });
-const { readoutText, desktopPane, renderGameplayHud, begin, event } = await import(
+const { readoutText, desktopPane, renderGameplayHud, workspaceRules, begin, event } = await import(
   `data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString("base64")}`,
 );
 
@@ -107,12 +108,22 @@ test("laptop desktop renders interactive remote viewport and full re-rendered HU
   begin();
   const root = desktopPane("doc/1/1", doc, scriptState, true, undefined, view, renderGameplayHud);
   const all = walkNodes(root);
+  const stage = all.find((n) => n.id === "doc/1/1/remote-stage");
+  assert.ok(stage, "remote stage mounts inside laptop desktop pane");
+  assert.ok(stage.class?.includes("remote-screen-stage"), "remote stage carries remote-screen-stage class");
+  assert.ok(!stage.class?.includes("pane"), "remote stage does not inherit pane's 560px maxWidth clamp");
+  const stageRule = workspaceRules.find((r) => r.class === "remote-screen-stage");
+  assert.equal(stageRule?.props.maxWidth, "100%", "remote-screen-stage expands to full window width");
+  assert.equal(stageRule?.props.minWidth, 0, "remote-screen-stage clears minWidth");
+  assert.equal(stageRule?.props.padding, 0, "remote-screen-stage has zero padding");
+
   const viewport = all.find((n) => n.type === "viewport" && n.camera === cameraKey);
   assert.ok(viewport, "interactive viewport renders inside laptop desktop pane");
   assert.equal(viewport.interactive, true, "remote android viewport is marked interactive");
 
   const hudLayer = all.find((n) => n.id === "doc/1/1/remote-hud");
   assert.ok(hudLayer, "re-rendered HUD layer mounts inside laptop stage");
+  assert.ok(!hudLayer.class?.includes("pane"), "remote HUD layer does not inherit pane constraints");
   const hudNodes = walkNodes(hudLayer);
   const hudIds = new Set(hudNodes.map((n) => n.id));
   assert.ok(hudIds.has(`remote/${cameraKey}/hud-comms`), "remote HUD includes chat/comms panel");

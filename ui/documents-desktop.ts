@@ -17,7 +17,7 @@ import {
   type WorkspaceParts,
 } from "./files";
 import { refusalDialog } from "./documents-device";
-import { icon, press, screen, some, text } from "./view";
+import { icon, panel, press, screen, some, text } from "./view";
 import { tfs } from "./strings";
 
 interface DesktopAppData {
@@ -207,7 +207,7 @@ export function desktopPane(
           documents: remote.documents ?? {},
           log: remote.log ?? [],
         };
-        stageChildren.push(Pane(
+        stageChildren.push(panel(
           `${id}/remote-hud`,
           renderRemoteHud(remoteView, remoteHudScope(cameraKey)),
           {
@@ -216,7 +216,7 @@ export function desktopPane(
           },
         ));
       } else {
-        stageChildren.push(Pane(
+        stageChildren.push(panel(
           `${id}/remote-connecting`,
           [text(`${id}/remote-connecting/text`, tfs("ui.remote.connecting"), ["remote-status-note"])],
           {
@@ -226,7 +226,7 @@ export function desktopPane(
         ));
       }
     }
-    const stage = Pane(`${id}/remote-stage`, stageChildren, {
+    const stage = panel(`${id}/remote-stage`, stageChildren, {
       cls: ["remote-screen-stage"],
       style: { width: "100%", minHeight: 0, position: "relative" },
     });
