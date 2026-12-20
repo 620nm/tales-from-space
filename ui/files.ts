@@ -5,7 +5,7 @@ import type { ScreenParts, ScrollAxis, UiNode } from "@lunatic/ui";
 import { Stack, Tabs, t } from "@lunatic/ui";
 import type { DocumentIdentity, FileRow, ModuleState, StoreRow } from "./document-model";
 import { driveLetter, drivePane, plainCopy, type CopyTarget } from "./files-drive";
-import { editorGuard, editorPane } from "./files-editor";
+import { editorGuard, editorPane, type DesktopApp, type DesktopAppLauncher } from "./files-editor";
 import { createFileDialog } from "./files-create";
 import { programSlotRows, programSummary } from "./files-programs";
 import { moduleBody } from "./documents-modules";
@@ -26,20 +26,7 @@ export { retainOpenFileBuffers, pollContinuation, guard } from "./files-buffer";
 export interface Identity { sprite?: string; name?: string }
 export interface WorkspaceParts extends ScreenParts { bodyAxis?: ScrollAxis }
 
-/** One installed `.app` file on a laptop desktop. */
-export interface DesktopApp {
-  uid: number;
-  name: string;
-  appId: string;
-  labelKey?: string;
-  sprite?: string;
-}
-
-/** Optional launcher hook supplied by a laptop desktop. */
-export interface DesktopAppLauncher {
-  apps: DesktopApp[];
-  launch: (uid: number) => Command;
-}
+export type { DesktopApp, DesktopAppLauncher } from "./files-editor";
 
 type Owner = "tool" | "target";
 
@@ -248,7 +235,15 @@ export function filePanes(id: string, doc: DocumentIdentity, state: Partial<Modu
     // The reader takes what the tree has left: two full drives alone can
     // approach the budget, and one node over faults the whole desktop.
     const spent = nodeCount(some(heading, appsBar, tabs, summary, left?.node ?? null, right?.node ?? null));
-    const editor = editorPane(id, doc, state, active, TREE_NODES - TREE_RESERVE - spent);
+    const editor = editorPane(
+      id,
+      doc,
+      state,
+      active,
+      TREE_NODES - TREE_RESERVE - spent,
+      !tool ? desktopApps : undefined,
+      !tool ? appLauncher : undefined,
+    );
     const children = some(
       left?.node ?? null,
       editor,

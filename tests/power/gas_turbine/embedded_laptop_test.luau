@@ -217,12 +217,45 @@ t.run_ticks(2)
 local downloaded = find_app_file()
 assert(downloaded ~= nil, "authenticated laptop downloads gas_turbine_control.app")
 local app_uid = ui_controls.number(downloaded.uid)
-assert(
-    ui_controls.find(p, "/app/" .. tostring(app_uid) .. "/launch", scope_of(nil)),
-    "desktop Apps bar renders Launch button"
-)
--- Delete the `.app` file via native Files to prove it is a real FileStore file
--- before testing direct rotor download.
+assert(app_uid == 0, "first downloaded .app file receives uid 0")
+local apps_bar_launch = ui_controls.find(p, "/app/" .. tostring(app_uid) .. "/launch", scope_of(nil))
+assert(apps_bar_launch ~= nil, "desktop Apps bar renders Launch button for uid 0")
+
+-- Open the `.app` file in Files: it must render read-only (no editable source,
+-- no Save/Revert/Rename, no Edit/Source tabs) and expose a Launch button.
+ui_files.press(p, { store = "host", uid = app_uid }, "open")
+t.run_ticks(2)
+local desktop_open = ui_controls.record(assert(t.ui(p), "laptop desktop remains open"))
+local editor_state = ui_controls.record(desktop_open.editor)
+assert(editor_state.read_only == true, ".app file is marked read-only by the engine")
+assert(ui_controls.find(p, "/editor/launch", scope_of(nil)) ~= nil, "opened .app card renders Launch button")
+assert(ui_controls.find(p, "/editor/save", scope_of(nil)) == nil, ".app file has no Save button")
+assert(ui_controls.find(p, "/editor/revert", scope_of(nil)) == nil, ".app file has no Revert button")
+assert(ui_controls.find(p, "/editor/rename-button", scope_of(nil)) == nil, ".app file has no Rename button")
+assert(ui_controls.find(p, "/editor/mode", scope_of(nil)) == nil, ".app file has no Edit/Source tabs")
+assert(ui_controls.find(p, "/editor/body/0", scope_of(nil)) == nil, ".app file has no source text editor")
+
+-- Launching uid 0 works from the opened App card, the Apps bar, and the file row.
+t.ui_press(p, control(nil, "/editor/launch"))
+t.run_ticks(2)
+assert(t.ui(p, REMOTE_CHANNEL) ~= nil, "launching uid 0 from opened .app card opens remote window")
+t.ui_close(p, REMOTE_CHANNEL)
+t.run_ticks(2)
+
+t.ui_press(p, control(nil, "/app/" .. tostring(app_uid) .. "/launch"))
+t.run_ticks(2)
+assert(t.ui(p, REMOTE_CHANNEL) ~= nil, "launching uid 0 from Apps bar opens remote window")
+t.ui_close(p, REMOTE_CHANNEL)
+t.run_ticks(2)
+
+ui_files.press(p, { store = "host", uid = app_uid }, "launch")
+t.run_ticks(2)
+assert(t.ui(p, REMOTE_CHANNEL) ~= nil, "launching uid 0 from host drive row opens remote window")
+t.ui_close(p, REMOTE_CHANNEL)
+t.run_ticks(2)
+
+-- Delete the `.app` file via native Files to prove non-editable `.app` files
+-- remain real deletable FileStore entries before testing direct rotor download.
 ui_files.press(p, { store = "host", uid = app_uid }, "delete")
 t.run_ticks(2)
 assert(find_app_file() == nil, "installed .app file can be deleted from Files")

@@ -3,10 +3,25 @@ import type { UiNode } from "@lunatic/ui";
 import { Chip, Dialog, Notice, Stack, Tabs } from "@lunatic/ui";
 import type { DocumentIdentity, EditorState, ModuleState } from "./document-model";
 import { documentAction } from "./document-action";
-import { bind, column, entry, press, screen, some, text } from "./view";
+import { bind, column, entry, press, screen, some, text, type Command } from "./view";
 import * as S from "./strings";
-import { fileReader } from "./files-reader";
+import { appFileReader, fileReader } from "./files-reader";
 import { editorBuffer, fileOption, editBuffer, saveBuffer, guard, discardGuard, cancelGuard, type FileBuffer } from "./files-buffer";
+
+/** One installed `.app` file on a laptop desktop. */
+export interface DesktopApp {
+  uid: number;
+  name: string;
+  appId: string;
+  labelKey?: string;
+  sprite?: string;
+}
+
+/** Optional launcher hook supplied by a laptop desktop. */
+export interface DesktopAppLauncher {
+  apps: DesktopApp[];
+  launch: (uid: number) => Command;
+}
 export function fileSourceLanguage(extension: string): "luau" | undefined {
   return extension === "disl" ? "luau" : undefined;
 }
@@ -40,6 +55,8 @@ export function editorPane(
   state: Partial<ModuleState>,
   active: boolean,
   readerNodes?: number,
+  desktopApps?: DesktopApp[],
+  appLauncher?: DesktopAppLauncher,
 ): UiNode {
   const open = state.open;
   if (!open)
@@ -50,15 +67,30 @@ export function editorPane(
   const bodyId = `${id}/editor/body/${current.key}`;
   const conflict = current.revision !== open.revision;
   const editor = editorOf(state.editor);
-  const readOnly = editor?.read_only === true;
-  const reader = fileReader(`${id}/reader/content`, open.ext, current.text, readerNodes,
-    current.dirty ? undefined : open.fragments,
-    current.dirty ? undefined : open.reader_output);
-  if (!reader) current.sourceView = true;
-  const showSource = current.sourceView === true;
+  const isAppFile = open.ext === "app";
+  const readOnly = editor?.read_only === true || isAppFile;
+  const matchedApp = isAppFile && open.store === "host"
+    ? desktopApps?.find((app) => app.uid === open.uid)
+    : undefined;
+  const reader = isAppFile
+    ? appFileReader(`${id}/reader/content`, current.text, {
+        name: open.name,
+        store: open.store,
+        sprite: matchedApp?.sprite,
+        labelKey: matchedApp?.labelKey,
+        active,
+        launchId: `${id}/editor/launch`,
+        launch: open.store === "host" && appLauncher ? () => appLauncher.launch(open.uid) : undefined,
+      })
+    : fileReader(`${id}/reader/content`, open.ext, current.text, readerNodes,
+        current.dirty ? undefined : open.fragments,
+        current.dirty ? undefined : open.reader_output);
+  if (isAppFile) current.sourceView = false;
+  else if (!reader) current.sourceView = true;
+  const showSource = !isAppFile && current.sourceView === true;
   current.sourceVisible = showSource;
   const submitBody = showSource ? bodyId : undefined;
-  const locked = !active || conflict || editor?.read_only;
+  const locked = !active || conflict || readOnly;
   const status = editor && showSource ? Stack(`${id}/editor/status`, [
     ...(editor.markers.length
       ? editor.markers.slice(0, 8).map((m, i) => text(`${id}/editor/marker/${i}`, S.marker(m.line, m.message), ["marker"]))
@@ -82,7 +114,7 @@ export function editorPane(
           (e) => documentAction(doc, "text", { field: "file_rename", option, text: e.value ?? open.name }),
           { submit: `${id}/editor/name`, disabled: !active || editor?.read_only }),
       ], { gap: 4, align: "center", style: { width: "100%" } }),
-      reader ? modeTabs(id, doc, open, current, readOnly, showSource, submitBody) : null,
+      reader && !isAppFile ? modeTabs(id, doc, open, current, readOnly, showSource, submitBody) : null,
     ),
     body: showSource
       ? [sourceArea(id, doc, bodyId, current, option, active, editor, open.ext)]

@@ -85,7 +85,7 @@ function installedApps(data: DesktopData): DesktopApp[] {
       && typeof row === "object"
       && typeof row.uid === "number"
       && Number.isInteger(row.uid)
-      && row.uid > 0
+      && row.uid >= 0
       && typeof row.name === "string"
       && row.name.length > 0
     ) {

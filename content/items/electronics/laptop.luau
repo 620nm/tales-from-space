@@ -580,7 +580,7 @@ if sim ~= nil then
             switch(self, sim.field.get(self, POWERED_FIELD) ~= true, ev.at)
         elseif ev.action == "launch_app" then
             local uid = tonumber(ev.value)
-            if uid ~= nil and uid % 1 == 0 and uid > 0 then
+            if uid ~= nil and uid % 1 == 0 and uid >= 0 then
                 embedded_system.launch(self, ev.actor, uid)
             end
         elseif ev.action == "eject_id" then

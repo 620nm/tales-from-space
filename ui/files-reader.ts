@@ -1,6 +1,6 @@
-import { Bitmap, type StyleProps, type UiNode } from "@lunatic/ui";
+import { Bitmap, Stack, t, type StyleProps, type UiNode } from "@lunatic/ui";
 import { tfs } from "./strings";
-import { panel, text } from "./view";
+import { icon, panel, press, some, text, type Command } from "./view";
 import { flowingText, markdownRuns, sliceUtf8, utf8Length, writingMarkupNodes } from "./writing-text";
 import type { FileFragment, FileReaderOutput } from "./document-model";
 
@@ -168,5 +168,78 @@ function atmosphere(id: string, body: string): UiNode[] | undefined {
     text(`${id}/temperature`, tfs("ui.files.reader.temperature", { value: data.temperature_k })),
     text(`${id}/pressure`, tfs("ui.files.reader.pressure", { value: data.pressure_kpa })),
     ...data.gases.map((gas, index) => text(`${id}/gas/${index}`, tfs("ui.files.reader.gas", gas))),
+  ];
+}
+
+export interface AppManifestRecord {
+  app: string;
+  service: string;
+  target_mac?: string;
+  label_key?: string;
+}
+
+export interface AppReaderOpts {
+  name: string;
+  store: string;
+  sprite?: string;
+  labelKey?: string;
+  active: boolean;
+  launchId: string;
+  launch?: () => Command;
+}
+
+/** Parse one `.app` manifest (`key=value` lines); returns undefined if required keys are missing. */
+export function parseAppManifest(body: string): AppManifestRecord | undefined {
+  if (!body.trim() || body.length > BODY_LIMIT) return undefined;
+  let app: string | undefined;
+  let service: string | undefined;
+  let targetMac: string | undefined;
+  let labelKey: string | undefined;
+  for (const rawLine of body.split(/\r?\n/)) {
+    const eq = rawLine.indexOf("=");
+    if (eq <= 0) continue;
+    const key = rawLine.slice(0, eq).trim();
+    const value = rawLine.slice(eq + 1).trim();
+    if (!value) continue;
+    if (key === "app") app = value;
+    else if (key === "service") service = value;
+    else if (key === "target_mac") targetMac = value;
+    else if (key === "label_key") labelKey = value;
+  }
+  if (!app || !service) return undefined;
+  return {
+    app,
+    service,
+    ...(targetMac ? { target_mac: targetMac } : {}),
+    ...(labelKey ? { label_key: labelKey } : {}),
+  };
+}
+
+/** Read-only view for `.app` application packages: never falls back to editable text. */
+export function appFileReader(id: string, body: string, opts: AppReaderOpts): UiNode[] {
+  const manifest = parseAppManifest(body);
+  if (!manifest) {
+    return [text(`${id}/invalid`, tfs("ui.files.reader.app_invalid"), ["hint"])];
+  }
+  const key = opts.labelKey ?? manifest.label_key;
+  const caption = key ? t(key) : opts.name;
+  const canLaunch = opts.store === "host" && opts.launch !== undefined;
+  return [
+    Stack(`${id}/card`, some(
+      Stack(`${id}/head`, [
+        icon(`${id}/icon`, opts.sprite ?? "file_disl", caption),
+        text(`${id}/title`, caption, ["titlebar-title"]),
+      ], { gap: 8, align: "center" }),
+      text(`${id}/service`, tfs("ui.files.reader.app_service", { service: manifest.service }), ["hint"]),
+      manifest.target_mac
+        ? text(`${id}/target`, tfs("ui.files.reader.app_target", { target: manifest.target_mac }), ["hint"])
+        : null,
+      canLaunch && opts.launch
+        ? press(opts.launchId, tfs("ui.desktop.launch_app"), opts.launch(), {
+            variant: "primary",
+            disabled: !opts.active,
+          })
+        : text(`${id}/copy-hint`, tfs("ui.files.reader.app_copy_to_launch"), ["hint"]),
+    ), { dir: "column", gap: 8, align: "start" }),
   ];
 }
