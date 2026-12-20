@@ -1,12 +1,13 @@
 // Two coordinated regions keep communication and body controls clear of
 // each other; host windows contain expandable documents and storage.
-import type { ClientReport, GuestUi, Json, UiNode } from "@lunatic/ui";
-import { Pane, Stack, clientReport, recentLines } from "@lunatic/ui";
+import type { Action, ClientReport, GuestUi, Json, UiNode } from "@lunatic/ui";
+import { Pane, Stack, clientReport, recentLines, remoteAction } from "@lunatic/ui";
 import type { GameplayView } from "./model";
+import { MAIN_HUD_SCOPE, id as scopeId, type HudScope } from "./hud-scope";
 import { begin, column, event, panel, row, some, text } from "./view";
 import {
   STAFF_MARK, STATUS_DELAYED, STATUS_FROZEN, STATUS_HELD, STATUS_LOADING_WAIT,
-  statusLoading, statusLoadingFailed,
+  statusLoading, statusLoadingFailed, tfs,
 } from "./strings";
 import { crewPanels, joinOnView } from "./lobby";
 import { draftOnView } from "./lobby-character";
@@ -18,6 +19,7 @@ import { bodyTarget } from "./doll";
 import { HUD_CONTROLS_ANCHOR, storageRegion } from "./inventory-storage";
 import { pollContinuation } from "./files";
 import { documents } from "./documents";
+import { openRemoteDesktopCamera } from "./documents-desktop";
 import { actionGroups } from "./actions";
 import { contactOnView, contactPanel } from "./contact/actions";
 
@@ -38,38 +40,81 @@ function loadingNote(report: ClientReport | null): UiNode | null {
  *  and the last few refusals and faults the client reported: lettering
  *  over the station, no pane. A line keys on its seq and the host clock
  *  retires it; nothing here keeps time. */
-function statusCluster(view: GameplayView): UiNode | null {
+function statusCluster(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): UiNode | null {
   const place = (view.state as { location?: { name?: string } }).location?.name;
-  const report = clientReport(view as unknown as Json);
+  const report = scope.inViewport ? null : clientReport(view as unknown as Json);
   const where = some(
-    view.state.staff_view ? text("status-staff", STAFF_MARK, ["statusmark"]) : null,
+    scope.inViewport
+      ? text(scopeId(scope, "status-remote"), tfs("ui.remote.active_badge"), ["statusmark", "remote-link-badge"])
+      : null,
+    view.state.staff_view ? text(scopeId(scope, "status-staff"), STAFF_MARK, ["statusmark"]) : null,
     view.body && place
-      ? Stack("status-place", [
-          panel("status-dot", [], { cls: ["statusdot"] }),
-          text("status-place/name", place),
+      ? Stack(scopeId(scope, "status-place"), [
+          panel(scopeId(scope, "status-dot"), [], { cls: ["statusdot"] }),
+          text(scopeId(scope, "status-place/name"), place),
         ], { cls: ["hudgroup"], gap: 8, align: "center" })
       : null,
-    view.body ? text("identity", view.state.identity?.name ?? "", ["statusname"]) : null,
+    view.body ? text(scopeId(scope, "identity"), view.state.identity?.name ?? "", ["statusname"]) : null,
   );
   const hold = report?.hold.frozen ? STATUS_FROZEN : report?.hold.control_held ? STATUS_HELD : null;
   const note = hold
-    ? text("status-hold", hold, ["statusnote", "statusnote-hold"])
-    : report?.connection.delayed ? text("status-hold", STATUS_DELAYED, ["statusnote"]) : null;
+    ? text(scopeId(scope, "status-hold"), hold, ["statusnote", "statusnote-hold"])
+    : report?.connection.delayed ? text(scopeId(scope, "status-hold"), STATUS_DELAYED, ["statusnote"]) : null;
   const lines = report ? recentLines(report, 3, ["refused", "fault"]).reverse() : [];
   const rows = some(
-    where.length ? row("status-where", where, { cls: ["hudgroup", "statusline"] }) : null,
+    where.length ? row(scopeId(scope, "status-where"), where, { cls: ["hudgroup", "statusline"] }) : null,
     note,
     loadingNote(report),
     ...lines.map((line): UiNode => ({
-      ...text(`status-line/${line.seq}`, line.text,
+      ...text(scopeId(scope, `status-line/${line.seq}`), line.text,
         line.kind === "refused" ? ["statusnote", "statusnote-refused"] : ["statusnote"]),
       expires: 4000,
     })),
   );
   if (!rows.length) return null;
-  return column("status", rows, { cls: ["hudgroup", "statusline", "statuscluster"], style: {
-    position: "absolute", right: 14, top: 14,
-  } });
+  return column(scopeId(scope, "status"), rows, {
+    cls: ["hudgroup", "statusline", "statuscluster"],
+    style: scope.inViewport
+      ? { position: "absolute", right: 10, top: 10 }
+      : { position: "absolute", right: 14, top: 14 },
+  });
+}
+
+/** Renders the complete gameplay HUD for either the main view or an
+ *  embedded interactive remote viewport. */
+export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): UiNode[] {
+  const remote = scope.inViewport;
+  return [
+    column(scopeId(scope, "hud-comms"), [
+      ...inspectionPanels(view, scope),
+      ...some(remote ? null : contactPanel(view)),
+      ...chatPanel(view, remote ? { layout: "hud" } : {}, scope),
+    ], {
+      cls: ["hudgroup", "hud-comms", ...(remote ? ["remote-hud-comms"] : [])],
+      style: remote
+        ? { position: "absolute", left: 10, top: 10, bottom: 10, width: "31%", minWidth: 260, maxWidth: 360 }
+        : { position: "absolute", left: 12, top: 18, bottom: 12, width: "32%", minWidth: 320, maxWidth: 420 },
+    }),
+    column(scopeId(scope, HUD_CONTROLS_ANCHOR), [
+      ...actionGroups(view, scope),
+      row(scopeId(scope, "hud-controls"), some(
+        wornGroup(view, false, scope),
+        wornGroup(view, true, scope),
+        inventory(view, scope),
+        Stack(scopeId(scope, "target-block"), some(
+          bodyTarget(view, {}, scope),
+          targetMeta(view, scope),
+        ), { cls: ["hudgroup"], gap: 8, align: "center" }),
+      ), { cls: ["hudgroup", "hud-controls"] }),
+    ], {
+      cls: ["hudgroup", "hud-controls-region"],
+      style: remote
+        ? { position: "absolute", left: "37%", right: 10, bottom: 10 }
+        : { position: "absolute", left: "35%", right: 12, bottom: 12 },
+    }),
+    ...some(storageRegion(view, {}, scope), statusCluster(view, scope)),
+    ...worldOverlays(view, scope),
+  ];
 }
 
 const ui: GuestUi = {
@@ -90,29 +135,27 @@ const ui: GuestUi = {
     if (view.state.round?.phase === "preparing" && !view.state.staff_view) {
       return Pane("gameplay", children, { cls: ["hud", "centered"] });
     }
-    children.push(column("hud-comms", [
-      ...inspectionPanels(view), ...some(contactPanel(view)), ...chatPanel(view),
-    ], { cls: ["hudgroup", "hud-comms"], style: {
-      position: "absolute", left: 12, top: 18, bottom: 12, width: "32%", minWidth: 320, maxWidth: 420,
-    } }));
-    children.push(column(HUD_CONTROLS_ANCHOR, [
-      ...actionGroups(view),
-      row("hud-controls", some(
-        wornGroup(view), wornGroup(view, true), inventory(view),
-        Stack("target-block", some(bodyTarget(view), targetMeta(view)), {
-          cls: ["hudgroup"], gap: 8, align: "center",
-        }),
-      ), { cls: ["hudgroup", "hud-controls"] }),
-    ], { cls: ["hudgroup", "hud-controls-region"], style: {
-      position: "absolute", left: "35%", right: 12, bottom: 12,
-    } }));
-    children.push(...some(storageRegion(view), statusCluster(view)));
-    children.push(...documents(view));
-    children.push(...worldOverlays(view));
+    children.push(...renderGameplayHud(view, MAIN_HUD_SCOPE));
+    children.push(...documents(view, renderGameplayHud));
     return Pane("gameplay", children, { cls: ["hud", "centered"] });
   },
-  onEvent(e, view) {
-    const command = shortcut(e.id, view as unknown as GameplayView);
+  onEvent(e, rawView) {
+    const view = rawView as unknown as GameplayView;
+    const camera = openRemoteDesktopCamera(view);
+    const remote = view.state?.remote;
+    if (camera && remote && remote.active === true && remote.camera === camera) {
+      const remoteView: GameplayView = {
+        body: remote.body,
+        state: remote.state ?? {},
+        documents: remote.documents ?? {},
+        log: remote.log ?? [],
+      };
+      const command = shortcut(e.id, remoteView);
+      if (command) {
+        return { action: remoteAction(camera, command as unknown as Action) as unknown as Json };
+      }
+    }
+    const command = shortcut(e.id, view);
     if (command) return { action: command };
     return event(e);
   },

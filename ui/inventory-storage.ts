@@ -7,6 +7,7 @@ import type {
   SeatAt, SeatOwner, SeatPathStep, SeatPoint,
 } from "./model";
 import { fromEvent } from "./gesture";
+import { MAIN_HUD_SCOPE, act, id as scopeId, type HudScope } from "./hud-scope";
 import { bind, column, inspect, press, row, screen, some, text, type Command, type Box } from "./view";
 import * as S from "./strings";
 
@@ -23,7 +24,16 @@ interface StorageContents {
 
 export const HUD_CONTROLS_ANCHOR = "hud-origin";
 
-let opened: Container[] = [];
+const openedByScope = new Map<string, Container[]>();
+
+function getOpened(scopeKey: string): Container[] {
+  return openedByScope.get(scopeKey) ?? [];
+}
+
+function setOpened(scopeKey: string, next: Container[]): void {
+  if (next.length) openedByScope.set(scopeKey, next);
+  else openedByScope.delete(scopeKey);
+}
 
 export function bodySeatSite(
   current: InventoryState, kind: BodySeat["kind"], index: number, at: SeatAt,
@@ -241,10 +251,11 @@ function contents(view: GameplayView, current: InventoryState, which: Container)
   };
 }
 
-function openStorage(which: Container): void {
-  if (which.route.path.length >= 4 || opened.some((held) => sameSite(held.site, which.site))) return;
-  if (opened.length >= 8) opened = opened.slice(1);
-  opened.push(which);
+function openStorage(which: Container, scopeKey: string): void {
+  let list = getOpened(scopeKey);
+  if (which.route.path.length >= 4 || list.some((held) => sameSite(held.site, which.site))) return;
+  if (list.length >= 8) list = list.slice(1);
+  setOpened(scopeKey, [...list, which]);
 }
 
 function sameSite(left: ItemSite, right: ItemSite): boolean {
@@ -263,15 +274,18 @@ function sameSite(left: ItemSite, right: ItemSite): boolean {
 
 export function openStorageSite(
   target: ItemSite | undefined, current: InventoryState, rootHint?: string,
+  scope: HudScope = MAIN_HUD_SCOPE,
 ): Command | undefined {
   if (!target) return undefined;
   const route = routeForSite(current, target, rootHint);
   if (!route) return undefined;
-  openStorage({ site: target, route });
+  openStorage({ site: target, route }, scope.scopeKey);
   return { kind: "open_storage", target, receipt: current.receipt };
 }
 
-export const closeStorage = (): void => { opened = []; };
+export const closeStorage = (scope: HudScope = MAIN_HUD_SCOPE): void => {
+  openedByScope.delete(scope.scopeKey);
+};
 
 function inventoryTarget(target: ItemSite, receipt: number): Json {
   return { Inventory: { site: target, receipt } };
@@ -280,13 +294,13 @@ function inventoryTarget(target: ItemSite, receipt: number): Json {
 export function inventoryEvent(
   event: UiEvent, target: ItemSite | undefined, item: ItemView | null | undefined,
   current: InventoryState, navigate: () => Command | undefined,
-  activeSlot = false, rootHint?: string,
+  activeSlot = false, rootHint?: string, scope: HudScope = MAIN_HUD_SCOPE,
 ): Command | undefined {
   if (event.meta) return undefined;
   const shape = fromEvent(event);
   const container = item?.contents != null;
   if (shape?.id === "alt_primary" && container)
-    return openStorageSite(target, current, rootHint);
+    return openStorageSite(target, current, rootHint, scope);
   if (target && shape && (((item?.gestures ?? 0) >>> shape.rank) & 1) === 1)
     return { kind: "use_item", target, gesture: shape.id, receipt: current.receipt };
   if (event.type === "context" || (event.type === "activate" && event.shift))
@@ -301,15 +315,16 @@ export function inventoryEvent(
 export function inventoryEventHandler(
   target: ItemSite | undefined, item: ItemView | null | undefined, current: InventoryState,
   navigate: () => Command | undefined, activeSlot = false, rootHint?: string,
+  scope: HudScope = MAIN_HUD_SCOPE,
 ): (event: UiEvent) => Command | undefined {
   const presented: InventoryState = { ...current };
-  return (event) => inventoryEvent(event, target, item, presented, navigate, activeSlot, rootHint);
+  return (event) => inventoryEvent(event, target, item, presented, navigate, activeSlot, rootHint, scope);
 }
 
-function close(which: Container): void {
+function close(which: Container, scopeKey: string): void {
   const closedOwner = ownerOfSite(which.site);
   if (!closedOwner) return;
-  opened = opened.filter((held) => {
+  const next = getOpened(scopeKey).filter((held) => {
     const owner = ownerOfSite(held.site);
     return !owner || !sameRoot(owner.root, closedOwner.root)
       || owner.path.length < closedOwner.path.length
@@ -318,6 +333,7 @@ function close(which: Container): void {
         return candidate !== undefined && candidate.seat === step.seat && pointEqual(candidate.at, step.at);
       });
   });
+  setOpened(scopeKey, next);
 }
 
 function siteAt(
@@ -359,30 +375,31 @@ function tokenFor(route: Route): string {
 
 export function storedSlotHandler(
   target: ItemSite | undefined, item: ItemView, root: string, current: InventoryState,
+  scope: HudScope = MAIN_HUD_SCOPE,
 ): (event: UiEvent) => Command | undefined {
   const presented: InventoryState = { ...current };
   const hand = activeHandSite(presented, { Index: 0 });
   return inventoryEventHandler(target, item, presented, () => {
-    if (item.contents) return openStorageSite(target, presented, root);
+    if (item.contents) return openStorageSite(target, presented, root, scope);
     if (!target || !hand) return undefined;
     return { kind: "move_item", from: target, to: hand, receipt: presented.receipt };
-  }, false, root);
+  }, false, root, scope);
 }
 
 function storedSlot(
   index: number, item: ItemView, container: Container, disclosed: StorageContents,
-  current: InventoryState,
+  current: InventoryState, scope: HudScope,
 ): UiNode {
   const path = [...container.route.path, index];
   const route = { root: container.route.root, path };
   const target = siteAt(container, disclosed, index);
-  const id = `stored/${routeKey(route)}/take`;
+  const id = scopeId(scope, `stored/${routeKey(route)}/take`);
   return hudSlot(id, {
     sprite: item.sprite,
     label: S.short(item.name),
     ...(item.fill ? { fill: item.fill } : {}),
-    item: tokenFor(route),
-    event: bind(id, storedSlotHandler(target, item, container.route.root, current)),
+    ...(!scope.inViewport ? { item: tokenFor(route) } : {}),
+    event: bind(id, act(scope, storedSlotHandler(target, item, container.route.root, current, scope))),
   });
 }
 
@@ -390,29 +407,35 @@ function isGround(site: ItemSite): site is Extract<ItemSite, { Ground: unknown }
   return typeof site !== "string" && "Ground" in site;
 }
 
-export function storageRegion(view: GameplayView, place: Box = {}): UiNode | null {
+export function storageRegion(
+  view: GameplayView,
+  place: Box = {},
+  scope: HudScope = MAIN_HUD_SCOPE,
+): UiNode | null {
   const current = view.state.inventory;
-  if (!view.body || !current) { closeStorage(); return null; }
+  if (!view.body || !current) { closeStorage(scope); return null; }
 
   const refreshed: Container[] = [];
-  for (const container of opened) {
+  for (const container of getOpened(scope.scopeKey)) {
     const route = routeForSite(current, container.site, container.route.root);
     if (!route) continue;
     const next = { site: container.site, route };
     if (contents(view, current, next)) refreshed.push(next);
   }
-  opened = refreshed;
+  setOpened(scope.scopeKey, refreshed);
 
   for (const ground of current.open_ground ?? []) {
     const site: ItemSite = { Ground: { target: ground.target, pos: ground.pos } };
     const route = routeForSite(current, site);
-    if (route && !opened.some((which) => sameSite(which.site, site))) openStorage({ site, route });
+    if (route && !getOpened(scope.scopeKey).some((which) => sameSite(which.site, site))) {
+      openStorage({ site, route }, scope.scopeKey);
+    }
   }
 
-  const panels = opened.flatMap((which) => {
+  const panels = getOpened(scope.scopeKey).flatMap((which) => {
     const disclosed = contents(view, current, which);
     if (!disclosed) return [];
-    const id = `storage/${routeKey(which.route)}`;
+    const id = scopeId(scope, `storage/${routeKey(which.route)}`);
     const destination = which.site;
     const storeTarget = disclosed.store
       ? { Seat: { owner: ownerOfSite(which.site)!, seat: disclosed.store.seat, at: "FirstFit" as const } }
@@ -423,35 +446,57 @@ export function storageRegion(view: GameplayView, place: Box = {}): UiNode | nul
     const wornIndex = wornRootIndex(current, which);
     const wornSlot = wornIndex === undefined ? undefined : view.state.equipment?.slots?.[wornIndex]?.id;
     const closeReceipt = current.receipt;
-    bind(`${id}/close`, () => {
-      close(which);
+    const closeAction = act(scope, () => {
+      close(which, scope.scopeKey);
       return { kind: "close_storage", target: destination, receipt: closeReceipt };
     });
+    if (!scope.inViewport) bind(`${id}/close`, closeAction);
+    const body = disclosed.items.length
+      ? [row(`${id}/items`, disclosed.items.map((item, index) => storedSlot(index, item, which, disclosed, current, scope)), { cls: ["storage-grid"] })]
+      : [text(`${id}/empty`, S.tfs("ui.storage.empty"), ["hint"])];
+    const remoteToolbar = some(
+      text(`${id}/title`, S.storageTitle(disclosed.label), ["titlebar-title", "grow"]),
+      disclosed.cap === undefined
+        ? null
+        : text(`${id}/fill`, S.storageFill(disclosed.items.length, disclosed.cap), ["storage-count"]),
+      press(`${id}/close`, S.CLOSE_MARK, closeAction, { variant: "ghost", cls: ["btn-chrome-close"] }),
+    );
+    const actionRow = some(
+      press(`${id}/store`, S.STORE_HELD,
+        act(scope, activeHand && storeTarget
+          ? { kind: "move_item", from: activeHand, to: storeTarget, receipt: current.receipt }
+          : () => undefined),
+        { variant: "ghost" }),
+      canTake
+        ? press(`${id}/take`, S.tfs("ui.storage.take_container"),
+            act(scope, activeHand
+              ? { kind: "move_item", from: takeSource, to: activeHand, receipt: current.receipt }
+              : () => undefined),
+            { variant: "ghost" })
+        : wornSlot !== undefined
+          ? press(`${id}/off`, S.TAKE_OFF, act(scope, { kind: "unequip", slot: wornSlot }), { variant: "ghost" })
+          : null,
+    );
+    const controls = [
+      ...actionRow,
+      ...some(disclosed.cap === undefined
+        ? null
+        : text(`${id}/fill`, S.storageFill(disclosed.items.length, disclosed.cap), ["storage-count"])),
+    ];
+    if (scope.inViewport) {
+      return [screen(id, {
+        toolbar: remoteToolbar,
+        body: [
+          row(`${id}/actions`, actionRow, { cls: ["remote-storage-actions"] }),
+          ...body,
+        ],
+      }, {
+        cls: ["pane", "storage-window", "remote-storage-pane", ...(place.cls ?? [])],
+        style: { width: "100%", maxHeight: 190, ...(place.style ?? {}) },
+      })];
+    }
     return [{
-      ...screen(id, {
-        toolbar: some(
-          press(`${id}/store`, S.STORE_HELD,
-            activeHand && storeTarget
-              ? { kind: "move_item", from: activeHand, to: storeTarget, receipt: current.receipt }
-              : () => undefined,
-            { variant: "ghost" }),
-          canTake
-            ? press(`${id}/take`, S.tfs("ui.storage.take_container"),
-                activeHand
-                  ? { kind: "move_item", from: takeSource, to: activeHand, receipt: current.receipt }
-                  : () => undefined,
-                { variant: "ghost" })
-            : wornSlot !== undefined
-              ? press(`${id}/off`, S.TAKE_OFF, { kind: "unequip", slot: wornSlot }, { variant: "ghost" })
-              : null,
-          disclosed.cap === undefined
-            ? null
-            : text(`${id}/fill`, S.storageFill(disclosed.items.length, disclosed.cap), ["storage-count"]),
-        ),
-        body: disclosed.items.length
-          ? [row(`${id}/items`, disclosed.items.map((item, index) => storedSlot(index, item, which, disclosed, current)), { cls: ["storage-grid"] })]
-          : [text(`${id}/empty`, S.tfs("ui.storage.empty"), ["hint"])],
-      }, { cls: ["pane", "storage-window", ...(place.cls ?? [])], ...(place.style ? { style: place.style } : {}) }),
+      ...screen(id, { toolbar: controls, body }, { cls: ["pane", "storage-window", ...(place.cls ?? [])], ...(place.style ? { style: place.style } : {}) }),
       window: {
         key: id,
         title: S.storageTitle(disclosed.label),
@@ -467,5 +512,12 @@ export function storageRegion(view: GameplayView, place: Box = {}): UiNode | nul
       },
     }];
   });
-  return panels.length ? column("storage-windows", panels, { cls: ["hudgroup"] }) : null;
+  if (!panels.length) return null;
+  if (scope.inViewport) {
+    return column(scopeId(scope, "storage-windows"), panels, {
+      cls: ["hudgroup", "remote-storage-stack"],
+      style: { position: "absolute", right: 10, bottom: 148, width: 292, maxHeight: 220 },
+    });
+  }
+  return column(scopeId(scope, "storage-windows"), panels, { cls: ["hudgroup"] });
 }

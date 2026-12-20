@@ -139,6 +139,8 @@ export interface ContextTarget {
   color?: string | null;
   name: string;
   name_label?: UiLabel | null;
+  /** Set when this context entry originated inside an interactive remote viewport. */
+  remote?: string;
   target?: Json;
   conduit?: Json;
   examine?: Json;
@@ -151,6 +153,15 @@ export interface SpeechRow {
   name?: string | null;
   text: string;
   whisper?: boolean;
+}
+export interface RemoteGameplayView {
+  active: true;
+  camera: string;
+  label: string;
+  body: boolean;
+  state: GameplayView["state"];
+  documents: GameplayView["documents"];
+  log: GameplayView["log"];
 }
 export interface GameplayView {
   body: boolean;
@@ -192,9 +203,13 @@ export interface GameplayView {
     /** A thing in the world is read as the composed look the client
      *  minted for it; a thing in a slot has only its own sprite. */
     effectiveBindings?: Record<string, readonly string[]>;
+    /** Active interactive remote-control projection for an embedded camera viewport. */
+    remote?: RemoteGameplayView | null;
     hover?: {
       /** The hovered world entity's id; null over an inventory slot. */
       entity?: number | null;
+      /** Set when hovering inside an interactive remote viewport. */
+      remote?: string;
       kind: string;
       name: string;
       name_label?: UiLabel | null;

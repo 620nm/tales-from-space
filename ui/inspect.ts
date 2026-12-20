@@ -7,17 +7,38 @@ import { color, Pane, Stack, t } from "@lunatic/ui";
 import type { MatterBlock, MatterRow } from "./document-model";
 import type { GameplayView } from "./model";
 import { kelvin, kpa, liters, mass, matterBlock } from "./matter-block";
+import { MAIN_HUD_SCOPE, id as scopeId, type HudScope } from "./hud-scope";
 import { column, icon, panel, press, row, screen, some, text } from "./view";
 import * as S from "./strings";
 
 type Inspection = NonNullable<GameplayView["state"]["inspections"]>[number];
-let historyOpen = false;
-const pins = new Set<number>();
-const dismissed = new Set<number>();
-const opened = new Set<number>();
-let identity: number | null | undefined;
-let toastSequences: number[] = [];
-let lastSequence = -1;
+interface InspectLocalState {
+  historyOpen: boolean;
+  pins: Set<number>;
+  dismissed: Set<number>;
+  opened: Set<number>;
+  identity: number | null | undefined;
+  toastSequences: number[];
+  lastSequence: number;
+}
+const inspectStates = new Map<string, InspectLocalState>();
+
+function inspectState(scopeKey: string): InspectLocalState {
+  let state = inspectStates.get(scopeKey);
+  if (!state) {
+    state = {
+      historyOpen: false,
+      pins: new Set<number>(),
+      dismissed: new Set<number>(),
+      opened: new Set<number>(),
+      identity: undefined,
+      toastSequences: [],
+      lastSequence: -1,
+    };
+    inspectStates.set(scopeKey, state);
+  }
+  return state;
+}
 
 const PREVIEW_MATTER_ROWS = 3;
 
@@ -63,13 +84,18 @@ function compactMatterPreview(id: string, block: MatterBlock): UiNode {
   );
 }
 
-function inspectionCard(look: Inspection, history = false): UiNode {
-  const id = `${history ? "history" : "inspect"}/${look.sequence}`;
-  const pinned = pins.has(look.sequence);
+function inspectionCard(
+  look: Inspection,
+  history: boolean,
+  scope: HudScope,
+  local: InspectLocalState,
+): UiNode {
+  const id = scopeId(scope, `${history ? "history" : "inspect"}/${look.sequence}`);
+  const pinned = local.pins.has(look.sequence);
   // A toast shows two complete lines (plus a compact matter preview when
   // present) and offers the rest; the history window and an expanded receipt
   // show every disclosed line and the full matter breakdown.
-  const open = history || opened.has(look.sequence);
+  const open = history || local.opened.has(look.sequence);
   const lines = look.lines ?? [];
   const matter = look.matter ?? null;
   const expandable = !history && (lines.length > 2 || matter !== null);
@@ -94,15 +120,15 @@ function inspectionCard(look: Inspection, history = false): UiNode {
           ["inspect-title"],
         ),
         press(`${id}/pin`, S.tfs(pinned ? "ui.look.unpin" : "ui.look.pin"), () => {
-          if (pinned) pins.delete(look.sequence); else if (pins.size < 3) {
-            pins.add(look.sequence);
-            dismissed.delete(look.sequence);
-            if (!toastSequences.includes(look.sequence)) toastSequences.push(look.sequence);
+          if (pinned) local.pins.delete(look.sequence); else if (local.pins.size < 3) {
+            local.pins.add(look.sequence);
+            local.dismissed.delete(look.sequence);
+            if (!local.toastSequences.includes(look.sequence)) local.toastSequences.push(look.sequence);
           }
           return undefined;
         }, { variant: pinned ? "selected" : "default" }),
         press(`${id}/close`, S.CLOSE_MARK, () => {
-          dismissed.add(look.sequence); pins.delete(look.sequence); opened.delete(look.sequence);
+          local.dismissed.add(look.sequence); local.pins.delete(look.sequence); local.opened.delete(look.sequence);
           return undefined;
         }, { variant: "ghost", cls: ["btn-chrome-close"] }),
       ), { cls: ["inspect-head"] }),
@@ -116,7 +142,7 @@ function inspectionCard(look: Inspection, history = false): UiNode {
         : null,
       expandable
         ? press(`${id}/full`, S.tfs(open ? "ui.look.read_less" : "ui.look.read_full"), () => {
-            if (open) opened.delete(look.sequence); else opened.add(look.sequence);
+            if (open) local.opened.delete(look.sequence); else local.opened.add(look.sequence);
             return undefined;
           }, { variant: "ghost", cls: ["inspect-full"] })
         : null,
@@ -126,63 +152,81 @@ function inspectionCard(look: Inspection, history = false): UiNode {
   };
 }
 
-export function inspectionPanels(view: GameplayView): UiNode[] {
+export function inspectionPanels(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): UiNode[] {
+  const local = inspectState(scope.scopeKey);
   const state = view.state ?? {};
   const out: UiNode[] = [];
-  if (identity !== state.identity?.you || !state.inspections?.length) {
-    pins.clear(); dismissed.clear(); opened.clear(); historyOpen = false;
-    identity = state.identity?.you;
-    toastSequences = []; lastSequence = -1;
+  if (local.identity !== state.identity?.you || !state.inspections?.length) {
+    local.pins.clear(); local.dismissed.clear(); local.opened.clear(); local.historyOpen = false;
+    local.identity = state.identity?.you;
+    local.toastSequences = []; local.lastSequence = -1;
   }
   const records = state.inspections ?? [];
   const live = new Set(records.map((look) => look.sequence));
-  for (const sequence of pins) if (!live.has(sequence)) pins.delete(sequence);
-  for (const sequence of dismissed) if (!live.has(sequence)) dismissed.delete(sequence);
-  for (const sequence of opened) if (!live.has(sequence)) opened.delete(sequence);
+  for (const sequence of local.pins) if (!live.has(sequence)) local.pins.delete(sequence);
+  for (const sequence of local.dismissed) if (!live.has(sequence)) local.dismissed.delete(sequence);
+  for (const sequence of local.opened) if (!live.has(sequence)) local.opened.delete(sequence);
   const newest = [...records].reverse();
-  for (const sequence of [...pins]) {
+  for (const sequence of [...local.pins]) {
     const pinned = records.find((look) => look.sequence === sequence);
     const refreshed = pinned && newest.find((look) =>
       look.title === pinned.title && look.sprite === pinned.sprite && isMatterOnly(look) === isMatterOnly(pinned),
     );
     if (refreshed && refreshed.sequence !== sequence) {
-      pins.delete(sequence);
-      pins.add(refreshed.sequence);
-      dismissed.delete(refreshed.sequence);
-      const slot = toastSequences.indexOf(sequence);
+      local.pins.delete(sequence);
+      local.pins.add(refreshed.sequence);
+      local.dismissed.delete(refreshed.sequence);
+      const slot = local.toastSequences.indexOf(sequence);
       if (slot !== -1) {
-        if (toastSequences.includes(refreshed.sequence)) toastSequences.splice(slot, 1);
-        else toastSequences[slot] = refreshed.sequence;
+        if (local.toastSequences.includes(refreshed.sequence)) local.toastSequences.splice(slot, 1);
+        else local.toastSequences[slot] = refreshed.sequence;
       }
     }
   }
-  for (const look of records) if (look.sequence > lastSequence) {
-    lastSequence = look.sequence;
+  for (const look of records) if (look.sequence > local.lastSequence) {
+    local.lastSequence = look.sequence;
     if (isMatterOnly(look)) continue;
-    toastSequences = toastSequences.filter((sequence) => {
+    local.toastSequences = local.toastSequences.filter((sequence) => {
       const held = records.find((record) => record.sequence === sequence);
       return held && (held.title !== look.title || held.sprite !== look.sprite || isMatterOnly(held));
     });
-    toastSequences.push(look.sequence);
+    local.toastSequences.push(look.sequence);
   }
-  const candidates = newest.filter((look) => toastSequences.includes(look.sequence) && !dismissed.has(look.sequence));
-  const recent = [...candidates.filter((look) => pins.has(look.sequence)), ...candidates.filter((look) => !pins.has(look.sequence))].slice(0, 3);
-  toastSequences = recent.map((look) => look.sequence);
+  const candidates = newest.filter((look) => local.toastSequences.includes(look.sequence) && !local.dismissed.has(look.sequence));
+  const recent = [...candidates.filter((look) => local.pins.has(look.sequence)), ...candidates.filter((look) => !local.pins.has(look.sequence))].slice(0, 3);
+  local.toastSequences = recent.map((look) => look.sequence);
   // The way back into the shift's whole record sits UNDER the stack: a
   // toast arriving must not push the row a hand is already reaching for.
-  if (records.length) out.push(column("inspection-stack", [
-    ...recent.map((look) => inspectionCard(look)),
-    press("inspection-history", S.inspectHistory(records.length), () => { historyOpen = !historyOpen; return undefined; }, {
+  if (records.length) out.push(column(scopeId(scope, "inspection-stack"), [
+    ...recent.map((look) => inspectionCard(look, false, scope, local)),
+    press(scopeId(scope, "inspection-history"), S.inspectHistory(records.length), () => { local.historyOpen = !local.historyOpen; return undefined; }, {
       variant: "ghost", cls: ["inspect-history-row"],
     }),
-  ], { cls: ["hudgroup", "inspect-stack"], style: { width: "100%" } }));
-  if (historyOpen) out.push({
-    ...screen("inspection-history-window", {
-      toolbar: [press("inspection-history-close", S.CLOSE_MARK, () => { historyOpen = false; return undefined; }, { variant: "ghost", cls: ["at-end", "btn-chrome-close"] })],
-      body: newest.map((look) => inspectionCard(look, true)),
-    }, { cls: ["pane"] }),
-    window: { key: "inspection-history", title: S.tfs("ui.look.history"), width: 360, height: 520 },
-  });
+  ], { cls: ["hudgroup", "inspect-stack", ...(scope.inViewport ? ["remote-inspect-stack"] : [])], style: { width: "100%" } }));
+  if (local.historyOpen) {
+    const historyId = scopeId(scope, "inspection-history-window");
+    const close = press(scopeId(scope, "inspection-history-close"), S.CLOSE_MARK, () => { local.historyOpen = false; return undefined; }, { variant: "ghost", cls: ["at-end", "btn-chrome-close"] });
+    if (scope.inViewport) {
+      out.push(screen(historyId, {
+        toolbar: [
+          text(`${historyId}/title`, S.tfs("ui.look.history"), ["titlebar-title", "grow"]),
+          close,
+        ],
+        body: newest.map((look) => inspectionCard(look, true, scope, local)),
+      }, {
+        cls: ["pane", "remote-history-pane"],
+        style: { width: "100%", maxHeight: 170 },
+      }));
+    } else {
+      out.push({
+        ...screen(historyId, {
+          toolbar: [close],
+          body: newest.map((look) => inspectionCard(look, true, scope, local)),
+        }, { cls: ["pane"] }),
+        window: { key: "inspection-history", title: S.tfs("ui.look.history"), width: 360, height: 520 },
+      });
+    }
+  }
   return out;
 }
 

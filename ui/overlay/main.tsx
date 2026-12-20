@@ -3,11 +3,12 @@
 // in the `overlay` slot, so a hover never re-renders the HUD — the slot
 // claims `state.hover` and `state.context` and the host wakes this guest
 // for nothing else (docs/pack-ui/sdk.md, "Slots").
-import type { GuestUi, UiNode } from "@lunatic/ui";
-import { color, Pane, Stack, t } from "@lunatic/ui";
+import type { Action, GuestUi, UiNode } from "@lunatic/ui";
+import { color, Pane, remoteAction, Stack, t } from "@lunatic/ui";
 import type { GameplayView, HoverAction } from "../model";
+import { isValidCameraKey } from "../hud-scope";
 import { renderLabel } from "../labels";
-import { begin, event, icon, panel, press, row, screen, some, text } from "../view";
+import { begin, event, icon, panel, press, row, screen, some, text, type Command } from "../view";
 import { gesture, order } from "../gesture";
 import * as S from "../strings";
 import { actionStyles } from "./actions";
@@ -90,10 +91,20 @@ function hoverCard(hover: NonNullable<GameplayView["state"]["hover"]>,
   };
 }
 
+function maybeRemote(camera: string | undefined, action: Command): Command {
+  if (camera && isValidCameraKey(camera)) {
+    return remoteAction(camera, action as unknown as Action) as unknown as Command;
+  }
+  return action;
+}
+
 /** Everything standing where the right-click landed. */
 function contextMenu(
   targets: NonNullable<GameplayView["state"]["context"]>,
 ): UiNode {
+  const menuRemote = targets.find(
+    (entry) => typeof entry?.remote === "string" && isValidCameraKey(entry.remote),
+  )?.remote;
   return {
     // The menu opens where the right-click landed. `@context` is the
     // host's own point for that click: the package names it and is never
@@ -105,7 +116,7 @@ function contextMenu(
     // A screen as tall as its rows, up to the cap, and then scrolling.
     ...screen("context", { toolbar: [
         text("context-heading", S.TILE_TITLE, ["titlebar-title", "grow"]),
-        press("context-close", S.CLOSE_MARK, { kind: "dismiss", panel: "context" }, {
+        press("context-close", S.CLOSE_MARK, maybeRemote(menuRemote, { kind: "dismiss", panel: "context" }), {
           variant: "ghost", cls: ["btn-chrome-close"],
         }),
       ], body: targets.map((target, index) => {
@@ -115,11 +126,14 @@ function contextMenu(
         const preview = baseIcon && tint
           ? { ...baseIcon, style: { tint } } // theme-lint: allow the conduit's own paint tint
           : baseIcon;
+        const rowRemote = typeof target?.remote === "string" && isValidCameraKey(target.remote)
+          ? target.remote
+          : menuRemote;
         const action = target?.kind === "conduit"
           ? (target.examine !== undefined
-              ? { kind: "examine", target: target.examine }
+              ? maybeRemote(rowRemote, { kind: "examine", target: target.examine })
               : () => undefined)
-          : { kind: "context", target: target?.target ?? null };
+          : maybeRemote(rowRemote, { kind: "context", target: target?.target ?? null });
         return Stack(
           `context/${index}`,
           some(

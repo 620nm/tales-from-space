@@ -4,26 +4,31 @@
 // look inside it is scoped with `within` rather than tagged per node.
 // The workspace is a kit Screen scrolling sideways, its panes Screens
 // of their own: nothing here declares an overflow.
-import type { UiStyleRule } from "@lunatic/ui";
+import type { RolePatch, UiStyleRule } from "@lunatic/ui";
 import { kitTheme, rule } from "@lunatic/ui";
 import { roles, screenRoles } from "./roles";
 import { cover, edge, none } from "./parts";
-import { alpha, black, dim, phosphor, screen, surface } from "./tokens";
+import { alpha, black, dim, ink, line, phosphor, screen, surface } from "./tokens";
 
 const SCREEN = "computer-screen";
-/** The kit classes the screen draws, restyled by what `screenRoles`
- *  changes about each: the differing props only, scoped under the screen. */
-function screenKit(classes: string[]): UiStyleRule[] {
-  const base = kitTheme(roles);
+const REMOTE_HUD = "remote-hud-layer";
+const SCREEN_KIT_CLASSES = [
+  "btn", "btn-default", "btn-ghost", "list-value", "card", "gauge", "notice", "section-title",
+  "chip", "dialog", "dropdown", "tab", "tab-on",
+];
+
+/** The kit classes whose props differ between two role sets, scoped under `within`. */
+function scopedKit(classes: string[], from: RolePatch, to: RolePatch, within: string): UiStyleRule[] {
+  const base = kitTheme(from);
   const out: UiStyleRule[] = [];
-  kitTheme(screenRoles).forEach((seen, index) => {
+  kitTheme(to).forEach((seen, index) => {
     const plain = base[index]!;
     if (!classes.includes(seen.class)) return;
     const props: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(seen.props))
       if (JSON.stringify(value) !== JSON.stringify(plain.props[key as keyof typeof plain.props])) props[key] = value;
     if (Object.keys(props).length)
-      out.push(rule(seen.class, props, { state: seen.state, within: SCREEN }));
+      out.push(rule(seen.class, props, { state: seen.state, within }));
   });
   return out;
 }
@@ -34,10 +39,7 @@ export const workspaceRules: UiStyleRule[] = [
     padding: 0, gap: 0, backgroundColor: screen, border: none, borderRadius: 0, overflow: "hidden",
     fontFamily: "mono", fontSize: 13, color: phosphor,
   }),
-  ...screenKit([
-    "btn", "btn-default", "btn-ghost", "list-value", "card", "gauge", "notice", "section-title",
-    "chip", "dialog", "dropdown", "tab", "tab-on",
-  ]),
+  ...scopedKit(SCREEN_KIT_CLASSES, roles, screenRoles, SCREEN),
   rule("entry", { borderRadius: 0 }, { within: SCREEN }),
   rule("area", { borderRadius: 0 }, { within: SCREEN }),
   rule("scroll", { gap: 6 }, { within: SCREEN }),
@@ -45,6 +47,31 @@ export const workspaceRules: UiStyleRule[] = [
   rule("desktop-wallpaper", { ...cover, imageRendering: "pixelated", pointerEvents: "none" }),
   rule("computer-workspace", { padding: 8, gap: 6 }),
   rule("computer-off", { backgroundColor: black }),
+  rule("computer-remote", { display: "flex", flexDirection: "column", backgroundColor: black }),
+  rule("computer-toolbar", { flexShrink: 0, paddingTop: 4, paddingBottom: 4, paddingLeft: 8, paddingRight: 8 }),
+  rule("remote-screen-stage", { flexGrow: 1, minHeight: 0, width: "100%", position: "relative", overflow: "hidden", backgroundColor: black }),
+  rule("remote-viewport", { width: "100%", height: "100%", pointerEvents: "auto" }),
+  rule("remote-target-name", { fontSize: 12, color: dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }),
+  rule("remote-link-badge", { flexShrink: 0 }),
+  rule("remote-status-overlay", { alignItems: "center", justifyContent: "center", pointerEvents: "none" }),
+  rule("remote-status-note", {
+    fontFamily: "mono", fontSize: 12, color: dim, backgroundColor: alpha(black, 0.72),
+    paddingTop: 6, paddingBottom: 6, paddingLeft: 10, paddingRight: 10,
+    borderRadius: 2, border: edge(line),
+  }),
+  // Restore station HUD roles and click-through inside the laptop glass.
+  rule(REMOTE_HUD, { fontFamily: "sans", fontSize: 12, color: ink, pointerEvents: "none" }),
+  ...scopedKit(SCREEN_KIT_CLASSES, screenRoles, roles, REMOTE_HUD),
+  rule("entry", { borderRadius: 2 }, { within: REMOTE_HUD }),
+  rule("area", { borderRadius: 2 }, { within: REMOTE_HUD }),
+  rule("scroll", { gap: 4 }, { within: REMOTE_HUD }),
+  rule("btn-chrome-close", { border: edge("transparent") }, { within: REMOTE_HUD }),
+  rule("tab", { border: edge("transparent"), fontFamily: "mono", fontSize: 11 }, { within: REMOTE_HUD }),
+  rule("composer-entry", { backgroundColor: "transparent", border: none, borderRadius: 0 }, { within: REMOTE_HUD }),
+  rule("remote-chat", { pointerEvents: "auto", paddingTop: 4, paddingBottom: 4, paddingLeft: 6, paddingRight: 6 }),
+  rule("remote-storage-pane", { pointerEvents: "auto" }),
+  rule("remote-history-pane", { pointerEvents: "auto", gap: 4, padding: 6 }),
+  rule("inspect-toast", { pointerEvents: "auto" }, { within: REMOTE_HUD }),
   // A translucent frame over the wallpaper: the heading, a drive, the reader.
   rule("workspace-frame", { backgroundColor: alpha(surface, 0.92), border: edge(alpha(dim, 0.65)), borderRadius: 0, padding: 8, gap: 6 }),
   rule("workspace-machine-name", { fontSize: 15, fontWeight: "bold" }),

@@ -11,6 +11,7 @@
     sheets: [
         ("bodyparts", "mob/human/bodyparts_greyscale.dmi"),
         ("organs", "obj/medical/organs/organs.dmi"),
+        ("augments", "mob/augmentation/augments.dmi"),
     ],
     sprites: [
         // The limbs come off tg's GRAYSCALE sheet, which is the sheet
@@ -52,5 +53,45 @@
         ("organ_liver", Dmi("@organs", "liver", 0)),
         ("organ_stomach", Dmi("@organs", "stomach", 0)),
         ("organ_appendix", Dmi("@organs", "appendix", 0)),
+
+        // Android shell sprites and severed robotic anatomy items
+        // (tgstation/code/modules/mob/living/carbon/human/species_types/android.dm,
+        // code/modules/surgery/bodyparts/robot_bodyparts.dm,
+        // code/modules/mob/living/brain/brain_cybernetic.dm:4).
+        ("android_l_arm_s", DmiLayers([("@augments", "robotic_l_arm"), ("@augments", "robotic_l_hand")], 0)),
+        ("android_l_arm_n", DmiLayers([("@augments", "robotic_l_arm"), ("@augments", "robotic_l_hand")], 1)),
+        ("android_l_arm_e", DmiLayers([("@augments", "robotic_l_arm"), ("@augments", "robotic_l_hand")], 2)),
+        ("android_l_arm_w", DmiLayers([("@augments", "robotic_l_arm"), ("@augments", "robotic_l_hand")], 3)),
+        ("android_r_arm_s", DmiLayers([("@augments", "robotic_r_arm"), ("@augments", "robotic_r_hand")], 0)),
+        ("android_r_arm_n", DmiLayers([("@augments", "robotic_r_arm"), ("@augments", "robotic_r_hand")], 1)),
+        ("android_r_arm_e", DmiLayers([("@augments", "robotic_r_arm"), ("@augments", "robotic_r_hand")], 2)),
+        ("android_r_arm_w", DmiLayers([("@augments", "robotic_r_arm"), ("@augments", "robotic_r_hand")], 3)),
+        ("android", DmiLayers([
+            ("@augments", "robotic_l_leg"),
+            ("@augments", "robotic_r_leg"),
+            ("@augments", "robotic_chest"),
+            ("@augments", "robotic_l_arm"),
+            ("@augments", "robotic_l_hand"),
+            ("@augments", "robotic_r_arm"),
+            ("@augments", "robotic_r_hand"),
+            ("@augments", "robotic_head"),
+        ], 0)),
+        ("android_app", Dmi("@augments", "borg_head", 0)),
+        ("android_part_head", Dmi("@augments", "borg_head", 0)),
+        ("android_part_chest", Dmi("@augments", "borg_chest", 0)),
+        ("android_part_pelvis", Dmi("@augments", "borg_chest", 0)),
+        ("android_part_l_arm", Dmi("@augments", "borg_l_arm", 0)),
+        ("android_part_r_arm", Dmi("@augments", "borg_r_arm", 0)),
+        ("android_part_l_leg", Dmi("@augments", "borg_l_leg", 0)),
+        ("android_part_r_leg", Dmi("@augments", "borg_r_leg", 0)),
+        ("organ_cybernetic_brain", Dmi("@organs", "brain-c", 0)),
+    ],
+    groups: [
+        (sheet: "augments", sprites: [
+            Directions("android_head", "robotic_head"),
+            Directions("android_chest", "robotic_chest"),
+            Directions("android_l_leg", "robotic_l_leg"),
+            Directions("android_r_leg", "robotic_r_leg"),
+        ]),
     ],
 )

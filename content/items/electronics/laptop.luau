@@ -1,4 +1,5 @@
 local action_rules = require("@lib/action_rules")
+local android_app = require("@lib/remote/android_app")
 local embedded_system = require("@lib/embedded_system")
 local laptop_apps = require("@lib/laptop_apps")
 local media_drive = require("@lib/media_drive")
@@ -164,6 +165,20 @@ content.actions = {
         suggest_implement = { item = "laptop", state = "on" },
     },
     {
+        id = "download_body_app",
+        gesture = "primary",
+        route = "attack",
+        uses_held = true,
+        label = "lunatic/tfs:ui.affordance.download_app",
+        target = {
+            all = {
+                action_rules.kind("player"),
+                embedded_system.target_selector(),
+            },
+        },
+        held = action_rules.fact("held.state", "on"),
+    },
+    {
         id = "insert_disk",
         gesture = "primary",
         route = "receiver",
@@ -253,6 +268,7 @@ if sim ~= nil then
         local apps = if powered
             then laptop_apps.list_installed(self, embedded_system.meta_of)
             else {}
+        local active_app = if powered then android_app.active_view(self) else nil
         local view = {
             kind = "desktop",
             wallpaper = sim.field.get(self, WALLPAPER_FIELD),
@@ -260,10 +276,14 @@ if sim ~= nil then
             card = card,
             cartridge = cartridge,
             apps = apps,
+            active_app = active_app,
         }
         local actions: { [string]: number } = { power = 0, close = 0 }
         if powered then
             actions.launch_app = 16
+        end
+        if active_app ~= nil then
+            actions.close_app = 0
         end
         if card then
             actions.eject_id = 0
@@ -279,10 +299,16 @@ if sim ~= nil then
         ui.update_all({ owner = self, view = view, actions = actions, include_native = powered })
     end
 
-    local function close(self: Handle)
+    android_app.set_refresh(function(machine: Handle): ()
+        if machine.alive and machine.state ~= "closed" then
+            refresh(machine, sim.field.get(machine, POWERED_FIELD) == true)
+        end
+    end)
+
+    local function close(self: Handle, actor: Handle?)
         sim.field.set({ entity = self, key = OPEN_FIELD, value = false })
         sim.appearance.set_state({ entity = self, state = "closed" })
-        embedded_system.close_all(self)
+        embedded_system.close_all(self, actor)
         ui.close_all({ owner = self })
     end
 
@@ -294,12 +320,12 @@ if sim ~= nil then
         sim.appearance.set_state({ entity = self, state = if powered then "on" else "off" })
     end
 
-    local function switch(self: Handle, powered: boolean, at: TileAddress)
+    local function switch(self: Handle, powered: boolean, at: TileAddress, actor: Handle?)
         sim.field.set({ entity = self, key = POWERED_FIELD, value = powered })
         sim.appearance.set_state({ entity = self, state = if powered then "on" else "off" })
         sound(if powered then "computer_start" else "computer_end", at)
         if not powered then
-            embedded_system.close_all(self)
+            embedded_system.close_all(self, actor)
         end
         refresh(self, powered)
     end
@@ -343,7 +369,7 @@ if sim ~= nil then
         local self = ev.subject
         if ev.gesture == "alt_primary" then
             if self.state ~= "closed" then
-                close(self)
+                close(self, ev.actor)
             end
         elseif ev.gesture == "shift_ctrl_primary" then
             media_drive.eject(
@@ -366,7 +392,7 @@ if sim ~= nil then
         elseif self.state == "closed" then
             raise(self)
         elseif sim.field.get(self, POWERED_FIELD) ~= true then
-            switch(self, true, ev.at)
+            switch(self, true, ev.at, ev.actor)
         else
             view_interface(self, ev.actor)
         end
@@ -476,6 +502,18 @@ if sim ~= nil then
         end
         return nil
     end
+
+    behavior:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
+        local self = ev.implement
+        local target = ev.target
+        if self == nil or target == nil then
+            return { replaced = false }
+        end
+        if embedded_system.try_download_app(self, target, ev.actor) then
+            return true
+        end
+        return { replaced = false }
+    end)
 
     -- A shut lock is the engine's to show: the same session opens on the lock
     -- screen and widens once it opens (the engine's docs/pack-ui/server.md).
@@ -593,13 +631,20 @@ if sim ~= nil then
             return true
         end
         if ev.action == "close" then
-            close(self)
+            close(self, ev.actor)
         elseif ev.action == "power" then
-            switch(self, sim.field.get(self, POWERED_FIELD) ~= true, ev.at)
+            switch(self, sim.field.get(self, POWERED_FIELD) ~= true, ev.at, ev.actor)
         elseif ev.action == "launch_app" then
             local uid = laptop_apps.parse_uid(ev.value)
             if uid ~= nil then
                 embedded_system.launch(self, ev.actor, uid)
+                if self.state == "on" then
+                    refresh(self, true)
+                end
+            end
+        elseif embedded_system.on_desktop_act(self, ev.actor, ev.action, ev.value) then
+            if self.state == "on" then
+                refresh(self, true)
             end
         elseif ev.action == "eject_id" then
             media_drive.eject(

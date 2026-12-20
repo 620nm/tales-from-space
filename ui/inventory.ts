@@ -5,24 +5,25 @@ import { Pane, Stack } from "@lunatic/ui";
 import { hudSlot } from "./slots";
 import type { GameplayView, InventoryState, ItemView } from "./model";
 import { bodySeatSite, inventoryEventHandler, openStorageSite } from "./inventory-storage";
+import { MAIN_HUD_SCOPE, act, id as scopeId, type HudScope } from "./hud-scope";
 import { bind, column, panel, press, row, some, text, type Command } from "./view";
 import * as S from "./strings";
 
-export function inventory(view: GameplayView): UiNode | null {
+export function inventory(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): UiNode | null {
   if (!view.body || !view.state.inventory) return null;
   const current = view.state.inventory;
   return Pane(
-    "inventory",
+    scopeId(scope, "inventory"),
     some(
-      Stack("hands", handSquares(current), { gap: 4 }),
-      row("hand-controls", [
-        glyphControl("swap", { asset: "ui_mark_swap", cls: "hud-mark-swap" }, S.SWAP, { kind: "swap" }),
-        glyphControl("drop", S.MARK_DROP, S.DROP, { kind: "drop" }),
-        glyphControl("throw_mode", S.MARK_THROW,
-          view.state.throwing ? S.THROWING : S.THROW, { kind: "throw_mode" },
+      Stack(scopeId(scope, "hands"), handSquares(current, scope), { gap: 4 }),
+      row(scopeId(scope, "hand-controls"), [
+        glyphControl(scopeId(scope, "swap"), { asset: "ui_mark_swap", cls: "hud-mark-swap" }, S.SWAP, act(scope, { kind: "swap" }) as Command),
+        glyphControl(scopeId(scope, "drop"), S.MARK_DROP, S.DROP, act(scope, { kind: "drop" }) as Command),
+        glyphControl(scopeId(scope, "throw_mode"), S.MARK_THROW,
+          view.state.throwing ? S.THROWING : S.THROW, act(scope, { kind: "throw_mode" }) as Command,
           view.state.throwing === true),
       ], { cls: ["hand-actions"] }),
-      openers(current),
+      openers(current, scope),
     ),
     {
       cls: ["hudgroup", "hand-cluster"],
@@ -52,6 +53,7 @@ function glyphControl(id: string, glyph: AssetMark | string, caption: string, ac
 
 export function handSlotHandler(
   index: number, item: ItemView | null | undefined, current: InventoryState,
+  scope: HudScope = MAIN_HUD_SCOPE,
 ): (event: UiEvent) => Command | undefined {
   const presented: InventoryState = { ...current };
   return inventoryEventHandler(
@@ -61,44 +63,46 @@ export function handSlotHandler(
     () => ({ kind: "hand", index }),
     presented.active === index,
     `hand/${index}`,
+    scope,
   );
 }
 
-function handSquares(current: InventoryState): UiNode[] {
+function handSquares(current: InventoryState, scope: HudScope): UiNode[] {
   const hands = current.hands ?? [];
   return hands.map((item, index) => {
-    const id = `hand/${index}/pick`;
+    const id = scopeId(scope, `hand/${index}/pick`);
     return hudSlot(id, {
       ...(item?.sprite ? { sprite: item.sprite } : {}),
       label: S.hand(index),
       active: current.active === index,
       empty: !item,
       ...(item?.fill ? { fill: item.fill } : {}),
-      item: `held/${index}`,
-      event: bind(id, handSlotHandler(index, item, current)),
+      ...(!scope.inViewport ? { item: `held/${index}` } : {}),
+      event: bind(id, act(scope, handSlotHandler(index, item, current, scope))),
     }, "hand", "hand-slot");
   });
 }
 
 /** The presses that open a held container, floated clear of the cells. */
-function openers(current: InventoryState): UiNode | null {
+function openers(current: InventoryState, scope: HudScope): UiNode | null {
   const snapshot = { ...current };
   const rows = (snapshot.hands ?? []).flatMap((_item, index) =>
     snapshot.held?.[index]
-      ? [press(`hand/${index}/open`, S.OPEN,
-          () => openStorageSite(bodySeatSite(snapshot, "graspers", index, { Index: 0 }), snapshot, `hand/${index}`),
+      ? [press(scopeId(scope, `hand/${index}/open`), S.OPEN,
+          act(scope, () => openStorageSite(bodySeatSite(snapshot, "graspers", index, { Index: 0 }), snapshot, `hand/${index}`, scope)),
           { variant: "ghost" })]
       : [],
   );
   return rows.length
-    ? Stack("hands-open", rows, {
+    ? Stack(scopeId(scope, "hands-open"), rows, {
         cls: ["hudgroup"], gap: 4,
         style: { minHeight: 28 },
       })
     : null;
 }
 
-let wornVisible = true;
+const wornVisibleByScope = new Map<string, boolean>();
+const isWornVisible = (scopeKey: string): boolean => wornVisibleByScope.get(scopeKey) ?? true;
 // The Eyes-labeled slot shares the top-left cell with ears: tg's
 // ui_glasses is the left column's top row (code/__DEFINES/hud.dm:272), and
 // no pack roster wears both.
@@ -110,6 +114,7 @@ const anatomy: Record<string, [number, number]> = {
 
 export function equipmentSlotHandler(
   slotId: string, index: number, worn: InventoryState["equipment"][number] | undefined, current: InventoryState,
+  scope: HudScope = MAIN_HUD_SCOPE,
 ): (event: UiEvent) => Command | undefined {
   const presented: InventoryState = { ...current };
   const site = bodySeatSite(presented, "worn", index, { Index: 0 });
@@ -118,60 +123,67 @@ export function equipmentSlotHandler(
     worn?.item ? { ...worn.item, contents: worn.contents } : worn?.item,
     presented,
     (): Command | undefined => {
-      if (worn?.contents) return openStorageSite(site, presented, `equipment/${slotId}`);
+      if (worn?.contents) return openStorageSite(site, presented, `equipment/${slotId}`, scope);
       return presented.hands?.[presented.active]
         ? { kind: "equip" }
         : { kind: "unequip", slot: slotId };
     },
     false,
     `equipment/${slotId}`,
+    scope,
   );
 }
 
-export function wornGroup(view: GameplayView, carry = false): UiNode | null {
+export function wornGroup(
+  view: GameplayView,
+  carry = false,
+  scope: HudScope = MAIN_HUD_SCOPE,
+): UiNode | null {
   const current = view.state.inventory;
   if (!view.body || !current) return null;
   const roster = view.state.equipment?.slots ?? [];
   if (!roster.length) return null;
+  const visible = isWornVisible(scope.scopeKey);
   const squares = roster.flatMap((slot, index) => {
     if ((slot.id === "back" || slot.id === "belt") !== carry) return [];
-    if (!carry && !wornVisible) return [];
+    if (!carry && !visible) return [];
     const worn = (current.equipment ?? []).find((row) => row.slot === index);
-    const id = `equipment/${slot.id}/pick`;
+    const id = scopeId(scope, `equipment/${slot.id}/pick`);
     const square = hudSlot(id, {
       ...(worn?.item?.sprite ? { sprite: worn.item.sprite } : {}),
       label: S.short(slot.label),
       empty: !worn?.item,
       ...(worn?.item?.fill ? { fill: worn.item.fill } : {}),
-      item: `equipment/${slot.id}`,
-      event: bind(id, equipmentSlotHandler(slot.id, index, worn, current)),
+      ...(!scope.inViewport ? { item: `equipment/${slot.id}` } : {}),
+      event: bind(id, act(scope, equipmentSlotHandler(slot.id, index, worn, current, scope))),
     }, slot.id);
     const position = anatomy[slot.id] ?? [index % 3, Math.floor(index / 3) + 3];
     return [{ ...square, ...(!carry ? { style: { position: "absolute" as const, left: position[0] * 44, top: position[1] * 44 } } : {}) }];
   });
-  if (carry) return Stack("carry", squares, {
+  if (carry) return Stack(scopeId(scope, "carry"), squares, {
     dir: "column", gap: 4, cls: ["hudgroup"], style: { width: 40, minWidth: 40 },
   });
   return column(
-    "worn-group",
-    [...squares, wornToggle()],
+    scopeId(scope, "worn-group"),
+    [...squares, wornToggle(scope, visible)],
     { cls: ["hudgroup"], style: { position: "relative", width: 128, minWidth: 128, height: 128 } },
   );
 }
 
 /** The one square in the grid that never moves and never holds an item. */
-function wornToggle(): UiNode {
-  return panel("worn-toggle/box", some(
-    { id: "worn-toggle/glyph", type: "image", asset: "ui_mark_worn", class: ["worn-mark"] },
-    text("worn-toggle/cap", S.WORN, ["worn-cap"]),
-    press("worn-toggle", "", () => { wornVisible = !wornVisible; return undefined; }, {
+function wornToggle(scope: HudScope, visible: boolean): UiNode {
+  const toggleId = scopeId(scope, "worn-toggle");
+  return panel(`${toggleId}/box`, some(
+    { id: `${toggleId}/glyph`, type: "image", asset: "ui_mark_worn", class: ["worn-mark"] },
+    text(`${toggleId}/cap`, S.WORN, ["worn-cap"]),
+    press(toggleId, "", () => { wornVisibleByScope.set(scope.scopeKey, !visible); return undefined; }, {
       // The lit edge belongs to the box, which wears `worn-on`; the press
       // is the square over it and draws nothing.
       cls: ["hud-hit"],
       label: S.WORN,
     }),
   ), {
-    cls: wornVisible ? ["worn-toggle", "worn-on"] : ["worn-toggle"],
+    cls: visible ? ["worn-toggle", "worn-on"] : ["worn-toggle"],
     style: { position: "absolute", left: 0, bottom: 0 },
   });
 }
@@ -179,7 +191,7 @@ function wornToggle(): UiNode {
 interface Reading { key: string; label: string; value: string }
 
 /** The readouts this body is sending, in the roster's own words. */
-function readings(view: GameplayView): Reading[] {
+function readings(view: GameplayView, scope: HudScope): Reading[] {
   const samples = view.state.vitals?.values ?? [];
   const roster = view.state.readouts?.slots ?? [];
   return samples.flatMap((sample, index) => {
@@ -187,7 +199,7 @@ function readings(view: GameplayView): Reading[] {
     if (!slot) return [];
     const value = sample.value;
     return [{
-      key: `vital/${index}`,
+      key: scopeId(scope, `vital/${index}`),
       label: slot.label,
       value: `${Number.isFinite(value) ? Math.round(value as number) : S.NO_READING}${slot.suffix ?? ""}`,
     }];
@@ -195,13 +207,13 @@ function readings(view: GameplayView): Reading[] {
 }
 
 /** The body's own readouts sit beside the target figure. */
-export function targetMeta(view: GameplayView): UiNode | null {
+export function targetMeta(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): UiNode | null {
   if (!view.body) return null;
-  const lines = readings(view);
-  return Stack("target-meta", some(
+  const lines = readings(view, scope);
+  return Stack(scopeId(scope, "target-meta"), some(
     lines.length
-      ? column("target-status", lines.map((line, index) => Stack(line.key, some(
-          index === 0 ? text("target-status/dot", S.MARK_STATUS, ["status-dot"]) : null,
+      ? column(scopeId(scope, "target-status"), lines.map((line, index) => Stack(line.key, some(
+          index === 0 ? text(scopeId(scope, "target-status/dot"), S.MARK_STATUS, ["status-dot"]) : null,
           text(`${line.key}/key`, line.label, ["status-key"]),
           text(`${line.key}/value`, line.value),
         ), { gap: 4, align: "center" })), { cls: ["target-status"] })

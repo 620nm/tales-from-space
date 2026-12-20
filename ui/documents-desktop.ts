@@ -1,10 +1,12 @@
 // Laptop scripts supply wallpaper, power, and installed `.app` launchers;
 // native providers supply files.
 import type { Json, ScreenParts, UiNode } from "@lunatic/ui";
-import { Pane, Stack } from "@lunatic/ui";
-import type { DocumentIdentity, ModuleState, ScriptState } from "./document-model";
+import { Pane, Stack, Viewport } from "@lunatic/ui";
+import type { DocumentIdentity, DocumentState, ModuleState, ScriptState } from "./document-model";
 import { documentAction, scriptAction } from "./document-action";
 import { bodyId } from "./files-buffer";
+import type { GameplayView } from "./model";
+import { isValidCameraKey, remoteHudScope, type HudScope } from "./hud-scope";
 import {
   filePanes,
   guard,
@@ -25,6 +27,13 @@ interface DesktopAppData {
   sprite?: string;
 }
 
+interface DesktopActiveApp {
+  app: string;
+  camera_key: string;
+  target_id?: string;
+  target_name?: string;
+}
+
 interface DesktopData {
   kind: "desktop";
   wallpaper?: string;
@@ -32,10 +41,43 @@ interface DesktopData {
   card?: boolean;
   cartridge?: boolean;
   apps?: DesktopAppData[];
+  active_app?: DesktopActiveApp | null;
 }
+
+export type RemoteHudRenderer = (view: GameplayView, scope: HudScope) => UiNode[];
 
 export function isDesktop(data: Json | undefined): data is Json & DesktopData {
   return data !== null && typeof data === "object" && !Array.isArray(data) && data.kind === "desktop";
+}
+
+export function activeAndroidApp(data: Json | undefined): DesktopActiveApp | null {
+  if (!isDesktop(data) || !data.powered) return null;
+  const app = data.active_app;
+  if (!app || typeof app !== "object" || Array.isArray(app)) return null;
+  if (app.app !== "android" || typeof app.camera_key !== "string" || !app.camera_key) return null;
+  return {
+    app: app.app,
+    camera_key: app.camera_key,
+    ...(typeof app.target_id === "string" ? { target_id: app.target_id } : {}),
+    ...(typeof app.target_name === "string" ? { target_name: app.target_name } : {}),
+  };
+}
+
+/** Returns the active camera key when a powered desktop document has the
+ *  android app open against `view.state.remote`. */
+export function openRemoteDesktopCamera(view: GameplayView): string | null {
+  const remote = view.state?.remote;
+  if (!remote || remote.active !== true || !isValidCameraKey(remote.camera)) return null;
+  for (const doc of Object.values(view.documents ?? {})) {
+    const state = doc.state as Partial<DocumentState> | undefined;
+    if (!state || (state.status !== undefined && state.status < 2)) continue;
+    const data = state.document === "script"
+      ? (state as Partial<ScriptState>).data
+      : (state as Partial<ModuleState>).script?.data;
+    const activeApp = activeAndroidApp(data);
+    if (activeApp && activeApp.camera_key === remote.camera) return activeApp.camera_key;
+  }
+  return null;
 }
 
 function programming(data: Json | undefined): Record<string, Json> | undefined {
@@ -101,8 +143,95 @@ function installedApps(data: DesktopData): DesktopApp[] {
   return out;
 }
 
-export function desktopPane(id: string, doc: DocumentIdentity, state: Partial<ScriptState>, active: boolean, native?: Partial<ModuleState>): UiNode {
+export function desktopPane(
+  id: string,
+  doc: DocumentIdentity,
+  state: Partial<ScriptState>,
+  active: boolean,
+  native?: Partial<ModuleState>,
+  view?: GameplayView,
+  renderRemoteHud?: RemoteHudRenderer,
+): UiNode {
   const data = state.data as Json & DesktopData;
+  const ownName = native?.name ?? doc.title;
+  const showIdentity = Boolean(ownName) && ownName !== doc.title;
+  const androidApp = activeAndroidApp(data);
+  if (androidApp) {
+    const remoteActionButton = (name: string, label: string, glyph?: string): UiNode => press(
+      `${id}/${name}`,
+      glyph ?? tfs(label),
+      documentAction(doc, name, {}),
+      {
+        disabled: !active || !state.actions?.some((offered) => offered.id === name),
+        ...(glyph ? { label: tfs(label), cls: ["btn-glyph"] } : {}),
+      },
+    );
+    const cameraKey = androidApp.camera_key;
+    const validCamera = isValidCameraKey(cameraKey);
+    const remote = view?.state.remote;
+    const linked = Boolean(validCamera && remote && remote.active === true && remote.camera === cameraKey);
+    const targetLabel = androidApp.target_name ?? (linked && remote?.label ? remote.label : tfs("ui.app.android"));
+    const remoteControls = [
+      remoteActionButton("close_app", "ui.desktop.disconnect_app"),
+      ...(data.card ? [remoteActionButton("eject_id", "ui.desktop.eject_id")] : []),
+      remoteActionButton("power", "ui.desktop.power_off", POWER_GLYPH),
+    ];
+    const toolbar = Stack(`${id}/heading`, some(
+      showIdentity ? icon(`${id}/machine-icon`, native?.owner_sprite ?? doc.owner_sprite, ownName) : null,
+      text(`${id}/remote-app-name`, tfs("ui.app.android"), ["workspace-machine-name"]),
+      androidApp.target_name
+        ? text(`${id}/remote-target-name`, androidApp.target_name, ["remote-target-name", "grow"])
+        : text(`${id}/remote-spacer`, "", ["grow"]),
+      linked ? text(`${id}/remote-badge`, tfs("ui.remote.active_badge"), ["statusmark", "remote-link-badge"]) : null,
+      Stack(`${id}/machine-controls`, remoteControls, { gap: 4, align: "center" }),
+    ), { gap: 8, align: "center", cls: ["workspace-frame", "computer-toolbar"], style: { width: "100%" } });
+    const stageChildren: UiNode[] = [];
+    if (!validCamera) {
+      stageChildren.push(text(`${id}/remote-no-signal`, tfs("ui.remote.no_signal"), ["workspace-offline"]));
+    } else {
+      stageChildren.push(Viewport({
+        id: `${id}/remote-viewport`,
+        camera: cameraKey,
+        interactive: true,
+        label: targetLabel,
+        cls: ["remote-viewport"],
+        style: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
+      }));
+      if (linked && remote && renderRemoteHud) {
+        const remoteView: GameplayView = {
+          body: remote.body,
+          state: remote.state ?? {},
+          documents: remote.documents ?? {},
+          log: remote.log ?? [],
+        };
+        stageChildren.push(Pane(
+          `${id}/remote-hud`,
+          renderRemoteHud(remoteView, remoteHudScope(cameraKey)),
+          {
+            cls: ["hud", "remote-hud-layer"],
+            style: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
+          },
+        ));
+      } else {
+        stageChildren.push(Pane(
+          `${id}/remote-connecting`,
+          [text(`${id}/remote-connecting/text`, tfs("ui.remote.connecting"), ["remote-status-note"])],
+          {
+            cls: ["hud", "remote-status-overlay"],
+            style: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
+          },
+        ));
+      }
+    }
+    const stage = Pane(`${id}/remote-stage`, stageChildren, {
+      cls: ["remote-screen-stage"],
+      style: { width: "100%", minHeight: 0, position: "relative" },
+    });
+    return Pane(id, [toolbar, stage], {
+      cls: ["computer-screen", "computer-remote"],
+      style: { width: 1120, maxWidth: "100%" },
+    });
+  }
   const wallpaper = data.wallpaper === "wallpaper_moonlake" ? "wallpaper_moonlake" : "wallpaper_bliss";
   // The power glyph is the kit's icon press, named by what it does.
   const action = (name: string, label: string, glyph?: string): UiNode => press(
@@ -118,8 +247,6 @@ export function desktopPane(id: string, doc: DocumentIdentity, state: Partial<Sc
   ];
   const canLaunch = Boolean(data.powered) && Boolean(state.actions?.some((offered) => offered.id === "launch_app"));
   const apps = data.powered ? installedApps(data) : [];
-  const ownName = native?.name ?? doc.title;
-  const showIdentity = Boolean(ownName) && ownName !== doc.title;
   const parts: WorkspaceParts = data.powered && native?.stores
     ? filePanes(id, doc, native, active, controls, undefined, canLaunch
       ? { apps, launch: (uid) => scriptAction(doc, "launch_app", String(uid)) }

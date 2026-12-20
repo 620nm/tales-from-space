@@ -5,6 +5,7 @@
 import type { UiNode } from "@lunatic/ui";
 import { Tabs } from "@lunatic/ui";
 import type { GameplayView, LogLine } from "./model";
+import { MAIN_HUD_SCOPE, act, id as scopeId, type HudScope } from "./hud-scope";
 import { bind, entry, press, row, screen, select, some, text, type Command } from "./view";
 import * as S from "./strings";
 
@@ -15,12 +16,24 @@ export interface ChatPanelOptions {
   layout?: "hud" | "lobby";
   width?: number | string;
 }
+interface ChatLocalState {
+  tab: Tab;
+  historyOpen: boolean;
+  composeChannel: ComposeChannel;
+}
 // Which words are showing, and how far the well is opened. Both are the
-// viewer's own choice about a surface, so they live here and never
-// travel: the server is not told which tab a crewman is reading.
-let tab: Tab = "all";
-let historyOpen = false;
-let composeChannel: ComposeChannel = "local";
+// viewer's own choice about a surface, keyed by HUD scope, so they live
+// here and never travel: the server is not told which tab is selected.
+const chatStates = new Map<string, ChatLocalState>();
+
+function chatState(scopeKey: string): ChatLocalState {
+  let state = chatStates.get(scopeKey);
+  if (!state) {
+    state = { tab: "all", historyOpen: false, composeChannel: "local" };
+    chatStates.set(scopeKey, state);
+  }
+  return state;
+}
 
 const TABS: [Tab, string][] = [
   ["all", S.CHAT_ALL],
@@ -40,8 +53,8 @@ function belongs(line: LogLine | undefined, which: Tab): boolean {
   return which === "system";
 }
 
-function logLine(line: LogLine | undefined, index: number): UiNode {
-  const key = `log/${index}`;
+function logLine(line: LogLine | undefined, index: number, scope: HudScope): UiNode {
+  const key = scopeId(scope, `log/${index}`);
   const ooc = line?.kind === "ooc";
   const system = !ooc && !line?.name && !line?.channel;
   return row(
@@ -63,29 +76,36 @@ function logLine(line: LogLine | undefined, index: number): UiNode {
   );
 }
 
-function composer(view: GameplayView, mode: ChatPanelOptions["mode"]): UiNode[] {
+function composer(
+  view: GameplayView,
+  mode: ChatPanelOptions["mode"],
+  scope: HudScope,
+  local: ChatLocalState,
+): UiNode[] {
   // Preparation may still disclose the generic body grammar while the
   // session has no admitted Mind. Only an identity with `you` can speak
   // locally; every other phase gets the bodyless OOC composer.
   const embodied = view.body && view.state.identity?.you != null;
-  const ooc = mode === "ooc" || !embodied || composeChannel === "ooc";
+  const remote = scope.inViewport;
+  const ooc = remote ? false : mode === "ooc" || !embodied || local.composeChannel === "ooc";
   const send = (value: string): Command | undefined => {
     if (!value.trim()) return undefined;
-    return ooc ? { kind: "ooc", text: value } : { kind: "say", text: value };
+    const command: Command = ooc ? { kind: "ooc", text: value } : { kind: "say", text: value };
+    return scope.wrap(command);
   };
   return [
-    ...(embodied ? [
-      text("chat-channel-label", S.tfs("ui.comms.channel_label"), ["chat-channel-label"]),
-      select("chat-channel", composeChannel, [
+    ...(!remote && embodied ? [
+      text(scopeId(scope, "chat-channel-label"), S.tfs("ui.comms.channel_label"), ["chat-channel-label"]),
+      select(scopeId(scope, "chat-channel"), local.composeChannel, [
         { value: "local", text: S.CHAT_LOCAL },
         { value: "ooc", text: S.tfs("ui.comms.tab_ooc") },
       ], (value) => {
-        if (value === "local" || value === "ooc") composeChannel = value;
+        if (value === "local" || value === "ooc") local.composeChannel = value;
         return undefined;
       }, { label: S.tfs("ui.comms.channel_label"), cls: ["chat-channel"] }),
     ] : []),
-    text("composer-label", ooc ? S.tfs("ui.comms.compose_ooc") : S.CHAT_SAY, ["composer-label"]),
-    entry("chat", "", send, {
+    text(scopeId(scope, "composer-label"), ooc ? S.tfs("ui.comms.compose_ooc") : S.CHAT_SAY, ["composer-label"]),
+    entry(scopeId(scope, "chat"), "", send, {
       label: ooc ? S.tfs("ui.comms.compose_ooc") : S.CHAT_SAY,
       submitOnly: true,
       clearOnSubmit: true,
@@ -95,34 +115,45 @@ function composer(view: GameplayView, mode: ChatPanelOptions["mode"]): UiNode[] 
   ];
 }
 
-export function chatPanel(view: GameplayView, options: ChatPanelOptions = {}): UiNode[] {
+export function chatPanel(
+  view: GameplayView,
+  options: ChatPanelOptions = {},
+  scope: HudScope = MAIN_HUD_SCOPE,
+): UiNode[] {
+  const local = chatState(scope.scopeKey);
   // Rows keep their place in the whole log, so a new line re-keys nothing.
-  const activeTab = options.mode === "ooc" ? "ooc" : tab;
+  const activeTab = options.mode === "ooc" ? "ooc" : local.tab;
   const tabs = options.mode === "ooc" ? TABS.filter(([which]) => which === "ooc") : TABS;
   const heard = (view.log ?? []).map((line, index) => [line, index] as const).filter(([line]) => belongs(line, activeTab));
-  const lines = heard.slice(-(historyOpen ? 200 : 40)).map(([line, index]) => logLine(line, index));
+  const lines = heard.slice(-(local.historyOpen ? 200 : 40)).map(([line, index]) => logLine(line, index, scope));
   const lobby = options.layout === "lobby";
+  const remote = scope.inViewport;
   return [
-    screen("chat-pane", {
+    screen(scopeId(scope, "chat-pane"), {
       toolbar: [
-        Tabs("chat-tabs", tabs.map(([which, label]) => ({
+        Tabs(scopeId(scope, "chat-tabs"), tabs.map(([which, label]) => ({
           key: which, label, selected: which === activeTab,
-          event: bind(`chat-tab/${which}`, () => { tab = which; return undefined; }),
+          event: bind(scopeId(scope, `chat-tab/${which}`), act(scope, () => { local.tab = which; return undefined; })),
         }))),
         // The way into the whole record: a tab of its own, at the far end.
-        press("chat-history", S.CHAT_HISTORY, () => { historyOpen = !historyOpen; return undefined; }, {
+        press(scopeId(scope, "chat-history"), S.CHAT_HISTORY, act(scope, () => { local.historyOpen = !local.historyOpen; return undefined; }), {
           variant: "ghost",
-          cls: historyOpen ? ["tab", "tab-on", "at-end"] : ["tab", "at-end"],
+          cls: local.historyOpen ? ["tab", "tab-on", "at-end"] : ["tab", "at-end"],
         }),
       ],
-      body: lines.length ? lines : [text("log-empty", S.CHAT_EMPTY, ["hint"])],
-      footer: composer(view, options.mode),
+      body: lines.length ? lines : [text(scopeId(scope, "log-empty"), S.CHAT_EMPTY, ["hint"])],
+      footer: composer(view, options.mode, scope, local),
     }, {
-      cls: ["pane", "floating-chat", ...(lobby ? ["lobby-ooc-screen"] : []), ...(historyOpen ? ["chat-open"] : [])],
+      cls: [
+        "pane", "floating-chat",
+        ...(lobby ? ["lobby-ooc-screen"] : []),
+        ...(remote ? ["remote-chat"] : []),
+        ...(local.historyOpen ? ["chat-open"] : []),
+      ],
       style: {
         ...(options.width !== undefined ? { width: options.width } : lobby ? {} : { width: "100%" }),
-        height: lobby ? "100%" : historyOpen ? 420 : 250,
-        minHeight: lobby ? 0 : 205,
+        height: lobby ? "100%" : remote ? (local.historyOpen ? 240 : 160) : (local.historyOpen ? 420 : 250),
+        minHeight: lobby ? 0 : remote ? 120 : 205,
         maxHeight: "100%",
       },
     }),

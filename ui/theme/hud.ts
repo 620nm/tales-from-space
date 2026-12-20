@@ -192,4 +192,13 @@ export const hudRules: UiStyleRule[] = [
   rule("statusnote-hold", { color: amber }),
   rule("statusnote-failed", { color: amber }),
   rule("statusmark", { fontFamily: "mono", fontSize: 10, color: amber, letterSpacing: 1, textTransform: "uppercase" }),
+
+  // Compact layout overrides for the HUD rendered inside an embedded viewport.
+  rule("remote-hud-comms", { gap: 6 }),
+  rule("remote-inspect-stack", { gap: 5 }),
+  rule("remote-storage-stack", { alignItems: "end", gap: 6, pointerEvents: "none" }),
+  rule("remote-storage-actions", { gap: 4, paddingLeft: 7, paddingRight: 7, paddingTop: 4, flexWrap: "wrap" }),
+  rule("storage-grid", { gridTemplateColumns: { repeat: 6, min: 40, max: 40 } }, { within: "remote-storage-pane" }),
+  rule("remote-progress-strip", { alignItems: "center", gap: 3, pointerEvents: "none" }),
+  rule("remote-progress-gauge", { width: 140, maxWidth: "100%", height: 8 }),
 ];

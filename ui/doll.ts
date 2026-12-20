@@ -8,13 +8,14 @@
 import type { UiNode } from "@lunatic/ui";
 import { Stack } from "@lunatic/ui";
 import type { GameplayView, TargetZone } from "./model";
+import { MAIN_HUD_SCOPE, act, id as scopeId, type HudScope } from "./hud-scope";
 import { bind, icon, panel, press, some, text, type Box } from "./view";
 import * as S from "./strings";
 
 const pct = (value: number): string =>
   `${Math.max(0, Math.min(100, value * 100)).toFixed(1)}%`;
 
-function hit(id: string, zone: TargetZone, selected: boolean): UiNode | null {
+function hit(id: string, zone: TargetZone, selected: boolean, scope: HudScope): UiNode | null {
   const rect = zone.rect;
   if (!rect || rect.length !== 4) return null;
   const [x, y, w, h] = rect;
@@ -23,7 +24,7 @@ function hit(id: string, zone: TargetZone, selected: boolean): UiNode | null {
     type: "button",
     text: "",
     class: selected ? ["dollhit", "dollon"] : ["dollhit"],
-    event: bind(id, { kind: "zone", zone: zone.id }),
+    event: bind(id, act(scope, { kind: "zone", zone: zone.id })),
     style: {
       left: pct(x),
       top: pct(y),
@@ -34,26 +35,32 @@ function hit(id: string, zone: TargetZone, selected: boolean): UiNode | null {
 }
 
 /** The figure, or a plain block of presses for a plan that ships no art. */
-export function bodyTarget(view: GameplayView, place: Box = {}): UiNode | null {
+export function bodyTarget(
+  view: GameplayView,
+  place: Box = {},
+  scope: HudScope = MAIN_HUD_SCOPE,
+): UiNode | null {
   const zones = view.state.targets?.zones ?? [];
   if (!view.body || !zones.length) return null;
   const cls = ["hudgroup", ...(place.cls ?? [])];
   const at = view.state.target?.zone ?? -1;
   const aimed = zones[at];
   const base = view.state.targets?.base;
-  const label = text("doll-label", aimed?.label ?? "", ["chipval", "doll-label"]);
+  const label = text(scopeId(scope, "doll-label"), aimed?.label ?? "", ["chipval", "doll-label"]);
   if (!base)
     return Stack(
-      "doll-block",
+      scopeId(scope, "doll-block"),
       [
-        text("doll-caption", S.TARGET, ["caption"]),
+        text(scopeId(scope, "doll-caption"), S.TARGET, ["caption"]),
         Stack(
-          "zones",
+          scopeId(scope, "zones"),
           zones.map((zone, index) =>
-            press(`zone/${zone.id}`, zone.label, {
-              kind: "zone",
-              zone: zone.id,
-            }, { variant: index === at ? "selected" : "default" }),
+            press(
+              scopeId(scope, `zone/${zone.id}`),
+              zone.label,
+              act(scope, { kind: "zone", zone: zone.id }),
+              { variant: index === at ? "selected" : "default" },
+            ),
           ),
           { gap: 4, wrap: true },
         ),
@@ -61,16 +68,16 @@ export function bodyTarget(view: GameplayView, place: Box = {}): UiNode | null {
       { dir: "column", gap: 4, cls, style: place.style },
     );
   return Stack(
-    "doll-block",
+    scopeId(scope, "doll-block"),
     [
-      text("doll-caption", S.TARGET, ["caption"]),
+      text(scopeId(scope, "doll-caption"), S.TARGET, ["caption"]),
       panel(
-        "doll",
+        scopeId(scope, "doll"),
         some(
-          icon("doll-base", base, "", ["dollart"]),
-          aimed?.sprite ? icon("doll-target", aimed.sprite, "", ["dollart"]) : null,
+          icon(scopeId(scope, "doll-base"), base, "", ["dollart"]),
+          aimed?.sprite ? icon(scopeId(scope, "doll-target"), aimed.sprite, "", ["dollart"]) : null,
           ...zones.map((zone, index) =>
-            hit(`zone/${zone.id}`, zone, index === at),
+            hit(scopeId(scope, `zone/${zone.id}`), zone, index === at, scope),
           ),
         ),
         { cls: ["doll"] },

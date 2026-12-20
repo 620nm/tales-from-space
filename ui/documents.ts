@@ -35,7 +35,15 @@ import { moduleBody } from "./documents-modules";
 import { controlWorkspace } from "./documents-controls";
 import { shelfBody } from "./documents/shelf";
 import { buildBody } from "./documents/build";
-import { computerPane, desktopPane, isDesktop, lockParts, programmingTool, programmingWallpaper } from "./documents-desktop";
+import {
+  computerPane,
+  desktopPane,
+  isDesktop,
+  lockParts,
+  programmingTool,
+  programmingWallpaper,
+  type RemoteHudRenderer,
+} from "./documents-desktop";
 import { filePanes, guard, retainOpenFileBuffers, retainWorkspaces } from "./files";
 import { linkMeta, refusalDialog, retainRefusals } from "./documents-device";
 import { bind, column, entry, press, row, screen, some, text } from "./view";
@@ -155,7 +163,7 @@ function analyzerScript(data: Json | undefined): AnalyzerState | undefined {
   return (data as { kind?: unknown }).kind === "analyzer" ? data as unknown as AnalyzerState : undefined;
 }
 
-export function documents(view: GameplayView): UiNode[] {
+export function documents(view: GameplayView, renderRemoteHud?: RemoteHudRenderer): UiNode[] {
   const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !isCrewDocument(doc));
   retainOpenFileBuffers(open);
   retainWorkspaces(open);
@@ -244,14 +252,14 @@ export function documents(view: GameplayView): UiNode[] {
       } else if (writing?.document === "copier") {
         width = WIDTH.copier;
         body = copierBody(id, doc, writing, active);
-      } else if (isDesktop(state.data)) return desktopPane(id, doc, state, active);
+      } else if (isDesktop(state.data)) return desktopPane(id, doc, state, active, undefined, view, renderRemoteHud);
       else body = scriptRows(id, doc, state, active);
     } else {
       // Anything a provider does not name is read as a module document,
       // which is what every field below is optional for.
       const module = state as Partial<ModuleState>;
       if (module.script && isDesktop(module.script.data))
-        return desktopPane(id, doc, module.script, active, module);
+        return desktopPane(id, doc, module.script, active, module, view, renderRemoteHud);
       else {
         // A contact's window is titled with the tool it is worked through
         // (below); its workspace bar names the target it reaches.

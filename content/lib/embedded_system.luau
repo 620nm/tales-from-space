@@ -13,8 +13,8 @@ export type AppSpec = {
     app_id: string,
     filename: string,
     service: string,
-    access_realm: string,
-    access_permission: string,
+    access_realm: string?,
+    access_permission: string?,
     title_key: string,
     sprite: string,
     channel: string,
@@ -25,7 +25,9 @@ export type AppSpec = {
     on_act: ((InteractionActPayload) -> boolean | { replaced: boolean })?,
     on_reply: ((LinkServiceReplyPayload) -> ())?,
     on_close: ((Handle, Handle?) -> ())?,
+    on_close_all: ((Handle, Handle?) -> ())?,
     on_session_sync: ((Handle) -> ())?,
+    on_desktop_act: ((Handle, Handle, string, string?) -> boolean)?,
 }
 
 type PendingDownload = {
@@ -41,6 +43,8 @@ embedded_system.TARGET_PROTOTYPES = table.freeze({
     "turbine_computer",
     "core_rotor",
     "steam_core",
+    "android",
+    "android_shell",
 })
 
 local MESSAGE_PREFIX = "lunatic/tfs:lib.embedded_system."
@@ -51,6 +55,7 @@ local MSG_UNKNOWN_APP = MESSAGE_PREFIX .. "unknown_app"
 local MSG_APP_NOT_FOUND = MESSAGE_PREFIX .. "app_not_found"
 
 local apps_by_id: { [string]: AppSpec } = {}
+local app_order: { string } = {}
 local apps_by_prototype: { [string]: AppSpec } = {}
 local apps_by_channel: { [string]: AppSpec } = {}
 local apps_by_service: { [string]: AppSpec } = {}
@@ -59,7 +64,15 @@ local next_download_token = 0
 local messages_defined = false
 
 local function prototype_of(entity: Handle): string?
-    return entity.base or entity.prototype
+    local proto = entity.base or entity.prototype
+    if proto ~= nil then
+        return proto
+    end
+    local body = sim.body.read(entity)
+    if body ~= nil then
+        return body.plan
+    end
+    return nil
 end
 
 local function notify(actor: Handle, key: string, args: { [string]: boolean | number | string }?): ()
@@ -92,6 +105,9 @@ end
 
 -- Register one embedded system app definition for download, launch, and routing.
 function embedded_system.register_app(spec: AppSpec): ()
+    if apps_by_id[spec.app_id] == nil then
+        app_order[#app_order + 1] = spec.app_id
+    end
     apps_by_id[spec.app_id] = spec
     apps_by_channel[spec.channel] = spec
     apps_by_service[spec.service] = spec
@@ -126,16 +142,21 @@ end
 -- Whether `actor` (via carried access, card in `laptop`, or silicon status)
 -- satisfies `spec`'s required access permission.
 function embedded_system.has_access(actor: Handle, laptop: Handle, spec: AppSpec): boolean
+    local realm = spec.access_realm
+    local permission = spec.access_permission
+    if realm == nil or permission == nil then
+        return true
+    end
     if connected_clients.actor_is_silicon(actor) then
         return true
     end
-    local requirement = spec.access_realm .. "." .. spec.access_permission
+    local requirement = realm .. "." .. permission
     if sim.access.check({ actor = actor, requires = requirement }).allowed then
         return true
     end
     local card = if laptop.alive then laptop:item_slot("card") else nil
     if card ~= nil and card.alive then
-        local card_set = sim.access.held(card, spec.access_realm)
+        local card_set = sim.access.held(card, realm)
         if sim.access.check({ set = card_set, requires = requirement }).allowed then
             return true
         end
@@ -325,19 +346,44 @@ function embedded_system.sync_sessions(laptop: Handle): ()
         embedded_system.close_all(laptop)
         return
     end
-    for _, spec in apps_by_id do
-        if spec.on_session_sync ~= nil then
+    for _, app_id in app_order do
+        local spec = apps_by_id[app_id]
+        if spec ~= nil and spec.on_session_sync ~= nil then
             spec.on_session_sync(laptop)
         end
     end
 end
 
+-- Route a desktop `interaction.act` on `laptop` to any registered app handling it.
+function embedded_system.on_desktop_act(
+    laptop: Handle,
+    actor: Handle,
+    action: string,
+    value: string?
+): boolean
+    for _, app_id in app_order do
+        local spec = apps_by_id[app_id]
+        if spec ~= nil and spec.on_desktop_act ~= nil then
+            if spec.on_desktop_act(laptop, actor, action, value) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 -- Close all open remote app windows owned by `laptop` (e.g. on power off).
-function embedded_system.close_all(laptop: Handle): ()
-    for _, spec in apps_by_id do
-        ui.close_all({ owner = laptop, channel = spec.channel })
-        if spec.on_close ~= nil then
-            spec.on_close(laptop, nil)
+function embedded_system.close_all(laptop: Handle, actor: Handle?): ()
+    for _, app_id in app_order do
+        local spec = apps_by_id[app_id]
+        if spec ~= nil then
+            ui.close_all({ owner = laptop, channel = spec.channel })
+            if spec.on_close ~= nil then
+                spec.on_close(laptop, nil)
+            end
+            if spec.on_close_all ~= nil then
+                spec.on_close_all(laptop, actor)
+            end
         end
     end
 end
