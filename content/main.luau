@@ -136,6 +136,11 @@ sim.handle("round.bootstrap", { kind = "react" }, function()
     strip.reset()
 end)
 
+sim.handle("round.end", { kind = "react" }, function()
+    blood_identity.on_round_end()
+    crew_record.on_round_end()
+end)
+
 local function tally(key: string)
     return function(_ev)
         local count = (fire_counts[key] or 0) + 1

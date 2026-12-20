@@ -99,6 +99,7 @@ local claimed_keys: { [string]: boolean } = {}
 local mind_identities: { DonorIdentity } = {}
 local body_identities: { [string]: DonorIdentity } = {}
 local donor_by_dna: { [number]: DonorIdentity } = {}
+local round_ended = false
 
 local function sanitize_tail(raw: string, max_len: number): string
     local tail = raw:lower():gsub("[^a-z0-9_./-]", "_"):sub(1, max_len)
@@ -231,6 +232,11 @@ function blood_identity.reset(): ()
     table.clear(mind_identities)
     table.clear(body_identities)
     table.clear(donor_by_dna)
+    round_ended = false
+end
+
+function blood_identity.on_round_end(): ()
+    round_ended = true
 end
 
 -- Display name (`"O-"`, `"A+"`, ...) for a 0-based roster index, or nil.
@@ -308,7 +314,10 @@ function blood_identity.donor_name(dna: number?): string?
         return nil
     end
     if entry.mind ~= nil then
-        return entry.mind.name
+        if not round_ended then
+            entry.name = entry.mind.name
+        end
+        return entry.name
     end
     if entry.body_ref ~= nil then
         local body = sim.resolve(entry.body_ref)
@@ -338,6 +347,9 @@ end
 -- THE ONE WRITER. Primary call is body.spawn.done after native setup
 -- has finalized the Mind and final name; mob.life retries if blood regrows.
 function blood_identity.stamp(body: Handle): DonorIdentity?
+    if round_ended then
+        return nil
+    end
     local existing_type, existing_dna = settled_fields(body)
     if existing_type ~= nil and existing_dna ~= nil then
         return blood_identity.assigned_for(body)

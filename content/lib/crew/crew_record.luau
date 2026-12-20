@@ -36,6 +36,7 @@ local UNASSIGNED_ROLE_KEY = "lunatic/tfs:ui.crew_record.role_unassigned"
 
 local records: { CrewRecordEntry } = {}
 local next_order = 0
+local round_ended = false
 
 local function find_entry(mind: Mind): CrewRecordEntry?
     for _, entry in records do
@@ -68,7 +69,9 @@ end
 local function sorted_records(): { CrewRecordEntry }
     local out = table.create(#records) :: { CrewRecordEntry }
     for index, entry in records do
-        entry.name = entry.mind.name
+        if not round_ended then
+            entry.name = entry.mind.name
+        end
         out[index] = entry
     end
     table.sort(out, function(left: CrewRecordEntry, right: CrewRecordEntry): boolean
@@ -129,10 +132,15 @@ end
 function crew_record.reset(): ()
     table.clear(records)
     next_order = 0
+    round_ended = false
+end
+
+function crew_record.on_round_end(): ()
+    round_ended = true
 end
 
 function crew_record.record_role(mind: Mind?, role_id: string?): ()
-    if mind == nil then
+    if round_ended or mind == nil then
         return
     end
     local entry = ensure_entry(mind)
@@ -143,6 +151,9 @@ function crew_record.record_body(
     body: Handle,
     assigned: blood_identity.DonorIdentity?
 ): ()
+    if round_ended then
+        return
+    end
     local mind = body.mind
     if mind == nil then
         return
