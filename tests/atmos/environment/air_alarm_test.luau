@@ -791,21 +791,19 @@ t.world(
             ],
             items: [(1, 2, "id_engineering")],
             conduits: [
-                // Waste main (l2, 9 lengths = 0.83 m3 with port) under the scrubber at (2, 1).
+                // Waste main (l2, 9 lengths = 0.83 m3 with port); scrubber claims (2, 1).
                 (x: 0, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
                 (x: 1, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
-                (x: 2, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
                 (x: 0, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
                 (x: 1, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
                 (x: 2, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
                 (x: 3, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
                 (x: 4, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
                 (x: 5, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
+                (x: 6, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
                 // Supply main (l4) from canister in utility room into joined vent at (3, 1).
-                (x: 3, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
                 (x: 4, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
                 (x: 5, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
-                (x: 6, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
                 // Power backbone (l2) and room circuit (l1).
                 (x: 7, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 8, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -828,7 +826,7 @@ t.world(
                 // Unjoined sibling vent on the same APC; unpiped on l3 so it never
                 // moves air during Cycle while remaining inspectable in-room.
                 (3, 2, "vent", { "channel": "l3" }),
-                (6, 1, "connector_port", { "channel": "l4" }),
+                (6, 1, "connector_port", { "channel": "l4", "pipe": "west" }),
                 (6, 1, "canister", { "blend": "canister_air", "open": true }),
                 (7, 2, "apc"),
             ],
@@ -876,6 +874,16 @@ ui_controls.toggle(mp, "link_lock")
 t.run_ticks(2)
 ui_controls.details(mp)
 
+local function ledger_int(raw: unknown): number?
+    if type(raw) == "number" then
+        return raw
+    end
+    if type(raw) == "string" then
+        return tonumber(raw)
+    end
+    return nil
+end
+
 local mode_ledger_before = #t.ledger_rows("lunatic/tfs:air_alarm_mode")
 ui_controls.script_action(mp, "mode_off")
 t.run_ticks(2)
@@ -886,7 +894,7 @@ assert(live_val(linked_live(mstate, "air scrubber"), "on") == false, "off shuts 
 local mode_rows = t.ledger_rows("lunatic/tfs:air_alarm_mode")
 assert(#mode_rows == mode_ledger_before + 1, "mode switch recorded on ledger")
 local last_mode_fields = ui_controls.record(mode_rows[#mode_rows].fields)
-assert(last_mode_fields.mode == "off" and last_mode_fields.members == 2, "ledger records mode and 2 joined members")
+assert(last_mode_fields.mode == "off" and ledger_int(last_mode_fields.members) == 2, "ledger records mode and 2 joined members")
 
 ui_controls.script_action(mp, "mode_draft")
 t.run_ticks(2)
