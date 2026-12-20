@@ -53,6 +53,7 @@ local function bench_source(name: string, structures: string, items: string): st
                 ]==] .. items .. [==[
             ],
         )],
+        roof: [".........", ".........", ".........", ".........", "........."],
     ) ]==]
 end
 

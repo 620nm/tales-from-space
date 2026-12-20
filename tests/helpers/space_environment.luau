@@ -24,6 +24,11 @@ space_environment.MAP = [==[(
             structures: [(1, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        "...",
+        "...",
+        "...",
+    ],
 )]==]
 
 -- The station's roster, verbatim from content/gamemodes/space_station.

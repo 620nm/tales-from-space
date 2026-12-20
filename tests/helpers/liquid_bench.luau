@@ -42,39 +42,36 @@ local MAP = [==[(
             painted: [%s],
         ),
     ],
+    roof: [%s],
     blends: {%s},
 )]==]
 
 -- Builds the bench, joins a player at its `player_spawn`, runs one tick.
 function liquid_bench.world(bench: Bench): number
     local rows: { string } = {}
-    for _, row in ipairs(bench.rows) do
-        table.insert(rows, `"{row}"`)
+    local roof_rows: { string } = {}
+    for _, row in bench.rows do
+        rows[#rows + 1] = `"{row}"`
+        local roof_row = (string.gsub(row, "[^ ]", "."))
+        roof_rows[#roof_rows + 1] = `"{roof_row}"`
     end
     local conduits: { string } = {}
-    for _, tile in ipairs(bench.run or {}) do
-        table.insert(
-            conduits,
+    for _, tile in bench.run or {} do
+        conduits[#conduits + 1] =
             `(x: {tile.x}, y: {tile.y}, conduit: "pipe", channel: "l3", kind: "standard", facing: 15)`
-        )
     end
-    for _, cable in ipairs(bench.cables or {}) do
-        table.insert(
-            conduits,
+    for _, cable in bench.cables or {} do
+        conduits[#conduits + 1] =
             `(x: {cable.x}, y: {cable.y}, conduit: "power", channel: "{cable.channel}", kind: "cable", facing: 15)`
-        )
     end
     local painted: { string } = {}
     local blends: { string } = {}
-    for index, pool in ipairs(bench.pools) do
-        table.insert(painted, `({pool.x}, {pool.y}, "pool{index}")`)
-        table.insert(
-            blends,
-            string.format(
-                '"pool%d": (rows: [("water", %.3f), ("o2", 26.19), ("n2", 98.53)], temperature_k: 293.15, amount: total)',
-                index,
-                pool.liters * 55.51
-            )
+    for index, pool in bench.pools do
+        painted[#painted + 1] = `({pool.x}, {pool.y}, "pool{index}")`
+        blends[#blends + 1] = string.format(
+            '"pool%d": (rows: [("water", %.3f), ("o2", 26.19), ("n2", 98.53)], temperature_k: 293.15, amount: total)',
+            index,
+            pool.liters * 55.51
         )
     end
     t.world(
@@ -85,6 +82,7 @@ function liquid_bench.world(bench: Bench): number
             bench.items or "",
             table.concat(conduits, ", "),
             table.concat(painted, ", "),
+            table.concat(roof_rows, ", "),
             table.concat(blends, ", ")
         ),
         7

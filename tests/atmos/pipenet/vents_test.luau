@@ -152,6 +152,11 @@ local SUPPLY_MAP = [==[(
             ],
         ),
     ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+    ],
     blends: {
         "canister_air": (rows: [("o2", 392.86967015394526), ("n2", 1477.93828296008)], temperature_k: 293.15, amount: per_m3),
     },
@@ -313,6 +318,11 @@ local RELIEF_MAP = [==[(
             structures: [(4, 1, "player_spawn"), (1, 1, "vent"), (6, 1, "apc")],
         ),
     ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+    ],
 
 )]==]
 
@@ -426,6 +436,11 @@ local PASSIVE_MAP = [==[(
                 (5, 1, "canister", { "blend": "canister_air", "open": true }),
             ],
         ),
+    ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
     ],
     blends: {
         "canister_air": (rows: [("o2", 392.86967015394526), ("n2", 1477.93828296008)], temperature_k: 293.15, amount: per_m3),

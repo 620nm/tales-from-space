@@ -31,6 +31,7 @@ local function wide_map(): string
     end
     local wall = string.rep("#", DEVICES + 4)
     local floor = string.rep(".", DEVICES + 1)
+    local roof = string.rep(".", DEVICES + 4)
     -- An outlet row under the walkway keeps every terminal in an outlet's reach.
     return ([==[(
     name: "strange refusal hall",
@@ -55,6 +56,13 @@ local function wide_map(): string
             conduits: [%s],
         ),
     ],
+    roof: [
+        "%s",
+        "%s",
+        "%s",
+        "%s",
+        "%s",
+    ],
 )]==]):format(
         wall,
         floor,
@@ -63,7 +71,12 @@ local function wide_map(): string
         wall,
         DEVICES + 1,
         table.concat(machines, ", "),
-        table.concat(conduits, ", ")
+        table.concat(conduits, ", "),
+        roof,
+        roof,
+        roof,
+        roof,
+        roof
     )
 end
 

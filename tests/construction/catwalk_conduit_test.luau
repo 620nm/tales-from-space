@@ -14,6 +14,7 @@ t.world([==[(
         's': (composition: (substrate: Named("space"))),
         'l': (composition: (substrate: Named("space"), components: [(component: "lattice")])),
         'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -21,6 +22,12 @@ t.world([==[(
             structures: [(2, 2, "player_spawn")],
             items: [(1, 2, "cable_coil")],
         ),
+    ],
+    roof: [
+        ".....",
+        ".___.",
+        ".....",
+        ".....",
     ],
     environment: (gravity_m_s2: Exact(9.80665)),
 )]==], 7)
@@ -54,6 +61,7 @@ local BRIDGE = [==[(
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -68,18 +76,24 @@ local BRIDGE = [==[(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".._..",
+        ".....",
+        ".....",
+    ],
     environment: (gravity_m_s2: Exact(9.80665)),
 )]==]
 
-for _, item in ipairs({ "wirecutters", "floor_tile" }) do
+for _, item in { "wirecutters", "floor_tile" } do
     t.world(string.format(BRIDGE, item), 7)
     player = t.join()
     t.tick()
     local catwalk = assert(t.component_instance(2, 1, "catwalk"))
     assert(t.exposed(2, 1), "the supported bridge starts exposed")
     local pipe = assert(t.conduit_instance(2, 1, "pipe", "l3"))
-    local cables: {[number]: boolean} = {}
-    for _, channel in ipairs({ "l1", "l2", "l3" }) do
+    local cables: { [number]: boolean } = {}
+    for _, channel in { "l1", "l2", "l3" } do
         cables[assert(t.conduit_instance(2, 1, "power", channel))] = true
     end
     t.click(player, 1, 2, assert(t.target_at(player, 1, 2, item)))
@@ -95,7 +109,7 @@ for _, item in ipairs({ "wirecutters", "floor_tile" }) do
         local removed = t.ledger_rows("ConduitRemoved")
         assert(#removed == 3, "each dependent cable removal is attributed")
         local tick = removed[1].tick
-        for _, row in ipairs(removed) do
+        for _, row in removed do
             local instance = ui_controls.number(ui_controls.record(row.target).instance)
             assert(cables[instance], "each removal names a cable that the catwalk supported")
             cables[instance] = nil
@@ -104,10 +118,12 @@ for _, item in ipairs({ "wirecutters", "floor_tile" }) do
         end
     else
         assert(composition.matches(2, 1, { "station_base" }), "a tile replaces the catwalk with a base")
-        assert(not t.exposed(2, 1), "the replacement station base implies a roof on the top level")
+        assert(t.exposed(2, 1), "the replacement station base does not imply a roof")
         assert(not t.is_breached(2, 1), "the replacement base seals the retained Space")
+        assert(t.set_roof_composition(2, 1, "plating"), "installing a roof cap seals the top level")
+        assert(not t.exposed(2, 1), "the roof cap closes top-level exposure")
         assert(conduit_channels.at(2, 1, "power") == "l1,l2,l3", "the new support preserves every valid cable")
-        for _, channel in ipairs({ "l1", "l2", "l3" }) do
+        for _, channel in { "l1", "l2", "l3" } do
             assert(cables[assert(t.conduit_instance(2, 1, "power", channel))], "replacement preserves cable identity")
         end
         assert(#t.ledger_rows("ConduitRemoved") == 0, "a supported replacement removes no conduits")
@@ -125,6 +141,7 @@ t.world(
         's': (composition: (substrate: Named("space"))),
         'l': (composition: (substrate: Named("space"), components: [(component: "lattice")])),
         'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -151,6 +168,12 @@ t.world(
                 (x: 5, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
             ],
         ),
+    ],
+    roof: [
+        ".......",
+        "._____.",
+        ".......",
+        ".......",
     ],
     environment: (gravity_m_s2: Exact(9.80665)),
 )]==],
@@ -277,6 +300,7 @@ t.world(
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -304,6 +328,13 @@ t.world(
                 (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
+    ],
+    roof: [
+        "......",
+        ".____.",
+        "......",
+        "......",
+        "......",
     ],
     blends: {
         "canister_air": (rows: [("o2", 392.86967015394526), ("n2", 1477.93828296008)], temperature_k: 293.15, amount: per_m3),
@@ -377,6 +408,7 @@ t.world(
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'l': (composition: (substrate: Named("space"), components: [(component: "lattice")])),
         'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -395,6 +427,12 @@ t.world(
                 (2, 1, "life_support_power_unit_fitting"),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".__..",
+        ".....",
+        ".....",
     ],
     environment: (gravity_m_s2: Exact(9.80665)),
 )]==],

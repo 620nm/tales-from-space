@@ -12,6 +12,11 @@ local ARENA = [==[(
             structures: [(1, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        "...",
+        "...",
+        "...",
+    ],
 )]==]
 
 t.world(ARENA, 0)

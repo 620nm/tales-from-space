@@ -26,6 +26,14 @@ local ROWS = "        rows: [\n"
     .. '            "' .. string.rep("#", WIDTH) .. '",\n'
     .. "        ],\n"
 
+local ROOF_ROW = string.rep(".", WIDTH)
+local ROOF = "    roof: [\n"
+    .. '        "' .. ROOF_ROW .. '",\n'
+    .. '        "' .. ROOF_ROW .. '",\n'
+    .. '        "' .. ROOF_ROW .. '",\n'
+    .. '        "' .. ROOF_ROW .. '",\n'
+    .. "    ],\n"
+
 local function cable(x: number, y: number, channel: string): string
     return "(x: " .. x .. ", y: " .. y .. ", conduit: \"power\", channel: \""
         .. channel .. "\", kind: \"cable\", facing: 15),"
@@ -54,7 +62,9 @@ function access_bench.source(name: string, structures: string, items: string): s
         .. "        structures: [(2, 2, \"apc\"), " .. structures .. "],\n"
         .. "        items: [" .. items .. "],\n"
         .. CONDUITS
-        .. "    )],\n)"
+        .. "    )],\n"
+        .. ROOF
+        .. ")"
 end
 
 -- Loads a fresh bench with the given tuples.

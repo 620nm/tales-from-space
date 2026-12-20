@@ -75,6 +75,12 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        "......",
+        "......",
+        "......",
+        "......",
+    ],
     blends: {
         // Standard air, deliberately: a recipe is moles PER TILE and the
         // shell is 2 m3, so this fills the bottle to exactly one
@@ -285,6 +291,11 @@ t.world(
             structures: [(3, 1, "player_spawn"), (1, 1, "meter")],
         ),
     ],
+    roof: [
+        "......",
+        "......",
+        "......",
+    ],
 )]==],
     7
 )
@@ -392,6 +403,11 @@ t.world(
                 (2, 1, "meter"),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
     ],
 )]==],
     7

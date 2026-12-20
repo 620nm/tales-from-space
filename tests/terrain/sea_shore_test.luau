@@ -52,6 +52,17 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        "#########",
+        "#aaaaaaa#",
+        "#aaaaaaa#",
+        "#aaaaaaa#",
+        "#aaaaaaa#",
+        "#aaaaaaa#",
+        "#aaaaaaa#",
+        "#aaaaaaa#",
+        "#########",
+    ],
     blends: {
         "spill": (rows: [("water", 1110.0)], temperature_k: 293.15, amount: total),
         "slick": (rows: [("ethanol", 342.0)], temperature_k: 293.15, amount: total),

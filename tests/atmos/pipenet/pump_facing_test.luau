@@ -44,6 +44,13 @@ local function build(rotations: number, want_sprite: string, drained: { number }
                 items: [(1, 1, "wrench"), (2, 2, "volume_pump_fitting")],
             ),
         ],
+        roof: [
+            ".....",
+            ".....",
+            ".....",
+            ".....",
+            ".....",
+        ],
     )]==],
         7
     )

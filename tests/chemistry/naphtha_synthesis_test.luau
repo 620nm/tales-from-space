@@ -93,6 +93,14 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+    ],
     blends: {
         "syngas_supply": (rows: [("co2", 600.0), ("hydrogen", 1800.0)], temperature_k: 300.0, amount: per_m3),
         "carbon_dioxide_supply": (rows: [("co2", 600.0)], temperature_k: 300.0, amount: per_m3),

@@ -21,6 +21,11 @@ local FILTERED = [==[(
             ],
         ),
     ],
+    roof: [
+        "......",
+        "......",
+        "......",
+    ],
 )]==]
 
 -- Space Station's default role is crew. The medic therefore lands at the
@@ -58,6 +63,11 @@ local FREE_BUILD = [==[(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 t.world(FREE_BUILD, 0, "free_build")
@@ -77,6 +87,11 @@ local DISABLED = [==[(
                 (2, 1, "player_spawn", { "weight": 1 }),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
     ],
 )]==]
 
@@ -98,6 +113,11 @@ local WEIGHTED = [==[(
                 (2, 1, "player_spawn", { "weight": 1 }),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
     ],
 )]==]
 

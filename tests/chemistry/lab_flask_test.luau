@@ -22,6 +22,11 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
     blends: {
         "flask_charge": (
             rows: [("water:liquid", 0.20), ("n2:gas", 0.10)],

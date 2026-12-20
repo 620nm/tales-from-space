@@ -31,6 +31,11 @@ local function flask_world(rows: string)
             items: [(2, 1, "lab_flask", { "blend": "hcn_charge" })],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
     blends: {
         "hcn_charge": (rows: [%s], temperature_k: %.2f, amount: total),
     },

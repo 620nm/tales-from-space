@@ -40,6 +40,12 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==],
     7
 )
@@ -145,6 +151,12 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==],
     7,
     "free_build"
@@ -173,6 +185,7 @@ t.world(
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Outlet)),
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -197,6 +210,12 @@ t.world(
                 (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".._..",
+        ".....",
+        ".....",
     ],
 )]==],
     7

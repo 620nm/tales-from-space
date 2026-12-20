@@ -47,6 +47,11 @@ t.world(
             (3, 1, "passive_vent", { "pipe": "west" }),
         ],
     )],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
     blends: {
         // Same molar density (~41.58 mol/m3) as 101.325 kPa room air at 293.15 K,
         // but 600 K hotter and pure N2 so both temperature and O2 mix across the vent.
@@ -126,6 +131,12 @@ t.world(
             (3, 1, "temperature_gate", { "dir": "east", "on": true, "inverted": true, "temperature": 500.0 }),
         ],
     )],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
+    ],
     blends: {
         "hot_in": (rows: [("n2", 80.0)], temperature_k: 900.0, amount: per_m3),
         "cool_out": (rows: [("n2", 140.0)], temperature_k: 293.15, amount: per_m3),
@@ -226,6 +237,14 @@ t.world(
             (8, 1, "air_injector", { "pipe": "west", "on": true, "rate_lps": 150.0 }),
         ],
     )],
+    roof: [
+        "..........",
+        "..........",
+        "..........",
+        "..........",
+        "..........",
+        "..........",
+    ],
     blends: {
         "frozen_uf6": (rows: [("uf6", 120.0)], temperature_k: 200.0, amount: per_m3),
         "high_n2": (rows: [("n2", 2000.0)], temperature_k: 293.15, amount: per_m3),

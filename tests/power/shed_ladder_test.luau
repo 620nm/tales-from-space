@@ -76,6 +76,13 @@ local BENCH = [==[(
             labels: [(2, 1, "Engineering")],
         ),
     ],
+    roof: [
+        "...........",
+        "...........",
+        "...........",
+        "...........",
+        "...........",
+    ],
 )]==]
 
 local function gates(): { [string]: boolean }

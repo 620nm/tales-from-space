@@ -40,6 +40,12 @@ t.world(
             painted: [(3, 2, "spill")],
         ),
     ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+    ],
     blends: {
         "spill": (rows: [("water", 55.51), ("chlorine", 30.0), ("ash", 1.32), ("o2", 26.19), ("n2", 98.53)], temperature_k: 293.15, amount: total),
     },
@@ -126,6 +132,13 @@ t.world(
                 (1, 3, "spill"), (2, 3, "spill"), (3, 3, "spill"),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+        ".....",
     ],
     blends: {
         "spill": (rows: [("water", 55.51), ("o2", 26.19), ("n2", 98.53)], temperature_k: 293.15, amount: total),

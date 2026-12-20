@@ -99,6 +99,7 @@ t.world(
         'c': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        '~': (composition: ()),
     },
     levels: [
         (
@@ -180,6 +181,13 @@ t.world(
                 (1, 1, "apc"),
             ],
         ),
+    ],
+    roof: [
+        "..........~~",
+        "...........~",
+        "..........~~",
+        "..........~~",
+        "..........~~",
     ],
     blends: {
         "canister_air": (rows: [("o2", 392.86967015394526), ("n2", 1477.93828296008)], temperature_k: 293.15, amount: per_m3),

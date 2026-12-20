@@ -18,6 +18,11 @@ local TERRESTRIAL_MAP = [==[(
             structures: [(1, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        "...",
+        "...",
+        "...",
+    ],
 )]==]
 
 -- Free Build's terrestrial map has a single matching entry. Its space

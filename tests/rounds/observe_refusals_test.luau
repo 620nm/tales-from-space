@@ -21,6 +21,11 @@ t.world(
             structures: [(1, 1, "player_spawn"), (2, 1, "player_spawn"), (3, 1, "player_spawn"), (5, 1, "player_spawn"), (7, 1, "player_spawn"), (8, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        "..........",
+        "..........",
+        "..........",
+    ],
 )]==],
     7,
     "free_build"

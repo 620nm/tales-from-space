@@ -109,6 +109,13 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+    ],
     blends: {
         "hot_chlorine": (rows: [("chlorine", 250.0)], temperature_k: 1000.0, amount: per_m3),
         "standard_air": (rows: [("o2", 8.73), ("n2", 32.84)], temperature_k: 293.15, amount: per_m3),
@@ -153,6 +160,13 @@ t.world(
                 (1, 3, "hot_chlorine"), (2, 3, "hot_chlorine"), (3, 3, "hot_chlorine"),
             ],
         ),
+    ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
     ],
     blends: {
         "hot_chlorine": (rows: [("chlorine", 250.0)], temperature_k: 1000.0, amount: per_m3),
@@ -199,6 +213,13 @@ t.world(
                 (1, 3, "hot_chlorine"), (2, 3, "hot_chlorine"), (3, 3, "hot_chlorine"),
             ],
         ),
+    ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
     ],
     blends: {
         "hot_chlorine": (rows: [("chlorine", 250.0)], temperature_k: 1000.0, amount: per_m3),

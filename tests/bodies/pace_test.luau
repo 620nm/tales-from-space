@@ -12,6 +12,7 @@ local function ticks_for(ms: number): number
 end
 
 local WIDTH = 40
+local ROOF_ROW = string.rep(".", WIDTH + 2)
 local CORRIDOR = string.format(
     [==[(
     name: "corridor",
@@ -30,10 +31,18 @@ local CORRIDOR = string.format(
             structures: [(1, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        "%s",
+        "%s",
+        "%s",
+    ],
 )]==],
     string.rep("#", WIDTH + 2),
     string.rep(".", WIDTH),
-    string.rep("#", WIDTH + 2)
+    string.rep("#", WIDTH + 2),
+    ROOF_ROW,
+    ROOF_ROW,
+    ROOF_ROW
 )
 
 local function new_crewman(): number

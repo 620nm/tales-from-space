@@ -7,4 +7,7 @@
         rows: [".."],
         structures: [(1, 0, "player_spawn", { "fallback": true })],
     )],
+    roof: [
+        "..",
+    ],
 )

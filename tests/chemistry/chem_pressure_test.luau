@@ -64,6 +64,11 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        "........",
+        "........",
+        "........",
+    ],
     blends: {
         "haber": (rows: [("n2", 40.0), ("hydrogen", 120.0)], temperature_k: 700.0, amount: per_m3),
         "cold_haber": (rows: [("n2", 40.0), ("hydrogen", 120.0)], temperature_k: 293.15, amount: per_m3),
@@ -181,6 +186,12 @@ t.world(
                 (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
     ],
 )]==],
     0

@@ -1,7 +1,7 @@
 -- What lies beyond a map's levels is the environment's to say
 -- (`beyond` on the profile, the engine's `docs/gamemodes/environment.md`).
 -- Every space environment declares `empty` below and `empty` above
--- (`station_base` and `glass_floor` imply a roof on the top level;
+-- (a top-plane `roof:` cap encloses single-level rooms;
 -- `covered_room_open_test.luau` owns multi-level roofed rooms), so:
 --
 --   1. an Open tile on the LOWEST level is legal -- there is nothing under
@@ -43,6 +43,11 @@ t.world(
             structures: [(1, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==],
     0,
     "free_build"
@@ -81,6 +86,11 @@ t.world(
             ],
             structures: [(1, 1, "player_spawn")],
         ),
+    ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
     ],
 )]==],
     0,

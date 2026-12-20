@@ -99,6 +99,12 @@ local CROSSING = [==[(
             structures: [(3, 2, "player_spawn"), (3, 1, "manual_valve", { "channel": "%s" })],
         ),
     ],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
+    ],
 )]==]
 
 -- One placed valve, proved against the two layers it is not on.
@@ -254,6 +260,13 @@ t.world(
             ],
             structures: [(4, 2, "player_spawn"), (4, 1, "manual_valve"), (4, 3, "digital_valve")],
         ),
+    ],
+    roof: [
+        "..........",
+        "..........",
+        "..........",
+        "..........",
+        "..........",
     ],
 )]==],
     7

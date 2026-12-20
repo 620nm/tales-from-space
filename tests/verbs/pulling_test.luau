@@ -35,6 +35,11 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        "......",
+        "......",
+        "......",
+    ],
     // Without the socket the bottle is furniture; with it, the bottle
     // starts fastened, which is the state that refuses a grab.
     blends: {
@@ -120,6 +125,7 @@ assert(#t.ledger_rows("PullEnded") == 2, "shoving the pulled object dropped the 
 -- drag_slowdown = 0.15 seconds.
 -- =====================================================================
 local WIDTH = 20
+local ROOF_ROW = string.rep(".", WIDTH + 2)
 local CORRIDOR = string.format(
     [==[(
     name: "locker haul",
@@ -142,10 +148,18 @@ local CORRIDOR = string.format(
             ],
         ),
     ],
+    roof: [
+        "%s",
+        "%s",
+        "%s",
+    ],
 )]==],
     string.rep("#", WIDTH + 2),
     string.rep(".", WIDTH),
-    string.rep("#", WIDTH + 2)
+    string.rep("#", WIDTH + 2),
+    ROOF_ROW,
+    ROOF_ROW,
+    ROOF_ROW
 )
 
 t.world(CORRIDOR, 0)

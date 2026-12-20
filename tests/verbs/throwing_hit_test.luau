@@ -29,6 +29,11 @@ local CORRIDOR = [==[(
             ],
         ),
     ],
+    roof: [
+        "............",
+        "............",
+        "............",
+    ],
 )]==]
 
 local function said(who: number, needle: string): boolean
@@ -97,6 +102,11 @@ local LONG_CORRIDOR = [==[(
                 (2, 1, "mop"),
             ],
         ),
+    ],
+    roof: [
+        "............",
+        "............",
+        "............",
     ],
 )]==]
 

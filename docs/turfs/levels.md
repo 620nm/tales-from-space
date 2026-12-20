@@ -21,15 +21,18 @@ floor by default (`minerals.dm:29`). Laying plating on rock floor is not
 ported.
 
 Open sky above ground and what seals it are the engine's contract (the
-engine's `docs/content-schema/compositions.md` "Tile values and replacement"
-and `docs/mapping/environment.md` "Exposure"). Exposure is derived from the
-column above: when a level exists above a tile, that upper level's floor or
-wall must cover it to seal the room; on the top level of a map, `station_base`
-(and every floor built on it) and the four `glass_floor` variants set
-`implies_roof = true` and enclose the tile without needing an extra roof level.
-`catwalk`, `lattice`, bare ground, and bare `open` tiles do not imply a roof by
-default, though any floor tile can override `implies_roof` individually and the
-`catwalk_roofed` variant sets `implies_roof = true`.
+engine's `docs/content-schema/compositions.md` "Tile values and replacement",
+`docs/mapping/format.md` §Roof, and `docs/mapping/environment.md` "Exposure").
+Exposure is derived strictly from the column above and the stack ends — no
+floor tile implies a roof. When a level exists above a tile, that upper level's
+floor or wall must cover it to seal the room. On a map's top level, overhead
+enclosure is authored in the optional top-plane `roof` cap slab (or supplied by
+a closed-above environment): a composition grid over the highest level sharing
+the map's `legend` and using the same compositions — plating (`station_base`),
+tiled or reinforced floors, glass floors (skylights), rock, and walls — while
+blank cells stay open sky. Adding a level above promotes `roof` into the new
+top level's `rows` and clears `roof`; removing the top level demotes its
+composition grid back into `roof` (`docs/EDITOR.md`).
 The `open` preset cuts a hole on any level, ground-level terrain included,
 except on the lowest level of a closed-below groundless environment. `bare` and
 `rock` write the `inherit` substrate: at or below ground it stands on a ground
@@ -38,13 +41,14 @@ block beneath, else it is open; above ground it is open sky.
 The four glass floors (tg `glass.dm`) are floor windows over an open substrate.
 They hold a body and the air, show the level below, and support and expose
 power cables and pipes for installation and tooling. All four smooth as one
-group and imply a roof when on the top level. Their presets open the substrate,
-so they cannot go on the lowest level of a closed-below groundless environment;
-the four space environments declare `beyond = { below = "empty", above = "empty" }`,
-where a bare Open tile on the lowest level is legal and vents downward, and a
-bare Open tile on the top level vents upward to vacuum unless covered by a roof
-level above. With a level above, that level's floor decides, and an open floor
-there shares its air with the tile below it. A crowbar pries a glass floor up
+group and work equally well in a top-plane `roof` cap as sealed glazed roofs.
+Their presets open the substrate, so they cannot go on the lowest level of a
+closed-below groundless environment; the four space environments declare
+`beyond = { below = "empty", above = "empty" }`, where a bare Open tile on the
+lowest level is legal and vents downward, and an unsealed tile on the top level
+vents upward to vacuum unless covered by the top-plane `roof` cap. With a level
+above, that level's floor decides, and an open floor there shares its air with
+the tile below it. A crowbar pries a glass floor up
 at once for its one glass tile and leaves plating, as tg does
 (`floor.dm:144-174`, `glass.dm:16,74,92,108`). Laying a glass tile, crafting one
 from sheets and the starlight glow are not implemented.

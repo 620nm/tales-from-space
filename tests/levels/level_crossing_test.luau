@@ -76,6 +76,11 @@ t.world(
             items: [(8, 1, "wrench")],
         ),
     ],
+    roof: [
+        "...........",
+        "...........",
+        "...........",
+    ],
 )]==],
     0,
     "space_station"
@@ -138,6 +143,12 @@ local TEXT_HEADER = [==[(
     levels: [
 ]==]
 local TEXT_FOOTER = [==[    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 local STAND_LEVEL = [==[        (
             rows: ["RRRRR", "RcccR", "RcccR", "RRRRR"],

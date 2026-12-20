@@ -13,6 +13,11 @@ local ROOM = [==[(
             structures: [(1, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 -- Free Build is the local playtest drop-in: the pack attaches a Mind,
@@ -74,6 +79,11 @@ local MARKERLESS = [==[(
             structures: [],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 t.world(MARKERLESS, 7, "space_station", { playtest = true })
@@ -105,6 +115,11 @@ local MEDIC_ONLY = [==[(
             structures: [(1, 1, "player_spawn", { "jobs": "medic" })],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 t.world(MEDIC_ONLY, 7, "free_build", { playtest = true })
@@ -134,6 +149,11 @@ local FOREIGN_MARKER = [==[(
             rows: ["#####", "#...#", "#####"],
             structures: [(2, 1, "player_spawn", { "jobs": "medic", "roles": "crew", "fallback": true })],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
     ],
 )]==]
 

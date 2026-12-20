@@ -65,6 +65,13 @@ local BENCH_TEMPLATE = [==[(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 function chem_trunk.near(a: number, b: number, slack: number, what: string)

@@ -21,6 +21,13 @@ local ARENA = [==[(
             ],
         ),
     ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+    ],
 )]==]
 
 local function desktop(player: number)

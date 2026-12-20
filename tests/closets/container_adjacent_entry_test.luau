@@ -24,6 +24,13 @@ local function map(prototype: string): string
                 (3, 2, "PROTOTYPE"),
             ],
         )],
+        roof: [
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+        ],
     )]==]
     local filled = string.gsub(source, "PROTOTYPE", prototype)
     return filled
@@ -96,6 +103,12 @@ t.world([==[ (
         items: [(3, 2, "floor_tile")],
         structures: [(2, 2, "player_spawn", { "jobs": "assistant" }), (3, 2, "crate")],
     )],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
 ) ]==], 0)
 local looker = t.join("assistant")
 t.run_ticks(3)

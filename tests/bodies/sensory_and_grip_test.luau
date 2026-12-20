@@ -23,6 +23,11 @@ local ARENA = [==[(
             items: [(2, 1, "wrench")],
         ),
     ],
+    roof: [
+        "......",
+        "......",
+        "......",
+    ],
 )]==]
 
 local function has_word(list: { string }, want: string): boolean

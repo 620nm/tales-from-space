@@ -5,13 +5,22 @@ local atmos_cell = require("@helpers/atmos_cell")
 local MAP = [==[(
     name: "Authored surroundings", needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(259.15), atmosphere: Exact(true), %s),
-    legend: { 'e': (composition: (substrate: Named("ground"))), '#': (composition: (components: [(component: "station_base"), (component: "wall")])), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])) },
+    legend: { 'e': (composition: (substrate: Named("ground"))), '#': (composition: (components: [(component: "station_base"), (component: "wall")])), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '_': (composition: ()),
+    },
     levels: [
         (
             rows: ["eeeee", "e###e", "e#.#e", "e###e", "eeeee"],
             structures: [(2, 2, "player_spawn")],
             painted: [(2, 2, "room_air")],
         ),
+    ],
+    roof: [
+        "_____",
+        "_..._",
+        "_..._",
+        "_..._",
+        "_____",
     ],
     blends: { "%s": (
         rows: [("co2", 35.0)], temperature_k: 310.0, amount: per_m3,

@@ -41,6 +41,11 @@ t.world(
             items: [ (2, 1, "toolbox") ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==],
     7,
     "space_station"

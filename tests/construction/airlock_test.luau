@@ -42,6 +42,7 @@ local VESTIBULE = [==[(
         'E': (composition: (components: [(component: "station_base")]), fixture: Some(Door)),
         'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        '~': (composition: ()),
     },
     levels: [
         (
@@ -90,6 +91,13 @@ local VESTIBULE = [==[(
                 (x: 6, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
         ),
+    ],
+    roof: [
+        "........~",
+        "........~",
+        "........~",
+        "........~",
+        "........~",
     ],
 )]==]
 
@@ -303,6 +311,12 @@ t.world([==[(
             (x: 14, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
         ],
     )],
+    roof: [
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
 )]==], 7)
 local operator = t.join()
 power.pass()
@@ -340,6 +354,7 @@ local VIEWPORT = [==[(
         'w': (composition: (components: [(component: "station_base"), (component: "grille"), (component: "window_pane")])),
         'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -373,6 +388,14 @@ local VIEWPORT = [==[(
                 (x: 3, y: 4, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
         ),
+    ],
+    roof: [
+        "_____",
+        "_____",
+        ".....",
+        ".....",
+        ".....",
+        ".....",
     ],
 )]==]
 

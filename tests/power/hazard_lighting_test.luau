@@ -82,6 +82,12 @@ t.world(
             labels: [(8, 1, "Engineering")],
         ),
     ],
+    roof: [
+        "...........",
+        "...........",
+        "...........",
+        "...........",
+    ],
     blends: {
         "thin_nitrogen": (rows: [("n2", 41.6)], temperature_k: 293.15, amount: per_m3),
     },
@@ -316,6 +322,12 @@ t.world(
             ],
             labels: [(17, 1, "Engineering")],
         ),
+    ],
+    roof: [
+        "....................",
+        "....................",
+        "....................",
+        "....................",
     ],
     blends: {
         "thin_nitrogen": (rows: [("n2", 41.6)], temperature_k: 293.15, amount: per_m3),

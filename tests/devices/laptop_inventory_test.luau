@@ -13,6 +13,13 @@ local ARENA = [==[(
                 (3, 1, "id_captain"), (2, 3, "backpack"), (3, 2, "backpack")],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 t.world(ARENA, 0)

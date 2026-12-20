@@ -24,6 +24,11 @@ local WARD = [==[(
             structures: [(1, 1, "player_spawn"), (2, 1, "player_spawn"), (3, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 local function channel_text(value: unknown, label: string): string
@@ -214,6 +219,11 @@ local HOLD = [==[(
             structures: [(1, 1, "player_spawn"), (3, 1, "player_spawn")],
             items: [(2, 1, "wrench"), (2, 1, "crowbar")],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
     ],
 )]==]
 

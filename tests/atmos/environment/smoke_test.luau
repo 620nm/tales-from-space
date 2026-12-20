@@ -16,6 +16,11 @@ t.world([==[(
             structures: [(1, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==])
 
 local p = t.join()

@@ -163,6 +163,12 @@ local SCRUB_MAP = [==[(
             structures: [(5, 2, "player_spawn"), (2, 1, "air_scrubber", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }), (5, 2, "apc")],
         ),
     ],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
+    ],
 
 )]==]
 
@@ -363,6 +369,12 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
+    ],
     blends: {
         "canister_air": (rows: [("o2", 392.86967015394526), ("n2", 1477.93828296008)], temperature_k: 293.15, amount: per_m3),
     },
@@ -490,6 +502,12 @@ t.world(
             structures: [(5, 2, "player_spawn"), (2, 1, "air_scrubber"), (4, 1, "air_injector")],
         ),
     ],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
+    ],
 )]==],
     7
 )
@@ -593,6 +611,12 @@ t.world(
                 (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
         ),
+    ],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
     ],
 
 )]==],

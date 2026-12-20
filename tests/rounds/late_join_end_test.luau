@@ -23,6 +23,12 @@ local MAP = [==[(
             structures: [(1, 1, "player_spawn"), (2, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+    ],
 )]==]
 
 t.world(MAP, 11, "space_station")

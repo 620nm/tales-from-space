@@ -72,6 +72,13 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
 
 )]==],
     1
@@ -239,6 +246,13 @@ t.world(
             structures: [(2, 2, "player_spawn"), (2, 1, "manual_valve"), (3, 1, "connector_port")],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==],
     7
 )
@@ -301,6 +315,12 @@ t.world(
                 (2, 1, "canister", { "blend": "canister_air", "open": true }),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
     ],
     blends: {
         "canister_air": (rows: [("o2", 392.86967015394526), ("n2", 1477.93828296008)], temperature_k: 293.15, amount: per_m3),
@@ -371,6 +391,13 @@ t.world(
                 (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+        ".....",
     ],
 
 )]==],

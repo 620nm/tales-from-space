@@ -5,6 +5,7 @@ t.world([==[(
     legend: {
         's': (composition: (substrate: Named("space"))),
         'f': (composition: (substrate: Named("space"), components: [(component: "station_base")])),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -18,6 +19,23 @@ t.world([==[(
             items: [(7, 7, "fire_extinguisher")],
             structures: [(7, 7, "player_spawn"), (11, 7, "canister"), (6, 3, "canister")],
         ),
+    ],
+    roof: [
+        "_______________",
+        "_______________",
+        "_______________",
+        "_______________",
+        "_______________",
+        "_______________",
+        "_______________",
+        "_______f_______",
+        "_______________",
+        "_______________",
+        "_______________",
+        "_______________",
+        "_______________",
+        "_______________",
+        "_______________",
     ],
 )]==], 0, "space_station")
 

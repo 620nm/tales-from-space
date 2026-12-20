@@ -29,6 +29,11 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        "###########",
+        "..........#",
+        "###########",
+    ],
     blends: {
         "pool": (rows: [("water:liquid", 83263.95), ("o2", 13.096), ("n2", 49.265)], temperature_k: 293.15, amount: total),
     },
@@ -289,6 +294,7 @@ local function measure_deck_corridor(blend_name: string?): number
             .. `        painted: [{painted}],\n`
             .. `        structures: [(1, 1, "player_spawn")],\n`
             .. `    )],\n`
+            .. `    roof: ["......", "......", "......"],\n`
             .. `    blends: \{\n`
             .. `        "water_shallow": (rows: [("water", 8326.27), ("o2", 26.191311343596351), ("n2", 98.52921886400532)], temperature_k: 293.15, amount: total),\n`
             .. `        "water_half_m": (rows: [("water", 27754.22), ("o2", 26.191311343596351), ("n2", 98.52921886400532)], temperature_k: 293.15, amount: total),\n`
@@ -360,6 +366,7 @@ local function check_deep_deck_drowning(gravity_m_s2: number, expect_drown: bool
             .. `        painted: [(1, 1, "flooded_2_5m")],\n`
             .. `        structures: [(1, 1, "player_spawn")],\n`
             .. `    )],\n`
+            .. `    roof: ["...", "...", "..."],\n`
             .. `    blends: \{\n`
             .. `        "flooded_2_5m": (rows: [("water", 138771.1), ("o2", 5.24), ("n2", 19.71)], temperature_k: 293.15, amount: total),\n`
             .. `    \},\n`

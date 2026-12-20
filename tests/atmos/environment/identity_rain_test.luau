@@ -50,6 +50,12 @@ t.world(
             painted: [(1, 1, "burning_mix"), (2, 1, "burning_mix"), (1, 2, "burning_mix"), (2, 2, "burning_mix")],
         ),
     ],
+    roof: [
+        "....",
+        "....",
+        "....",
+        "....",
+    ],
     blends: {
         // fire_watch_test.luau's own mixture: fueled, oxidized, and
         // already over the ignition window, so the chamber catches on

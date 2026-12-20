@@ -64,6 +64,7 @@ t.world(
         'c': (composition: (components: [(component: "station_base")])),
         'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'g': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -117,6 +118,12 @@ t.world(
                 (1, 2, "apc"),
             ],
         ),
+    ],
+    roof: [
+        "........__",
+        "........._",
+        "........__",
+        "........__",
     ],
 
     blends: {

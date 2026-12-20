@@ -238,6 +238,13 @@ t.world(
             structures: [(1, 2, "player_spawn")],
         ),
     ],
+    roof: [
+        "________",
+        "________",
+        "________",
+        "________",
+        "________",
+    ],
 )]==],
     0,
     "space_station"
@@ -283,6 +290,7 @@ t.world(
             structures: [(1, 1, "player_spawn")],
         ),
     ],
+    roof: [".....", ".....", "....."],
 )]==],
     0,
     "free_build"

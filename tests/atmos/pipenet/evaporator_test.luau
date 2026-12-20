@@ -78,6 +78,12 @@ t.world(
             structures: [(3, 1, "player_spawn"), (4, 1, "evaporator", { "pipe": "west" }), (4, 2, "apc")],
         ),
     ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+    ],
 
 )]==],
     7

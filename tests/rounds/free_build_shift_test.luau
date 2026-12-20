@@ -19,6 +19,12 @@ local MAP = [==[(
             structures: [(1, 1, "player_spawn"), (4, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        "......",
+        "......",
+        "......",
+        "......",
+    ],
 )]==]
 
 local function count(messages: { string }, needle: string): number

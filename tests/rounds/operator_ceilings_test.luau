@@ -25,6 +25,11 @@ do
                 structures: [(1, 1, "player_spawn")],
             ),
         ],
+        roof: [
+            "......",
+            "......",
+            "......",
+        ],
     )]==]
     t.world(MAP, 0)
     t.join("engineer")

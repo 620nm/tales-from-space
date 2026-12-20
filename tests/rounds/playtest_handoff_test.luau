@@ -14,6 +14,11 @@ local ROOM = [==[(
             structures: [(3, 1, "player_spawn", { "fallback": true })],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 local function bodiless(player: number): boolean
@@ -63,6 +68,11 @@ local MARKERLESS = [==[(
             rows: ["#####", "#...#", "#####"],
             structures: [],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
     ],
 )]==]
 

@@ -130,6 +130,11 @@ local BENCH = [==[(
             ],
         ),
     ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+    ],
     // A crewman stands ON the pump, which is where an engineer working
     // this end of the run stands: nothing in the plumbing is dense.
     blends: {

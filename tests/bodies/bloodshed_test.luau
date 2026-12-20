@@ -21,6 +21,11 @@ local BRAWL = [==[(
             items: [ (1, 1, "toolbox") ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 local function near(got: number, want: number, what: string)

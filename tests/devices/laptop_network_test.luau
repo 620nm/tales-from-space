@@ -12,6 +12,13 @@ t.world(
             structures: [(2, 2, "player_spawn"), (3, 2, "airlock_button"), (5, 2, "airlock_button")],
         ),
     ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+    ],
 )]==],
     0
 )

@@ -45,6 +45,11 @@ local CORRIDOR = [==[(
             painted: [(1, 1, "spill_60l")],
         ),
     ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+    ],
     blends: {
         "spill_60l": (rows: [("water", 3330.6), ("o2", 8.730437114532117), ("n2", 32.84307295466844)], temperature_k: 293.15, amount: total),
     },
@@ -192,6 +197,11 @@ t.world(
             items: [(3, 1, "beaker.water")],
             painted: [(1, 1, "film_3l")],
         ),
+    ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
     ],
     blends: {
         "film_3l": (rows: [("water", 166.53), ("o2", 8.730437114532117), ("n2", 32.84307295466844)], temperature_k: 293.15, amount: total),

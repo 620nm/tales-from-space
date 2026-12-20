@@ -17,6 +17,11 @@ local ARENA = [==[(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 local function said(who: number, needle: string)

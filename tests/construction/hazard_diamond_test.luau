@@ -58,6 +58,12 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
     blends: {
         // A store of plasma with a little nitrogen over it: the one
         // substance this station is built to keep away from itself.

@@ -53,6 +53,11 @@ t.world(
             painted: [(1, 1, "headspace"), (2, 1, "pool"), (3, 1, "headspace")],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
     blends: {
         "headspace": (rows: [%s], temperature_k: %.2f, amount: total),
         "pool": (rows: [%s%s], temperature_k: %.2f, amount: total),

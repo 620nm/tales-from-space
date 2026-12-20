@@ -27,6 +27,7 @@ end
 local hall = "#" .. string.rep(".", WIDTH - 2) .. "#"
 local wall = string.rep("#", WIDTH)
 local closet = string.rep("#", 3) .. "." .. string.rep("#", WIDTH - 4)
+local roof = string.rep(".", WIDTH)
 
 t.world(
     string.format(
@@ -52,6 +53,15 @@ t.world(
             painted: [%s, %s, (3, 5, "film")],
         ),
     ],
+    roof: [
+        "%s",
+        "%s",
+        "%s",
+        "%s",
+        "%s",
+        "%s",
+        "%s",
+    ],
     blends: {
         "film": (rows: [("water", 55.51), ("chlorine", 30.0), ("o2", 26.19), ("n2", 98.53)], temperature_k: 293.15, amount: total),
     },
@@ -64,7 +74,14 @@ t.world(
         closet,
         wall,
         painted_run(1, SHORT_FROM, SHORT_TO),
-        painted_run(3, SHORT_FROM, WIDTH - 2)
+        painted_run(3, SHORT_FROM, WIDTH - 2),
+        roof,
+        roof,
+        roof,
+        roof,
+        roof,
+        roof,
+        roof
     ),
     0
 )

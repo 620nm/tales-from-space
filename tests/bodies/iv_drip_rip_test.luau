@@ -24,6 +24,14 @@ local ROOM = [==[(
         ],
         items: [(4, 1, "water_bottle_large")],
     )],
+    roof: [
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+    ],
 )]==]
 
 local function near(got: number, want: number, what: string): ()

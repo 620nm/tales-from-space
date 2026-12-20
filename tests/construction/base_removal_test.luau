@@ -18,6 +18,12 @@ local BENCH = [==[(
             conduits: [%s],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
     environment: (gravity_m_s2: Exact(9.80665)),
 )]==]
 

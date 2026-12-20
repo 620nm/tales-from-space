@@ -99,24 +99,32 @@ function upperTile(x, y) {
   return onEdge(HOUSE, x, y) ? WALL : FLOOR;
 }
 
+function roofTile(x, y) {
+  return inBox(HOUSE, x, y) ? PLATING : BLANK;
+}
+
 const hintRows = [];
 const groundRows = [];
 const upperRows = [];
+const roofRows = [];
 const solid = [];
 for (let y = 0; y < SIZE; y++) {
   let hints = "";
   let ground = "";
   let upper = "";
+  let roof = "";
   for (let x = 0; x < SIZE; x++) {
     hints += groundHint(x, y);
     ground += groundTile(x, y);
     upper += upperTile(x, y);
+    roof += roofTile(x, y);
     if (inBox(CLIFF_BAND, x, y)) solid.push([x, y, CLIFF_STEP]);
     if (inBox(POOL_RIM, x, y) && onEdge(POOL_RIM, x, y)) solid.push([x, y, SAND_STEP]);
   }
   hintRows.push(hints);
   groundRows.push(ground);
   upperRows.push(upper);
+  roofRows.push(roof);
 }
 
 const groundStructures = [
@@ -192,6 +200,9 @@ const out = [
   ...rows(upperRows),
   ...block("structures", placements(upperStructures)),
   "        ),",
+  "    ],",
+  "    roof: [",
+  ...roofRows.map((r) => `        ${q(r)},`),
   "    ],",
   ")",
   "",

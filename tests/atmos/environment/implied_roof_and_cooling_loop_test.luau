@@ -1,11 +1,14 @@
--- Derived top-down exposure, implied-roof floors, and unlimited ambient
+-- Derived top-down exposure, top-plane roof caps, and unlimited ambient
 -- boundaries:
---   1. On the top level of a map, metal (`station_base`) and glass
---      (`glass_floor` and variants) decks imply a roof and seal exposure; bare
---      ground, `catwalk`, and `lattice` remain exposed.
+--   1. On the top level of a map, exposure is sealed by the top-plane `roof:`
+--      cap slab (`station_base` and `glass_floor` variants), even over bare
+--      ground, `catwalk`, `lattice`, or an open stairwell tile; bare sky,
+--      `catwalk`, and `lattice` in `roof:` stay exposed. `t.roof_composition`
+--      and `t.set_roof_composition` read and mutate the roof cap without
+--      disturbing the floor composition below.
 --   2. When a level exists above a floor, `station_base` / `glass_floor` on
---      the lower level does NOT imply a roof — a ceiling must be built on the
---      plane above to enclose it.
+--      the lower level does NOT enclose it — a ceiling must be built on the
+--      plane above, or sealed by the top-plane roof cap over an open stairwell.
 --   3. An outdoor radiator cooling loop on a cold planet sheds heat into the
 --      unlimited ambient atmosphere instead of heating the surrounding map,
 --      foreign gas released outdoors is rapidly displaced, and an unroofed
@@ -16,11 +19,11 @@ local COLD_K = 259.15
 local DISTRO = "l3"
 
 -- ---------------------------------------------------------------------------
--- 1. TOP-LEVEL IMPLIED ROOF VS EXPOSED DECKS
+-- 1. TOP-PLANE ROOF CAP VS EXPOSED SKY
 -- ---------------------------------------------------------------------------
 t.world(
     [==[(
-    name: "top level implied roof",
+    name: "top plane roof cap",
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), gravity_m_s2: Exact(9.80665), surface_temperature_k: Exact(259.15)),
     legend: {
@@ -35,8 +38,6 @@ t.world(
         '3': (composition: (substrate: Open, components: [(component: "lead_glass_floor")])),
         '4': (composition: (substrate: Open, components: [(component: "reinforced_lead_glass_floor")])),
         'c': (composition: (components: [(component: "catwalk")])),
-        'C': (composition: (implies_roof: Some(true), components: [(component: "catwalk")])),
-        'u': (composition: (implies_roof: Some(false), components: [(component: "station_base")])),
         'l': (composition: (components: [(component: "lattice")])),
     },
     levels: [
@@ -46,35 +47,83 @@ t.world(
                 " ########## ",
                 " #pfgr1234# ",
                 " ########## ",
-                "  clCu      ",
+                "  clpfp1    ",
             ],
             structures: [(2, 2, "player_spawn")],
         ),
+    ],
+    roof: [
+        "            ",
+        " pppppppppp ",
+        " ppfgr1234p ",
+        " pppppppppp ",
+        "  p1 cl   p ",
     ],
 )]==],
     7,
     "free_build"
 )
 
--- Bare ground, catwalk, lattice, and unroofed override stay exposed on the top level.
-assert(t.exposed(0, 0), "bare ground is exposed to sky")
-assert(t.exposed(2, 4), "catwalk does not imply a roof")
-assert(t.exposed(3, 4), "lattice does not imply a roof")
-assert(not t.exposed(4, 4), "catwalk with implies_roof override is roofed on top level")
-assert(t.exposed(5, 4), "station_base with implies_roof = false override stays exposed")
+-- Open sky, catwalk, and lattice in `roof:` stay exposed even over station_base
+-- or glass_floor decks; plating and glass_floor in `roof:` seal even over
+-- catwalk, lattice, and bare ground.
+assert(t.exposed(0, 0), "bare ground under open sky is exposed")
+assert(not t.exposed(10, 4), "plating roof cap seals bare ground below")
+assert(not t.exposed(2, 4), "plating roof cap seals catwalk below")
+assert(not t.exposed(3, 4), "glass_floor roof cap seals lattice below")
+assert(t.exposed(4, 4), "station_base on floor does not imply a roof under open sky")
+assert(t.exposed(5, 4), "catwalk in roof cap does not seal exposure")
+assert(t.exposed(6, 4), "lattice in roof cap does not seal exposure")
+assert(t.exposed(7, 4), "glass_floor on floor does not imply a roof under open sky")
 
--- Presets toggle the per-tile implies_roof property cleanly.
-assert(t.set_composition(2, 4, "catwalk_roofed"))
-assert(not t.exposed(2, 4), "catwalk_roofed preset roofs a top-level catwalk")
-assert(t.set_composition(2, 4, "catwalk"))
-assert(t.exposed(2, 4), "repainting plain catwalk clears the roof override")
+-- `t.roof_composition` reads the top-plane roof cap separately from the floor.
+local catwalk_roof = assert(t.roof_composition(2, 4))
+assert(#catwalk_roof.components == 1 and catwalk_roof.components[1].component == "station_base")
+local lattice_roof = assert(t.roof_composition(3, 4))
+assert(#lattice_roof.components == 1 and lattice_roof.components[1].component == "glass_floor")
+assert(#assert(t.roof_composition(4, 4)).components == 0, "blank roof tile starts with no components")
 
--- Every station_base and glass_floor variant implies a roof on the top level.
+-- `t.set_roof_composition` toggles exposure cleanly without disturbing the floor.
+local floor_before = assert(t.composition(4, 4))
+local floor_base = floor_before.components[1].instance
+assert(t.set_roof_composition(4, 4, "plating"))
+assert(not t.exposed(4, 4), "plating roof cap seals the top-level tile")
+local plated_roof = assert(t.roof_composition(4, 4))
+assert(#plated_roof.components == 1 and plated_roof.components[1].component == "station_base")
+
+assert(t.set_roof_composition(4, 4, "glass_floor"))
+assert(not t.exposed(4, 4), "glass_floor roof cap seals the top-level tile")
+local glazed_roof = assert(t.roof_composition(4, 4))
+assert(#glazed_roof.components == 1 and glazed_roof.components[1].component == "glass_floor")
+
+assert(t.set_roof_composition(4, 4, "open"))
+assert(t.exposed(4, 4), "opening the roof cap re-exposes the top-level tile")
+local opened_roof = assert(t.roof_composition(4, 4))
+assert(#opened_roof.components == 0 and opened_roof.substrate == "open")
+
+local floor_after = assert(t.composition(4, 4))
+assert(
+    #floor_after.components == 1
+        and floor_after.components[1].component == "station_base"
+        and floor_after.components[1].instance == floor_base,
+    "roof cap edits leave the floor composition below untouched"
+)
+
+-- Clearing and re-plating a roof cap over a catwalk preserves the catwalk.
+local catwalk_id = assert(t.component_instance(2, 4, "catwalk"))
+assert(t.set_roof_composition(2, 4, "bare"))
+assert(t.exposed(2, 4), "clearing roof cap to bare re-exposes the catwalk")
+assert(t.component_instance(2, 4, "catwalk") == catwalk_id, "clearing roof cap preserves floor catwalk")
+assert(t.set_roof_composition(2, 4, "plating"))
+assert(not t.exposed(2, 4), "re-plating roof cap re-seals the catwalk")
+assert(t.component_instance(2, 4, "catwalk") == catwalk_id, "re-plating roof cap preserves floor catwalk")
+
+-- Every station_base and glass_floor variant in `roof:` seals the room below.
 for x = 2, 9 do
-    assert(not t.exposed(x, 2), ("top-level constructed deck at (%d, 2) implies a roof"):format(x))
+    assert(not t.exposed(x, 2), ("top-plane roof cap at (%d, 2) seals the room below"):format(x))
 end
 
--- An injected foreign tracer inside the implied-roof room stays put, while
+-- An injected foreign tracer inside the roofed room stays put, while
 -- foreign gas dumped outdoors is rapidly displaced by the ambient sky.
 local function indoor_co2(): number
     local sum = 0.0
@@ -93,7 +142,7 @@ local indoor_after = indoor_co2()
 local outdoor_after = (assert(t.room_gas(0, 0)).co2 or 0.0)
 assert(
     math.abs(indoor_after - indoor_before) < 1e-6,
-    ("implied roof retains indoor tracer: %.4f -> %.4f"):format(indoor_before, indoor_after)
+    ("roof cap retains indoor tracer: %.4f -> %.4f"):format(indoor_before, indoor_after)
 )
 assert(
     outdoor_after < outdoor_before * 0.1,
@@ -156,6 +205,18 @@ assert(t.exposed(3, 1, 0), "unroofed neighbor column stays exposed")
 assert(t.set_composition(1, 1, "open", 1))
 assert(t.exposed(1, 1, 0), "opening the ceiling re-exposes level 0")
 
+-- A top-plane roof cap over an open stairwell seals both the open upper tile
+-- and the level beneath it; opening the cap re-exposes the whole column.
+assert(t.set_roof_composition(3, 1, "plating"))
+assert(not t.exposed(3, 1, 1), "plating roof cap seals open stairwell on level 1")
+assert(not t.exposed(3, 1, 0), "plating roof cap over open stairwell seals level 0 below")
+assert(t.set_roof_composition(3, 1, "glass_floor"))
+assert(not t.exposed(3, 1, 1), "glass_floor roof cap seals open stairwell on level 1")
+assert(not t.exposed(3, 1, 0), "glass_floor roof cap over open stairwell seals level 0 below")
+assert(t.set_roof_composition(3, 1, "open"))
+assert(t.exposed(3, 1, 1), "opening roof cap re-exposes open stairwell on level 1")
+assert(t.exposed(3, 1, 0), "opening roof cap re-exposes level 0 below")
+
 -- ---------------------------------------------------------------------------
 -- 3. OUTDOOR COOLING LOOP SHEDS HEAT WITHOUT HEATING THE OUTSIDE MAP
 -- ---------------------------------------------------------------------------
@@ -192,10 +253,23 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        "             ",
+        "             ",
+        "             ",
+        "             ",
+        "             ",
+        " ...         ",
+        " ...         ",
+        " ...         ",
+    ],
 )]==],
     7,
     "free_build"
 )
+
+assert(not t.exposed(2, 6), "roofed shed stays sheltered from outdoor sky")
+assert(t.exposed(6, 2), "outdoor radiator yard stays open to sky")
 
 -- Pump substantial heat into the outdoor radiator loop every second for 30 s.
 local start_pipe_k = assert(conduit_matter.temperature(6, 2, DISTRO))

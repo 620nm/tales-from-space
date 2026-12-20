@@ -25,6 +25,7 @@ end
 local items = table.concat(item_rows)
 local conduits = table.concat(conduit_rows)
 local wall = string.rep("#", #recipes + 3)
+local roof = string.rep("o", #recipes + 3)
 
 t.world(
     [==[(
@@ -32,7 +33,7 @@ t.world(
     environment: (gravity_m_s2: Exact(9.80665)),
     legend: {
         'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
-        'c': (composition: (substrate: Named("ground"), implies_roof: Some(true), components: [(component: "catwalk")])),
+        'c': (composition: (substrate: Named("ground"), components: [(component: "catwalk")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
     },
     levels: [
@@ -47,6 +48,12 @@ t.world(
             items: []==] .. items .. [==[],
             conduits: []==] .. conduits .. [==[],
         ),
+    ],
+    roof: [
+        "]==] .. roof .. [==[",
+        "]==] .. roof .. [==[",
+        "]==] .. roof .. [==[",
+        "]==] .. roof .. [==[",
     ],
 )]==],
     7

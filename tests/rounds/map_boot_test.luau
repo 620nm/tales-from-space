@@ -55,6 +55,11 @@ local map_west = [==[(
         ],
         structures: [(1, 1, "player_spawn")],
     )],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 local map_east = [==[(
     name: "seam east",

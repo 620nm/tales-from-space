@@ -14,6 +14,7 @@ local AIRLOCK = [==[
         'G': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
         'A': (composition: (components: [(component: "station_base")])),
         'o': (composition: (components: [(component: "station_base")]), fixture: Some(Outlet)),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -91,6 +92,18 @@ local AIRLOCK = [==[
             ],
             items: [],
         ),
+    ],
+    roof: [
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "______________",
+        "______________",
     ],
     blends: {
         "vacuum": (temperature_k: 293.15, amount: per_m3),

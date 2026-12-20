@@ -108,6 +108,11 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        "........",
+        "........",
+        "........",
+    ],
 
 )]==],
     7
@@ -199,6 +204,12 @@ t.world(
             structures: [(6, 2, "player_spawn"), (3, 1, "radiator_junction")],
         ),
     ],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
+    ],
 )]==],
     7
 )
@@ -278,6 +289,11 @@ t.world(
             structures: [(6, 1, "player_spawn"), (3, 1, "radiator_junction")],
         ),
     ],
+    roof: [
+        "........",
+        "........",
+        "........",
+    ],
 )]==],
     7
 )
@@ -342,6 +358,11 @@ t.world(
                 (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
     ],
 
 )]==],
@@ -465,6 +486,7 @@ t.world(
         ' ': (composition: (substrate: Named("space"))),
         '.': (composition: (components: [(component: "station_base")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -482,6 +504,12 @@ t.world(
                 (x: 2, y: 3, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        "_____",
     ],
 
 )]==],
@@ -573,6 +601,12 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==],
     7
 )
@@ -659,6 +693,13 @@ t.world(
                 (2, 3, "bath"),
             ],
         ),
+    ],
+    roof: [
+        "....",
+        "....",
+        "....",
+        "....",
+        "....",
     ],
     blends: {
         "bath": (rows: [("water", 8326.5), ("o2", 26.19), ("n2", 98.53)], temperature_k: 293.15, amount: total),

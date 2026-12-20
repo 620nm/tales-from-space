@@ -271,7 +271,7 @@ local function glass_floor(id: string, label: string, light_transmission: { r: n
     return { id = id, label = label, layer = "cover", sprite = id .. "-0", cover = glass_floor_controls(),
         floor_occupancy = { "glass" },
         physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true,
-            implies_roof = true, light_transmission = light_transmission, thermal = thermal(20000, 0.02, 0.5) } }
+            light_transmission = light_transmission, thermal = thermal(20000, 0.02, 0.5) } }
 end
 
 local function window_pane(
@@ -410,7 +410,7 @@ local composition_declaration: { [string]: any } = {
             physical = { ambient = 0, support = true, thermal = thermal(20000, 0.02, 0.5) } },
         { id = "station_base", occludes_substrate = true, label = "plating", layer = "support", sprite = "plating",
             floor_occupancy = { "wall" },
-            physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true, implies_roof = true, thermal = thermal(62500, 0.025, 0.5) } },
+            physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true, thermal = thermal(62500, 0.025, 0.5) } },
         { id = "floor_tiles", label = "floor", layer = "cover", sprite = "floor", cover = controls(false, "open_floor", "exposed_cover"),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "grid_cover", label = "open grid floor", layer = "cover", sprite = "open_floor", cover = controls(true),
@@ -516,8 +516,6 @@ local composition_declaration: { [string]: any } = {
             { component = "reinforcement", controls = { power = "open", pipe = "open" } } } },
         { id = "lattice", label = "Lattice", category = "floors", replace_components = construction_components, components = { { component = "lattice" } } },
         { id = "catwalk", label = "Catwalk", category = "floors", replace_components = construction_components, components = { { component = "catwalk" } } },
-        { id = "catwalk_roofed", label = "Catwalk, Roofed", category = "floors", variant_of = "catwalk",
-            implies_roof = true, replace_components = construction_components, components = { { component = "catwalk" } } },
         { id = "wall", label = "Wall", category = "walls", replace_components = construction_components, components = { { component = "station_base" }, { component = "wall" } } },
         { id = "reinforced_wall", label = "Reinforced Wall", category = "walls", variant_of = "wall", replace_components = construction_components, components = { { component = "station_base" }, { component = "reinforced_wall" } } },
         { id = "grille", label = "Grille", category = "walls", replace_components = construction_components,

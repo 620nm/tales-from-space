@@ -77,6 +77,14 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+    ],
     blends: {
         "hot_nitrogen": (rows: [("n2", 1000.0)], temperature_k: 1500000.0, amount: per_m3),
         "room_air": (rows: [("n2", 32.9), ("o2", 8.7)], temperature_k: 293.15, amount: per_m3),

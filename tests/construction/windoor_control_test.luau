@@ -66,6 +66,12 @@ local MAP = [==[(
             ],
         ),
     ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+    ],
 )]==]
 
 local function leaf(): SpecDoorState

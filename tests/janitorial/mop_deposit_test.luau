@@ -27,6 +27,13 @@ t.world(
             items: [(2, 2, "mop")],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
     blends: {
         "beads": (rows: [("water", 5.0), ("o2", 8.73), ("n2", 32.84)], temperature_k: 293.15, amount: total),
         "ash_drift": (rows: [("ash", 2.0), ("o2", 8.73), ("n2", 32.84)], temperature_k: 293.15, amount: total),

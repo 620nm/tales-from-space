@@ -39,6 +39,11 @@ local CORRIDOR = [==[(
             painted: [(1, 1, "pour")],
         ),
     ],
+    roof: [
+        "........",
+        "........",
+        "........",
+    ],
     blends: {
         "pour": (rows: [("%s", %s), ("o2", 8.730437114532117), ("n2", 32.84307295466844)], temperature_k: 293.15, amount: total),
     },

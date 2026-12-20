@@ -27,6 +27,11 @@ local ARENA = [==[(
             items: [ (1, 1, "scalpel"), (2, 1, "eva_suit") ],
         ),
     ],
+    roof: [
+        "......",
+        "......",
+        "......",
+    ],
 )]==]
 
 t.world(ARENA, 0)

@@ -18,6 +18,12 @@ local MAP = [==[(
             structures: [(1, 1, "player_spawn"), (4, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        "......",
+        "......",
+        "......",
+        "......",
+    ],
 )]==]
 
 -- A crewman the pack calls dead may leave the body behind. The corpse

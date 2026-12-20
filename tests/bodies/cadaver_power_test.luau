@@ -66,6 +66,11 @@ t.world(
             structures: [(1, 1, "player_spawn", { "jobs": "medic" }), (3, 1, "player_spawn", { "jobs": "assistant" }), (2, 1, "cadaver_chamber")],
         ),
     ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+    ],
 )]==],
     7
 )
@@ -134,6 +139,12 @@ t.world(
                 (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
+    ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
     ],
 )]==],
     7

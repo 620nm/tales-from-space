@@ -103,6 +103,13 @@ local BENCH = [==[(
             ],
         ),
     ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+    ],
 )]==]
 
 -- Twenty-one tiles of closet, and every one of them is where the

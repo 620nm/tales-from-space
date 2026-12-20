@@ -21,6 +21,11 @@ t.world(
             structures: [(1, 1, "player_spawn"), (2, 1, "locker.tools")],
         ),
     ],
+    roof: [
+        "....",
+        "....",
+        "....",
+    ],
 )]==],
     7
 )

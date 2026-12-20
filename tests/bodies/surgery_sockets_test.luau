@@ -18,6 +18,11 @@ local ARENA = [==[(
             items: [ (1, 1, "scalpel"), (1, 1, "shard"), (1, 1, "retractor"), (1, 1, "hemostat"), (1, 1, "welder") ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 local function has(states, name)

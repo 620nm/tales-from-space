@@ -24,6 +24,11 @@ t.world(
             painted: [(1, 1, "burning_mix")],
         ),
     ],
+    roof: [
+        "...",
+        "...",
+        "...",
+    ],
     blends: {
         "burning_mix": (
             rows: [("plasma", 10.0), ("o2", 14.0)],

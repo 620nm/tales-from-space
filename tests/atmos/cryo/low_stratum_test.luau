@@ -5,7 +5,7 @@
 --
 -- Sight: the snow's extinction is 0.87 per m, so Koschmieder's 3.912 / 0.87
 -- = 4.50 m caps an unroofed viewer at four tiles (the engine's
--- docs/sim/sight-extinction.md). Indoors under an implied roof both crowbars
+-- docs/sim/sight-extinction.md). Indoors under a roof cap both crowbars
 -- (three and six tiles off) are seen; outdoors on level 0 or down in a basin
 -- under open sky, only the nearer one is seen.
 --
@@ -33,7 +33,7 @@ local function seen(viewer: number, x: number): boolean
     return false
 end
 
--- An enclosed room on level 0 (station_base implies roof) stays clear of snow.
+-- An enclosed room on level 0 under a top-plane roof cap stays clear of snow.
 t.world(
     [==[(
     name: "cryo roofed room",
@@ -50,6 +50,7 @@ t.world(
             items: [(4, 1, "crowbar"), (7, 1, "crowbar")],
         ),
     ],
+    roof: ["...........", "...........", "..........."],
 )]==],
     0,
     "free_build"
@@ -57,7 +58,7 @@ t.world(
 assert(t.environment().id == "cryo_hydrocarbon", "a 94 K map rolls the cryo-hydrocarbon world")
 local indoors = t.join()
 t.run_ticks(4)
-assert(seen(indoors, 4) and seen(indoors, 7), "under an implied roof both crowbars stay in sight")
+assert(seen(indoors, 4) and seen(indoors, 7), "under a roof cap both crowbars stay in sight")
 
 -- Unroofed level 0 receives base HCN snowfall directly, capping sight at 4 tiles.
 t.world(

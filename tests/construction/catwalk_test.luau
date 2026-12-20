@@ -22,6 +22,7 @@ t.world(
         'l': (composition: (substrate: Named("space"), components: [(component: "lattice")])),
         'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -33,6 +34,10 @@ t.world(
                 (1, 1, "player_spawn"),
             ],
         ),
+    ],
+    roof: [
+        "_____",
+        ".....",
     ],
 )]==],
     7
@@ -64,6 +69,7 @@ t.world(
         'l': (composition: (substrate: Named("space"), components: [(component: "lattice")])),
         'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -76,6 +82,12 @@ t.world(
             structures: [(1, 1, "player_spawn")],
             items: [(1, 1, "rod"), (1, 1, "wirecutters")],
         ),
+    ],
+    roof: [
+        "....",
+        ".._.",
+        "._..",
+        "....",
     ],
 )]==],
     7
@@ -160,6 +172,7 @@ t.world(
         'l': (composition: (substrate: Named("space"), components: [(component: "lattice")])),
         'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -173,6 +186,13 @@ t.world(
             items: [(2, 2, "crowbar")],
             structures: [(2, 2, "player_spawn")],
         ),
+    ],
+    roof: [
+        ".....",
+        ".._..",
+        "..._.",
+        ".....",
+        ".....",
     ],
 )]==],
     7

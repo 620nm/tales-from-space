@@ -23,6 +23,13 @@ local MAP = [==[(
             structures: [(1, 2, "player_spawn"), (7, 2, "airlock"), (3, 2, "light")],
         ),
     ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+    ],
 )]==]
 
 local function walk_east(p: number, goal_x: number): number

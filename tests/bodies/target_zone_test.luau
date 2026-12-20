@@ -25,6 +25,11 @@ local ARENA = [==[(
             items: [ (1, 1, "scalpel"), (1, 1, "retractor") ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 local function has(states, name)
@@ -171,6 +176,11 @@ local BRAWL = [==[(
             ],
             items: [ (1, 1, "toolbox") ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
     ],
 )]==]
 

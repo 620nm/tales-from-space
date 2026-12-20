@@ -17,6 +17,11 @@ local ZERO_GRAVITY_MAP = [==[(
             structures: [(1, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        "...",
+        "...",
+        "...",
+    ],
 )]==]
 
 local MICROGRAVITY_FILTER_MAP = [==[(
@@ -38,6 +43,11 @@ local MICROGRAVITY_FILTER_MAP = [==[(
             ],
             structures: [(1, 1, "player_spawn")],
         ),
+    ],
+    roof: [
+        "...",
+        "...",
+        "...",
     ],
 )]==]
 

@@ -29,6 +29,11 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+    ],
     blends: {
         "flood": (rows: [("water", 277.5), ("o2", 8.73), ("n2", 32.84)], temperature_k: 293.15, amount: total),
     },

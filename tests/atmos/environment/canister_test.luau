@@ -73,6 +73,12 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
     // The vent, and the socket under the canister. Without the socket
     // the bottle is furniture.
     blends: {
@@ -213,6 +219,7 @@ t.world(
         'c': (composition: (substrate: Named("space"), components: [(component: "station_base")])),
         'a': (composition: (substrate: Named("space"), components: [(component: "station_base")])),
         'g': (composition: (substrate: Named("space"), components: [(component: "station_base")]), fixture: Some(Generator)),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -305,6 +312,13 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".....___________________",
+        ".....___________________",
+        "......................._",
+        ".....___________________",
+        ".....___________________",
+    ],
     blends: {
         "canister_air": (rows: [("o2", 392.86967015394526), ("n2", 1477.93828296008)], temperature_k: 293.15, amount: per_m3),
     },
@@ -387,6 +401,7 @@ t.world(
         'c': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        '~': (composition: ()),
     },
     levels: [
         (
@@ -454,6 +469,12 @@ t.world(
                 (1, 2, "apc"),
             ],
         ),
+    ],
+    roof: [
+        ".........~",
+        "..........",
+        ".........~",
+        ".........~",
     ],
     // Three sockets beside the run, plus the vent on the scrap of deck
     // outside. (4, 1) is deliberately NOT a socket: it is charged main
@@ -637,6 +658,7 @@ t.world(
         'c': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -702,6 +724,12 @@ t.world(
                 (1, 1, "apc"),
             ],
         ),
+    ],
+    roof: [
+        "........._",
+        "..........",
+        "........._",
+        "........._",
     ],
     // Two sockets, the injector standing between them, and the vent
     // (a structure since the constructible-vents cutover) hanging

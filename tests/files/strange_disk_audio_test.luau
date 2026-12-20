@@ -53,6 +53,12 @@ local CLOSET = [==[(
             ],
         ),
     ],
+    roof: [
+        "......",
+        "......",
+        "......",
+        "......",
+    ],
 )]==]
 
 local function file_addr(viewer: number, store: string, name: string, ext: string): string

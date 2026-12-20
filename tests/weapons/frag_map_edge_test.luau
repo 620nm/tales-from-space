@@ -13,6 +13,9 @@ t.world(
             items: [(1, 0, "frag_grenade")],
         ),
     ],
+    roof: [
+        "...",
+    ],
 )]==],
     0
 )

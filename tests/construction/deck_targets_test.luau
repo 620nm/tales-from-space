@@ -8,12 +8,18 @@ t.world(
         '.': (composition: (components: [(component: "station_base")])),
         'g': (composition: (components: [(component: "station_base"), (component: "grid_cover")])),
         'l': (composition: (substrate: Named("space"), components: [(component: "lattice")])),
+        '_': (composition: ()),
     },
     levels: [(
         rows: ["...", "g.l", "..."],
         structures: [(1, 1, "player_spawn")],
         items: [(1, 0, "crowbar"), (1, 2, "decal_eraser")],
     )],
+    roof: [
+        "...",
+        ".._",
+        "...",
+    ],
     environment: (gravity_m_s2: Exact(9.80665)),
 )]==],
     7

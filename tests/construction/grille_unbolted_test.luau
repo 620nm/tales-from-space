@@ -17,6 +17,7 @@ t.world(
         'l': (composition: (substrate: Named("space"), components: [(component: "lattice")])),
         'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
         'G': (composition: (substrate: Named("space"), components: [(component: "glass_floor")])),
+        '_': (composition: ()),
     },
     levels: [
         (
@@ -40,6 +41,13 @@ t.world(
                 (2, 2, "screwdriver"),
             ],
         ),
+    ],
+    roof: [
+        "......",
+        ".___..",
+        "......",
+        "......",
+        "......",
     ],
 )]==],
     7

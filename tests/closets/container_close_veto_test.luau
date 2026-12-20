@@ -29,6 +29,15 @@ local RIDER_MAP = [==[ (
             (4, 4, "crate"),
         ],
     )],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+    ],
 )]==]
 
 local CLOSET_MAP = [==[ (
@@ -53,6 +62,15 @@ local CLOSET_MAP = [==[ (
             (5, 4, "crate"),
         ],
     )],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+    ],
 )]==]
 
 local function target(player: number, x: number, y: number, id: string): SpecObservedTarget

@@ -10,12 +10,22 @@ local function world(object: string): number
                 legend: {
                     's': (composition: (substrate: Named("space"))),
                     'f': (composition: (substrate: Named("space"), components: [(component: "station_base")])),
+                    '_': (composition: ()),
                 },
                 levels: [
                     (
                         rows: ["sssssssss", "sssssssss", "sssssssss", "sssfsssss", "sssssssss", "sssssssss", "sssssssss"],
                         structures: [(3, 3, "player_spawn"), (2, 3, %s)],
                     ),
+                ],
+                roof: [
+                    "_________",
+                    "_________",
+                    "_________",
+                    "___f_____",
+                    "_________",
+                    "_________",
+                    "_________",
                 ],
             )]==],
             object

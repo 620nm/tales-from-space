@@ -57,6 +57,13 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+    ],
     blends: {
         "resin_batch": (rows: [("polymer_resin:solid", 0.2)], temperature_k: 293.15, amount: total),
         "contaminated_resin": (rows: [("polymer_resin:solid", 0.2), ("carbon:solid", 0.1)], temperature_k: 293.15, amount: total),

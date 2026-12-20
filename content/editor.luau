@@ -1107,7 +1107,7 @@ return {
     pack = "lunatic/tfs",
     revision = "17",
     tools = { "select", "paint", "fill", "erase", "clone", "link", "area" },
-    lenses = { "surface", "subfloor", "blend", "device_links" },
+    lenses = { "surface", "subfloor", "ceiling", "blend", "device_links" },
     palette_layout = palette_layout,
     prototypes = prototypes,
     composed_tools = composed_tools,

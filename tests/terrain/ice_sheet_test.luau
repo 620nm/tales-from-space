@@ -81,6 +81,11 @@ t.world(
             painted: [(1, 1, "on_ice"), (2, 1, "on_floor")],
         ),
     ],
+    roof: [
+        "....",
+        "....",
+        "....",
+    ],
     blends: {
         "on_ice": (
             rows: [("water:liquid", 5551.0), ("water:solid", 50902.02609), ("o2", 17.8), ("n2", 67.0)],

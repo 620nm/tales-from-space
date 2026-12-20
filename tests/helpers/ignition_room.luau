@@ -62,6 +62,7 @@ local WORLD = [==[(
             painted: [%s],
         ),
     ],
+    roof: [%s],
     blends: {%s},
 )]==]
 
@@ -72,15 +73,17 @@ end
 -- Builds the world, joins one player on the spawn tile, runs one tick.
 function ignition_room.build(room: Room): number
     local spilled: { [string]: Spill } = {}
-    for _, spill in ipairs(room.spills) do
+    for _, spill in room.spills do
         spilled[key(spill.x, spill.y)] = spill
     end
     local oxygen = room.oxygen_mol or ignition_room.AIR_O2
     local rows: { string } = {}
+    local roof_rows: { string } = {}
     local painted: { string } = {}
     local blends: { string } = {}
-    for y, row in ipairs(room.rows) do
-        table.insert(rows, string.format("%q", row))
+    for y, row in room.rows do
+        rows[#rows + 1] = string.format("%q", row)
+        roof_rows[#roof_rows + 1] = string.format("%q", (string.gsub(row, "[^ ]", ".")))
         for x = 1, #row do
             local glyph = string.sub(row, x, x)
             if glyph ~= "#" and glyph ~= " " then
@@ -97,17 +100,14 @@ function ignition_room.build(room: Room): number
                     fuel ..= spill.fuel_rows or ""
                     kelvin = spill.temperature_k or kelvin
                 end
-                table.insert(painted, string.format('(%d, %d, "%s")', tile_x, tile_y, name))
-                table.insert(
-                    blends,
-                    string.format(
-                        '"%s": (rows: [%s("o2", %.6f), ("n2", %.6f)], temperature_k: %.2f, amount: total)',
-                        name,
-                        fuel,
-                        oxygen,
-                        ignition_room.AIR_N2,
-                        kelvin
-                    )
+                painted[#painted + 1] = string.format('(%d, %d, "%s")', tile_x, tile_y, name)
+                blends[#blends + 1] = string.format(
+                    '"%s": (rows: [%s("o2", %.6f), ("n2", %.6f)], temperature_k: %.2f, amount: total)',
+                    name,
+                    fuel,
+                    oxygen,
+                    ignition_room.AIR_N2,
+                    kelvin
                 )
             end
         end
@@ -123,6 +123,7 @@ function ignition_room.build(room: Room): number
             room.items or "",
             room.conduits or "",
             table.concat(painted, ", "),
+            table.concat(roof_rows, ", "),
             table.concat(blends, ", ")
         ),
         room.seed or 0

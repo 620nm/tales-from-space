@@ -29,6 +29,11 @@ local CANTEEN = [==[(
             items: [(1, 1, "cola")],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 t.world(CANTEEN, 7)

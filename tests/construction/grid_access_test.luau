@@ -19,6 +19,12 @@ local BENCH = [==[(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 
 local function bench(cover: string): number

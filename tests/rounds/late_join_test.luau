@@ -25,6 +25,12 @@ local MAP = [==[(
             structures: [(1, 1, "player_spawn"), (2, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+    ],
 )]==]
 
 type Dict = { [string]: unknown }

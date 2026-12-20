@@ -22,6 +22,11 @@ t.world(
             structures: [(1, 1, "player_spawn"), (3, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        "......",
+        "......",
+        "......",
+    ],
 )]==],
     7,
     "free_build"
@@ -111,6 +116,11 @@ t.world(
             items: [ (1, 1, "defib") ],
             structures: [(1, 1, "player_spawn"), (2, 1, "player_spawn")],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
     ],
 )]==],
     7,

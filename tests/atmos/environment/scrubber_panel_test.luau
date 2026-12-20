@@ -22,6 +22,11 @@ t.world(
             structures: [(3, 1, "player_spawn"), (2, 1, "air_scrubber")],
         ),
     ],
+    roof: [
+        "......",
+        "......",
+        "......",
+    ],
 )]==],
     7
 )

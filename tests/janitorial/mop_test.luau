@@ -37,6 +37,11 @@ t.world(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
     // Three liters standing on one tile: 55.51 mol of water is a liter
     // of it, and the two air rows ride along because a painted tile
     // holds what the blend says and nothing else -- a flooded deck is

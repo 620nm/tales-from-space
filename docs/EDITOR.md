@@ -66,7 +66,7 @@ simulation state, owned by the runtime structures under `content/structures/acce
 
 Palette `variant_of` folding groups `windoor_secure` under `windoor`, the
 directional windows under `window`, `power_cell.tier_2..5` under `power_cell`,
-`catwalk_roofed` under `catwalk`, glazed grilles under `grille`,
+glazed grilles under `grille`,
 `reinforced_wall` under `wall`, and glass-floor variants under `glass_floor`.
 `life_support_power_unit` exposes a `cell` choice row (empty or
 `power_cell`..`tier_5`), while `vent.layer3` and `air_scrubber.layer3` offer
@@ -90,6 +90,17 @@ their art, and no `prototypes` entry admits them to placement checks.
 A new level is blank: its tiles stand on the environment's generated ground
 (`docs/turfs/ground.md`) or open onto the level below. `content/editor.luau`
 declares no level fills; `tools/test-editor-previews.mjs` pins that.
+
+`content/editor.luau` enables the five native lenses (`surface`, `subfloor`,
+`ceiling`, `blend`, `device_links`), putting **Ceiling** in the deck `Tab`
+cycle (**Surface → Subfloor → Ceiling**; the engine's
+`docs/mapping/editor-levels.md`). Under **Ceiling**, the current level stays
+visible as context, unsealed tiles dim so roof gaps stand out, and composition
+strokes edit the plane directly above — level `z + 1` when one exists, or the
+map's top-plane `roof` cap slab on the highest level (using the same plating,
+floor, glass-floor, and rock compositions; `docs/turfs/levels.md`). `Add level`
+promotes any non-empty `roof` cap into the new top level's `rows` and clears
+`roof`; removing the top level demotes its composition grid back into `roof`.
 
 The `rock` component in `content/compositions.luau` declares
 `material_face = "wall"` so natural full-height walls take a material-driven

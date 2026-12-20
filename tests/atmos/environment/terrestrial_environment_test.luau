@@ -40,12 +40,19 @@ t.world(
     [==[(
     name: "ground construction", needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(259.15)),
-    legend: { '#': (composition: (components: [(component: "station_base"), (component: "wall")])), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])), 'g': (composition: (substrate: Named("ground"))) },
+    legend: { '#': (composition: (components: [(component: "station_base"), (component: "wall")])), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])), 'g': (composition: (substrate: Named("ground"))),
+        '_': (composition: ()),
+    },
     levels: [
         (
             rows: ["###", "#.g", "###"], structures: [(1, 1, "player_spawn")],
             items: [(1, 1, "floor_tile")],
         ),
+    ],
+    roof: [
+        "...",
+        ".._",
+        "...",
     ],
 )]==],
     7

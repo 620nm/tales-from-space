@@ -72,6 +72,12 @@ local function bench(side)
             ],
         ),
     ],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
+    ],
 
 )]==]):gsub("SIDE", side)
 end

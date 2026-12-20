@@ -30,6 +30,11 @@ local ARENA = [==[(
             ],
         ),
     ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
 )]==]
 -- The two organ_eyes above are donor eyes, one within reach of each
 -- surgeon; the patient's own eyes come out during the spec.

@@ -23,6 +23,13 @@ t.world(
             items: [(3, 2, "beaker")],
         ),
     ],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+    ],
 )]==],
     0
 )
@@ -197,6 +204,13 @@ local function verify_selected_body(selected_job: "assistant" | "engineer"): ()
         ],
         items: [(2, 3, "water_bottle_large")],
     )],
+    roof: [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+    ],
 )]==],
         0
     )

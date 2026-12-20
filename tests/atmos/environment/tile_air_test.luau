@@ -48,6 +48,9 @@ local ok, why = pcall(function()
             painted: [(0, 0, "no_such_blend")],
         ),
     ],
+    roof: [
+        ".",
+    ],
 )]==],
         0
     )

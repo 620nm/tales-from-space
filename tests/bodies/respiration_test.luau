@@ -42,6 +42,11 @@ local ARENA = [==[(
             structures: [(1, 1, "player_spawn")],
         ),
     ],
+    roof: [
+        "...",
+        "...",
+        "...",
+    ],
 )]==]
 
 local BREATH_SECS = 8 -- one breath cycle
@@ -143,12 +148,19 @@ assert(inside(crew, "co2") > 0.0, "the last breath is still in there, unexhaled 
 -- =====================================================================
 local VOID = [==[(
     name: "the void",
-    legend: { ' ': (composition: (substrate: Named("space"))), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])), '#': (composition: (components: [(component: "station_base"), (component: "wall")])) },
+    legend: { ' ': (composition: (substrate: Named("space"))), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])), '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        '_': (composition: ()),
+    },
     levels: [
         (
             rows: [ "###", "#. ", "###" ],
             structures: [(1, 1, "player_spawn")],
         ),
+    ],
+    roof: [
+        "...",
+        ".._",
+        "...",
     ],
 )]==]
 t.world(VOID, 0)
@@ -186,6 +198,11 @@ local THEATER = [==[(
                 (1, 1, "circular_saw"), (1, 1, "cautery"),
             ],
         ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
     ],
 )]==]
 

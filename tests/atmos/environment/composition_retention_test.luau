@@ -34,6 +34,12 @@ local STATION = [==[(
             ],
         ),
     ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+    ],
 )]==]
 
 local SPACE_STATION = STATION:gsub(
@@ -99,9 +105,13 @@ local function exercise(
     local environment = t.environment()
     assert(environment.kind == expected_kind, "the map uses the requested environment profile")
 
+    -- Under the roof cap, an unsealed bare floor is exposed only in space
+    -- (where `beyond.below` is empty); on land the roof cap keeps it enclosed.
+    local bare_exposed = expected_kind == "space"
+
     -- The omitted value stays omitted while its selected environment changes;
     -- an authored space substrate remains an explicit override on land too.
-    assert_retained(2, 1, built, built or inherited, true)
+    assert_retained(2, 1, built, built or inherited, bare_exposed)
     assert_retained(3, 1, nil, inherited, false)
     assert_retained(4, 1, "space", "space", false)
     assert(composition.matches(5, 1, { "station_base" }), "the conduit deck starts complete")
@@ -159,7 +169,7 @@ local function exercise(
     assert_retained(2, 1, built, built or inherited, false)
 
     -- Removing the station base exposes the retained substrate, including an
-    -- inherited one, re-exposing the tile without inventing an override.
+    -- inherited one, without inventing an override or disturbing the roof cap.
     t.drop(player)
     t.run_ticks(2)
     t.move(player, "south")
@@ -179,7 +189,7 @@ local function exercise(
     t.run_seconds(4.5)
     local opened = assert(t.composition(3, 1))
     assert(#opened.components == 0, "base removal leaves the tile bare")
-    assert_retained(3, 1, nil, inherited, true)
+    assert_retained(3, 1, nil, inherited, bare_exposed)
     local seen = composition.seen_sprites(player, 3, 1)
     assert(seen.substrates[1] == floor, "the bare tile shows " .. tostring(floor) .. ", got " .. tostring(seen.substrates[1]))
 
@@ -188,8 +198,21 @@ local function exercise(
     t.click_component(player, 4, 1, assert(t.component_instance(4, 1, "station_base")))
     t.run_seconds(4.5)
     assert(composition.bare(4, 1, "space"), "base removal exposes the explicit substrate")
-    assert_retained(4, 1, "space", "space", true)
+    assert_retained(4, 1, "space", "space", bare_exposed)
     assert(t.is_breached(4, 1), "the explicit space substrate owns the boundary")
+
+    -- Floor edits retain the top-plane roof cap above them; opening and
+    -- re-plating the roof cap toggles exposure without disturbing the floor.
+    for x = 2, 4 do
+        local roof = assert(t.roof_composition(x, 1), "roof cap survives floor edits")
+        assert(#roof.components == 2, "authored roof cap components remain intact")
+    end
+    assert(t.set_roof_composition(2, 1, "open"), "opening the roof cap exposes the plated deck")
+    assert_retained(2, 1, built, built or inherited, true)
+    assert(composition.matches(2, 1, { "station_base" }), "opening roof cap preserves the floor deck")
+    assert(t.set_roof_composition(2, 1, "plating"), "re-plating the roof cap seals the deck again")
+    assert_retained(2, 1, built, built or inherited, false)
+    assert(composition.matches(2, 1, { "station_base" }), "re-plating roof cap preserves the floor deck")
 
     -- Composition edits do not touch authored conduit identity or channel
     -- names on a neighboring tile.
