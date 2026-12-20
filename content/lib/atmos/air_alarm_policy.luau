@@ -946,6 +946,10 @@ function air_alarm_policy.message_keys(): { string }
         WARNING_KEYS.high_pressure,
         WARNING_KEYS.low_temp,
         WARNING_KEYS.high_temp,
+        "lunatic/tfs:ui.air_alarm.offline",
+        "lunatic/tfs:ui.air_alarm.locked",
+        "lunatic/tfs:ui.air_alarm.emag_required",
+        "lunatic/tfs:ui.air_alarm.invalid_threshold",
     }
 end
 

@@ -48,6 +48,7 @@ local ALARM_FLAGS_FIELD = "lunatic/tfs:alarm_flags"
 local WATCH_TAG = "lunatic/tfs:air_alarm_watch"
 local WATCH_SWEEP = "lunatic/tfs:air_alarm_sweep"
 local BOOT_TIMER = "lunatic/tfs:air_alarm_boot"
+local WARN_TIMER = "lunatic/tfs:air_alarm_warn"
 
 local SWEEP_SECONDS = 1
 local BOOT_DELAY_SECONDS = 0.1
@@ -58,6 +59,7 @@ air_alarm_control.ALARM_FLAGS_FIELD = ALARM_FLAGS_FIELD
 air_alarm_control.WATCH_TAG = WATCH_TAG
 air_alarm_control.WATCH_SWEEP = WATCH_SWEEP
 air_alarm_control.BOOT_TIMER = BOOT_TIMER
+air_alarm_control.WARN_TIMER = WARN_TIMER
 air_alarm_control.SWEEP_SECONDS = SWEEP_SECONDS
 
 -- The two ceiling-light flags this box relays, in deterministic order.
@@ -582,21 +584,24 @@ local function evaluate_and_sync(
         local cooldown = sim.ticks(policy.WARNING_COOLDOWN_S)
         local last_warn = flags.warn_tick
         if last_warn == nil or now_tick - last_warn >= cooldown then
-            sim.message.broadcast({
-                at = tile,
-                radius = WARNING_BROADCAST_RADIUS,
-                message = sim.msg(eval.warning_key, {}),
+            local refused = sim.timer.schedule({
+                id = WARN_TIMER,
+                scope = self,
+                delay_seconds = sim.seconds(1),
+                payload = eval.warning_key,
             })
-            sim.field.set({
-                entity = self,
-                key = ALARM_FLAGS_FIELD,
-                value = {
-                    deadly = flags.deadly,
-                    unbreathable = flags.unbreathable,
-                    dirty = flags.dirty,
-                    warn_tick = now_tick,
-                },
-            })
+            if refused == nil then
+                sim.field.set({
+                    entity = self,
+                    key = ALARM_FLAGS_FIELD,
+                    value = {
+                        deadly = flags.deadly,
+                        unbreathable = flags.unbreathable,
+                        dirty = flags.dirty,
+                        warn_tick = now_tick,
+                    },
+                })
+            end
         end
     end
 
@@ -644,6 +649,14 @@ function air_alarm_control.open_panel(ev: InteractionUsePayload): boolean
     return true
 end
 
+local function refuse_act(actor: Handle, key: string): boolean
+    local mind = actor.mind
+    if mind ~= nil then
+        sim.message.notify({ audience = mind, message = sim.msg(key, {}) })
+    end
+    return true
+end
+
 function air_alarm_control.handle_act(ev: InteractionActPayload): any
     local action = ev.action
     if pipe_panel.REMOTE_ACTIONS[action] ~= nil then
@@ -665,10 +678,10 @@ function air_alarm_control.handle_act(ev: InteractionActPayload): any
     local self = ev.subject
     local ls = sim.link_state(self)
     if not sim.is_powered(self) or ls == nil or ls.suspended then
-        return { refused = "lunatic/tfs:ui.air_alarm.offline" }
+        return refuse_act(ev.actor, "lunatic/tfs:ui.air_alarm.offline")
     end
     if ls.locked == true then
-        return { refused = "lunatic/tfs:ui.air_alarm.locked" }
+        return refuse_act(ev.actor, "lunatic/tfs:ui.air_alarm.locked")
     end
 
     local status, existed = read_status(self)
@@ -677,7 +690,7 @@ function air_alarm_control.handle_act(ev: InteractionActPayload): any
 
     if mode_spec ~= nil then
         if mode_spec.emag and status.emagged ~= true then
-            return { refused = "lunatic/tfs:ui.air_alarm.emag_required" }
+            return refuse_act(ev.actor, "lunatic/tfs:ui.air_alarm.emag_required")
         end
         status.mode = mode_spec.id
         status_dirty = true
@@ -706,7 +719,7 @@ function air_alarm_control.handle_act(ev: InteractionActPayload): any
         local raw = if type(ev.value) == "string" then ev.value else ""
         local edit = policy.parse_threshold_set(raw)
         if edit == nil then
-            return { refused = "lunatic/tfs:ui.air_alarm.invalid_threshold" }
+            return refuse_act(ev.actor, "lunatic/tfs:ui.air_alarm.invalid_threshold")
         end
         overrides = policy.apply_threshold_edit(overrides, edit, status.preset)
         write_overrides(self, overrides)
@@ -718,7 +731,7 @@ function air_alarm_control.handle_act(ev: InteractionActPayload): any
         local raw = if type(ev.value) == "string" then ev.value else ""
         local edit = policy.parse_threshold_reset(raw)
         if edit == nil then
-            return { refused = "lunatic/tfs:ui.air_alarm.invalid_threshold" }
+            return refuse_act(ev.actor, "lunatic/tfs:ui.air_alarm.invalid_threshold")
         end
         overrides = policy.apply_threshold_edit(overrides, edit, status.preset)
         write_overrides(self, overrides)
@@ -755,6 +768,26 @@ function air_alarm_control.on_boot_timer(ev: TimerFirePayload): ()
     if panel_opened[tostring(entity)] then
         refresh_panel_with(entity, status, overrides, eval)
     end
+end
+
+function air_alarm_control.on_warn_timer(ev: TimerFirePayload): ()
+    local entity = ev.scope_entity
+    local key = ev.payload
+    if entity == nil or not entity.alive or type(key) ~= "string" then
+        return
+    end
+    if not sim.is_powered(entity) then
+        return
+    end
+    local tile = entity.tile
+    if tile == nil then
+        return
+    end
+    sim.message.broadcast({
+        at = tile,
+        radius = WARNING_BROADCAST_RADIUS,
+        message = sim.msg(key, {}),
+    })
 end
 
 function air_alarm_control.on_sweep_page(ev: SweepPagePayload): ()

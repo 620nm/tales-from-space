@@ -92,6 +92,9 @@ if sim ~= nil then
     local boot_timer = sim.define("timer", air_alarm_control.BOOT_TIMER, { scope = "entity" })
     boot_timer:handle("timer.fire", { kind = "react" }, air_alarm_control.on_boot_timer)
 
+    local warn_timer = sim.define("timer", air_alarm_control.WARN_TIMER, { scope = "entity" })
+    warn_timer:handle("timer.fire", { kind = "react" }, air_alarm_control.on_warn_timer)
+
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
