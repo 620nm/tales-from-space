@@ -16,7 +16,7 @@ This standalone repository is loaded by the lunatic engine through
 | `ui/`           | Restricted TypeScript/TSX gameplay presentation and semantic bindings, delivered separately from client wasm. |
 | `maps/`          | Shipped RON maps: `closet_cut_test.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
 | `reference/`     | ID catalog and raw preset file bodies; guest programs in `scripts/` are standalone Luau sources, separate from trusted content. |
-| `assets/`        | Sprite, sound and whole-picture source manifests plus the tracked `tg-revision` consumed and verified by `cargo run -p xtask -- bake-atlas`. |
+| `assets/`        | Sprite, sound and whole-picture source manifests plus the tracked `tg-revision` (verified by `cargo run -p xtask -- bake-atlas`) and `lunatic-revision` (verified by `engine-revision`). |
 | `tests/`         | Luau specs (`tests/**/*_test.luau`) run by the engine's spec runner, with focused RON fixtures in `tests/maps/` or embedded inline where needed. |
 | `locale/`        | One flat catalog per language, `<tag>.json`, holding every word this pack writes: its interface, its key bindings, a rendering for every settings-module label id, its own message keys, and its wording for the engine keys it overrides (`docs/WORDS.md`). |
 | `docs/`          | This pack's own contracts — what it ships and the numbers it chose: `ART.md` (art direction and the station, department and enemy palettes), `ATMOS.md` (airs, atmos components and their focused specs), `BIOLOGY.md` (body and surgery tuning), `CHEMISTRY.md` (the shelf), `GAMEMODES.md` (the two modes and preparation policy), `POWER.md` (load classes, the panel ladder and emergency cells), `UI.md` (gameplay surfaces), plus controls, terminology and `scripting/` for guest controllers and reference files. A bare `docs/…` citation names a file HERE; an engine contract is always written "the engine's `docs/…`". |
@@ -105,7 +105,7 @@ and the verdict lists it under `OMITTED, SO UNVERIFIED` (the engine's
 file (`test --fail-fast`). An interrupted run stops every lane's process
 tree before it releases its locks.
 
-Lanes run concurrently where nothing orders them: the seven lints beside
+Lanes run concurrently where nothing orders them: the eight lints beside
 `build` and `bake`; once `bake` and `pack-ui-build` finish, `content`,
 `hints`, `maps`, `lint-assets`, `roster` → `placeable`, `pack-node` (which
 waits for `roster`), `ui-fixture-drift` (serialized by
@@ -147,6 +147,7 @@ to `target/gate/log/`, which the next run replaces.
 | `middle-pin` | Only the fire extinguisher, spray bottle and C-20r SMG declare the dedicated ranged-tool `middle` gesture. |
 | `lint-units`, `tree-shape`, `terms` | One spelling per unit here; every directory within the ceilings of this file's tree-debt table; the canonical vocabulary in the `pack:` rows of the engine's `docs/architecture/vocabulary.md` (`terms` scans this pack only; the engine gate scans the engine). |
 | `doc-budget` | Every `AGENTS.md` and `docs/**/*.md` is at most 200 lines. |
+| `engine-revision` | `assets/lunatic-revision` holds a 40-hex commit reachable in `$LUNATIC_ENGINE`. |
 | `build` | The engine binaries the later lanes run. |
 | `bake` | `assets/*.ron`, `assets/fonts/` and the pinned tg revision bake, into `target/web` — never the engine checkout's own served root. |
 | `content` | Every content file loads: the lint a spec run skips. |
@@ -190,7 +191,7 @@ checkout and the client and shell it built, the toolchain, the environment)
 prints `kept`, repeats the skips it declared, and does not run, so a rerun
 after a red or interrupted full run runs only the rest. `build`, `bake`, `roster` and
 `pack-ui-build` always run, since later lanes read what they produce; the
-seven pre-build lints (`CARRY_INDEPENDENT`) seal on held inputs even when
+eight pre-build lints (`CARRY_INDEPENDENT`) seal on held inputs even when
 producers were omitted, while producer-dependent lanes seal only when all
 four producers ran. `GATE_FRESH=1` keeps nothing. The contract is the
 engine's `docs/gates.md` (Kept gates).
@@ -213,8 +214,8 @@ runs at full width.
 prerequisite a lane names, so a skip there is a broken workflow rather than a
 tolerated absence. The engine it checks this pack against is the one commit
 sha `assets/lunatic-revision` holds, read the way `assets/tg-revision` is read
-for the reference art. That file is untracked, so a run takes the engine's
-default branch and says so in an annotation.
+for the reference art. The `engine-revision` lane (`tools/lint-engine-revision.sh`)
+fails when that commit is not reachable in `$LUNATIC_ENGINE`.
 
 ## Authoring
 

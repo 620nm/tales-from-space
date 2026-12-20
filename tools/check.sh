@@ -62,7 +62,7 @@
 # flight finishes, and specs stop taking new files (`test --fail-fast`). An
 # interrupted run stops every lane's process tree before releasing locks.
 #
-# CONCURRENT LANES. The seven pre-build lints run beside build and bake;
+# CONCURRENT LANES. The eight pre-build lints run beside build and bake;
 # once bake and pack-ui-build finish, content, hints, maps, lint-assets,
 # roster then placeable, pack-node, ui-fixture-drift (serialized by
 # target/ui-fixture.lock) and specs run side by side, each spawned
@@ -108,7 +108,7 @@ GATE=${GATE:-$PACK/target/gate}
 LOCK=$GATE.lock
 VERBOSE=${VERBOSE:-0}
 ONLY=$*
-PACK_LANES="luau luau-idioms middle-pin lint-units tree-shape terms doc-budget build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live staff-round-live storage-live"
+PACK_LANES="luau luau-idioms middle-pin lint-units tree-shape terms doc-budget engine-revision build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live staff-round-live storage-live"
 
 # want NAME -- whether this run selected the lane NAME.
 want() {
@@ -332,7 +332,7 @@ release_lock() {
 CARRY_PRODUCERS="build bake roster pack-ui-build"
 # Source-only pre-build lints that read no CARRY_PRODUCERS output and seal on
 # held inputs even when producers were omitted ($ENGINE/tools/gate/carry.sh).
-CARRY_INDEPENDENT="luau luau-idioms middle-pin lint-units tree-shape terms doc-budget"
+CARRY_INDEPENDENT="luau luau-idioms middle-pin lint-units tree-shape terms doc-budget engine-revision"
 # Browser-driven lanes whose carry ledger adds browser versions and browser env vars.
 CARRY_BROWSER_GATES="world-pointer push-motion lobby-live staff-round-live storage-live"
 # What these lanes run against beyond this pack's own tree: the engine's
@@ -1266,6 +1266,7 @@ spawn run lint-units lint_units_check
 spawn run tree-shape sh "$ENGINE/tools/lint-tree.sh"
 spawn run terms terms_check
 spawn run doc-budget doc_budget_check
+spawn run engine-revision sh "$PACK/tools/lint-engine-revision.sh"
 
 # Read here, once, so no lane's subshell asks cargo again.
 for reader in build bake content hints maps lint-assets roster pack-ui-build \

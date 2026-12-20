@@ -23,6 +23,7 @@ const plainNodeTests = new Set([
   "test-editor-atmos",
   "test-editor-previews",
   "test-editor-sections",
+  "test-engine-revision",
   "test-map-fixtures",
   "test-pack-lanes",
   "test-residue-tiers",

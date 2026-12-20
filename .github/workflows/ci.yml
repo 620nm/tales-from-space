@@ -12,11 +12,7 @@
 # target/web exactly there.
 #
 # THE ENGINE REVISION is read from `assets/lunatic-revision`, the way
-# the bake's tgstation checkout is read from `assets/tg-revision`. Until
-# that file is tracked this workflow checks this pack against the
-# engine's default branch and says so in the run's annotations: a green
-# run then means "this pack is sound against whatever the engine is
-# today", which is weaker than a pin and must not be mistaken for it.
+# the bake's tgstation checkout is read from `assets/tg-revision`.
 #
 # WHAT THE OWNER MUST SUPPLY. Both checkouts below use the token-less
 # `actions/checkout@v4` form the engine's workflows already use for this
@@ -45,18 +41,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: tales-from-space
+      # The engine under test, at the revision this pack tracks.
       - id: engine-revision
         working-directory: ${{ github.workspace }}
         run: |
           set -eu
-          pin=tales-from-space/assets/lunatic-revision
-          if [ -f "$pin" ]; then
-            echo "revision=$(tr -d '\r\n' < "$pin")" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::no assets/lunatic-revision: this run checks this pack against the engine's default branch, not a pinned one"
-            echo "revision=" >> "$GITHUB_OUTPUT"
-          fi
-      # The engine under test. An empty ref is the default branch.
+          rev=$(tr -d '\r\n' < tales-from-space/assets/lunatic-revision)
+          [ -n "$rev" ]
+          echo "revision=$rev" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: 620nm/lunatic

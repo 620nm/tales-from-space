@@ -49,15 +49,6 @@ Done: `ui_shot` baselines are recorded and reviewed for
 `ui/fixtures/hover/speech-stack.json` (and refreshed for `speech-spawn` and
 `speech-expiry`) with `ui-shots` green.
 
-## Pin the engine revision
-
-`assets/tg-revision` pins the tg checkout; nothing pins the engine
-(`.github/workflows/ci.yml` checks out the engine at its head).
-
-Done: `assets/lunatic-revision` holds an engine sha, `.github/workflows/ci.yml`
-checks that sha out, and a lint in `tools/` fails when the pinned sha is not
-reachable in the engine. It mirrors `assets/tg-revision`.
-
 ## Blood identity rider
 
 Blood carries its type through `content/riders/blood_identity.luau` and
