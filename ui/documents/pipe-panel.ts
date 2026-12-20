@@ -152,7 +152,7 @@ function gasRoster(id: string, sender: PipeSender, live: Live, active: boolean, 
       nodes.push(row(`${id}/toggle/whole_air`, [
         text(`${id}/toggle/whole_air/label`, S.tfs("ui.scrubber.roster"), ["grow", "list-label"]),
         press(`${id}/toggle/whole_air/switch`, S.tfs(all ? "ui.scrubber.roster_all" : "ui.scrubber.roster_selected"), sender.toggle("whole_air"), {
-          variant: all ? "selected" : "ghost",
+          variant: all ? "selected" : "default",
           disabled: !active,
         }),
       ], { cls: ["list-row"] }));
@@ -173,7 +173,8 @@ function gasRoster(id: string, sender: PipeSender, live: Live, active: boolean, 
         if (group) nodes.push(text(`${id}/filter/heading/${index}`, group, ["list-label"]));
       }
       run.push(press(`${id}/toggle/filter/${key}`, filter.names[index] ?? key, sender.choice("filter", key), {
-        variant: filter.value.includes(key) ? "selected" : "ghost",
+        variant: filter.value.includes(key) ? "selected" : "default",
+        swatch: filter.colors?.[index] ?? undefined,
         disabled: !active,
       }));
     });
@@ -189,7 +190,7 @@ function serviceRow(id: string, sender: PipeSender, live: Live, active: boolean)
     `${id}/toggle/service/${factor}`,
     S.tfs(REACH[factor] ?? "ui.scrubber.reach_factor", { factor: `${factor}×` }),
     sender.choice("service", factor),
-    { variant: service.value === factor ? "selected" : "ghost", disabled: !active || service.value === factor },
+    { variant: service.value === factor ? "selected" : "default", disabled: !active || service.value === factor },
   )), { gap: 4 })];
 }
 
@@ -341,7 +342,7 @@ function renderPipeControls(
         `${id}/toggle/inverted/switch`,
         S.tfs(inverted ? "ui.pipe.sensor_reversed" : "ui.pipe.sensor_normal"),
         sender.toggle("inverted"),
-        { variant: inverted ? "selected" : "ghost", disabled: !active },
+        { variant: inverted ? "selected" : "default", disabled: !active },
       ),
     ], { cls: ["list-row"] }));
   }

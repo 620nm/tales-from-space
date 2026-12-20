@@ -84,418 +84,394 @@
       "h": 15.390625
     },
     "lunatic/tfs/doc/station-equipment": {
-      "x": 32,
+      "x": 914,
       "y": 32,
       "w": 420,
-      "h": 520
+      "h": 137.1875
     },
     "lunatic/tfs/doc/station-equipment#body": {
-      "x": 33,
+      "x": 915,
       "y": 72,
       "w": 418,
-      "h": 479
+      "h": 96.1875
     },
     "lunatic/tfs/doc/station-equipment#close": {
-      "x": 414,
+      "x": 1296,
       "y": 38,
       "w": 28,
       "h": 28
     },
     "lunatic/tfs/doc/station-equipment#grip-e": {
-      "x": 443,
+      "x": 1325,
       "y": 41,
       "w": 8,
-      "h": 502
+      "h": 119.1875
     },
     "lunatic/tfs/doc/station-equipment#grip-n": {
-      "x": 41,
+      "x": 923,
       "y": 33,
       "w": 402,
       "h": 8
     },
     "lunatic/tfs/doc/station-equipment#grip-ne": {
-      "x": 443,
+      "x": 1325,
       "y": 33,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/station-equipment#grip-nw": {
-      "x": 33,
+      "x": 915,
       "y": 33,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/station-equipment#grip-s": {
-      "x": 41,
-      "y": 543,
+      "x": 923,
+      "y": 160.1875,
       "w": 402,
       "h": 8
     },
     "lunatic/tfs/doc/station-equipment#grip-se": {
-      "x": 443,
-      "y": 543,
+      "x": 1325,
+      "y": 160.1875,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/station-equipment#grip-sw": {
-      "x": 33,
-      "y": 543,
+      "x": 915,
+      "y": 160.1875,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/station-equipment#grip-w": {
-      "x": 33,
+      "x": 915,
       "y": 41,
       "w": 8,
-      "h": 502
+      "h": 119.1875
     },
     "lunatic/tfs/doc/station-equipment#label": {
-      "x": 42,
+      "x": 924,
       "y": 44.3125,
       "w": 366,
       "h": 15.390625
     },
     "lunatic/tfs/doc/station-equipment#title": {
-      "x": 33,
+      "x": 915,
       "y": 33,
       "w": 418,
       "h": 39
     },
     "lunatic/tfs/doc/station-equipment#window": {
-      "x": 32,
+      "x": 914,
       "y": 32,
       "w": 420,
-      "h": 520
+      "h": 137.1875
     },
     "lunatic/tfs/doc/station-equipment/body": {
-      "x": 33,
+      "x": 915,
       "y": 72,
       "w": 418,
-      "h": 446.609375
+      "h": 96.1875
     },
     "lunatic/tfs/doc/station-equipment/document": {
-      "x": 33,
+      "x": 915,
       "y": 72,
       "w": 406,
       "h": 96.1875
     },
-    "lunatic/tfs/doc/station-equipment/footer": {
-      "x": 33,
-      "y": 518.609375,
-      "w": 418,
-      "h": 32.390625
-    },
     "lunatic/tfs/doc/station-equipment/recipe/0/arm": {
-      "x": 387.203125,
+      "x": 1269.203125,
       "y": 88.09375,
       "w": 39.796875,
       "h": 28
     },
     "lunatic/tfs/doc/station-equipment/recipe/0/cost": {
-      "x": 293.9375,
+      "x": 1175.9375,
       "y": 94.40625,
       "w": 89.28125,
       "h": 15.390625
     },
     "lunatic/tfs/doc/station-equipment/recipe/0/description": {
-      "x": 81,
+      "x": 963,
       "y": 86,
       "w": 208.9375,
       "h": 32.1875
     },
     "lunatic/tfs/doc/station-equipment/recipe/0/icon": {
-      "x": 45,
+      "x": 927,
       "y": 102.09375,
       "w": 32,
       "h": 0
     },
     "lunatic/tfs/doc/station-equipment/recipe/0/name": {
-      "x": 81,
+      "x": 963,
       "y": 86,
       "w": 208.9375,
       "h": 16.796875
     },
     "lunatic/tfs/doc/station-equipment/recipe/0/unavailable": {
-      "x": 81,
+      "x": 963,
       "y": 102.796875,
       "w": 208.9375,
       "h": 15.390625
     },
     "lunatic/tfs/doc/station-equipment/recipe/1/arm": {
-      "x": 387.203125,
+      "x": 1269.203125,
       "y": 126.1875,
       "w": 39.796875,
       "h": 28
     },
     "lunatic/tfs/doc/station-equipment/recipe/1/cost": {
-      "x": 293.9375,
+      "x": 1175.9375,
       "y": 132.5,
       "w": 89.28125,
       "h": 15.390625
     },
     "lunatic/tfs/doc/station-equipment/recipe/1/description": {
-      "x": 81,
+      "x": 963,
       "y": 131.796875,
       "w": 208.9375,
       "h": 16.796875
     },
     "lunatic/tfs/doc/station-equipment/recipe/1/icon": {
-      "x": 45,
+      "x": 927,
       "y": 140.1875,
       "w": 32,
       "h": 0
     },
     "lunatic/tfs/doc/station-equipment/recipe/1/name": {
-      "x": 81,
+      "x": 963,
       "y": 131.796875,
       "w": 208.9375,
       "h": 16.796875
     },
     "lunatic/tfs/doc/station-equipment/recipes": {
-      "x": 45,
+      "x": 927,
       "y": 84,
       "w": 382,
       "h": 72.1875
     },
     "lunatic/tfs/doc/station-equipment/recipes/0/0": {
-      "x": 45,
+      "x": 927,
       "y": 100.09375,
       "w": 32,
       "h": 4
     },
     "lunatic/tfs/doc/station-equipment/recipes/0/1": {
-      "x": 81,
+      "x": 963,
       "y": 84,
       "w": 208.9375,
       "h": 36.1875
     },
     "lunatic/tfs/doc/station-equipment/recipes/0/2": {
-      "x": 293.9375,
+      "x": 1175.9375,
       "y": 92.40625,
       "w": 89.28125,
       "h": 19.390625
     },
     "lunatic/tfs/doc/station-equipment/recipes/0/3": {
-      "x": 387.203125,
+      "x": 1269.203125,
       "y": 86.09375,
       "w": 39.796875,
       "h": 32
     },
     "lunatic/tfs/doc/station-equipment/recipes/1/0": {
-      "x": 45,
+      "x": 927,
       "y": 138.1875,
       "w": 32,
       "h": 4
     },
     "lunatic/tfs/doc/station-equipment/recipes/1/1": {
-      "x": 81,
+      "x": 963,
       "y": 129.796875,
       "w": 208.9375,
       "h": 20.796875
     },
     "lunatic/tfs/doc/station-equipment/recipes/1/2": {
-      "x": 293.9375,
+      "x": 1175.9375,
       "y": 130.5,
       "w": 89.28125,
       "h": 19.390625
     },
     "lunatic/tfs/doc/station-equipment/recipes/1/3": {
-      "x": 387.203125,
+      "x": 1269.203125,
       "y": 124.1875,
       "w": 39.796875,
       "h": 32
     },
-    "lunatic/tfs/doc/station-equipment/status": {
-      "x": 45,
-      "y": 527.609375,
-      "w": 30.5625,
-      "h": 15.390625
-    },
     "lunatic/tfs/doc/tool-dispenser": {
-      "x": 56,
+      "x": 850,
       "y": 56,
       "w": 460,
-      "h": 520
+      "h": 136.1875
     },
     "lunatic/tfs/doc/tool-dispenser#body": {
-      "x": 57,
+      "x": 851,
       "y": 96,
       "w": 458,
-      "h": 479
+      "h": 95.1875
     },
     "lunatic/tfs/doc/tool-dispenser#close": {
-      "x": 478,
+      "x": 1272,
       "y": 62,
       "w": 28,
       "h": 28
     },
     "lunatic/tfs/doc/tool-dispenser#grip-e": {
-      "x": 507,
+      "x": 1301,
       "y": 65,
       "w": 8,
-      "h": 502
+      "h": 118.1875
     },
     "lunatic/tfs/doc/tool-dispenser#grip-n": {
-      "x": 65,
+      "x": 859,
       "y": 57,
       "w": 442,
       "h": 8
     },
     "lunatic/tfs/doc/tool-dispenser#grip-ne": {
-      "x": 507,
+      "x": 1301,
       "y": 57,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/tool-dispenser#grip-nw": {
-      "x": 57,
+      "x": 851,
       "y": 57,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/tool-dispenser#grip-s": {
-      "x": 65,
-      "y": 567,
+      "x": 859,
+      "y": 183.1875,
       "w": 442,
       "h": 8
     },
     "lunatic/tfs/doc/tool-dispenser#grip-se": {
-      "x": 507,
-      "y": 567,
+      "x": 1301,
+      "y": 183.1875,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/tool-dispenser#grip-sw": {
-      "x": 57,
-      "y": 567,
+      "x": 851,
+      "y": 183.1875,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/tool-dispenser#grip-w": {
-      "x": 57,
+      "x": 851,
       "y": 65,
       "w": 8,
-      "h": 502
+      "h": 118.1875
     },
     "lunatic/tfs/doc/tool-dispenser#label": {
-      "x": 66,
+      "x": 860,
       "y": 68.3125,
       "w": 406,
       "h": 15.390625
     },
     "lunatic/tfs/doc/tool-dispenser#title": {
-      "x": 57,
+      "x": 851,
       "y": 57,
       "w": 458,
       "h": 39
     },
     "lunatic/tfs/doc/tool-dispenser#window": {
-      "x": 56,
+      "x": 850,
       "y": 56,
       "w": 460,
-      "h": 520
+      "h": 136.1875
     },
     "lunatic/tfs/doc/tool-dispenser/body": {
-      "x": 57,
+      "x": 851,
       "y": 96,
       "w": 458,
-      "h": 446.609375
+      "h": 95.1875
     },
     "lunatic/tfs/doc/tool-dispenser/document": {
-      "x": 57,
+      "x": 851,
       "y": 96,
       "w": 446,
       "h": 95.1875
     },
-    "lunatic/tfs/doc/tool-dispenser/footer": {
-      "x": 57,
-      "y": 542.609375,
-      "w": 458,
-      "h": 32.390625
-    },
     "lunatic/tfs/doc/tool-dispenser/product/0/description": {
-      "x": 105,
+      "x": 899,
       "y": 145,
       "w": 326.734375,
       "h": 32.1875
     },
     "lunatic/tfs/doc/tool-dispenser/product/0/icon": {
-      "x": 69,
+      "x": 863,
       "y": 161.09375,
       "w": 32,
       "h": 0
     },
     "lunatic/tfs/doc/tool-dispenser/product/0/name": {
-      "x": 105,
+      "x": 899,
       "y": 145,
       "w": 326.734375,
       "h": 16.796875
     },
     "lunatic/tfs/doc/tool-dispenser/product/0/stock": {
-      "x": 435.734375,
+      "x": 1229.734375,
       "y": 153.40625,
       "w": 6.140625,
       "h": 15.390625
     },
     "lunatic/tfs/doc/tool-dispenser/product/0/unavailable": {
-      "x": 105,
+      "x": 899,
       "y": 161.796875,
       "w": 326.734375,
       "h": 15.390625
     },
     "lunatic/tfs/doc/tool-dispenser/product/0/vend": {
-      "x": 445.875,
+      "x": 1239.875,
       "y": 147.09375,
       "w": 45.125,
       "h": 28
     },
     "lunatic/tfs/doc/tool-dispenser/shelf/0": {
-      "x": 69,
+      "x": 863,
       "y": 116,
       "w": 422,
       "h": 63.1875
     },
     "lunatic/tfs/doc/tool-dispenser/shelf/0/table": {
-      "x": 69,
+      "x": 863,
       "y": 143,
       "w": 422,
       "h": 36.1875
     },
     "lunatic/tfs/doc/tool-dispenser/shelf/0/table/0/0": {
-      "x": 69,
+      "x": 863,
       "y": 159.09375,
       "w": 32,
       "h": 4
     },
     "lunatic/tfs/doc/tool-dispenser/shelf/0/table/0/1": {
-      "x": 105,
+      "x": 899,
       "y": 143,
       "w": 326.734375,
       "h": 36.1875
     },
     "lunatic/tfs/doc/tool-dispenser/shelf/0/table/0/2": {
-      "x": 435.734375,
+      "x": 1229.734375,
       "y": 151.40625,
       "w": 6.140625,
       "h": 19.390625
     },
     "lunatic/tfs/doc/tool-dispenser/shelf/0/table/0/3": {
-      "x": 445.875,
+      "x": 1239.875,
       "y": 145.09375,
       "w": 45.125,
       "h": 32
     },
     "lunatic/tfs/doc/tool-dispenser/shelf/0/title": {
-      "x": 69,
+      "x": 863,
       "y": 116,
       "w": 422,
       "h": 24
-    },
-    "lunatic/tfs/doc/tool-dispenser/status": {
-      "x": 69,
-      "y": 551.609375,
-      "w": 30.5625,
-      "h": 15.390625
     },
     "lunatic/tfs/gameplay": {
       "x": 0,

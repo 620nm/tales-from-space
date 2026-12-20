@@ -48,10 +48,14 @@ export interface RangeDialOpts {
   submitOnly?: boolean;
   /** Optional node/event id override for the manual numeric input (defaults to `${id}/value`). */
   inputId?: string;
+  /** Optional node/event id override for the jump-to-min button (defaults to `${id}/min`). */
+  minId?: string;
   /** Optional node/event id override for the decrease button (defaults to `${id}/lower`). */
   lowerId?: string;
   /** Optional node/event id override for the increase button (defaults to `${id}/raise`). */
   raiseId?: string;
+  /** Optional node/event id override for the jump-to-max button (defaults to `${id}/max`). */
+  maxId?: string;
   /** Extra classes on the outer card. */
   cls?: string[];
   /** Commit callback receiving the target value in stored units. */
@@ -149,11 +153,13 @@ export function rangeDial(id: string, opts: RangeDialOpts): UiNode {
   const disabled = Boolean(opts.disabled);
   const locked = Boolean(opts.disabled || opts.readonly);
   const inputId = opts.inputId ?? `${id}/value`;
+  const minId = opts.minId ?? `${id}/min`;
   const lowerId = opts.lowerId ?? `${id}/lower`;
   const raiseId = opts.raiseId ?? `${id}/raise`;
+  const maxId = opts.maxId ?? `${id}/max`;
 
   // Degenerate or one-sided bounds cannot mount a `slider` node (`min < max`).
-  if (shownMax === undefined || !(shownMin < shownMax)) {
+  if (maxStored === undefined || shownMax === undefined || !(shownMin < shownMax)) {
     return Stack(
       id,
       [
@@ -168,6 +174,11 @@ export function rangeDial(id: string, opts: RangeDialOpts): UiNode {
         Stack(
           `${id}/manual`,
           [
+            press(minId, "<<", () => opts.onCommit(opts.min), {
+              label: S.MIN,
+              cls: ["btn-glyph"],
+              disabled: locked || rawStored <= opts.min,
+            }),
             press(lowerId, S.LOWER, () => opts.onCommit(clampStored(rawStored - storedStep)), {
               disabled: locked || rawStored <= opts.min,
             }),
@@ -208,8 +219,10 @@ export function rangeDial(id: string, opts: RangeDialOpts): UiNode {
     // Typed manual input goes through unclamped so the server validates bounds.
     return Number.isFinite(parsed) ? opts.onCommit(parsed / factor) : undefined;
   });
+  const minEvent = bind(minId, () => opts.onCommit(opts.min));
   const lowerEvent = bind(lowerId, () => opts.onCommit(clampStored(rawStored - storedStep)));
   const raiseEvent = bind(raiseId, () => opts.onCommit(clampStored(rawStored + storedStep)));
+  const maxEvent = bind(maxId, () => opts.onCommit(maxStored));
 
   const showBookmarkChips =
     opts.showBookmarkChips ?? bookmarks.some((mark) => Boolean(mark.label));
@@ -240,14 +253,20 @@ export function rangeDial(id: string, opts: RangeDialOpts): UiNode {
     event: id,
     sliderEvent,
     inputEvent,
+    minEvent,
     lowerEvent,
     raiseEvent,
+    maxEvent,
     debounceMs: opts.debounceMs ?? 120,
     submitOnly: opts.submitOnly ?? false,
+    minLabel: S.MIN,
     lowerLabel: S.LOWER,
     raiseLabel: S.RAISE,
+    maxLabel: S.MAX,
+    minDisabled: locked || rawStored <= opts.min,
     lowerDisabled: rawStored <= opts.min,
-    raiseDisabled: maxStored !== undefined && rawStored >= maxStored,
+    raiseDisabled: rawStored >= maxStored,
+    maxDisabled: locked || rawStored >= maxStored,
     cls: opts.cls,
   });
 
@@ -260,8 +279,10 @@ export function rangeDial(id: string, opts: RangeDialOpts): UiNode {
       return {
         ...child,
         children: child.children?.map((part) => {
+          if (part.id === `${id}/min`) return { ...part, id: minId };
           if (part.id === `${id}/lower`) return { ...part, id: lowerId };
           if (part.id === `${id}/raise`) return { ...part, id: raiseId };
+          if (part.id === `${id}/max`) return { ...part, id: maxId };
           if (part.id === `${id}/input`) {
             return {
               ...part,

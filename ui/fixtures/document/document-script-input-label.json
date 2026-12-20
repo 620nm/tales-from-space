@@ -27,12 +27,11 @@
     }
   },
   "expect": {
-    "omitted": ["doc/8/1/data/0"],
+    "omitted": ["doc/8/1/data/0", "doc/8/1/status"],
     "nodes": {
       "doc/8/1/action/0/label": { "text": "Set frequency" },
       "doc/8/1/action/0/value": { "label": "Set frequency", "value": "" },
-      "doc/8/1/action/0/send": { "text": "Set" },
-      "doc/8/1/status": { "text": "Ready" }
+      "doc/8/1/action/0/send": { "text": "Set" }
     }
   }
 }

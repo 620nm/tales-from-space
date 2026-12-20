@@ -224,7 +224,7 @@
     "lunatic/tfs/storage/equipment/back/0/store": [
       {
         "start": 0,
-        "x": 73,
+        "x": 1241,
         "y": 104.609375,
         "w": 64.796875,
         "h": 14,
@@ -235,7 +235,7 @@
     "lunatic/tfs/storage/equipment/back/0/take": [
       {
         "start": 0,
-        "x": 163.796875,
+        "x": 1331.796875,
         "y": 104.609375,
         "w": 100.796875,
         "h": 14,
@@ -246,7 +246,7 @@
     "lunatic/tfs/stored/equipment/back/0-0/take/label": [
       {
         "start": 0,
-        "x": 65,
+        "x": 1233,
         "y": 154.8125,
         "w": 39.59375,
         "h": 13,

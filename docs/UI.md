@@ -38,15 +38,18 @@ Storage and inspection history open as host windows. Their bodies scroll
 without consuming the essential control region.
 
 `view.ts:screen` roots every window and document: fixed toolbar, one growing
-body scroller, fixed status/footer, optional modal overlay. Independent scrollers are the bounded inspection stack and the host action
-list. Nested computer panes retain their
-own height chain; `window-body` lays out its screen children as a flex column.
-`overflow: hidden` clips; it is never a substitute for a scrolling body.
+body scroller, optional footer (such as an unavailable-device status bar), and
+optional modal overlay. Non-computer document windows auto-size vertically to
+their content up to the default height cap. Independent scrollers are the
+bounded inspection stack and the host action list. Nested computer panes retain
+their own height chain; `window-body` lays out its screen children as a flex
+column. `overflow: hidden` clips; it is never a substitute for a scrolling body.
 
-Each document uses the supplied title/name and status. Empty rosters show an
-empty explanation. Material and stock shortages explain unavailable presses
-beside the disclosed counts. A generic unavailable status does not invent a
-power, access or proximity diagnosis that the provider did not disclose.
+Each document uses the supplied title/name and shows its unavailable status
+footer when not accepting actions. Empty rosters show an empty explanation.
+Material and stock shortages explain unavailable presses beside the disclosed
+counts. A generic unavailable status does not invent a power, access or
+proximity diagnosis that the provider did not disclose.
 
 The computer and file workflow lives in [LAPTOP.md](LAPTOP.md). File workspace
 modal ownership, readers and buffering use the engine's

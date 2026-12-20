@@ -419,7 +419,7 @@ function contactSide(id: string, doc: DocumentIdentity, state: Partial<ModuleSta
   const switcher = Stack(`${key}/drives`, drives.map((drive) => press(
     `${key}/show/${owner === "tool" ? "tool_" : ""}${drive}`, tfs(driveLetter(drive)),
     () => { shown.set(`${doc.id}/${doc.generation}/${owner}`, drive); return undefined; },
-    { variant: drive === selected ? "selected" : "ghost" },
+    { variant: drive === selected ? "selected" : "default" },
   )), { gap: 4, align: "center", cls: ["workspace-frame"] });
   return { key: owner, node: column(key, [
     switcher,

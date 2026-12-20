@@ -106,7 +106,7 @@ function contextMenu(
     ...screen("context", { toolbar: [
         text("context-heading", S.TILE_TITLE, ["titlebar-title", "grow"]),
         press("context-close", S.CLOSE_MARK, { kind: "dismiss", panel: "context" }, {
-          variant: "ghost",
+          variant: "ghost", cls: ["btn-chrome-close"],
         }),
       ], body: targets.map((target, index) => {
         const label = target?.name_label ? renderLabel(target.name_label) : (target?.name ?? "");

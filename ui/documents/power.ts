@@ -4,10 +4,10 @@
 // load-class channels and main breaker, throttle lamps/breakers/dials,
 // gravity field start/stop, and one block per wired cable port.
 import type { Json, ListRow, UiNode } from "@lunatic/ui";
-import { Gauge, LabeledList, Section, t } from "@lunatic/ui";
+import { Gauge, LabeledList, Section, Stack, t } from "@lunatic/ui";
 import type { DocumentIdentity, LiveProperty, PowerState } from "../document-model";
 import { documentAction, scriptAction } from "../document-action";
-import { press, row, text } from "../view";
+import { column, press, row, text } from "../view";
 import * as S from "../strings";
 import { rangeDial } from "./range-dial";
 
@@ -28,6 +28,7 @@ interface PortRow {
   mode: string;
   in_w: number;
   out_w: number;
+  active?: boolean;
   reserve?: boolean;
 }
 
@@ -56,10 +57,6 @@ function formatJoules(joules: number, scaleBy: number): string {
   if (scaleBy >= 1_000_000) return S.tfs("ui.power.mj", { value: (joules / 1_000_000).toFixed(2) });
   if (scaleBy >= 1_000) return S.tfs("ui.power.kj", { value: (joules / 1_000).toFixed(1) });
   return S.tfs("ui.power.j", { value: Math.round(joules) });
-}
-
-function formatWatts(watts: number): string {
-  return S.tfs("ui.power.watts", { value: Math.round(watts) });
 }
 
 function storeSection(id: string, live: Live): UiNode[] {
@@ -130,7 +127,7 @@ function gatesSection(id: string, doc: DocumentIdentity, live: Live, active: boo
             `${id}/gates_master/toggle`,
             S.tfs(master ? "ui.power.breaker_closed" : "ui.power.breaker_open"),
             documentAction(doc, "gates_master", {}),
-            { variant: master ? "selected" : "ghost", disabled: !active },
+            { variant: master ? "selected" : "default", disabled: !active },
           ),
         ],
         { cls: ["list-row"] },
@@ -199,7 +196,7 @@ function throttlesSection(id: string, doc: DocumentIdentity, live: Live, active:
             `${id}/input_on/toggle`,
             S.tfs(inputOn ? "ui.power.breaker_closed" : "ui.power.breaker_open"),
             documentAction(doc, "input_on", {}),
-            { variant: inputOn ? "selected" : "ghost", disabled: !active },
+            { variant: inputOn ? "selected" : "default", disabled: !active },
           ),
         ],
         { cls: ["list-row"] },
@@ -216,7 +213,7 @@ function throttlesSection(id: string, doc: DocumentIdentity, live: Live, active:
             `${id}/output_on/toggle`,
             S.tfs(outputOn ? "ui.power.breaker_closed" : "ui.power.breaker_open"),
             documentAction(doc, "output_on", {}),
-            { variant: outputOn ? "selected" : "ghost", disabled: !active },
+            { variant: outputOn ? "selected" : "default", disabled: !active },
           ),
         ],
         { cls: ["list-row"] },
@@ -248,7 +245,7 @@ function gravitySection(id: string, doc: DocumentIdentity, state: PowerState, li
     );
   }
   children.push(
-    row(
+    Stack(
       `${id}/field/actions`,
       [
         press(`${id}/action/start`, S.tfs("action.grav_smes.start"), documentAction(doc, "start", {}), {
@@ -256,7 +253,7 @@ function gravitySection(id: string, doc: DocumentIdentity, state: PowerState, li
           disabled: !active,
         }),
         press(`${id}/action/stop`, S.tfs("action.grav_smes.stop"), documentAction(doc, "stop", {}), {
-          variant: "ghost",
+          variant: "default",
           disabled: !active,
         }),
       ],
@@ -290,6 +287,7 @@ function portRows(value: Json | undefined): PortRow[] {
           mode: rec.mode,
           in_w: rec.in_w,
           out_w: rec.out_w,
+          active: typeof rec.active === "boolean" ? rec.active : undefined,
           reserve: typeof rec.reserve === "boolean" ? rec.reserve : undefined,
         });
       }
@@ -300,60 +298,136 @@ function portRows(value: Json | undefined): PortRow[] {
 
 const ENGINE_CELL_KEY = /^engine\.cell\.[a-z0-9_]+$/;
 
-function portSectionTitle(slot: PortRow): string {
-  const channel = Object.hasOwn(PORT_CHANNELS, slot.channel)
-    ? S.tfs(PORT_CHANNELS[slot.channel])
-    : slot.channel;
-  if (slot.cell_key && ENGINE_CELL_KEY.test(slot.cell_key)) {
-    const cell = t(slot.cell_key);
-    if (cell && cell !== slot.cell_key) {
-      return S.tfs("ui.power.port_cell", { channel, cell });
-    }
+function portSideLabel(cellKey: string | undefined): string | undefined {
+  if (!cellKey || !ENGINE_CELL_KEY.test(cellKey)) return undefined;
+  const cell = t(cellKey);
+  return cell && cell !== cellKey ? cell : undefined;
+}
+
+function portLineLabel(slot: PortRow): string {
+  if (Object.hasOwn(PORT_CHANNELS, slot.channel)) {
+    return S.tfs(PORT_CHANNELS[slot.channel]);
   }
   const fallback = slot.label.trim();
-  return slot.cell_key && fallback ? fallback : channel;
+  return fallback || slot.channel;
+}
+
+function portFlow(slot: PortRow): { text: string; cls: string } {
+  const inW = Math.round(slot.in_w);
+  const outW = Math.round(slot.out_w);
+  if (inW > 0 && inW >= outW) {
+    return {
+      text: S.tfs("ui.power.flow_in", { watts: inW }),
+      cls: "power-line-flow-in",
+    };
+  }
+  if (outW > 0) {
+    return {
+      text: S.tfs("ui.power.flow_out", { watts: outW }),
+      cls: "power-line-flow-out",
+    };
+  }
+  if (slot.active === false || slot.mode === "ignore") {
+    return {
+      text: S.tfs("ui.power.dead"),
+      cls: "power-line-flow-dead",
+    };
+  }
+  return {
+    text: S.tfs("ui.power.flow_idle"),
+    cls: "power-line-flow-dead",
+  };
+}
+
+function portCard(id: string, doc: DocumentIdentity, slot: PortRow, active: boolean): UiNode {
+  const base = `${id}/port/${slot.cell}/${slot.layer}`;
+  const flow = portFlow(slot);
+  const controls: UiNode[] = [
+    row(
+      `${base}/modes`,
+      PORT_MODES.map((mode) =>
+        press(
+          `${base}/mode/${mode}`,
+          S.tfs(`ui.power.mode_${mode}`),
+          scriptAction(doc, "port_mode", `${slot.cell}.${slot.layer}:${mode}`),
+          {
+            variant: slot.mode === mode ? "selected" : "default",
+            cls: ["power-line-btn"],
+            disabled: !active || slot.mode === mode,
+          },
+        ),
+      ),
+      { cls: ["power-line-modes"] },
+    ),
+  ];
+  if (slot.reserve !== undefined) {
+    controls.push(
+      press(
+        `${base}/reserve`,
+        S.tfs(slot.reserve ? "ui.power.rsv_fed" : "ui.power.rsv_dark"),
+        scriptAction(doc, "port_reserve", `${slot.cell}.${slot.layer}`),
+        {
+          variant: slot.reserve ? "selected" : "default",
+          cls: ["power-line-btn", "power-line-reserve"],
+          disabled: !active,
+        },
+      ),
+    );
+  }
+  return column(
+    base,
+    [
+      row(
+        `${base}/head`,
+        [
+          text(`${base}/title`, portLineLabel(slot), ["power-line-label"]),
+          text(`${base}/flow`, flow.text, [flow.cls]),
+        ],
+        { cls: ["power-line-head"] },
+      ),
+      row(`${base}/controls`, controls, { cls: ["power-line-controls"] }),
+    ],
+    { cls: ["power-line-card"] },
+  );
+}
+
+interface PortGroup {
+  cell: number;
+  sideLabel: string | undefined;
+  slots: PortRow[];
+}
+
+function groupPorts(slots: PortRow[]): PortGroup[] {
+  const groups: PortGroup[] = [];
+  const byCell = new Map<number, PortGroup>();
+  for (const slot of slots) {
+    const sideLabel = portSideLabel(slot.cell_key);
+    if (sideLabel === undefined) {
+      groups.push({ cell: slot.cell, sideLabel: undefined, slots: [slot] });
+      continue;
+    }
+    let group = byCell.get(slot.cell);
+    if (!group) {
+      group = { cell: slot.cell, sideLabel, slots: [] };
+      byCell.set(slot.cell, group);
+      groups.push(group);
+    }
+    group.slots.push(slot);
+  }
+  return groups;
 }
 
 function portSections(id: string, doc: DocumentIdentity, live: Live, active: boolean): UiNode[] {
-  return portRows(reading(live, "ports")).map((slot) => {
-    const base = `${id}/port/${slot.cell}/${slot.layer}`;
-    const children: UiNode[] = [
-      LabeledList(`${base}/flow`, [
-        { label: S.tfs("ui.power.port_in"), value: formatWatts(slot.in_w) },
-        { label: S.tfs("ui.power.port_out"), value: formatWatts(slot.out_w) },
-      ]),
-      row(
-        `${base}/modes`,
-        PORT_MODES.map((mode) =>
-          press(
-            `${base}/mode/${mode}`,
-            S.tfs(`ui.power.mode_${mode}`),
-            scriptAction(doc, "port_mode", `${slot.cell}.${slot.layer}:${mode}`),
-            { variant: slot.mode === mode ? "selected" : "ghost", disabled: !active || slot.mode === mode },
-          ),
-        ),
-        { gap: 4 },
-      ),
-    ];
-    if (slot.reserve !== undefined) {
-      children.push(
-        row(
-          `${base}/reserve_row`,
-          [
-            text(`${base}/reserve_label`, S.tfs("ui.power.reserve"), ["grow", "list-label"]),
-            press(
-              `${base}/reserve`,
-              S.tfs(slot.reserve ? "ui.power.reserve_on" : "ui.power.reserve_off"),
-              scriptAction(doc, "port_reserve", `${slot.cell}.${slot.layer}`),
-              { variant: slot.reserve ? "selected" : "ghost", disabled: !active },
-            ),
-          ],
-          { cls: ["list-row"] },
-        ),
-      );
+  const nodes: UiNode[] = [];
+  for (const group of groupPorts(portRows(reading(live, "ports")))) {
+    if (group.sideLabel !== undefined) {
+      nodes.push(text(`${id}/port-side/${group.cell}`, group.sideLabel, ["power-side-heading"]));
     }
-    return Section(base, portSectionTitle(slot), children);
-  });
+    for (const slot of group.slots) {
+      nodes.push(portCard(id, doc, slot, active));
+    }
+  }
+  return nodes;
 }
 
 export function powerBody(

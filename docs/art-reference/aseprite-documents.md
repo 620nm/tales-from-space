@@ -61,15 +61,16 @@ end
 
 ## Worked example
 
-`machines/life_support_power_unit.aseprite`, 22 frames, eight tags per axis:
+`machines/life_support_power_unit.aseprite`, 40 frames, 14 tags per axis (six
+closed states, two open states, and six LED-only overlay tags):
 
 | Layer | Frames | Images |
 | --- | --- | --- |
 | `bay_ns` / `bay_ew` | the two `open_*` tags of its axis | 1, linked |
-| `housing_ns` / `housing_ew` | every tag of its axis | 1, linked |
+| `housing_ns` / `housing_ew` | the eight closed and open body tags of its axis | 1, linked |
 | `panel_ns` / `panel_ew` | the six closed tags of its axis | 1, linked |
-| `status_led_ns` / `status_led_ew` | every tag of its axis | 1 per LED picture; `open_*` link the closed tags' LEDs |
+| `status_led_ns` / `status_led_ew` | every tag of its axis, including `led_*` overlay tags | 1 per LED picture; `open_*` and `led_*` link the closed tags' LEDs |
 
 The body carries no pipe and no cell. The engine underlays the pipe mouths,
-and the prototype overlays the cell into the bay. `open_cell` and
-`open_empty` differ only in the LED.
+and the prototype overlays the cell into the bay and the live `led_*` status
+overlay over open states.

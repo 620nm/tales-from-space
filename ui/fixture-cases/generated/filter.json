@@ -153,6 +153,26 @@
               "value": null
             },
             "filter": {
+              "colors": [
+                "#808080",
+                "#808080",
+                "#B0B0B0",
+                "#BF59F2",
+                "#808080",
+                "#E9F2E4",
+                null,
+                "#808080",
+                "#DFE8C0",
+                "#C4D64A",
+                "#E6EEF0",
+                "#808080",
+                "#C8D0D8",
+                "#E6EDF7",
+                "#C8D0D8",
+                "#7B2CBF",
+                "#D35415",
+                "#404030"
+              ],
               "groups": [
                 "Station atmosphere",
                 "Station atmosphere",

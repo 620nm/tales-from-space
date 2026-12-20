@@ -153,7 +153,11 @@ pickup(p, 3, 2, "screwdriver")
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "life_support_power_unit")))
 t.run_ticks(2)
 assert(structure_state(3, 1) == "open_empty", "screwdriver opens empty LSPU: " .. structure_state(3, 1))
-assert(#structure_overlays(3, 1) == 0, "open empty LSPU has no overlays")
+local open_empty_overlays = structure_overlays(3, 1)
+assert(
+    #open_empty_overlays == 1 and has_overlay(open_empty_overlays, "lspu_led_unpowered_ew"),
+    "open empty unpowered LSPU overlays only the unpowered LED"
+)
 
 drop_held(p)
 pickup(p, 4, 2, "power_cell")
@@ -184,7 +188,11 @@ t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "life_support_power_unit")))
 t.run_ticks(2)
 assert(t.hands(p).held == "power_cell", "empty-hand click removes seated cell into hand")
 assert(structure_state(3, 1) == "open_empty", "removing cell returns open_empty")
-assert(#structure_overlays(3, 1) == 0, "removing cell clears overlays")
+local cleared_overlays = structure_overlays(3, 1)
+assert(
+    #cleared_overlays == 1 and has_overlay(cleared_overlays, "lspu_led_unpowered_ew"),
+    "removing cell clears cell overlays and keeps unpowered LED"
+)
 
 drop_held(p)
 pickup(p, 2, 2, "power_cell.tier_5")
@@ -601,6 +609,7 @@ t.click(p4, 4, 1, lspu4)
 t.run_ticks(2)
 assert(structure_state(4, 1) == "open_cell", "screwdriver opens map-placed LSPU")
 assert(has_overlay(structure_overlays(4, 1), "power_cell_tier_4"), "opening reveals map-placed tier 4 cell")
+assert(has_overlay(structure_overlays(4, 1), "lspu_led_battery_ready_ew"), "opening battery LSPU overlays steady amber LED")
 assert_light(4, 1, "#F0C83C", 0, "open_cell steady amber")
 
 local close_primary = assert(find_hint(p4, lspu4, "lunatic/tfs:ui.affordance.close_panel"), "screwdriver hover on open LSPU shows Close panel")
@@ -614,6 +623,7 @@ t.click(p4, 4, 1, lspu4)
 t.run_ticks(2)
 assert(t.hands(p4).held == "power_cell.tier_4", "LMB removes map-placed tier 4 cell into active hand")
 assert(structure_state(4, 1) == "open_empty", "LSPU transitions to open_empty after cell removal")
+assert(has_overlay(structure_overlays(4, 1), "lspu_led_unpowered_ew"), "unpowered open LSPU overlays steady red LED")
 assert_light(4, 1, "#E05A5A", 0, "open_empty steady red")
 
 -- Empty hand on open_empty suggests inserting a power cell; battery+LMB inserts cleanly even standing on-tile.
@@ -642,11 +652,22 @@ assert(t.hands(p4).held == "power_cell.tier_4", "second battery stays in hand wh
 assert(has_overlay(structure_overlays(4, 1), "power_cell_tier_2"), "existing tier 2 cell stays seated")
 drop_held(p4)
 
--- Opening a pulsing powered_active LSPU at (3, 3) clears pulse_period_s back to steady lighting.
+-- Opening a pulsing grid-powered LSPU at (3, 3) keeps its pulsing green LED and light
+-- rather than reverting to unpowered red; closing restores the closed powered_active state.
 t.move(p4, "west")
 t.run_ticks(5)
 pickup(p4, 4, 2, "screwdriver")
 t.click(p4, 3, 3, assert(t.target_at(p4, 3, 3, "life_support_power_unit")))
 t.run_ticks(2)
 assert(structure_state(3, 3) == "open_empty", "screwdriver opens powered_active LSPU")
-assert_light(3, 3, "#E05A5A", 0, "open_empty clears pulse back to steady red")
+local open_grid_overlays = structure_overlays(3, 3)
+assert(
+    #open_grid_overlays == 1 and has_overlay(open_grid_overlays, "lspu_led_powered_active_ew"),
+    "open grid-active LSPU overlays blinking green LED"
+)
+assert_light(3, 3, "#50E85A", 0.4, "open grid-active LSPU keeps pulsing green light")
+t.click(p4, 3, 3, assert(t.target_at(p4, 3, 3, "life_support_power_unit")))
+t.run_ticks(2)
+assert(structure_state(3, 3) == "powered_active", "closing grid-active LSPU restores powered_active")
+assert(#structure_overlays(3, 3) == 0, "closing grid-active LSPU clears LED overlay")
+assert_light(3, 3, "#50E85A", 0.4, "closed grid-active LSPU keeps pulsing green light")

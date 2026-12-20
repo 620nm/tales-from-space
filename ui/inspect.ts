@@ -21,13 +21,15 @@ let lastSequence = -1;
 
 const PREVIEW_MATTER_ROWS = 3;
 
+const isMatterOnly = (look: Inspection): boolean => look.matter != null && !(look.lines?.length);
+
 function compactMatterMeasure(phase: string, entry: MatterRow): string {
   if (phase === "gas") return kpa(entry.measure ?? 0);
   if (phase === "suspended") return mass(entry.measure ?? 0);
   return liters(entry.measure ?? 0);
 }
 
-/** Compact chemical swatch preview for collapsed inspection toasts. */
+/** Compact substance swatch preview for collapsed inspection toasts. */
 function compactMatterPreview(id: string, block: MatterBlock): UiNode {
   const entries: { phase: string; entry: MatterRow }[] = [];
   for (const state of block.states ?? []) {
@@ -98,11 +100,11 @@ function inspectionCard(look: Inspection, history = false): UiNode {
             if (!toastSequences.includes(look.sequence)) toastSequences.push(look.sequence);
           }
           return undefined;
-        }, { variant: pinned ? "selected" : "ghost" }),
+        }, { variant: pinned ? "selected" : "default" }),
         press(`${id}/close`, S.CLOSE_MARK, () => {
           dismissed.add(look.sequence); pins.delete(look.sequence); opened.delete(look.sequence);
           return undefined;
-        }, { variant: "ghost" }),
+        }, { variant: "ghost", cls: ["btn-chrome-close"] }),
       ), { cls: ["inspect-head"] }),
       lines.length || !matter
         ? (open
@@ -140,15 +142,28 @@ export function inspectionPanels(view: GameplayView): UiNode[] {
   const newest = [...records].reverse();
   for (const sequence of [...pins]) {
     const pinned = records.find((look) => look.sequence === sequence);
-    const refreshed = pinned && newest.find((look) => look.title === pinned.title && look.sprite === pinned.sprite);
-    if (refreshed && refreshed.sequence !== sequence) { pins.delete(sequence); pins.add(refreshed.sequence); }
+    const refreshed = pinned && newest.find((look) =>
+      look.title === pinned.title && look.sprite === pinned.sprite && isMatterOnly(look) === isMatterOnly(pinned),
+    );
+    if (refreshed && refreshed.sequence !== sequence) {
+      pins.delete(sequence);
+      pins.add(refreshed.sequence);
+      dismissed.delete(refreshed.sequence);
+      const slot = toastSequences.indexOf(sequence);
+      if (slot !== -1) {
+        if (toastSequences.includes(refreshed.sequence)) toastSequences.splice(slot, 1);
+        else toastSequences[slot] = refreshed.sequence;
+      }
+    }
   }
   for (const look of records) if (look.sequence > lastSequence) {
+    lastSequence = look.sequence;
+    if (isMatterOnly(look)) continue;
     toastSequences = toastSequences.filter((sequence) => {
       const held = records.find((record) => record.sequence === sequence);
-      return held && (held.title !== look.title || held.sprite !== look.sprite);
+      return held && (held.title !== look.title || held.sprite !== look.sprite || isMatterOnly(held));
     });
-    toastSequences.push(look.sequence); lastSequence = look.sequence;
+    toastSequences.push(look.sequence);
   }
   const candidates = newest.filter((look) => toastSequences.includes(look.sequence) && !dismissed.has(look.sequence));
   const recent = [...candidates.filter((look) => pins.has(look.sequence)), ...candidates.filter((look) => !pins.has(look.sequence))].slice(0, 3);
@@ -163,7 +178,7 @@ export function inspectionPanels(view: GameplayView): UiNode[] {
   ], { cls: ["hudgroup", "inspect-stack"], style: { width: "100%" } }));
   if (historyOpen) out.push({
     ...screen("inspection-history-window", {
-      toolbar: [press("inspection-history-close", S.CLOSE_MARK, () => { historyOpen = false; return undefined; }, { variant: "ghost", cls: ["at-end"] })],
+      toolbar: [press("inspection-history-close", S.CLOSE_MARK, () => { historyOpen = false; return undefined; }, { variant: "ghost", cls: ["at-end", "btn-chrome-close"] })],
       body: newest.map((look) => inspectionCard(look, true)),
     }, { cls: ["pane"] }),
     window: { key: "inspection-history", title: S.tfs("ui.look.history"), width: 360, height: 520 },

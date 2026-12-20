@@ -14,7 +14,7 @@ A fixture is evidence for its disclosed state, not for live station rendering.
 | OOC | bodyless session, long history, reconnect/cutover | opaque display name, bounded log, text preserved and composer remains available |
 | Storage | held, worn, ground, empty, nested, revoked disclosure | Alt-click opens each container; close and transfers echo the shown receipt; ground panels disappear when access ends |
 | Crew board | lobby, full job, condition/respawn | labels explain unavailable choices; keyboard reaches available choices |
-| Readouts and matter | populated, empty, long labels, unavailable device | title/status/body/footer; readout values never truncate controls |
+| Readouts and matter | populated, empty, long labels, unavailable device | title/body (plus status footer when unavailable); readout values never truncate controls |
 | Construction | affordable, insufficient stock, selected recipe, empty roster | material counts beside unavailable arm; selected action has a word |
 | Choices and shelves | selected, disabled, zero stock, empty | selection mark and text; stock explains disabled vend |
 | Computers | offline, populated/full drives, source diagnostics, conflicts | device artwork, physical controls and status; file workspace fixtures |

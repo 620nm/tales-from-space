@@ -1,6 +1,6 @@
 // Handheld gas/matter analyzer modal (`content/items/piping/analyzer.luau`):
 // shows the analyzed target's header (sprite, name, location/kind hint,
-// optional pressure readout) and reuses `matterBlock` for the chemical
+// optional pressure readout) and reuses `matterBlock` for the substance
 // breakdown with color swatches.
 import type { ListRow, UiLabel, UiNode } from "@lunatic/ui";
 import { LabeledList } from "@lunatic/ui";

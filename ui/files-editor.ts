@@ -188,7 +188,7 @@ export function editorGuard(id: string, doc: DocumentIdentity, state: Partial<Mo
     body: [text(`${key}/detail`, current.revision !== current.open.revision ? S.CONFLICT
       : S.tfs(current.pending ? "ui.files.saving_guard" : "ui.files.dirty_guard_detail"))],
     actions: [
-      press(`${key}/cancel`, S.tfs("ui.files.cancel"), () => cancelGuard(current), { variant: "ghost" }),
+      press(`${key}/cancel`, S.tfs("ui.files.cancel"), () => cancelGuard(current), { variant: "default" }),
       press(`${key}/discard`, S.tfs("ui.files.discard"), () => discardGuard(current), { variant: "danger", disabled: !!current.pending }),
       press(`${key}/save`, S.SAVE, (e) => saveBuffer(current, e, true), { submit: submitBody, variant: "primary", disabled: locked }),
     ],

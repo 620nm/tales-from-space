@@ -98,7 +98,7 @@ test("key-shaped plain text stays literal and a missing reference records a refu
   assertLabelOutcomes([{ lookup: { s: 0, r: 0, h: null } }, "unproved_key"]);
 });
 
-test("multi-cell power panel ports resolve cell keys into readable titles", () => {
+test("multi-cell power panel ports group side headings and render compact line cards", () => {
   const rows = UI.powerBody(
     "doc/21/1",
     { id: 21, generation: 1, title: "gravity battery" },
@@ -115,7 +115,21 @@ test("multi-cell power panel ports resolve cell keys into readable titles", () =
             label: "east l1",
             mode: "output",
             in_w: 0,
+            out_w: 324,
+            active: true,
+            reserve: true,
+          },
+          {
+            cell: 1,
+            layer: 1,
+            channel: "l2",
+            cell_key: "engine.cell.east",
+            label: "east l2",
+            mode: "input",
+            in_w: 180,
             out_w: 0,
+            active: true,
+            reserve: false,
           },
           {
             cell: 0,
@@ -125,6 +139,7 @@ test("multi-cell power panel ports resolve cell keys into readable titles", () =
             mode: "input",
             in_w: 0,
             out_w: 0,
+            active: true,
           },
           {
             cell: 2,
@@ -142,19 +157,69 @@ test("multi-cell power panel ports resolve cell keys into readable titles", () =
             channel: "l3",
             cell_key: "bad.cell.key",
             label: "   ",
-            mode: "ignore",
+            mode: "output",
             in_w: 0,
             out_w: 0,
+            active: false,
           },
         ],
       },
     },
     true,
   );
-  assert.equal(findNode(rows, "doc/21/1/port/1/0/title")?.text, "Line 1 (the east side)");
+  const eastHeading = findNode(rows, "doc/21/1/port-side/1");
+  assert.equal(eastHeading?.text, "the east side");
+  assert.deepEqual(eastHeading?.class, ["power-side-heading"]);
+  assert.equal(findNode(rows, "doc/21/1/port-side/0"), undefined);
+  assert.equal(findNode(rows, "doc/21/1/port-side/2"), undefined);
+  assert.equal(findNode(rows, "doc/21/1/port-side/3"), undefined);
+
+  assert.equal(findNode(rows, "doc/21/1/port/1/0/title")?.text, "Line 1");
+  assert.equal(findNode(rows, "doc/21/1/port/1/1/title")?.text, "Line 2");
   assert.equal(findNode(rows, "doc/21/1/port/0/1/title")?.text, "Line 2");
   assert.equal(findNode(rows, "doc/21/1/port/2/0/title")?.text, "aux port");
   assert.equal(findNode(rows, "doc/21/1/port/3/0/title")?.text, "Line 3");
+
+  const outFlow = findNode(rows, "doc/21/1/port/1/0/flow");
+  assert.deepEqual(outFlow?.class, ["power-line-flow-out"]);
+  assert.equal(outFlow?.text, catalog["lunatic/tfs:ui.power.flow_out"]?.replace("{watts}", "324"));
+
+  const inFlow = findNode(rows, "doc/21/1/port/1/1/flow");
+  assert.deepEqual(inFlow?.class, ["power-line-flow-in"]);
+  assert.equal(inFlow?.text, catalog["lunatic/tfs:ui.power.flow_in"]?.replace("{watts}", "180"));
+
+  const idleFlow = findNode(rows, "doc/21/1/port/0/1/flow");
+  assert.deepEqual(idleFlow?.class, ["power-line-flow-dead"]);
+  assert.equal(idleFlow?.text, catalog["lunatic/tfs:ui.power.flow_idle"]);
+
+  const ignoredFlow = findNode(rows, "doc/21/1/port/2/0/flow");
+  assert.deepEqual(ignoredFlow?.class, ["power-line-flow-dead"]);
+  assert.equal(ignoredFlow?.text, catalog["lunatic/tfs:ui.power.dead"]);
+
+  const deadFlow = findNode(rows, "doc/21/1/port/3/0/flow");
+  assert.deepEqual(deadFlow?.class, ["power-line-flow-dead"]);
+  assert.equal(deadFlow?.text, catalog["lunatic/tfs:ui.power.dead"]);
+
+  const fedReserve = findNode(rows, "doc/21/1/port/1/0/reserve");
+  assert.equal(fedReserve?.text, catalog["lunatic/tfs:ui.power.rsv_fed"]);
+  assert.ok(fedReserve?.class?.includes("btn-selected"));
+  assert.ok(fedReserve?.class?.includes("power-line-reserve"));
+
+  const darkReserve = findNode(rows, "doc/21/1/port/1/1/reserve");
+  assert.equal(darkReserve?.text, catalog["lunatic/tfs:ui.power.rsv_dark"]);
+  assert.ok(darkReserve?.class?.includes("btn-default"));
+  assert.ok(darkReserve?.class?.includes("power-line-reserve"));
+
+  const activeMode = findNode(rows, "doc/21/1/port/1/0/mode/output");
+  assert.ok(activeMode?.class?.includes("btn-selected"));
+  assert.equal(activeMode?.disabled, true);
+  const idleMode = findNode(rows, "doc/21/1/port/1/0/mode/input");
+  assert.ok(idleMode?.class?.includes("btn-default"));
+  assert.equal(idleMode?.disabled, undefined);
+
+  const stopButton = findNode(rows, "doc/21/1/action/stop");
+  assert.ok(stopButton?.class?.includes("btn-default"));
+
   assertLabelOutcomes([]);
 });
 

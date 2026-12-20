@@ -43,8 +43,11 @@ export function shelfBody(
   state: ShelfState,
   active: boolean,
 ): UiNode[] {
+  const notice = state.notice?.trim()
+    ? [text(`${id}/notice`, state.notice, ["shelf-notice", "hint"])]
+    : [];
   const products = state.products ?? [];
-  if (!products.length) return [text(`${id}/empty`, S.tfs("ui.document.empty"), ["hint"])];
+  if (!products.length) return [...notice, text(`${id}/empty`, S.tfs("ui.document.empty"), ["hint"])];
   const groups: { name: string; rows: UiNode[][] }[] = [];
   for (const [index, product] of products.entries()) {
     const name = product.category ?? "";
@@ -55,11 +58,14 @@ export function shelfBody(
     }
     group.rows.push(productRow(id, doc, product, index, active));
   }
-  return groups.map((group, place) => {
-    const key = `${id}/shelf/${place}`;
-    const table = Table(`${key}/table`, [...COLUMNS], group.rows);
-    return group.name
-      ? Section(key, group.name, [table])
-      : Section(key, S.STOCK, [table]);
-  });
+  return [
+    ...notice,
+    ...groups.map((group, place) => {
+      const key = `${id}/shelf/${place}`;
+      const table = Table(`${key}/table`, [...COLUMNS], group.rows);
+      return group.name
+        ? Section(key, group.name, [table])
+        : Section(key, S.STOCK, [table]);
+    }),
+  ];
 }

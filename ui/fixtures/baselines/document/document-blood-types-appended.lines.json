@@ -81,7 +81,7 @@
     "lunatic/tfs/doc/script/paper/commit": [
       {
         "start": 0,
-        "x": 321.75,
+        "x": 1003.75,
         "y": 463.5625,
         "w": 28.5,
         "h": 14,
@@ -92,7 +92,7 @@
     "lunatic/tfs/doc/script/paper/committed/fragment/1/part/0": [
       {
         "start": 0,
-        "x": 59,
+        "x": 741,
         "y": 352.453125,
         "w": 524.375,
         "h": 30,
@@ -101,7 +101,7 @@
       },
       {
         "start": 66,
-        "x": 59,
+        "x": 741,
         "y": 379.953125,
         "w": 56.390625,
         "h": 30,
@@ -112,7 +112,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/caption": [
       {
         "start": 0,
-        "x": 59,
+        "x": 741,
         "y": 117.5,
         "w": 30.765625,
         "h": 13,
@@ -123,7 +123,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/heading": [
       {
         "start": 0,
-        "x": 59,
+        "x": 741,
         "y": 97,
         "w": 171.953125,
         "h": 18,
@@ -134,7 +134,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/paragraph/0": [
       {
         "start": 0,
-        "x": 59,
+        "x": 741,
         "y": 316.859375,
         "w": 436.375,
         "h": 15,
@@ -145,7 +145,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/paragraph/1": [
       {
         "start": 0,
-        "x": 59,
+        "x": 741,
         "y": 335.15625,
         "w": 204.484375,
         "h": 15,
@@ -156,7 +156,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/0/0/text": [
       {
         "start": 0,
-        "x": 61,
+        "x": 743,
         "y": 150.890625,
         "w": 15.59375,
         "h": 15,
@@ -167,7 +167,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/0/1/text": [
       {
         "start": 0,
-        "x": 170.5,
+        "x": 852.5,
         "y": 150.890625,
         "w": 7.796875,
         "h": 15,
@@ -178,7 +178,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/0/2/text": [
       {
         "start": 0,
-        "x": 216.671875,
+        "x": 898.671875,
         "y": 150.890625,
         "w": 7.796875,
         "h": 15,
@@ -189,7 +189,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/0/7/text": [
       {
         "start": 0,
-        "x": 447.5,
+        "x": 1129.5,
         "y": 150.890625,
         "w": 7.796875,
         "h": 15,
@@ -200,7 +200,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/0/8/text": [
       {
         "start": 0,
-        "x": 493.671875,
+        "x": 1175.671875,
         "y": 150.890625,
         "w": 7.796875,
         "h": 15,
@@ -211,7 +211,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/1/0/text": [
       {
         "start": 0,
-        "x": 61,
+        "x": 743,
         "y": 167.1875,
         "w": 15.59375,
         "h": 15,
@@ -222,7 +222,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/1/2/text": [
       {
         "start": 0,
-        "x": 216.671875,
+        "x": 898.671875,
         "y": 167.1875,
         "w": 7.796875,
         "h": 15,
@@ -233,7 +233,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/1/8/text": [
       {
         "start": 0,
-        "x": 493.671875,
+        "x": 1175.671875,
         "y": 167.1875,
         "w": 7.796875,
         "h": 15,
@@ -244,7 +244,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/2/0/text": [
       {
         "start": 0,
-        "x": 61,
+        "x": 743,
         "y": 183.484375,
         "w": 15.59375,
         "h": 15,
@@ -255,7 +255,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/2/3/text": [
       {
         "start": 0,
-        "x": 262.84375,
+        "x": 944.84375,
         "y": 183.484375,
         "w": 7.796875,
         "h": 15,
@@ -266,7 +266,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/2/4/text": [
       {
         "start": 0,
-        "x": 309,
+        "x": 991,
         "y": 183.484375,
         "w": 7.796875,
         "h": 15,
@@ -277,7 +277,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/2/7/text": [
       {
         "start": 0,
-        "x": 447.5,
+        "x": 1129.5,
         "y": 183.484375,
         "w": 7.796875,
         "h": 15,
@@ -288,7 +288,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/2/8/text": [
       {
         "start": 0,
-        "x": 493.671875,
+        "x": 1175.671875,
         "y": 183.484375,
         "w": 7.796875,
         "h": 15,
@@ -299,7 +299,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/3/0/text": [
       {
         "start": 0,
-        "x": 61,
+        "x": 743,
         "y": 199.78125,
         "w": 15.59375,
         "h": 15,
@@ -310,7 +310,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/3/4/text": [
       {
         "start": 0,
-        "x": 309,
+        "x": 991,
         "y": 199.78125,
         "w": 7.796875,
         "h": 15,
@@ -321,7 +321,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/3/8/text": [
       {
         "start": 0,
-        "x": 493.671875,
+        "x": 1175.671875,
         "y": 199.78125,
         "w": 7.796875,
         "h": 15,
@@ -332,7 +332,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/4/0/text": [
       {
         "start": 0,
-        "x": 61,
+        "x": 743,
         "y": 216.078125,
         "w": 23.40625,
         "h": 15,
@@ -343,7 +343,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/4/1/text": [
       {
         "start": 0,
-        "x": 170.5,
+        "x": 852.5,
         "y": 216.078125,
         "w": 7.796875,
         "h": 15,
@@ -354,7 +354,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/4/2/text": [
       {
         "start": 0,
-        "x": 216.671875,
+        "x": 898.671875,
         "y": 216.078125,
         "w": 7.796875,
         "h": 15,
@@ -365,7 +365,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/4/3/text": [
       {
         "start": 0,
-        "x": 262.84375,
+        "x": 944.84375,
         "y": 216.078125,
         "w": 7.796875,
         "h": 15,
@@ -376,7 +376,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/4/4/text": [
       {
         "start": 0,
-        "x": 309,
+        "x": 991,
         "y": 216.078125,
         "w": 7.796875,
         "h": 15,
@@ -387,7 +387,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/4/5/text": [
       {
         "start": 0,
-        "x": 355.171875,
+        "x": 1037.171875,
         "y": 216.078125,
         "w": 7.796875,
         "h": 15,
@@ -398,7 +398,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/4/6/text": [
       {
         "start": 0,
-        "x": 401.34375,
+        "x": 1083.34375,
         "y": 216.078125,
         "w": 7.796875,
         "h": 15,
@@ -409,7 +409,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/4/7/text": [
       {
         "start": 0,
-        "x": 447.5,
+        "x": 1129.5,
         "y": 216.078125,
         "w": 7.796875,
         "h": 15,
@@ -420,7 +420,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/4/8/text": [
       {
         "start": 0,
-        "x": 493.671875,
+        "x": 1175.671875,
         "y": 216.078125,
         "w": 7.796875,
         "h": 15,
@@ -431,7 +431,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/5/0/text": [
       {
         "start": 0,
-        "x": 61,
+        "x": 743,
         "y": 232.375,
         "w": 23.40625,
         "h": 15,
@@ -442,7 +442,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/5/2/text": [
       {
         "start": 0,
-        "x": 216.671875,
+        "x": 898.671875,
         "y": 232.375,
         "w": 7.796875,
         "h": 15,
@@ -453,7 +453,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/5/4/text": [
       {
         "start": 0,
-        "x": 309,
+        "x": 991,
         "y": 232.375,
         "w": 7.796875,
         "h": 15,
@@ -464,7 +464,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/5/6/text": [
       {
         "start": 0,
-        "x": 401.34375,
+        "x": 1083.34375,
         "y": 232.375,
         "w": 7.796875,
         "h": 15,
@@ -475,7 +475,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/5/8/text": [
       {
         "start": 0,
-        "x": 493.671875,
+        "x": 1175.671875,
         "y": 232.375,
         "w": 7.796875,
         "h": 15,
@@ -486,7 +486,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/6/0/text": [
       {
         "start": 0,
-        "x": 61,
+        "x": 743,
         "y": 248.671875,
         "w": 15.59375,
         "h": 15,
@@ -497,7 +497,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/6/7/text": [
       {
         "start": 0,
-        "x": 447.5,
+        "x": 1129.5,
         "y": 248.671875,
         "w": 7.796875,
         "h": 15,
@@ -508,7 +508,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/6/8/text": [
       {
         "start": 0,
-        "x": 493.671875,
+        "x": 1175.671875,
         "y": 248.671875,
         "w": 7.796875,
         "h": 15,
@@ -519,7 +519,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/7/0/text": [
       {
         "start": 0,
-        "x": 61,
+        "x": 743,
         "y": 264.96875,
         "w": 15.59375,
         "h": 15,
@@ -530,7 +530,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/7/8/text": [
       {
         "start": 0,
-        "x": 493.671875,
+        "x": 1175.671875,
         "y": 264.96875,
         "w": 7.796875,
         "h": 15,
@@ -541,7 +541,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/8/0/text": [
       {
         "start": 0,
-        "x": 61,
+        "x": 743,
         "y": 281.265625,
         "w": 7.796875,
         "h": 15,
@@ -552,7 +552,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/8/9/text": [
       {
         "start": 0,
-        "x": 539.84375,
+        "x": 1221.84375,
         "y": 281.265625,
         "w": 7.796875,
         "h": 15,
@@ -563,7 +563,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/9/0/text": [
       {
         "start": 0,
-        "x": 61,
+        "x": 743,
         "y": 297.5625,
         "w": 7.796875,
         "h": 15,
@@ -574,7 +574,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/9/1/text": [
       {
         "start": 0,
-        "x": 170.5,
+        "x": 852.5,
         "y": 297.5625,
         "w": 7.796875,
         "h": 15,
@@ -585,7 +585,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/9/10/text": [
       {
         "start": 0,
-        "x": 586,
+        "x": 1268,
         "y": 297.5625,
         "w": 7.796875,
         "h": 15,
@@ -596,7 +596,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/9/2/text": [
       {
         "start": 0,
-        "x": 216.671875,
+        "x": 898.671875,
         "y": 297.5625,
         "w": 7.796875,
         "h": 15,
@@ -607,7 +607,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/9/3/text": [
       {
         "start": 0,
-        "x": 262.84375,
+        "x": 944.84375,
         "y": 297.5625,
         "w": 7.796875,
         "h": 15,
@@ -618,7 +618,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/9/4/text": [
       {
         "start": 0,
-        "x": 309,
+        "x": 991,
         "y": 297.5625,
         "w": 7.796875,
         "h": 15,
@@ -629,7 +629,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/9/5/text": [
       {
         "start": 0,
-        "x": 355.171875,
+        "x": 1037.171875,
         "y": 297.5625,
         "w": 7.796875,
         "h": 15,
@@ -640,7 +640,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/9/6/text": [
       {
         "start": 0,
-        "x": 401.34375,
+        "x": 1083.34375,
         "y": 297.5625,
         "w": 7.796875,
         "h": 15,
@@ -651,7 +651,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/9/7/text": [
       {
         "start": 0,
-        "x": 447.5,
+        "x": 1129.5,
         "y": 297.5625,
         "w": 7.796875,
         "h": 15,
@@ -662,7 +662,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/9/8/text": [
       {
         "start": 0,
-        "x": 493.671875,
+        "x": 1175.671875,
         "y": 297.5625,
         "w": 7.796875,
         "h": 15,
@@ -673,7 +673,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/9/9/text": [
       {
         "start": 0,
-        "x": 539.84375,
+        "x": 1221.84375,
         "y": 297.5625,
         "w": 7.796875,
         "h": 15,
@@ -684,7 +684,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/head/0/text": [
       {
         "start": 0,
-        "x": 73.953125,
+        "x": 755.953125,
         "y": 134.59375,
         "w": 62.40625,
         "h": 15,
@@ -695,7 +695,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/head/1/text": [
       {
         "start": 0,
-        "x": 166.609375,
+        "x": 848.609375,
         "y": 134.59375,
         "w": 15.59375,
         "h": 15,
@@ -706,7 +706,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/head/10/text": [
       {
         "start": 0,
-        "x": 586,
+        "x": 1268,
         "y": 134.59375,
         "w": 7.796875,
         "h": 15,
@@ -717,7 +717,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/head/2/text": [
       {
         "start": 0,
-        "x": 212.78125,
+        "x": 894.78125,
         "y": 134.59375,
         "w": 15.59375,
         "h": 15,
@@ -728,7 +728,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/head/3/text": [
       {
         "start": 0,
-        "x": 258.953125,
+        "x": 940.953125,
         "y": 134.59375,
         "w": 15.59375,
         "h": 15,
@@ -739,7 +739,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/head/4/text": [
       {
         "start": 0,
-        "x": 305.109375,
+        "x": 987.109375,
         "y": 134.59375,
         "w": 15.59375,
         "h": 15,
@@ -750,7 +750,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/head/5/text": [
       {
         "start": 0,
-        "x": 347.375,
+        "x": 1029.375,
         "y": 134.59375,
         "w": 23.40625,
         "h": 15,
@@ -761,7 +761,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/head/6/text": [
       {
         "start": 0,
-        "x": 393.546875,
+        "x": 1075.546875,
         "y": 134.59375,
         "w": 23.40625,
         "h": 15,
@@ -772,7 +772,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/head/7/text": [
       {
         "start": 0,
-        "x": 443.609375,
+        "x": 1125.609375,
         "y": 134.59375,
         "w": 15.59375,
         "h": 15,
@@ -783,7 +783,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/head/8/text": [
       {
         "start": 0,
-        "x": 489.78125,
+        "x": 1171.78125,
         "y": 134.59375,
         "w": 15.59375,
         "h": 15,
@@ -794,7 +794,7 @@
     "lunatic/tfs/doc/script/paper/committed/markup/0/table/head/9/text": [
       {
         "start": 0,
-        "x": 539.84375,
+        "x": 1221.84375,
         "y": 134.59375,
         "w": 7.796875,
         "h": 15,
@@ -805,22 +805,11 @@
     "lunatic/tfs/doc/script/paper/hint": [
       {
         "start": 0,
-        "x": 45,
+        "x": 727,
         "y": 491.953125,
         "w": 325.21875,
         "h": 13,
         "slack": 256.78125,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/status": [
-      {
-        "start": 0,
-        "x": 45,
-        "y": 528.609375,
-        "w": 30.5625,
-        "h": 13,
-        "slack": 0,
         "need": null
       }
     ],

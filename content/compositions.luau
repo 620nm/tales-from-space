@@ -221,7 +221,7 @@ for _, paint in pipe_paints.colors do
     end
     paints[#paints + 1] = { id = paint.name, color = paint.hex,
         connects_to = links, connects_unpainted = true }
-    pipe_paint_labels[paint.name] = string.upper(string.sub(paint.name, 1, 1)) .. string.sub(paint.name, 2)
+    pipe_paint_labels[paint.name] = paint.name
 end
 
 local power_channels = { "l1", "l2", "l3" }
@@ -434,9 +434,9 @@ local composition_declaration: { [string]: any } = {
     },
     conduits = {
         { id = "power", label = "power cable",
-            name_label = "Power Cable",
-            kind_labels = { cable = "Power Cable", hub = "Cable Hub" },
-            channel_labels = { l1 = "Layer 1", l2 = "Layer 2", l3 = "Layer 3" },
+            name_label = "power cable",
+            kind_labels = { cable = "power cable", hub = "cable hub" },
+            channel_labels = { l1 = "layer 1", l2 = "layer 2", l3 = "layer 3" },
             layer = "power", channels = power_channels, channel_preferences = { "l2", "l1", "l3" },
             solver = "energy", placement = supported, continuing = supported,
             -- What a panel switches whole (lib/load_classes.luau).
@@ -448,9 +448,9 @@ local composition_declaration: { [string]: any } = {
                 { id = "hub", paintable = false, allowed_channels = power_channels, connects_to_kinds = { "hub", "cable" }, cross_level_adapter = true,
                     connectivity = 15, shapes = {}, shapes_by_channel = uniform_shapes(function(_channel: string) return "cable_hub" end, power_channels) } } },
         { id = "pipe", label = "pipe",
-            name_label = "Pipe",
-            kind_labels = { standard = "Pipe", adapter = "Pipe Adapter", radiator_pipe = "Radiator Pipe" },
-            channel_labels = { l1 = "Layer 1", l2 = "Layer 2", l3 = "Layer 3", l4 = "Layer 4", l5 = "Layer 5" },
+            name_label = "pipe",
+            kind_labels = { standard = "pipe", adapter = "pipe adapter", radiator_pipe = "radiator pipe" },
+            channel_labels = { l1 = "layer 1", l2 = "layer 2", l3 = "layer 3", l4 = "layer 4", l5 = "layer 5" },
             paint_labels = pipe_paint_labels,
             layer = "pipe", channels = pipe_channels, channel_preferences = { "l3", "l2", "l4", "l1", "l5" },
             solver = "matter", paints = paints, port_shapes = port_shapes(pipe_channels),

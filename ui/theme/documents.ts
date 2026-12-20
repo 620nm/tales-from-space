@@ -5,7 +5,7 @@ import type { UiStyleRule } from "@lunatic/ui";
 import { rule } from "@lunatic/ui";
 import { edge, none, stroke } from "./parts";
 import {
-  alpha, amberLine, dim, face, faceLine, field, ink, raised, surface, teal,
+  alpha, amberLine, dim, face, faceLine, field, ink, raised, red, ruleLine, surface, teal,
   titleFace, titleLine,
   paper, paperInk,
 } from "./tokens";
@@ -42,8 +42,11 @@ export const documentRules: UiStyleRule[] = [
   rule("doc-heading-meta", { fontFamily: "mono", fontSize: 11, color: dim, whiteSpace: "nowrap" }),
   // The link state keeps its reading's tone: no color here.
   rule("doc-heading-state", { fontFamily: "mono", fontSize: 11, whiteSpace: "nowrap" }),
-  rule("doc-status", { fontSize: 11, color: dim }),
   rule("doc-unavailable", { fontSize: 11, color: ink }),
+  rule("shelf-notice", {
+    paddingBottom: 6, marginBottom: 4, borderBottom: edge(ruleLine),
+    fontSize: 12, fontStyle: "italic", color: dim,
+  }),
   rule("toolbar", { paddingTop: 8, paddingBottom: 8, paddingLeft: 12, paddingRight: 12, borderBottom: edge(titleLine) }, { within: "doc-pane" }),
   rule("screen-footer", { paddingTop: 8, paddingBottom: 8, paddingLeft: 12, paddingRight: 12, borderTop: edge(titleLine) }, { within: "doc-pane" }),
   rule("doc-body", { padding: 12, gap: 6 }),
@@ -51,6 +54,29 @@ export const documentRules: UiStyleRule[] = [
   rule("analyzer-head", { alignItems: "center", gap: 8 }),
   rule("analyzer-icon", { width: 24, height: 24, flexShrink: 0, imageRendering: "pixelated", pointerEvents: "none" }),
   rule("analyzer-target", { fontSize: 14, fontWeight: 700, color: ink, minWidth: 0 }),
+
+  // Unified power line cards for power bridges and multi-cell batteries.
+  rule("power-line-card", {
+    width: "100%", minWidth: 0, gap: 4,
+    paddingTop: 6, paddingBottom: 6, paddingLeft: 8, paddingRight: 8,
+    backgroundColor: alpha(field, 0.7), border: edge(faceLine), borderRadius: 2,
+  }),
+  rule("power-line-head", { justifyContent: "space-between", alignItems: "center", gap: 8, width: "100%", minWidth: 0 }),
+  rule("power-line-label", { fontFamily: "mono", fontSize: 11, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: ink }),
+  rule("power-line-flow-in", { fontFamily: "mono", fontSize: 12, fontWeight: 700, color: teal, whiteSpace: "nowrap" }),
+  rule("power-line-flow-out", { fontFamily: "mono", fontSize: 12, fontWeight: 700, color: red, whiteSpace: "nowrap" }),
+  rule("power-line-flow-dead", { fontFamily: "mono", fontSize: 12, fontWeight: 700, color: dim, whiteSpace: "nowrap" }),
+  rule("power-line-controls", { alignItems: "center", gap: 4, width: "100%", minWidth: 0, flexWrap: "wrap" }),
+  rule("power-line-modes", { alignItems: "center", gap: 4, flexWrap: "wrap" }),
+  rule("power-line-reserve", { marginLeft: "auto" }),
+  rule("power-line-btn", {
+    minHeight: 28, minWidth: 0, fontSize: 11, whiteSpace: "nowrap",
+    paddingTop: 3, paddingBottom: 3, paddingLeft: 7, paddingRight: 7,
+  }),
+  rule("power-side-heading", {
+    fontFamily: "mono", fontSize: 11, fontWeight: 700, letterSpacing: 0.5,
+    textTransform: "uppercase", color: dim, marginTop: 4,
+  }),
 
   // A module readout: eyebrow, heading, stat blocks, then its rows. A
   // stat's own label is an eyebrow too.

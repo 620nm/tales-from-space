@@ -183,6 +183,7 @@
               "kind": "reading",
               "value": [
                 {
+                  "active": true,
                   "cell": 0,
                   "channel": "l1",
                   "in_w": 0.0,
@@ -192,6 +193,7 @@
                   "out_w": 0.0
                 },
                 {
+                  "active": true,
                   "cell": 0,
                   "channel": "l2",
                   "in_w": 0.0,

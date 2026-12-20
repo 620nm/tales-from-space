@@ -81,7 +81,7 @@
     "lunatic/tfs/doc/modules/controls/empty": [
       {
         "start": 0,
-        "x": 40,
+        "x": 222,
         "y": 223,
         "w": 333.40625,
         "h": 13,
@@ -92,7 +92,7 @@
     "lunatic/tfs/doc/modules/link/address": [
       {
         "start": 0,
-        "x": 49,
+        "x": 231,
         "y": 97.3125,
         "w": 112.203125,
         "h": 13,
@@ -103,7 +103,7 @@
     "lunatic/tfs/doc/modules/link/state": [
       {
         "start": 0,
-        "x": 167.203125,
+        "x": 349.203125,
         "y": 97.3125,
         "w": 39.59375,
         "h": 13,
@@ -114,7 +114,7 @@
     "lunatic/tfs/doc/modules/program-summary/0/open": [
       {
         "start": 0,
-        "x": 58,
+        "x": 240,
         "y": 184.609375,
         "w": 72,
         "h": 14,
@@ -125,7 +125,7 @@
     "lunatic/tfs/doc/modules/program-summary/0/state": [
       {
         "start": 0,
-        "x": 139,
+        "x": 321,
         "y": 179,
         "w": 30.75,
         "h": 13,
@@ -136,7 +136,7 @@
     "lunatic/tfs/doc/modules/program-summary/0/stats": [
       {
         "start": 0,
-        "x": 1022.796875,
+        "x": 1204.796875,
         "y": 179,
         "w": 112.203125,
         "h": 13,
@@ -147,7 +147,7 @@
     "lunatic/tfs/doc/modules/toggle/link_lock/switch": [
       {
         "start": 0,
-        "x": 1082.796875,
+        "x": 1264.796875,
         "y": 96.609375,
         "w": 43.203125,
         "h": 14,
@@ -158,7 +158,7 @@
     "lunatic/tfs/doc/modules/workspace/controls": [
       {
         "start": 0,
-        "x": 123.40625,
+        "x": 305.40625,
         "y": 142.109375,
         "w": 57.59375,
         "h": 14,
@@ -169,7 +169,7 @@
     "lunatic/tfs/doc/modules/workspace/details": [
       {
         "start": 0,
-        "x": 51,
+        "x": 233,
         "y": 143.109375,
         "w": 50.40625,
         "h": 14,
@@ -180,7 +180,7 @@
     "lunatic/tfs/doc/modules/workspace/files": [
       {
         "start": 0,
-        "x": 311.40625,
+        "x": 493.40625,
         "y": 143.109375,
         "w": 64.796875,
         "h": 14,
@@ -191,7 +191,7 @@
     "lunatic/tfs/doc/modules/workspace/programs": [
       {
         "start": 0,
-        "x": 203,
+        "x": 385,
         "y": 143.109375,
         "w": 86.40625,
         "h": 14,

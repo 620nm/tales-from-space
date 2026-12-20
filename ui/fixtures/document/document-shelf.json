@@ -22,6 +22,7 @@
           "status": 2,
           "data": {
             "kind": "shelf",
+            "notice": "Tools for tools.",
             "products": [
               {
                 "item": "tool",
@@ -43,8 +44,9 @@
     }
   },
   "expect": {
-    "visible": ["doc/1/1/status"],
+    "omitted": ["doc/1/1/status"],
     "nodes": {
+      "doc/1/1/notice": { "text": "Tools for tools." },
       "doc/1/1/product/0/vend": { "disabled": true },
       "doc/1/1/product/0/unavailable": { "text": "Out of stock" }
     }

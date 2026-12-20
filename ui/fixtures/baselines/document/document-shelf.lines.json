@@ -78,11 +78,22 @@
         "need": null
       }
     ],
+    "lunatic/tfs/doc/script/notice": [
+      {
+        "start": 0,
+        "x": 545,
+        "y": 85,
+        "w": 79.46875,
+        "h": 14,
+        "slack": 342.53125,
+        "need": null
+      }
+    ],
     "lunatic/tfs/doc/script/product/0/name": [
       {
         "start": 0,
-        "x": 81,
-        "y": 122,
+        "x": 581,
+        "y": 155.796875,
         "w": 101.296875,
         "h": 14,
         "slack": 225.453125,
@@ -92,8 +103,8 @@
     "lunatic/tfs/doc/script/product/0/stock": [
       {
         "start": 0,
-        "x": 411.734375,
-        "y": 130.40625,
+        "x": 911.734375,
+        "y": 164.203125,
         "w": 6.140625,
         "h": 13,
         "slack": 0,
@@ -103,8 +114,8 @@
     "lunatic/tfs/doc/script/product/0/unavailable": [
       {
         "start": 0,
-        "x": 81,
-        "y": 138.796875,
+        "x": 581,
+        "y": 172.59375,
         "w": 59.875,
         "h": 13,
         "slack": 266.875,
@@ -114,8 +125,8 @@
     "lunatic/tfs/doc/script/product/0/vend": [
       {
         "start": 0,
-        "x": 430.875,
-        "y": 129.703125,
+        "x": 930.875,
+        "y": 163.5,
         "w": 27.125,
         "h": 14,
         "slack": 0,
@@ -125,8 +136,8 @@
     "lunatic/tfs/doc/script/product/1/name": [
       {
         "start": 0,
-        "x": 81,
-        "y": 167.796875,
+        "x": 581,
+        "y": 201.59375,
         "w": 102.015625,
         "h": 14,
         "slack": 224.734375,
@@ -136,8 +147,8 @@
     "lunatic/tfs/doc/script/product/1/stock": [
       {
         "start": 0,
-        "x": 412.375,
-        "y": 168.5,
+        "x": 912.375,
+        "y": 202.296875,
         "w": 5.484375,
         "h": 13,
         "slack": 0.65625,
@@ -147,8 +158,8 @@
     "lunatic/tfs/doc/script/product/1/vend": [
       {
         "start": 0,
-        "x": 430.875,
-        "y": 167.796875,
+        "x": 930.875,
+        "y": 201.59375,
         "w": 27.125,
         "h": 14,
         "slack": 0,
@@ -158,22 +169,11 @@
     "lunatic/tfs/doc/script/shelf/0/title": [
       {
         "start": 0,
-        "x": 45,
-        "y": 93,
+        "x": 545,
+        "y": 126.796875,
         "w": 50,
         "h": 18,
         "slack": 372,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/status": [
-      {
-        "start": 0,
-        "x": 45,
-        "y": 528.609375,
-        "w": 30.5625,
-        "h": 13,
-        "slack": 0,
         "need": null
       }
     ],

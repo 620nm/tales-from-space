@@ -150,13 +150,13 @@ export interface LinkedLiveEntry {
   live: Record<string, LiveProperty>;
 }
 /** One streamed property: a switch, a bounded number, one option word, a
- *  set of option words (with display names and group headings), a
- *  read-only reading, or a structured matter body. */
+ *  set of option words (with display names, group headings, and optional
+ *  swatch colors), a read-only reading, or a structured matter body. */
 export type LiveProperty =
   | { kind: "bool"; value: boolean }
   | { kind: "number"; value: number; min: number; max?: number | null; step?: number | null; decimals?: number | null }
   | { kind: "choice"; value: string; options: string[] }
-  | { kind: "key_set"; value: string[]; options: string[]; names: string[]; groups: (string | null)[] }
+  | { kind: "key_set"; value: string[]; options: string[]; names: string[]; groups: (string | null)[]; colors?: (string | null)[] }
   | { kind: "reading"; value: Json }
   | { kind: "entities"; value: NearbyEntity[] }
   | { kind: "matter"; value: LiveMatter | null };

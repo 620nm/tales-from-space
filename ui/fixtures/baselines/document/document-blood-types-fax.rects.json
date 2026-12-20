@@ -84,1738 +84,1726 @@
       "h": 15.390625
     },
     "lunatic/tfs/doc/script": {
-      "x": 32,
+      "x": 574,
       "y": 32,
       "w": 760,
       "h": 520
     },
     "lunatic/tfs/doc/script#body": {
-      "x": 33,
+      "x": 575,
       "y": 72,
       "w": 758,
       "h": 479
     },
     "lunatic/tfs/doc/script#close": {
-      "x": 754,
+      "x": 1296,
       "y": 38,
       "w": 28,
       "h": 28
     },
     "lunatic/tfs/doc/script#grip-e": {
-      "x": 783,
+      "x": 1325,
       "y": 41,
       "w": 8,
       "h": 502
     },
     "lunatic/tfs/doc/script#grip-n": {
-      "x": 41,
+      "x": 583,
       "y": 33,
       "w": 742,
       "h": 8
     },
     "lunatic/tfs/doc/script#grip-ne": {
-      "x": 783,
+      "x": 1325,
       "y": 33,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/script#grip-nw": {
-      "x": 33,
+      "x": 575,
       "y": 33,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/script#grip-s": {
-      "x": 41,
+      "x": 583,
       "y": 543,
       "w": 742,
       "h": 8
     },
     "lunatic/tfs/doc/script#grip-se": {
-      "x": 783,
+      "x": 1325,
       "y": 543,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/script#grip-sw": {
-      "x": 33,
+      "x": 575,
       "y": 543,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/script#grip-w": {
-      "x": 33,
+      "x": 575,
       "y": 41,
       "w": 8,
       "h": 502
     },
     "lunatic/tfs/doc/script#label": {
-      "x": 42,
+      "x": 584,
       "y": 44.3125,
       "w": 706,
       "h": 15.390625
     },
     "lunatic/tfs/doc/script#title": {
-      "x": 33,
+      "x": 575,
       "y": 33,
       "w": 758,
       "h": 39
     },
     "lunatic/tfs/doc/script#window": {
-      "x": 32,
+      "x": 574,
       "y": 32,
       "w": 760,
       "h": 520
     },
     "lunatic/tfs/doc/script/body": {
-      "x": 33,
+      "x": 575,
       "y": 72,
       "w": 758,
-      "h": 446.609375
+      "h": 479
     },
     "lunatic/tfs/doc/script/content": {
-      "x": 45,
+      "x": 587,
       "y": 151.1875,
       "w": 722,
       "h": 405.234375
     },
     "lunatic/tfs/doc/script/controls": {
-      "x": 45,
+      "x": 587,
       "y": 108.1875,
       "w": 722,
       "h": 37
     },
     "lunatic/tfs/doc/script/controls/advertise": {
-      "x": 45,
+      "x": 587,
       "y": 108.1875,
       "w": 69.046875,
       "h": 28
     },
     "lunatic/tfs/doc/script/controls/eject": {
-      "x": 687.359375,
+      "x": 1229.359375,
       "y": 108.1875,
       "w": 79.640625,
       "h": 28
     },
     "lunatic/tfs/doc/script/controls/name": {
-      "x": 120.046875,
+      "x": 662.046875,
       "y": 108.1875,
       "w": 375.21875,
       "h": 28
     },
     "lunatic/tfs/doc/script/controls/name/set": {
-      "x": 501.265625,
+      "x": 1043.265625,
       "y": 108.1875,
       "w": 69.09375,
       "h": 28
     },
     "lunatic/tfs/doc/script/controls/paper": {
-      "x": 635.15625,
+      "x": 1177.15625,
       "y": 114.5,
       "w": 46.203125,
       "h": 15.390625
     },
     "lunatic/tfs/doc/script/controls/toner": {
-      "x": 576.359375,
+      "x": 1118.359375,
       "y": 114.5,
       "w": 52.796875,
       "h": 15.390625
     },
     "lunatic/tfs/doc/script/directory": {
-      "x": 45,
+      "x": 587,
       "y": 447.640625,
       "w": 722,
       "h": 72.78125
     },
     "lunatic/tfs/doc/script/directory-side": {
-      "x": 45,
+      "x": 587,
       "y": 447.640625,
       "w": 722,
       "h": 108.78125
     },
     "lunatic/tfs/doc/script/directory/empty": {
-      "x": 45,
+      "x": 587,
       "y": 467.03125,
       "w": 722,
       "h": 15.390625
     },
     "lunatic/tfs/doc/script/directory/nav": {
-      "x": 45,
+      "x": 587,
       "y": 486.421875,
       "w": 722,
       "h": 34
     },
     "lunatic/tfs/doc/script/directory/next": {
-      "x": 731,
+      "x": 1273,
       "y": 492.421875,
       "w": 36,
       "h": 28
     },
     "lunatic/tfs/doc/script/directory/page": {
-      "x": 379,
+      "x": 921,
       "y": 498.734375,
       "w": 76,
       "h": 15.390625
     },
     "lunatic/tfs/doc/script/directory/previous": {
-      "x": 45,
+      "x": 587,
       "y": 492.421875,
       "w": 58,
       "h": 28
     },
     "lunatic/tfs/doc/script/directory/title": {
-      "x": 45,
+      "x": 587,
       "y": 447.640625,
       "w": 722,
       "h": 15.390625
     },
     "lunatic/tfs/doc/script/document": {
-      "x": 33,
+      "x": 575,
       "y": 72,
       "w": 746,
       "h": 496.421875
     },
-    "lunatic/tfs/doc/script/footer": {
-      "x": 33,
-      "y": 518.609375,
-      "w": 758,
-      "h": 32.390625
-    },
     "lunatic/tfs/doc/script/identity": {
-      "x": 45,
+      "x": 587,
       "y": 84,
       "w": 722,
       "h": 18.1875
     },
     "lunatic/tfs/doc/script/identity/address": {
-      "x": 209.96875,
+      "x": 751.96875,
       "y": 85.40625,
       "w": 76.484375,
       "h": 15.390625
     },
     "lunatic/tfs/doc/script/identity/device_link": {
-      "x": 116.296875,
+      "x": 658.296875,
       "y": 85.40625,
       "w": 81.671875,
       "h": 15.390625
     },
     "lunatic/tfs/doc/script/identity/name": {
-      "x": 298.453125,
+      "x": 840.453125,
       "y": 85.40625,
       "w": 84.671875,
       "h": 15.390625
     },
     "lunatic/tfs/doc/script/identity/power": {
-      "x": 45,
+      "x": 587,
       "y": 84,
       "w": 59.296875,
       "h": 18.1875
     },
     "lunatic/tfs/doc/script/loaded": {
-      "x": 45,
+      "x": 587,
       "y": 161.1875,
       "w": 722,
       "h": 276.453125
     },
     "lunatic/tfs/doc/script/loaded/markup": {
-      "x": 57,
+      "x": 599,
       "y": 173.1875,
       "w": 698,
       "h": 252.453125
     },
     "lunatic/tfs/doc/script/loaded/markup/0/caption": {
-      "x": 57,
+      "x": 599,
       "y": 193.6875,
       "w": 698,
       "h": 12.09375
     },
     "lunatic/tfs/doc/script/loaded/markup/0/heading": {
-      "x": 57,
+      "x": 599,
       "y": 173.1875,
       "w": 698,
       "h": 16.5
     },
     "lunatic/tfs/doc/script/loaded/markup/0/paragraph/0": {
-      "x": 57,
+      "x": 599,
       "y": 393.046875,
       "w": 698,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/paragraph/1": {
-      "x": 57,
+      "x": 599,
       "y": 411.34375,
       "w": 698,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table": {
-      "x": 57,
+      "x": 599,
       "y": 209.78125,
       "w": 698,
       "h": 179.265625
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/0": {
-      "x": 57,
+      "x": 599,
       "y": 226.078125,
       "w": 116.328125,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/0/text": {
-      "x": 59,
+      "x": 601,
       "y": 227.078125,
       "w": 112.328125,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/1": {
-      "x": 173.328125,
+      "x": 715.328125,
       "y": 226.078125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/1/text": {
-      "x": 175.328125,
+      "x": 717.328125,
       "y": 227.078125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/10": {
-      "x": 696.828125,
+      "x": 1238.828125,
       "y": 233.234375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/10/text": {
-      "x": 698.828125,
+      "x": 1240.828125,
       "y": 234.234375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/2": {
-      "x": 231.5,
+      "x": 773.5,
       "y": 226.078125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/2/text": {
-      "x": 233.5,
+      "x": 775.5,
       "y": 227.078125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/3": {
-      "x": 289.671875,
+      "x": 831.671875,
       "y": 233.234375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/3/text": {
-      "x": 291.671875,
+      "x": 833.671875,
       "y": 234.234375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/4": {
-      "x": 347.828125,
+      "x": 889.828125,
       "y": 233.234375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/4/text": {
-      "x": 349.828125,
+      "x": 891.828125,
       "y": 234.234375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/5": {
-      "x": 406,
+      "x": 948,
       "y": 233.234375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/5/text": {
-      "x": 408,
+      "x": 950,
       "y": 234.234375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/6": {
-      "x": 464.171875,
+      "x": 1006.171875,
       "y": 233.234375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/6/text": {
-      "x": 466.171875,
+      "x": 1008.171875,
       "y": 234.234375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/7": {
-      "x": 522.328125,
+      "x": 1064.328125,
       "y": 226.078125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/7/text": {
-      "x": 524.328125,
+      "x": 1066.328125,
       "y": 227.078125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/8": {
-      "x": 580.5,
+      "x": 1122.5,
       "y": 226.078125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/8/text": {
-      "x": 582.5,
+      "x": 1124.5,
       "y": 227.078125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/9": {
-      "x": 638.671875,
+      "x": 1180.671875,
       "y": 233.234375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/0/9/text": {
-      "x": 640.671875,
+      "x": 1182.671875,
       "y": 234.234375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/0": {
-      "x": 57,
+      "x": 599,
       "y": 242.375,
       "w": 116.328125,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/0/text": {
-      "x": 59,
+      "x": 601,
       "y": 243.375,
       "w": 112.328125,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/1": {
-      "x": 173.328125,
+      "x": 715.328125,
       "y": 249.53125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/1/text": {
-      "x": 175.328125,
+      "x": 717.328125,
       "y": 250.53125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/10": {
-      "x": 696.828125,
+      "x": 1238.828125,
       "y": 249.53125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/10/text": {
-      "x": 698.828125,
+      "x": 1240.828125,
       "y": 250.53125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/2": {
-      "x": 231.5,
+      "x": 773.5,
       "y": 242.375,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/2/text": {
-      "x": 233.5,
+      "x": 775.5,
       "y": 243.375,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/3": {
-      "x": 289.671875,
+      "x": 831.671875,
       "y": 249.53125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/3/text": {
-      "x": 291.671875,
+      "x": 833.671875,
       "y": 250.53125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/4": {
-      "x": 347.828125,
+      "x": 889.828125,
       "y": 249.53125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/4/text": {
-      "x": 349.828125,
+      "x": 891.828125,
       "y": 250.53125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/5": {
-      "x": 406,
+      "x": 948,
       "y": 249.53125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/5/text": {
-      "x": 408,
+      "x": 950,
       "y": 250.53125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/6": {
-      "x": 464.171875,
+      "x": 1006.171875,
       "y": 249.53125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/6/text": {
-      "x": 466.171875,
+      "x": 1008.171875,
       "y": 250.53125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/7": {
-      "x": 522.328125,
+      "x": 1064.328125,
       "y": 249.53125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/7/text": {
-      "x": 524.328125,
+      "x": 1066.328125,
       "y": 250.53125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/8": {
-      "x": 580.5,
+      "x": 1122.5,
       "y": 242.375,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/8/text": {
-      "x": 582.5,
+      "x": 1124.5,
       "y": 243.375,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/9": {
-      "x": 638.671875,
+      "x": 1180.671875,
       "y": 249.53125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/1/9/text": {
-      "x": 640.671875,
+      "x": 1182.671875,
       "y": 250.53125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/0": {
-      "x": 57,
+      "x": 599,
       "y": 258.671875,
       "w": 116.328125,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/0/text": {
-      "x": 59,
+      "x": 601,
       "y": 259.671875,
       "w": 112.328125,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/1": {
-      "x": 173.328125,
+      "x": 715.328125,
       "y": 265.828125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/1/text": {
-      "x": 175.328125,
+      "x": 717.328125,
       "y": 266.828125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/10": {
-      "x": 696.828125,
+      "x": 1238.828125,
       "y": 265.828125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/10/text": {
-      "x": 698.828125,
+      "x": 1240.828125,
       "y": 266.828125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/2": {
-      "x": 231.5,
+      "x": 773.5,
       "y": 265.828125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/2/text": {
-      "x": 233.5,
+      "x": 775.5,
       "y": 266.828125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/3": {
-      "x": 289.671875,
+      "x": 831.671875,
       "y": 258.671875,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/3/text": {
-      "x": 291.671875,
+      "x": 833.671875,
       "y": 259.671875,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/4": {
-      "x": 347.828125,
+      "x": 889.828125,
       "y": 258.671875,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/4/text": {
-      "x": 349.828125,
+      "x": 891.828125,
       "y": 259.671875,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/5": {
-      "x": 406,
+      "x": 948,
       "y": 265.828125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/5/text": {
-      "x": 408,
+      "x": 950,
       "y": 266.828125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/6": {
-      "x": 464.171875,
+      "x": 1006.171875,
       "y": 265.828125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/6/text": {
-      "x": 466.171875,
+      "x": 1008.171875,
       "y": 266.828125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/7": {
-      "x": 522.328125,
+      "x": 1064.328125,
       "y": 258.671875,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/7/text": {
-      "x": 524.328125,
+      "x": 1066.328125,
       "y": 259.671875,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/8": {
-      "x": 580.5,
+      "x": 1122.5,
       "y": 258.671875,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/8/text": {
-      "x": 582.5,
+      "x": 1124.5,
       "y": 259.671875,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/9": {
-      "x": 638.671875,
+      "x": 1180.671875,
       "y": 265.828125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/2/9/text": {
-      "x": 640.671875,
+      "x": 1182.671875,
       "y": 266.828125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/0": {
-      "x": 57,
+      "x": 599,
       "y": 274.96875,
       "w": 116.328125,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/0/text": {
-      "x": 59,
+      "x": 601,
       "y": 275.96875,
       "w": 112.328125,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/1": {
-      "x": 173.328125,
+      "x": 715.328125,
       "y": 282.125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/1/text": {
-      "x": 175.328125,
+      "x": 717.328125,
       "y": 283.125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/10": {
-      "x": 696.828125,
+      "x": 1238.828125,
       "y": 282.125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/10/text": {
-      "x": 698.828125,
+      "x": 1240.828125,
       "y": 283.125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/2": {
-      "x": 231.5,
+      "x": 773.5,
       "y": 282.125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/2/text": {
-      "x": 233.5,
+      "x": 775.5,
       "y": 283.125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/3": {
-      "x": 289.671875,
+      "x": 831.671875,
       "y": 282.125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/3/text": {
-      "x": 291.671875,
+      "x": 833.671875,
       "y": 283.125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/4": {
-      "x": 347.828125,
+      "x": 889.828125,
       "y": 274.96875,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/4/text": {
-      "x": 349.828125,
+      "x": 891.828125,
       "y": 275.96875,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/5": {
-      "x": 406,
+      "x": 948,
       "y": 282.125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/5/text": {
-      "x": 408,
+      "x": 950,
       "y": 283.125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/6": {
-      "x": 464.171875,
+      "x": 1006.171875,
       "y": 282.125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/6/text": {
-      "x": 466.171875,
+      "x": 1008.171875,
       "y": 283.125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/7": {
-      "x": 522.328125,
+      "x": 1064.328125,
       "y": 282.125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/7/text": {
-      "x": 524.328125,
+      "x": 1066.328125,
       "y": 283.125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/8": {
-      "x": 580.5,
+      "x": 1122.5,
       "y": 274.96875,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/8/text": {
-      "x": 582.5,
+      "x": 1124.5,
       "y": 275.96875,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/9": {
-      "x": 638.671875,
+      "x": 1180.671875,
       "y": 282.125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/3/9/text": {
-      "x": 640.671875,
+      "x": 1182.671875,
       "y": 283.125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/0": {
-      "x": 57,
+      "x": 599,
       "y": 291.265625,
       "w": 116.328125,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/0/text": {
-      "x": 59,
+      "x": 601,
       "y": 292.265625,
       "w": 112.328125,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/1": {
-      "x": 173.328125,
+      "x": 715.328125,
       "y": 291.265625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/1/text": {
-      "x": 175.328125,
+      "x": 717.328125,
       "y": 292.265625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/10": {
-      "x": 696.828125,
+      "x": 1238.828125,
       "y": 298.421875,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/10/text": {
-      "x": 698.828125,
+      "x": 1240.828125,
       "y": 299.421875,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/2": {
-      "x": 231.5,
+      "x": 773.5,
       "y": 291.265625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/2/text": {
-      "x": 233.5,
+      "x": 775.5,
       "y": 292.265625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/3": {
-      "x": 289.671875,
+      "x": 831.671875,
       "y": 291.265625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/3/text": {
-      "x": 291.671875,
+      "x": 833.671875,
       "y": 292.265625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/4": {
-      "x": 347.828125,
+      "x": 889.828125,
       "y": 291.265625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/4/text": {
-      "x": 349.828125,
+      "x": 891.828125,
       "y": 292.265625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/5": {
-      "x": 406,
+      "x": 948,
       "y": 291.265625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/5/text": {
-      "x": 408,
+      "x": 950,
       "y": 292.265625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/6": {
-      "x": 464.171875,
+      "x": 1006.171875,
       "y": 291.265625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/6/text": {
-      "x": 466.171875,
+      "x": 1008.171875,
       "y": 292.265625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/7": {
-      "x": 522.328125,
+      "x": 1064.328125,
       "y": 291.265625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/7/text": {
-      "x": 524.328125,
+      "x": 1066.328125,
       "y": 292.265625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/8": {
-      "x": 580.5,
+      "x": 1122.5,
       "y": 291.265625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/8/text": {
-      "x": 582.5,
+      "x": 1124.5,
       "y": 292.265625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/9": {
-      "x": 638.671875,
+      "x": 1180.671875,
       "y": 298.421875,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/4/9/text": {
-      "x": 640.671875,
+      "x": 1182.671875,
       "y": 299.421875,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/0": {
-      "x": 57,
+      "x": 599,
       "y": 307.5625,
       "w": 116.328125,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/0/text": {
-      "x": 59,
+      "x": 601,
       "y": 308.5625,
       "w": 112.328125,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/1": {
-      "x": 173.328125,
+      "x": 715.328125,
       "y": 314.71875,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/1/text": {
-      "x": 175.328125,
+      "x": 717.328125,
       "y": 315.71875,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/10": {
-      "x": 696.828125,
+      "x": 1238.828125,
       "y": 314.71875,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/10/text": {
-      "x": 698.828125,
+      "x": 1240.828125,
       "y": 315.71875,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/2": {
-      "x": 231.5,
+      "x": 773.5,
       "y": 307.5625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/2/text": {
-      "x": 233.5,
+      "x": 775.5,
       "y": 308.5625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/3": {
-      "x": 289.671875,
+      "x": 831.671875,
       "y": 314.71875,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/3/text": {
-      "x": 291.671875,
+      "x": 833.671875,
       "y": 315.71875,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/4": {
-      "x": 347.828125,
+      "x": 889.828125,
       "y": 307.5625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/4/text": {
-      "x": 349.828125,
+      "x": 891.828125,
       "y": 308.5625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/5": {
-      "x": 406,
+      "x": 948,
       "y": 314.71875,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/5/text": {
-      "x": 408,
+      "x": 950,
       "y": 315.71875,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/6": {
-      "x": 464.171875,
+      "x": 1006.171875,
       "y": 307.5625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/6/text": {
-      "x": 466.171875,
+      "x": 1008.171875,
       "y": 308.5625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/7": {
-      "x": 522.328125,
+      "x": 1064.328125,
       "y": 314.71875,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/7/text": {
-      "x": 524.328125,
+      "x": 1066.328125,
       "y": 315.71875,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/8": {
-      "x": 580.5,
+      "x": 1122.5,
       "y": 307.5625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/8/text": {
-      "x": 582.5,
+      "x": 1124.5,
       "y": 308.5625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/9": {
-      "x": 638.671875,
+      "x": 1180.671875,
       "y": 314.71875,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/5/9/text": {
-      "x": 640.671875,
+      "x": 1182.671875,
       "y": 315.71875,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/0": {
-      "x": 57,
+      "x": 599,
       "y": 323.859375,
       "w": 116.328125,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/0/text": {
-      "x": 59,
+      "x": 601,
       "y": 324.859375,
       "w": 112.328125,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/1": {
-      "x": 173.328125,
+      "x": 715.328125,
       "y": 331.015625,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/1/text": {
-      "x": 175.328125,
+      "x": 717.328125,
       "y": 332.015625,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/10": {
-      "x": 696.828125,
+      "x": 1238.828125,
       "y": 331.015625,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/10/text": {
-      "x": 698.828125,
+      "x": 1240.828125,
       "y": 332.015625,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/2": {
-      "x": 231.5,
+      "x": 773.5,
       "y": 331.015625,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/2/text": {
-      "x": 233.5,
+      "x": 775.5,
       "y": 332.015625,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/3": {
-      "x": 289.671875,
+      "x": 831.671875,
       "y": 331.015625,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/3/text": {
-      "x": 291.671875,
+      "x": 833.671875,
       "y": 332.015625,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/4": {
-      "x": 347.828125,
+      "x": 889.828125,
       "y": 331.015625,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/4/text": {
-      "x": 349.828125,
+      "x": 891.828125,
       "y": 332.015625,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/5": {
-      "x": 406,
+      "x": 948,
       "y": 331.015625,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/5/text": {
-      "x": 408,
+      "x": 950,
       "y": 332.015625,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/6": {
-      "x": 464.171875,
+      "x": 1006.171875,
       "y": 331.015625,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/6/text": {
-      "x": 466.171875,
+      "x": 1008.171875,
       "y": 332.015625,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/7": {
-      "x": 522.328125,
+      "x": 1064.328125,
       "y": 323.859375,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/7/text": {
-      "x": 524.328125,
+      "x": 1066.328125,
       "y": 324.859375,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/8": {
-      "x": 580.5,
+      "x": 1122.5,
       "y": 323.859375,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/8/text": {
-      "x": 582.5,
+      "x": 1124.5,
       "y": 324.859375,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/9": {
-      "x": 638.671875,
+      "x": 1180.671875,
       "y": 331.015625,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/6/9/text": {
-      "x": 640.671875,
+      "x": 1182.671875,
       "y": 332.015625,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/0": {
-      "x": 57,
+      "x": 599,
       "y": 340.15625,
       "w": 116.328125,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/0/text": {
-      "x": 59,
+      "x": 601,
       "y": 341.15625,
       "w": 112.328125,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/1": {
-      "x": 173.328125,
+      "x": 715.328125,
       "y": 347.3125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/1/text": {
-      "x": 175.328125,
+      "x": 717.328125,
       "y": 348.3125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/10": {
-      "x": 696.828125,
+      "x": 1238.828125,
       "y": 347.3125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/10/text": {
-      "x": 698.828125,
+      "x": 1240.828125,
       "y": 348.3125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/2": {
-      "x": 231.5,
+      "x": 773.5,
       "y": 347.3125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/2/text": {
-      "x": 233.5,
+      "x": 775.5,
       "y": 348.3125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/3": {
-      "x": 289.671875,
+      "x": 831.671875,
       "y": 347.3125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/3/text": {
-      "x": 291.671875,
+      "x": 833.671875,
       "y": 348.3125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/4": {
-      "x": 347.828125,
+      "x": 889.828125,
       "y": 347.3125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/4/text": {
-      "x": 349.828125,
+      "x": 891.828125,
       "y": 348.3125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/5": {
-      "x": 406,
+      "x": 948,
       "y": 347.3125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/5/text": {
-      "x": 408,
+      "x": 950,
       "y": 348.3125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/6": {
-      "x": 464.171875,
+      "x": 1006.171875,
       "y": 347.3125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/6/text": {
-      "x": 466.171875,
+      "x": 1008.171875,
       "y": 348.3125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/7": {
-      "x": 522.328125,
+      "x": 1064.328125,
       "y": 347.3125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/7/text": {
-      "x": 524.328125,
+      "x": 1066.328125,
       "y": 348.3125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/8": {
-      "x": 580.5,
+      "x": 1122.5,
       "y": 340.15625,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/8/text": {
-      "x": 582.5,
+      "x": 1124.5,
       "y": 341.15625,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/9": {
-      "x": 638.671875,
+      "x": 1180.671875,
       "y": 347.3125,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/7/9/text": {
-      "x": 640.671875,
+      "x": 1182.671875,
       "y": 348.3125,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/0": {
-      "x": 57,
+      "x": 599,
       "y": 356.453125,
       "w": 116.328125,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/0/text": {
-      "x": 59,
+      "x": 601,
       "y": 357.453125,
       "w": 112.328125,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/1": {
-      "x": 173.328125,
+      "x": 715.328125,
       "y": 363.609375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/1/text": {
-      "x": 175.328125,
+      "x": 717.328125,
       "y": 364.609375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/10": {
-      "x": 696.828125,
+      "x": 1238.828125,
       "y": 363.609375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/10/text": {
-      "x": 698.828125,
+      "x": 1240.828125,
       "y": 364.609375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/2": {
-      "x": 231.5,
+      "x": 773.5,
       "y": 363.609375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/2/text": {
-      "x": 233.5,
+      "x": 775.5,
       "y": 364.609375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/3": {
-      "x": 289.671875,
+      "x": 831.671875,
       "y": 363.609375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/3/text": {
-      "x": 291.671875,
+      "x": 833.671875,
       "y": 364.609375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/4": {
-      "x": 347.828125,
+      "x": 889.828125,
       "y": 363.609375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/4/text": {
-      "x": 349.828125,
+      "x": 891.828125,
       "y": 364.609375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/5": {
-      "x": 406,
+      "x": 948,
       "y": 363.609375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/5/text": {
-      "x": 408,
+      "x": 950,
       "y": 364.609375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/6": {
-      "x": 464.171875,
+      "x": 1006.171875,
       "y": 363.609375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/6/text": {
-      "x": 466.171875,
+      "x": 1008.171875,
       "y": 364.609375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/7": {
-      "x": 522.328125,
+      "x": 1064.328125,
       "y": 363.609375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/7/text": {
-      "x": 524.328125,
+      "x": 1066.328125,
       "y": 364.609375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/8": {
-      "x": 580.5,
+      "x": 1122.5,
       "y": 363.609375,
       "w": 58.171875,
       "h": 2
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/8/text": {
-      "x": 582.5,
+      "x": 1124.5,
       "y": 364.609375,
       "w": 54.171875,
       "h": 0
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/9": {
-      "x": 638.671875,
+      "x": 1180.671875,
       "y": 356.453125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/8/9/text": {
-      "x": 640.671875,
+      "x": 1182.671875,
       "y": 357.453125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/0": {
-      "x": 57,
+      "x": 599,
       "y": 372.75,
       "w": 116.328125,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/0/text": {
-      "x": 59,
+      "x": 601,
       "y": 373.75,
       "w": 112.328125,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/1": {
-      "x": 173.328125,
+      "x": 715.328125,
       "y": 372.75,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/1/text": {
-      "x": 175.328125,
+      "x": 717.328125,
       "y": 373.75,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/10": {
-      "x": 696.828125,
+      "x": 1238.828125,
       "y": 372.75,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/10/text": {
-      "x": 698.828125,
+      "x": 1240.828125,
       "y": 373.75,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/2": {
-      "x": 231.5,
+      "x": 773.5,
       "y": 372.75,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/2/text": {
-      "x": 233.5,
+      "x": 775.5,
       "y": 373.75,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/3": {
-      "x": 289.671875,
+      "x": 831.671875,
       "y": 372.75,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/3/text": {
-      "x": 291.671875,
+      "x": 833.671875,
       "y": 373.75,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/4": {
-      "x": 347.828125,
+      "x": 889.828125,
       "y": 372.75,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/4/text": {
-      "x": 349.828125,
+      "x": 891.828125,
       "y": 373.75,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/5": {
-      "x": 406,
+      "x": 948,
       "y": 372.75,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/5/text": {
-      "x": 408,
+      "x": 950,
       "y": 373.75,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/6": {
-      "x": 464.171875,
+      "x": 1006.171875,
       "y": 372.75,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/6/text": {
-      "x": 466.171875,
+      "x": 1008.171875,
       "y": 373.75,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/7": {
-      "x": 522.328125,
+      "x": 1064.328125,
       "y": 372.75,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/7/text": {
-      "x": 524.328125,
+      "x": 1066.328125,
       "y": 373.75,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/8": {
-      "x": 580.5,
+      "x": 1122.5,
       "y": 372.75,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/8/text": {
-      "x": 582.5,
+      "x": 1124.5,
       "y": 373.75,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/9": {
-      "x": 638.671875,
+      "x": 1180.671875,
       "y": 372.75,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/9/9/text": {
-      "x": 640.671875,
+      "x": 1182.671875,
       "y": 373.75,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/0": {
-      "x": 57,
+      "x": 599,
       "y": 209.78125,
       "w": 116.328125,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/0/text": {
-      "x": 59,
+      "x": 601,
       "y": 210.78125,
       "w": 112.328125,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/1": {
-      "x": 173.328125,
+      "x": 715.328125,
       "y": 209.78125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/1/text": {
-      "x": 175.328125,
+      "x": 717.328125,
       "y": 210.78125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/10": {
-      "x": 696.828125,
+      "x": 1238.828125,
       "y": 209.78125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/10/text": {
-      "x": 698.828125,
+      "x": 1240.828125,
       "y": 210.78125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/2": {
-      "x": 231.5,
+      "x": 773.5,
       "y": 209.78125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/2/text": {
-      "x": 233.5,
+      "x": 775.5,
       "y": 210.78125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/3": {
-      "x": 289.671875,
+      "x": 831.671875,
       "y": 209.78125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/3/text": {
-      "x": 291.671875,
+      "x": 833.671875,
       "y": 210.78125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/4": {
-      "x": 347.828125,
+      "x": 889.828125,
       "y": 209.78125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/4/text": {
-      "x": 349.828125,
+      "x": 891.828125,
       "y": 210.78125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/5": {
-      "x": 406,
+      "x": 948,
       "y": 209.78125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/5/text": {
-      "x": 408,
+      "x": 950,
       "y": 210.78125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/6": {
-      "x": 464.171875,
+      "x": 1006.171875,
       "y": 209.78125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/6/text": {
-      "x": 466.171875,
+      "x": 1008.171875,
       "y": 210.78125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/7": {
-      "x": 522.328125,
+      "x": 1064.328125,
       "y": 209.78125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/7/text": {
-      "x": 524.328125,
+      "x": 1066.328125,
       "y": 210.78125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/8": {
-      "x": 580.5,
+      "x": 1122.5,
       "y": 209.78125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/8/text": {
-      "x": 582.5,
+      "x": 1124.5,
       "y": 210.78125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/9": {
-      "x": 638.671875,
+      "x": 1180.671875,
       "y": 209.78125,
       "w": 58.171875,
       "h": 16.296875
     },
     "lunatic/tfs/doc/script/loaded/markup/0/table/head/9/text": {
-      "x": 640.671875,
+      "x": 1182.671875,
       "y": 210.78125,
       "w": 54.171875,
       "h": 14.296875
     },
     "lunatic/tfs/doc/script/send": {
-      "x": 45,
+      "x": 587,
       "y": 528.421875,
       "w": 722,
       "h": 28
-    },
-    "lunatic/tfs/doc/script/status": {
-      "x": 45,
-      "y": 527.609375,
-      "w": 30.5625,
-      "h": 15.390625
     },
     "lunatic/tfs/gameplay": {
       "x": 0,

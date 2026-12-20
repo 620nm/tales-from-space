@@ -84,634 +84,610 @@
       "h": 15.390625
     },
     "lunatic/tfs/doc/panel": {
-      "x": 32,
+      "x": 572,
       "y": 32,
       "w": 420,
-      "h": 190
+      "h": 93
     },
     "lunatic/tfs/doc/panel#body": {
-      "x": 33,
+      "x": 573,
       "y": 72,
       "w": 418,
-      "h": 149
+      "h": 52
     },
     "lunatic/tfs/doc/panel#close": {
-      "x": 414,
+      "x": 954,
       "y": 38,
       "w": 28,
       "h": 28
     },
     "lunatic/tfs/doc/panel#grip-e": {
-      "x": 443,
+      "x": 983,
       "y": 41,
       "w": 8,
-      "h": 172
+      "h": 75
     },
     "lunatic/tfs/doc/panel#grip-n": {
-      "x": 41,
+      "x": 581,
       "y": 33,
       "w": 402,
       "h": 8
     },
     "lunatic/tfs/doc/panel#grip-ne": {
-      "x": 443,
+      "x": 983,
       "y": 33,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/panel#grip-nw": {
-      "x": 33,
+      "x": 573,
       "y": 33,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/panel#grip-s": {
-      "x": 41,
-      "y": 213,
+      "x": 581,
+      "y": 116,
       "w": 402,
       "h": 8
     },
     "lunatic/tfs/doc/panel#grip-se": {
-      "x": 443,
-      "y": 213,
+      "x": 983,
+      "y": 116,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/panel#grip-sw": {
-      "x": 33,
-      "y": 213,
+      "x": 573,
+      "y": 116,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/panel#grip-w": {
-      "x": 33,
+      "x": 573,
       "y": 41,
       "w": 8,
-      "h": 172
+      "h": 75
     },
     "lunatic/tfs/doc/panel#label": {
-      "x": 42,
+      "x": 582,
       "y": 44.3125,
       "w": 366,
       "h": 15.390625
     },
     "lunatic/tfs/doc/panel#title": {
-      "x": 33,
+      "x": 573,
       "y": 33,
       "w": 418,
       "h": 39
     },
     "lunatic/tfs/doc/panel#window": {
-      "x": 32,
+      "x": 572,
       "y": 32,
       "w": 420,
-      "h": 190
+      "h": 93
     },
     "lunatic/tfs/doc/panel/1": {
-      "x": 56,
+      "x": 548,
       "y": 56,
       "w": 420,
       "h": 520
     },
     "lunatic/tfs/doc/panel/1#body": {
-      "x": 57,
+      "x": 549,
       "y": 96,
       "w": 418,
       "h": 479
     },
     "lunatic/tfs/doc/panel/1#close": {
-      "x": 438,
+      "x": 930,
       "y": 62,
       "w": 28,
       "h": 28
     },
     "lunatic/tfs/doc/panel/1#grip-e": {
-      "x": 467,
+      "x": 959,
       "y": 65,
       "w": 8,
       "h": 502
     },
     "lunatic/tfs/doc/panel/1#grip-n": {
-      "x": 65,
+      "x": 557,
       "y": 57,
       "w": 402,
       "h": 8
     },
     "lunatic/tfs/doc/panel/1#grip-ne": {
-      "x": 467,
+      "x": 959,
       "y": 57,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/panel/1#grip-nw": {
-      "x": 57,
+      "x": 549,
       "y": 57,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/panel/1#grip-s": {
-      "x": 65,
+      "x": 557,
       "y": 567,
       "w": 402,
       "h": 8
     },
     "lunatic/tfs/doc/panel/1#grip-se": {
-      "x": 467,
+      "x": 959,
       "y": 567,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/panel/1#grip-sw": {
-      "x": 57,
+      "x": 549,
       "y": 567,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/doc/panel/1#grip-w": {
-      "x": 57,
+      "x": 549,
       "y": 65,
       "w": 8,
       "h": 502
     },
     "lunatic/tfs/doc/panel/1#label": {
-      "x": 66,
+      "x": 558,
       "y": 68.3125,
       "w": 366,
       "h": 15.390625
     },
     "lunatic/tfs/doc/panel/1#title": {
-      "x": 57,
+      "x": 549,
       "y": 57,
       "w": 418,
       "h": 39
     },
     "lunatic/tfs/doc/panel/1#window": {
-      "x": 56,
+      "x": 548,
       "y": 56,
       "w": 420,
       "h": 520
     },
     "lunatic/tfs/doc/panel/1/action/0": {
-      "x": 69,
+      "x": 561,
       "y": 709.75,
       "w": 382,
       "h": 28
     },
     "lunatic/tfs/doc/panel/1/action/1": {
-      "x": 69,
+      "x": 561,
       "y": 743.75,
       "w": 382,
       "h": 28
     },
     "lunatic/tfs/doc/panel/1/action/2": {
-      "x": 69,
+      "x": 561,
       "y": 777.75,
       "w": 382,
       "h": 28
     },
     "lunatic/tfs/doc/panel/1/action/3": {
-      "x": 69,
+      "x": 561,
       "y": 811.75,
       "w": 382,
       "h": 28
     },
     "lunatic/tfs/doc/panel/1/action/4": {
-      "x": 69,
+      "x": 561,
       "y": 845.75,
       "w": 382,
       "h": 28
     },
     "lunatic/tfs/doc/panel/1/action/5": {
-      "x": 69,
+      "x": 561,
       "y": 879.75,
       "w": 382,
       "h": 28
     },
     "lunatic/tfs/doc/panel/1/body": {
-      "x": 57,
+      "x": 549,
       "y": 96,
       "w": 418,
-      "h": 446.609375
+      "h": 479
     },
     "lunatic/tfs/doc/panel/1/data/0": {
-      "x": 69,
+      "x": 561,
       "y": 116,
       "w": 382,
       "h": 587.75
     },
     "lunatic/tfs/doc/panel/1/data/0/title": {
-      "x": 69,
+      "x": 561,
       "y": 116,
       "w": 382,
       "h": 24
     },
     "lunatic/tfs/doc/panel/1/data/0/value/0": {
-      "x": 69,
+      "x": 561,
       "y": 143,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/0/label": {
-      "x": 69,
+      "x": 561,
       "y": 146,
       "w": 366.203125,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/0/value": {
-      "x": 443.203125,
+      "x": 935.203125,
       "y": 146,
       "w": 7.796875,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/1": {
-      "x": 69,
+      "x": 561,
       "y": 171.1875,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/1/label": {
-      "x": 69,
+      "x": 561,
       "y": 174.1875,
       "w": 366.203125,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/1/value": {
-      "x": 443.203125,
+      "x": 935.203125,
       "y": 174.1875,
       "w": 7.796875,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/10": {
-      "x": 69,
+      "x": 561,
       "y": 424.875,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/10/label": {
-      "x": 69,
+      "x": 561,
       "y": 427.875,
       "w": 358.40625,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/10/value": {
-      "x": 435.40625,
+      "x": 927.40625,
       "y": 427.875,
       "w": 15.59375,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/11": {
-      "x": 69,
+      "x": 561,
       "y": 453.0625,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/11/label": {
-      "x": 69,
+      "x": 561,
       "y": 456.0625,
       "w": 358.40625,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/11/value": {
-      "x": 435.40625,
+      "x": 927.40625,
       "y": 456.0625,
       "w": 15.59375,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/12": {
-      "x": 69,
+      "x": 561,
       "y": 481.25,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/12/label": {
-      "x": 69,
+      "x": 561,
       "y": 484.25,
       "w": 358.40625,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/12/value": {
-      "x": 435.40625,
+      "x": 927.40625,
       "y": 484.25,
       "w": 15.59375,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/13": {
-      "x": 69,
+      "x": 561,
       "y": 509.4375,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/13/label": {
-      "x": 69,
+      "x": 561,
       "y": 512.4375,
       "w": 358.40625,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/13/value": {
-      "x": 435.40625,
+      "x": 927.40625,
       "y": 512.4375,
       "w": 15.59375,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/14": {
-      "x": 69,
+      "x": 561,
       "y": 537.625,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/14/label": {
-      "x": 69,
+      "x": 561,
       "y": 540.625,
       "w": 358.40625,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/14/value": {
-      "x": 435.40625,
+      "x": 927.40625,
       "y": 540.625,
       "w": 15.59375,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/15": {
-      "x": 69,
+      "x": 561,
       "y": 565.8125,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/15/label": {
-      "x": 69,
+      "x": 561,
       "y": 568.8125,
       "w": 358.40625,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/15/value": {
-      "x": 435.40625,
+      "x": 927.40625,
       "y": 568.8125,
       "w": 15.59375,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/16": {
-      "x": 69,
+      "x": 561,
       "y": 594,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/16/label": {
-      "x": 69,
+      "x": 561,
       "y": 597,
       "w": 358.40625,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/16/value": {
-      "x": 435.40625,
+      "x": 927.40625,
       "y": 597,
       "w": 15.59375,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/17": {
-      "x": 69,
+      "x": 561,
       "y": 622.1875,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/17/label": {
-      "x": 69,
+      "x": 561,
       "y": 625.1875,
       "w": 358.40625,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/17/value": {
-      "x": 435.40625,
+      "x": 927.40625,
       "y": 625.1875,
       "w": 15.59375,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/18": {
-      "x": 69,
+      "x": 561,
       "y": 650.375,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/18/label": {
-      "x": 69,
+      "x": 561,
       "y": 653.375,
       "w": 358.40625,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/18/value": {
-      "x": 435.40625,
+      "x": 927.40625,
       "y": 653.375,
       "w": 15.59375,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/19": {
-      "x": 69,
+      "x": 561,
       "y": 678.5625,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/19/label": {
-      "x": 69,
+      "x": 561,
       "y": 681.5625,
       "w": 358.40625,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/19/value": {
-      "x": 435.40625,
+      "x": 927.40625,
       "y": 681.5625,
       "w": 15.59375,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/2": {
-      "x": 69,
+      "x": 561,
       "y": 199.375,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/2/label": {
-      "x": 69,
+      "x": 561,
       "y": 202.375,
       "w": 366.203125,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/2/value": {
-      "x": 443.203125,
+      "x": 935.203125,
       "y": 202.375,
       "w": 7.796875,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/3": {
-      "x": 69,
+      "x": 561,
       "y": 227.5625,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/3/label": {
-      "x": 69,
+      "x": 561,
       "y": 230.5625,
       "w": 366.203125,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/3/value": {
-      "x": 443.203125,
+      "x": 935.203125,
       "y": 230.5625,
       "w": 7.796875,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/4": {
-      "x": 69,
+      "x": 561,
       "y": 255.75,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/4/label": {
-      "x": 69,
+      "x": 561,
       "y": 258.75,
       "w": 366.203125,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/4/value": {
-      "x": 443.203125,
+      "x": 935.203125,
       "y": 258.75,
       "w": 7.796875,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/5": {
-      "x": 69,
+      "x": 561,
       "y": 283.9375,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/5/label": {
-      "x": 69,
+      "x": 561,
       "y": 286.9375,
       "w": 366.203125,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/5/value": {
-      "x": 443.203125,
+      "x": 935.203125,
       "y": 286.9375,
       "w": 7.796875,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/6": {
-      "x": 69,
+      "x": 561,
       "y": 312.125,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/6/label": {
-      "x": 69,
+      "x": 561,
       "y": 315.125,
       "w": 366.203125,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/6/value": {
-      "x": 443.203125,
+      "x": 935.203125,
       "y": 315.125,
       "w": 7.796875,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/7": {
-      "x": 69,
+      "x": 561,
       "y": 340.3125,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/7/label": {
-      "x": 69,
+      "x": 561,
       "y": 343.3125,
       "w": 366.203125,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/7/value": {
-      "x": 443.203125,
+      "x": 935.203125,
       "y": 343.3125,
       "w": 7.796875,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/8": {
-      "x": 69,
+      "x": 561,
       "y": 368.5,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/8/label": {
-      "x": 69,
+      "x": 561,
       "y": 371.5,
       "w": 366.203125,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/8/value": {
-      "x": 443.203125,
+      "x": 935.203125,
       "y": 371.5,
       "w": 7.796875,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/9": {
-      "x": 69,
+      "x": 561,
       "y": 396.6875,
       "w": 382,
       "h": 25.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/9/label": {
-      "x": 69,
+      "x": 561,
       "y": 399.6875,
       "w": 366.203125,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/data/0/value/9/value": {
-      "x": 443.203125,
+      "x": 935.203125,
       "y": 399.6875,
       "w": 7.796875,
       "h": 18.1875
     },
     "lunatic/tfs/doc/panel/1/document": {
-      "x": 57,
+      "x": 549,
       "y": 96,
       "w": 406,
       "h": 823.75
     },
-    "lunatic/tfs/doc/panel/1/footer": {
-      "x": 57,
-      "y": 542.609375,
-      "w": 418,
-      "h": 32.390625
-    },
-    "lunatic/tfs/doc/panel/1/status": {
-      "x": 69,
-      "y": 551.609375,
-      "w": 30.5625,
-      "h": 15.390625
-    },
     "lunatic/tfs/doc/panel/action/0": {
-      "x": 45,
+      "x": 585,
       "y": 84,
       "w": 382,
       "h": 28
     },
     "lunatic/tfs/doc/panel/body": {
-      "x": 33,
+      "x": 573,
       "y": 72,
       "w": 418,
-      "h": 116.609375
+      "h": 52
     },
     "lunatic/tfs/doc/panel/document": {
-      "x": 33,
+      "x": 573,
       "y": 72,
       "w": 406,
       "h": 52
-    },
-    "lunatic/tfs/doc/panel/footer": {
-      "x": 33,
-      "y": 188.609375,
-      "w": 418,
-      "h": 32.390625
-    },
-    "lunatic/tfs/doc/panel/status": {
-      "x": 45,
-      "y": 197.609375,
-      "w": 30.5625,
-      "h": 15.390625
     },
     "lunatic/tfs/gameplay": {
       "x": 0,

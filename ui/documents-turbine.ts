@@ -83,7 +83,7 @@ function candidates(id: string, doc: DocumentIdentity, state: TurbineState, acti
       text(`${id}/candidate/${index}/name`, candidate.name ?? mac, ["grow", "list-label"]),
       text(`${id}/candidate/${index}/address`, mac, ["hint"]),
       press(`${id}/candidate/${index}/select`, S.tfs(picked ? "ui.turbine.linked_label" : "ui.turbine.select"),
-        scriptAction(doc, "select", mac), { variant: picked ? "selected" : "ghost", disabled: !active || !mac || picked }),
+        scriptAction(doc, "select", mac), { variant: picked ? "selected" : "default", disabled: !active || !mac || picked }),
     ], { cls: ["list-row"] });
   });
   return Section(`${id}/candidates`, S.tfs("ui.turbine.candidates"), [

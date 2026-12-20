@@ -155,7 +155,7 @@ export function operatingComputerBody(
         zone.label,
         scriptAction(doc, "set_zone", zone.id),
         {
-          variant: current === zone.id ? "selected" : "ghost",
+          variant: current === zone.id ? "selected" : "default",
           disabled: !active || current === zone.id,
         },
       ),

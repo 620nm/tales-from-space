@@ -92,7 +92,7 @@ function reach(id: string, doc: DocumentIdentity, live: Live, active: boolean): 
     `${id}/service/${factor}`,
     S.tfs(REACH[factor] ?? "ui.scrubber.reach_factor", { factor: `${factor}×` }),
     scriptAction(doc, "service", factor),
-    { variant: service.value === factor ? "selected" : "ghost", disabled: !active || service.value === factor },
+    { variant: service.value === factor ? "selected" : "default", disabled: !active || service.value === factor },
   )), { gap: 4 })];
 }
 
@@ -107,7 +107,7 @@ function roster(id: string, doc: DocumentIdentity, live: Live, liquid: boolean, 
     nodes.push(row(`${id}/whole_air`, [
       text(`${id}/whole_air/label`, S.tfs(words.heading), ["grow", "list-label"]),
       press(`${id}/whole_air/toggle`, S.tfs(all ? words.all : words.some), documentAction(doc, "whole_air", {}), {
-        variant: all ? "selected" : "ghost", disabled: !active,
+        variant: all ? "selected" : "default", disabled: !active,
       }),
     ], { cls: ["list-row"] }));
   if (filter?.kind === "key_set") {
@@ -126,7 +126,9 @@ function roster(id: string, doc: DocumentIdentity, live: Live, liquid: boolean, 
         if (group) nodes.push(text(`${id}/filter/heading/${index}`, group, ["list-label"]));
       }
       run.push(press(`${id}/filter/${index}`, filter.names[index] ?? key, scriptAction(doc, "filter", key), {
-        variant: filter.value.includes(key) ? "selected" : "ghost", disabled: !active,
+        variant: filter.value.includes(key) ? "selected" : "default",
+        swatch: filter.colors?.[index] ?? undefined,
+        disabled: !active,
       }));
     });
     flush();

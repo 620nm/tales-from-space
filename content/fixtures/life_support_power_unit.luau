@@ -33,8 +33,8 @@ type LspuLightSpec = {
 }
 
 -- Color-coordinated dim LED ambient lighting matching the LSPU's status_led
--- pixels (green grid, amber battery/open_cell, red unpowered/open_empty) and
--- 0.4 s (200 ms + 200 ms) blink cycle on the three active/demand states.
+-- pixels (green grid, amber battery, red unpowered) and 0.4 s (200 ms +
+-- 200 ms) blink cycle on the three active/demand states.
 local LSPU_LIGHTS: { [string]: LspuLightSpec } = table.freeze({
     powered_ready = table.freeze({
         color = "#50E85A",
@@ -74,18 +74,6 @@ local LSPU_LIGHTS: { [string]: LspuLightSpec } = table.freeze({
         power = 0.22,
         pulse_period_s = 0.4,
         pulse_min = 0.55,
-    }) :: LspuLightSpec,
-    open_cell = table.freeze({
-        color = "#F0C83C",
-        range = 1.8,
-        power = 0.18,
-        pulse_period_s = 0,
-    }) :: LspuLightSpec,
-    open_empty = table.freeze({
-        color = "#E05A5A",
-        range = 1.7,
-        power = 0.16,
-        pulse_period_s = 0,
     }) :: LspuLightSpec,
 }) :: { [string]: LspuLightSpec }
 
@@ -169,7 +157,7 @@ local function cell_overlays(cell: Handle, charge_j: number?, capacity_j: number
     return layers
 end
 
-local function closed_led_state(relay: FlowRelay?): string
+local function led_state(relay: FlowRelay?): string
     if relay == nil then
         return "unpowered"
     end
@@ -180,15 +168,30 @@ local function closed_led_state(relay: FlowRelay?): string
         return "powered_ready"
     end
     if relay.mode == "battery" then
+        if not relay.has_store then
+            if relay.demand then
+                return "unpowered_demand"
+            end
+            return "unpowered"
+        end
         if relay.active then
             return "battery_active"
         end
+        return "battery_ready"
+    end
+    if relay.has_store and not relay.store_empty then
         return "battery_ready"
     end
     if relay.demand then
         return "unpowered_demand"
     end
     return "unpowered"
+end
+
+local function led_overlay_sprite(unit: Handle, state: string): string
+    local facing = unit.facing
+    local axis = if facing == "east" or facing == "west" then "ew" else "ns"
+    return "lspu_led_" .. state .. "_" .. axis
 end
 
 local function sync_visuals(
@@ -203,34 +206,34 @@ local function sync_visuals(
         then open_override
         else sim.field.get(unit, OPEN_FIELD) == true
     local cell = seated_cell(unit)
+    local relay = relay_override or sim.flow.relay(unit)
+    local state = led_state(relay)
 
     if open then
         local want_state = if cell ~= nil then "open_cell" else "open_empty"
         if unit.state ~= want_state then
             sim.appearance.set_state({ entity = unit, state = want_state })
         end
+        local layers: { string }
         if cell ~= nil then
             local charge_j: number? = if relay_override ~= nil then relay_override.charge_j else nil
             local capacity_j: number? = if relay_override ~= nil then relay_override.capacity_j else nil
-            sim.appearance.set_layers({
-                subject = unit,
-                layers = cell_overlays(cell, charge_j, capacity_j),
-            })
+            layers = cell_overlays(cell, charge_j, capacity_j)
         else
-            sim.appearance.set_layers({ subject = unit, layers = {} })
+            layers = {}
         end
-        sync_light(unit, want_state)
+        layers[#layers + 1] = led_overlay_sprite(unit, state)
+        sim.appearance.set_layers({ subject = unit, layers = layers })
+        sync_light(unit, state)
         return
     end
 
-    local relay = relay_override or sim.flow.relay(unit)
-    local want_state = closed_led_state(relay)
-    if unit.state ~= want_state then
-        sim.appearance.set_state({ entity = unit, state = want_state })
+    if unit.state ~= state then
+        sim.appearance.set_state({ entity = unit, state = state })
     end
     -- Internal cells stay strictly hidden while the panel is closed.
     sim.appearance.set_layers({ subject = unit, layers = {} })
-    sync_light(unit, want_state)
+    sync_light(unit, state)
 end
 
 local function eject_cell(unit: Handle, cell: Handle, actor: Handle, at: TileAddress): ()
@@ -345,6 +348,28 @@ local function handle_relay_done(ev: FlowRelayDonePayload): ()
     }, nil)
 end
 
+local function examine_status_key(relay: FlowRelay?): string
+    if relay == nil then
+        return "lunatic/tfs:entity.life_support_power_unit.examine_unpowered"
+    end
+    if relay.mode == "grid" then
+        if relay.recharging then
+            return "lunatic/tfs:entity.life_support_power_unit.examine_recharging"
+        end
+        return "lunatic/tfs:entity.life_support_power_unit.examine_grid"
+    end
+    if relay.mode == "battery" then
+        if relay.has_store then
+            return "lunatic/tfs:entity.life_support_power_unit.examine_battery"
+        end
+        return "lunatic/tfs:entity.life_support_power_unit.examine_unpowered"
+    end
+    if relay.has_store and not relay.store_empty then
+        return "lunatic/tfs:entity.life_support_power_unit.examine_battery"
+    end
+    return "lunatic/tfs:entity.life_support_power_unit.examine_unpowered"
+end
+
 local function handle_examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
     local lines: { ExamineLineRow } = {}
     for _, line in ev.lines do
@@ -375,18 +400,11 @@ local function handle_examine(ev: ExamineLinesPayload): { lines: { ExamineLineRo
                 }),
             }
         end
-    else
-        local relay = sim.flow.relay(unit)
-        local key = "lunatic/tfs:entity.life_support_power_unit.examine_unpowered"
-        if relay ~= nil and relay.mode == "grid" then
-            key = if relay.recharging
-                then "lunatic/tfs:entity.life_support_power_unit.examine_recharging"
-                else "lunatic/tfs:entity.life_support_power_unit.examine_grid"
-        elseif relay ~= nil and relay.mode == "battery" then
-            key = "lunatic/tfs:entity.life_support_power_unit.examine_battery"
-        end
-        lines[#lines + 1] = { key = "lspu_status", message = sim.msg(key, {}) }
     end
+    lines[#lines + 1] = {
+        key = "lspu_status",
+        message = sim.msg(examine_status_key(sim.flow.relay(unit)), {}),
+    }
     return { lines = lines }
 end
 

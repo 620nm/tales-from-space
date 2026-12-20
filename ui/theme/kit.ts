@@ -8,7 +8,7 @@ import { kitTheme, rule } from "@lunatic/ui";
 import { roles } from "./roles";
 import { edge, press, shade, sprite } from "./parts";
 import {
-  alpha, amber, amberLine, bright, dim, faint, field, ink, line, redLine, ruleLine, teal,
+  alpha, amber, amberLine, bright, dim, faceLine, faint, field, ink, line, redLine, ruleLine, teal,
 } from "./tokens";
 
 export const kitRules: UiStyleRule[] = [
@@ -32,10 +32,17 @@ export const kitRules: UiStyleRule[] = [
   // keep a darker edge than their ink.
   rule("btn", { minHeight: 28, minWidth: 28, fontSize: 12, paddingTop: 4, paddingBottom: 4, paddingLeft: 8, paddingRight: 8, ...press }),
   rule("btn", { color: bright }, "hover"),
+  rule("btn", { opacity: 0.6, cursor: "not-allowed" }, "disabled"),
+  rule("btn-default", { border: edge(line) }),
+  rule("btn-ghost", { border: edge(faceLine) }),
   rule("btn-primary", { border: edge(amberLine) }),
   rule("btn-danger", { border: edge(redLine) }),
   rule("btn-selected", { outline: edge(teal, 2), outlineOffset: -2 }),
   rule("btn-selected", { backgroundColor: alpha(teal, 0.4) }, "hover"),
+  // Flat chrome controls stay borderless while inheriting `btn-ghost`.
+  rule("titlebar-close", { border: edge("transparent") }),
+  rule("btn-chrome-close", { border: edge("transparent") }),
+  rule("tab", { border: edge("transparent") }),
   // pointer-events inherits, so a press in a group the station shows
   // through hands every click to the floor unless it says otherwise.
   rule("choice", { minHeight: 30 }),

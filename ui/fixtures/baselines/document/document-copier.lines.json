@@ -81,7 +81,7 @@
     "lunatic/tfs/doc/script/copy": [
       {
         "start": 0,
-        "x": 158.53125,
+        "x": 498.53125,
         "y": 112,
         "w": 26.515625,
         "h": 14,
@@ -92,7 +92,7 @@
     "lunatic/tfs/doc/script/eject": [
       {
         "start": 0,
-        "x": 211.0625,
+        "x": 551.0625,
         "y": 112,
         "w": 59.796875,
         "h": 14,
@@ -103,7 +103,7 @@
     "lunatic/tfs/doc/script/identity/paper": [
       {
         "start": 0,
-        "x": 314.265625,
+        "x": 654.265625,
         "y": 85,
         "w": 37.5625,
         "h": 13,
@@ -114,7 +114,7 @@
     "lunatic/tfs/doc/script/identity/power": [
       {
         "start": 0,
-        "x": 45,
+        "x": 385,
         "y": 85,
         "w": 30.34375,
         "h": 13,
@@ -125,7 +125,7 @@
     "lunatic/tfs/doc/script/identity/toner": [
       {
         "start": 0,
-        "x": 590.75,
+        "x": 930.75,
         "y": 85,
         "w": 36.25,
         "h": 13,
@@ -136,7 +136,7 @@
     "lunatic/tfs/doc/script/original/part/0": [
       {
         "start": 0,
-        "x": 57,
+        "x": 397,
         "y": 158.390625,
         "w": 133.4375,
         "h": 30,
@@ -145,22 +145,11 @@
       },
       {
         "start": 17,
-        "x": 57,
+        "x": 397,
         "y": 185.890625,
         "w": 59.3125,
         "h": 30,
         "slack": 498.6875,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/status": [
-      {
-        "start": 0,
-        "x": 45,
-        "y": 528.609375,
-        "w": 30.5625,
-        "h": 13,
-        "slack": 0,
         "need": null
       }
     ],

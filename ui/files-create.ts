@@ -53,7 +53,7 @@ export function createFileDialog(id: string, doc: DocumentIdentity, store: Store
       ], { gap: 4, align: "center" }),
     ],
     actions: [
-      press(`${key}/cancel`, S.tfs("ui.files.cancel"), cancel, { variant: "ghost" }),
+      press(`${key}/cancel`, S.tfs("ui.files.cancel"), cancel, { variant: "default" }),
       press(`${key}/confirm`, S.tfs("ui.files.create_confirm"), create,
         { submit: bodyId(id), submitValues: { stem, ext }, variant: "primary", disabled: !active }),
     ],

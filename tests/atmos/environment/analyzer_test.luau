@@ -7,7 +7,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- The analyzer, and the three things worth pointing it at: room air
 -- (including standing puddles), a specific pipe layer, and a portable
 -- canister. Every reading opens the analyzer modal and records an
--- inspection history entry with the canonical chemical MatterBlock
+-- inspection history entry with the canonical substance MatterBlock
 -- (including substance color swatches), without spamming chat.
 
 local function approx(got: number, want: number, eps: number, label: string): ()
@@ -57,6 +57,23 @@ local function row_for(state: ui_controls.Record, key: string): ui_controls.Reco
         end
     end
     return nil
+end
+
+local function has_inspect_toast(value: unknown): boolean
+    if type(value) ~= "table" then
+        return false
+    end
+    local node = value :: { [unknown]: unknown }
+    local id = node["id"]
+    if type(id) == "string" and string.sub(id, 1, 8) == "inspect/" then
+        return true
+    end
+    for _, child in node do
+        if type(child) == "table" and has_inspect_toast(child) then
+            return true
+        end
+    end
+    return false
 end
 
 local function walk(player: number, dir: "north" | "south" | "east" | "west"): ()
@@ -214,6 +231,30 @@ assert(
     assert(row_for(air_rec_gas, "o2")).color == "#808080",
     "inspection receipt oxygen color swatch"
 )
+-- Analyzer readings record into inspection history without popping a HUD toast
+-- (the analyzer modal already presents the full breakdown).
+assert(
+    ui_controls.find(p, "inspection-history") ~= nil,
+    "analyzer reading is available in inspection history"
+)
+assert(
+    not has_inspect_toast(t.ui_tree(p)),
+    "analyzer reading does not render an inspect/<seq> HUD toast"
+)
+ui_controls.press(p, "inspection-history")
+assert(
+    ui_controls.find(p, "history/1") ~= nil,
+    "opening inspection history shows the recorded analyzer reading"
+)
+assert(
+    ui_controls.find(p, "history/1/matter") ~= nil,
+    "history entry renders the analyzer matter breakdown"
+)
+assert(
+    not has_inspect_toast(t.ui_tree(p)),
+    "opening history does not create an inspect/<seq> HUD toast"
+)
+ui_controls.press(p, "inspection-history-close")
 
 -- The finished floor is a visible component over the plating. Step off it
 -- so both its exact component target and its center pixel are unobstructed.
@@ -371,7 +412,7 @@ assert(ground.target_sprite == "analyzer", "air uses analyzer sprite")
 --
 -- One reading answers for all states, so the click that reads the air
 -- over a tile reads the naphtha puddle standing on it too, with its
--- declared chemical color swatch.
+-- declared substance color swatch.
 local ground_matter = ui_controls.record(ground.matter)
 assert(
     ground_matter.volume_l == atmos_cell.CELL_VOLUME_M3 * 1000,

@@ -1,5 +1,5 @@
 // Dock machine panels (`content/lib/dock_panel.luau`): plain vessel docks,
-// thermostat docks, pipe-backed line docks, and chemical dispensers.
+// thermostat docks, pipe-backed line docks, and substance dispensers.
 import type { Json, ListRow, SliderScale, Tone, UiNode } from "@lunatic/ui";
 import { Choice, ChoiceGrid, LabeledList, Section, Stack } from "@lunatic/ui";
 import type {
@@ -155,7 +155,7 @@ export function dockBody(
       `${id}/toggle/eject/switch`,
       S.tfs("module.dock.eject.act"),
       documentAction(doc, "eject", {}),
-      { variant: "ghost", disabled: !active },
+      { variant: "default", disabled: !active },
     ),
   ], { cls: ["list-row"] }));
 
@@ -166,7 +166,7 @@ export function dockBody(
         `${id}/toggle/empty/switch`,
         S.tfs("module.mint.empty.act"),
         documentAction(doc, "empty", {}),
-        { variant: "ghost", disabled: !active },
+        { variant: "default", disabled: !active },
       ),
     ], { cls: ["list-row"] }));
     const amount = state.amount;

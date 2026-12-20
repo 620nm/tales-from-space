@@ -81,7 +81,7 @@
     "lunatic/tfs/doc/modules/link/address": [
       {
         "start": 0,
-        "x": 45,
+        "x": 585,
         "y": 81,
         "w": 112.203125,
         "h": 13,
@@ -92,7 +92,7 @@
     "lunatic/tfs/doc/modules/link/state": [
       {
         "start": 0,
-        "x": 163.203125,
+        "x": 703.203125,
         "y": 81,
         "w": 59.40625,
         "h": 13,
@@ -103,7 +103,7 @@
     "lunatic/tfs/doc/modules/part/0/toggle/link_lock/switch": [
       {
         "start": 0,
-        "x": 382.0625,
+        "x": 922.0625,
         "y": 126,
         "w": 35.9375,
         "h": 14,
@@ -114,7 +114,7 @@
     "lunatic/tfs/doc/modules/part/0/toggle/link_lock/switch/label": [
       {
         "start": 0,
-        "x": 45,
+        "x": 585,
         "y": 125.296875,
         "w": 24.140625,
         "h": 15,
@@ -125,8 +125,8 @@
     "lunatic/tfs/doc/modules/refusal/ok": [
       {
         "start": 0,
-        "x": 350.96875,
-        "y": 331.703125,
+        "x": 890.96875,
+        "y": 137.890625,
         "w": 15.375,
         "h": 14,
         "slack": 0,
@@ -136,8 +136,8 @@
     "lunatic/tfs/doc/modules/refusal/text": [
       {
         "start": 0,
-        "x": 108.671875,
-        "y": 297.90625,
+        "x": 648.671875,
+        "y": 104.109375,
         "w": 266.671875,
         "h": 15,
         "slack": 0,
@@ -147,22 +147,11 @@
     "lunatic/tfs/doc/modules/refusal/title": [
       {
         "start": 0,
-        "x": 108.671875,
-        "y": 270.90625,
+        "x": 648.671875,
+        "y": 77.109375,
         "w": 96.703125,
         "h": 18,
         "slack": 169.96875,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/modules/status": [
-      {
-        "start": 0,
-        "x": 45,
-        "y": 528.609375,
-        "w": 30.5625,
-        "h": 13,
-        "slack": 0,
         "need": null
       }
     ],

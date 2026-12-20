@@ -81,7 +81,7 @@
     "lunatic/tfs/doc/script/paper/commit": [
       {
         "start": 0,
-        "x": 321.75,
+        "x": 661.75,
         "y": 376.609375,
         "w": 28.5,
         "h": 14,
@@ -92,22 +92,11 @@
     "lunatic/tfs/doc/script/paper/hint": [
       {
         "start": 0,
-        "x": 45,
+        "x": 385,
         "y": 405,
         "w": 325.21875,
         "h": 13,
         "slack": 256.78125,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/status": [
-      {
-        "start": 0,
-        "x": 45,
-        "y": 528.609375,
-        "w": 30.5625,
-        "h": 13,
-        "slack": 0,
         "need": null
       }
     ],

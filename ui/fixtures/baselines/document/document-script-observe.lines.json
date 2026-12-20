@@ -81,22 +81,11 @@
     "lunatic/tfs/doc/script/action/0": [
       {
         "start": 0,
-        "x": 174.578125,
+        "x": 714.578125,
         "y": 90.609375,
         "w": 122.8125,
         "h": 14,
         "slack": 241.1875,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/status": [
-      {
-        "start": 0,
-        "x": 45,
-        "y": 198.609375,
-        "w": 30.5625,
-        "h": 13,
-        "slack": 0,
         "need": null
       }
     ],

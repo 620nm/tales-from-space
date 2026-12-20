@@ -81,7 +81,7 @@
     "lunatic/tfs/doc/script/action/0/label": [
       {
         "start": 0,
-        "x": 45,
+        "x": 585,
         "y": 92.90625,
         "w": 81.421875,
         "h": 15,
@@ -92,21 +92,10 @@
     "lunatic/tfs/doc/script/action/0/send": [
       {
         "start": 0,
-        "x": 400.53125,
+        "x": 940.53125,
         "y": 93.609375,
         "w": 17.46875,
         "h": 14,
-        "slack": 0,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/script/status": [
-      {
-        "start": 0,
-        "x": 45,
-        "y": 198.609375,
-        "w": 30.5625,
-        "h": 13,
         "slack": 0,
         "need": null
       }

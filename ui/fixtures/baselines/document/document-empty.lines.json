@@ -81,22 +81,11 @@
     "lunatic/tfs/doc/modules/empty": [
       {
         "start": 0,
-        "x": 45,
+        "x": 585,
         "y": 85,
         "w": 120.484375,
         "h": 13,
         "slack": 261.515625,
-        "need": null
-      }
-    ],
-    "lunatic/tfs/doc/modules/status": [
-      {
-        "start": 0,
-        "x": 45,
-        "y": 528.609375,
-        "w": 30.5625,
-        "h": 13,
-        "slack": 0,
         "need": null
       }
     ],

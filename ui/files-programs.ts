@@ -22,7 +22,7 @@ export function programSummary(
     const key = `${id}/program-summary/${index}`;
     const detail = slot.file ?? (slot.state ? renderLabel(slot.state) : "");
     return row(key, some(
-      press(`${key}/open`, slot.id, openPrograms, { variant: "ghost", ...(submit ? { submit } : {}) }),
+      press(`${key}/open`, slot.id, openPrograms, { variant: "default", ...(submit ? { submit } : {}) }),
       text(`${key}/state`, detail, ["hint", "grow"]),
       text(`${key}/stats`, S.programStats(slot.runs ?? 0, slot.faults ?? 0), ["fsize"]),
     ), { cls: ["workspace-program-summary"] });
@@ -62,7 +62,7 @@ export function programSlotRows(
                     field: "program_unload",
                     option: `${slot.id}:${state.stores?.find((store) => store.key === "host")?.binding ?? ""}`,
                   }),
-                  { variant: "ghost", disabled: !active },
+                  { variant: "default", disabled: !active },
                 )
               : null,
           ),
@@ -79,7 +79,7 @@ export function programSlotRows(
                     field: "program_load",
                     option: `${slot.id}:${file.uid}:${file.binding}`,
                   }),
-                  { variant: "ghost", disabled: !active },
+                  { variant: "default", disabled: !active },
                 ),
               ),
               { gap: 4, wrap: true },

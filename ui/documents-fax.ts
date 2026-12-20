@@ -27,7 +27,7 @@ function controls(id: string, doc: DocumentIdentity, state: FaxState, active: bo
   const toggle = (field: string, action: string, value: boolean, label: string) => press(
     `${id}/${field}`, label,
     scriptAction(doc, action, value ? "off" : "on"),
-    { variant: value ? "selected" : "ghost", disabled: !active },
+    { variant: value ? "selected" : "default", disabled: !active },
   );
   return row(id, [
     toggle("advertise", advertiseAction, state.advertised === true, S.tfs("ui.fax.advertise")),
@@ -59,7 +59,7 @@ function directory(id: string, doc: DocumentIdentity, state: FaxState, active: b
       text(`${id}/entry/${page * PAGE_SIZE + index}/name`, entry.name ?? entry.address ?? "", ["fax-directory-name"]),
       text(`${id}/entry/${page * PAGE_SIZE + index}/address`, entry.address ?? target, ["hint"]),
       press(`${id}/entry/${page * PAGE_SIZE + index}/target`, selected ? S.tfs("ui.fax.selected") : S.tfs("ui.fax.target"),
-        scriptAction(doc, "confirm", sliceUtf8(target, 64)), { variant: selected ? "selected" : "ghost", disabled: !active || !target, cls: ["fax-directory-target"] }),
+        scriptAction(doc, "confirm", sliceUtf8(target, 64)), { variant: selected ? "selected" : "default", disabled: !active || !target, cls: ["fax-directory-target"] }),
     ], { cls: ["fax-directory-row"] });
   });
   const nav = row(`${id}/nav`, [
@@ -98,7 +98,7 @@ export function faxBody(id: string, doc: DocumentIdentity, state: FaxState, acti
     title: S.tfs("ui.fax.confirm_title"),
     body: [text(`${id}/confirm/target`, S.tfs("ui.fax.confirm_target", { target }))],
     actions: [
-      press(`${id}/confirm/cancel`, S.tfs("ui.fax.cancel"), scriptAction(doc, cancelAction), { variant: "ghost" }),
+      press(`${id}/confirm/cancel`, S.tfs("ui.fax.cancel"), scriptAction(doc, cancelAction), { variant: "default" }),
       press(`${id}/confirm/send`, S.tfs("ui.fax.confirm_send"), scriptAction(doc, sendAction, sliceUtf8(target, 64)), { variant: "primary", disabled: !active }),
     ],
   }, { dismissEvent: `${id}/confirm/cancel`, dismissLabel: S.tfs("ui.fax.cancel") }) : null;

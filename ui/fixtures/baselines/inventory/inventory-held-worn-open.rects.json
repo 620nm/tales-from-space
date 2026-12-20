@@ -474,127 +474,127 @@
       "h": 0
     },
     "lunatic/tfs/storage/equipment/back/": {
-      "x": 584,
+      "x": 536,
       "y": 661.609375,
       "w": 320,
       "h": 148
     },
     "lunatic/tfs/storage/equipment/back/#body": {
-      "x": 585,
+      "x": 537,
       "y": 701.609375,
       "w": 318,
       "h": 107
     },
     "lunatic/tfs/storage/equipment/back/#caret": {
-      "x": 892,
+      "x": 844,
       "y": 809.609375,
       "w": 8,
       "h": 4
     },
     "lunatic/tfs/storage/equipment/back/#close": {
-      "x": 866,
+      "x": 818,
       "y": 667.609375,
       "w": 28,
       "h": 28
     },
     "lunatic/tfs/storage/equipment/back/#grip-e": {
-      "x": 895,
+      "x": 847,
       "y": 670.609375,
       "w": 8,
       "h": 130
     },
     "lunatic/tfs/storage/equipment/back/#grip-n": {
-      "x": 593,
+      "x": 545,
       "y": 662.609375,
       "w": 302,
       "h": 8
     },
     "lunatic/tfs/storage/equipment/back/#grip-ne": {
-      "x": 895,
+      "x": 847,
       "y": 662.609375,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/storage/equipment/back/#grip-nw": {
-      "x": 585,
+      "x": 537,
       "y": 662.609375,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/storage/equipment/back/#grip-s": {
-      "x": 593,
+      "x": 545,
       "y": 800.609375,
       "w": 302,
       "h": 8
     },
     "lunatic/tfs/storage/equipment/back/#grip-se": {
-      "x": 895,
+      "x": 847,
       "y": 800.609375,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/storage/equipment/back/#grip-sw": {
-      "x": 585,
+      "x": 537,
       "y": 800.609375,
       "w": 8,
       "h": 8
     },
     "lunatic/tfs/storage/equipment/back/#grip-w": {
-      "x": 585,
+      "x": 537,
       "y": 670.609375,
       "w": 8,
       "h": 130
     },
     "lunatic/tfs/storage/equipment/back/#icon": {
-      "x": 594,
+      "x": 546,
       "y": 672.609375,
       "w": 18,
       "h": 18
     },
     "lunatic/tfs/storage/equipment/back/#label": {
-      "x": 620,
+      "x": 572,
       "y": 673.921875,
       "w": 240,
       "h": 15.390625
     },
     "lunatic/tfs/storage/equipment/back/#title": {
-      "x": 585,
+      "x": 537,
       "y": 662.609375,
       "w": 318,
       "h": 39
     },
     "lunatic/tfs/storage/equipment/back/#window": {
-      "x": 584,
+      "x": 536,
       "y": 661.609375,
       "w": 320,
       "h": 148
     },
     "lunatic/tfs/storage/equipment/back//body": {
-      "x": 585,
+      "x": 537,
       "y": 733.609375,
       "w": 318,
       "h": 75
     },
     "lunatic/tfs/storage/equipment/back//items": {
-      "x": 585,
+      "x": 537,
       "y": 733.609375,
       "w": 306,
       "h": 48
     },
     "lunatic/tfs/storage/equipment/back//off": {
-      "x": 682.796875,
+      "x": 634.796875,
       "y": 703.609375,
       "w": 75.59375,
       "h": 28
     },
     "lunatic/tfs/storage/equipment/back//store": {
-      "x": 592,
+      "x": 544,
       "y": 703.609375,
       "w": 82.796875,
       "h": 28
     },
     "lunatic/tfs/storage/equipment/back//toolbar": {
-      "x": 585,
+      "x": 537,
       "y": 701.609375,
       "w": 318,
       "h": 32
@@ -720,37 +720,37 @@
       "h": 32
     },
     "lunatic/tfs/stored/equipment/back/0/take": {
-      "x": 592,
+      "x": 544,
       "y": 733.609375,
       "w": 40,
       "h": 40
     },
     "lunatic/tfs/stored/equipment/back/0/take/box": {
-      "x": 592,
+      "x": 544,
       "y": 733.609375,
       "w": 40,
       "h": 40
     },
     "lunatic/tfs/stored/equipment/back/0/take/cell": {
-      "x": 592,
+      "x": 544,
       "y": 733.609375,
       "w": 40,
       "h": 40
     },
     "lunatic/tfs/stored/equipment/back/0/take/frame": {
-      "x": 592,
+      "x": 544,
       "y": 733.609375,
       "w": 40,
       "h": 40
     },
     "lunatic/tfs/stored/equipment/back/0/take/icon": {
-      "x": 596,
+      "x": 548,
       "y": 737.609375,
       "w": 32,
       "h": 32
     },
     "lunatic/tfs/stored/equipment/back/0/take/label": {
-      "x": 592,
+      "x": 544,
       "y": 760.421875,
       "w": 40,
       "h": 13.1875

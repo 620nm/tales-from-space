@@ -177,7 +177,6 @@ export function documents(view: GameplayView): UiNode[] {
     }));
     let body: UiNode[];
     let width = WIDTH.modules;
-    let scriptNotice: string | undefined;
     if (state.document === "script") {
       const shelf = shelfScript(state.data);
       const build = buildScript(state.data);
@@ -196,7 +195,6 @@ export function documents(view: GameplayView): UiNode[] {
       const analyzer = analyzerScript(state.data);
       if (shelf) {
         width = WIDTH.shelf;
-        scriptNotice = shelf.notice || undefined;
         body = shelfBody(id, doc, shelf, active);
       } else if (build) {
         width = WIDTH.build;
@@ -277,15 +275,15 @@ export function documents(view: GameplayView): UiNode[] {
     // The host window's body is bare: the padding a document reads at
     // belongs to the document, not to every surface the pack opens.
     const module = state as Partial<ModuleState>;
-    const footer = scriptNotice ?? S.tfs(active ? "ui.document.available" : "ui.document.unavailable");
     const link = linkMeta(id, module, ["doc-heading-meta"], ["doc-heading-state"]);
     const refusal = refusalDialog(id, doc, module);
     return screen(id, {
       ...(link ? { toolbar: [row(`${id}/head`, [link], { cls: ["doc-head"] })] } : {}),
       body: [column(`${id}/document`, body.length ? body : [text(`${id}/empty`, S.tfs("ui.document.empty"), ["hint"])], { cls: ["doc-body"] })],
-      footer: [text(`${id}/status`, footer, [active ? "doc-status" : "doc-unavailable"])],
+      ...(active ? {} : { footer: [text(`${id}/status`, S.tfs("ui.document.unavailable"), ["doc-unavailable"])] }),
       ...(refusal ? { overlay: [refusal] } : {}),
     }, {
+      fit: true,
       cls: ["pane", "doc-pane"],
       style: { width, maxWidth: "100%", maxHeight: 540 },
     });
@@ -306,10 +304,13 @@ export function documents(view: GameplayView): UiNode[] {
       && !vesselScript(script.data) && !dockScript(script.data) && !analyzerScript(script.data)
       && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
       && !stripScript(script.data) && !isDesktop(script.data);
+    const computerScreen = node.class?.includes("computer-screen") === true;
     return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }
       : {}), window: {
-      ...(node.class?.includes("computer-screen") ? { contentAspectRatio: 16 / 9, minWidth: 740, maximizable: true } : {}),
+      ...(computerScreen
+        ? { contentAspectRatio: 16 / 9, minWidth: 740, maximizable: true }
+        : { fitContent: true }),
       ...(titleAsset ? { titleAsset } : {}),
       key: `document/${doc.id}/${doc.generation}`, title: tool?.name || doc.title || module?.name || scriptTitle(doc.state ?? {}),
       close: `doc/${doc.id}/${doc.generation}/close`,
