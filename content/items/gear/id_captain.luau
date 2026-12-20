@@ -1,5 +1,7 @@
+local action_rules = require("@lib/action_rules")
 local physical_profiles = require("@lib/physical_profiles")
-return {
+
+local content = {
     id = "id_captain",
     entity_class = "carried",
     visual_layer = "item",
@@ -15,4 +17,13 @@ return {
     -- What a card reader calls this while a hand holds it.
     hint_tags = { "card" },
     grants = "station.captain",
+    actions = { action_rules.self_use("view_crew_record") },
 }
+
+if sim ~= nil then
+    local crew_record = require("@lib/crew/crew_record")
+    local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    behavior:handle("interaction.use", { kind = "replace", route = "self" }, crew_record.on_self_use)
+end
+
+return content

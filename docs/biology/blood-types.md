@@ -47,20 +47,45 @@ types accepted by each recipient follow tg's `compatible_types`
 | 6 | AB- | 1 | A-, B-, AB-, O- |
 | 7 | AB+ | 5 | A-, A+, B-, B+, O-, O+, AB-, AB+ |
 
-## Typing and transfusions
+## Typing, donor identity, and transfusions
 
 On a primary `body.spawn.done`, after native setup assigns the final name,
-`blood_identity` stamps a type; `on_life` retries when regrown blood can carry
-it and leaves settled types unchanged (`content/bodies/human.luau`; `content/lib/blood_identity.luau`;
-`content/lib/medical/blood_harmony.luau`; the engine's `docs/luau-api/lifecycle.md`). A rider
-meet settles receiver-wins. An incompatible transfusion requests toxin equal
-to half the moles actually moved (`code/modules/mob/living/blood.dm:406-410`);
-incompatible donor blood added directly as a substance makes the same request
+`blood_identity` stamps both the 0-based `type` ref and a positive integer donor
+`dna` token (disjoint from `NO_DONOR_DNA = 0`); `on_life` retries when regrown
+blood can carry it and leaves settled riders unchanged (`content/bodies/human.luau`;
+`content/riders/blood_identity.luau`; `content/lib/blood_identity.luau`;
+`content/lib/medical/blood_harmony.luau`; the engine's `docs/luau-api/lifecycle.md`).
+Minded bodies key identity to the Mind (disambiguating crew sharing a name in
+stamp order while keeping plain keys for unique names); unminded bodies key on
+their entity handle so matching body names do not collide. Synthetic blood packs
+stamp `dna = NO_DONOR_DNA` (`0`) beside their blood type
+(`content/items/vessels/blood_pack.luau`). A rider meet settles receiver-wins,
+preserving both the receiver's `type` and `dna`. An incompatible transfusion
+requests toxin equal to half the moles actually moved
+(`code/modules/mob/living/blood.dm:406-410`); incompatible donor blood added
+directly as a substance makes the same request
 (`code/modules/mob/living/carbon/life.dm:495-499`). Both requests are bounded
 by the native holder's remaining capacity
 (`code/modules/reagents/chemistry/holder/holder.dm:119-124`).
 
 See [IV drips](iv-drip.md) for connection, flow, and disconnection behavior.
+
+## Crew records and deck forensics
+
+`content/lib/crew/crew_record.luau` tracks each minded crewman's name, role,
+blood type, and donor `dna` in round-local state cleared on `round.bootstrap`
+and updated at admission and spawn (`content/lib/crew/admission_record.luau`;
+`content/lib/crew/join_board.luau`; `content/bodies/human.luau`;
+`content/lib/medical/blood_harmony.luau`). Self-using any crew ID card
+(`content/items/gear/id_*.luau`) opens the `crew_record` script document showing
+each crewman's role and blood type.
+
+Deck blood forensics is separate from vessel `blood_identity` `dna`:
+`content/lib/bloodshed.luau` records victim name, donor `dna`, and blood type
+in a pack table keyed by each blood decal's runtime `instance` (emitting
+`lunatic/tfs:deck_blood_forensics` in `content/ledger.luau`), retiring stale
+entries on repaint and clearing them when `content/items/tools/decal_eraser.luau`
+removes a decal.
 
 ## Health analyzer
 

@@ -1,6 +1,8 @@
 local blast = require("@lib/blast")
+local blood_identity = require("@lib/blood_identity")
 local bloodshed = require("@lib/bloodshed")
 local breathing = require("@lib/breathing")
+local crew_record = require("@lib/crew/crew_record")
 local disinfection = require("@lib/medical/disinfection")
 local fall = require("@lib/fall")
 local ignition = require("@lib/ignition")
@@ -128,6 +130,9 @@ local fire_counts: { [string]: number } = { fires_lit = 0, fires_out = 0 }
 sim.handle("round.bootstrap", { kind = "react" }, function()
     fire_counts.fires_lit = 0
     fire_counts.fires_out = 0
+    blood_identity.reset()
+    bloodshed.reset()
+    crew_record.reset()
     strip.reset()
 end)
 
@@ -172,6 +177,10 @@ end)
 -- the same reason the fire tallies above live here rather than on a
 -- thing that burns.
 sim.handle("damage.resolved.done", { kind = "react" }, bloodshed.on_wound)
+local bloodshed_forensics_timer = sim.define("timer", bloodshed.FORENSICS_TIMER, {
+    scope = "round",
+})
+bloodshed_forensics_timer:handle("timer.fire", { kind = "react" }, bloodshed.on_forensics_timer)
 
 -- Thrown hits, shrapnel pellets, and physical-contact impact damage live in
 -- pack policy (`content/lib/impact.luau`).

@@ -758,6 +758,7 @@ if sim ~= nil then
     local wading = require("@lib/wading")
     local fall = require("@lib/fall")
     local cadaver_stock = require("@lib/cadaver_stock")
+    local crew_record = require("@lib/crew/crew_record")
     local join_board = require("@lib/crew/join_board")
     host_illness.attach()
     local swim_timer = sim.define("timer", wading.SWIM_TIMER, { scope = "entity" })
@@ -866,7 +867,8 @@ if sim ~= nil then
         "body.spawn.done",
         { kind = "react", route = "lifecycle" },
         function(ev: { body: Handle }): ()
-            blood_identity.stamp(ev.body)
+            local assigned = blood_identity.stamp(ev.body)
+            crew_record.record_body(ev.body, assigned)
             breathing.schedule(ev.body)
         end
     )

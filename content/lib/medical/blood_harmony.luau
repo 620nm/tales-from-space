@@ -22,6 +22,7 @@
 -- Every tg unit here is a centiliter and 0.025 mol
 -- (docs/chemistry/tg-bridge.md), so each tg figure is carried x 0.025.
 local blood_identity = require("@lib/blood_identity")
+local crew_record = require("@lib/crew/crew_record")
 
 local blood_harmony = {}
 
@@ -115,7 +116,8 @@ function blood_harmony.on_life(ev: MobLifePayload): ()
     end
     -- Retry typing before each blood pass; spawn normally stamped the body,
     -- and this catches a body that gained blood only on a later pass.
-    blood_identity.stamp(body)
+    local assigned = blood_identity.stamp(body)
+    crew_record.record_body(body, assigned)
     local after = restore(body, blood, normal, ev.elapsed_seconds)
     pay_for_missing_blood(body, state, after, normal, ev.elapsed_seconds)
 end

@@ -1,22 +1,38 @@
--- BLOOD IDENTITY: tg's eight human blood types, riding blood.
+-- BLOOD IDENTITY: tg's eight human blood types and donor DNA, riding blood.
 --
--- The kind (`riders/blood_identity.luau`) carries one field, `type`, a
--- ref into the `blood_types` roster. This lib is the one answer beside
--- it: the weights, the compatibility, the one writer and the one meet
--- dispatcher. DNA and contagion slide in beside it without a rewrite
--- (docs/TODO.md, "Blood identity rider").
+-- The kind (`riders/blood_identity.luau`) carries two fields: `type`, a
+-- ref into the `blood_types` roster, and `dna`, a positive integer donor
+-- token (or `NO_DONOR_DNA = 0` for synthetic packs). This lib is the one
+-- answer beside it: the weights, compatibility, collision-free Mind/body
+-- identity assignment, the one writer and the one meet dispatcher.
 --
 -- tg: /datum/blood_type/human and its eight children
 -- (code/modules/mob/living/blood_types.dm:175-240); assignment by
--- random_human_blood_type's weights (code/__HELPERS/mobs.dm:10-22).
+-- random_human_blood_type's weights (code/__HELPERS/mobs.dm:10-22);
+-- donor DNA identity (code/datums/dna/dna.dm:249-257).
 local blood_identity = {}
 
+export type TransfusionToken = {
+    donor: number,
+    receiver: number,
+}
+
+export type DonorIdentity = {
+    key: string,
+    name: string,
+    blood_type: number,
+    dna: number,
+    mind: Mind?,
+    body_ref: EntityRef?,
+}
+
 blood_identity.KIND = "blood_identity"
+blood_identity.NO_DONOR_DNA = 0
 
 -- Roster order is tg's weights order (mobs.dm:14-21): o-, o+, a-, a+,
 -- b-, b+, ab-, ab+. A rider field holds the 0-based position; these
--- Lua arrays are 1-based, so every crossing subtracts one.
-blood_identity.IDS = {
+-- Luau arrays are 1-based, so every crossing subtracts one.
+blood_identity.IDS = table.freeze({
     "o_minus",
     "o_plus",
     "a_minus",
@@ -25,8 +41,8 @@ blood_identity.IDS = {
     "b_plus",
     "ab_minus",
     "ab_plus",
-}
-blood_identity.NAMES = {
+})
+blood_identity.NAMES = table.freeze({
     "O-",
     "O+",
     "A-",
@@ -35,11 +51,12 @@ blood_identity.NAMES = {
     "B+",
     "AB-",
     "AB+",
-}
+})
+
 -- mobs.dm:14-21, verbatim. Total 98.
-local WEIGHTS = { 4, 36, 3, 28, 1, 20, 1, 5 }
+local WEIGHTS = table.freeze({ 4, 36, 3, 28, 1, 20, 1, 5 })
 local TOTAL_WEIGHT = 0
-for _, w in ipairs(WEIGHTS) do
+for _, w in WEIGHTS do
     TOTAL_WEIGHT += w
 end
 
@@ -49,16 +66,16 @@ end
 -- B-: B-, O- (:191-196); B+: B-, B+, O-, O+ (:198-205);
 -- AB-: A-, B-, AB-, O- (:207-214);
 -- AB+: every type (:216-227); O-: O- (:229-233); O+: O-, O+ (:235-240).
-local COMPATIBLE: { { number } } = {
-    { 0 }, -- O-
-    { 0, 1 }, -- O+
-    { 2, 0 }, -- A-
-    { 2, 3, 0, 1 }, -- A+
-    { 4, 0 }, -- B-
-    { 4, 5, 0, 1 }, -- B+
-    { 2, 4, 6, 0 }, -- AB-
-    { 2, 3, 4, 5, 0, 1, 6, 7 }, -- AB+
-}
+local COMPATIBLE: { { number } } = table.freeze({
+    table.freeze({ 0 }), -- O-
+    table.freeze({ 0, 1 }), -- O+
+    table.freeze({ 2, 0 }), -- A-
+    table.freeze({ 2, 3, 0, 1 }), -- A+
+    table.freeze({ 4, 0 }), -- B-
+    table.freeze({ 4, 5, 0, 1 }), -- B+
+    table.freeze({ 2, 4, 6, 0 }), -- AB-
+    table.freeze({ 2, 3, 4, 5, 0, 1, 6, 7 }), -- AB+
+})
 
 -- blood.dm:408: an incompatible transfusion adds toxin at half the
 -- transfused volume. carbon/life.dm:498 says the same for donor blood
@@ -70,10 +87,159 @@ local TOXIN_HALF = 0.5
 -- toxin lands at body temperature.
 local BLOOD_TEMP_K = 310.15
 
-export type TransfusionToken = {
-    donor: number,
-    receiver: number,
-}
+-- Positive 32-bit integer range for donor DNA tokens (1 .. 2^32 - 1),
+-- strictly disjoint from `NO_DONOR_DNA = 0` and exact in IEEE-754 f64.
+local DNA_SPAN = 0xFFFFFFFF
+local KEY_PREFIX = "lunatic/tfs:blood/"
+local BODY_KEY_PREFIX = "lunatic/tfs:blood/body/"
+local MAX_DISAMBIGUATION = 100000
+
+-- Round-local identity registries (cleared on `round.bootstrap`).
+local claimed_keys: { [string]: boolean } = {}
+local mind_identities: { DonorIdentity } = {}
+local body_identities: { [string]: DonorIdentity } = {}
+local donor_by_dna: { [number]: DonorIdentity } = {}
+
+local function sanitize_tail(raw: string, max_len: number): string
+    local tail = raw:lower():gsub("[^a-z0-9_./-]", "_"):sub(1, max_len)
+    if #tail == 0 then
+        return "nameless"
+    end
+    return tail
+end
+
+local function claim_unique_key(base: string): string
+    if not claimed_keys[base] then
+        claimed_keys[base] = true
+        return base
+    end
+    for suffix = 2, MAX_DISAMBIGUATION do
+        local candidate = base .. "/" .. tostring(suffix)
+        if not claimed_keys[candidate] then
+            claimed_keys[candidate] = true
+            return candidate
+        end
+    end
+    error("blood_identity: exhausted unique draw keys for " .. base)
+end
+
+local function mint_dna(key: string): number
+    local drawn = sim.random_keyed("blood_identity.dna", key)
+    local candidate = 1 + math.floor(drawn * DNA_SPAN)
+    if candidate > DNA_SPAN then
+        candidate = DNA_SPAN
+    end
+    for _ = 1, MAX_DISAMBIGUATION do
+        if donor_by_dna[candidate] == nil then
+            return candidate
+        end
+        candidate = if candidate >= DNA_SPAN then 1 else candidate + 1
+    end
+    error("blood_identity: exhausted unique donor DNA tokens")
+end
+
+local function find_mind_identity(mind: Mind): DonorIdentity?
+    for _, entry in mind_identities do
+        if entry.mind == mind then
+            return entry
+        end
+    end
+    return nil
+end
+
+local function settled_fields(owner: Handle): (number?, number?)
+    local entries = sim.riders(owner)
+    if entries == nil then
+        return nil, nil
+    end
+    for _, entry in entries do
+        if entry.id == blood_identity.KIND and entry.pending ~= true then
+            local fields = entry.fields
+            local found_type = fields and fields.type
+            local found_dna = fields and fields.dna
+            local resolved_type = if typeof(found_type) == "number" then found_type else nil
+            local resolved_dna = if typeof(found_dna) == "number" then found_dna else nil
+            return resolved_type, resolved_dna
+        end
+    end
+    return nil, nil
+end
+
+-- Resolve or assign the round-stable blood identity for `body`.
+-- Continuity attaches to the Mind when present (disambiguating crew
+-- sharing a name in stamp order so unique names keep their plain key);
+-- an unminded body keys on its entity handle string (`mob#<id>@g<gen>`)
+-- so matching prototype or body names never collide.
+local function resolve_identity(body: Handle): DonorIdentity
+    local mind = body.mind
+    if mind ~= nil then
+        local existing = find_mind_identity(mind)
+        if existing ~= nil then
+            existing.name = mind.name
+            existing.body_ref = body:ref()
+            return existing
+        end
+        local base = KEY_PREFIX .. sanitize_tail(mind.name, 100)
+        local key = claim_unique_key(base)
+        local drawn = sim.random_keyed("blood_identity.stamp", key)
+        local blood_type = blood_identity.pick(drawn)
+        local dna = mint_dna(key)
+        local created: DonorIdentity = {
+            key = key,
+            name = mind.name,
+            blood_type = blood_type,
+            dna = dna,
+            mind = mind,
+            body_ref = body:ref(),
+        }
+        mind_identities[#mind_identities + 1] = created
+        donor_by_dna[dna] = created
+        return created
+    end
+
+    local entity_key = tostring(body)
+    local existing = body_identities[entity_key]
+    if existing ~= nil then
+        local current_name = body.name
+        if current_name ~= nil and #current_name > 0 then
+            existing.name = current_name
+        end
+        existing.body_ref = body:ref()
+        return existing
+    end
+    local base = BODY_KEY_PREFIX .. sanitize_tail(entity_key, 96)
+    local key = claim_unique_key(base)
+    local drawn = sim.random_keyed("blood_identity.stamp", key)
+    local blood_type = blood_identity.pick(drawn)
+    local dna = mint_dna(key)
+    local created: DonorIdentity = {
+        key = key,
+        name = body.name or "nameless",
+        blood_type = blood_type,
+        dna = dna,
+        mind = nil,
+        body_ref = body:ref(),
+    }
+    body_identities[entity_key] = created
+    donor_by_dna[dna] = created
+    return created
+end
+
+-- Clear round-local identity tables at round bootstrap.
+function blood_identity.reset(): ()
+    table.clear(claimed_keys)
+    table.clear(mind_identities)
+    table.clear(body_identities)
+    table.clear(donor_by_dna)
+end
+
+-- Display name (`"O-"`, `"A+"`, ...) for a 0-based roster index, or nil.
+function blood_identity.name_of(index: number?): string?
+    if index == nil then
+        return nil
+    end
+    return blood_identity.NAMES[index + 1]
+end
 
 -- True when `donor` blood is safe in a `receiver` body, both 0-based
 -- roster indices (blood_types.dm:13, blood.dm:406).
@@ -82,7 +248,7 @@ function blood_identity.compatible(receiver: number, donor: number): boolean
     if list == nil then
         return false
     end
-    for _, candidate in ipairs(list) do
+    for _, candidate in list do
         if candidate == donor then
             return true
         end
@@ -97,7 +263,7 @@ function blood_identity.donors_for(receiver: number): { number }
     if compatible == nil then
         return donors
     end
-    for index, donor in ipairs(compatible) do
+    for index, donor in compatible do
         donors[index] = donor
     end
     return donors
@@ -107,7 +273,7 @@ end
 function blood_identity.pick(u: number): number
     local x = u * TOTAL_WEIGHT
     local acc = 0
-    for i, w in ipairs(WEIGHTS) do
+    for i, w in WEIGHTS do
         acc += w
         if x < acc then
             return i - 1
@@ -116,61 +282,98 @@ function blood_identity.pick(u: number): number
     return #WEIGHTS - 1
 end
 
--- The draw key for a body: its Mind's name, lowered into the resource
--- tail alphabet. Continuity state attaches to the Mind, and the rider
--- persists the outcome, so a body bled dry redraws the same type --
--- your type does not change when you bleed out. The `blood/` prefix
--- keeps the tail's first byte valid whatever the name starts with.
-local function draw_key(body: Handle): string
-    local mind = body.mind
-    local who = (mind and mind.name) or body.name or "nameless"
-    local tail = who:lower():gsub("[^a-z0-9_./-]", "_"):sub(1, 110)
-    return "lunatic/tfs:blood/" .. tail
+-- The holder's settled blood type, or nil when it holds no typed blood:
+-- no rider, or a meeting still waiting on its answer.
+function blood_identity.type_of(owner: Handle): number?
+    local found_type = settled_fields(owner)
+    return found_type
 end
 
--- The holder's settled type, or nil when it holds no typed blood: no
--- rider, or a meeting still waiting on its answer. A pending newcomer
--- is never the answer -- the holder's type is the entry that stays.
-function blood_identity.type_of(owner: Handle): number?
-    local entries = sim.riders(owner)
-    if entries == nil then
+-- The holder's settled donor DNA token (`NO_DONOR_DNA = 0` for synthetic
+-- packs, positive integer for a donor), or nil when it holds no settled
+-- `blood_identity` rider.
+function blood_identity.dna_of(owner: Handle): number?
+    local _, found_dna = settled_fields(owner)
+    return found_dna
+end
+
+-- Donor display name registered for `dna`, or nil for synthetic
+-- (`NO_DONOR_DNA`) or unknown values.
+function blood_identity.donor_name(dna: number?): string?
+    if dna == nil or dna == blood_identity.NO_DONOR_DNA then
         return nil
     end
-    for _, entry in pairs(entries) do
-        if entry.id == blood_identity.KIND and entry.pending ~= true then
-            local found = entry.fields and entry.fields.type
-            if typeof(found) == "number" then
-                return found
-            end
+    local entry = donor_by_dna[dna]
+    if entry == nil then
+        return nil
+    end
+    if entry.mind ~= nil then
+        return entry.mind.name
+    end
+    if entry.body_ref ~= nil then
+        local body = sim.resolve(entry.body_ref)
+        if body ~= nil and body.alive and body.name ~= nil and #body.name > 0 then
+            entry.name = body.name
         end
     end
-    return nil
+    return entry.name
+end
+
+-- Donor display name for the settled blood in `owner`, or nil when
+-- synthetic or untyped.
+function blood_identity.donor_of(owner: Handle): string?
+    return blood_identity.donor_name(blood_identity.dna_of(owner))
+end
+
+-- Assigned donor identity for `body` (readable immediately in the same
+-- occurrence before a buffered `sim.rider.set` commits), or nil.
+function blood_identity.assigned_for(body: Handle): DonorIdentity?
+    local mind = body.mind
+    if mind ~= nil then
+        return find_mind_identity(mind)
+    end
+    return body_identities[tostring(body)]
 end
 
 -- THE ONE WRITER. Primary call is body.spawn.done after native setup
 -- has finalized the Mind and final name; mob.life retries if blood regrows.
-function blood_identity.stamp(body: Handle): ()
-    if blood_identity.type_of(body) ~= nil then
-        return
+function blood_identity.stamp(body: Handle): DonorIdentity?
+    local existing_type, existing_dna = settled_fields(body)
+    if existing_type ~= nil and existing_dna ~= nil then
+        return blood_identity.assigned_for(body)
     end
     local state = sim.body.read(body)
     local blood = state and state.fluid or nil
     if blood == nil or blood <= 0 then
-        return
+        return nil
     end
-    local drawn = sim.random_keyed("blood_identity.stamp", draw_key(body))
-    sim.rider.set({ owner = body, rider = blood_identity.KIND, fields = { type = blood_identity.pick(drawn) } })
+    local identity = resolve_identity(body)
+    local blood_type = if existing_type ~= nil then existing_type else identity.blood_type
+    local dna = if existing_dna ~= nil then existing_dna else identity.dna
+    sim.rider.set({
+        owner = body,
+        rider = blood_identity.KIND,
+        fields = { type = blood_type, dna = dna },
+    })
+    return identity
 end
 
--- Caller supplies a blood-bearing vessel and a 0-based index from 0 to 7.
-function blood_identity.stamp_vessel(vessel: Handle, index: number): ()
-    sim.rider.set({ owner = vessel, rider = blood_identity.KIND, fields = { type = index } })
+-- Caller supplies a blood-bearing vessel, a 0-based index from 0 to 7,
+-- and an optional donor DNA token (defaults to `NO_DONOR_DNA` for
+-- synthetic blood packs).
+function blood_identity.stamp_vessel(vessel: Handle, index: number, dna: number?): ()
+    local resolved_dna = if dna ~= nil then dna else blood_identity.NO_DONOR_DNA
+    sim.rider.set({
+        owner = vessel,
+        rider = blood_identity.KIND,
+        fields = { type = index, dna = resolved_dna },
+    })
 end
 
 -- THE ONE MEET DISPATCHER. Receiver wins, settled explicitly: the
--- settled entry's type is written back over the meeting, compatible
--- or not. The meet carries no moles, so an incompatible type settles
--- here and reacts at the transfer completion, which knows the dose.
+-- settled entry's type and donor DNA are written back over the meeting,
+-- compatible or not. The meet carries no moles, so an incompatible type
+-- settles here and reacts at the transfer completion, which knows the dose.
 -- With no settled entry the first pending one stays, the engine's own
 -- default (the engine's docs/matter/rider.md, Meeting).
 function blood_identity.on_meet(ev: MatterRiderMeetPayload): ()
@@ -181,26 +384,37 @@ function blood_identity.on_meet(ev: MatterRiderMeetPayload): ()
     if entries == nil then
         return
     end
-    local settled: number? = nil
-    local first: number? = nil
-    for _, entry in ipairs(entries) do
+    local settled_type: number? = nil
+    local settled_dna: number? = nil
+    local first_type: number? = nil
+    local first_dna: number? = nil
+    for _, entry in entries do
         if entry.id == blood_identity.KIND then
-            local found = entry.fields and entry.fields.type
-            if typeof(found) == "number" then
-                if first == nil then
-                    first = found
+            local fields = entry.fields
+            local found_type = fields and fields.type
+            local found_dna = fields and fields.dna
+            if typeof(found_type) == "number" and typeof(found_dna) == "number" then
+                if first_type == nil then
+                    first_type = found_type
+                    first_dna = found_dna
                 end
-                if entry.pending ~= true and settled == nil then
-                    settled = found
+                if entry.pending ~= true and settled_type == nil then
+                    settled_type = found_type
+                    settled_dna = found_dna
                 end
             end
         end
     end
-    local keep = settled or first
-    if keep == nil then
+    local keep_type = if settled_type ~= nil then settled_type else first_type
+    local keep_dna = if settled_dna ~= nil then settled_dna else first_dna
+    if keep_type == nil or keep_dna == nil then
         return
     end
-    sim.rider.set({ owner = ev.holder, rider = blood_identity.KIND, fields = { type = keep } })
+    sim.rider.set({
+        owner = ev.holder,
+        rider = blood_identity.KIND,
+        fields = { type = keep_type, dna = keep_dna },
+    })
 end
 
 -- Plain-value command token for an incompatible transfusion, or nil when

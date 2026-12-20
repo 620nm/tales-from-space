@@ -1,9 +1,11 @@
 local clock = require("@helpers/clock")
+local composition = require("@helpers/composition")
 local ui_controls = require("@helpers/ui_controls")
 
--- BLOOD IDENTITY, legs 1-4: typed blood, transfused by needle
--- (`content/lib/blood_identity.luau`, docs/TODO.md "Blood identity
--- rider").
+-- BLOOD IDENTITY, legs 1-4 plus crew record, donor DNA vs synthetic
+-- no-donor value, same-name Mind keying, and deck decal forensics
+-- (`content/lib/blood_identity.luau`, `content/lib/crew/crew_record.luau`,
+-- `content/lib/bloodshed.luau`).
 --
 -- One ward, three crew, a syringe and three beakers: the donor is O-,
 -- the receiver is A+, and the medic operates. Seed 327 deals exactly
@@ -28,6 +30,8 @@ local ui_controls = require("@helpers/ui_controls")
 local SEED = 327
 -- Roster indices (content/rosters/blood_types.luau, tg's weights order).
 local O_MINUS, A_PLUS = 0, 3
+local NO_DONOR_DNA = 0
+local TYPE_NAMES = table.freeze({ "O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+" })
 local NORMAL = 14.0 -- 560 u x 0.025 mol/u = 14 mol (code/__DEFINES/mobs.dm:20).
 
 t.world(
@@ -94,34 +98,97 @@ local function kind_rows(event: string): { any }
     end
     return out
 end
--- A RiderSet row's `type` field, by field name.
-local function set_type(row: any): number?
+-- A RiderSet row's numeric field by name.
+local function set_field(row: any, field_name: string): number?
     if row.fields == nil then
         return nil
     end
-    for _, field in ipairs(row.fields) do
+    for _, field in row.fields do
         local f = field :: any
-        if f.name == "type" and typeof(f.value) == "number" then
+        if f.name == field_name and typeof(f.value) == "number" then
             return f.value
         end
     end
     return nil
 end
--- A vessel's settled type, by field name; nil when it holds none.
-local function rider_type(target: SpecObservedTarget): number?
+local function set_type(row: any): number?
+    return set_field(row, "type")
+end
+local function set_dna(row: any): number?
+    return set_field(row, "dna")
+end
+-- A vessel or body's settled numeric rider field; nil when it holds none.
+local function rider_field(target: SpecObservedTarget, field_name: string): number?
     local entries = t.riders(target)
     if entries == nil then
         return nil
     end
-    for _, entry in ipairs(entries) do
+    for _, entry in entries do
         if entry.id == "blood_identity" then
-            local v: any = entry.fields.type
+            local v: any = entry.fields[field_name]
             if typeof(v) == "number" then
                 return v
             end
         end
     end
     return nil
+end
+local function rider_type(target: SpecObservedTarget): number?
+    return rider_field(target, "type")
+end
+local function rider_dna(target: SpecObservedTarget): number?
+    return rider_field(target, "dna")
+end
+type CrewRecordRow = {
+    name: string,
+    role: string,
+    blood_type: string?,
+}
+local function read_crew_record(viewer: number): { CrewRecordRow }
+    local panel = ui_controls.record(assert(t.ui(viewer, "crew_record"), "crew record window opens"))
+    assert(panel.document == "script", "crew record is a script document")
+    local data = ui_controls.record(panel.data)
+    assert(
+        ui_controls.label_reference(data.title, "pack") == "lunatic/tfs:ui.crew_record.title",
+        "crew record carries its localized title"
+    )
+    local rows: { CrewRecordRow } = {}
+    for index = 1, 32 do
+        local raw = data[string.format("row_%03d", index)]
+        if raw == nil then
+            break
+        end
+        local ref = ui_controls.label_reference(raw, "pack")
+        assert(
+            ref == "lunatic/tfs:ui.crew_record.entry"
+                or ref == "lunatic/tfs:ui.crew_record.entry_untyped",
+            "crew record row uses the keyed entry label"
+        )
+        rows[#rows + 1] = {
+            name = assert(ui_controls.label_argument(raw, "name", "plain"), "row names the crewman"),
+            role = assert(
+                ui_controls.label_argument(raw, "role", "ref", "pack"),
+                "row carries a keyed role label"
+            ),
+            blood_type = ui_controls.label_argument(raw, "blood_type", "plain"),
+        }
+    end
+    return rows
+end
+local function tree_has_text(node: unknown, want: string): boolean
+    if type(node) ~= "table" then
+        return false
+    end
+    local rec = ui_controls.record(node)
+    if rec.text == want or rec.label == want or rec.title == want or rec.value == want then
+        return true
+    end
+    for _, child in rec do
+        if type(child) == "table" and tree_has_text(child, want) then
+            return true
+        end
+    end
+    return false
 end
 local function step(dir: "east" | "west" | "south" | "north")
     t.move(medic, dir)
@@ -211,20 +278,89 @@ end
 -- seed's trio is the pair the legs need plus their operator.
 -- ---------------------------------------------------------------
 t.run_seconds(3)
-local donor_owner, receiver_owner = body_name(1, 1), body_name(3, 1)
+local donor_owner, receiver_owner, medic_owner =
+    body_name(1, 1), body_name(3, 1), body_name(2, 1)
 local stamps = kind_rows("rider_set")
 assert(#stamps == 3, ("three bodies are stamped, got %d"):format(#stamps))
 local dealt: { [string]: number } = {}
-for _, row in ipairs(stamps) do
+local dealt_dna: { [string]: number } = {}
+for _, row in stamps do
     dealt[row.owner] = assert(set_type(row), "a stamp names its type")
+    dealt_dna[row.owner] = assert(set_dna(row), "a stamp names its donor dna")
 end
 assert(dealt[donor_owner] == O_MINUS, "the donor drew O-")
 assert(dealt[receiver_owner] == A_PLUS, "the receiver drew A+")
-assert(dealt[body_name(2, 1)] == A_PLUS, "the medic drew A+")
-for _, who in ipairs({ medic, donor, receiver }) do
+assert(dealt[medic_owner] == A_PLUS, "the medic drew A+")
+local donor_dna = dealt_dna[donor_owner]
+local receiver_dna = dealt_dna[receiver_owner]
+local medic_dna = dealt_dna[medic_owner]
+assert(
+    donor_dna > 0 and receiver_dna > 0 and medic_dna > 0,
+    "every crewman receives a positive donor dna token"
+)
+assert(
+    donor_dna ~= NO_DONOR_DNA and receiver_dna ~= NO_DONOR_DNA and medic_dna ~= NO_DONOR_DNA,
+    "crew donor dna is distinct from the synthetic no-donor value"
+)
+assert(
+    donor_dna ~= receiver_dna and donor_dna ~= medic_dna and receiver_dna ~= medic_dna,
+    "each crewman receives a distinct donor dna token"
+)
+for _, who in { medic, donor, receiver } do
     near(blood_of(who), NORMAL, 1e-9, "everyone starts at the plan normal")
 end
 assert(#t.script_errors() == 0, "stamping runs clean")
+
+-- ---------------------------------------------------------------
+-- CREW RECORD. Any crew ID card displays each player's blood type.
+-- ---------------------------------------------------------------
+t.unequip(medic, "id")
+t.run_ticks(2)
+assert(t.hands(medic).held == "id_medical", "the medic unclips their medical ID")
+t.use_self(medic)
+t.run_ticks(2)
+local crew_rows = read_crew_record(medic)
+assert(#crew_rows == 3, ("crew record lists all three crew, got %d"):format(#crew_rows))
+local record_by_name: { [string]: CrewRecordRow } = {}
+for _, row in crew_rows do
+    record_by_name[row.name] = row
+end
+assert(
+    record_by_name[donor_owner] ~= nil
+        and record_by_name[donor_owner].role == "lunatic/tfs:ui.crew.role.assistant"
+        and record_by_name[donor_owner].blood_type == "O-",
+    "crew record shows the donor's O- blood type"
+)
+assert(
+    record_by_name[receiver_owner] ~= nil
+        and record_by_name[receiver_owner].role == "lunatic/tfs:ui.crew.role.engineer"
+        and record_by_name[receiver_owner].blood_type == "A+",
+    "crew record shows the receiver's A+ blood type"
+)
+assert(
+    record_by_name[medic_owner] ~= nil
+        and record_by_name[medic_owner].role == "lunatic/tfs:ui.crew.role.medic"
+        and record_by_name[medic_owner].blood_type == "A+",
+    "crew record shows the medic's A+ blood type"
+)
+local record_tree = t.ui_tree(medic)
+assert(
+    tree_has_text(record_tree, donor_owner .. " (Assistant) — Blood type: O-"),
+    "rendered crew record displays the donor's blood type"
+)
+assert(
+    tree_has_text(record_tree, receiver_owner .. " (Station Engineer) — Blood type: A+"),
+    "rendered crew record displays the receiver's blood type"
+)
+assert(
+    tree_has_text(record_tree, medic_owner .. " (Medical Doctor) — Blood type: A+"),
+    "rendered crew record displays the medic's blood type"
+)
+t.ui_close(medic, "crew_record")
+t.equip(medic)
+t.run_ticks(2)
+assert(t.hands(medic).held == nil and t.worn(medic).id == "id_medical", "medic re-equips ID card")
+assert(#t.script_errors() == 0, "the crew record leg runs clean")
 
 syringe_target = assert(t.target_at(medic, 2, 2, "syringe"), "the syringe is on the bench")
 take("syringe", 2, 2)
@@ -237,6 +373,10 @@ local arrived0, set0, cleared0 =
 draw_from(donor)
 local barrel = held_blood()
 assert(barrel > 0.01, ("the draw fills the barrel, with %g"):format(barrel))
+assert(
+    rider_dna(assert(syringe_target)) == donor_dna,
+    "the syringe carries the donor's dna"
+)
 flip()
 inject_into(receiver)
 local moved = barrel - held_blood()
@@ -259,6 +399,7 @@ assert(new_meets(receiver_owner, arrived0) == 1, "exactly one meet, on the recei
 local settle = kind_rows("rider_set")[set0 + 1]
 assert(settle.owner == receiver_owner, "the settle is the receiver's")
 assert(set_type(settle) == A_PLUS, "and the receiver stays A+")
+assert(set_dna(settle) == receiver_dna, "and the receiver keeps its own donor dna")
 assert(#t.script_errors() == 0, "the compatible leg runs clean")
 
 -- ---------------------------------------------------------------
@@ -270,6 +411,10 @@ flip()
 draw_from(receiver)
 barrel = held_blood()
 assert(barrel > 0.01, ("the draw fills the barrel, with %g"):format(barrel))
+assert(
+    rider_dna(assert(syringe_target)) == receiver_dna,
+    "the syringe carries the receiver's dna on the reverse draw"
+)
 flip()
 inject_into(donor)
 moved = barrel - held_blood()
@@ -284,6 +429,7 @@ assert(new_meets(donor_owner, arrived0) == 1, "exactly one meet, on the donor")
 settle = kind_rows("rider_set")[set0 + 1]
 assert(settle.owner == donor_owner, "the settle is the donor's")
 assert(set_type(settle) == O_MINUS, "and the donor stays O-: refused")
+assert(set_dna(settle) == donor_dna, "and the donor keeps its own donor dna")
 -- Refused means expelled: the harmony pass trims donor blood only, so
 -- the blood is back on the line while the toxin is still charging.
 t.run_seconds(4)
@@ -308,6 +454,8 @@ local half_a = assert(t.target_at(medic, 1, 2, "beaker"), "half A is on the benc
 local half_b = assert(t.target_at(medic, 3, 2, "beaker_large"), "half B is on the bench")
 assert(rider_type(half_a) == O_MINUS, "half A keeps the donor's type")
 assert(rider_type(half_b) == O_MINUS, "half B keeps the donor's type")
+assert(rider_dna(half_a) == donor_dna, "half A keeps the donor's dna")
+assert(rider_dna(half_b) == donor_dna, "half B keeps the donor's dna")
 assert(#kind_rows("rider_set") - set0 == 0, "the same rider returning is never a meeting")
 assert(#t.script_errors() == 0, "the split leg runs clean")
 
@@ -328,10 +476,9 @@ pour_into("beaker", 1, 2)
 pour_into("beaker", 1, 2)
 assert(next(assert(t.contents(mix))) == nil, "the mix beaker is empty")
 assert(#(t.riders(mix) or {}) == 0, "and riderless")
-assert(
-    rider_type(assert(t.target_at(medic, 1, 2, "beaker"), "half A is on the bench")) == O_MINUS,
-    "the receiving beaker keeps the type"
-)
+local kept_half_a = assert(t.target_at(medic, 1, 2, "beaker"), "half A is on the bench")
+assert(rider_type(kept_half_a) == O_MINUS, "the receiving beaker keeps the type")
+assert(rider_dna(kept_half_a) == donor_dna, "the receiving beaker keeps the donor dna")
 assert(#kind_rows("rider_arrived") - arrived0 == 0, "no arrival is a meeting here")
 assert(#kind_rows("rider_set") - set0 == 0, "so the dispatcher never writes")
 local cleared = kind_rows("rider_cleared")
@@ -349,3 +496,215 @@ assert(
     "as carrier-gone"
 )
 assert(#t.script_errors() == 0, "the carrier-gone leg runs clean")
+
+-- ---------------------------------------------------------------
+-- LEG 5. Vessel donor `dna` vs synthetic `NO_DONOR_DNA`, same-name
+-- crew Mind keying, and deck decal forensics keyed by decal instance.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "forensics ward",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [ "######", "#....#", "#....#", "#....#", "######" ],
+            structures: [
+                (2, 1, "player_spawn", { "jobs": "medic" }),
+                (3, 1, "player_spawn", { "jobs": "assistant" }),
+            ],
+            items: [
+                (1, 1, "toolbox"),
+                (1, 2, "decal_eraser"),
+                (1, 2, "blood_pack.o_minus"),
+                (2, 2, "syringe"),
+                (2, 2, "beaker"),
+                (2, 2, "blood_pack.a_plus"),
+                (3, 2, "blood_pack.random"),
+            ],
+        ),
+    ],
+)]==],
+    41
+)
+
+local SHARED_NAME = "Alex Vance"
+local medic2 = t.connect()
+local victim2 = t.connect()
+
+local function prepare_and_ready(session: number, name: string, job: string): ()
+    local accepted = assert(
+        t.prepare(session, {
+            name = name,
+            choices = { ranked = { job }, fallback = false },
+        }),
+        "connected player accepts draft"
+    )
+    assert(accepted.draft.name == name and accepted.issue == nil, "draft accepted cleanly")
+    local ready = assert(t.ready(session), "draft marked ready")
+    assert(ready.ready and ready.issue == nil, "player ready cleanly")
+end
+
+prepare_and_ready(medic2, SHARED_NAME, "medic")
+prepare_and_ready(victim2, SHARED_NAME, "assistant")
+
+local prep = t.round_status()
+assert(prep.phase == "preparing" and prep.connected == 2 and prep.ready == 2, "cohort ready")
+local remaining_seconds = assert(prep.remaining_seconds, "countdown available")
+t.preparation_steps(remaining_seconds * t.tick_hz())
+assert(t.round_status().phase == "playing", "cohort starts playing")
+t.run_ticks(3)
+t.run_seconds(3)
+
+-- Same-name crew still draw distinct Mind-keyed identities and both
+-- appear on the crew record with their respective roles and blood types.
+local medic2_type = assert(rider_type(t.body_target(medic2, medic2)), "medic2 is blood-typed")
+local medic2_dna = assert(rider_dna(t.body_target(medic2, medic2)), "medic2 has donor dna")
+local victim2_type = assert(rider_type(t.body_target(medic2, victim2)), "victim2 is blood-typed")
+local victim2_dna = assert(rider_dna(t.body_target(medic2, victim2)), "victim2 has donor dna")
+assert(
+    medic2_dna > 0 and victim2_dna > 0 and medic2_dna ~= NO_DONOR_DNA and victim2_dna ~= NO_DONOR_DNA,
+    "both same-named crew have positive donor dna"
+)
+assert(medic2_dna ~= victim2_dna, "same-named crew keep distinct donor dna tokens")
+
+t.unequip(medic2, "id")
+t.run_ticks(2)
+t.use_self(medic2)
+t.run_ticks(2)
+local same_name_rows = read_crew_record(medic2)
+assert(#same_name_rows == 2, ("both same-named crew appear, got %d"):format(#same_name_rows))
+local saw_medic2, saw_victim2 = false, false
+for _, row in same_name_rows do
+    assert(row.name == SHARED_NAME, "crew record keeps the shared name")
+    if row.role == "lunatic/tfs:ui.crew.role.medic" then
+        assert(row.blood_type == TYPE_NAMES[medic2_type + 1], "medic2 blood type matches")
+        saw_medic2 = true
+    elseif row.role == "lunatic/tfs:ui.crew.role.assistant" then
+        assert(row.blood_type == TYPE_NAMES[victim2_type + 1], "victim2 blood type matches")
+        saw_victim2 = true
+    end
+end
+assert(saw_medic2 and saw_victim2, "crew record separates both same-named crewmen")
+t.ui_close(medic2, "crew_record")
+t.equip(medic2)
+t.run_ticks(2)
+
+-- Vessel donor `dna` vs synthetic blood pack `NO_DONOR_DNA = 0`.
+local pack_o = assert(t.target_at(medic2, 1, 2, "blood_pack.o_minus"), "O- blood pack on bench")
+local pack_a = assert(t.target_at(medic2, 2, 2, "blood_pack.a_plus"), "A+ blood pack on bench")
+local pack_r = assert(t.target_at(medic2, 3, 2, "blood_pack.random"), "random blood pack on bench")
+assert(rider_type(pack_o) == O_MINUS, "O- synthetic pack keeps O- type")
+assert(rider_dna(pack_o) == NO_DONOR_DNA, "O- synthetic pack uses NO_DONOR_DNA")
+assert(rider_type(pack_a) == A_PLUS, "A+ synthetic pack keeps A+ type")
+assert(rider_dna(pack_a) == NO_DONOR_DNA, "A+ synthetic pack uses NO_DONOR_DNA")
+assert(rider_type(pack_r) ~= nil, "random synthetic pack carries a blood type")
+assert(rider_dna(pack_r) == NO_DONOR_DNA, "random synthetic pack uses NO_DONOR_DNA")
+
+local syr2 = assert(t.target_at(medic2, 2, 2, "syringe"), "syringe on bench")
+t.click(medic2, 2, 2, syr2)
+t.run_ticks(2)
+assert(t.hands(medic2).held == "syringe", "medic2 picks up syringe")
+t.click(medic2, 3, 1, t.body_target(medic2, victim2))
+t.run_ticks(clock.deadline_ticks(3) + 2)
+assert(rider_type(syr2) == victim2_type, "syringe carries donor blood type")
+assert(rider_dna(syr2) == victim2_dna, "syringe carries donor dna")
+assert(rider_dna(syr2) ~= NO_DONOR_DNA, "donor syringe dna differs from synthetic NO_DONOR_DNA")
+
+t.use_self(medic2)
+t.run_ticks(2)
+local bkr2 = assert(t.target_at(medic2, 2, 2, "beaker"), "beaker on bench")
+t.click(medic2, 2, 2, bkr2)
+t.run_ticks(2)
+assert(rider_type(bkr2) == victim2_type, "beaker carries donor blood type")
+assert(rider_dna(bkr2) == victim2_dna, "beaker carries donor dna")
+assert(rider_dna(bkr2) ~= rider_dna(pack_o), "donor vessel dna differs from synthetic pack")
+t.drop(medic2)
+t.run_ticks(2)
+
+-- Deck decal forensics: stored per blood decal instance by `bloodshed.luau`,
+-- distinct from vessel `blood_identity` riders, and updated on fresh decals.
+local function blood_decal_at(x: number, y: number): SpecDecal?
+    for _, decal in t.decals_at(x, y) do
+        if decal.decal == "blood" then
+            return decal
+        end
+    end
+    return nil
+end
+
+local function forensics_row_for(instance: number): ui_controls.Record?
+    local match: ui_controls.Record? = nil
+    for _, row in t.ledger_rows("lunatic/tfs:deck_blood_forensics") do
+        local fields = ui_controls.record(row.fields)
+        if fields.instance == instance then
+            match = fields
+        end
+    end
+    return match
+end
+
+local rider_sets_before_wound = #kind_rows("rider_set")
+t.click(medic2, 1, 1, assert(t.target_at(medic2, 1, 1, "toolbox"), "toolbox on deck"))
+t.run_ticks(2)
+assert(t.hands(medic2).held == "toolbox", "medic2 holds toolbox")
+t.click(medic2, 3, 1, t.body_target(medic2, victim2))
+t.run_ticks(10)
+
+local mark1 = assert(blood_decal_at(3, 1), "wound places a blood decal on victim's tile")
+assert(mark1.paint == "blood", "blood decal wears wound paint")
+local row1 = assert(
+    forensics_row_for(mark1.instance),
+    "deck forensics is keyed by the blood decal instance"
+)
+assert(row1.victim == SHARED_NAME, "deck forensics names the wounded victim")
+assert(row1.dna == victim2_dna, "deck forensics records the victim's donor dna")
+assert(row1.blood_type == TYPE_NAMES[victim2_type + 1], "deck forensics records victim's blood type")
+assert(
+    #kind_rows("rider_set") == rider_sets_before_wound,
+    "deck forensics does not write vessel blood_identity riders"
+)
+
+-- Erase the blood decal and wound again: the replacement decal mints a
+-- fresh instance id with its own forensics entry.
+t.move(victim2, "east")
+t.run_ticks(clock.deadline_ticks(0.3) + 2)
+assert(t.pos(victim2) == 4, "victim2 steps clear of the blood decal")
+
+t.drop(medic2)
+t.run_ticks(2)
+t.click(medic2, 1, 2, assert(t.target_at(medic2, 1, 2, "decal_eraser"), "decal eraser on deck"))
+t.run_ticks(2)
+assert(t.hands(medic2).held == "decal_eraser", "medic2 holds decal eraser")
+composition.click_deck(medic2, 3, 1)
+t.run_ticks(2)
+assert(blood_decal_at(3, 1) == nil, "decal eraser removes the first blood decal")
+
+t.move(victim2, "west")
+t.run_ticks(clock.deadline_ticks(0.3) + 2)
+assert(t.pos(victim2) == 3, "victim2 returns to the cleaned tile")
+
+t.drop(medic2)
+t.run_ticks(2)
+t.click(medic2, 2, 1, assert(t.target_at(medic2, 2, 1, "toolbox"), "toolbox at medic2's feet"))
+t.run_ticks(2)
+assert(t.hands(medic2).held == "toolbox", "medic2 picks up toolbox again")
+t.click(medic2, 3, 1, t.body_target(medic2, victim2))
+t.run_ticks(10)
+
+local mark2 = assert(blood_decal_at(3, 1), "second wound places a fresh blood decal")
+assert(mark2.instance > mark1.instance, "fresh blood decal receives a new instance id")
+local row2 = assert(
+    forensics_row_for(mark2.instance),
+    "fresh deck forensics entry is keyed to the new decal instance"
+)
+assert(row2.victim == SHARED_NAME, "fresh deck forensics names the victim")
+assert(row2.dna == victim2_dna, "fresh deck forensics records the victim's donor dna")
+assert(
+    row2.blood_type == TYPE_NAMES[victim2_type + 1],
+    "fresh deck forensics records the victim's blood type"
+)
+assert(#t.script_errors() == 0, "donor dna, synthetic packs, crew record, and deck forensics run clean")

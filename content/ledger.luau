@@ -99,6 +99,11 @@ return {
                 reset = "bool?",
             },
         },
+        -- Victim forensics recorded against a deck blood decal instance
+        -- (lib/bloodshed.luau).
+        ["lunatic/tfs:deck_blood_forensics"] = {
+            fields = { instance = "int", victim = "text", dna = "int?", blood_type = "text?" },
+        },
     },
     streams = {
         audit = { scope = "round", select = { groups = { "all" } } },

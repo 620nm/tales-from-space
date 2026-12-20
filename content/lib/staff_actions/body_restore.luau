@@ -25,6 +25,7 @@ type PendingRestore = {
     pending_organ_transfers: number,
     queued_organs: { QueuedOrgan },
     blood_type: number?,
+    blood_dna: number?,
 }
 
 local next_restore_id = 0
@@ -51,7 +52,12 @@ local function despawn_queued(queued: { QueuedOrgan }): ()
     end
 end
 
-local function repair_seated(body: Handle, blood_type: number?, snapshot: BodyRead?): ()
+local function repair_seated(
+    body: Handle,
+    blood_type: number?,
+    blood_dna: number?,
+    snapshot: BodyRead?
+): ()
     local parts = sim.parts(body)
     if parts ~= nil then
         for _, zone in sorted_keys(parts) do
@@ -100,7 +106,7 @@ local function repair_seated(body: Handle, blood_type: number?, snapshot: BodyRe
 
     sim.healing.apply({
         target = body,
-        token = { kind = "restore_finish", blood_type = blood_type },
+        token = { kind = "restore_finish", blood_type = blood_type, blood_dna = blood_dna },
     })
 end
 
@@ -143,8 +149,9 @@ local function maybe_seat_organs(rid: number): ()
         return
     end
     local blood_type = job.blood_type
+    local blood_dna = job.blood_dna
     pending[rid] = nil
-    repair_seated(body, blood_type)
+    repair_seated(body, blood_type, blood_dna)
 end
 
 local function on_spawn_done(ev: EntitySpawnDonePayload): ()
@@ -247,9 +254,10 @@ local function on_healing_done(ev: HealingApplyDonePayload): ()
         return
     end
     local blood_type = if type(tok.blood_type) == "number" then tok.blood_type else nil
+    local blood_dna = if type(tok.blood_dna) == "number" then tok.blood_dna else nil
     if snap.fluid ~= nil and snap.fluid > 0 then
-        if blood_type ~= nil then
-            blood_identity.stamp_vessel(body, blood_type)
+        if blood_type ~= nil and blood_dna ~= nil then
+            blood_identity.stamp_vessel(body, blood_type, blood_dna)
         else
             blood_identity.stamp(body)
         end
@@ -281,6 +289,7 @@ local function restore(ev: StaffActionPayload): boolean | { refused: string }
     end
 
     local blood_type = blood_identity.type_of(body)
+    local blood_dna = blood_identity.dna_of(body)
 
     -- Refill circulation while inside the staff.action frame (`staff_reach`).
     -- If the circulation part is missing, spawning its default item below mints
@@ -362,12 +371,13 @@ local function restore(ev: StaffActionPayload): boolean | { refused: string }
                 pending_organ_transfers = 0,
                 queued_organs = {},
                 blood_type = blood_type,
+                blood_dna = blood_dna,
             }
             return true
         end
     end
 
-    repair_seated(body, blood_type, snap)
+    repair_seated(body, blood_type, blood_dna, snap)
     return true
 end
 

@@ -41,17 +41,17 @@ local content = {
 content.actions = { action_rules.primary("erase_decal", action_rules.any_deck()) }
 
 if sim ~= nil then
+    local bloodshed = require("@lib/bloodshed")
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local user, x, y, choice = ev.actor, ev.at.x, ev.at.y, ev.choice
+        local user = ev.actor
         local clicked = ev.claim
-        local _x, _y, _choice = x, y, choice
         if clicked ~= nil and clicked.entity ~= nil then
             return { replaced = false }
         end
-        local newest = nil
-        for _, decal in ipairs(sim.decals_at(x, y)) do
+        local newest: number? = nil
+        for _, decal in sim.decals_at(ev.at) do
             if newest == nil or decal.instance > newest then
                 newest = decal.instance
             end
@@ -64,6 +64,7 @@ if sim ~= nil then
             return true
         end
         sim.decal.remove({ at = ev.at, instance = newest })
+        bloodshed.clear_forensics(newest)
         -- The same hiss the painter makes, because it is the same
         -- nozzle with solvent in it (airlock_painter.dm:52-55).
         sim.sound.play({ sound = "paint_spray", at = ev.at })

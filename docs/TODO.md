@@ -39,40 +39,6 @@ Done: `ui_shot` baselines are recorded and reviewed for
 `ui/fixtures/hover/speech-stack.json` (and refreshed for `speech-spawn` and
 `speech-expiry`) with `ui-shots` green.
 
-## Blood identity rider
-
-Blood carries its type through `content/riders/blood_identity.luau` and
-`content/lib/blood_identity.luau` (legs 1-4 in
-`tests/bodies/blood_identity_test.luau`); illness indices ride separately in
-the `contagion` rider ([biology/illness.md](biology/illness.md)). A donor
-cannot be named, and the crew record does not show a player's type. The
-engine owns rider transport and meetings and reads no disease or donor word: a rider
-follows its carrier through draw, pour, split and injection, only vessels
-and bloodstreams keep it, and cells, tanks and canisters shed it. Rosters,
-medical behavior, progression, immunity, forensics and presentation are
-pack Luau. tg anchors: `blood.dm:400-410` (infection before compatibility),
-`carbon/life.dm:479-499`, `elements/blood_reagent.dm:172-235` (merge),
-`datums/dna/dna.dm:249-257`, `scanners/health_analyzer.dm:402-409`.
-
-Blood typing and health-analyzer reports are implemented; see
-[Blood types](biology/blood-types.md).
-
-The remaining deferred legs are:
-
-- Field `dna` on `blood_identity` is vessel identity: it names the donor of
-  blood in a vessel or bloodstream, with a declared no-donor value for
-  synthetic packs. Deck forensics is not this field: a pack table keyed by
-  the blood decal instance, written at the wound by `content/lib/bloodshed.luau`,
-  which knows the victim.
-
-Known gaps: crew sharing a name share a type; a body without a Mind keys its
-draw on `body.name`, so matching names can collide.
-
-Done: the crew record shows each player's type. Donor identity is named in
-vessel `dna`, synthetic packs use a declared no-donor value, and deck records
-are keyed by the blood decal instance, with separate assertions for donor
-identity and deck forensics.
-
 ## Freezer organ preservation
 
 `content/structures/furniture/freezer.luau` no longer preserves organs; tg

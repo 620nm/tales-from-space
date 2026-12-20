@@ -1,5 +1,6 @@
 -- Pack crew join screen: participant document `crew` opened in every phase,
 -- with R8 refusal order, 0.5 s per-Player cooldown, and C6 count-diff updates.
+local crew_record = require("@lib/crew/crew_record")
 local map_markers = require("@lib/map_markers")
 local roles = require("@lib/crew/roles")
 local ui_label = require("@lib/ui_label")
@@ -67,6 +68,7 @@ end
 
 function join_board.set_role(mind: Mind, role_id: string?): ()
     set_mind_role(mind_roles, mind, role_id)
+    crew_record.record_role(mind, role_id)
 end
 
 local function is_playing(): boolean
@@ -236,6 +238,7 @@ local function on_round_start(): ()
             local role_id = cohort_claims[player.key]
             if role_id ~= nil and mind_has_body(mind) then
                 set_mind_role(mind_roles, mind, role_id)
+                crew_record.record_role(mind, role_id)
                 sim.ledger.record({
                     kind = ROLE_CLAIMED_KIND,
                     fields = { mind = mind, job = role_id },
@@ -360,6 +363,8 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
         return
     end
     set_mind_role(mind_roles, seat, role_id)
+    crew_record.record_role(seat, role_id)
+    crew_record.record_body(body, nil)
     sim.ledger.record({
         kind = ROLE_CLAIMED_KIND,
         fields = { mind = seat, job = role_id },

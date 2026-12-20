@@ -139,13 +139,13 @@ if sim ~= nil then
             local index = math.floor(
                 sim.random_for("blood_pack_type", ev.entity) * #blood_identity.IDS
             )
-            blood_identity.stamp_vessel(ev.entity, index)
+            blood_identity.stamp_vessel(ev.entity, index, blood_identity.NO_DONOR_DNA)
             return
         end
 
         local index = prototype ~= nil and typed_indices[prototype] or nil
         if index ~= nil then
-            blood_identity.stamp_vessel(ev.entity, index)
+            blood_identity.stamp_vessel(ev.entity, index, blood_identity.NO_DONOR_DNA)
         end
     end)
 end

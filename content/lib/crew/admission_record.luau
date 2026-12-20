@@ -1,6 +1,7 @@
 -- Role-admission audit rows: one `lunatic/tfs:joined_job` ledger row per
 -- body natively admitted under a role tag (`player.join.done`, the engine's
 -- `sim/body_admission.rs` and `sim/connect.rs`).
+local crew_record = require("@lib/crew/crew_record")
 local join_board = require("@lib/crew/join_board")
 local roles = require("@lib/crew/roles")
 
@@ -13,6 +14,8 @@ function admission_record.record(body: Handle, mind: Mind?, role_id: string): ()
     if mind ~= nil and join_board.role_of(mind) ~= role_id then
         join_board.set_role(mind, role_id)
     end
+    crew_record.record_role(mind, role_id)
+    crew_record.record_body(body, nil)
     sim.ledger.record({
         kind = "lunatic/tfs:joined_job",
         fields = { body = body, mind = mind, job = role_id },
