@@ -355,7 +355,9 @@ if sim ~= nil then
         if (stop or hold or unconscious or no_grip) and drop_edge then
             local at = body.tile
             if at ~= nil then
-                for _, row in sim.inventory(body, { nested = false }) do
+                local rows = sim.inventory(body, { nested = false })
+                for i = 1, #rows do
+                    local row = rows[i]
                     if row.location.kind == "hand" then
                         sim.entity.transfer({ entity = row.item, to = at, reason = "drop" })
                     end

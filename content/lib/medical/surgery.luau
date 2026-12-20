@@ -573,7 +573,8 @@ end
 
 local function is_covered(patient: Handle, zone: string): boolean
     local listing = sim.inventory(patient, { nested = false })
-    for _, row in listing do
+    for i = 1, #listing do
+        local row = listing[i]
         if row.location.kind == "worn" then
             local proto = row.item.prototype
             local zones = if proto ~= nil then CLOTHING_COVERS[proto] else nil

@@ -261,7 +261,9 @@ function connected_clients.resolve_actor_name(actor: Handle?, device: Handle?): 
         return truncate(seated_card.name, MAX_TEXT_BYTES)
     end
     if actor ~= nil and actor.alive then
-        for _, row in sim.inventory(actor, { nested = false }) do
+        local rows = sim.inventory(actor, { nested = false })
+        for i = 1, #rows do
+            local row = rows[i]
             local place = row.location
             if
                 (place.kind == "worn" and place.equipment_slot == "id")

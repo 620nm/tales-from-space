@@ -18,7 +18,9 @@ local function inventory_rows(body: Handle): { InventoryItem }
 end
 
 local function wears_breath_mask(body: Handle): boolean
-    for _, inventory_item in inventory_rows(body) do
+    local rows = inventory_rows(body)
+    for i = 1, #rows do
+        local inventory_item = rows[i]
         if inventory_item.location.kind == "worn" then
             local item = inventory_item.item
             if item.prototype == "breath_mask" or item.base == "breath_mask" then
@@ -58,7 +60,8 @@ local function bio_protection_from_inventory<T>(
     read_bio: (T) -> unknown
 ): number
     local protection = 0
-    for _, inventory_item in inventory do
+    for i = 1, #inventory do
+        local inventory_item = inventory[i]
         local location = inventory_item.location
         if location.kind == "worn"
             and (location.equipment_slot == "head" or location.equipment_slot == "mask")

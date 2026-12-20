@@ -141,7 +141,9 @@ function firearm.reload(weapon: Handle, actor: Handle): ()
         return
     end
     local fed = 0
-    for _, row in sim.inventory(actor) do
+    local rows = sim.inventory(actor)
+    for i = 1, #rows do
+        local row = rows[i]
         local rounds = COMPATIBLE[row.item.prototype or ""]
         if rounds ~= nil then
             local contents = row.item.contents

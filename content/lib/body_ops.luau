@@ -47,7 +47,9 @@ function body_ops.gib(body: Handle, opts: GibOptions?): GibOutcome
     local drop_reason = if opts ~= nil and opts.reason ~= nil then opts.reason else "gib"
 
     -- Drop direct held and worn items first; nested storage rides with its carrier.
-    for _, row in sim.inventory(body, { nested = false }) do
+    local rows = sim.inventory(body, { nested = false })
+    for i = 1, #rows do
+        local row = rows[i]
         if row.location.kind == "hand" or row.location.kind == "worn" then
             sim.entity.transfer({ entity = row.item, to = site, reason = drop_reason })
         end

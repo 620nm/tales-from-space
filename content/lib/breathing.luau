@@ -116,7 +116,8 @@ local function inventory_direct(body: Handle): { InventoryItem }
 end
 
 local function wears_mask_in(rows: { InventoryItem }): boolean
-    for _, row in rows do
+    for i = 1, #rows do
+        local row = rows[i]
         if row.location.kind == "worn"
             and row.location.equipment_slot == "mask"
             and matches_proto(row.item, MASK_PROTOS)
@@ -128,7 +129,8 @@ local function wears_mask_in(rows: { InventoryItem }): boolean
 end
 
 local function wears_pressure_proof_in(rows: { InventoryItem }): boolean
-    for _, row in rows do
+    for i = 1, #rows do
+        local row = rows[i]
         if row.location.kind == "worn"
             and row.location.equipment_slot == "suit"
             and matches_proto(row.item, PRESSURE_PROOF_PROTOS)
@@ -144,7 +146,8 @@ local function wears_pressure_proof(body: Handle): boolean
 end
 
 local function directly_carried_in(rows: { InventoryItem }, item: Handle): boolean
-    for _, row in rows do
+    for i = 1, #rows do
+        local row = rows[i]
         if (row.location.kind == "hand" or row.location.kind == "worn") and row.item == item then
             return true
         end

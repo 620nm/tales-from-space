@@ -41,7 +41,9 @@ local function hand_slot_of(holder: Handle, material: Handle): number?
     if not holder.alive then
         return nil
     end
-    for _, row in sim.inventory(holder, { nested = false }) do
+    local rows = sim.inventory(holder, { nested = false })
+    for i = 1, #rows do
+        local row = rows[i]
         if row.location.kind == "hand" and row.item == material then
             return row.location.slot
         end
