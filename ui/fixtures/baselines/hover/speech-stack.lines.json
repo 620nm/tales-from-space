@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "lines": {
+    "lunatic/tfs/chat-channel-label": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 463.3125,
+        "w": 46.203125,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-history": [
+      {
+        "start": 0,
+        "x": 255.59375,
+        "y": 283.3125,
+        "w": 59.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/all": [
+      {
+        "start": 0,
+        "x": 29,
+        "y": 250.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/local": [
+      {
+        "start": 0,
+        "x": 68.796875,
+        "y": 250.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/ooc": [
+      {
+        "start": 0,
+        "x": 174.796875,
+        "y": 250.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/radio": [
+      {
+        "start": 0,
+        "x": 121.796875,
+        "y": 250.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/system": [
+      {
+        "start": 0,
+        "x": 214.59375,
+        "y": 250.3125,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/composer-label": [
+      {
+        "start": 0,
+        "x": 146.203125,
+        "y": 463.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/identity": [
+      {
+        "start": 0,
+        "x": 693.59375,
+        "y": 15,
+        "w": 92.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/log-empty": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 309,
+        "w": 92.078125,
+        "h": 13,
+        "slack": 199.921875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/speech/1/11/text": [
+      {
+        "start": 0,
+        "x": 439,
+        "y": 227,
+        "w": 42,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/speech/1/7/text": [
+      {
+        "start": 0,
+        "x": 404,
+        "y": 155,
+        "w": 112,
+        "h": 14,
+        "slack": 52,
+        "need": 4
+      },
+      {
+        "start": 17,
+        "x": 418,
+        "y": 166,
+        "w": 84,
+        "h": 14,
+        "slack": 80,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/speech/1/9/text": [
+      {
+        "start": 0,
+        "x": 390,
+        "y": 180,
+        "w": 140,
+        "h": 14,
+        "slack": 24,
+        "need": 11
+      },
+      {
+        "start": 21,
+        "x": 404,
+        "y": 191,
+        "w": 112,
+        "h": 14,
+        "slack": 52,
+        "need": 11
+      },
+      {
+        "start": 38,
+        "x": 400.5,
+        "y": 202,
+        "w": 119,
+        "h": 14,
+        "slack": 45,
+        "need": 18
+      },
+      {
+        "start": 56,
+        "x": 414.5,
+        "y": 213,
+        "w": 91,
+        "h": 14,
+        "slack": 73,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/speech/2/10/text": [
+      {
+        "start": 0,
+        "x": 586.5,
+        "y": 216,
+        "w": 147,
+        "h": 14,
+        "slack": 17,
+        "need": 25
+      },
+      {
+        "start": 22,
+        "x": 642.5,
+        "y": 227,
+        "w": 35,
+        "h": 14,
+        "slack": 129,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/speech/2/8/chan": [
+      {
+        "start": 0,
+        "x": 632,
+        "y": 188,
+        "w": 56,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/speech/2/8/text": [
+      {
+        "start": 0,
+        "x": 579.5,
+        "y": 202,
+        "w": 161,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ]
+  }
+}
