@@ -16,7 +16,7 @@ t.world(
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(293.15)),
     legend: {
-        'a': (outdoors: true, composition: (substrate: Named("ground"), material: Named("sand_ground"), components: [])),
+        'a': (composition: (substrate: Named("ground"), material: Named("sand_ground"), components: [])),
         'c': (composition: ()),
     },
     ground: (legend: { '^': (height: 1, material: Some(Blend("basalt_ground"))) }, rows: ["..^..", ".....", "....."]),
@@ -48,7 +48,7 @@ local WATER_ML_PER_MOL = 18.015 -- substances/water.luau, 1 g/mL
 
 -- The painted liter carries no air: let the sky fill it before anyone
 -- stands beside it.
-t.run_seconds(20)
+t.run_seconds(2)
 local p = t.join()
 t.tick()
 

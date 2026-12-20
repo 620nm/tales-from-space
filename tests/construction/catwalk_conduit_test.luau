@@ -10,7 +10,7 @@ t.world([==[(
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         's': (composition: (substrate: Named("space"))),
         'l': (composition: (substrate: Named("space"), components: [(component: "lattice")])),
-        'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")]), outdoors: true),
+        'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
     },
     levels: [
         (
@@ -37,12 +37,12 @@ t.click_component(player, 2, 1, assert(t.component_instance(2, 1, "lattice")))
 t.run_seconds(1.5)
 assert(conduit_channels.at(2, 1, "power") == "", "lattice cannot support cable")
 assert(t.is_breached(3, 1), "the catwalk does not seal its Space substrate")
-assert(t.outdoors(3, 1), "the catwalk retains the map's outdoor flag")
+assert(t.exposed(3, 1), "the catwalk stays exposed to open sky")
 t.click_component(player, 3, 1, assert(t.component_instance(3, 1, "catwalk")))
 t.run_seconds(1.5)
 assert(conduit_channels.at(3, 1, "power") == "l1", "the catwalk supports the selected cable channel")
 assert(t.is_breached(3, 1), "installing cable does not seal the catwalk")
-assert(t.outdoors(3, 1), "cable installation does not change outdoors")
+assert(t.exposed(3, 1), "cable installation does not close exposure")
 assert(assert(t.composition(3, 1)).substrate == "space", "the catwalk retains its explicit substrate")
 
 local BRIDGE = [==[(
@@ -50,7 +50,7 @@ local BRIDGE = [==[(
     legend: {
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
-        'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")]), outdoors: true),
+        'c': (composition: (substrate: Named("space"), components: [(component: "catwalk")])),
     },
     levels: [
         (
@@ -73,7 +73,7 @@ for _, item in ipairs({ "wirecutters", "floor_tile" }) do
     player = t.join()
     t.tick()
     local catwalk = assert(t.component_instance(2, 1, "catwalk"))
-    assert(t.outdoors(2, 1), "the supported bridge starts outdoors")
+    assert(t.exposed(2, 1), "the supported bridge starts exposed")
     local pipe = assert(t.conduit_instance(2, 1, "pipe", "l3"))
     local cables: {[number]: boolean} = {}
     for _, channel in ipairs({ "l1", "l2", "l3" }) do
@@ -84,9 +84,9 @@ for _, item in ipairs({ "wirecutters", "floor_tile" }) do
     t.click_component(player, 2, 1, catwalk)
     t.run_ticks(2)
     assert(t.component_instance(2, 1, "catwalk") == nil, "the chosen catwalk component is removed")
-    assert(t.outdoors(2, 1), "removal and base replacement both preserve outdoors")
     assert(t.conduit_instance(2, 1, "pipe", "l3") == pipe, "the independent pipe retains its identity")
     if item == "wirecutters" then
+        assert(t.exposed(2, 1), "cutting the catwalk leaves the space tile exposed")
         assert(composition.bare(2, 1, "space"), "cutting the catwalk reveals its retained Space")
         assert(conduit_channels.at(2, 1, "power") == "", "all unsupported cable channels leave together")
         local removed = t.ledger_rows("ConduitRemoved")
@@ -101,6 +101,7 @@ for _, item in ipairs({ "wirecutters", "floor_tile" }) do
         end
     else
         assert(composition.matches(2, 1, { "station_base" }), "a tile replaces the catwalk with a base")
+        assert(not t.exposed(2, 1), "the replacement station base implies a roof on the top level")
         assert(not t.is_breached(2, 1), "the replacement base seals the retained Space")
         assert(conduit_channels.at(2, 1, "power") == "l1,l2,l3", "the new support preserves every valid cable")
         for _, channel in ipairs({ "l1", "l2", "l3" }) do

@@ -29,7 +29,7 @@ local MAP = [==[(
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(94.0)),
     legend: {
-        'o': (outdoors: true, composition: ()),
+        'o': (composition: ()),
     },
     levels: [
         (

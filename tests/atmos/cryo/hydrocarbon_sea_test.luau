@@ -9,8 +9,8 @@ t.world(
     levels_below_ground: 1,
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(94.0)),
     legend: {
-        'o': (outdoors: true, composition: ()),
-        's': (outdoors: true, composition: (substrate: Named("ground"), material: Named("hydrocarbon_sea"))),
+        'o': (composition: ()),
+        's': (composition: (substrate: Named("ground"), material: Named("hydrocarbon_sea"))),
     },
     ground: (
         legend: {

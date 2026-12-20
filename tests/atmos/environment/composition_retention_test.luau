@@ -3,19 +3,19 @@ local conduit_channels = require("@helpers/conduit_channels")
 local ui_controls = require("@helpers/ui_controls")
 
 -- One station drawing is exercised under both kinds of sky. Only the
--- environment differs: the authored composition, outdoor flags, and conduit
--- rows do not get a second fixture for terrestrial play. An omitted
--- substrate in space is an open hole, so the space drawing names space
--- under the deck it builds; on land the omitted tile stands on the ground
--- the environment generates (its floor, never the tile's own substrate).
+-- environment differs: the authored composition and conduit rows do not get a
+-- second fixture for terrestrial play. An omitted substrate in space is an open
+-- hole, so the space drawing names space under the deck it builds; on land the
+-- omitted tile stands on the ground the environment generates (its floor, never
+-- the tile's own substrate).
 local STATION = [==[(
     name: "composition retention",
     legend: {
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
-        'g': (composition: (components: []), outdoors: true),
-        'b': (composition: (components: [(component: "station_base")]), outdoors: true),
-        'e': (composition: (substrate: Named("space"), components: [(component: "station_base")]), outdoors: true),
+        'g': (composition: (components: [])),
+        'b': (composition: (components: [(component: "station_base")])),
+        'e': (composition: (substrate: Named("space"), components: [(component: "station_base")])),
         'n': (composition: (components: [(component: "station_base")])),
     },
     levels: [
@@ -47,14 +47,23 @@ local TERRESTRIAL_STATION = STATION:gsub(
         .. ' environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(259.15)),'
 )
 
-local function assert_retained(x: number, y: number, authored: string?, resolved: string?)
+local function assert_retained(
+    x: number,
+    y: number,
+    authored: string?,
+    resolved: string?,
+    exposed: boolean
+)
     local tile = assert(t.composition(x, y))
     assert(tile.substrate == authored, "authored substrate provenance is retained")
     assert(
         tile.resolved_substrate == resolved,
         "the resolved substrate is the effective one: expected " .. tostring(resolved) .. ", got " .. tostring(tile.resolved_substrate)
     )
-    assert(t.outdoors(x, y), "the tile keeps its authored outdoor flag")
+    assert(
+        t.exposed(x, y) == exposed,
+        ("derived exposure at (%d,%d): expected %s, got %s"):format(x, y, tostring(exposed), tostring(t.exposed(x, y)))
+    )
     return tile
 end
 
@@ -92,14 +101,20 @@ local function exercise(
 
     -- The omitted value stays omitted while its selected environment changes;
     -- an authored space substrate remains an explicit override on land too.
-    assert_retained(3, 1, nil, inherited)
-    assert_retained(4, 1, "space", "space")
+    assert_retained(2, 1, built, built or inherited, true)
+    assert_retained(3, 1, nil, inherited, false)
+    assert_retained(4, 1, "space", "space", false)
     assert(composition.matches(5, 1, { "station_base" }), "the conduit deck starts complete")
     local power = assert(t.conduit_instance(5, 1, "power", "l2"))
     local pipe = assert(t.conduit_instance(5, 1, "pipe", "l4"))
     assert(conduit_channels.at(5, 1, "power") == "l2", "the authored power channel is present")
     assert(conduit_channels.at(5, 1, "pipe") == "l4", "the authored pipe channel is present")
 
+    -- Let the pre-existing breach at (2, 1) vent before the builder arrives so
+    -- later deconstruction of (3, 1) does not gust the builder off (4, 1).
+    if expected_kind == "space" then
+        t.run_seconds(6)
+    end
     local player = t.join()
     t.tick()
     local sx, sy = t.pos(player)
@@ -112,15 +127,15 @@ local function exercise(
     t.run_seconds(2)
     assert(composition.matches(2, 1, { "station_base" }), "the ordinary base is built: " .. table.concat(t.messages(player), " | ") .. " / " .. composition.describe(2, 1))
     local base = assert(t.component_instance(2, 1, "station_base"))
-    assert_retained(2, 1, built, built or inherited)
+    assert_retained(2, 1, built, built or inherited, false)
     ui_controls.build(player, "floor_tile", "plating", 2, 1)
     t.run_seconds(1)
     assert(composition.matches(2, 1, { "station_base", "floor_tiles" }), "the floor cover is built")
     assert(t.component_instance(2, 1, "station_base") == base, "floor construction keeps the base identity")
-    assert_retained(2, 1, built, built or inherited)
+    assert_retained(2, 1, built, built or inherited, false)
 
-    -- The crowbar is the real deconstruction transition; the retained base,
-    -- substrate provenance, and outdoors flag survive it.
+    -- The crowbar is the real deconstruction transition; the retained base
+    -- and substrate provenance survive it.
     t.drop(player)
     t.run_ticks(2)
     take(player, "crowbar")
@@ -128,7 +143,7 @@ local function exercise(
     t.tick()
     assert(composition.matches(2, 1, { "station_base" }), "floor deconstruction leaves the base")
     assert(t.component_instance(2, 1, "station_base") == base, "floor removal keeps the base identity")
-    assert_retained(2, 1, built, built or inherited)
+    assert_retained(2, 1, built, built or inherited, false)
 
     -- Grid is a declared composition preset. Its cover is then removed by
     -- the same ordinary crowbar transition as floor tiles.
@@ -136,15 +151,15 @@ local function exercise(
     t.tick()
     assert(composition.matches(2, 1, { "station_base", "grid_cover" }), "the grid cover is installed")
     local grid_base = assert(t.component_instance(2, 1, "station_base"))
-    assert_retained(2, 1, built, built or inherited)
+    assert_retained(2, 1, built, built or inherited, false)
     composition.click_deck(player, 2, 1)
     t.tick()
     assert(composition.matches(2, 1, { "station_base" }), "grid deconstruction leaves the base")
     assert(t.component_instance(2, 1, "station_base") == grid_base, "grid removal keeps the base identity")
-    assert_retained(2, 1, built, built or inherited)
+    assert_retained(2, 1, built, built or inherited, false)
 
     -- Removing the station base exposes the retained substrate, including an
-    -- inherited one, without changing outdoors or inventing an override.
+    -- inherited one, re-exposing the tile without inventing an override.
     t.drop(player)
     t.run_ticks(2)
     t.move(player, "south")
@@ -164,7 +179,7 @@ local function exercise(
     t.run_seconds(4.5)
     local opened = assert(t.composition(3, 1))
     assert(#opened.components == 0, "base removal leaves the tile bare")
-    assert_retained(3, 1, nil, inherited)
+    assert_retained(3, 1, nil, inherited, true)
     local seen = composition.seen_sprites(player, 3, 1)
     assert(seen.substrates[1] == floor, "the bare tile shows " .. tostring(floor) .. ", got " .. tostring(seen.substrates[1]))
 
@@ -173,7 +188,7 @@ local function exercise(
     t.click_component(player, 4, 1, assert(t.component_instance(4, 1, "station_base")))
     t.run_seconds(4.5)
     assert(composition.bare(4, 1, "space"), "base removal exposes the explicit substrate")
-    assert_retained(4, 1, "space", "space")
+    assert_retained(4, 1, "space", "space", true)
     assert(t.is_breached(4, 1), "the explicit space substrate owns the boundary")
 
     -- Composition edits do not touch authored conduit identity or channel

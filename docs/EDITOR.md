@@ -11,7 +11,7 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
 
 | Section | Icon | Relevance hints | Role |
 |---|---|---|---|
-| `build` | `wall` | bands `open_air`, `terrain` | floors, walls, windows, doors, frames, stairs, `roofed_floor` |
+| `build` | `wall` | bands `open_air`, `terrain` | floors, walls, windows, doors, frames, stairs |
 | `natural` | `terrain_silicate_rough_flat_1` | bands `subterrain`, `terrain` | ground brushes, terrain presets, boulders (`outcrop`) |
 | `piping` | `vent_off` | lenses `subfloor`, `blend` | pipes, blends, air controls, room/drainage/inline fixtures, vessels |
 | `power` | `apc` | lenses `subfloor`, `device_links` | power cables/hubs, distribution, generation, network hubs |
@@ -25,8 +25,7 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
 `compositions` → `build`, `terrain` → `natural`, `matter_blends` → `piping`,
 `conduits` → `power`, `decals` → `decor`, `structures` → `build`,
 `machines` → `machines`, and `items` → `equipment`. `conduit_sections` routes
-`power` → `power` and `pipe` → `piping`. `composed_tools` ships
-`roofed_floor` (`lunatic/tfs:editor.tool.roofed_floor`) under `build` / `floors`.
+`power` → `power` and `pipe` → `piping`. `composed_tools` is empty.
 
 `views` declares four Strata presets (`lunatic/tfs:editor.view.*`):
 - `piping`: `subfloor` lens, shows `pipe` conduits, dims `placed` and `decals`.
@@ -131,13 +130,14 @@ variant, base); a canister ships empty and its
 `{ "blend": "canister_air", "open": true }` is per-map authorship
 (`content/structures/atmos/canister.luau`).
 
-Map atmosphere is the eraser: clearing an entry restores inherit, which indoors
-is the pack default, outdoors the map's fixed `environment.atmosphere_blend` or
-the selected profile's ambient, and on Space boundary vacuum. The environment
-panel offers `Game chooses` or one fixed recipe, and renaming a blend updates
-the saved reference (the engine's `docs/mapping/environment.md`). There is no
-inherit swatch to paint — the eraser is the inherit: clear the entry and the
-tile breathes whatever its exposure inherits.
+Map atmosphere is the eraser: clearing an entry restores inherit, which
+enclosed is the pack default, exposed to open sky is the map's fixed
+`environment.atmosphere_blend` or the selected profile's ambient, and on Space
+is boundary vacuum. The environment panel offers `Game chooses` or one fixed
+recipe, and renaming a blend updates the saved reference (the engine's
+`docs/mapping/environment.md`). There is no inherit swatch to paint — the
+eraser is the inherit: clear the entry and the tile breathes whatever its
+derived exposure inherits.
 
 ## Decals in the editor
 

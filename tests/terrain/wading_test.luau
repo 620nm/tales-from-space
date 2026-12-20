@@ -9,7 +9,7 @@ t.world(
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(293.15)),
     legend: {
-        '.': (outdoors: true, composition: ()),
+        '.': (composition: ()),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
     },
     levels: [
@@ -212,7 +212,7 @@ t.world(
     name: "wading fall",
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), gravity_m_s2: Exact(9.80665), surface_temperature_k: Exact(293.15)),
-    legend: { '.': (outdoors: true, composition: ()) },
+    legend: { '.': (composition: ()) },
     ground: (legend: { '~': (liquid: Some("sea_water")) }, rows: ["....", ".~..", "...."]),
     levels: [
         (

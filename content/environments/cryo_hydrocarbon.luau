@@ -42,8 +42,6 @@ return {
     surface_temperature_k = 94.0,
     atmosphere = {
         blend = "cryo_air",
-        air_half_life_s = 60,
-        heat_half_life_s = 120,
         strata = {
             { id = "lowland", at_or_below = -1, blend = "cryo_low_air", fallout = SNOW },
         },
@@ -51,5 +49,6 @@ return {
     -- The ground generated under a map: sheet ice on top, ice bedrock
     -- below and wherever a map's `rock` hint stands one up.
     ground = { surface = "sheet_ice", deep = "ice_bedrock", rock = "ice_bedrock" },
+    beyond = { below = "closed", above = "empty" },
     sides_open_from = 0,
 }

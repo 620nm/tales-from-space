@@ -12,10 +12,16 @@
 -- Bare `(x, y)` reads are level 0; the level-1 roof is edited with a level.
 local atmos_cell = require("@helpers/atmos_cell")
 
+local STATION_DENSITY = atmos_cell.density_mol_per_m3(101325.0, 293.15)
+
 t.world(
-    [==[(
+    string.format(
+        [==[(
     name: "open sky orbit",
     environment: (kind: Exact(space), gravity_m_s2: Exact(0.0)),
+    blends: {
+        "station_air": (rows: [("o2", %.12f), ("n2", %.12f)], temperature_k: 293.15, amount: per_m3),
+    },
     legend: {
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
@@ -31,6 +37,10 @@ t.world(
                 "#########",
             ],
             structures: [(1, 1, "player_spawn")],
+            painted: [
+                (1, 1, "station_air"), (2, 1, "station_air"), (3, 1, "station_air"),
+                (1, 2, "station_air"), (2, 2, "station_air"), (3, 2, "station_air"),
+            ],
         ),
         (
             rows: [
@@ -43,6 +53,9 @@ t.world(
         ),
     ],
 )]==],
+        STATION_DENSITY * 0.21,
+        STATION_DENSITY * 0.79
+    ),
     0,
     "free_build"
 )
@@ -66,7 +79,6 @@ local ROOM_B_TILE = { x = 5, y = 1 }
 -- tolerance of a pressure read at that density: room_air_test.luau:73-79.
 local ONE_ATM_KPA = 101.325
 local READ_TOLERANCE_KPA = 0.05
-local STATION_DENSITY = atmos_cell.density_mol_per_m3(101325.0, 293.15)
 
 -- The hazard line (20 kPa) and the time a 5x5 room takes to cross it through
 -- ONE 1-tile hole to space, 8 s (the engine's docs/matter-world/bulk-flow.md "Pace" and

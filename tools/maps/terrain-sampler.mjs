@@ -6,26 +6,22 @@ import { fileURLToPath } from "node:url";
 
 const SIZE = 64;
 const BLANK = "_";
-const OUTSIDE = ".";
 const PIER_DECK = "p";
 const POOL_WATER = "s";
 const PLATING = "=";
 const FLOOR = "f";
 const WALL = "#";
 const LEAD_WINDOW = "w";
-const PLATEAU = "r";
-const STAIR_OPENING = "o";
+const OPEN = "o";
 const legend = {
   [BLANK]: `(composition: ())`,
-  [OUTSIDE]: `(composition: (), outdoors: true)`,
-  [PIER_DECK]: `(composition: (components: [(component: "catwalk")]), outdoors: true)`,
-  [POOL_WATER]: `(composition: (substrate: Named("ground"), material: Named("sea_shallows")), outdoors: true)`,
+  [PIER_DECK]: `(composition: (components: [(component: "catwalk")]))`,
+  [POOL_WATER]: `(composition: (substrate: Named("ground"), material: Named("sea_shallows")))`,
   [PLATING]: `(composition: (components: [(component: "station_base")]))`,
   [FLOOR]: `(composition: (components: [(component: "station_base"), (component: "floor_tiles")]))`,
   [WALL]: `(composition: (components: [(component: "station_base"), (component: "wall")]))`,
   [LEAD_WINDOW]: `(composition: (components: [(component: "station_base"), (component: "grille"), (component: "lead_window_pane")]))`,
-  [PLATEAU]: `(composition: (substrate: Open), outdoors: true)`,
-  [STAIR_OPENING]: `(composition: (substrate: Open))`,
+  [OPEN]: `(composition: (substrate: Open))`,
 };
 
 // Default soil, with hints on the columns that change its material or shape.
@@ -90,14 +86,14 @@ function groundTile(x, y) {
   if (inBox(PIER, x, y)) return PIER_DECK;
   if (inBox(POOL, x, y)) return POOL_WATER;
   if (isGarageFloor(x, y)) return PLATING;
-  return OUTSIDE;
+  return BLANK;
 }
 
 const upperWindows = [HOUSE_ENTRY_X - 1, HOUSE_ENTRY_X + 1];
 function upperTile(x, y) {
   // Open and inherited sky take the floor and face of a full block below.
-  if (!inBox(HOUSE, x, y)) return groundHint(x, y) === RAISED ? PLATEAU : BLANK;
-  if (x === HOUSE_ENTRY_X && y === STAIR_Y) return STAIR_OPENING;
+  if (!inBox(HOUSE, x, y)) return groundHint(x, y) === RAISED ? OPEN : BLANK;
+  if (x === HOUSE_ENTRY_X && y === STAIR_Y) return OPEN;
   if (x === HOUSE_ENTRY_X && y === HOUSE.y0) return FLOOR;
   if (y === HOUSE.y1 && upperWindows.includes(x)) return LEAD_WINDOW;
   return onEdge(HOUSE, x, y) ? WALL : FLOOR;

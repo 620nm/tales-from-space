@@ -7,8 +7,8 @@ t.world(
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(293.15)),
     legend: {
-        'o': (outdoors: true, composition: ()),
-        'p': (outdoors: true, composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        'o': (composition: ()),
+        'p': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
     },
     ground: (
         legend: {

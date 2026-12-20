@@ -9,7 +9,7 @@ local MAP = [==[(
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(%s)),
     legend: {
-        '.': (outdoors: true, composition: ()),
+        '.': (composition: ()),
     },
     ground: (legend: { 'i': (material: Some(Blend("ice_bedrock"))) }, rows: ["...", "..i", "..."]),
     levels: [

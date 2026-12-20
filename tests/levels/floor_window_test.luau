@@ -50,6 +50,14 @@ t.world(
                 (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
+        (
+            rows: [
+                "#########",
+                "#...#...#",
+                "#########",
+            ],
+            structures: [],
+        ),
     ],
 )]==],
     0,

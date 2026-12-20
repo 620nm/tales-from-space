@@ -10,8 +10,8 @@ t.world(
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(293.15)),
     legend: {
-        '.': (outdoors: true, composition: ()),
-        'p': (outdoors: true, composition: (components: [(component: "catwalk")])),
+        '.': (composition: ()),
+        'p': (composition: (components: [(component: "catwalk")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
     },
     levels: [

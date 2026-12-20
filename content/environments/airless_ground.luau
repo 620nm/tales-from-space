@@ -11,5 +11,6 @@ return {
     -- lies under it, and a map's `rock` hint (rosters/ground_roles.luau) is
     -- the bedrock named here.
     ground = { surface = "basalt_ground", deep = "basalt_ground", rock = "basalt_ground" },
+    beyond = { below = "closed", above = "empty" },
     sides_open_from = 0,
 }

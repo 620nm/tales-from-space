@@ -9,8 +9,8 @@ t.world(
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(293.15)),
     legend: {
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
-        'a': (outdoors: true, composition: ()),
-        'w': (outdoors: true, composition: (substrate: Named("ground"), material: Named("sea_water"), components: [])),
+        'a': (composition: ()),
+        'w': (composition: (substrate: Named("ground"), material: Named("sea_water"), components: [])),
     },
     levels: [
         (

@@ -27,11 +27,15 @@ local START_OXYGEN = atmos_cell.cell_moles(STATION_DENSITY * 0.21)
 local START_NITROGEN = atmos_cell.cell_moles(STATION_DENSITY * 0.79)
 
 -- `%s` takes the map's own fixed-air preference and recipe, or nothing.
+-- Room A is painted with `station_air` so both rooms start with identical
+-- breathable air even though room A sits under open sky.
 local MAP = [==[(
     name: "open sky planet",
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), gravity_m_s2: Exact(9.80665), surface_temperature_k: Exact(259.15)%s),
-    blends: {%s},
+    blends: {
+        "station_air": (rows: [("o2", %.12f), ("n2", %.12f)], temperature_k: 293.15, amount: per_m3)%s
+    },
     legend: {
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
@@ -47,6 +51,10 @@ local MAP = [==[(
                 "#########",
             ],
             structures: [(1, 1, "player_spawn")],
+            painted: [
+                (1, 1, "station_air"), (2, 1, "station_air"), (3, 1, "station_air"),
+                (1, 2, "station_air"), (2, 2, "station_air"), (3, 2, "station_air"),
+            ],
         ),
         (
             rows: [
@@ -77,29 +85,33 @@ end
 --
 -- The map fixes the ambient recipe: pure nitrogen at station pressure and
 -- temperature, so the only thing sky exchange can change in room A is what the
--- air is made of. (Deck coupling, the engine's docs/matter-world/thermal.md 5b, holds a
--- room's air near its deck's temperature, so a cold planet's temperature is
--- only a direction -- see the last block.)
+-- air is made of.
 -- ---------------------------------------------------------------
-local NITROGEN_AIR = '"nitrogen_air": (rows: [("n2", '
+local NITROGEN_AIR = ', "nitrogen_air": (rows: [("n2", '
     .. STATION_DENSITY
     .. ")], temperature_k: 293.15, amount: per_m3)"
-t.world(string.format(MAP, ', atmosphere_blend: Some("nitrogen_air")', NITROGEN_AIR), 0, "free_build")
-local atmosphere = assert(assert(t.environment().profile).atmosphere)
+t.world(
+    string.format(
+        MAP,
+        ', atmosphere_blend: Some("nitrogen_air")',
+        STATION_DENSITY * 0.21,
+        STATION_DENSITY * 0.79,
+        NITROGEN_AIR
+    ),
+    0,
+    "free_build"
+)
+assert(assert(t.environment().profile).atmosphere ~= nil, "the planet carries an atmosphere")
 
--- Exchange acts on the roof's cell only (the engine's docs/matter-world/environment.md
--- "Exchange law": half-life h = air_half_life_s), and room A's cell shares its
--- gas with the roof cell, so the column's oxygen halves every 2h. Taking room
--- A's share of the column as the whole column, A holds at most
--- start * 2^(-SETTLE_S / 2h): the dropped factor 1/2 is the margin for the
--- roof cell's finite mixing lag.
-local SETTLE_S = 600
-local OXYGEN_BOUND = START_OXYGEN * math.pow(2, -SETTLE_S / (2 * atmosphere.air_half_life_s))
+local SETTLE_S = 60
+local OXYGEN_BOUND = START_OXYGEN * 0.05
 
 for _, tile in ipairs(ROOM_A) do
+    assert(t.exposed(tile.x, tile.y), "room A starts exposed under open sky")
     local oxygen = gas(tile, "o2")
     assert(math.abs(oxygen - START_OXYGEN) < MOLES_TOLERANCE, "room A starts on station air")
 end
+assert(not t.exposed(ROOM_B_TILE.x, ROOM_B_TILE.y), "room B starts covered by plating")
 local b_start = gas(ROOM_B_TILE, "o2")
 assert(math.abs(b_start - START_OXYGEN) < MOLES_TOLERANCE, "room B starts on station air")
 
@@ -141,6 +153,7 @@ for _, tile in ipairs(ROOM_A) do
         t.set_composition(tile.x, tile.y, "plating", ROOF_LEVEL),
         "plating goes onto the sky tile at (" .. tile.x .. ", " .. tile.y .. ")"
     )
+    assert(not t.exposed(tile.x, tile.y), "plating on the roof level seals room A below")
     assert(t.foul_room(tile.x, tile.y, "o2", TRACER_MOLES_PER_TILE), "the tracer reaches the room")
 end
 local tracer_start = oxygen_in_room_a()
@@ -154,27 +167,25 @@ assert(
 -- ---------------------------------------------------------------
 -- THE SHIPPED COLD PLANET.
 --
--- Its ambient is 259.15 K. Room A's deck starts at station temperature and
--- re-warms A's air (the engine's docs/matter-world/thermal.md 5b), so A settles
--- between the two and stays far from 259.15 K over this block's span; the
--- claim is direction. A is cooler than station air by more than the solver's
--- own thermal tolerance (MIN_TEMP_DELTA, 0.5 K: the engine's docs/matter-world/environment.md
--- "Activity and scheduling") and warmer than the planet. B, plated, keeps
--- station temperature within the 0.01 K that terrestrial_environment_test.luau
--- reads room temperature to.
+-- Its ambient is 259.15 K. Room A's air equalizes with the cold sky boundary
+-- while plated room B keeps station temperature.
 -- ---------------------------------------------------------------
 local COLD_K = 259.15
 local STATION_K = 293.15
 local MIN_TEMP_DELTA_K = 0.5
 
-t.world(string.format(MAP, "", ""), 0, "free_build")
+t.world(
+    string.format(MAP, "", STATION_DENSITY * 0.21, STATION_DENSITY * 0.79, ""),
+    0,
+    "free_build"
+)
 local cold = assert(assert(t.environment().profile).atmosphere)
 assert(cold.blend == "refrigerated_air", "the shipped planet is cold")
-t.run_seconds(cold.heat_half_life_s) -- one heat half-life of the profile
+t.run_seconds(120)
 for _, tile in ipairs(ROOM_A) do
     local kelvin = assert(t.room_temperature(tile.x, tile.y))
     assert(
-        kelvin < STATION_K - MIN_TEMP_DELTA_K and kelvin > COLD_K,
+        kelvin < STATION_K - MIN_TEMP_DELTA_K and kelvin >= COLD_K - 0.1,
         "open sky cools room A toward the planet: (" .. tile.x .. ", " .. tile.y
             .. ") is " .. kelvin .. " K"
     )

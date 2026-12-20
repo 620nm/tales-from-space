@@ -5,7 +5,7 @@ local atmos_cell = require("@helpers/atmos_cell")
 local MAP = [==[(
     name: "Authored surroundings", needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(259.15), atmosphere: Exact(true), %s),
-    legend: { 'e': (composition: (substrate: Named("ground")), outdoors: true), '#': (composition: (components: [(component: "station_base"), (component: "wall")])), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])) },
+    legend: { 'e': (composition: (substrate: Named("ground"))), '#': (composition: (components: [(component: "station_base"), (component: "wall")])), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])) },
     levels: [
         (
             rows: ["eeeee", "e###e", "e#.#e", "e###e", "eeeee"],
@@ -24,8 +24,6 @@ t.world(string.format(MAP, 'atmosphere_blend: Some("map_air")', "map_air"), 7, "
 local fixed = t.environment()
 assert(fixed.id == "cold_outdoors", "the map mix does not reject the cold profile")
 assert(assert(assert(fixed.profile).atmosphere).blend == "map_air")
-assert(assert(assert(fixed.profile).atmosphere).air_half_life_s == 60)
-assert(assert(assert(fixed.profile).atmosphere).heat_half_life_s == 120)
 assert(composition.bare(0, 0, "ground"), "absent turf inherits the selected terrain")
 assert(math.abs(assert(t.room_temperature(0, 0)) - 310.0) < 0.01)
 -- The blends are densities (mol per m3); a cell holds its density times the

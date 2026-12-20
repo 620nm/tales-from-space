@@ -4,10 +4,10 @@
     needs: ["gravity"],
     environment: (gravity_m_s2: Exact(9.80665), surface_temperature_k: Exact(259.15)),
     legend: {
-        ' ': (composition: (), outdoors: true),
+        ' ': (composition: ()),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
-        'g': (composition: (substrate: Named("ground")), outdoors: true),
+        'g': (composition: (substrate: Named("ground"))),
         'v': (composition: (substrate: Named("space"))),
     },
     levels: [

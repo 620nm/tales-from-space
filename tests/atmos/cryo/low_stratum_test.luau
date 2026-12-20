@@ -38,7 +38,7 @@ t.world(
     name: "cryo upland",
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(94.0)),
-    legend: { 'o': (outdoors: true, composition: ()) },
+    legend: { 'o': (composition: ()) },
     levels: [
         (
             rows: ["ooooooooo", "ooooooooo", "ooooooooo"],
@@ -64,7 +64,7 @@ t.world(
     needs: ["gravity"],
     levels_below_ground: 1,
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(94.0)),
-    legend: { 'o': (outdoors: true, composition: ()) },
+    legend: { 'o': (composition: ()) },
     ground: (legend: { 'v': (height: -1) }, rows: ["vvvvvvvvv", "vvvvvvvvv", "vvvvvvvvv"]),
     levels: [
         (

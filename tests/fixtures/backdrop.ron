@@ -5,11 +5,14 @@
     // tiles cannot move the viewer away from the upper deck's spawn point.
     legend: {
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
-        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), outdoors: true),
-        's': (composition: (substrate: Named("space")), outdoors: true),
-        'r': (composition: (substrate: Named("rock_floor")), outdoors: true),
-        'c': (composition: (substrate: Named("space"), components: [(component: "station_base"), (component: "floor_tiles")]), outdoors: true),
-        'o': (composition: (substrate: Open), outdoors: true),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        's': (composition: (substrate: Named("space"))),
+        'r': (composition: (substrate: Named("rock_floor"))),
+        'c': (composition: (substrate: Named("space"), components: [(component: "station_base"), (component: "floor_tiles")])),
+        'o': (composition: (substrate: Open)),
+    },
+    blends: {
+        "vacuum": (rows: [], temperature_k: 2.7, amount: per_m3),
     },
     levels: [
         (
@@ -19,6 +22,11 @@
                 "#...s...#",
                 "#...s...#",
                 "#########",
+            ],
+            painted: [
+                (1, 1, "vacuum"), (2, 1, "vacuum"), (3, 1, "vacuum"), (4, 1, "vacuum"), (5, 1, "vacuum"), (6, 1, "vacuum"), (7, 1, "vacuum"),
+                (1, 2, "vacuum"), (2, 2, "vacuum"), (3, 2, "vacuum"), (5, 2, "vacuum"), (6, 2, "vacuum"), (7, 2, "vacuum"),
+                (1, 3, "vacuum"), (2, 3, "vacuum"), (3, 3, "vacuum"), (5, 3, "vacuum"), (6, 3, "vacuum"), (7, 3, "vacuum"),
             ],
         ),
         (
@@ -30,6 +38,11 @@
                 "#########",
             ],
             structures: [(3, 2, "player_spawn", { "fallback": true })],
+            painted: [
+                (1, 1, "vacuum"), (2, 1, "vacuum"), (3, 1, "vacuum"), (4, 1, "vacuum"), (5, 1, "vacuum"), (6, 1, "vacuum"), (7, 1, "vacuum"),
+                (1, 2, "vacuum"), (3, 2, "vacuum"), (4, 2, "vacuum"), (5, 2, "vacuum"), (6, 2, "vacuum"), (7, 2, "vacuum"),
+                (1, 3, "vacuum"), (2, 3, "vacuum"), (3, 3, "vacuum"), (5, 3, "vacuum"), (6, 3, "vacuum"), (7, 3, "vacuum"),
+            ],
         ),
     ],
 )

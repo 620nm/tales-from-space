@@ -1,4 +1,5 @@
 local clock = require("@helpers/clock")
+local composition = require("@helpers/composition")
 local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
 local scrubber_window = require("@helpers/scrubber_window")
@@ -207,7 +208,7 @@ t.world(
     legend: {
         ' ': (composition: (substrate: Named("space"))),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
-        'r': (composition: (substrate: Named("ground"))),
+        'r': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
@@ -384,7 +385,7 @@ local LOADED = loose + MAPPED
 -- `sim.matter_block` (items/analyzer.luau reads a machine and a turf
 -- through one modal and inspection receipt).
 t.messages(reader)
-t.click_turf(reader, 3, 1)
+composition.click_deck(reader, 3, 1)
 t.run_ticks(2)
 assert(#t.messages(reader) == 0, "air reading does not spam chat")
 local air_doc = ui_controls.record(assert(t.ui(reader, "analyzer"), "analyzer modal opened for air"))

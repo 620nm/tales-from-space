@@ -45,9 +45,9 @@ local function swim_to_wall(shore: Shore, depth_m: number?): number
         environment: (kind: Exact(terrestrial), gravity_m_s2: Exact(9.80665), surface_temperature_k: Exact(293.15)),
         levels_below_ground: 1,
         legend: {
-            '.': (outdoors: true, composition: ()),
-            'c': (outdoors: true, composition: (components: [(component: "catwalk")])),
-            'p': (outdoors: true, composition: (components: [(component: "station_base")])),
+            '.': (composition: ()),
+            'c': (composition: (components: [(component: "catwalk")])),
+            'p': (composition: (components: [(component: "station_base")])),
         },
         ground: (
             legend: { '~': (liquid: Some("sea_water")), 'l': (height: -1) },

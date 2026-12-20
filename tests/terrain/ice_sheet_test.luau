@@ -11,10 +11,10 @@ t.world(
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(259.15)),
     legend: {
-        'a': (outdoors: true, composition: (substrate: Named("ground"), material: Named("sand_ground"), components: [])),
-        'i': (outdoors: true, composition: (substrate: Named("ground"), material: Named("sheet_ice"), components: [])),
-        's': (outdoors: true, composition: (substrate: Named("ground"), material: Named("sea_water"), components: [])),
-        'f': (outdoors: true, composition: ()),
+        'a': (composition: (substrate: Named("ground"), material: Named("sand_ground"), components: [])),
+        'i': (composition: (substrate: Named("ground"), material: Named("sheet_ice"), components: [])),
+        's': (composition: (substrate: Named("ground"), material: Named("sea_water"), components: [])),
+        'f': (composition: ()),
     },
     ground: (legend: { 'i': (material: Some(Blend("sheet_ice"))) }, rows: [".....", ".....", ".....", "i...."]),
     levels: [
@@ -53,7 +53,7 @@ assert(#ice_face == 1, "ice ground draws one face, got " .. #ice_face)
 assert(ice_face[1].look == "ice_shell", "ice ground draws the ice sheet face, got " .. ice_face[1].look)
 assert(ice_face[1].tint == ICE, "in ice's own color, not sand's, got " .. ice_face[1].tint)
 
-t.set_environment({ sink_k = 259.15, insolation = 1e7 })
+t.set_environment({ sink_k = 259.15, insolation = 3e6 })
 t.run_seconds(600)
 assert(matter_look.top_rung(p, 3, 1, "crystalline") == 0, "the sun melts the sheet")
 local melt = t.room_liquid(3, 1)

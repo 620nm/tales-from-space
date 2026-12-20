@@ -38,9 +38,9 @@ pumped-down room, which its neighbors flow into — space is a boundary
 they drain through instead, and a wall holds no cell at all (the
 engine's `docs/atmos/blends.md`).
 
-The map-atmosphere tile is the unpainted outdoor one: it opens on the
-map's fixed `environment.atmosphere_blend` or the selected profile's
-ambient, and recovery tends back toward that recipe afterward (the
+An unpainted exposed tile opens on the map's fixed
+`environment.atmosphere_blend` or the selected profile's ambient, and
+exchanges continuously with that unlimited ambient boundary afterward (the
 engine's `docs/mapping/environment.md` and
 `docs/matter-world/environment.md`). Painted air stays an explicit
 per-cell choice, and a tile naming a blend the map never declared

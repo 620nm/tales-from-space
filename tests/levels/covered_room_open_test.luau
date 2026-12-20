@@ -1,10 +1,10 @@
--- A covered room in space: a glass floor with one bare Open tile in it, on the
--- top level of its map, over a deck. The roof of a map is closed, so the room
--- holds its air and the hole shares it only with the level below. The bare tile
--- has no weight of its own: a body drifts across it while the deck under it is
--- weightless, and once a gravity battery holds that deck the tile drops a body
--- and a thrown crowbar. With a level over the room, that level's open floor
--- shares the room's air and no sky is presumed above it (the engine's
+-- A covered room in space: a glass floor with one bare Open tile in it, under
+-- a roof level, over a deck. The roof level seals the room so the hole shares
+-- its air only with the level below. The bare tile has no weight of its own: a
+-- body drifts across it while the deck under it is weightless, and once a
+-- gravity battery holds that deck the tile drops a body and a thrown crowbar.
+-- With a roofed level over a room, an open floor between them shares the rooms'
+-- air without exposing either to vacuum (the engine's
 -- `docs/mapping/environment.md` "Exposure", `docs/netcode/gravity.md`).
 local power_window = require("@helpers/power_window")
 
@@ -75,6 +75,18 @@ t.world(
                 (3, 3, "grav_smes", "standby"),
             ],
             items: [(9, 5, "crowbar")],
+        ),
+        (
+            rows: [
+                "#############",
+                "#...........#",
+                "#...........#",
+                "#...........#",
+                "#...........#",
+                "#...........#",
+                "#############",
+            ],
+            structures: [],
         ),
     ],
 )]==],
@@ -172,6 +184,14 @@ t.world(
             rows: [
                 "#####",
                 "#ooo#",
+                "#####",
+            ],
+            structures: [],
+        ),
+        (
+            rows: [
+                "#####",
+                "#...#",
                 "#####",
             ],
             structures: [],

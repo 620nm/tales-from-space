@@ -105,6 +105,15 @@ t.world(
             structures: [(1, 1, "player_spawn")],
             items: [(1, 1, "decal_painter"), (2, 1, "decal_eraser"), (3, 2, "crowbar")],
         ),
+        (
+            rows: [
+                "########",
+                "#______#",
+                "#______#",
+                "#______#",
+                "########",
+            ],
+        ),
     ],
 )]==],
     7

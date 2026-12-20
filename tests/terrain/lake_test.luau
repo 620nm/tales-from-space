@@ -10,8 +10,8 @@ t.world(
     levels_below_ground: 1,
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(293.15)),
     legend: {
-        'o': (outdoors: true, composition: ()),
-        'l': (outdoors: true, composition: (substrate: Named("ground"), material: Named("lake_water"), components: [])),
+        'o': (composition: ()),
+        'l': (composition: (substrate: Named("ground"), material: Named("lake_water"), components: [])),
     },
     ground: (
         legend: {
@@ -79,7 +79,7 @@ assert(liters(4, 2, 0) < 5, "the land above the cut stays dry")
 -- The enclosed lake has no outlet. The sun brings it to a boil.
 local before = liters(7, 2, 0)
 t.set_environment({ sink_k = 293.15, insolation = 5e8 })
-t.run_seconds(600)
+t.run_seconds(120)
 local lake_k = assert(t.room_temperature(7, 2, 0))
 local after = liters(7, 2, 0)
 assert(lake_k > 373, "the sun brings the lake to the boil, got " .. lake_k .. " K, " .. after .. " L")

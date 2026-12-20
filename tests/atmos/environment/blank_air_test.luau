@@ -1,6 +1,6 @@
 -- A blank tile starts with its environment's air, not the station's: on a
--- cold world it holds the cold outside air even where the map does not say
--- `outdoors`, and in a space basement a blank pocket holds nothing. A body
+-- cold world it holds the cold outside air automatically when exposed to open
+-- sky, and in a space basement a blank pocket holds nothing. A body
 -- in no more gas than the move quantum, a pile the air leaves at rest, reads
 -- no pressure and no temperature on its HUD (the engine's docs/BIOLOGY.md).
 -- Reads run right after the world loads, before any air moves.

@@ -122,7 +122,7 @@ end
 -- reading rather than a pipe reading.
 local function analyzed(p, x, y)
     local _ = t.messages(p)
-    t.click_turf(p, x, y)
+    composition.click_deck(p, x, y)
     t.run_ticks(2)
     local doc = ui_controls.record(assert(t.ui(p, "analyzer"), "the analyzer modal opened"))
     local data = ui_controls.record(doc.data)
@@ -163,14 +163,13 @@ t.world(
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
-        'u': (composition: (substrate: Named("ground"))),
     },
     levels: [
         (
             rows: [
                 "#####",
                 "#...#",
-                "#.ug#",
+                "#..g#",
                 "#####",
             ],
             structures: [(2, 2, "player_spawn")],
@@ -273,13 +272,12 @@ t.world(
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
-        'u': (composition: (substrate: Named("ground"))),
     },
     levels: [
         (
             rows: [
                 "##########",
-                "#u.#######",
+                "#..#######",
                 "#ag#######",
                 "##########",
             ],

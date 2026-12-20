@@ -103,6 +103,14 @@ t.world(
                 (1, 1, "canister", { "blend": "canister_air", "open": true }),
             ],
         ),
+        (
+            rows: [
+                "########",
+                "#......#",
+                "#......#",
+                "########",
+            ],
+        ),
     ],
     blends: {
         "canister_air": (rows: [("o2", 392.86967015394526), ("n2", 1477.93828296008)], temperature_k: 293.15, amount: per_m3),
@@ -280,7 +288,7 @@ walk(p, "west")
 -- subfloor target). Two layers are laid on this tile so the precision
 -- is proved against a real ambiguity: each answers alone, by name.
 local _ = t.messages(p)
-t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l3")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l3", 0)))
 t.run_ticks(2)
 assert(#t.messages(p) == 0, "analyzing layer 3 pipe sends no chat spam")
 local pipe = read_modal(p)
@@ -299,7 +307,7 @@ assert(pipe.target_sprite == "pipe", "pipe sprite")
 assert(pipe.empty == false, "canister-fed pipe is not empty")
 approx(
     ui_controls.number(pipe.pressure_kpa),
-    assert(conduit_matter.pressure(2, 1)),
+    assert(conduit_matter.pressure(2, 1, nil, 0)),
     0.01,
     "and the number an engineer would read off a meter there"
 )
@@ -322,7 +330,7 @@ assert(
 -- The other layer, touched instead: its own body of gas -- one lone
 -- length holding boot air, 70 L, not the canister-fed run beside it.
 local _ = t.messages(p)
-t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l1")))
+t.click_conduit(p, 2, 1, assert(t.conduit_instance(2, 1, "pipe", "l1", 0)))
 t.run_ticks(2)
 assert(#t.messages(p) == 0, "analyzing layer 1 pipe sends no chat spam")
 local other = read_modal(p)
@@ -448,7 +456,7 @@ assert(conduit_channels.at(5, 2, "pipe") == "l3", "a fresh length on the distrib
 
 t.swap_hands(p)
 local _ = t.messages(p)
-t.click_conduit(p, 5, 2, assert(t.conduit_instance(5, 2, "pipe", "l3")))
+t.click_conduit(p, 5, 2, assert(t.conduit_instance(5, 2, "pipe", "l3", 0)))
 t.run_ticks(2)
 assert(#t.messages(p) == 0, "analyzing empty pipe sends no chat spam")
 local fresh = read_modal(p)
@@ -499,6 +507,6 @@ assert(#t.received(p, "ExamineDocument") == 0, "the rejected rock records no ins
 -- Everything above is a query. The analyzer moved no gas, so the run it
 -- read is at the pressure it was, and the ledger has nothing to say
 -- about any of it.
-assert(conduit_matter.pressure(5, 2) == 0.0, "reading an empty pipe leaves it empty")
+assert(conduit_matter.pressure(5, 2, nil, 0) == 0.0, "reading an empty pipe leaves it empty")
 assert(not t.ledger_has("ConduitPainted"), "an analyzer paints nothing")
 assert(not t.ledger_has("ScriptError"), "and asked the engine nothing it refused")

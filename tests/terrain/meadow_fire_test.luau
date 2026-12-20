@@ -46,7 +46,7 @@ t.world(
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(293.15)),
     legend: {
-        '.': (outdoors: true, composition: (substrate: Named("ground"), material: Named("soil_ground"), components: [])),
+        '.': (composition: (substrate: Named("ground"), material: Named("soil_ground"), components: [])),
     },
     ground: (legend: { 'g': (cover: Some("grass")), 'm': (cover: Some("moss")) }, rows: [%s]),
     levels: [

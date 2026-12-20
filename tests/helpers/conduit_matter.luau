@@ -1,13 +1,18 @@
 -- Pipe-run gauges select retained components on the authored channel.
 local conduit_matter = {}
 
-local function instance(x: number, y: number, channel: string?): number?
+local function instance(x: number, y: number, channel: string?, level: number?): number?
+    if level ~= nil then
+        return t.conduit_instance(x, y, "pipe", channel or "l3", level)
+    end
     return t.conduit_instance(x, y, "pipe", channel or "l3")
 end
 
-function conduit_matter.pressure(x: number, y: number, channel: string?): number?
-    local id = instance(x, y, channel)
-    return if id then t.conduit_pressure(x, y, id) else nil
+function conduit_matter.pressure(x: number, y: number, channel: string?, level: number?): number?
+    local id = instance(x, y, channel, level)
+    if id == nil then return nil end
+    if level ~= nil then return t.conduit_pressure(x, y, id, level) end
+    return t.conduit_pressure(x, y, id)
 end
 
 function conduit_matter.temperature(x: number, y: number, channel: string?): number?

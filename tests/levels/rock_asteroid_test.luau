@@ -217,10 +217,10 @@ t.tick()
 x, y = t.pos(walker)
 assert(x == 4 and y == 3, "the body steps along rock floor in orbit, got (" .. x .. ", " .. y .. ")")
 
--- 8. Rock floor is no vacuum boundary: a tracer in a sealed rock-floor pocket in
--- orbit stays, where an unsealed vacuum substrate would vent it (the 1e-6
--- exact-sum slack of rock_basement_test.luau, step 6). The body waits in the
--- next pocket, so its lungs do not touch the tracer.
+-- 8. Rock floor is no vacuum boundary: a tracer in a carved rock-floor pocket
+-- sealed by a rock ceiling above in orbit stays, where an unsealed vacuum
+-- substrate would vent it (the 1e-6 exact-sum slack of rock_basement_test.luau,
+-- step 6). The body waits in the next pocket, so its lungs do not touch the tracer.
 t.world(
     [==[(
     name: "rock floor room",
@@ -237,6 +237,13 @@ t.world(
                 "#####",
             ],
             structures: [(3, 1, "player_spawn")],
+        ),
+        (
+            rows: [
+                "#####",
+                "#####",
+                "#####",
+            ],
         ),
     ],
 )]==],

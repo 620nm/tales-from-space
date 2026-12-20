@@ -12,9 +12,9 @@ t.world(
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(293.15)),
     legend: {
-        'a': (outdoors: true, composition: (substrate: Named("ground"), material: Named("sand_ground"), components: [])),
-        'l': (outdoors: true, composition: (substrate: Named("ground"), material: Named("lake_water"), components: [])),
-        'w': (outdoors: true, composition: (substrate: Named("ground"), material: Named("sea_water"), components: [])),
+        'a': (composition: (substrate: Named("ground"), material: Named("sand_ground"), components: [])),
+        'l': (composition: (substrate: Named("ground"), material: Named("lake_water"), components: [])),
+        'w': (composition: (substrate: Named("ground"), material: Named("sea_water"), components: [])),
     },
     levels: [
         (

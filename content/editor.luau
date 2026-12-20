@@ -880,20 +880,7 @@ add_group("item", "equipment", nil, {
     entry("power_cell.tier_5", { "cell", "battery", "power", "bluespace", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
 })
 
--- One click lays a tiled floor here and the plating that roofs it on the
--- level above (`dz = 1`); refused whole on the top level.
-local composed_tools: { ComposedToolDecl } = {
-    {
-        id = "roofed_floor",
-        label = "lunatic/tfs:editor.tool.roofed_floor",
-        section = "build",
-        category = "floors",
-        ops = {
-            { op = "composition_preset", dx = 0, dy = 0, preset = "floor" },
-            { op = "composition_preset", dx = 0, dy = 0, dz = 1, preset = "plating" },
-        },
-    },
-}
+local composed_tools: { ComposedToolDecl } = {}
 
 local palette_layout: PaletteLayoutDecl = {
     sections = {
