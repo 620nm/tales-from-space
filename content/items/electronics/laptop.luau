@@ -266,8 +266,23 @@ if sim ~= nil then
         if not reader.alive then
             return false
         end
-        local holder = sim.custody.holder(machine)
-        return if holder ~= nil then holder == reader else sim.entity.in_reach(reader, machine)
+        local cur = machine
+        local carried = false
+        for _ = 1, 8 do
+            local holder = sim.custody.holder(cur)
+            if holder == nil then
+                if carried and cur.kind == "body" then
+                    return false
+                end
+                return sim.entity.in_reach(reader, cur)
+            end
+            if holder == reader then
+                return true
+            end
+            carried = true
+            cur = holder
+        end
+        return false
     end
 
     local function register_reader(machine: Handle, user: Handle): (string, string)
