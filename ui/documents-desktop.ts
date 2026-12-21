@@ -7,7 +7,7 @@ import { documentAction, scriptAction } from "./document-action";
 import type { AuditHistoryRow } from "./documents/audit-history";
 import { bodyId } from "./files-buffer";
 import type { GameplayView } from "./model";
-import { isValidCameraKey, remoteHudScope, type HudScope } from "./hud-scope";
+import { isCameraGeneration, isValidCameraKey, remoteHudScope, type HudScope } from "./hud-scope";
 import {
   filePanes,
   guard,
@@ -69,7 +69,7 @@ export function activeAndroidApp(data: Json | undefined): DesktopActiveApp | nul
 function activeRemote(view?: GameplayView) {
   const remote = view?.state.remote;
   return remote?.active === true && isValidCameraKey(remote.camera)
-    && Number.isInteger(remote.generation) && remote.generation > 0 && remote.generation <= 0xffffffff
+    && isCameraGeneration(remote.generation)
     ? remote : null;
 }
 

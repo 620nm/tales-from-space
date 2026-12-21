@@ -161,6 +161,11 @@ export function checkDesktopHandover({
   const replacedTree = hud.render(replacement);
   const replacementPrefix = documentPrefix(remoteHudScope(camA, 2));
   assert.notEqual(replacementPrefix, prefixA);
+  const close = (prefix) => hud.onEvent({ type: "click", id: `${prefix}/2/1/close` }, replacement).action;
+  assert.equal(close(prefixA), undefined, "old close press cannot follow the replacement");
+  assert.deepEqual(close(replacementPrefix), {
+    kind: "remote", camera: camA, generation: 2, action: { kind: "close", document: 2, generation: 1 },
+  });
   assertScopeClean(replacedTree, replacementPrefix, "same camera, new generation");
   assertScopeDirty(replacedTree, "doc", "primary preserved across replacement");
 }

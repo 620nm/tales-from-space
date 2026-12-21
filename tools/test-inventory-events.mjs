@@ -190,7 +190,7 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
   const camera = "bay/left";
   remote.camera = app.camera_key = camera;
   let prefix = `remote/${remote.generation}/${camera}/`;
-  const wrapped = (action) => ({ kind: "remote", camera, action });
+  const wrapped = (action) => ({ kind: "remote", camera, generation: remote.generation, action });
   const flatten = (node) => [node, ...(node.children ?? []).flatMap(flatten)];
   const render = () => new Map(flatten(UI.hud.render(view)).map((node) => [node.id, node]));
   const activate = (id) => UI.hud.onEvent({ type: "activate", id }, view).action;
@@ -207,8 +207,12 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
     let nodes = render();
     const click = (id) => activate(nodes.get(id).event);
     assert.equal(nodes.get("hand/0/pick").item, "held/0");
-    assert.equal(nodes.get(prefix + "hand/0/pick").item, "remote/8/bay/left/held/0");
-    assert.equal(nodes.get(prefix + "equipment/back/pick").item, "remote/8/bay/left/equipment/back");
+    assert.equal(nodes.get(prefix + "hand/0/pick").item, `remote/${remote.generation}/9/8/bay/left/held/0`);
+    assert.equal(nodes.get(prefix + "equipment/back/pick").item, `remote/${remote.generation}/9/8/bay/left/equipment/back`);
+    remote.state.inventory.receipt = 0;
+    assert.equal(render().get(prefix + "hand/0/pick").item, `remote/${remote.generation}/0/8/bay/left/held/0`);
+    remote.state.inventory.receipt = 9;
+    nodes = render();
     const interact = { kind: "interact_item", target: bodySite("right_grasper") };
     assert.deepEqual(click("hand/1/pick"), { ...interact, receipt: 7 });
     assert.deepEqual(click(prefix + "hand/1/pick"), wrapped({ ...interact, receipt: 9 }));
@@ -227,7 +231,7 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
     for (const next of [null, "bay/right", camera]) {
       assert.deepEqual(open(prefix + "equipment/back/pick"), wrapped({ ...storage, receipt: 9 }));
       nodes = render();
-      assert.equal(nodes.get(prefix + stored).item, "remote/8/bay/left/nested-equipment/back/0");
+      assert.equal(nodes.get(prefix + stored).item, `remote/${remote.generation}/9/8/bay/left/nested-equipment/back/0`);
       const heldDrop = nodes.get(prefix + "drop").event;
       if (next === camera) {
         click(prefix + "chat-history");
@@ -239,6 +243,7 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
       }
       remote.active = next !== null;
       remote.camera = app.camera_key = next ?? camera;
+      assert.equal(activate("drop"), undefined, "shortcut waits for the replacement HUD");
       nodes = render();
       assert.equal(nodes.has(prefix + stored), false);
       assert.equal(nodes.has(prefix + "drop"), false);
@@ -269,7 +274,12 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
 
 test("remote drag tokens respect the native identifier budget without truncation", () => {
   const scope = UI.remoteHudScope("a".repeat(64), 1);
-  const token = "equipment/" + "b".repeat(43);
-  assert.equal(UI.itemToken(scope, token).length, 128);
-  assert.equal(UI.itemToken(scope, token + "c"), undefined);
+  const token = "equipment/" + "b".repeat(39);
+  assert.equal(UI.itemToken(scope, 0, token).length, 128);
+  assert.equal(UI.itemToken(scope, 0, token + "c"), undefined);
+  for (const invalid of [undefined, -1, 0.5, 0x100000000]) {
+    assert.equal(UI.itemToken(scope, invalid, "held/0"), undefined);
+  }
+  assert.equal(UI.itemToken(UI.remoteHudScope("a", 0xffffffff), 0xffffffff, "held/0"),
+    "remote/4294967295/4294967295/1/a/held/0");
 });

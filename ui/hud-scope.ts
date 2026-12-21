@@ -24,6 +24,10 @@ export function isValidCameraKey(value: unknown): value is string {
   return typeof value === "string" && CAMERA_KEY.test(value) && !value.includes("..");
 }
 
+export function isCameraGeneration(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 0xffffffff;
+}
+
 export const MAIN_HUD_SCOPE: HudScope = {
   scopeKey: "main",
   generation: 0,
@@ -61,7 +65,7 @@ export function remoteHudScope(camera: string, generation: number): HudScope {
     inViewport: true,
     camera,
     generation,
-    wrap: (action) => remoteAction(camera, action as unknown as Action) as unknown as Command,
+    wrap: (action) => remoteAction(camera, generation, action as unknown as Action) as unknown as Command,
   };
 }
 
@@ -70,10 +74,11 @@ export function id(scope: HudScope, name: string): string {
 }
 
 /** Camera keys can contain slashes. An oversized native key leaves the press click-only. */
-export function itemToken(scope: HudScope, token: string): string | undefined {
+export function itemToken(scope: HudScope, receipt: number, token: string): string | undefined {
   if (!scope.inViewport) return token;
-  if (!isValidCameraKey(scope.camera)) return undefined;
-  const key = `remote/${scope.camera.length}/${scope.camera}/${token}`;
+  if (!isValidCameraKey(scope.camera) || !isCameraGeneration(scope.generation)) return undefined;
+  if (!Number.isInteger(receipt) || receipt < 0 || receipt > 0xffffffff) return undefined;
+  const key = `remote/${scope.generation}/${receipt}/${scope.camera.length}/${scope.camera}/${token}`;
   return key.length <= 128 ? key : undefined;
 }
 

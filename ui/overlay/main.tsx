@@ -3,12 +3,12 @@
 // in the `overlay` slot, so a hover never re-renders the HUD — the slot
 // claims `state.hover` and `state.context` and the host wakes this guest
 // for nothing else (docs/pack-ui/sdk.md, "Slots").
-import type { Action, GuestUi, UiNode } from "@lunatic/ui";
-import { color, Pane, remoteAction, Stack, t } from "@lunatic/ui";
+import type { GuestUi, UiNode } from "@lunatic/ui";
+import { color, Pane, Stack, t } from "@lunatic/ui";
 import type { GameplayView, HoverAction } from "../model";
-import { isValidCameraKey } from "../hud-scope";
+import { id, isCameraGeneration, isValidCameraKey, MAIN_HUD_SCOPE, remoteHudScope } from "../hud-scope";
 import { renderLabel } from "../labels";
-import { begin, event, icon, panel, press, row, screen, some, text, type Command } from "../view";
+import { begin, event, icon, panel, press, row, screen, some, text } from "../view";
 import { gesture, order } from "../gesture";
 import * as S from "../strings";
 import { actionStyles } from "./actions";
@@ -91,20 +91,17 @@ function hoverCard(hover: NonNullable<GameplayView["state"]["hover"]>,
   };
 }
 
-function maybeRemote(camera: string | undefined, action: Command): Command {
-  if (camera && isValidCameraKey(camera)) {
-    return remoteAction(camera, action as unknown as Action) as unknown as Command;
-  }
-  return action;
-}
-
-/** Everything standing where the right-click landed. */
+/** Every row and the close press belong to the same displayed perspective. */
 function contextMenu(
   targets: NonNullable<GameplayView["state"]["context"]>,
-): UiNode {
-  const menuRemote = targets.find(
-    (entry) => typeof entry?.remote === "string" && isValidCameraKey(entry.remote),
-  )?.remote;
+  remote: GameplayView["state"]["remote"],
+): UiNode | null {
+  let scope = MAIN_HUD_SCOPE;
+  if (targets.some((row) => row.remote !== undefined || row.generation !== undefined)) {
+    if (remote?.active !== true || !isValidCameraKey(remote.camera) || !isCameraGeneration(remote.generation)
+      || !targets.every((row) => row.remote === remote.camera && row.generation === remote.generation)) return null;
+    scope = remoteHudScope(remote.camera, remote.generation);
+  }
   return {
     // The menu opens where the right-click landed. `@context` is the
     // host's own point for that click: the package names it and is never
@@ -116,7 +113,7 @@ function contextMenu(
     // A screen as tall as its rows, up to the cap, and then scrolling.
     ...screen("context", { toolbar: [
         text("context-heading", S.TILE_TITLE, ["titlebar-title", "grow"]),
-        press("context-close", S.CLOSE_MARK, maybeRemote(menuRemote, { kind: "dismiss", panel: "context" }), {
+        press(id(scope, "context-close"), S.CLOSE_MARK, scope.wrap({ kind: "dismiss", panel: "context" }), {
           variant: "ghost", cls: ["btn-chrome-close"],
         }),
       ], body: targets.map((target, index) => {
@@ -126,20 +123,17 @@ function contextMenu(
         const preview = baseIcon && tint
           ? { ...baseIcon, style: { tint } } // theme-lint: allow the conduit's own paint tint
           : baseIcon;
-        const rowRemote = typeof target?.remote === "string" && isValidCameraKey(target.remote)
-          ? target.remote
-          : menuRemote;
         const action = target?.kind === "conduit"
           ? (target.examine !== undefined
-              ? maybeRemote(rowRemote, { kind: "examine", target: target.examine })
+              ? scope.wrap({ kind: "examine", target: target.examine })
               : () => undefined)
-          : maybeRemote(rowRemote, { kind: "context", target: target?.target ?? null });
+          : scope.wrap({ kind: "context", target: target?.target ?? null });
         return Stack(
           `context/${index}`,
           some(
             preview,
             press(
-              `context/${index}/use`,
+              id(scope, `context/${index}/use`),
               label,
               action,
               { variant: "ghost", cls: ["fname"] },
@@ -158,7 +152,7 @@ const ui: GuestUi = {
     const state = view.state ?? {};
     return Pane("overlay", some(
       state.hover ? hoverCard(state.hover, state.effectiveBindings) : null,
-      state.context ? contextMenu(state.context) : null,
+      state.context ? contextMenu(state.context, state.remote) : null,
     ), { cls: ["overlay"] });
   },
   onEvent: event,

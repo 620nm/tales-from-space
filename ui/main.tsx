@@ -5,7 +5,6 @@ import { Pane, Stack, clientReport, recentLines } from "@lunatic/ui";
 import type { GameplayView } from "./model";
 import {
   MAIN_HUD_SCOPE,
-  act,
   documentPrefix,
   id as scopeId,
   remoteHudScope,
@@ -143,6 +142,8 @@ function liveRemoteContext(view: GameplayView): { remoteView: GameplayView; scop
 }
 
 let remoteIdentity: string | undefined;
+// A shortcut has no scoped node ID. Ignore it between handover and the new render.
+let renderedRemote: string | undefined;
 
 function sweepRemoteHud(scope?: HudScope): void {
   sweepHudCaches(scope);
@@ -158,7 +159,7 @@ function remotePollContinuation(remoteView: GameplayView, scope: HudScope): Comm
     Object.values(remoteView.documents ?? {}),
     documentPrefix(scope),
   );
-  return next ? (act(scope, next) as Command) : undefined;
+  return next ? scope.wrap(next) : undefined;
 }
 
 const ui: GuestUi = {
@@ -184,11 +185,13 @@ const ui: GuestUi = {
     // Preparation owns the whole bounded surface. Keeping the gameplay HUD
     // out of this branch leaves the OOC and setup columns unobscured.
     if (view.state.round?.phase === "preparing" && !view.state.staff_view) {
+      renderedRemote = undefined;
       sweepRemoteHud();
       return Pane("gameplay", children, { cls: ["hud", "centered"] });
     }
     const activeRemote = liveRemoteContext(view);
     sweepRemoteHud(activeRemote?.scope);
+    renderedRemote = activeRemote?.scope.scopeKey;
     children.push(...renderGameplayHud(view, MAIN_HUD_SCOPE));
     children.push(...documents(view, renderGameplayHud));
     if (activeRemote) {
@@ -201,6 +204,7 @@ const ui: GuestUi = {
     const view = rawView as unknown as GameplayView;
     const activeRemote = liveRemoteContext(view);
     const command = shortcut(e.id, activeRemote?.remoteView ?? view);
+    if (command && renderedRemote !== activeRemote?.scope.scopeKey) return { action: undefined };
     if (command) return { action: activeRemote ? activeRemote.scope.wrap(command) : command };
     return event(e);
   },

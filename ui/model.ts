@@ -141,6 +141,7 @@ export interface ContextTarget {
   name_label?: UiLabel | null;
   /** Set when this context entry originated inside an interactive remote viewport. */
   remote?: string;
+  generation?: number;
   target?: Json;
   conduit?: Json;
   examine?: Json;

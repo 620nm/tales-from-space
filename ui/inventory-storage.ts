@@ -398,7 +398,7 @@ function storedSlot(
     sprite: item.sprite,
     label: S.short(item.name),
     ...(item.fill ? { fill: item.fill } : {}),
-    item: itemToken(scope, tokenFor(route)),
+    item: itemToken(scope, current.receipt, tokenFor(route)),
     event: bind(id, act(scope, storedSlotHandler(target, item, container.route.root, current, scope))),
   });
 }

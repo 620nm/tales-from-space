@@ -77,7 +77,7 @@ function handSquares(current: InventoryState, scope: HudScope): UiNode[] {
       active: current.active === index,
       empty: !item,
       ...(item?.fill ? { fill: item.fill } : {}),
-      item: itemToken(scope, `held/${index}`),
+      item: itemToken(scope, current.receipt, `held/${index}`),
       event: bind(id, act(scope, handSlotHandler(index, item, current, scope))),
     }, "hand", "hand-slot");
   });
@@ -154,7 +154,7 @@ export function wornGroup(
       label: S.short(slot.label),
       empty: !worn?.item,
       ...(worn?.item?.fill ? { fill: worn.item.fill } : {}),
-      item: itemToken(scope, `equipment/${slot.id}`),
+      item: itemToken(scope, current.receipt, `equipment/${slot.id}`),
       event: bind(id, act(scope, equipmentSlotHandler(slot.id, index, worn, current, scope))),
     }, slot.id);
     const position = anatomy[slot.id] ?? [index % 3, Math.floor(index / 3) + 3];

@@ -11,6 +11,7 @@ const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modul
 const built = await build({
   stdin: {
     contents: `export { readoutText } from './labels';
+      export { default as overlay } from "./overlay/main";
       export { desktopPane } from './documents-desktop';
       export { remoteWindowKey } from './documents';
       export { default as hud, renderGameplayHud } from './main';
@@ -29,6 +30,7 @@ const built = await build({
 const {
   readoutText,
   desktopPane,
+  overlay,
   remoteWindowKey,
   hud,
   renderGameplayHud,
@@ -150,16 +152,48 @@ test("laptop desktop renders interactive remote viewport and full re-rendered HU
 
   const useSelf = event({ type: "click", id: `remote/1/${cameraKey}/use_self` });
   assert.deepEqual(useSelf, {
-    action: { kind: "remote", camera: cameraKey, action: { kind: "use_self" } },
+    action: { kind: "remote", camera: cameraKey, generation: 1, action: { kind: "use_self" } },
   });
   const rest = event({ type: "click", id: `remote/1/${cameraKey}/rest` });
   assert.deepEqual(rest, {
-    action: { kind: "remote", camera: cameraKey, action: { kind: "set_resting", on: true } },
+    action: { kind: "remote", camera: cameraKey, generation: 1, action: { kind: "set_resting", on: true } },
   });
   const aim = event({ type: "click", id: `remote/1/${cameraKey}/zone/chest` });
   assert.deepEqual(aim, {
-    action: { kind: "remote", camera: cameraKey, action: { kind: "zone", zone: "chest" } },
+    action: { kind: "remote", camera: cameraKey, generation: 1, action: { kind: "zone", zone: "chest" } },
   });
+});
+
+test("context presses stay with the displayed generation, including conduit and close", () => {
+  const camera = "bay/left";
+  const remote = { camera, active: true, generation: 7 };
+  const row = { name: "tool", target: 17, remote: camera, generation: 7 };
+  const examine = { Conduit: 3 };
+  const context = [row, { ...row, kind: "conduit", examine }];
+  const view = { state: { remote, context } };
+  const ids = (state) => walkNodes(overlay.render({ state })).map((node) => node.id);
+  const click = (id) => overlay.onEvent({ type: "click", id }, view).action;
+  const prefix = `remote/7/${camera}/`;
+  assert.ok(ids(view.state).includes(prefix + "context/0/use"));
+  for (const [id, action] of [
+    ["context/0/use", { kind: "context", target: 17 }],
+    ["context/1/use", { kind: "examine", target: examine }],
+    ["context-close", { kind: "dismiss", panel: "context" }],
+  ]) {
+    assert.deepEqual(click(prefix + id), { kind: "remote", camera, generation: 7, action });
+  }
+  for (const state of [
+    { context }, { context, remote: { ...remote, generation: 8 } },
+    { context, remote: { ...remote, active: false } },
+    { context: [row, { name: "other" }], remote },
+    { context: [{ ...row, generation: undefined }], remote },
+  ]) {
+    assert.ok(!ids(state).includes("context"));
+    assert.equal(click(prefix + "context-close"), undefined);
+  }
+  ids({ context: [{ name: "tool", target: 17 }] });
+  assert.equal(click(prefix + "context/0/use"), undefined);
+  assert.deepEqual(click("context/0/use"), { kind: "context", target: 17 });
 });
 
 const NODE_ID_RE = /^[a-zA-Z0-9_:/.-]{1,128}$/;
@@ -492,6 +526,7 @@ test("remote body documents mount as root windows with short unique IDs, no docu
     action: {
       kind: "remote",
       camera: cameraKey,
+      generation: 1,
       action: {
         kind: "document",
         document: 1,
@@ -508,6 +543,7 @@ test("remote body documents mount as root windows with short unique IDs, no docu
     action: {
       kind: "remote",
       camera: cameraKey,
+      generation: 1,
       action: { kind: "close", document: 1, generation: 1 },
     },
   });
@@ -526,6 +562,7 @@ test("remote body documents mount as root windows with short unique IDs, no docu
   );
   assert.equal(editResp.action?.kind, "remote");
   assert.equal(editResp.action?.camera, cameraKey);
+  assert.equal(editResp.action?.generation, 1);
   assert.equal(editResp.action?.action?.kind, "document");
 
   const guardedClose = hud.onEvent(
@@ -541,6 +578,7 @@ test("remote body documents mount as root windows with short unique IDs, no docu
   );
   assert.equal(saveContinue.action?.kind, "remote");
   assert.equal(saveContinue.action?.camera, cameraKey);
+  assert.equal(saveContinue.action?.generation, 1);
   const request = saveContinue.action?.action?.payload?.request;
   assert.equal(typeof request, "string", "remote save carries continuation receipt request");
 
@@ -566,6 +604,7 @@ test("remote body documents mount as root windows with short unique IDs, no docu
     action: {
       kind: "remote",
       camera: cameraKey,
+      generation: 1,
       action: { kind: "close", document: 2, generation: 1 },
     },
   });
