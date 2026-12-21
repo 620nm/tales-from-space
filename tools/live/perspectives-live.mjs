@@ -214,21 +214,28 @@ async function throwWrench(cdp, evidence, api, center, tile, wrench) {
   )), "the wrench must rotate while traversing the camera");
 }
 
-async function compareWorld(cdp, shell, center, tile, evidence) {
+async function compareWorld(cdp, shell, tile, evidence, repeat, name) {
   const scene = probeKit(cdp, [0, 0]);
+  const rect = await controlRect(cdp, viewport);
+  // The laid box includes the viewport's 1 px edge. Snap the camera
+  // center in its content area to a whole texel at this zoom.
+  const snap = extent => 1 + repeat * Math.round((extent / 2 - 1) / repeat);
+  const center = { x: rect.x + snap(rect.width), y: rect.y + snap(rect.height) };
   const actor = await scene.css({ x: shell.at.x + 0.5, y: shell.at.y + 0.5 });
   assert.equal(await scene.tileCss(), tile);
   await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 4, y: 4 });
   await delay(300);
   const png = await cdp.screenshot();
-  await writeFile(join(evidence, "shared-world.png"), png);
+  await writeFile(join(evidence, name + ".png"), png);
   const { width, rgba } = decode(png);
   const pixel = (point, x, y) => 4 * ((Math.round(point.y) + y) * width + Math.round(point.x) + x);
   let mismatched = 0, lit = 0, count = 0;
   // Compare the same six by three visible tiles in a single presented frame.
-  for (let y = -tile; y < 2 * tile; y++) {
-    for (let x = -3 * tile; x < 3 * tile; x++) {
-      const a = pixel(actor, x, y), b = pixel(center, x, y);
+  const pitch = tile * repeat;
+  for (let y = -pitch; y < 2 * pitch; y++) {
+    for (let x = -3 * pitch; x < 3 * pitch; x++) {
+      const a = pixel(actor, Math.floor(x / repeat), Math.floor(y / repeat));
+      const b = pixel(center, x, y);
       if (rgba[a + 1] > 35) lit++;
       if (rgba[a] !== rgba[b] || rgba[a + 1] !== rgba[b + 1] || rgba[a + 2] !== rgba[b + 2]) {
         mismatched++;
@@ -236,7 +243,7 @@ async function compareWorld(cdp, shell, center, tile, evidence) {
       count++;
     }
   }
-  console.log({ actor, center: { x: center.x, y: center.y }, tile, count, mismatched, lit });
+  console.log({ rect, actor, center, pitch, count, mismatched, lit });
   assert.ok(lit > count / 3, "the primary sample must include the lit room");
   assert.equal(mismatched, 0, "primary and controlled world pixels must agree");
 }
@@ -259,7 +266,15 @@ async function exercise(tab, srv, evidence) {
   const tile = Number(atlas.match(/\btile:\s*(\d+)/)?.[1]);
   assert.ok(tile > 0, "missing baked atlas tile size");
   const center = await waitForControl(deps, cdp, viewport, "laptop viewport");
-  await compareWorld(cdp, initial.shell, center, tile, evidence);
+  await compareWorld(cdp, initial.shell, tile, evidence, 1, "shared-world");
+  await deps.tapKey(cdp, { code: "Equal", key: "=", windowsVirtualKeyCode: 187, nativeVirtualKeyCode: 187 });
+  await delay(250);
+  await compareWorld(cdp, initial.shell, tile, evidence, 2, "zoomed");
+  const at = { x: center.x + 4 * tile, y: center.y };
+  await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", ...at });
+  await cdp.call("Input.dispatchMouseEvent", { type: "mouseWheel", ...at, deltaX: 0, deltaY: 120 });
+  await delay(250);
+  await compareWorld(cdp, initial.shell, tile, evidence, 1, "restored");
   const near = await pickup(cdp, evidence, state, { x: center.x + tile, y: center.y }, "near");
   await move(cdp, state, initial.shell.at.x + 1);
   await throwWrench(cdp, evidence, api, center, tile, near.item);
