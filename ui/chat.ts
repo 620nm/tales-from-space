@@ -105,7 +105,7 @@ function composer(
       }, { label: S.tfs("ui.comms.channel_label"), cls: ["chat-channel"] }),
     ] : []),
     text(scopeId(scope, "composer-label"), ooc ? S.tfs("ui.comms.compose_ooc") : S.CHAT_SAY, ["composer-label"]),
-    entry(scopeId(scope, remote ? `chat/${scope.generation}` : "chat"), "", send, {
+    entry(scopeId(scope, "chat"), "", send, {
       label: ooc ? S.tfs("ui.comms.compose_ooc") : S.CHAT_SAY,
       submitOnly: true,
       clearOnSubmit: true,

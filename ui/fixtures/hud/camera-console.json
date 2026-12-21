@@ -5,6 +5,7 @@
     "body": false,
     "revision": 1,
     "state": {
+      "round": { "phase": "playing" },
       "cameras": [
         { "key": "dock", "label": "Dock" },
         { "key": "dock/outer", "label": "Outer airlock" },
@@ -23,7 +24,7 @@
       "watch/port.1": { "title": "Port corridor" }
     },
     "visible": ["watch-view/dock", "watch-view/dock/outer", "watch-view/bay:2", "watch-view/port.1"],
-    "omitted": ["identity", "remote/dock/hud-comms"],
+    "omitted": ["lobby-waiting", "identity", "remote/1/dock/hud-comms"],
     "actions": []
   },
   "steps": [
@@ -34,14 +35,14 @@
       "view": {
         "body": false,
         "revision": 2,
-        "state": { "cameras": [{ "key": "dock/outer", "label": "Inner airlock" }] },
+        "state": { "round": { "phase": "playing" }, "cameras": [{ "key": "dock/outer", "label": "Inner airlock" }] },
         "documents": {},
         "log": []
       },
       "expect": {
         "nodes": { "watch/dock/outer": { "title": "Inner airlock" } },
         "visible": ["watch-view/dock/outer"],
-        "omitted": ["watch/dock", "watch-view/dock", "watch/bay:2", "watch/port.1"],
+        "omitted": ["lobby-waiting", "watch/dock", "watch-view/dock", "watch/bay:2", "watch/port.1"],
         "actions": []
       }
     }

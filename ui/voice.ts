@@ -14,7 +14,7 @@
 import type { UiNode } from "@lunatic/ui";
 import { color } from "@lunatic/ui";
 import type { SpeechRow } from "./model";
-import { MAIN_HUD_SCOPE, id as scopeId, type HudScope } from "./hud-scope";
+import { MAIN_HUD_SCOPE, type HudScope } from "./hud-scope";
 import { column, row, some, text } from "./view";
 import * as S from "./strings";
 
@@ -152,11 +152,11 @@ export function stackSpeechRows(
   return out;
 }
 
-function speechBubble(speech: SpeechRow, scope: HudScope): UiNode {
+function speechBubble(speech: SpeechRow, stackId: string): UiNode {
   // A voice keeps one hue wherever it is heard; a name the wire left
   // empty falls back to the speaker's own id so the hue is still theirs.
   const paint = color(voiceColor(speech.name || String(speech.id)));
-  const key = scopeId(scope, `speech/${speech.id}/${speech.sequence}`);
+  const key = `${stackId}/${speech.sequence}`;
   return {
     ...row(
       key,
@@ -183,20 +183,23 @@ function speechBubble(speech: SpeechRow, scope: HudScope): UiNode {
 /** One entity-anchored vertical stack per speaker, newest line at the bottom. */
 export function speechOverlays(
   rows: readonly SpeechRow[] | undefined,
-  scope: HudScope = MAIN_HUD_SCOPE,
+  scope: HudScope | { watch: string } = MAIN_HUD_SCOPE,
 ): UiNode[] {
-  // Remote cameras send speaker id 0 when a speaker is undisclosed in that
-  // viewport; chat log still shows them, while overhead lettering cannot anchor.
-  const visible = scope.inViewport ? rows?.filter((entry) => entry.id !== 0) : rows;
-  return stackSpeechRows(visible).map(({ speakerId, rows: speakerRows }) => ({
-    ...column(
-      scopeId(scope, `speech/${speakerId}`),
-      speakerRows.map((speech) => speechBubble(speech, scope)),
-      { cls: ["rune-stack"] },
-    ),
-    anchor:
-      scope.inViewport && scope.camera
-        ? `viewport:${scope.camera}:${speakerId}`
-        : String(speakerId),
-  }));
+  const { watch, camera, prefix } = "watch" in scope
+    ? { watch: scope.watch, camera: scope.watch, prefix: `speech/watch/${scope.watch.length}/${scope.watch}/` }
+    : { watch: undefined, camera: scope.camera, prefix: `${scope.prefix}speech/` };
+  // Isolate local IDs before deduplication. Undisclosed viewport speakers
+  // have no anchor, even when their line appears in the log.
+  const visible = rows?.filter((entry) => entry.camera === watch && (!camera || entry.id !== 0));
+  return stackSpeechRows(visible).map(({ speakerId, rows: speakerRows }) => {
+    const stackId = `${prefix}${speakerId}`;
+    return {
+      ...column(
+        stackId,
+        speakerRows.map((speech) => speechBubble(speech, stackId)),
+        { cls: ["rune-stack"] },
+      ),
+      anchor: camera ? `viewport:${camera}:${speakerId}` : String(speakerId),
+    };
+  });
 }

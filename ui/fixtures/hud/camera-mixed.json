@@ -56,9 +56,9 @@
     "nodes": { "watch/dock": { "title": "Dock" } },
     "visible": [
       "hud-comms", "watch-view/dock", "doc/1/1/remote-viewport",
-      "remote/android_AND-0001/hand/0/pick"
+      "remote/1/android_AND-0001/hand/0/pick"
     ],
-    "omitted": ["remote/dock/hand/0/pick"],
+    "omitted": ["remote/1/dock/hand/0/pick"],
     "actions": []
   }
 }

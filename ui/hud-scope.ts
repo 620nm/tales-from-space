@@ -50,9 +50,14 @@ export function sweepHudCaches(active?: HudScope): void {
 }
 
 export function remoteHudScope(camera: string, generation: number): HudScope {
+  // GPUI follows a held press by node ID. Keep the generation exact and
+  // reserve at least 85 of 128 bytes for HUD paths, even with a long key.
+  const prefix = camera.length <= 24
+    ? `remote/${generation}/${camera}/`
+    : `remote/${generation}:${fnv1a(camera).toString(16)}/`;
   return {
     scopeKey: `remote:${generation}:${camera}`,
-    prefix: `remote/${camera}/`,
+    prefix,
     inViewport: true,
     camera,
     generation,

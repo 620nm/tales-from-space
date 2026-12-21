@@ -189,7 +189,7 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
   const app = view.documents["1"].state.data.active_app;
   const camera = "bay/left";
   remote.camera = app.camera_key = camera;
-  const prefix = `remote/${camera}/`;
+  let prefix = `remote/${remote.generation}/${camera}/`;
   const wrapped = (action) => ({ kind: "remote", camera, action });
   const flatten = (node) => [node, ...(node.children ?? []).flatMap(flatten)];
   const render = () => new Map(flatten(UI.hud.render(view)).map((node) => [node.id, node]));
@@ -228,6 +228,7 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
       assert.deepEqual(open(prefix + "equipment/back/pick"), wrapped({ ...storage, receipt: 9 }));
       nodes = render();
       assert.equal(nodes.get(prefix + stored).item, "remote/8/bay/left/nested-equipment/back/0");
+      const heldDrop = nodes.get(prefix + "drop").event;
       if (next === camera) {
         click(prefix + "chat-history");
         click(prefix + "worn-toggle");
@@ -240,19 +241,25 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
       remote.camera = app.camera_key = next ?? camera;
       nodes = render();
       assert.equal(nodes.has(prefix + stored), false);
+      assert.equal(nodes.has(prefix + "drop"), false);
+      assert.equal(activate(heldDrop), undefined, "a held Drop cannot follow a replacement HUD");
+      if (next === camera) {
+        prefix = `remote/${remote.generation}/${camera}/`;
+        assert.deepEqual(click(prefix + "drop"), wrapped({ kind: "drop" }));
+      }
       if (!remote.active) assert.deepEqual(activate("drop"), { kind: "drop" });
       remote.active = true;
       remote.camera = app.camera_key = camera;
       nodes = render();
       assert.equal(nodes.has(prefix + stored), false);
       assert.equal(nodes.get(stored).item, "nested-equipment/back/0");
-      assert.ok(nodes.has(prefix + `chat/${remote.generation}`));
+      assert.ok(nodes.has(prefix + "chat"));
       assert.ok(!nodes.get(prefix + "chat-pane").class.includes("chat-open"));
       assert.ok(nodes.get(prefix + "worn-toggle/box").class.includes("worn-on"));
     }
     for (const generation of [undefined, 0, -1, 1.5, 0x100000000]) {
       remote.generation = generation;
-      assert.equal(render().has(prefix + "hand/0/pick"), false);
+      assert.ok(![...render().keys()].some((id) => id.startsWith("remote/")));
       assert.deepEqual(activate("drop"), { kind: "drop" });
     }
   } finally {

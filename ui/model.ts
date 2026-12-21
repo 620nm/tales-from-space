@@ -146,6 +146,8 @@ export interface ContextTarget {
   examine?: Json;
 }
 export interface SpeechRow {
+  /** When present, id belongs only to this watch. */
+  camera?: string;
   id: number;
   sequence: number;
   channel?: string | null;

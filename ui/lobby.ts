@@ -1,7 +1,7 @@
 // The crew screen a session sits at before it has a body, the waiting card
 // when no crew screen is open, and the condition card when its body stops.
 import type { Json, UiLabel, UiNode } from "@lunatic/ui";
-import { Pane, Stack } from "@lunatic/ui";
+import { Pane, Stack, camerasFromView } from "@lunatic/ui";
 import type { GameplayView } from "./model";
 import type { DocumentIdentity, PanelDocument, ScriptState } from "./document-model";
 import { scriptAction } from "./document-action";
@@ -209,7 +209,10 @@ export function crewPanels(view: GameplayView): UiNode[] {
         ] } : {}),
       }, { cls: ["pane", "lobby-board"], fit: true, style: { width: 380, maxHeight: "76%" } }),
     ));
-  } else if (!hasOwnedBody && (state.round?.phase === "playing" || state.round?.phase === "ending")) {
+  } else if (
+    !hasOwnedBody && !state.remote?.active && !camerasFromView(view).length
+    && (state.round?.phase === "playing" || state.round?.phase === "ending")
+  ) {
     out.push(lobbyStage(
       Pane(
         "lobby-waiting",

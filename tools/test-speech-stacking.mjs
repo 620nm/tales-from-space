@@ -20,6 +20,7 @@ const built = await build({
   stdin: {
     contents: [
       "export { SPEECH_LIFESPAN_MS, SPEECH_PER_SPEAKER, SPEECH_ROWS, speechOverlays, stackSpeechRows, voiceColor } from './voice';",
+      "export { remoteHudScope } from './hud-scope';",
       "export { worldOverlays } from './world-overlays';",
       "export { default as styles } from './theme';",
       "export { default as ui } from './main';",
@@ -41,6 +42,7 @@ const {
   speechOverlays,
   stackSpeechRows,
   voiceColor,
+  remoteHudScope,
   worldOverlays,
   styles,
   ui,
@@ -215,6 +217,56 @@ test("multi-speaker interleaved rows stay separated with channels, whispers, and
     alice[0].children?.[0]?.style?.color,
     bob[1].children?.[0]?.style?.color,
   );
+});
+
+test("controlled speech keeps its full camera anchor and retires bounded IDs on handover", () => {
+  const camera = "a".repeat(64);
+  const line = { id: Number.MAX_SAFE_INTEGER, sequence: Number.MAX_SAFE_INTEGER, text: "Online" };
+  const stack = (generation) => speechOverlays([line], remoteHudScope(camera, generation))[0];
+  const before = stack(0xfffffffe);
+  const after = stack(0xffffffff);
+  assert.equal(after.anchor, `viewport:${camera}:${line.id}`);
+  assert.notEqual(before.id, after.id);
+  assert.ok(after.children[0].children[0].id.length <= 128);
+});
+
+test("matching speaker IDs and sequences stay local to primary and each watch window", () => {
+  const line = { id: 1, sequence: 1 };
+  const view = {
+    version: 5,
+    revision: 1,
+    body: true,
+    documents: {},
+    log: [],
+    state: {
+      identity: { you: 1, name: "Alice" },
+      cameras: [{ key: "a", label: "A" }, { key: "a/1", label: "B" }],
+      speech: [
+        { ...line, text: "Primary" },
+        { ...line, camera: "a", text: "First" },
+        { ...line, camera: "a/1", text: "Second" },
+        { ...line, camera: "a", sequence: 8, text: "Quiet", whisper: true },
+        { ...line, camera: "a/1", id: 0, text: "Log only" },
+        { ...line, camera: "gone", text: "Withdrawn" },
+      ],
+    },
+  };
+  const tree = ui.render(view);
+  assertUniqueIds(tree, "simultaneous speech");
+  const stacks = [];
+  function collect(node, windowKey) {
+    const owner = node.window?.key ?? windowKey;
+    if (node.class?.includes("rune-stack")) {
+      stacks.push([owner, node.anchor, node.children.map((bubble) => bubble.children[0].text)]);
+    }
+    for (const child of node.children ?? []) collect(child, owner);
+  }
+  collect(tree);
+  assert.deepEqual(stacks, [
+    [undefined, "1", ["Primary"]],
+    ["watch/a", "viewport:a:1", ["First", "(whispers) Quiet"]],
+    ["watch/a/1", "viewport:a/1:1", ["Second"]],
+  ]);
 });
 
 test("speech fixtures validate and render layout-clean trees across all steps", async () => {

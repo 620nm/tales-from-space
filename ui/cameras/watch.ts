@@ -1,5 +1,6 @@
 import { Viewport, camerasFromView, type UiNode } from "@lunatic/ui";
 import type { GameplayView } from "../model";
+import { speechOverlays } from "../voice";
 import { panel } from "../view";
 
 const width = 240;
@@ -28,6 +29,7 @@ export function cameraViews(view: GameplayView): UiNode[] {
           id: `watch-view/${key}`, camera: key, label,
           style: { width: "100%", height: "100%" },
         }),
+        ...speechOverlays(view.state.speech, { watch: key }),
       ], { cls: ["pane", "doc-pane"] }),
       window: { key: id, title: label, source, width, height, maximizable: true },
     });

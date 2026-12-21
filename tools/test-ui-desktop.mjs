@@ -141,22 +141,22 @@ test("laptop desktop renders interactive remote viewport and full re-rendered HU
   assert.ok(!hudLayer.class?.includes("pane"), "remote HUD layer does not inherit pane constraints");
   const hudNodes = walkNodes(hudLayer);
   const hudIds = new Set(hudNodes.map((n) => n.id));
-  assert.ok(hudIds.has(`remote/${cameraKey}/hud-comms`), "remote HUD includes chat/comms panel");
-  assert.ok(hudIds.has(`remote/${cameraKey}/hud-controls`), "remote HUD includes hands/doll/actions controls");
-  assert.ok(hudIds.has(`remote/${cameraKey}/hand/0/pick`), "remote HUD renders android hands");
-  assert.ok(hudIds.has(`remote/${cameraKey}/doll`), "remote HUD renders android target doll");
-  assert.ok(!hudIds.has(`remote/${cameraKey}/chat-channel`), "remote HUD omits OOC channel selector");
+  assert.ok(hudIds.has(`remote/1/${cameraKey}/hud-comms`), "remote HUD includes chat/comms panel");
+  assert.ok(hudIds.has(`remote/1/${cameraKey}/hud-controls`), "remote HUD includes hands/doll/actions controls");
+  assert.ok(hudIds.has(`remote/1/${cameraKey}/hand/0/pick`), "remote HUD renders android hands");
+  assert.ok(hudIds.has(`remote/1/${cameraKey}/doll`), "remote HUD renders android target doll");
+  assert.ok(!hudIds.has(`remote/1/${cameraKey}/chat-channel`), "remote HUD omits OOC channel selector");
   assert.equal(hudNodes.length, hudIds.size, "remote HUD node IDs are unique");
 
-  const useSelf = event({ type: "click", id: `remote/${cameraKey}/use_self` });
+  const useSelf = event({ type: "click", id: `remote/1/${cameraKey}/use_self` });
   assert.deepEqual(useSelf, {
     action: { kind: "remote", camera: cameraKey, action: { kind: "use_self" } },
   });
-  const rest = event({ type: "click", id: `remote/${cameraKey}/rest` });
+  const rest = event({ type: "click", id: `remote/1/${cameraKey}/rest` });
   assert.deepEqual(rest, {
     action: { kind: "remote", camera: cameraKey, action: { kind: "set_resting", on: true } },
   });
-  const aim = event({ type: "click", id: `remote/${cameraKey}/zone/chest` });
+  const aim = event({ type: "click", id: `remote/1/${cameraKey}/zone/chest` });
   assert.deepEqual(aim, {
     action: { kind: "remote", camera: cameraKey, action: { kind: "zone", zone: "chest" } },
   });
@@ -356,39 +356,39 @@ test("remote viewport speech renders viewport-anchored runechat, skips speaker 0
   const remoteNodes = walkNodes(remoteHud);
 
   assert.ok(
-    remoteNodes.some((n) => n.id === `remote/${cameraKey}/progress-strip`),
+    remoteNodes.some((n) => n.id === `remote/1/${cameraKey}/progress-strip`),
     "remote progress strip still renders alongside remote speech",
   );
   assert.equal(
-    remoteNodes.find((n) => n.id === `remote/${cameraKey}/speech/0`),
+    remoteNodes.find((n) => n.id === `remote/1/${cameraKey}/speech/0`),
     undefined,
     "undisclosed speaker id 0 is omitted from remote overhead speech",
   );
 
-  const sharedRemoteStack = remoteNodes.find((n) => n.id === `remote/${cameraKey}/speech/101`);
+  const sharedRemoteStack = remoteNodes.find((n) => n.id === `remote/1/${cameraKey}/speech/101`);
   assert.ok(sharedRemoteStack, "remote speaker stack is scoped to avoid primary collision");
   assert.deepEqual(sharedRemoteStack.class, ["rune-stack"]);
   assert.equal(sharedRemoteStack.anchor, `viewport:${cameraKey}:101`);
-  assert.equal(sharedRemoteStack.children?.[0]?.id, `remote/${cameraKey}/speech/101/1`);
+  assert.equal(sharedRemoteStack.children?.[0]?.id, `remote/1/${cameraKey}/speech/101/1`);
   assert.deepEqual(sharedRemoteStack.children?.[0]?.class, ["rune"]);
 
-  const androidStack = remoteNodes.find((n) => n.id === `remote/${cameraKey}/speech/4294967296`);
+  const androidStack = remoteNodes.find((n) => n.id === `remote/1/${cameraKey}/speech/4294967296`);
   assert.ok(androidStack, "remote camera ephemeral speaker stack renders");
   assert.equal(androidStack.anchor, `viewport:${cameraKey}:4294967296`);
   assert.deepEqual(
     androidStack.children?.map((n) => n.id),
     [
-      `remote/${cameraKey}/speech/4294967296/2`,
-      `remote/${cameraKey}/speech/4294967296/3`,
+      `remote/1/${cameraKey}/speech/4294967296/2`,
+      `remote/1/${cameraKey}/speech/4294967296/3`,
     ],
   );
   assert.equal(
     androidStack.children?.[1]?.children?.[0]?.id,
-    `remote/${cameraKey}/speech/4294967296/3/chan`,
+    `remote/1/${cameraKey}/speech/4294967296/3/chan`,
   );
   assert.equal(
     androidStack.children?.[1]?.children?.[1]?.id,
-    `remote/${cameraKey}/speech/4294967296/3/text`,
+    `remote/1/${cameraKey}/speech/4294967296/3/text`,
   );
 
   const remoteRuneStackRule = workspaceRules.find(

@@ -166,7 +166,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/chat-history": [
+    "lunatic/tfs/remote/1/android_AND-0001/chat-history": [
       {
         "start": 0,
         "x": 730.796875,
@@ -177,7 +177,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/chat-tabs/all": [
+    "lunatic/tfs/remote/1/android_AND-0001/chat-tabs/all": [
       {
         "start": 0,
         "x": 473,
@@ -188,7 +188,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/chat-tabs/local": [
+    "lunatic/tfs/remote/1/android_AND-0001/chat-tabs/local": [
       {
         "start": 0,
         "x": 512.796875,
@@ -199,7 +199,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/chat-tabs/ooc": [
+    "lunatic/tfs/remote/1/android_AND-0001/chat-tabs/ooc": [
       {
         "start": 0,
         "x": 618.796875,
@@ -210,7 +210,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/chat-tabs/radio": [
+    "lunatic/tfs/remote/1/android_AND-0001/chat-tabs/radio": [
       {
         "start": 0,
         "x": 565.796875,
@@ -221,7 +221,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/chat-tabs/system": [
+    "lunatic/tfs/remote/1/android_AND-0001/chat-tabs/system": [
       {
         "start": 0,
         "x": 658.59375,
@@ -232,7 +232,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/composer-label": [
+    "lunatic/tfs/remote/1/android_AND-0001/composer-label": [
       {
         "start": 0,
         "x": 464,
@@ -243,7 +243,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/drop/cap": [
+    "lunatic/tfs/remote/1/android_AND-0001/drop/cap": [
       {
         "start": 0,
         "x": 1455.5,
@@ -254,7 +254,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/drop/glyph": [
+    "lunatic/tfs/remote/1/android_AND-0001/drop/glyph": [
       {
         "start": 0,
         "x": 1465.40625,
@@ -265,7 +265,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/equip": [
+    "lunatic/tfs/remote/1/android_AND-0001/equip": [
       {
         "start": 0,
         "x": 1383.8125,
@@ -276,7 +276,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/hand/0/pick/label": [
+    "lunatic/tfs/remote/1/android_AND-0001/hand/0/pick/label": [
       {
         "start": 0,
         "x": 1408.1875,
@@ -287,7 +287,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/hand/1/pick/label": [
+    "lunatic/tfs/remote/1/android_AND-0001/hand/1/pick/label": [
       {
         "start": 0,
         "x": 1472.1875,
@@ -298,7 +298,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/identity": [
+    "lunatic/tfs/remote/1/android_AND-0001/identity": [
       {
         "start": 0,
         "x": 1472.203125,
@@ -309,7 +309,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/item-actions/title": [
+    "lunatic/tfs/remote/1/android_AND-0001/item-actions/title": [
       {
         "start": 0,
         "x": 1520,
@@ -320,7 +320,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/log-empty": [
+    "lunatic/tfs/remote/1/android_AND-0001/log-empty": [
       {
         "start": 0,
         "x": 464,
@@ -331,7 +331,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/status-remote": [
+    "lunatic/tfs/remote/1/android_AND-0001/status-remote": [
       {
         "start": 0,
         "x": 1372.203125,
@@ -342,7 +342,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/swap/cap": [
+    "lunatic/tfs/remote/1/android_AND-0001/swap/cap": [
       {
         "start": 0,
         "x": 1407.359375,
@@ -353,7 +353,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/throw_mode/cap": [
+    "lunatic/tfs/remote/1/android_AND-0001/throw_mode/cap": [
       {
         "start": 0,
         "x": 1503.640625,
@@ -364,7 +364,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/throw_mode/glyph": [
+    "lunatic/tfs/remote/1/android_AND-0001/throw_mode/glyph": [
       {
         "start": 0,
         "x": 1516.828125,
@@ -375,7 +375,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/use_other": [
+    "lunatic/tfs/remote/1/android_AND-0001/use_other": [
       {
         "start": 0,
         "x": 1480.84375,
@@ -386,7 +386,7 @@
         "need": null
       }
     ],
-    "lunatic/tfs/remote/android_AND-0001/use_self": [
+    "lunatic/tfs/remote/1/android_AND-0001/use_self": [
       {
         "start": 0,
         "x": 1437.765625,
