@@ -7,6 +7,7 @@
 -- with no blood, no breathing, toxin immunity, and robotic limbs/brain.
 local content = {
     id = "android",
+    lens = "sensor",
     entity_class = "outfitted",
     visual_layer = "standing_mob",
     lying_visual_layer = "lying_mob",

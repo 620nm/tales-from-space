@@ -112,6 +112,20 @@ directions = "four"
 radius = 7
 staff = { half_width = 15, half_height = 8 }
 
+[view.lens.organic]
+keeps_memory = true
+
+[view.lens.sensor]
+keeps_memory = true
+
+[view.lens.surveillance]
+keeps_memory = false
+monochrome = true
+
+[view.lens.monitor]
+keeps_memory = false
+camera_audio = true
+
 [view.lens.drift]
 box = { half_width = 7, half_height = 7 }
 sees_concealed = true
@@ -157,7 +171,7 @@ radio_transmit = true
 mind_seat = true
 # Dead speech uses the pack-declared Dead channel in both modes.
 line_routing = true
-# The observer's and the dead's lenses.
+# Wide lenses and camera feeds.
 wide_view = true
 # Staff body actions: operators holding `tfs_staff.kill` or `tfs_staff.gib`
 # run `content/lib/staff_actions/{body_kill,body_gib}.luau`.

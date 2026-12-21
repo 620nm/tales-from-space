@@ -1,5 +1,4 @@
 -- The human body plan (docs/BIOLOGY.md §1–§2, §4).
---
 -- Everything a crewman IS: seven slots a blow can land on, nine sockets
 -- organs fit in, five and a half liters of blood, and the eleven
 -- capacities that decide what any of that lets them do. The engine
@@ -10,6 +9,7 @@
 -- NOT PORTED and is a Tales from Space choice.
 local content = {
     id = "human",
+    lens = "organic",
     entity_class = "outfitted",
     visual_layer = "standing_mob",
     lying_visual_layer = "lying_mob",
