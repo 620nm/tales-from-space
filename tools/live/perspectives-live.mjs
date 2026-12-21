@@ -1,0 +1,294 @@
+#!/usr/bin/env node
+// node tools/live/perspectives-live.mjs ENGINE [--web PACK_WEB]
+// Real --playtest gateway, stamped GUI and baked pack. Keep evidence in
+// target/ outside the disposable Chrome profile and server audit directory.
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import {
+  assertCleanConsole, createLiveScratch, delay, ledgerCursor, loadLiveDeps,
+  openGui, startDev, typeKeyDown, waitForBoxGone, waitForBoxKey, waitForControl,
+  waitForLedger, waitForState, waitForStatus, withWatchdog,
+} from "./harness.mjs";
+import { farStop, writePerspectiveMap } from "./perspectives-map.mjs";
+
+const deps = await loadLiveDeps();
+const fromEngine = path => import(pathToFileURL(join(deps.ENGINE, "tools", path)).href);
+const { probeKit } = await fromEngine("scene-look-stage.mjs");
+const { decode } = await fromEngine("ui-lab/png.mjs");
+const { countChangedPixels } = await fromEngine("gui-web-join/browser-controls.mjs");
+const remoteHand = /\/remote\/android_[^/]+\/hand\/0\/pick$/;
+const remoteIcon = /\/remote\/android_[^/]+\/hand\/0\/pick\/icon$/;
+const viewport = /\/remote-viewport$/;
+
+async function waitForRemote(cdp, expression) {
+  await probeKit(cdp, [0, 0]).until("perspectives", expression, async () => ({
+    ok: await cdp.evaluate("__perspectiveTrace.remote?." + expression),
+    why: "waiting for the remote HUD",
+  }));
+}
+
+async function click(cdp, pattern) {
+  const { x, y } = await waitForControl(deps, cdp, pattern, String(pattern));
+  await deps.clickAt(cdp, x, y);
+}
+
+async function secondary(cdp, { x, y }) {
+  await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  for (const [type, buttons] of [["mousePressed", 2], ["mouseReleased", 0]]) {
+    await cdp.call("Input.dispatchMouseEvent", { type, x, y, button: "right", buttons, clickCount: 1 });
+  }
+}
+
+async function crop(cdp, evidence, name, rect) {
+  const { data } = await cdp.call("Page.captureScreenshot", {
+    format: "png", captureBeyondViewport: false, clip: { ...rect, scale: 1 },
+  });
+  const png = Buffer.from(data, "base64");
+  await writeFile(join(evidence, name + ".png"), png);
+  return png;
+}
+
+async function controlRect(cdp, pattern) {
+  const { box } = await waitForBoxKey(deps, cdp, pattern, String(pattern));
+  const { x, y } = await waitForControl(deps, cdp, pattern, String(pattern));
+  const width = Math.round(box.w), height = Math.round(box.h);
+  return { x: x - Math.floor(width / 2), y: y - Math.floor(height / 2), width, height };
+}
+
+// Observe only. The page still decodes, schedules and plays its own sounds.
+// Starts alone cannot attribute a cue to one ear when both bodies are nearby.
+function observePresentation() {
+  const trace = globalThis.__perspectiveTrace = { starts: [], remote: null };
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function(...args) {
+    const result = start.apply(this, args);
+    const pcm = this.buffer?.getChannelData(0);
+    let peak = 0;
+    if (pcm) for (const value of pcm) peak = Math.max(peak, Math.abs(value));
+    trace.starts.push({ samples: pcm?.length, peak, context: this.context.state });
+    return result;
+  };
+  const post = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function(msg, ...rest) {
+    if (typeof msg === "string" && msg.includes("view_json")) {
+      try {
+        const remote = JSON.parse(JSON.parse(msg).view_json).state?.remote;
+        if (remote?.active) trace.remote = remote;
+      } catch {}
+    }
+    return post.call(this, msg, ...rest);
+  };
+}
+
+async function launch(cdp, state, player, shell, api) {
+  await waitForControl(deps, cdp, /\/hand\/0\/pick$/, "primary hands");
+  const scene = probeKit(cdp, [0, 0]);
+  await scene.until("perspectives", "primary camera", async () => ({
+    ok: (await cdp.evaluate("globalThis.__camera?.()?.ppt")) > 0,
+    why: "waiting for a painted map",
+  }));
+  const laptop = await scene.css({ x: player.at.x - 0.5, y: player.at.y + 0.5 });
+  const android = await scene.css({ x: shell.at.x + 0.5, y: shell.at.y + 0.5 });
+  for (const expected of ["off", "on"]) {
+    await secondary(cdp, laptop);
+    await waitForState(deps, ...api, st => st.entities.some(e =>
+      e.proto === "laptop" && e.state === expected), `laptop state ${expected}`);
+  }
+  await deps.clickAt(cdp, laptop.x, laptop.y);
+  const held = await state(p => p.hands[0] != null, "operator picked up the laptop");
+  await waitForBoxKey(deps, cdp, /\/hand\/0\/pick\/icon$/, "primary laptop sprite");
+  await deps.clickAt(cdp, android.x, android.y);
+  await delay(300);
+  await click(cdp, /\/use_self$/);
+  await click(cdp, /\/app\/\d+\/launch$/);
+  await waitForBoxKey(deps, cdp, remoteHand, "android hand");
+  return held.player.hands[0];
+}
+
+// Match the baked sample even if a separate stream (such as ambient
+// audio) also starts. The final Vorbis granule counts decoded PCM frames.
+async function wrenchFrames() {
+  const assets = join(deps.PACK_WEB, "assets");
+  const delivery = await readFile(join(assets, "delivery.ron"), "utf8");
+  const sha = delivery.match(/"wrench_pickup",\s*\(\s*sha256:\s*"([0-9a-f]+)"/)?.[1];
+  assert.ok(sha, "no wrench pickup in this bake");
+  const ogg = await readFile(join(assets, "obj", sha + ".ogg"));
+  const last = ogg.lastIndexOf("OggS");
+  assert.ok(last >= 0 && (ogg[last + 5] & 4), "missing final Vorbis page");
+  return Number(ogg.readBigUInt64LE(last + 6));
+}
+
+async function pickup(cdp, evidence, state, target, label) {
+  const frames = await wrenchFrames();
+  const rect = await controlRect(cdp, remoteHand);
+  await waitForBoxGone(deps, cdp, remoteIcon, "initially empty remote hand");
+  const before = await crop(cdp, evidence, label + "-empty", rect);
+  await delay(500);
+  const cursor = await cdp.evaluate("__perspectiveTrace.starts.length");
+  await deps.clickAt(cdp, target.x, target.y);
+  const { shell } = await state((_, s) => s.hands[0] != null, "android picked up the wrench");
+  // No hand control, key press or swap may refresh the HUD before this check.
+  await waitForBoxKey(deps, cdp, remoteIcon, "remote hand icon immediately after pickup");
+  const sprite = await cdp.evaluate("__perspectiveTrace.remote?.state?.inventory?.hands?.[0]?.sprite");
+  assert.equal(sprite, "wrench");
+  assert.deepEqual(await controlRect(cdp, remoteHand), rect);
+  const after = await crop(cdp, evidence, label + "-held", rect);
+  await writeFile(join(evidence, label + "-pickup.png"), await cdp.screenshot());
+  const changed = countChangedPixels(before, after);
+  assert.ok(changed > 12, `remote hand sprite changed only ${changed} pixels`);
+  await probeKit(cdp, [0, 0]).until("perspectives", "pickup audio", async () => ({
+    ok: await cdp.evaluate(`__perspectiveTrace.starts.slice(${cursor}).some(a => a.samples === ${frames})`),
+    why: "waiting for a Web Audio buffer to play",
+  }));
+  await delay(200);
+  const starts = (await cdp.evaluate(`__perspectiveTrace.starts.slice(${cursor})`))
+    .filter(a => a.samples === frames);
+  assert.equal(starts.length, 1, `${label} pickup should play exactly once`);
+  assert.equal(starts[0].context, "running");
+  assert.ok(starts[0].peak > 0, "pickup sound has no signal");
+  console.log({ label, sprite, changed, audio: starts[0] });
+  return { item: shell.hands[0], audio: starts[0] };
+}
+
+async function move(cdp, state, destination) {
+  const key = { code: "KeyD", key: "d", windowsVirtualKeyCode: 68, nativeVirtualKeyCode: 68 };
+  await cdp.call("Input.dispatchKeyEvent", { type: "keyDown", ...key });
+  try {
+    await state((_, s) => s.at.x >= destination, "android moved east to " + destination);
+  } finally {
+    await cdp.call("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+  }
+  await delay(350);
+}
+
+// The principal axis of the changed pixels follows the wrench regardless
+// of translation. Ignore the hand at the left edge and stationary scenery.
+function wrenchAxis(background, frame, tile) {
+  const { width, height, rgba } = decode(frame);
+  let n = 0, sx = 0, sy = 0, xx = 0, yy = 0, xy = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = Math.ceil(tile / 2); x < width; x++) {
+      const i = 4 * (y * width + x);
+      if (Math.abs(rgba[i + 1] - background.rgba[i + 1]) < 12) continue;
+      n++;
+      sx += x; sy += y;
+      xx += x * x; yy += y * y; xy += x * y;
+    }
+  }
+  if (n < 20) return null;
+  xx -= sx * sx / n;
+  yy -= sy * sy / n;
+  xy -= sx * sy / n;
+  const anisotropy = Math.hypot(xx - yy, 2 * xy) / (xx + yy);
+  if (anisotropy < 0.45 || (xx + yy) / n > tile * tile / 3) return null;
+  return { x: sx / n, angle: 0.5 * Math.atan2(2 * xy, xx - yy) };
+}
+
+async function throwWrench(cdp, evidence, api, center, tile, wrench) {
+  const seq = await ledgerCursor(...api);
+  await click(cdp, /\/remote\/android_[^/]+\/throw_mode$/);
+  await waitForRemote(cdp, "state?.throwing === true");
+  const lane = { x: center.x, y: center.y - 2 * tile, width: 7 * tile, height: 3 * tile };
+  const background = decode(await crop(cdp, evidence, "aim", lane));
+  await deps.clickAt(cdp, center.x + 6 * tile, center.y);
+  const times = [], axes = [];
+  const start = performance.now();
+  for (let i = 0; i < 16; i++) {
+    times.push(Math.round(performance.now() - start));
+    const frame = await crop(cdp, evidence, `flight-${String(i).padStart(2, "0")}`, lane);
+    const axis = wrenchAxis(background, frame, tile);
+    if (axis) axes.push(axis);
+    if (performance.now() - start > 1200) break;
+  }
+  await waitForLedger(...api, seq, rows => rows.some(r =>
+    r.event === "threw" && r.item_id === wrench), "android threw the picked-up wrench");
+  await waitForBoxGone(deps, cdp, remoteIcon, "remote hand sprite after throw");
+  console.log({ flightFramesMs: times, axes });
+  assert.ok(axes.some(a => axes.some(b =>
+    b.x - a.x > tile / 2 && Math.abs(Math.sin(a.angle - b.angle)) > 0.6
+  )), "the wrench must rotate while traversing the camera");
+}
+
+async function exercise(tab, srv, evidence) {
+  const { cdp } = tab;
+  const api = [srv.apiOrigin, srv.apiSecret];
+  const player = st => st.entities.find(e => e.entity === st.sessions[0]?.entity);
+  const shell = st => st.entities.find(e => e.proto === "android_shell");
+  const state = async (holds, label) => {
+    const st = await waitForState(deps, ...api, st =>
+      player(st)?.hands && shell(st)?.hands && holds(player(st), shell(st)), label);
+    return { player: player(st), shell: shell(st) };
+  };
+  const initial = await state((p, s) => p.hands[0] === null && s.hands[0] === null, "two empty hands");
+  await cdp.evaluate(`(${observePresentation})()`);
+  const laptop = await launch(cdp, state, initial.player, initial.shell, api);
+  // At DPR 1 the secondary camera uses the pack's native tile density.
+  const atlas = await readFile(join(deps.PACK_WEB, "assets/atlas.ron"), "utf8");
+  const tile = Number(atlas.match(/\btile:\s*(\d+)/)?.[1]);
+  assert.ok(tile > 0, "missing baked atlas tile size");
+  const center = await waitForControl(deps, cdp, viewport, "laptop viewport");
+  const near = await pickup(cdp, evidence, state, { x: center.x + tile, y: center.y }, "near");
+  await move(cdp, state, initial.shell.at.x + 1);
+  await throwWrench(cdp, evidence, api, center, tile, near.item);
+  await move(cdp, state, farStop);
+  const apart = await state((p, s) => s.at.x - p.at.x > 32, "operator out of earshot");
+  console.log({ operator: apart.player.at, controlled: apart.shell.at });
+  const far = await pickup(cdp, evidence, state, { x: center.x, y: center.y - tile }, "remote");
+  assert.deepEqual(far.audio, near.audio, "the remote ear plays the same wrench sample");
+  await click(cdp, /\/remote\/android_[^/]+\/drop$/);
+  await state((_, s) => s.hands[0] === null, "distant shell dropped its tool");
+  const seq = await ledgerCursor(...api);
+  await click(cdp, /\/remote\/android_[^/]+\/chat\/\d+$/);
+  await delay(200);
+  await typeKeyDown(cdp, "shell check");
+  await deps.pressEnter(cdp);
+  await waitForLedger(...api, seq, rows => rows.some(r =>
+    r.event === "said" && r.text === "shell check"), "remote speech");
+  await waitForRemote(cdp, 'log?.some(line => line.text === "shell check")');
+  await waitForBoxKey(deps, cdp, /\/remote\/android_[^/]+\/log\/\d+/, "remote chat log");
+  await writeFile(join(evidence, "speech.png"), await cdp.screenshot());
+  await click(cdp, /\/close_app$/);
+  await waitForBoxGone(deps, cdp, viewport, "disconnected viewport");
+  await waitForBoxGone(deps, cdp, remoteHand, "disconnected controls");
+  const final = await state((p, s) => p.hands[0] === laptop && s.hands[0] === null, "independent hands");
+  assert.deepEqual(final.player.at, initial.player.at);
+  const status = await waitForStatus(srv.apiOrigin, s => s.phase === "playing", "still playing");
+  assert.equal(status.item_anomalies ?? 0, 0);
+  assert.equal(status.ledger_sink_fault ?? null, null);
+  assertCleanConsole(tab, "perspectives-live");
+}
+
+async function main() {
+  const scratch = await createLiveScratch("perspectives-live");
+  const evidence = await mkdtemp(join(deps.PACK, "target", "perspectives-"));
+  console.log("Evidence", evidence);
+  let chrome, srv, tab;
+  try {
+    chrome = await deps.launchChrome({ profileDir: join(scratch.dir, "chrome") });
+    assert.ok(chrome, "no Chromium binary found (set CHROME)");
+    scratch.track(() => chrome.process?.kill("SIGTERM"));
+    srv = await startDev(deps, scratch.dir, "perspectives", {
+      mode: "free_build", mapRel: await writePerspectiveMap(scratch.dir), playtest: true, scratch,
+    });
+    await withWatchdog("perspectives-live", 180_000, async () => {
+      tab = await openGui(deps, chrome, srv, { width: 1600, height: 1000 });
+      await exercise(tab, srv, evidence);
+    });
+    console.log("ok    perspectives-live");
+  } catch (error) {
+    if (tab) await tab.cdp.screenshot().then(png => writeFile(join(evidence, "failure.png"), png)).catch(() => {});
+    throw error;
+  } finally {
+    tab?.cdp.close();
+    if (srv) await deps.stopChild(srv.child).catch(() => {});
+    await chrome?.stop().catch(() => {});
+    await scratch.release();
+  }
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
