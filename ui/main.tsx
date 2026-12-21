@@ -9,6 +9,7 @@ import {
   documentPrefix,
   id as scopeId,
   remoteHudScope,
+  sweepHudCaches,
   type HudScope,
 } from "./hud-scope";
 import { begin, column, event, panel, row, some, text, type Command } from "./view";
@@ -24,7 +25,7 @@ import { inspectionPanels } from "./inspect";
 import { worldOverlays } from "./world-overlays";
 import { inventory, shortcut, targetMeta, wornGroup } from "./inventory";
 import { bodyTarget } from "./doll";
-import { HUD_CONTROLS_ANCHOR, storageRegion, sweepRemoteStorage } from "./inventory-storage";
+import { HUD_CONTROLS_ANCHOR, storageRegion } from "./inventory-storage";
 import { pollContinuation } from "./files";
 import { documents, sweepRemoteDocumentState } from "./documents";
 import { openRemoteDesktopCamera } from "./documents-desktop";
@@ -125,12 +126,13 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
   ];
 }
 
-function activeRemoteContext(view: GameplayView): { camera: string; remoteView: GameplayView } | null {
+function liveRemoteContext(view: GameplayView): { remoteView: GameplayView; scope: HudScope } | null {
+  if (view.state.round?.phase === "preparing" && !view.state.staff_view) return null;
   const camera = openRemoteDesktopCamera(view);
   const remote = view.state?.remote;
   if (!camera || !remote || remote.active !== true || remote.camera !== camera) return null;
   return {
-    camera,
+    scope: remoteHudScope(camera, remote.generation),
     remoteView: {
       body: remote.body,
       state: remote.state ?? {},
@@ -140,15 +142,15 @@ function activeRemoteContext(view: GameplayView): { camera: string; remoteView: 
   };
 }
 
-function liveRemoteContext(view: GameplayView): { camera: string; remoteView: GameplayView; scope: HudScope } | null {
-  if (view.state.round?.phase === "preparing" && !view.state.staff_view) return null;
-  const active = activeRemoteContext(view);
-  return active ? { ...active, scope: remoteHudScope(active.camera) } : null;
-}
+let remoteIdentity: string | undefined;
 
 function sweepRemoteHud(scope?: HudScope): void {
-  sweepRemoteStorage(scope);
-  sweepRemoteDocumentState(scope ? documentPrefix(scope) : null);
+  sweepHudCaches(scope);
+  // Compare the full identity before polling, even if short document hashes collide.
+  if (remoteIdentity !== scope?.scopeKey) {
+    sweepRemoteDocumentState(null);
+    remoteIdentity = scope?.scopeKey;
+  }
 }
 
 function remotePollContinuation(remoteView: GameplayView, scope: HudScope): Command | undefined {
@@ -185,15 +187,12 @@ const ui: GuestUi = {
       sweepRemoteHud();
       return Pane("gameplay", children, { cls: ["hud", "centered"] });
     }
+    const activeRemote = liveRemoteContext(view);
+    sweepRemoteHud(activeRemote?.scope);
     children.push(...renderGameplayHud(view, MAIN_HUD_SCOPE));
     children.push(...documents(view, renderGameplayHud));
-    const activeRemote = activeRemoteContext(view);
     if (activeRemote) {
-      const scope = remoteHudScope(activeRemote.camera);
-      sweepRemoteHud(scope);
-      children.push(...documents(activeRemote.remoteView, undefined, scope));
-    } else {
-      sweepRemoteHud();
+      children.push(...documents(activeRemote.remoteView, undefined, activeRemote.scope));
     }
     children.push(...cameraViews(view));
     return Pane("gameplay", children, { cls: ["hud", "centered"] });

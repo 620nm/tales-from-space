@@ -305,12 +305,6 @@
       "w": 695.59375,
       "h": 53.390625
     },
-    "lunatic/tfs/remote/android_AND-0001/chat": {
-      "x": 501,
-      "y": 659,
-      "w": 298.203125,
-      "h": 28
-    },
     "lunatic/tfs/remote/android_AND-0001/chat-history": {
       "x": 721.796875,
       "y": 535.5,
@@ -375,6 +369,12 @@
       "x": 649.59375,
       "y": 535,
       "w": 57.59375,
+      "h": 28
+    },
+    "lunatic/tfs/remote/android_AND-0001/chat/1": {
+      "x": 501,
+      "y": 659,
+      "w": 298.203125,
       "h": 28
     },
     "lunatic/tfs/remote/android_AND-0001/composer-label": {

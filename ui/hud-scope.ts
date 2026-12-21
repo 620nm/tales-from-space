@@ -9,6 +9,7 @@ export interface HudScope {
   readonly prefix: string;
   readonly inViewport: boolean;
   readonly camera?: string;
+  readonly generation: number;
   wrap(action: Command): Command;
 }
 
@@ -25,17 +26,36 @@ export function isValidCameraKey(value: unknown): value is string {
 
 export const MAIN_HUD_SCOPE: HudScope = {
   scopeKey: "main",
+  generation: 0,
   prefix: "",
   inViewport: false,
   wrap: (action) => action,
 };
 
-export function remoteHudScope(camera: string): HudScope {
+// Module-local HUD caches share the same primary and single live remote lifetime.
+const hudCaches: Map<string, unknown>[] = [];
+
+export function hudCache<T>(): Map<string, T> {
+  const cache = new Map<string, T>();
+  hudCaches.push(cache);
+  return cache;
+}
+
+export function sweepHudCaches(active?: HudScope): void {
+  for (const cache of hudCaches) {
+    for (const key of cache.keys()) {
+      if (key !== MAIN_HUD_SCOPE.scopeKey && key !== active?.scopeKey) cache.delete(key);
+    }
+  }
+}
+
+export function remoteHudScope(camera: string, generation: number): HudScope {
   return {
-    scopeKey: `remote:${camera}`,
+    scopeKey: `remote:${generation}:${camera}`,
     prefix: `remote/${camera}/`,
     inViewport: true,
     camera,
+    generation,
     wrap: (action) => remoteAction(camera, action as unknown as Action) as unknown as Command,
   };
 }
@@ -52,7 +72,7 @@ export function itemToken(scope: HudScope, token: string): string | undefined {
   return key.length <= 128 ? key : undefined;
 }
 
-function fnv1aHex8(input: string): string {
+function fnv1a(input: string): number {
   let hash = 0x811c9dc5;
   for (let index = 0; index < input.length; index += 1) {
     const code = input.charCodeAt(index);
@@ -61,7 +81,7 @@ function fnv1aHex8(input: string): string {
       hash = Math.imul(hash ^ (code >>> 8), 0x01000193) >>> 0;
     }
   }
-  return hash.toString(16).padStart(8, "0");
+  return hash;
 }
 
 export const REMOTE_DOCUMENT_ROOT = "r/";
@@ -69,7 +89,9 @@ export const REMOTE_DOCUMENT_ROOT = "r/";
 /** Deterministic short document id prefix, bounded well below the 128-byte NodeId cap. */
 export function documentPrefix(scope: HudScope): string {
   if (!scope.inViewport || !scope.camera) return "doc";
-  return `${REMOTE_DOCUMENT_ROOT}${fnv1aHex8(scope.camera)}/doc`;
+  // For a fixed camera each generation gets a distinct 32-bit suffix.
+  const identity = (fnv1a(scope.camera) ^ scope.generation) >>> 0;
+  return `${REMOTE_DOCUMENT_ROOT}${identity.toString(16).padStart(8, "0")}/doc`;
 }
 
 /** True when a document-scoped local-state key belongs to an inactive remote camera. */

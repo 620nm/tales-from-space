@@ -5,7 +5,7 @@
 import type { UiNode } from "@lunatic/ui";
 import { Tabs } from "@lunatic/ui";
 import type { GameplayView, LogLine } from "./model";
-import { MAIN_HUD_SCOPE, act, id as scopeId, type HudScope } from "./hud-scope";
+import { MAIN_HUD_SCOPE, hudCache, act, id as scopeId, type HudScope } from "./hud-scope";
 import { bind, entry, press, row, screen, select, some, text, type Command } from "./view";
 import * as S from "./strings";
 
@@ -24,7 +24,7 @@ interface ChatLocalState {
 // Which words are showing, and how far the well is opened. Both are the
 // viewer's own choice about a surface, keyed by HUD scope, so they live
 // here and never travel: the server is not told which tab is selected.
-const chatStates = new Map<string, ChatLocalState>();
+const chatStates = hudCache<ChatLocalState>();
 
 function chatState(scopeKey: string): ChatLocalState {
   let state = chatStates.get(scopeKey);
@@ -105,7 +105,7 @@ function composer(
       }, { label: S.tfs("ui.comms.channel_label"), cls: ["chat-channel"] }),
     ] : []),
     text(scopeId(scope, "composer-label"), ooc ? S.tfs("ui.comms.compose_ooc") : S.CHAT_SAY, ["composer-label"]),
-    entry(scopeId(scope, "chat"), "", send, {
+    entry(scopeId(scope, remote ? `chat/${scope.generation}` : "chat"), "", send, {
       label: ooc ? S.tfs("ui.comms.compose_ooc") : S.CHAT_SAY,
       submitOnly: true,
       clearOnSubmit: true,

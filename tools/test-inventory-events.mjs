@@ -224,19 +224,36 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
     }, view).action;
     const storage = { kind: "open_storage", target: bodySite("back") };
     assert.deepEqual(open("equipment/back/pick"), { ...storage, receipt: 7 });
-    for (const next of [null, "bay/right"]) {
+    for (const next of [null, "bay/right", camera]) {
       assert.deepEqual(open(prefix + "equipment/back/pick"), wrapped({ ...storage, receipt: 9 }));
       nodes = render();
       assert.equal(nodes.get(prefix + stored).item, "remote/8/bay/left/nested-equipment/back/0");
+      if (next === camera) {
+        click(prefix + "chat-history");
+        click(prefix + "worn-toggle");
+        nodes = render();
+        assert.ok(nodes.get(prefix + "chat-pane").class.includes("chat-open"));
+        assert.ok(!nodes.get(prefix + "worn-toggle/box").class.includes("worn-on"));
+        remote.generation++;
+      }
       remote.active = next !== null;
       remote.camera = app.camera_key = next ?? camera;
-      render();
+      nodes = render();
+      assert.equal(nodes.has(prefix + stored), false);
       if (!remote.active) assert.deepEqual(activate("drop"), { kind: "drop" });
       remote.active = true;
       remote.camera = app.camera_key = camera;
       nodes = render();
       assert.equal(nodes.has(prefix + stored), false);
       assert.equal(nodes.get(stored).item, "nested-equipment/back/0");
+      assert.ok(nodes.has(prefix + `chat/${remote.generation}`));
+      assert.ok(!nodes.get(prefix + "chat-pane").class.includes("chat-open"));
+      assert.ok(nodes.get(prefix + "worn-toggle/box").class.includes("worn-on"));
+    }
+    for (const generation of [undefined, 0, -1, 1.5, 0x100000000]) {
+      remote.generation = generation;
+      assert.equal(render().has(prefix + "hand/0/pick"), false);
+      assert.deepEqual(activate("drop"), { kind: "drop" });
     }
   } finally {
     UI.closeStorage();
@@ -244,7 +261,7 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
 });
 
 test("remote drag tokens respect the native identifier budget without truncation", () => {
-  const scope = UI.remoteHudScope("a".repeat(64));
+  const scope = UI.remoteHudScope("a".repeat(64), 1);
   const token = "equipment/" + "b".repeat(43);
   assert.equal(UI.itemToken(scope, token).length, 128);
   assert.equal(UI.itemToken(scope, token + "c"), undefined);

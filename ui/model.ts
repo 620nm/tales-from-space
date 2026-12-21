@@ -157,6 +157,7 @@ export interface SpeechRow {
 export interface RemoteGameplayView {
   active: true;
   camera: string;
+  generation: number;
   label: string;
   body: boolean;
   state: GameplayView["state"];

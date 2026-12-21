@@ -9,6 +9,7 @@
       "cameras": [{ "key": "dock", "label": "Dock" }],
       "remote": {
         "active": true,
+        "generation": 1,
         "camera": "android_AND-0001",
         "label": "android shell",
         "body": true,

@@ -66,11 +66,18 @@ export function activeAndroidApp(data: Json | undefined): DesktopActiveApp | nul
   };
 }
 
+function activeRemote(view?: GameplayView) {
+  const remote = view?.state.remote;
+  return remote?.active === true && isValidCameraKey(remote.camera)
+    && Number.isInteger(remote.generation) && remote.generation > 0 && remote.generation <= 0xffffffff
+    ? remote : null;
+}
+
 /** Returns the active camera key when a powered desktop document has the
  *  android app open against `view.state.remote`. */
 export function openRemoteDesktopCamera(view: GameplayView): string | null {
-  const remote = view.state?.remote;
-  if (!remote || remote.active !== true || !isValidCameraKey(remote.camera)) return null;
+  const remote = activeRemote(view);
+  if (!remote) return null;
   for (const doc of Object.values(view.documents ?? {})) {
     const state = doc.state as Partial<DocumentState> | undefined;
     if (!state || (state.status !== undefined && state.status < 2)) continue;
@@ -171,8 +178,8 @@ export function desktopPane(
     );
     const cameraKey = androidApp.camera_key;
     const validCamera = isValidCameraKey(cameraKey);
-    const remote = view?.state.remote;
-    const linked = Boolean(validCamera && remote && remote.active === true && remote.camera === cameraKey);
+    const remote = activeRemote(view);
+    const linked = remote?.camera === cameraKey;
     const targetLabel = androidApp.target_name ?? (linked && remote?.label ? remote.label : tfs("ui.app.android"));
     const remoteControls = [
       remoteActionButton("close_app", "ui.desktop.disconnect_app"),
@@ -209,7 +216,7 @@ export function desktopPane(
         };
         stageChildren.push(panel(
           `${id}/remote-hud`,
-          renderRemoteHud(remoteView, remoteHudScope(cameraKey)),
+          renderRemoteHud(remoteView, remoteHudScope(cameraKey, remote.generation)),
           {
             cls: ["hud", "remote-hud-layer"],
             style: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },

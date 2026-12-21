@@ -5,7 +5,7 @@ import { Pane, Stack } from "@lunatic/ui";
 import { hudSlot } from "./slots";
 import type { GameplayView, InventoryState, ItemView } from "./model";
 import { bodySeatSite, inventoryEventHandler, openStorageSite } from "./inventory-storage";
-import { MAIN_HUD_SCOPE, act, directShortcuts, id as scopeId, itemToken, type HudScope } from "./hud-scope";
+import { MAIN_HUD_SCOPE, hudCache, act, directShortcuts, id as scopeId, itemToken, type HudScope } from "./hud-scope";
 import { bind, column, panel, press, row, some, text, type Command } from "./view";
 import * as S from "./strings";
 
@@ -101,7 +101,7 @@ function openers(current: InventoryState, scope: HudScope): UiNode | null {
     : null;
 }
 
-const wornVisibleByScope = new Map<string, boolean>();
+const wornVisibleByScope = hudCache<boolean>();
 const isWornVisible = (scopeKey: string): boolean => wornVisibleByScope.get(scopeKey) ?? true;
 // The Eyes-labeled slot shares the top-left cell with ears: tg's
 // ui_glasses is the left column's top row (code/__DEFINES/hud.dm:272), and

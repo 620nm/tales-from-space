@@ -7,7 +7,7 @@ import { color, Pane, Stack, t } from "@lunatic/ui";
 import type { MatterBlock, MatterRow } from "./document-model";
 import type { GameplayView } from "./model";
 import { kelvin, kpa, liters, mass, matterBlock } from "./matter-block";
-import { MAIN_HUD_SCOPE, id as scopeId, type HudScope } from "./hud-scope";
+import { MAIN_HUD_SCOPE, hudCache, id as scopeId, type HudScope } from "./hud-scope";
 import { column, icon, panel, press, row, screen, some, text } from "./view";
 import * as S from "./strings";
 
@@ -21,7 +21,7 @@ interface InspectLocalState {
   toastSequences: number[];
   lastSequence: number;
 }
-const inspectStates = new Map<string, InspectLocalState>();
+const inspectStates = hudCache<InspectLocalState>();
 
 function inspectState(scopeKey: string): InspectLocalState {
   let state = inspectStates.get(scopeKey);
