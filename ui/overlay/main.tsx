@@ -4,7 +4,7 @@
 // claims `state.hover` and `state.context` and the host wakes this guest
 // for nothing else (docs/pack-ui/sdk.md, "Slots").
 import type { GuestUi, UiNode } from "@lunatic/ui";
-import { color, Pane, Stack, t } from "@lunatic/ui";
+import { camerasFromView, color, Pane, Stack, t, watchAction } from "@lunatic/ui";
 import type { GameplayView, HoverAction } from "../model";
 import { id, isCameraGeneration, isValidCameraKey, MAIN_HUD_SCOPE, remoteHudScope } from "../hud-scope";
 import { renderLabel } from "../labels";
@@ -95,7 +95,61 @@ function hoverCard(hover: NonNullable<GameplayView["state"]["hover"]>,
 function contextMenu(
   targets: NonNullable<GameplayView["state"]["context"]>,
   remote: GameplayView["state"]["remote"],
+  rawView: unknown,
 ): UiNode | null {
+  if (targets.some((row) => row.watch !== undefined)) {
+    const watchKey = targets[0]?.watch;
+    const generation = targets[0]?.generation;
+    const live = camerasFromView(rawView);
+    if (
+      typeof watchKey !== "string"
+      || !isValidCameraKey(watchKey)
+      || !isCameraGeneration(generation)
+      || !live.some((cam) => cam.key === watchKey)
+      || !targets.every((row) => row.watch === watchKey && row.generation === generation)
+    ) {
+      return null;
+    }
+    return {
+      anchor: "@context",
+      ...screen("context", {
+        toolbar: [
+          text("context-heading", S.TILE_TITLE, ["titlebar-title", "grow"]),
+          press(
+            `watch/${watchKey}/${generation}/context-close`,
+            S.CLOSE_MARK,
+            watchAction(watchKey, generation, { kind: "dismiss", panel: "context" }),
+            { variant: "ghost", cls: ["btn-chrome-close"] },
+          ),
+        ],
+        body: targets.map((target, index) => {
+          const label = target?.name_label ? renderLabel(target.name_label) : (target?.name ?? "");
+          const baseIcon = icon(`context/${index}/icon`, target?.sprite);
+          const tint = target?.color ? color(target.color) : undefined;
+          const preview = baseIcon && tint
+            ? { ...baseIcon, style: { tint } } // theme-lint: allow the conduit's own paint tint
+            : baseIcon;
+          const canExamine = target?.inspect === true && target.examine !== undefined;
+          const action = canExamine
+            ? watchAction(watchKey, generation, { kind: "examine", target: target.examine! })
+            : () => undefined;
+          return Stack(
+            `context/${index}`,
+            some(
+              preview,
+              press(
+                `watch/${watchKey}/${generation}/context/${index}/use`,
+                label,
+                action,
+                { variant: "ghost", cls: ["fname"], disabled: !canExamine },
+              ),
+            ),
+            { gap: 4, align: "center" },
+          );
+        }),
+      }, { cls: ["pane"], fit: true, style: { width: 300, maxHeight: "60%" } }),
+    };
+  }
   let scope = MAIN_HUD_SCOPE;
   if (targets.some((row) => row.remote !== undefined || row.generation !== undefined)) {
     if (remote?.active !== true || !isValidCameraKey(remote.camera) || !isCameraGeneration(remote.generation)
@@ -152,7 +206,7 @@ const ui: GuestUi = {
     const state = view.state ?? {};
     return Pane("overlay", some(
       state.hover ? hoverCard(state.hover, state.effectiveBindings) : null,
-      state.context ? contextMenu(state.context, state.remote) : null,
+      state.context ? contextMenu(state.context, state.remote, raw) : null,
     ), { cls: ["overlay"] });
   },
   onEvent: event,

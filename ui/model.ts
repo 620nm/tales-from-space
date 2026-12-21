@@ -141,6 +141,10 @@ export interface ContextTarget {
   name_label?: UiLabel | null;
   /** Set when this context entry originated inside an interactive remote viewport. */
   remote?: string;
+  /** Set when this context entry originated inside a watch-only camera viewport. */
+  watch?: string;
+  /** Whether examine is permitted for a watch-camera context entry. */
+  inspect?: boolean;
   generation?: number;
   target?: Json;
   conduit?: Json;

@@ -702,6 +702,7 @@ add_group("structure", "power", "generation", {
 
 add_group("structure", "power", "links", {
     entry("access_point", { "access", "point", "ap", "network", "hub", "controller", "disl", "link" }, { "name", "mount", "access" }, { access_row("") }),
+    entry("security_camera", { "camera", "security", "cctv", "monitor", "network", "link" }, { "name", "mount" }, nil),
 })
 
 add_group("machine", "power", "links", {
@@ -841,6 +842,7 @@ add_group("machine", "machines", nil, {
     entry("programming_terminal", { "terminal", "computer", "programming", "disl", "editor", "script" }, { "name" }, nil),
     entry("operating_computer", { "computer", "operating", "surgery", "medical", "console" }, { "name" }, nil),
     entry("turbine_computer", { "computer", "turbine", "power", "generator", "console", "control" }, { "name" }, nil),
+    entry("security_camera_console", { "computer", "security", "camera", "cctv", "console", "monitor" }, { "name" }, nil),
     entry("chem_dispenser", { "dispenser", "chemistry", "beaker", "medical", "mixer", "substances" }, { "name" }, nil),
     entry("chem_dispenser.fullupgrade", { "dispenser", "chemistry", "upgraded", "medical", "substances" }, { "name" }, nil),
     entry("chem_heater", { "heater", "chemistry", "beaker", "thermal", "medical" }, { "name" }, nil),

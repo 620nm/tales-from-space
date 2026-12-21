@@ -468,6 +468,20 @@
               },
               {
                 "category": "Parts",
+                "item": "machine_board.security_camera",
+                "label": "Machine Board (Security Camera)",
+                "sprite": "board",
+                "stock": 4
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.security_camera_console",
+                "label": "Machine Board (Security Camera Console)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
                 "item": "machine_board.network_router",
                 "label": "Machine Board (Network Router)",
                 "sprite": "board",

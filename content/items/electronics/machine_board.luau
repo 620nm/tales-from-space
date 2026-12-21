@@ -66,6 +66,22 @@ return {
                 parts = { cable_coil = 1 },
             },
         },
+        security_camera = {
+            name_label = "lunatic/tfs:entity.machine_board.security_camera.name",
+            name = "machine board (security camera)",
+            board = {
+                structure = "security_camera",
+                parts = { cable_coil = 1 },
+            },
+        },
+        security_camera_console = {
+            name_label = "lunatic/tfs:entity.machine_board.security_camera_console.name",
+            name = "machine board (security camera console)",
+            board = {
+                machine = "security_camera_console",
+                parts = { glass = 2 },
+            },
+        },
         chem_dispenser = {
             name_label = "lunatic/tfs:entity.machine_board.chem_dispenser.name",
             name = "machine board (chem dispenser)",

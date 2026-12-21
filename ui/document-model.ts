@@ -120,6 +120,42 @@ export interface TurbineState {
   network?: DeviceNetworkView;
 }
 
+/** One selectable camera endpoint on the connected device network. */
+export interface CameraMonitorOption {
+  mac: string;
+  name: string;
+}
+
+/** One pane inside a security camera console or `camera_monitor.app` window. */
+export interface CameraMonitorPane {
+  pane_id: number;
+  key: string;
+  mac?: string | null;
+  label?: string | null;
+  online?: boolean;
+  color?: boolean;
+  sound?: boolean;
+  visible_chat?: boolean;
+  inspect?: boolean;
+  context_menu?: boolean;
+}
+
+/** Security camera monitor view (content/lib/security/camera_console_view.luau). */
+export interface CameraMonitorState {
+  kind: "camera_monitor";
+  source_mode?: "embedded" | "remote_app" | string;
+  network_online?: boolean;
+  self_mac?: string;
+  privileged?: boolean;
+  max_panes?: number;
+  allow_fullscreen?: boolean;
+  cameras?: CameraMonitorOption[];
+  panes?: CameraMonitorPane[];
+  network?: DeviceNetworkView;
+  clients?: { mac?: string; name?: string; kind?: string; user_name?: string | null; connected_tick?: number }[];
+  history?: { tick?: number; actor_kind?: string; actor_name?: string | null; action?: string; detail?: string | null }[];
+}
+
 /** The LAYOUT a module list asks for; never a renderer, never an act. */
 export type Presentation =
   | "modules"

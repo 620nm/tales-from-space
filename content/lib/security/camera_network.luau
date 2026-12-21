@@ -1,0 +1,370 @@
+-- Security camera network membership, service advertisement, appearance state,
+-- and watcher reference counts. Cameras power from a utility outlet port
+-- without APC hardwiring (`hardwire = false`) and auto-connect wirelessly to
+-- the nearest reachable online access point.
+
+local device_networking = require("@lib/device_networking")
+
+local camera_network = {}
+
+export type CameraEntry = {
+    mac: string,
+    name: string,
+    entity: Handle,
+}
+
+camera_network.PROTOTYPE = "security_camera"
+camera_network.SERVICE = "camera.feed"
+camera_network.TAG_FIELD = "lunatic/tfs:camera_tag"
+camera_network.DEACTIVATED_FIELD = "lunatic/tfs:camera_deactivated"
+camera_network.RECONNECT_TAG = "lunatic/tfs:camera_reconnect"
+camera_network.RECONNECT_SWEEP = "lunatic/tfs:camera_reconnect_sweep"
+camera_network.RECONNECT_SECONDS = 2
+
+local MESSAGE_PREFIX = "lunatic/tfs:lib.security_camera."
+camera_network.MSG_DEACTIVATED = MESSAGE_PREFIX .. "deactivated"
+camera_network.MSG_REACTIVATED = MESSAGE_PREFIX .. "reactivated"
+camera_network.MSG_NEEDS_POWER = MESSAGE_PREFIX .. "needs_power"
+camera_network.MSG_STATUS = MESSAGE_PREFIX .. "status"
+camera_network.MSG_STATUS_OFFLINE = MESSAGE_PREFIX .. "status_offline"
+
+local MAX_DIRECTORY_CURSOR = 32 * 32
+
+local cameras_by_mac: { [string]: Handle } = {}
+local watcher_counts: { [string]: number } = {}
+local advertised_mac: { [string]: string } = {}
+local advertised_label: { [string]: string } = {}
+local unavailable_listener: ((string) -> ())? = nil
+
+function camera_network.message_keys(): { { key: string, placeholders: { string } } }
+    return {
+        { key = camera_network.MSG_DEACTIVATED, placeholders = {} },
+        { key = camera_network.MSG_REACTIVATED, placeholders = {} },
+        { key = camera_network.MSG_NEEDS_POWER, placeholders = {} },
+        { key = camera_network.MSG_STATUS, placeholders = { "name", "mac", "parent" } },
+        { key = camera_network.MSG_STATUS_OFFLINE, placeholders = { "name", "mac" } },
+    }
+end
+
+function camera_network.on_unavailable(cb: (string) -> ()): ()
+    unavailable_listener = cb
+end
+
+function camera_network.reset(): ()
+    table.clear(cameras_by_mac)
+    table.clear(watcher_counts)
+    table.clear(advertised_mac)
+    table.clear(advertised_label)
+end
+
+function camera_network.camera_mac(camera: Handle): string?
+    if not camera.alive then
+        return nil
+    end
+    local link = sim.link_state(camera)
+    if link == nil or link.mac == "" then
+        return nil
+    end
+    return link.mac
+end
+
+function camera_network.camera_label(camera: Handle): string
+    local tag = sim.field.get(camera, camera_network.TAG_FIELD)
+    if type(tag) == "string" and tag ~= "" then
+        return tag
+    end
+    local name = camera.name
+    if type(name) == "string" and name ~= "" then
+        return name
+    end
+    return "security camera"
+end
+
+function camera_network.is_deactivated(camera: Handle): boolean
+    return sim.field.get(camera, camera_network.DEACTIVATED_FIELD) == true
+end
+
+function camera_network.is_feed_live(camera: Handle): boolean
+    return camera.alive
+        and sim.is_powered(camera)
+        and camera.state ~= "panel_open"
+        and not camera_network.is_deactivated(camera)
+end
+
+function camera_network.resolve_mac(mac: string): Handle?
+    local camera = cameras_by_mac[mac]
+    if camera == nil or not camera.alive then
+        cameras_by_mac[mac] = nil
+        return nil
+    end
+    return camera
+end
+
+local function update_advertisement(camera: Handle, mac: string?, live: boolean): ()
+    local entity_key = tostring(camera)
+    local prev_mac = advertised_mac[entity_key]
+    if live and mac ~= nil then
+        local label = camera_network.camera_label(camera)
+        if prev_mac == mac and advertised_label[entity_key] == label then
+            return
+        end
+        sim.link.advertise({
+            subject = camera,
+            service = camera_network.SERVICE,
+            name = label,
+        })
+        advertised_mac[entity_key] = mac
+        advertised_label[entity_key] = label
+        return
+    end
+    if prev_mac ~= nil then
+        advertised_mac[entity_key] = nil
+        advertised_label[entity_key] = nil
+        sim.link.advertise({ subject = camera })
+        local notify_unavailable = unavailable_listener
+        if notify_unavailable ~= nil then
+            notify_unavailable(prev_mac)
+        end
+    end
+end
+
+-- Reconcile appearance state, `camera.feed` advertisement, and reconnect tag.
+function camera_network.sync_camera(camera: Handle): ()
+    if not camera.alive then
+        return
+    end
+    local mac = camera_network.camera_mac(camera)
+    if mac ~= nil then
+        cameras_by_mac[mac] = camera
+    end
+    local powered = sim.is_powered(camera)
+    local panel_open = camera.state == "panel_open"
+    local deactivated = camera_network.is_deactivated(camera)
+    local watchers = if mac ~= nil then (watcher_counts[mac] or 0) else 0
+    local desired = if not powered
+        then "unpowered"
+        elseif panel_open then "panel_open"
+        elseif deactivated then "offline"
+        elseif watchers > 0 then "in_use"
+        else "online"
+    if camera.state ~= desired then
+        sim.appearance.set_state({ entity = camera, state = desired })
+    end
+    local link = sim.link_state(camera)
+    local online = link ~= nil and not link.suspended and link.state == "online"
+    local live = powered and not panel_open and not deactivated
+    update_advertisement(camera, mac, live and online)
+    sim.tag.add({ entity = camera, tag = camera_network.RECONNECT_TAG })
+end
+
+function camera_network.auto_connect(camera: Handle): boolean
+    if not camera.alive or not camera_network.is_feed_live(camera) then
+        return false
+    end
+    return device_networking.auto_connect(camera, nil, true)
+end
+
+function camera_network.on_initialized(ev: EntityInitializeDonePayload): ()
+    local camera = ev.entity
+    if camera == nil or not camera.alive then
+        return
+    end
+    camera_network.sync_camera(camera)
+    sim.tag.add({ entity = camera, tag = camera_network.RECONNECT_TAG })
+    camera_network.auto_connect(camera)
+end
+
+function camera_network.on_changed(ev: StructureChangedPayload): ()
+    local camera = ev.structure
+    if camera == nil or not camera.alive then
+        return
+    end
+    camera_network.sync_camera(camera)
+    sim.tag.add({ entity = camera, tag = camera_network.RECONNECT_TAG })
+    camera_network.auto_connect(camera)
+end
+
+function camera_network.on_despawn(ev: EntityDespawnDonePayload): ()
+    local _ = ev
+    camera_network.on_directory_changed()
+end
+
+function camera_network.on_sweep_page(ev: SweepPagePayload): ()
+    if ev.sweep ~= camera_network.RECONNECT_SWEEP then
+        return
+    end
+    for _, camera in ev.entities do
+        if camera.alive then
+            camera_network.auto_connect(camera)
+            camera_network.sync_camera(camera)
+        end
+    end
+end
+
+function camera_network.on_directory_changed(): ()
+    for mac, camera in cameras_by_mac do
+        if not camera.alive then
+            cameras_by_mac[mac] = nil
+            watcher_counts[mac] = nil
+            local notify_unavailable = unavailable_listener
+            if notify_unavailable ~= nil then
+                notify_unavailable(mac)
+            end
+        else
+            camera_network.sync_camera(camera)
+            camera_network.auto_connect(camera)
+        end
+    end
+end
+
+-- Discover every live camera advertised across the entire connected device tree.
+function camera_network.discover_cameras(subject: Handle): { CameraEntry }
+    if not subject.alive then
+        return {}
+    end
+    local link = sim.link_state(subject)
+    if link == nil or link.suspended or link.parent == nil then
+        return {}
+    end
+    local out: { CameraEntry } = {}
+    local seen: { [string]: boolean } = {}
+    local cursor = 0
+    repeat
+        local page = sim.query.link_directory(subject, camera_network.SERVICE, cursor)
+        for _, row in page.rows do
+            if not seen[row.mac] then
+                seen[row.mac] = true
+                local camera = camera_network.resolve_mac(row.mac)
+                if camera ~= nil and camera_network.is_feed_live(camera) then
+                    local label = if row.name ~= nil and row.name ~= ""
+                        then row.name
+                        else camera_network.camera_label(camera)
+                    out[#out + 1] = {
+                        mac = row.mac,
+                        name = label,
+                        entity = camera,
+                    }
+                end
+            end
+        end
+        if page.next == nil then
+            break
+        end
+        cursor = page.next
+    until cursor >= MAX_DIRECTORY_CURSOR
+    table.sort(out, function(a: CameraEntry, b: CameraEntry)
+        if a.name ~= b.name then
+            return a.name < b.name
+        end
+        return a.mac < b.mac
+    end)
+    local names: { [string]: number } = {}
+    for _, row in out do
+        names[row.name] = (names[row.name] or 0) + 1
+    end
+    for _, row in out do
+        if names[row.name] > 1 then
+            row.name = row.name .. " [" .. row.mac .. "]"
+        end
+    end
+    return out
+end
+
+function camera_network.add_watcher(camera: Handle): ()
+    local mac = camera_network.camera_mac(camera)
+    if mac == nil then
+        return
+    end
+    local prev = watcher_counts[mac] or 0
+    watcher_counts[mac] = prev + 1
+    if prev == 0 then
+        camera_network.sync_camera(camera)
+    end
+end
+
+function camera_network.remove_watcher(camera: Handle): ()
+    local mac = camera_network.camera_mac(camera)
+    if mac == nil then
+        return
+    end
+    local prev = watcher_counts[mac] or 0
+    if prev <= 1 then
+        watcher_counts[mac] = nil
+        if prev == 1 then
+            camera_network.sync_camera(camera)
+        end
+    else
+        watcher_counts[mac] = prev - 1
+    end
+end
+
+function camera_network.on_use(ev: InteractionUsePayload): boolean | { replaced: boolean }
+    local camera = ev.subject
+    local actor = ev.actor
+    local tool = ev.implement
+    if tool == nil or not tool.alive then
+        return { replaced = false }
+    end
+    local proto = tool.base or tool.prototype
+    if proto == "wirecutters" then
+        if camera.state ~= "panel_open" then
+            return { replaced = false }
+        end
+        if not sim.is_powered(camera) then
+            sim.message.send({
+                recipient = actor,
+                message = sim.msg(camera_network.MSG_NEEDS_POWER, {}),
+            })
+            return true
+        end
+        local next_deactivated = not camera_network.is_deactivated(camera)
+        sim.field.set({
+            entity = camera,
+            key = camera_network.DEACTIVATED_FIELD,
+            value = next_deactivated,
+        })
+        camera_network.sync_camera(camera)
+        if not next_deactivated then
+            camera_network.auto_connect(camera)
+        end
+        sim.message.send({
+            recipient = actor,
+            message = sim.msg(
+                if next_deactivated
+                    then camera_network.MSG_DEACTIVATED
+                    else camera_network.MSG_REACTIVATED,
+                {}
+            ),
+        })
+        return true
+    elseif proto == "multitool" then
+        camera_network.auto_connect(camera)
+        camera_network.sync_camera(camera)
+        local mac = camera_network.camera_mac(camera) or "none"
+        local label = camera_network.camera_label(camera)
+        local link = sim.link_state(camera)
+        local parent = if link ~= nil and link.parent ~= nil then link.parent else nil
+        if parent ~= nil then
+            sim.message.send({
+                recipient = actor,
+                message = sim.msg(camera_network.MSG_STATUS, {
+                    name = label,
+                    mac = mac,
+                    parent = parent,
+                }),
+            })
+        else
+            sim.message.send({
+                recipient = actor,
+                message = sim.msg(camera_network.MSG_STATUS_OFFLINE, {
+                    name = label,
+                    mac = mac,
+                }),
+            })
+        end
+        return true
+    end
+    return { replaced = false }
+end
+
+return camera_network

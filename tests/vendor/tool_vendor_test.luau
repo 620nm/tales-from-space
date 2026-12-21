@@ -145,6 +145,8 @@ local parts = {
     -- and is built out of the same ladder, so its board is on the same
     -- shelf (machines/tool_vendor.luau).
     "machine_board.air_alarm",
+    "machine_board.security_camera",
+    "machine_board.security_camera_console",
     "machine_board.network_router",
     "machine_board.transceiver",
     -- The encryption keys ride the same no-lathe argument as the

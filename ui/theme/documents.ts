@@ -157,4 +157,22 @@ export const documentRules: UiStyleRule[] = [
     padding: 8, backgroundColor: alpha(surface, 0.92), border: edge(alpha(dim, 0.65)),
   }, { within: "computer-screen" }),
   rule("desktop-apps-bar", { width: "100%", flexWrap: "wrap" }),
+  rule("cam-monitor-pane", { width: "100%", height: "100%", minWidth: 0, minHeight: 0 }),
+  rule("cam-grid", { width: "100%", height: "100%", gap: 6, minWidth: 0, minHeight: 0 }),
+  rule("cam-grid-row", { width: "100%", gap: 6, minWidth: 0, minHeight: 0 }),
+  rule("cam-pane", {
+    padding: 6, gap: 4, flexGrow: 1, minWidth: 160, minHeight: 0,
+    backgroundColor: alpha(field, 0.85), border: edge(faceLine), borderRadius: 3,
+  }),
+  ...([25, 50, 75] as const).map((pct) => rule(`cam-span-${pct}`, { flexGrow: pct / 100 })),
+  rule("cam-pane-head", { alignItems: "center", gap: 4, width: "100%", minWidth: 0 }),
+  rule("cam-viewport-frame", {
+    position: "relative", width: "100%", minHeight: 110,
+    backgroundColor: field, border: edge(titleLine), borderRadius: 2, overflow: "hidden",
+  }),
+  rule("cam-controls-row", { alignItems: "center", gap: 3, flexWrap: "wrap" }),
+  rule("cam-chip", {
+    minHeight: 22, minWidth: 0, fontSize: 10, whiteSpace: "nowrap",
+    paddingTop: 2, paddingBottom: 2, paddingLeft: 5, paddingRight: 5,
+  }),
 ];

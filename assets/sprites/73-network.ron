@@ -18,6 +18,8 @@
         ("wallmounts", "obj/machines/wallmounts.dmi"),
         ("telecomms", "obj/machines/telecomms.dmi"),
         ("circuitry", "obj/devices/circuitry_n_data.dmi"),
+        ("camera", "obj/machines/camera.dmi"),
+        ("computer", "obj/machines/computer.dmi"),
     ],
     sprites: [
         // The interface card. A wired network card off tg's circuitry
@@ -155,5 +157,51 @@
         // between places nothing else reaches
         // (code/game/machinery/telecomms/machines/relay.dm:9-11).
         ("network_router", Dmi("@telecomms", "relay", 0)),
+
+        // ---- security camera and security camera console ----
+        // Per ../tgstation/code/game/machinery/camera/camera.dm:105,341-360:
+        // MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/camera, 0) uses zero pixel offset,
+        // dirs 0=S, 1=N, 2=E, 3=W, and 7-frame rewind animations on `camera`,
+        // `camera_on`, and `camera_in_use`.
+        // Per ../tgstation/code/game/machinery/computer/camera.dm: the console layers
+        // `computer`, `security_key`, and the 8-frame `cameras` screen animation.
+        ("security_camera", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_on")], 0)),
+        ("security_camera_s", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_on")], 0)),
+        ("security_camera_n", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_on")], 1)),
+        ("security_camera_e", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_on")], 2)),
+        ("security_camera_w", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_on")], 3)),
+        ("security_camera_on", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_on")], 0)),
+        ("security_camera_on_s", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_on")], 0)),
+        ("security_camera_on_n", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_on")], 1)),
+        ("security_camera_on_e", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_on")], 2)),
+        ("security_camera_on_w", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_on")], 3)),
+        ("security_camera_in_use", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_in_use")], 0)),
+        ("security_camera_in_use_s", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_in_use")], 0)),
+        ("security_camera_in_use_n", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_in_use")], 1)),
+        ("security_camera_in_use_e", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_in_use")], 2)),
+        ("security_camera_in_use_w", DmiAnimLayers([("@camera", "camera"), ("@camera", "camera_in_use")], 3)),
+        ("security_camera_off", Dmi("@camera", "camera_off", 0)),
+        ("security_camera_off_s", Dmi("@camera", "camera_off", 0)),
+        ("security_camera_off_n", Dmi("@camera", "camera_off", 1)),
+        ("security_camera_off_e", Dmi("@camera", "camera_off", 2)),
+        ("security_camera_off_w", Dmi("@camera", "camera_off", 3)),
+        ("security_camera_panel", DmiLayers([("@camera", "camera_off"), ("@camera", "camera_panel")], 0)),
+        ("security_camera_panel_s", DmiLayers([("@camera", "camera_off"), ("@camera", "camera_panel")], 0)),
+        ("security_camera_panel_n", DmiLayers([("@camera", "camera_off"), ("@camera", "camera_panel")], 1)),
+        ("security_camera_panel_e", DmiLayers([("@camera", "camera_off"), ("@camera", "camera_panel")], 2)),
+        ("security_camera_panel_w", DmiLayers([("@camera", "camera_off"), ("@camera", "camera_panel")], 3)),
+        ("security_camera_emp_s", DmiLayers([("@camera", "camera_off"), ("@camera", "camera_emp")], 0)),
+        ("security_camera_emp_n", DmiLayers([("@camera", "camera_off"), ("@camera", "camera_emp")], 1)),
+        ("security_camera_emp_e", DmiLayers([("@camera", "camera_off"), ("@camera", "camera_emp")], 2)),
+        ("security_camera_emp_w", DmiLayers([("@camera", "camera_off"), ("@camera", "camera_emp")], 3)),
+        ("security_camera_console", DmiAnimLayers([
+            ("@computer", "computer"),
+            ("@computer", "security_key"),
+            ("@computer", "cameras"),
+        ], 0)),
+        ("security_camera_console_off", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "security_key"),
+        ], 0)),
     ],
 )

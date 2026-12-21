@@ -27,6 +27,7 @@ import { bodyTarget } from "./doll";
 import { HUD_CONTROLS_ANCHOR, storageRegion } from "./inventory-storage";
 import { pollContinuation } from "./files";
 import { documents, sweepRemoteDocumentState } from "./documents";
+import { claimedCameraKeys } from "./documents/camera-monitor";
 import { openRemoteDesktopCamera } from "./documents-desktop";
 import { actionGroups } from "./actions";
 import { contactOnView, contactPanel } from "./contact/actions";
@@ -197,7 +198,7 @@ const ui: GuestUi = {
     if (activeRemote) {
       children.push(...documents(activeRemote.remoteView, undefined, activeRemote.scope));
     }
-    children.push(...cameraViews(view));
+    children.push(...cameraViews(view, claimedCameraKeys(view)));
     return Pane("gameplay", children, { cls: ["hud", "centered"] });
   },
   onEvent(e, rawView) {

@@ -27,9 +27,9 @@ function initialSize(view: GameplayView) {
 // guest-local slot until withdrawal, even when the roster changes order.
 const slots: (string | null)[] = [];
 
-export function cameraViews(view: GameplayView): UiNode[] {
+export function cameraViews(view: GameplayView, claimed?: ReadonlySet<string>): UiNode[] {
   const nodes: UiNode[] = [];
-  const cameras = camerasFromView(view);
+  const cameras = camerasFromView(view).filter((camera) => !claimed?.has(camera.key));
   if (!cameras.length) {
     slots.length = 0;
     return nodes;

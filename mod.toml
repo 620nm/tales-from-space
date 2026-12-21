@@ -95,6 +95,7 @@ native_edges = [
     "bookkeeping.damage",
     "sound.command",
     "construction.command",
+    "camera.command",
 ]
 
 [paths]

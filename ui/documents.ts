@@ -16,6 +16,7 @@ import type {
 } from "./document-model";
 import type {
   AnalyzerState,
+  CameraMonitorState,
   CopierState,
   DialsState,
   DockPanelState,
@@ -54,6 +55,12 @@ import {
   sweepRemoteWorkspaces,
 } from "./files";
 import { retainEmbeddedTabs, sweepRemoteEmbeddedTabs } from "./documents-embedded";
+import {
+  cameraMonitorFullscreen,
+  cameraMonitorParts,
+  retainCameraMonitorState,
+  sweepRemoteCameraMonitorState,
+} from "./documents/camera-monitor";
 import { linkMeta, refusalDialog, retainRefusals, sweepRemoteRefusals } from "./documents-device";
 import { MAIN_HUD_SCOPE, documentPrefix, type HudScope } from "./hud-scope";
 import { bind, column, entry, press, row, screen, some, text, withBindScope } from "./view";
@@ -88,6 +95,7 @@ const WIDTH: Record<string, number> = {
   fax: 760,
   copier: 620,
   turbine: 460,
+  camera_monitor: 980,
   scrubber: 460,
   dials: 520,
   status_display: 420,
@@ -127,6 +135,12 @@ function powerScript(data: Json | undefined): PowerState | undefined {
 function turbineScript(data: Json | undefined): TurbineState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "turbine" ? data as unknown as TurbineState : undefined;
+}
+function cameraMonitorScript(data: Json | undefined): CameraMonitorState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "camera_monitor"
+    ? data as unknown as CameraMonitorState
+    : undefined;
 }
 function dialsScript(data: Json | undefined): DialsState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
@@ -276,6 +290,7 @@ export function sweepRemoteDocumentState(activePrefix: string | null): void {
   sweepRemoteFileBuffers(activePrefix);
   sweepRemoteWorkspaces(activePrefix);
   sweepRemoteEmbeddedTabs(activePrefix);
+  sweepRemoteCameraMonitorState(activePrefix);
   sweepRemoteRefusals(activePrefix);
 }
 
@@ -292,6 +307,7 @@ export function documents(
     retainOpenFileBuffers(open, prefix);
     retainWorkspaces(open, prefix);
     retainEmbeddedTabs(open, prefix);
+    retainCameraMonitorState(open, prefix);
     retainRefusals(open, prefix);
     return open.map((doc) => {
       const id = `${prefix}/${doc.id}/${doc.generation}`;
@@ -316,6 +332,7 @@ export function documents(
       const build = buildScript(state.data);
       const writing = writingScript(state.data);
       const turbine = turbineScript(state.data);
+      const cameraMonitor = cameraMonitorScript(state.data);
       const scrubber = scrubberScript(state.data);
       const dials = dialsScript(state.data);
       const statusDisplay = statusDisplayScript(state.data);
@@ -366,6 +383,20 @@ export function documents(
       } else if (strip) {
         width = WIDTH.strip;
         body = stripBody(id, doc, strip, active);
+      } else if (cameraMonitor) {
+        const parts = cameraMonitorParts(id, doc, cameraMonitor, view, active);
+        const refusal = refusalDialog(id, doc, state as Partial<ModuleState>);
+        const isEmbedded = parts.allowFullscreen;
+        width = isEmbedded ? WIDTH.camera_monitor : 520;
+        return screen(id, {
+          toolbar: parts.toolbar,
+          body: parts.body,
+          ...(active ? {} : { footer: [text(`${id}/status`, S.tfs("ui.document.unavailable"), ["doc-unavailable"])] }),
+          ...(refusal ? { overlay: [refusal] } : {}),
+        }, {
+          cls: ["pane", "doc-pane", "cam-monitor-pane"],
+          style: { width: "100%", height: "100%" },
+        });
       } else if (turbine) {
         width = WIDTH.turbine;
         const parts = turbineParts(id, doc, turbine, active);
@@ -439,25 +470,44 @@ export function documents(
     const script = (doc.state ?? {}) as Partial<ScriptState>;
     const plainScript = script.document === "script"
       && !shelfScript(script.data) && !buildScript(script.data)
-      && !writingScript(script.data) && !turbineScript(script.data) && !scrubberScript(script.data)
+      && !writingScript(script.data) && !turbineScript(script.data) && !cameraMonitorScript(script.data) && !scrubberScript(script.data)
       && !dialsScript(script.data) && !statusDisplayScript(script.data)
       && !powerScript(script.data) && !pipePanelScript(script.data)
       && !vesselScript(script.data) && !dockScript(script.data) && !analyzerScript(script.data)
       && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
       && !stripScript(script.data) && !isDesktop(script.data);
     const computerScreen = node.class?.includes("computer-screen") === true;
+    const cameraMonitor = script.document === "script" ? cameraMonitorScript(script.data) : undefined;
+    const cameraWindow = cameraMonitor
+      ? (() => {
+          const isEmbedded = cameraMonitor.source_mode !== "remote_app" && (cameraMonitor.max_panes ?? 1) > 1;
+          const allowFullscreen = isEmbedded && cameraMonitor.allow_fullscreen === true;
+          return {
+            minWidth: isEmbedded ? 560 : 380,
+            maximizable: allowFullscreen,
+            ...(allowFullscreen
+              ? { fullscreen: cameraMonitorFullscreen(id, allowFullscreen) }
+              : {}),
+            width: isEmbedded ? 980 : 520,
+            height: isEmbedded ? 680 : 500,
+          };
+        })()
+      : null;
     return { ...node, ...(module?.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }
       : {}), window: {
-      ...(computerScreen
-        ? { contentAspectRatio: 16 / 9, minWidth: 740, maximizable: true }
-        : { fitContent: true }),
+      ...(cameraWindow
+        ? { minWidth: cameraWindow.minWidth, maximizable: cameraWindow.maximizable, ...(cameraWindow.fullscreen !== undefined ? { fullscreen: cameraWindow.fullscreen } : {}) }
+        : computerScreen
+          ? { contentAspectRatio: 16 / 9, minWidth: 740, maximizable: true }
+          : { fitContent: true }),
       ...(titleAsset ? { titleAsset } : {}),
       key: scope.inViewport ? remoteWindowKey(doc) : `document/${doc.id}/${doc.generation}`,
       title: tool?.name || doc.title || module?.name || scriptTitle(doc.state ?? {}),
       close: `${id}/close`,
       ...(scope.inViewport ? {} : { document: doc.id, generation: doc.generation }),
-      height: plainScript ? scriptHeight(script) : 520, width: Number(node.style?.width) || 520 } };
+      height: cameraWindow ? cameraWindow.height : plainScript ? scriptHeight(script) : 520,
+      width: cameraWindow ? cameraWindow.width : Number(node.style?.width) || 520 } };
   });
   });
 }

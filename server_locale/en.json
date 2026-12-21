@@ -168,5 +168,14 @@
   "lunatic/tfs:lib.embedded_system.downloaded": "Saved {app} to the laptop.",
   "lunatic/tfs:lib.embedded_system.unknown_app": "This application is not recognized by the terminal.",
   "lunatic/tfs:lib.gas_turbine_console.revoked": "This terminal has been disconnected from the turbine. Re-download the app on site to reconnect.",
-  "lunatic/tfs:lib.gas_turbine_console.unauthorized": "This terminal does not have permission to manage connected clients."
+  "lunatic/tfs:lib.gas_turbine_console.unauthorized": "This terminal does not have permission to manage connected clients.",
+  "lunatic/tfs:lib.security_camera.deactivated": "You deactivate the security camera.",
+  "lunatic/tfs:lib.security_camera.reactivated": "You reactivate the security camera.",
+  "lunatic/tfs:lib.security_camera.needs_power": "The camera has no power.",
+  "lunatic/tfs:lib.security_camera.status": "{name} [{mac}] linked to {parent}.",
+  "lunatic/tfs:lib.security_camera.status_offline": "{name} [{mac}] is not linked to any access point.",
+  "lunatic/tfs:lib.camera_console.camera_unavailable": "That camera feed is unavailable.",
+  "lunatic/tfs:lib.camera_console.pane_limit": "This monitor cannot open more camera panes.",
+  "lunatic/tfs:lib.camera_console.no_power": "The console has no power.",
+  "lunatic/tfs:lib.camera_console.disconnected": "Disconnected from the security camera network."
 }

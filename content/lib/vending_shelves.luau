@@ -665,6 +665,20 @@ local SHELVES: { [string]: ShelfConfig } = {
                 amount = 2,
             },
             {
+                item = "machine_board.security_camera",
+                name = "Machine Board (Security Camera)",
+                sprite = "board",
+                category = "Parts",
+                amount = 4,
+            },
+            {
+                item = "machine_board.security_camera_console",
+                name = "Machine Board (Security Camera Console)",
+                sprite = "board",
+                category = "Parts",
+                amount = 2,
+            },
+            {
                 item = "machine_board.network_router",
                 name = "Machine Board (Network Router)",
                 sprite = "board",

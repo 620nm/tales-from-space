@@ -45,6 +45,7 @@ embedded_system.TARGET_PROTOTYPES = table.freeze({
     "steam_core",
     "android",
     "android_shell",
+    "security_camera_console",
 })
 
 local MESSAGE_PREFIX = "lunatic/tfs:lib.embedded_system."
