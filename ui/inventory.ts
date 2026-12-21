@@ -5,7 +5,7 @@ import { Pane, Stack } from "@lunatic/ui";
 import { hudSlot } from "./slots";
 import type { GameplayView, InventoryState, ItemView } from "./model";
 import { bodySeatSite, inventoryEventHandler, openStorageSite } from "./inventory-storage";
-import { MAIN_HUD_SCOPE, hudCache, act, directShortcuts, id as scopeId, itemToken, type HudScope } from "./hud-scope";
+import { MAIN_HUD_SCOPE, hudCache, act, directShortcuts, id as scopeId, itemId, itemToken, type HudScope } from "./hud-scope";
 import { bind, column, panel, press, row, some, text, type Command } from "./view";
 import * as S from "./strings";
 
@@ -70,7 +70,7 @@ export function handSlotHandler(
 function handSquares(current: InventoryState, scope: HudScope): UiNode[] {
   const hands = current.hands ?? [];
   return hands.map((item, index) => {
-    const id = scopeId(scope, `hand/${index}/pick`);
+    const id = itemId(scope, current.receipt, `hand/${index}/pick`);
     return hudSlot(id, {
       ...(item?.sprite ? { sprite: item.sprite } : {}),
       label: S.hand(index),
@@ -88,7 +88,7 @@ function openers(current: InventoryState, scope: HudScope): UiNode | null {
   const snapshot = { ...current };
   const rows = (snapshot.hands ?? []).flatMap((_item, index) =>
     snapshot.held?.[index]
-      ? [press(scopeId(scope, `hand/${index}/open`), S.OPEN,
+      ? [press(itemId(scope, snapshot.receipt, `hand/${index}/open`), S.OPEN,
           act(scope, () => openStorageSite(bodySeatSite(snapshot, "graspers", index, { Index: 0 }), snapshot, `hand/${index}`, scope)),
           { variant: "ghost" })]
       : [],
@@ -148,7 +148,7 @@ export function wornGroup(
     if ((slot.id === "back" || slot.id === "belt") !== carry) return [];
     if (!carry && !visible) return [];
     const worn = (current.equipment ?? []).find((row) => row.slot === index);
-    const id = scopeId(scope, `equipment/${slot.id}/pick`);
+    const id = itemId(scope, current.receipt, `equipment/${slot.id}/pick`);
     const square = hudSlot(id, {
       ...(worn?.item?.sprite ? { sprite: worn.item.sprite } : {}),
       label: S.short(slot.label),

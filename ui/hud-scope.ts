@@ -73,6 +73,15 @@ export function id(scope: HudScope, name: string): string {
   return scope.prefix ? `${scope.prefix}${name}` : name;
 }
 
+/** Controls follow a receipt. A passive container keeps its scroll position. */
+export function itemId(scope: HudScope, receipt: number | null, path: string): string {
+  if (!scope.inViewport) return path;
+  const prefix = receipt === null ? scope.prefix : `${scope.prefix}i${receipt}/`;
+  return prefix.length + path.length <= 120
+    ? prefix + path
+    : `${prefix}route/${fnv1a(path).toString(16)}`;
+}
+
 /** Camera keys can contain slashes. An oversized native key leaves the press click-only. */
 export function itemToken(scope: HudScope, receipt: number, token: string): string | undefined {
   if (!scope.inViewport) return token;

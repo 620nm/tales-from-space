@@ -172,7 +172,7 @@ test("laptop desktop renders interactive remote viewport and full re-rendered HU
   const hudIds = new Set(hudNodes.map((n) => n.id));
   assert.ok(hudIds.has(`remote/1/${cameraKey}/hud-comms`), "remote HUD includes chat/comms panel");
   assert.ok(hudIds.has(`remote/1/${cameraKey}/hud-controls`), "remote HUD includes hands/doll/actions controls");
-  assert.ok(hudIds.has(`remote/1/${cameraKey}/hand/0/pick`), "remote HUD renders android hands");
+  assert.ok(hudIds.has(`remote/1/${cameraKey}/i1/hand/0/pick`), "remote HUD renders android hands");
   assert.ok(hudIds.has(`remote/1/${cameraKey}/doll`), "remote HUD renders android target doll");
   assert.ok(!hudIds.has(`remote/1/${cameraKey}/chat-channel`), "remote HUD omits OOC channel selector");
   assert.equal(hudNodes.length, hudIds.size, "remote HUD node IDs are unique");

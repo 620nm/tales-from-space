@@ -10,7 +10,7 @@ const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modul
 const result = await build({
   stdin: { contents: `export { closeStorage, HUD_CONTROLS_ANCHOR, openStorageSite, storedSlotHandler } from './inventory-storage';
     export { equipmentSlotHandler, handSlotHandler, shortcut } from './inventory';
-    export { itemToken, remoteHudScope } from './hud-scope';
+    export { itemId, itemToken, remoteHudScope } from './hud-scope';
     export { default as hud } from './main';
     export { begin, bind, event } from './view';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)), loader: "ts" },
@@ -207,15 +207,15 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
     let nodes = render();
     const click = (id) => activate(nodes.get(id).event);
     assert.equal(nodes.get("hand/0/pick").item, "held/0");
-    assert.equal(nodes.get(prefix + "hand/0/pick").item, `remote/${remote.generation}/9/8/bay/left/held/0`);
-    assert.equal(nodes.get(prefix + "equipment/back/pick").item, `remote/${remote.generation}/9/8/bay/left/equipment/back`);
+    assert.equal(nodes.get(prefix + "i9/hand/0/pick").item, `remote/${remote.generation}/9/8/bay/left/held/0`);
+    assert.equal(nodes.get(prefix + "i9/equipment/back/pick").item, `remote/${remote.generation}/9/8/bay/left/equipment/back`);
     remote.state.inventory.receipt = 0;
-    assert.equal(render().get(prefix + "hand/0/pick").item, `remote/${remote.generation}/0/8/bay/left/held/0`);
+    assert.equal(render().get(prefix + "i0/hand/0/pick").item, `remote/${remote.generation}/0/8/bay/left/held/0`);
     remote.state.inventory.receipt = 9;
     nodes = render();
     const interact = { kind: "interact_item", target: bodySite("right_grasper") };
     assert.deepEqual(click("hand/1/pick"), { ...interact, receipt: 7 });
-    assert.deepEqual(click(prefix + "hand/1/pick"), wrapped({ ...interact, receipt: 9 }));
+    assert.deepEqual(click(prefix + "i9/hand/1/pick"), wrapped({ ...interact, receipt: 9 }));
     for (const kind of ["drop", "swap", "throw_mode", "use_self", "use_other", "equip"]) {
       assert.deepEqual(click(kind), { kind });
       assert.deepEqual(click(prefix + kind), wrapped({ kind }));
@@ -229,9 +229,9 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
     const storage = { kind: "open_storage", target: bodySite("back") };
     assert.deepEqual(open("equipment/back/pick"), { ...storage, receipt: 7 });
     for (const next of [null, "bay/right", camera]) {
-      assert.deepEqual(open(prefix + "equipment/back/pick"), wrapped({ ...storage, receipt: 9 }));
+      assert.deepEqual(open(prefix + "i9/equipment/back/pick"), wrapped({ ...storage, receipt: 9 }));
       nodes = render();
-      assert.equal(nodes.get(prefix + stored).item, `remote/${remote.generation}/9/8/bay/left/nested-equipment/back/0`);
+      assert.equal(nodes.get(prefix + "i9/" + stored).item, `remote/${remote.generation}/9/8/bay/left/nested-equipment/back/0`);
       const heldDrop = nodes.get(prefix + "drop").event;
       if (next === camera) {
         click(prefix + "chat-history");
@@ -245,7 +245,7 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
       remote.camera = app.camera_key = next ?? camera;
       assert.equal(activate("drop"), undefined, "shortcut waits for the replacement HUD");
       nodes = render();
-      assert.equal(nodes.has(prefix + stored), false);
+      assert.equal(nodes.has(prefix + "i9/" + stored), false);
       assert.equal(nodes.has(prefix + "drop"), false);
       assert.equal(activate(heldDrop), undefined, "a held Drop cannot follow a replacement HUD");
       if (next === camera) {
@@ -256,12 +256,32 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
       remote.active = true;
       remote.camera = app.camera_key = camera;
       nodes = render();
-      assert.equal(nodes.has(prefix + stored), false);
+      assert.equal(nodes.has(prefix + "i9/" + stored), false);
       assert.equal(nodes.get(stored).item, "nested-equipment/back/0");
       assert.ok(nodes.has(prefix + "chat"));
       assert.ok(!nodes.get(prefix + "chat-pane").class.includes("chat-open"));
       assert.ok(nodes.get(prefix + "worn-toggle/box").class.includes("worn-on"));
     }
+    remote.state.inventory = { ...inventory, hands: [null, laptop], receipt: 10 };
+    nodes = render();
+    assert.deepEqual(open(prefix + "i10/equipment/back/pick"), wrapped({ ...storage, receipt: 10 }));
+    nodes = render();
+    const held = ["hand/0/pick", "equipment/back/pick", stored, "storage/equipment/back//store"]
+      .map((path) => nodes.get(prefix + "i10/" + path));
+    remote.state.inventory = {
+      ...remote.state.inventory, receipt: 11,
+      equipment: [{ slot: 0, item: laptop, contents: [laptop] }],
+    };
+    nodes = render();
+    for (const node of held) {
+      assert.equal(node.event, node.id);
+      assert.ok(!nodes.has(node.id), "a held press loses its node on inventory replacement");
+      assert.equal(activate(node.event), undefined, "a deferred press cannot select the replacement");
+    }
+    assert.deepEqual(click(prefix + "i11/" + stored), wrapped({
+      kind: "move_item", receipt: 11, to: bodySite("left_grasper"),
+      from: bodySite("storage", [{ seat: "back", at: index(0) }]),
+    }));
     for (const generation of [undefined, 0, -1, 1.5, 0x100000000]) {
       remote.generation = generation;
       assert.ok(![...render().keys()].some((id) => id.startsWith("remote/")));
@@ -269,6 +289,18 @@ test("mixed HUD keeps native slots, clicks, shortcuts and storage with their bod
     }
   } finally {
     UI.closeStorage();
+  }
+});
+
+test("remote inventory paths retain full receipts and leave room for child nodes", () => {
+  for (const size of [24, 64]) {
+    const scope = UI.remoteHudScope("a".repeat(size), 0xffffffff);
+    const route = `equipment/${"b".repeat(64)}/0-1-2-3-4-5-6-7`;
+    for (const path of [`storage/${route}`, `stored/${route}/take`]) {
+      const id = UI.itemId(scope, 0xffffffff, path);
+      assert.ok(id.startsWith(scope.prefix + "i4294967295/"));
+      assert.ok((id + "/toolbar").length <= 128);
+    }
   }
 });
 

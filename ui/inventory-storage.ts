@@ -7,7 +7,7 @@ import type {
   SeatAt, SeatOwner, SeatPathStep, SeatPoint,
 } from "./model";
 import { fromEvent } from "./gesture";
-import { MAIN_HUD_SCOPE, hudCache, act, id as scopeId, itemToken, type HudScope } from "./hud-scope";
+import { MAIN_HUD_SCOPE, hudCache, act, id as scopeId, itemId, itemToken, type HudScope } from "./hud-scope";
 import { bind, column, inspect, press, row, screen, some, text, type Command, type Box } from "./view";
 import * as S from "./strings";
 
@@ -393,7 +393,7 @@ function storedSlot(
   const path = [...container.route.path, index];
   const route = { root: container.route.root, path };
   const target = siteAt(container, disclosed, index);
-  const id = scopeId(scope, `stored/${routeKey(route)}/take`);
+  const id = itemId(scope, current.receipt, `stored/${routeKey(route)}/take`);
   return hudSlot(id, {
     sprite: item.sprite,
     label: S.short(item.name),
@@ -435,7 +435,9 @@ export function storageRegion(
   const panels = getOpened(scope.scopeKey).flatMap((which) => {
     const disclosed = contents(view, current, which);
     if (!disclosed) return [];
-    const id = scopeId(scope, `storage/${routeKey(which.route)}`);
+    const path = `storage/${routeKey(which.route)}`;
+    const id = itemId(scope, null, path);
+    const actionId = itemId(scope, current.receipt, path);
     const destination = which.site;
     const storeTarget = disclosed.store
       ? { Seat: { owner: ownerOfSite(which.site)!, seat: disclosed.store.seat, at: "FirstFit" as const } }
@@ -450,7 +452,7 @@ export function storageRegion(
       close(which, scope.scopeKey);
       return { kind: "close_storage", target: destination, receipt: closeReceipt };
     });
-    if (!scope.inViewport) bind(`${id}/close`, closeAction);
+    if (!scope.inViewport) bind(`${actionId}/close`, closeAction);
     const body = disclosed.items.length
       ? [row(`${id}/items`, disclosed.items.map((item, index) => storedSlot(index, item, which, disclosed, current, scope)), { cls: ["storage-grid"] })]
       : [text(`${id}/empty`, S.tfs("ui.storage.empty"), ["hint"])];
@@ -459,22 +461,22 @@ export function storageRegion(
       disclosed.cap === undefined
         ? null
         : text(`${id}/fill`, S.storageFill(disclosed.items.length, disclosed.cap), ["storage-count"]),
-      press(`${id}/close`, S.CLOSE_MARK, closeAction, { variant: "ghost", cls: ["btn-chrome-close"] }),
+      press(`${actionId}/close`, S.CLOSE_MARK, closeAction, { variant: "ghost", cls: ["btn-chrome-close"] }),
     );
     const actionRow = some(
-      press(`${id}/store`, S.STORE_HELD,
+      press(`${actionId}/store`, S.STORE_HELD,
         act(scope, activeHand && storeTarget
           ? { kind: "move_item", from: activeHand, to: storeTarget, receipt: current.receipt }
           : () => undefined),
         { variant: "ghost" }),
       canTake
-        ? press(`${id}/take`, S.tfs("ui.storage.take_container"),
+        ? press(`${actionId}/take`, S.tfs("ui.storage.take_container"),
             act(scope, activeHand
               ? { kind: "move_item", from: takeSource, to: activeHand, receipt: current.receipt }
               : () => undefined),
             { variant: "ghost" })
         : wornSlot !== undefined
-          ? press(`${id}/off`, S.TAKE_OFF, act(scope, { kind: "unequip", slot: wornSlot }), { variant: "ghost" })
+          ? press(`${actionId}/off`, S.TAKE_OFF, act(scope, { kind: "unequip", slot: wornSlot }), { variant: "ghost" })
           : null,
     );
     const controls = [
@@ -508,7 +510,7 @@ export function storageRegion(
           : isGround(which.site)
             ? { source: `ground/${which.site.Ground.target}` }
             : { source: HUD_CONTROLS_ANCHOR, placement: "above" as const }),
-        close: `${id}/close`,
+        close: `${actionId}/close`,
       },
     }];
   });
