@@ -18,27 +18,29 @@ export function worldOverlays(view: GameplayView, scope: HudScope = MAIN_HUD_SCO
   const out: UiNode[] = [];
   const state = view.state;
   if (scope.inViewport) {
-    if (!state.progress?.length) return out;
-    out.push(
-      Stack(
-        scopeId(scope, "progress-strip"),
-        state.progress.map((job) => ({
-          id: scopeId(scope, `progress/${job.job}/${job.sequence}`),
-          type: "progress" as const,
-          value: "0",
-          class: ["gauge", "remote-progress-gauge"],
-          duration: bounded(job.ms),
-          expires: bounded(job.ms),
-        })),
-        {
-          dir: "column",
-          gap: 3,
-          align: "center",
-          cls: ["hudgroup", "remote-progress-strip"],
-          style: { position: "absolute", left: "35%", right: "35%", top: 10 },
-        },
-      ),
-    );
+    if (state.progress?.length) {
+      out.push(
+        Stack(
+          scopeId(scope, "progress-strip"),
+          state.progress.map((job) => ({
+            id: scopeId(scope, `progress/${job.job}/${job.sequence}`),
+            type: "progress" as const,
+            value: "0",
+            class: ["gauge", "remote-progress-gauge"],
+            duration: bounded(job.ms),
+            expires: bounded(job.ms),
+          })),
+          {
+            dir: "column",
+            gap: 3,
+            align: "center",
+            cls: ["hudgroup", "remote-progress-strip"],
+            style: { position: "absolute", left: "35%", right: "35%", top: 10 },
+          },
+        ),
+      );
+    }
+    out.push(...speechOverlays(state.speech, scope));
     return out;
   }
   if (state.identity?.you != null && state.progress?.length)
@@ -57,6 +59,6 @@ export function worldOverlays(view: GameplayView, scope: HudScope = MAIN_HUD_SCO
       ),
       anchor: String(state.identity.you),
     });
-  out.push(...speechOverlays(state.speech));
+  out.push(...speechOverlays(state.speech, scope));
   return out;
 }

@@ -7,7 +7,7 @@
 import type { RolePatch, UiStyleRule } from "@lunatic/ui";
 import { kitTheme, rule } from "@lunatic/ui";
 import { roles, screenRoles } from "./roles";
-import { cover, edge, flat, none } from "./parts";
+import { cover, edge, flat, none, stroke } from "./parts";
 import { alpha, black, dim, ink, line, phosphor, screen, surface } from "./tokens";
 
 const SCREEN = "computer-screen";
@@ -76,6 +76,13 @@ export const workspaceRules: UiStyleRule[] = [
   rule("remote-storage-pane", { pointerEvents: "auto" }),
   rule("remote-history-pane", { pointerEvents: "auto", gap: 4, padding: 6 }),
   rule("inspect-toast", { pointerEvents: "auto" }, { within: REMOTE_HUD }),
+  rule("rune-stack", {
+    backgroundColor: "transparent", border: none, boxShadow: flat, pointerEvents: "none",
+  }, { within: REMOTE_HUD }),
+  rule("rune", {
+    fontFamily: "pixel", fontSize: 11, lineHeight: 1, color: ink,
+    backgroundColor: "transparent", border: none, boxShadow: flat, textShadow: stroke,
+  }, { within: REMOTE_HUD }),
   // A translucent frame over the wallpaper: the heading, a drive, the reader.
   rule("workspace-frame", { backgroundColor: alpha(surface, 0.92), border: edge(alpha(dim, 0.65)), borderRadius: 0, padding: 8, gap: 6 }),
   rule("workspace-machine-name", { fontSize: 15, fontWeight: "bold" }),

@@ -112,8 +112,8 @@ export function toggleRows(
     const semantic = `${id}/toggle/${toggle.field}/${option}`;
     const safe = [toggle.field, option].every((part) => /^[a-zA-Z0-9_:.-]+$/.test(part) && !part.includes(".."));
     const unique = allToggles.filter((other) => other.field === toggle.field && (other.option ?? "switch") === option).length === 1;
-    // Arbitrary values stay in the callback; node IDs reserve room for kit children.
-    const key = safe && unique && semantic.length <= 120 ? semantic : `${id}/toggle-index/${allToggles.indexOf(toggle)}`;
+    // Arbitrary values stay in the callback; node IDs reserve room for `/unavailable` (+12B).
+    const key = safe && unique && semantic.length <= 116 ? semantic : `${id}/toggle-index/${allToggles.indexOf(toggle)}`;
     if (toggle.option == null) {
       open = null;
       out.push(switchRow(key, doc, toggle, active));

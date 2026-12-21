@@ -39,6 +39,32 @@ export function id(scope: HudScope, name: string): string {
   return scope.prefix ? `${scope.prefix}${name}` : name;
 }
 
+function fnv1aHex8(input: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < input.length; index += 1) {
+    const code = input.charCodeAt(index);
+    hash = Math.imul(hash ^ (code & 0xff), 0x01000193) >>> 0;
+    if (code > 0xff) {
+      hash = Math.imul(hash ^ (code >>> 8), 0x01000193) >>> 0;
+    }
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+export const REMOTE_DOCUMENT_ROOT = "r/";
+
+/** Deterministic short document id prefix, bounded well below the 128-byte NodeId cap. */
+export function documentPrefix(scope: HudScope): string {
+  if (!scope.inViewport || !scope.camera) return "doc";
+  return `${REMOTE_DOCUMENT_ROOT}${fnv1aHex8(scope.camera)}/doc`;
+}
+
+/** True when a document-scoped local-state key belongs to an inactive remote camera. */
+export function isStaleRemoteKey(key: string, activePrefix: string | null): boolean {
+  if (!key.startsWith(REMOTE_DOCUMENT_ROOT)) return false;
+  return !activePrefix || !key.startsWith(`${activePrefix}/`);
+}
+
 export function act(scope: HudScope, action: Handler): Handler {
   if (!scope.inViewport) return action;
   if (typeof action === "function") {

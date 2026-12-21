@@ -14,6 +14,7 @@
 import type { UiNode } from "@lunatic/ui";
 import { color } from "@lunatic/ui";
 import type { SpeechRow } from "./model";
+import { MAIN_HUD_SCOPE, id as scopeId, type HudScope } from "./hud-scope";
 import { column, row, some, text } from "./view";
 import * as S from "./strings";
 
@@ -151,11 +152,11 @@ export function stackSpeechRows(
   return out;
 }
 
-function speechBubble(speech: SpeechRow): UiNode {
+function speechBubble(speech: SpeechRow, scope: HudScope): UiNode {
   // A voice keeps one hue wherever it is heard; a name the wire left
   // empty falls back to the speaker's own id so the hue is still theirs.
   const paint = color(voiceColor(speech.name || String(speech.id)));
-  const key = `speech/${speech.id}/${speech.sequence}`;
+  const key = scopeId(scope, `speech/${speech.id}/${speech.sequence}`);
   return {
     ...row(
       key,
@@ -180,11 +181,22 @@ function speechBubble(speech: SpeechRow): UiNode {
 }
 
 /** One entity-anchored vertical stack per speaker, newest line at the bottom. */
-export function speechOverlays(rows: readonly SpeechRow[] | undefined): UiNode[] {
-  return stackSpeechRows(rows).map(({ speakerId, rows: speakerRows }) => ({
-    ...column(`speech/${speakerId}`, speakerRows.map(speechBubble), {
-      cls: ["rune-stack"],
-    }),
-    anchor: String(speakerId),
+export function speechOverlays(
+  rows: readonly SpeechRow[] | undefined,
+  scope: HudScope = MAIN_HUD_SCOPE,
+): UiNode[] {
+  // Remote cameras send speaker id 0 when a speaker is undisclosed in that
+  // viewport; chat log still shows them, while overhead lettering cannot anchor.
+  const visible = scope.inViewport ? rows?.filter((entry) => entry.id !== 0) : rows;
+  return stackSpeechRows(visible).map(({ speakerId, rows: speakerRows }) => ({
+    ...column(
+      scopeId(scope, `speech/${speakerId}`),
+      speakerRows.map((speech) => speechBubble(speech, scope)),
+      { cls: ["rune-stack"] },
+    ),
+    anchor:
+      scope.inViewport && scope.camera
+        ? `viewport:${scope.camera}:${speakerId}`
+        : String(speakerId),
   }));
 }

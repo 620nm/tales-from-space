@@ -158,6 +158,8 @@ export interface BuildState {
 }
 export interface ScriptState {
   document: "script";
+  channel?: string | null;
+  include_native?: boolean;
   status?: number;
   data: Json;
   actions: { id: string; input: number }[];
@@ -456,9 +458,11 @@ export interface Refusal {
 export interface ModuleState {
   save_ack?: { request: string; binding: string; uid: number; revision: number };
   document: "modules";
+  channel?: string | null;
+  include_native?: boolean;
   status?: number;
   presentation?: Presentation;
-  script?: Pick<ScriptState, "data" | "actions" | "live" | "linked">;
+  script?: Pick<ScriptState, "data" | "actions" | "live" | "linked" | "channel">;
   owner_sprite?: string;
   name?: string;
   link?: LinkIdentity | null;

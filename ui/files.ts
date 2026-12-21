@@ -14,6 +14,7 @@ import { moduleBody } from "./documents-modules";
 import { controlWorkspace } from "./documents-controls";
 import { linkMeta, refusalDialog } from "./documents-device";
 import { documentAction } from "./document-action";
+import { isStaleRemoteKey } from "./hud-scope";
 import { tfs } from "./strings";
 import { bodyId, currentBuffer, fileOption, localGuard, retainOpenFileBuffers, pollContinuation, guard } from "./files-buffer";
 import { bind, column, icon, nodeCount, panel, press, some, text, type Command } from "./view";
@@ -22,7 +23,7 @@ import { bind, column, icon, nodeCount, panel, press, some, text, type Command }
  *  share kept for the editor's own rows (~32), the screen wrappers and slack. */
 const TREE_NODES = 2048;
 const TREE_RESERVE = 128;
-export { retainOpenFileBuffers, pollContinuation, guard } from "./files-buffer";
+export { retainOpenFileBuffers, sweepRemoteFileBuffers, pollContinuation, guard } from "./files-buffer";
 
 /** The held tool a contact workspace is worked through: the window's title. */
 export interface Identity { sprite?: string; name?: string }
@@ -36,18 +37,34 @@ export type { DesktopApp, DesktopAppLauncher } from "./files-editor";
 
 type Owner = "tool" | "target";
 
-/** Which drive each contact side shows, keyed `<doc>/<generation>/<owner>`;
- *  never sent. */
+/** Which drive each contact side shows, keyed `<id>/<owner>`; never sent. */
 const shown = new Map<string, string>();
-/** The selected workspace page for each live document identity. */
+/** The selected workspace page for each live document scope id. */
 type WorkspacePage = "details" | "controls" | "programs" | "files" | "network" | "logs";
 const selected = new Map<string, WorkspacePage>();
 
 /** Forget drive and page choices for documents no longer open. */
-export function retainWorkspaces(open: DocumentIdentity[]): void {
-  const live = new Set(open.map((doc) => `${doc.id}/${doc.generation}`));
-  for (const key of selected.keys()) if (!live.has(key)) selected.delete(key);
-  for (const key of shown.keys()) if (!live.has(key.slice(0, key.lastIndexOf("/")))) shown.delete(key);
+export function retainWorkspaces(open: DocumentIdentity[], prefix = "doc"): void {
+  const scopePrefix = `${prefix}/`;
+  const live = new Set(open.map((doc) => `${prefix}/${doc.id}/${doc.generation}`));
+  for (const key of selected.keys()) {
+    if (key.startsWith(scopePrefix) && !live.has(key)) selected.delete(key);
+  }
+  for (const key of shown.keys()) {
+    if (key.startsWith(scopePrefix) && !live.has(key.slice(0, key.lastIndexOf("/")))) {
+      shown.delete(key);
+    }
+  }
+}
+
+/** Drop remote drive and workspace-page choices outside the active remote camera. */
+export function sweepRemoteWorkspaces(activePrefix: string | null): void {
+  for (const key of selected.keys()) {
+    if (isStaleRemoteKey(key, activePrefix)) selected.delete(key);
+  }
+  for (const key of shown.keys()) {
+    if (isStaleRemoteKey(key, activePrefix)) shown.delete(key);
+  }
 }
 
 interface Side { key: string; node: UiNode }
@@ -193,7 +210,7 @@ export function filePanes(
 ): WorkspaceParts {
   const stores = state.stores ?? [];
   const device = state.name ?? doc.title;
-  const memory = `${doc.id}/${doc.generation}`;
+  const memory = id;
   const hasControls = state.script?.linked !== undefined;
   const hasPrograms = state.program_slots !== undefined;
   const hasNetwork = desktopExtras?.network !== undefined;
@@ -277,8 +294,9 @@ export function filePanes(
       editor,
       right?.node ?? null,
     );
+    const primaryId = `doc/${doc.id}/${doc.generation}`;
     body = [{ ...panel(`${id}/panes`, children, { style: { width: "100%", height: "100%", minWidth: 740 } }), split: {
-      key: `computer/${doc.id}/${doc.generation}`,
+      key: id === primaryId ? `computer/${doc.id}/${doc.generation}` : `${id}/split`,
       // A contact side's copy press names the far side's drive and
       // owner, so its panes start wider than a plain desktop's.
       panes: [
@@ -321,7 +339,7 @@ function workspaceTabs(
   hasNetwork: boolean,
   hasLogs: boolean,
 ): UiNode {
-  const memory = `${doc.id}/${doc.generation}`;
+  const memory = id;
   const options = [
     ...(hasDetails ? [{ key: "details", label: tfs("ui.workspace.details") }] : []),
     ...(hasControls ? [{ key: "controls", label: tfs("ui.workspace.controls") }] : []),
@@ -420,8 +438,8 @@ function plainSides(id: string, doc: DocumentIdentity, state: Partial<ModuleStat
  *  settled first, because each file copies into the one across from it. */
 function contactSides(id: string, doc: DocumentIdentity, state: Partial<ModuleState>, toolName: string,
   device: string, active: boolean): (Side | null)[] {
-  const target = shownDrive(doc, state, "target");
-  const tool = shownDrive(doc, state, "tool");
+  const target = shownDrive(id, state, "target");
+  const tool = shownDrive(id, state, "tool");
   const names: Record<Owner, string> = { tool: toolName, target: device };
   const copyTo = (other: Shown | null): CopyTarget | undefined => other?.store ? {
     store: other.store, suffix: `copy-${other.store.key}`,
@@ -433,12 +451,12 @@ function contactSides(id: string, doc: DocumentIdentity, state: Partial<ModuleSt
   ];
 }
 
-function shownDrive(doc: DocumentIdentity, state: Partial<ModuleState>, owner: Owner): Shown | null {
+function shownDrive(id: string, state: Partial<ModuleState>, owner: Owner): Shown | null {
   const mine = (state.stores ?? []).filter((store) => store.owner === owner);
   if (!mine.length) return null;
   const slot = owner === "tool" ? state.tool_media_slot : state.media_slot;
   const drives = ["host", ...(slot || mine.some((store) => store.drive === "media") ? ["media"] : [])];
-  const remembered = shown.get(`${doc.id}/${doc.generation}/${owner}`) ?? "";
+  const remembered = shown.get(`${id}/${owner}`) ?? "";
   const selected = drives.includes(remembered) ? remembered : "host";
   return { owner, drives, selected, store: mine.find((row) => row.drive === selected) };
 }
@@ -450,7 +468,7 @@ function contactSide(id: string, doc: DocumentIdentity, state: Partial<ModuleSta
   const key = `${id}/side/${owner}`;
   const switcher = Stack(`${key}/drives`, drives.map((drive) => press(
     `${key}/show/${owner === "tool" ? "tool_" : ""}${drive}`, tfs(driveLetter(drive)),
-    () => { shown.set(`${doc.id}/${doc.generation}/${owner}`, drive); return undefined; },
+    () => { shown.set(`${id}/${owner}`, drive); return undefined; },
     { variant: drive === selected ? "selected" : "default" },
   )), { gap: 4, align: "center", cls: ["workspace-frame"] });
   return { key: owner, node: column(key, [

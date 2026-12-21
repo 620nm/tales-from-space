@@ -3,8 +3,15 @@
 import type { Action, ClientReport, GuestUi, Json, UiNode } from "@lunatic/ui";
 import { Pane, Stack, clientReport, recentLines, remoteAction } from "@lunatic/ui";
 import type { GameplayView } from "./model";
-import { MAIN_HUD_SCOPE, id as scopeId, type HudScope } from "./hud-scope";
-import { begin, column, event, panel, row, some, text } from "./view";
+import {
+  MAIN_HUD_SCOPE,
+  act,
+  documentPrefix,
+  id as scopeId,
+  remoteHudScope,
+  type HudScope,
+} from "./hud-scope";
+import { begin, column, event, panel, row, some, text, type Command } from "./view";
 import {
   STAFF_MARK, STATUS_DELAYED, STATUS_FROZEN, STATUS_HELD, STATUS_LOADING_WAIT,
   statusLoading, statusLoadingFailed, tfs,
@@ -18,7 +25,7 @@ import { inventory, shortcut, targetMeta, wornGroup } from "./inventory";
 import { bodyTarget } from "./doll";
 import { HUD_CONTROLS_ANCHOR, storageRegion } from "./inventory-storage";
 import { pollContinuation } from "./files";
-import { documents } from "./documents";
+import { documents, sweepRemoteDocumentState } from "./documents";
 import { openRemoteDesktopCamera } from "./documents-desktop";
 import { actionGroups } from "./actions";
 import { contactOnView, contactPanel } from "./contact/actions";
@@ -117,11 +124,47 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
   ];
 }
 
+function activeRemoteContext(view: GameplayView): { camera: string; remoteView: GameplayView } | null {
+  const camera = openRemoteDesktopCamera(view);
+  const remote = view.state?.remote;
+  if (!camera || !remote || remote.active !== true || remote.camera !== camera) return null;
+  return {
+    camera,
+    remoteView: {
+      body: remote.body,
+      state: remote.state ?? {},
+      documents: remote.documents ?? {},
+      log: remote.log ?? [],
+    },
+  };
+}
+
+function liveRemoteContext(view: GameplayView): { camera: string; remoteView: GameplayView; scope: HudScope } | null {
+  if (view.state.round?.phase === "preparing" && !view.state.staff_view) return null;
+  const active = activeRemoteContext(view);
+  return active ? { ...active, scope: remoteHudScope(active.camera) } : null;
+}
+
+function remotePollContinuation(remoteView: GameplayView, scope: HudScope): Command | undefined {
+  const next = pollContinuation(
+    Object.values(remoteView.documents ?? {}),
+    documentPrefix(scope),
+  );
+  return next ? (act(scope, next) as Command) : undefined;
+}
+
 const ui: GuestUi = {
   onView(raw) {
     const view = raw as unknown as GameplayView;
-    return { action: contactOnView(view) ?? pollContinuation(Object.values(view.documents ?? {}))
-      ?? joinOnView(view) ?? draftOnView(view) };
+    const activeRemote = liveRemoteContext(view);
+    sweepRemoteDocumentState(activeRemote ? documentPrefix(activeRemote.scope) : null);
+    return {
+      action: contactOnView(view)
+        ?? pollContinuation(Object.values(view.documents ?? {}))
+        ?? (activeRemote ? remotePollContinuation(activeRemote.remoteView, activeRemote.scope) : undefined)
+        ?? joinOnView(view)
+        ?? draftOnView(view),
+    };
   },
   render(raw) {
     const view = raw as unknown as GameplayView;
@@ -133,26 +176,28 @@ const ui: GuestUi = {
     // Preparation owns the whole bounded surface. Keeping the gameplay HUD
     // out of this branch leaves the OOC and setup columns unobscured.
     if (view.state.round?.phase === "preparing" && !view.state.staff_view) {
+      sweepRemoteDocumentState(null);
       return Pane("gameplay", children, { cls: ["hud", "centered"] });
     }
     children.push(...renderGameplayHud(view, MAIN_HUD_SCOPE));
     children.push(...documents(view, renderGameplayHud));
+    const activeRemote = activeRemoteContext(view);
+    if (activeRemote) {
+      const scope = remoteHudScope(activeRemote.camera);
+      sweepRemoteDocumentState(documentPrefix(scope));
+      children.push(...documents(activeRemote.remoteView, undefined, scope));
+    } else {
+      sweepRemoteDocumentState(null);
+    }
     return Pane("gameplay", children, { cls: ["hud", "centered"] });
   },
   onEvent(e, rawView) {
     const view = rawView as unknown as GameplayView;
-    const camera = openRemoteDesktopCamera(view);
-    const remote = view.state?.remote;
-    if (camera && remote && remote.active === true && remote.camera === camera) {
-      const remoteView: GameplayView = {
-        body: remote.body,
-        state: remote.state ?? {},
-        documents: remote.documents ?? {},
-        log: remote.log ?? [],
-      };
-      const command = shortcut(e.id, remoteView);
+    const activeRemote = activeRemoteContext(view);
+    if (activeRemote) {
+      const command = shortcut(e.id, activeRemote.remoteView);
       if (command) {
-        return { action: remoteAction(camera, command as unknown as Action) as unknown as Json };
+        return { action: remoteAction(activeRemote.camera, command as unknown as Action) as unknown as Json };
       }
     }
     const command = shortcut(e.id, view);

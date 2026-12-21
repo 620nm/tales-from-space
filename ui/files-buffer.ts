@@ -1,9 +1,11 @@
 import type { UiEvent } from "@lunatic/ui";
 import type { DocumentIdentity, ModuleState, OpenFile, PanelDocument } from "./document-model";
 import { documentAction } from "./document-action";
+import { isStaleRemoteKey } from "./hud-scope";
 import type { Command, Handler } from "./view";
 
 export interface FileBuffer {
+  id: string;
   key: number;
   text: string;
   revision: number;
@@ -30,7 +32,7 @@ const buffers = new Map<string, FileBuffer>();
 let nextEditor = 0;
 let nextSave = 0;
 export const fileOption = (open: OpenFile): string => `${open.store}:${open.uid}:${open.binding}`;
-const scope = (doc: DocumentIdentity): string => `doc/${doc.id}/${doc.generation}`;
+const scope = (doc: DocumentIdentity, prefix = "doc"): string => `${prefix}/${doc.id}/${doc.generation}`;
 const bindings = (state: Partial<ModuleState>): string =>
   (state.stores ?? []).map((store) => store.binding).sort().join("/");
 
@@ -44,7 +46,7 @@ export function editorBuffer(id: string, doc: DocumentIdentity, state: Partial<M
   let buffer = buffers.get(id);
   if (buffer && fileOption(buffer.open) !== fileOption(open)) buffer = undefined;
   if (!buffer) {
-    buffer = { key: nextEditor++, text: open.body, revision: open.revision,
+    buffer = { id, key: nextEditor++, text: open.body, revision: open.revision,
       dirty: false, doc, open, bindings: bindings(state) };
     buffers.set(id, buffer);
   }
@@ -171,7 +173,7 @@ export function discardGuard(current: FileBuffer): Command | undefined {
   current.released?.();
   current.released = undefined;
   local?.();
-  buffers.delete(scope(current.doc));
+  buffers.delete(current.id);
   return command;
 }
 export function cancelGuard(current: FileBuffer): Command | undefined {
@@ -226,21 +228,40 @@ export function openCreateDialog(key: string, ext: string): void {
 }
 export function closeCreateDialog(key: string): void { createDialogs.delete(key); }
 
-export function retainOpenFileBuffers(documents: PanelDocument[]): void {
+export function retainOpenFileBuffers(documents: PanelDocument[], prefix = "doc"): void {
   const visible = new Set<string>();
+  const scopePrefix = `${prefix}/`;
   for (const doc of documents) {
-    const id = scope(doc);
+    const id = scope(doc, prefix);
     visible.add(id);
     editorBuffer(id, doc, (doc.state ?? {}) as Partial<ModuleState>);
   }
-  for (const id of buffers.keys()) if (!visible.has(id)) buffers.delete(id);
-  for (const key of createDialogs.keys()) if (![...visible].some((id) => key.startsWith(`${id}/`))) createDialogs.delete(key);
+  for (const id of buffers.keys()) {
+    if (id.startsWith(scopePrefix) && !visible.has(id)) buffers.delete(id);
+  }
+  for (const key of createDialogs.keys()) {
+    if (key.startsWith(scopePrefix) && ![...visible].some((id) => key.startsWith(`${id}/`))) {
+      createDialogs.delete(key);
+    }
+  }
+}
+
+/** Drop remote file buffers and create dialogs outside the active remote camera. */
+export function sweepRemoteFileBuffers(activePrefix: string | null): void {
+  for (const id of buffers.keys()) {
+    if (isStaleRemoteKey(id, activePrefix)) buffers.delete(id);
+  }
+  for (const key of createDialogs.keys()) {
+    if (isStaleRemoteKey(key, activePrefix)) createDialogs.delete(key);
+  }
 }
 
 /** The host polls after authoritative updates; revoked scopes never continue. */
-export function pollContinuation(documents: PanelDocument[]): Command | undefined {
-  retainOpenFileBuffers(documents);
-  for (const current of buffers.values()) {
+export function pollContinuation(documents: PanelDocument[], prefix = "doc"): Command | undefined {
+  retainOpenFileBuffers(documents, prefix);
+  const scopePrefix = `${prefix}/`;
+  for (const [id, current] of buffers) {
+    if (!id.startsWith(scopePrefix)) continue;
     if (current.confirmedLocal) {
       const continuation = current.confirmedLocal;
       current.confirmedLocal = undefined;

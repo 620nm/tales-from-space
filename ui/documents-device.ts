@@ -5,6 +5,7 @@ import type { UiNode } from "@lunatic/ui";
 import { Dialog, Stack } from "@lunatic/ui";
 import type { DocumentIdentity, ModuleState } from "./document-model";
 import { renderLabel } from "./labels";
+import { isStaleRemoteKey } from "./hud-scope";
 import { press, text } from "./view";
 import { tfs } from "./strings";
 
@@ -12,9 +13,19 @@ import { tfs } from "./strings";
 const dismissed = new Map<string, number>();
 
 /** Forget dismissals for documents no longer open. */
-export function retainRefusals(open: DocumentIdentity[]): void {
-  const live = new Set(open.map((doc) => `${doc.id}/${doc.generation}`));
-  for (const key of dismissed.keys()) if (!live.has(key)) dismissed.delete(key);
+export function retainRefusals(open: DocumentIdentity[], prefix = "doc"): void {
+  const scopePrefix = `${prefix}/`;
+  const live = new Set(open.map((doc) => `${prefix}/${doc.id}/${doc.generation}`));
+  for (const key of dismissed.keys()) {
+    if (key.startsWith(scopePrefix) && !live.has(key)) dismissed.delete(key);
+  }
+}
+
+/** Drop remote refusal dismissals outside the active remote camera. */
+export function sweepRemoteRefusals(activePrefix: string | null): void {
+  for (const key of dismissed.keys()) {
+    if (isStaleRemoteKey(key, activePrefix)) dismissed.delete(key);
+  }
 }
 
 /** A device's address and link state beside its name: the state is the
@@ -30,9 +41,9 @@ export function linkMeta(id: string, state: Partial<ModuleState>, addressCls: st
 }
 
 /** The modal a refused press raises for its own reader, until OK. */
-export function refusalDialog(id: string, doc: DocumentIdentity, state: Partial<ModuleState>): UiNode | null {
+export function refusalDialog(id: string, _doc: DocumentIdentity, state: Partial<ModuleState>): UiNode | null {
   const refusal = state.refusal;
-  const memory = `${doc.id}/${doc.generation}`;
+  const memory = id;
   if (!refusal || dismissed.get(memory) === refusal.serial) return null;
   const key = `${id}/refusal`;
   const ok = (): undefined => {

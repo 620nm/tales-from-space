@@ -10,6 +10,7 @@ import type {
   DocumentIdentity,
   DocumentState,
   ModuleState,
+  PanelDocument,
   ScriptState,
   ShelfState,
 } from "./document-model";
@@ -44,10 +45,18 @@ import {
   programmingWallpaper,
   type RemoteHudRenderer,
 } from "./documents-desktop";
-import { filePanes, guard, retainOpenFileBuffers, retainWorkspaces } from "./files";
-import { retainEmbeddedTabs } from "./documents-embedded";
-import { linkMeta, refusalDialog, retainRefusals } from "./documents-device";
-import { bind, column, entry, press, row, screen, some, text } from "./view";
+import {
+  filePanes,
+  guard,
+  retainOpenFileBuffers,
+  retainWorkspaces,
+  sweepRemoteFileBuffers,
+  sweepRemoteWorkspaces,
+} from "./files";
+import { retainEmbeddedTabs, sweepRemoteEmbeddedTabs } from "./documents-embedded";
+import { linkMeta, refusalDialog, retainRefusals, sweepRemoteRefusals } from "./documents-device";
+import { MAIN_HUD_SCOPE, documentPrefix, type HudScope } from "./hud-scope";
+import { bind, column, entry, press, row, screen, some, text, withBindScope } from "./view";
 import * as S from "./strings";
 import { readoutText } from "./labels";
 import { actionSurface } from "./actions";
@@ -164,14 +173,128 @@ function analyzerScript(data: Json | undefined): AnalyzerState | undefined {
   return (data as { kind?: unknown }).kind === "analyzer" ? data as unknown as AnalyzerState : undefined;
 }
 
-export function documents(view: GameplayView, renderRemoteHud?: RemoteHudRenderer): UiNode[] {
-  const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !isCrewDocument(doc));
-  retainOpenFileBuffers(open);
-  retainWorkspaces(open);
-  retainEmbeddedTabs(open);
-  retainRefusals(open);
-  return open.map((doc) => {
-    const id = `doc/${doc.id}/${doc.generation}`;
+const REMOTE_WINDOW_KEY_MAX = 64;
+
+function sanitizeWindowKeyPart(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  const cleaned = trimmed
+    .replace(/[^A-Za-z0-9._/-]+/g, "_")
+    .replace(/\.{2,}/g, "_")
+    .replace(/\/+/g, "/")
+    .replace(/^\/+|\/+$/g, "");
+  return /[A-Za-z0-9]/.test(cleaned) ? cleaned : "";
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function scriptDataKeyParts(data: unknown): string[] {
+  const rec = asRecord(data);
+  if (!rec) return [];
+  const kind = sanitizeWindowKeyPart(rec.kind);
+  if (kind) {
+    if (kind === "pipe") {
+      const machine = sanitizeWindowKeyPart(rec.machine);
+      return machine ? [kind, machine] : [kind];
+    }
+    if (kind === "dock") {
+      const mode = sanitizeWindowKeyPart(rec.mode);
+      return mode ? [kind, mode] : [kind];
+    }
+    return [kind];
+  }
+  const view = sanitizeWindowKeyPart(rec.view);
+  if (view) return [view];
+  const app = sanitizeWindowKeyPart(rec.app);
+  if (app) return [app];
+  return [];
+}
+
+function formatRemoteWindowKey(parts: string[]): string {
+  const cleaned = parts.map(sanitizeWindowKeyPart).filter(Boolean);
+  const body = cleaned.length ? cleaned.join("/") : "fallback";
+  const full = `remote/${body}`
+    .replace(/\/+/g, "/")
+    .replace(/\.{2,}/g, "_")
+    .slice(0, REMOTE_WINDOW_KEY_MAX)
+    .replace(/\/+$/, "");
+  return full.length > "remote".length ? full : "remote/fallback";
+}
+
+/** Deterministic semantic window key for a remote modal, independent of transient doc slots. */
+export function remoteWindowKey(doc: PanelDocument): string {
+  const state = asRecord(doc.state);
+  if (!state) return "remote/fallback";
+  const docType = sanitizeWindowKeyPart(state.document);
+  const channel = sanitizeWindowKeyPart(state.channel);
+  if (docType === "script") {
+    const dataParts = scriptDataKeyParts(state.data);
+    const channelPart = channel && channel !== dataParts[0] ? [channel] : [];
+    return formatRemoteWindowKey(["script", ...channelPart, ...dataParts]);
+  }
+  const script = asRecord(state.script);
+  const scriptChannel = sanitizeWindowKeyPart(script?.channel);
+  const scriptParts = scriptDataKeyParts(script?.data);
+  const presentation = sanitizeWindowKeyPart(state.presentation);
+  const hasModuleShape = docType === "modules"
+    || state.include_native === true
+    || presentation.length > 0
+    || state.stores !== undefined
+    || state.contact_locked === true
+    || script !== undefined
+    || state.readouts !== undefined
+    || state.toggles !== undefined;
+  if (hasModuleShape) {
+    const channelPart = scriptChannel && scriptChannel !== scriptParts[0]
+      ? [scriptChannel]
+      : channel && channel !== scriptParts[0]
+        ? [channel]
+        : [];
+    const subParts: string[] = [...channelPart, ...scriptParts];
+    if (!subParts.length) {
+      if (state.stores !== undefined) subParts.push("files");
+      else if (state.contact_locked === true) subParts.push("locked");
+      else if (script?.linked !== undefined) subParts.push("controls");
+      else subParts.push(presentation || "modules");
+    } else if (script?.linked !== undefined && state.stores === undefined && state.contact_locked !== true) {
+      subParts.push("controls");
+    }
+    return formatRemoteWindowKey(["modules", ...subParts]);
+  }
+  if (docType) return formatRemoteWindowKey([docType, ...(channel ? [channel] : [])]);
+  if (channel) return formatRemoteWindowKey([channel]);
+  return "remote/fallback";
+}
+
+/** Drop remote document local-state entries outside `activePrefix` (or all when null). */
+export function sweepRemoteDocumentState(activePrefix: string | null): void {
+  sweepRemoteFileBuffers(activePrefix);
+  sweepRemoteWorkspaces(activePrefix);
+  sweepRemoteEmbeddedTabs(activePrefix);
+  sweepRemoteRefusals(activePrefix);
+}
+
+export function documents(
+  view: GameplayView,
+  renderRemoteHud?: RemoteHudRenderer,
+  scope: HudScope = MAIN_HUD_SCOPE,
+): UiNode[] {
+  return withBindScope(scope, () => {
+    const prefix = documentPrefix(scope);
+    const nestedRemoteHud = scope.inViewport ? undefined : renderRemoteHud;
+    const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !isCrewDocument(doc));
+    if (scope.inViewport) sweepRemoteDocumentState(prefix);
+    retainOpenFileBuffers(open, prefix);
+    retainWorkspaces(open, prefix);
+    retainEmbeddedTabs(open, prefix);
+    retainRefusals(open, prefix);
+    return open.map((doc) => {
+      const id = `${prefix}/${doc.id}/${doc.generation}`;
     // A provider that sent no state, or one that is not a record, still
     // gets its frame and its close press rather than taking the
     // interface down.
@@ -257,14 +380,14 @@ export function documents(view: GameplayView, renderRemoteHud?: RemoteHudRendere
       } else if (writing?.document === "copier") {
         width = WIDTH.copier;
         body = copierBody(id, doc, writing, active);
-      } else if (isDesktop(state.data)) return desktopPane(id, doc, state, active, undefined, view, renderRemoteHud);
+      } else if (isDesktop(state.data)) return desktopPane(id, doc, state, active, undefined, view, nestedRemoteHud);
       else body = scriptRows(id, doc, state, active);
     } else {
       // Anything a provider does not name is read as a module document,
       // which is what every field below is optional for.
       const module = state as Partial<ModuleState>;
       if (module.script && isDesktop(module.script.data))
-        return desktopPane(id, doc, module.script, active, module, view, renderRemoteHud);
+        return desktopPane(id, doc, module.script, active, module, view, nestedRemoteHud);
       else {
         // A contact's window is titled with the tool it is worked through
         // (below); its workspace bar names the target it reaches.
@@ -311,7 +434,8 @@ export function documents(view: GameplayView, renderRemoteHud?: RemoteHudRendere
     // the device (ui/files.ts `workspaceHeading`).
     const tool = programmingTool(module?.script?.data);
     const titleAsset = tool?.sprite ?? doc.owner_sprite ?? module?.owner_sprite;
-    const save = `doc/${doc.id}/${doc.generation}/editor/save`;
+    const id = `${prefix}/${doc.id}/${doc.generation}`;
+    const save = `${id}/editor/save`;
     const script = (doc.state ?? {}) as Partial<ScriptState>;
     const plainScript = script.document === "script"
       && !shelfScript(script.data) && !buildScript(script.data)
@@ -322,17 +446,19 @@ export function documents(view: GameplayView, renderRemoteHud?: RemoteHudRendere
       && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
       && !stripScript(script.data) && !isDesktop(script.data);
     const computerScreen = node.class?.includes("computer-screen") === true;
-    return { ...node, ...(module.editor?.bound === true && mountedSave(node, save)
+    return { ...node, ...(module?.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }
       : {}), window: {
       ...(computerScreen
         ? { contentAspectRatio: 16 / 9, minWidth: 740, maximizable: true }
         : { fitContent: true }),
       ...(titleAsset ? { titleAsset } : {}),
-      key: `document/${doc.id}/${doc.generation}`, title: tool?.name || doc.title || module?.name || scriptTitle(doc.state ?? {}),
-      close: `doc/${doc.id}/${doc.generation}/close`,
-      document: doc.id, generation: doc.generation,
+      key: scope.inViewport ? remoteWindowKey(doc) : `document/${doc.id}/${doc.generation}`,
+      title: tool?.name || doc.title || module?.name || scriptTitle(doc.state ?? {}),
+      close: `${id}/close`,
+      ...(scope.inViewport ? {} : { document: doc.id, generation: doc.generation }),
       height: plainScript ? scriptHeight(script) : 520, width: Number(node.style?.width) || 520 } };
+  });
   });
 }
 

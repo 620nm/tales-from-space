@@ -5,6 +5,7 @@ import type { UiNode } from "@lunatic/ui";
 import { Section, Tabs } from "@lunatic/ui";
 import type { DeviceNetworkView, DocumentIdentity } from "./document-model";
 import { scriptAction } from "./document-action";
+import { isStaleRemoteKey } from "./hud-scope";
 import {
   auditHistoryPanel,
   defaultAuditActionLabel,
@@ -55,21 +56,31 @@ export interface EmbeddedTabsOptions {
 const embeddedTab = new Map<string, EmbeddedTab>();
 
 /** Forget selected embedded-system tabs for documents no longer open. */
-export function retainEmbeddedTabs(open: DocumentIdentity[]): void {
-  const live = new Set(open.map((doc) => `${doc.id}/${doc.generation}`));
-  for (const key of embeddedTab.keys()) if (!live.has(key)) embeddedTab.delete(key);
+export function retainEmbeddedTabs(open: DocumentIdentity[], prefix = "doc"): void {
+  const scopePrefix = `${prefix}/`;
+  const live = new Set(open.map((doc) => `${prefix}/${doc.id}/${doc.generation}`));
+  for (const key of embeddedTab.keys()) {
+    if (key.startsWith(scopePrefix) && !live.has(key)) embeddedTab.delete(key);
+  }
+}
+
+/** Drop remote embedded-system tab choices outside the active remote camera. */
+export function sweepRemoteEmbeddedTabs(activePrefix: string | null): void {
+  for (const key of embeddedTab.keys()) {
+    if (isStaleRemoteKey(key, activePrefix)) embeddedTab.delete(key);
+  }
 }
 
 /** Local Control / Networking / Logs tab bar pinned in an embedded window's toolbar. */
 export function embeddedTabs(
   id: string,
-  doc: DocumentIdentity,
+  _doc: DocumentIdentity,
   state: EmbeddedSystemFields,
   options: EmbeddedTabsOptions = {},
 ): { tab: EmbeddedTab; bar: UiNode } {
   const showNetwork = options.showNetwork ?? (state.network !== undefined || state.privileged === true);
   const showLogs = options.showLogs ?? (state.history !== undefined || state.privileged === true);
-  const memory = `${doc.id}/${doc.generation}`;
+  const memory = id;
   const remembered = embeddedTab.get(memory);
   const tab: EmbeddedTab = remembered === "network" && showNetwork
     ? "network"

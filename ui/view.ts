@@ -13,6 +13,7 @@ import {
   Button, Dropdown, Screen,
   type ButtonOpts, type ScreenParts, type ScrollAxis,
 } from "@lunatic/ui";
+import { MAIN_HUD_SCOPE, act, type HudScope } from "./hud-scope";
 
 export type Command = Record<string, Json>;
 export type Handler = Command | ((event: UiEvent, rawView?: Json) => Command | undefined);
@@ -22,14 +23,32 @@ export interface Box {
 }
 
 const actions = new Map<string, Handler>();
+let activeBindScope: HudScope = MAIN_HUD_SCOPE;
 
 export function begin(): void {
   actions.clear();
+  activeBindScope = MAIN_HUD_SCOPE;
+}
+
+/** Run `fn` with `bind()` automatically wrapping emitted commands in `scope`. */
+export function withBindScope<T>(scope: HudScope, fn: () => T): T {
+  const previous = activeBindScope;
+  activeBindScope = scope;
+  try {
+    return fn();
+  } finally {
+    activeBindScope = previous;
+  }
 }
 
 /** Register what a logical event id means, and answer with that id. */
 export function bind(id: string, action: Handler): string {
-  actions.set(id, action);
+  actions.set(
+    id,
+    activeBindScope.inViewport && activeBindScope.camera
+      ? act(activeBindScope, action)
+      : action,
+  );
   return id;
 }
 
