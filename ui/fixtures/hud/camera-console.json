@@ -1,10 +1,12 @@
 {
-  "note": "Four watch windows without a body. One feed changes name while its neighbors withdraw.",
-  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "note": "All four titles remain reachable on a wide camera-only console. One feed changes name while its neighbors withdraw.",
+  "viewport": { "width": 1440, "height": 900, "dpr": 1 },
   "view": {
-    "body": false,
+    "body": true,
+    "viewport": { "width": 1440, "height": 900 },
     "revision": 1,
     "state": {
+      "identity": { "you": null, "name": "Observer" },
       "round": { "phase": "playing" },
       "cameras": [
         { "key": "dock", "label": "Dock" },
@@ -24,18 +26,29 @@
       "watch/port.1": { "title": "Port corridor" }
     },
     "visible": ["watch-view/dock", "watch-view/dock/outer", "watch-view/bay:2", "watch-view/port.1"],
-    "omitted": ["lobby-waiting", "identity", "remote/1/dock/hud-comms"],
+    "omitted": ["lobby-waiting", "hand/0/pick", "remote/1/dock/hud-comms"],
     "actions": []
   },
   "steps": [
+    { "type": "click", "id": "watch/dock", "part": "maximize", "expect": { "actions": [] } },
+    { "type": "click", "id": "watch/dock", "part": "maximize",
+      "expect": { "visible": ["watch-view/dock", "watch-view/dock/outer", "watch-view/bay:2", "watch-view/port.1"], "actions": [] } },
+    { "type": "click", "id": "watch/dock/outer", "part": "maximize", "expect": { "actions": [] } },
+    { "type": "click", "id": "watch/dock/outer", "part": "maximize",
+      "expect": { "visible": ["watch-view/dock", "watch-view/dock/outer", "watch-view/bay:2", "watch-view/port.1"], "actions": [] } },
+    { "type": "click", "id": "watch/bay:2", "part": "maximize", "expect": { "actions": [] } },
+    { "type": "click", "id": "watch/bay:2", "part": "maximize",
+      "expect": { "visible": ["watch-view/dock", "watch-view/dock/outer", "watch-view/bay:2", "watch-view/port.1"], "actions": [] } },
     { "type": "click", "id": "watch/port.1", "part": "maximize", "expect": { "actions": [] } },
-    { "type": "click", "id": "watch/port.1", "part": "maximize", "expect": { "actions": [] } },
+    { "type": "click", "id": "watch/port.1", "part": "maximize",
+      "expect": { "visible": ["watch-view/dock", "watch-view/dock/outer", "watch-view/bay:2", "watch-view/port.1"], "actions": [] } },
     {
       "type": "view",
       "view": {
-        "body": false,
+        "body": true,
+        "viewport": { "width": 1440, "height": 900 },
         "revision": 2,
-        "state": { "round": { "phase": "playing" }, "cameras": [{ "key": "dock/outer", "label": "Inner airlock" }] },
+        "state": { "identity": { "you": null, "name": "Observer" }, "round": { "phase": "playing" }, "cameras": [{ "key": "dock/outer", "label": "Inner airlock" }] },
         "documents": {},
         "log": []
       },
