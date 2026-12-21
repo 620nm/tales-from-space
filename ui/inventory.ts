@@ -5,7 +5,7 @@ import { Pane, Stack } from "@lunatic/ui";
 import { hudSlot } from "./slots";
 import type { GameplayView, InventoryState, ItemView } from "./model";
 import { bodySeatSite, inventoryEventHandler, openStorageSite } from "./inventory-storage";
-import { MAIN_HUD_SCOPE, act, id as scopeId, type HudScope } from "./hud-scope";
+import { MAIN_HUD_SCOPE, act, directShortcuts, id as scopeId, itemToken, type HudScope } from "./hud-scope";
 import { bind, column, panel, press, row, some, text, type Command } from "./view";
 import * as S from "./strings";
 
@@ -77,7 +77,7 @@ function handSquares(current: InventoryState, scope: HudScope): UiNode[] {
       active: current.active === index,
       empty: !item,
       ...(item?.fill ? { fill: item.fill } : {}),
-      ...(!scope.inViewport ? { item: `held/${index}` } : {}),
+      item: itemToken(scope, `held/${index}`),
       event: bind(id, act(scope, handSlotHandler(index, item, current, scope))),
     }, "hand", "hand-slot");
   });
@@ -154,7 +154,7 @@ export function wornGroup(
       label: S.short(slot.label),
       empty: !worn?.item,
       ...(worn?.item?.fill ? { fill: worn.item.fill } : {}),
-      ...(!scope.inViewport ? { item: `equipment/${slot.id}` } : {}),
+      item: itemToken(scope, `equipment/${slot.id}`),
       event: bind(id, act(scope, equipmentSlotHandler(slot.id, index, worn, current, scope))),
     }, slot.id);
     const position = anatomy[slot.id] ?? [index % 3, Math.floor(index / 3) + 3];
@@ -228,17 +228,5 @@ export function shortcut(id: string, view: GameplayView): Command | undefined {
     const slot = view.state.equipment?.slots?.find((row) => row.quick_store);
     return slot ? { kind: "store", dest: { Equipment: slot.id } } : undefined;
   }
-  if (
-    [
-      "swap",
-      "drop",
-      "use_self",
-      "use_other",
-      "stop_pull",
-      "equip",
-      "throw_mode",
-    ].includes(id)
-  )
-    return { kind: id };
-  return undefined;
+  return directShortcuts.has(id) ? { kind: id } : undefined;
 }

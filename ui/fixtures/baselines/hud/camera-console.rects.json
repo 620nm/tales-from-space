@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "viewport": {
+    "w": 1024,
+    "h": 768
+  },
+  "boxes": {
+    "lunatic/tfs/chat": {
+      "x": 57,
+      "y": 724,
+      "w": 274.6875,
+      "h": 28
+    },
+    "lunatic/tfs/chat-history": {
+      "x": 254.28125,
+      "y": 544,
+      "w": 77.40625,
+      "h": 28
+    },
+    "lunatic/tfs/chat-pane": {
+      "x": 12,
+      "y": 506,
+      "w": 327.6875,
+      "h": 250
+    },
+    "lunatic/tfs/chat-pane/body": {
+      "x": 20,
+      "y": 576,
+      "w": 311.6875,
+      "h": 143
+    },
+    "lunatic/tfs/chat-pane/footer": {
+      "x": 20,
+      "y": 719,
+      "w": 311.6875,
+      "h": 33
+    },
+    "lunatic/tfs/chat-pane/toolbar": {
+      "x": 20,
+      "y": 511,
+      "w": 311.6875,
+      "h": 65
+    },
+    "lunatic/tfs/chat-tabs": {
+      "x": 20,
+      "y": 511,
+      "w": 243.203125,
+      "h": 29
+    },
+    "lunatic/tfs/chat-tabs/all": {
+      "x": 20,
+      "y": 511,
+      "w": 37.796875,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/local": {
+      "x": 59.796875,
+      "y": 511,
+      "w": 51,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/ooc": {
+      "x": 165.796875,
+      "y": 511,
+      "w": 37.796875,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/radio": {
+      "x": 112.796875,
+      "y": 511,
+      "w": 51,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/system": {
+      "x": 205.59375,
+      "y": 511,
+      "w": 57.59375,
+      "h": 28
+    },
+    "lunatic/tfs/composer-label": {
+      "x": 20,
+      "y": 730.3125,
+      "w": 33,
+      "h": 15.390625
+    },
+    "lunatic/tfs/gameplay": {
+      "x": 0,
+      "y": 0,
+      "w": 1024,
+      "h": 768
+    },
+    "lunatic/tfs/hud-comms": {
+      "x": 12,
+      "y": 18,
+      "w": 327.6875,
+      "h": 738
+    },
+    "lunatic/tfs/hud-controls": {
+      "x": 1012,
+      "y": 756,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/hud-origin": {
+      "x": 358.40625,
+      "y": 756,
+      "w": 653.59375,
+      "h": 0
+    },
+    "lunatic/tfs/log-empty": {
+      "x": 20,
+      "y": 576,
+      "w": 299.6875,
+      "h": 15.390625
+    },
+    "lunatic/tfs/target-block": {
+      "x": 1012,
+      "y": 756,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/watch-origin/dock/outer": {
+      "x": 772,
+      "y": 44,
+      "w": 1,
+      "h": 1
+    },
+    "lunatic/tfs/watch-view/dock/outer": {
+      "x": 773,
+      "y": 285,
+      "w": 238,
+      "h": 139
+    },
+    "lunatic/tfs/watch/dock/outer": {
+      "x": 772,
+      "y": 245,
+      "w": 240,
+      "h": 180
+    },
+    "lunatic/tfs/watch/dock/outer#body": {
+      "x": 773,
+      "y": 285,
+      "w": 238,
+      "h": 139
+    },
+    "lunatic/tfs/watch/dock/outer#caret": {
+      "x": 776,
+      "y": 425,
+      "w": 8,
+      "h": 4
+    },
+    "lunatic/tfs/watch/dock/outer#grip-e": {
+      "x": 1003,
+      "y": 254,
+      "w": 8,
+      "h": 162
+    },
+    "lunatic/tfs/watch/dock/outer#grip-n": {
+      "x": 781,
+      "y": 246,
+      "w": 222,
+      "h": 8
+    },
+    "lunatic/tfs/watch/dock/outer#grip-ne": {
+      "x": 1003,
+      "y": 246,
+      "w": 8,
+      "h": 8
+    },
+    "lunatic/tfs/watch/dock/outer#grip-nw": {
+      "x": 773,
+      "y": 246,
+      "w": 8,
+      "h": 8
+    },
+    "lunatic/tfs/watch/dock/outer#grip-s": {
+      "x": 781,
+      "y": 416,
+      "w": 222,
+      "h": 8
+    },
+    "lunatic/tfs/watch/dock/outer#grip-se": {
+      "x": 1003,
+      "y": 416,
+      "w": 8,
+      "h": 8
+    },
+    "lunatic/tfs/watch/dock/outer#grip-sw": {
+      "x": 773,
+      "y": 416,
+      "w": 8,
+      "h": 8
+    },
+    "lunatic/tfs/watch/dock/outer#grip-w": {
+      "x": 773,
+      "y": 254,
+      "w": 8,
+      "h": 162
+    },
+    "lunatic/tfs/watch/dock/outer#label": {
+      "x": 782,
+      "y": 257.3125,
+      "w": 186,
+      "h": 15.390625
+    },
+    "lunatic/tfs/watch/dock/outer#maximize": {
+      "x": 974,
+      "y": 251,
+      "w": 28,
+      "h": 28
+    },
+    "lunatic/tfs/watch/dock/outer#title": {
+      "x": 773,
+      "y": 246,
+      "w": 238,
+      "h": 39
+    },
+    "lunatic/tfs/watch/dock/outer#window": {
+      "x": 772,
+      "y": 245,
+      "w": 240,
+      "h": 180
+    }
+  }
+}

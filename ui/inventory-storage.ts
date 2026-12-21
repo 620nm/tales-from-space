@@ -7,7 +7,7 @@ import type {
   SeatAt, SeatOwner, SeatPathStep, SeatPoint,
 } from "./model";
 import { fromEvent } from "./gesture";
-import { MAIN_HUD_SCOPE, act, id as scopeId, type HudScope } from "./hud-scope";
+import { MAIN_HUD_SCOPE, act, id as scopeId, itemToken, type HudScope } from "./hud-scope";
 import { bind, column, inspect, press, row, screen, some, text, type Command, type Box } from "./view";
 import * as S from "./strings";
 
@@ -25,6 +25,12 @@ interface StorageContents {
 export const HUD_CONTROLS_ANCHOR = "hud-origin";
 
 const openedByScope = new Map<string, Container[]>();
+
+export function sweepRemoteStorage(active?: HudScope): void {
+  for (const key of openedByScope.keys()) {
+    if (key !== MAIN_HUD_SCOPE.scopeKey && key !== active?.scopeKey) openedByScope.delete(key);
+  }
+}
 
 function getOpened(scopeKey: string): Container[] {
   return openedByScope.get(scopeKey) ?? [];
@@ -398,7 +404,7 @@ function storedSlot(
     sprite: item.sprite,
     label: S.short(item.name),
     ...(item.fill ? { fill: item.fill } : {}),
-    ...(!scope.inViewport ? { item: tokenFor(route) } : {}),
+    item: itemToken(scope, tokenFor(route)),
     event: bind(id, act(scope, storedSlotHandler(target, item, container.route.root, current, scope))),
   });
 }

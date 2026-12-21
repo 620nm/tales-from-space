@@ -1,0 +1,63 @@
+{
+  "note": "The operator and laptop keep separate HUDs alongside a read-only dock camera.",
+  "viewport": { "width": 1600, "height": 1000, "dpr": 1 },
+  "view": {
+    "body": true,
+    "revision": 1,
+    "state": {
+      "identity": { "you": 1, "name": "Operator" },
+      "cameras": [{ "key": "dock", "label": "Dock" }],
+      "remote": {
+        "active": true,
+        "camera": "android_AND-0001",
+        "label": "android shell",
+        "body": true,
+        "state": {
+          "identity": { "you": 1, "name": "android shell" },
+          "inventory": {
+            "receipt": 1,
+            "active": 0,
+            "hands": [{ "name": "wrench", "sprite": "wrench" }, null],
+            "held": [null, null],
+            "equipment": []
+          }
+        },
+        "documents": {},
+        "log": []
+      }
+    },
+    "documents": {
+      "1": {
+        "id": 1,
+        "generation": 1,
+        "title": "laptop",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "actions": [{ "id": "close_app" }, { "id": "power" }, { "id": "close" }],
+          "data": {
+            "kind": "desktop",
+            "powered": true,
+            "apps": [],
+            "active_app": {
+              "app": "android",
+              "camera_key": "android_AND-0001",
+              "target_id": "AND-0001",
+              "target_name": "android shell"
+            }
+          }
+        }
+      }
+    },
+    "log": []
+  },
+  "expect": {
+    "nodes": { "watch/dock": { "title": "Dock" } },
+    "visible": [
+      "hud-comms", "watch-view/dock", "doc/1/1/remote-viewport",
+      "remote/android_AND-0001/hand/0/pick"
+    ],
+    "omitted": ["remote/dock/hand/0/pick"],
+    "actions": []
+  }
+}

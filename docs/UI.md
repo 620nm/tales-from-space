@@ -37,6 +37,13 @@ expand inside a 240px scrolling region.
 Storage and inspection history open as host windows. Their bodies scroll
 without consuming the essential control region.
 
+`cameras/watch.ts` gives each server watch its own movable, maximizable window,
+including for participants without a body. The `surveillance` lens is silent
+and monochrome. The `monitor` lens carries color and local sound. Human eyes
+use `organic`, androids use `sensor`. Restrict a body plan or visual effect
+to `visible_to = { "organic" }` for human-only visibility. Item actions stay
+bound to the inventory shown, including on a controlled device.
+
 `view.ts:screen` roots every window and document: fixed toolbar, one growing
 body scroller, optional footer (such as an unavailable-device status bar; active
 panels omit a 'Ready' footer), and optional modal overlay. Non-computer document

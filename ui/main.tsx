@@ -1,7 +1,7 @@
 // Two coordinated regions keep communication and body controls clear of
 // each other; host windows contain expandable documents and storage.
-import type { Action, ClientReport, GuestUi, Json, UiNode } from "@lunatic/ui";
-import { Pane, Stack, clientReport, recentLines, remoteAction } from "@lunatic/ui";
+import type { ClientReport, GuestUi, Json, UiNode } from "@lunatic/ui";
+import { Pane, Stack, clientReport, recentLines } from "@lunatic/ui";
 import type { GameplayView } from "./model";
 import {
   MAIN_HUD_SCOPE,
@@ -18,12 +18,13 @@ import {
 } from "./strings";
 import { crewPanels, joinOnView } from "./lobby";
 import { draftOnView } from "./lobby-character";
+import { cameraViews } from "./cameras/watch";
 import { chatPanel } from "./chat";
 import { inspectionPanels } from "./inspect";
 import { worldOverlays } from "./world-overlays";
 import { inventory, shortcut, targetMeta, wornGroup } from "./inventory";
 import { bodyTarget } from "./doll";
-import { HUD_CONTROLS_ANCHOR, storageRegion } from "./inventory-storage";
+import { HUD_CONTROLS_ANCHOR, storageRegion, sweepRemoteStorage } from "./inventory-storage";
 import { pollContinuation } from "./files";
 import { documents, sweepRemoteDocumentState } from "./documents";
 import { openRemoteDesktopCamera } from "./documents-desktop";
@@ -145,6 +146,11 @@ function liveRemoteContext(view: GameplayView): { camera: string; remoteView: Ga
   return active ? { ...active, scope: remoteHudScope(active.camera) } : null;
 }
 
+function sweepRemoteHud(scope?: HudScope): void {
+  sweepRemoteStorage(scope);
+  sweepRemoteDocumentState(scope ? documentPrefix(scope) : null);
+}
+
 function remotePollContinuation(remoteView: GameplayView, scope: HudScope): Command | undefined {
   const next = pollContinuation(
     Object.values(remoteView.documents ?? {}),
@@ -157,7 +163,7 @@ const ui: GuestUi = {
   onView(raw) {
     const view = raw as unknown as GameplayView;
     const activeRemote = liveRemoteContext(view);
-    sweepRemoteDocumentState(activeRemote ? documentPrefix(activeRemote.scope) : null);
+    sweepRemoteHud(activeRemote?.scope);
     return {
       action: contactOnView(view)
         ?? pollContinuation(Object.values(view.documents ?? {}))
@@ -176,7 +182,7 @@ const ui: GuestUi = {
     // Preparation owns the whole bounded surface. Keeping the gameplay HUD
     // out of this branch leaves the OOC and setup columns unobscured.
     if (view.state.round?.phase === "preparing" && !view.state.staff_view) {
-      sweepRemoteDocumentState(null);
+      sweepRemoteHud();
       return Pane("gameplay", children, { cls: ["hud", "centered"] });
     }
     children.push(...renderGameplayHud(view, MAIN_HUD_SCOPE));
@@ -184,24 +190,19 @@ const ui: GuestUi = {
     const activeRemote = activeRemoteContext(view);
     if (activeRemote) {
       const scope = remoteHudScope(activeRemote.camera);
-      sweepRemoteDocumentState(documentPrefix(scope));
+      sweepRemoteHud(scope);
       children.push(...documents(activeRemote.remoteView, undefined, scope));
     } else {
-      sweepRemoteDocumentState(null);
+      sweepRemoteHud();
     }
+    children.push(...cameraViews(view));
     return Pane("gameplay", children, { cls: ["hud", "centered"] });
   },
   onEvent(e, rawView) {
     const view = rawView as unknown as GameplayView;
-    const activeRemote = activeRemoteContext(view);
-    if (activeRemote) {
-      const command = shortcut(e.id, activeRemote.remoteView);
-      if (command) {
-        return { action: remoteAction(activeRemote.camera, command as unknown as Action) as unknown as Json };
-      }
-    }
-    const command = shortcut(e.id, view);
-    if (command) return { action: command };
+    const activeRemote = liveRemoteContext(view);
+    const command = shortcut(e.id, activeRemote?.remoteView ?? view);
+    if (command) return { action: activeRemote ? activeRemote.scope.wrap(command) : command };
     return event(e);
   },
 };

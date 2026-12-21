@@ -13,7 +13,7 @@ import {
   Button, Dropdown, Screen,
   type ButtonOpts, type ScreenParts, type ScrollAxis,
 } from "@lunatic/ui";
-import { MAIN_HUD_SCOPE, act, type HudScope } from "./hud-scope";
+import { MAIN_HUD_SCOPE, act, directShortcuts, type HudScope } from "./hud-scope";
 
 export type Command = Record<string, Json>;
 export type Handler = Command | ((event: UiEvent, rawView?: Json) => Command | undefined);
@@ -131,7 +131,9 @@ export function press(
   action: Handler,
   opts: Omit<ButtonOpts, "event"> = {},
 ): UiNode {
-  return Button(id, caption, { ...opts, event: bind(id, action) });
+  // Keyboard bindings and presses both arrive as activate. Keep their event IDs distinct.
+  const eventId = directShortcuts.has(id) ? `button/${id}` : id;
+  return Button(id, caption, { ...opts, event: bind(eventId, action) });
 }
 
 export interface FieldOpts extends Box {

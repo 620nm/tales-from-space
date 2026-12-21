@@ -1,0 +1,49 @@
+{
+  "note": "Four watch windows without a body. One feed changes name while its neighbors withdraw.",
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "view": {
+    "body": false,
+    "revision": 1,
+    "state": {
+      "cameras": [
+        { "key": "dock", "label": "Dock" },
+        { "key": "dock/outer", "label": "Outer airlock" },
+        { "key": "bay:2", "label": "Cargo bay" },
+        { "key": "port.1", "label": "Port corridor" }
+      ]
+    },
+    "documents": {},
+    "log": []
+  },
+  "expect": {
+    "nodes": {
+      "watch/dock": { "title": "Dock" },
+      "watch/dock/outer": { "title": "Outer airlock" },
+      "watch/bay:2": { "title": "Cargo bay" },
+      "watch/port.1": { "title": "Port corridor" }
+    },
+    "visible": ["watch-view/dock", "watch-view/dock/outer", "watch-view/bay:2", "watch-view/port.1"],
+    "omitted": ["identity", "remote/dock/hud-comms"],
+    "actions": []
+  },
+  "steps": [
+    { "type": "click", "id": "watch/port.1", "part": "maximize", "expect": { "actions": [] } },
+    { "type": "click", "id": "watch/port.1", "part": "maximize", "expect": { "actions": [] } },
+    {
+      "type": "view",
+      "view": {
+        "body": false,
+        "revision": 2,
+        "state": { "cameras": [{ "key": "dock/outer", "label": "Inner airlock" }] },
+        "documents": {},
+        "log": []
+      },
+      "expect": {
+        "nodes": { "watch/dock/outer": { "title": "Inner airlock" } },
+        "visible": ["watch-view/dock/outer"],
+        "omitted": ["watch/dock", "watch-view/dock", "watch/bay:2", "watch/port.1"],
+        "actions": []
+      }
+    }
+  ]
+}

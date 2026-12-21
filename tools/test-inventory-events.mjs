@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "node:test";
@@ -9,6 +10,7 @@ const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modul
 const result = await build({
   stdin: { contents: `export { closeStorage, HUD_CONTROLS_ANCHOR, openStorageSite, storedSlotHandler } from './inventory-storage';
     export { equipmentSlotHandler, handSlotHandler, shortcut } from './inventory';
+    export { itemToken, remoteHudScope } from './hud-scope';
     export { default as hud } from './main';
     export { begin, bind, event } from './view';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)), loader: "ts" },
@@ -179,4 +181,71 @@ test("HUD-anchored storage trays target the real controls region with above plac
   } finally {
     UI.closeStorage();
   }
+});
+
+test("mixed HUD keeps native slots, clicks, shortcuts and storage with their body", () => {
+  const { view } = JSON.parse(readFileSync(new URL("../ui/fixtures/hud/camera-mixed.json", import.meta.url), "utf8"));
+  const remote = view.state.remote;
+  const app = view.documents["1"].state.data.active_app;
+  const camera = "bay/left";
+  remote.camera = app.camera_key = camera;
+  const prefix = `remote/${camera}/`;
+  const wrapped = (action) => ({ kind: "remote", camera, action });
+  const flatten = (node) => [node, ...(node.children ?? []).flatMap(flatten)];
+  const render = () => new Map(flatten(UI.hud.render(view)).map((node) => [node.id, node]));
+  const activate = (id) => UI.hud.onEvent({ type: "activate", id }, view).action;
+  const inventory = {
+    active: 0, hands: [cartridge, laptop], held: [null, null], seats: inventorySeats,
+    equipment: [{ slot: 0, item: laptop, contents: [cartridge] }],
+  };
+  view.state.inventory = { ...inventory, receipt: 7 };
+  remote.state.inventory = { ...inventory, receipt: 9 };
+  view.state.equipment = { slots: [{ id: "back", label: "back", quick_store: true }] };
+  remote.state.equipment = { slots: [{ id: "back", label: "back", quick_store: false }] };
+  UI.closeStorage();
+  try {
+    let nodes = render();
+    const click = (id) => activate(nodes.get(id).event);
+    assert.equal(nodes.get("hand/0/pick").item, "held/0");
+    assert.equal(nodes.get(prefix + "hand/0/pick").item, "remote/8/bay/left/held/0");
+    assert.equal(nodes.get(prefix + "equipment/back/pick").item, "remote/8/bay/left/equipment/back");
+    const interact = { kind: "interact_item", target: bodySite("right_grasper") };
+    assert.deepEqual(click("hand/1/pick"), { ...interact, receipt: 7 });
+    assert.deepEqual(click(prefix + "hand/1/pick"), wrapped({ ...interact, receipt: 9 }));
+    for (const kind of ["drop", "swap", "throw_mode", "use_self", "use_other", "equip"]) {
+      assert.deepEqual(click(kind), { kind });
+      assert.deepEqual(click(prefix + kind), wrapped({ kind }));
+      assert.deepEqual(activate(kind), wrapped({ kind }));
+    }
+    assert.equal(activate("quick_store"), undefined);
+    const stored = "stored/equipment/back/0/take";
+    const open = (id) => UI.hud.onEvent({
+      type: "activate", alt: true, id: nodes.get(id).event,
+    }, view).action;
+    const storage = { kind: "open_storage", target: bodySite("back") };
+    assert.deepEqual(open("equipment/back/pick"), { ...storage, receipt: 7 });
+    for (const next of [null, "bay/right"]) {
+      assert.deepEqual(open(prefix + "equipment/back/pick"), wrapped({ ...storage, receipt: 9 }));
+      nodes = render();
+      assert.equal(nodes.get(prefix + stored).item, "remote/8/bay/left/nested-equipment/back/0");
+      remote.active = next !== null;
+      remote.camera = app.camera_key = next ?? camera;
+      render();
+      if (!remote.active) assert.deepEqual(activate("drop"), { kind: "drop" });
+      remote.active = true;
+      remote.camera = app.camera_key = camera;
+      nodes = render();
+      assert.equal(nodes.has(prefix + stored), false);
+      assert.equal(nodes.get(stored).item, "nested-equipment/back/0");
+    }
+  } finally {
+    UI.closeStorage();
+  }
+});
+
+test("remote drag tokens respect the native identifier budget without truncation", () => {
+  const scope = UI.remoteHudScope("a".repeat(64));
+  const token = "equipment/" + "b".repeat(43);
+  assert.equal(UI.itemToken(scope, token).length, 128);
+  assert.equal(UI.itemToken(scope, token + "c"), undefined);
 });

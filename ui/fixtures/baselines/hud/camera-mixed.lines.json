@@ -1,0 +1,401 @@
+{
+  "version": 1,
+  "lines": {
+    "lunatic/tfs/chat-channel-label": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 963.3125,
+        "w": 46.203125,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-history": [
+      {
+        "start": 0,
+        "x": 355.59375,
+        "y": 750.8125,
+        "w": 59.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/all": [
+      {
+        "start": 0,
+        "x": 29,
+        "y": 750.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/local": [
+      {
+        "start": 0,
+        "x": 68.796875,
+        "y": 750.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/ooc": [
+      {
+        "start": 0,
+        "x": 174.796875,
+        "y": 750.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/radio": [
+      {
+        "start": 0,
+        "x": 121.796875,
+        "y": 750.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/system": [
+      {
+        "start": 0,
+        "x": 214.59375,
+        "y": 750.3125,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/composer-label": [
+      {
+        "start": 0,
+        "x": 146.203125,
+        "y": 963.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/script/close_app": [
+      {
+        "start": 0,
+        "x": 1446,
+        "y": 86.609375,
+        "w": 72,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/script/power": [
+      {
+        "start": 0,
+        "x": 1541.390625,
+        "y": 86.609375,
+        "w": 7.203125,
+        "h": 14,
+        "slack": 2.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/script/remote-app-name": [
+      {
+        "start": 0,
+        "x": 457,
+        "y": 84.5,
+        "w": 135,
+        "h": 18,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/script/remote-badge": [
+      {
+        "start": 0,
+        "x": 1352,
+        "y": 88,
+        "w": 77,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/script/remote-target-name": [
+      {
+        "start": 0,
+        "x": 600,
+        "y": 86.609375,
+        "w": 93.59375,
+        "h": 14,
+        "slack": 650.40625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/identity": [
+      {
+        "start": 0,
+        "x": 1533.203125,
+        "y": 15,
+        "w": 52.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/log-empty": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 777,
+        "w": 92.078125,
+        "h": 13,
+        "slack": 299.921875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/chat-history": [
+      {
+        "start": 0,
+        "x": 730.796875,
+        "y": 542.8125,
+        "w": 59.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/chat-tabs/all": [
+      {
+        "start": 0,
+        "x": 473,
+        "y": 542.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/chat-tabs/local": [
+      {
+        "start": 0,
+        "x": 512.796875,
+        "y": 542.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/chat-tabs/ooc": [
+      {
+        "start": 0,
+        "x": 618.796875,
+        "y": 542.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/chat-tabs/radio": [
+      {
+        "start": 0,
+        "x": 565.796875,
+        "y": 542.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/chat-tabs/system": [
+      {
+        "start": 0,
+        "x": 658.59375,
+        "y": 542.3125,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/composer-label": [
+      {
+        "start": 0,
+        "x": 464,
+        "y": 666.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/drop/cap": [
+      {
+        "start": 0,
+        "x": 1455.5,
+        "y": 676.0625,
+        "w": 26.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/drop/glyph": [
+      {
+        "start": 0,
+        "x": 1465.40625,
+        "y": 660.765625,
+        "w": 6.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/equip": [
+      {
+        "start": 0,
+        "x": 1383.8125,
+        "y": 557.609375,
+        "w": 31.03125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/hand/0/pick/label": [
+      {
+        "start": 0,
+        "x": 1408.1875,
+        "y": 598,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 8.40625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/hand/1/pick/label": [
+      {
+        "start": 0,
+        "x": 1472.1875,
+        "y": 598,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 8.40625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/identity": [
+      {
+        "start": 0,
+        "x": 1472.203125,
+        "y": 128,
+        "w": 85.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/item-actions/title": [
+      {
+        "start": 0,
+        "x": 1520,
+        "y": 529.609375,
+        "w": 38,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/log-empty": [
+      {
+        "start": 0,
+        "x": 464,
+        "y": 569,
+        "w": 92.078125,
+        "h": 13,
+        "slack": 231.125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/status-remote": [
+      {
+        "start": 0,
+        "x": 1372.203125,
+        "y": 128.703125,
+        "w": 77,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/swap/cap": [
+      {
+        "start": 0,
+        "x": 1407.359375,
+        "y": 675.90625,
+        "w": 26.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/throw_mode/cap": [
+      {
+        "start": 0,
+        "x": 1503.640625,
+        "y": 676.0625,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/throw_mode/glyph": [
+      {
+        "start": 0,
+        "x": 1516.828125,
+        "y": 660.765625,
+        "w": 6.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/use_other": [
+      {
+        "start": 0,
+        "x": 1480.84375,
+        "y": 557.609375,
+        "w": 70.15625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/remote/android_AND-0001/use_self": [
+      {
+        "start": 0,
+        "x": 1437.765625,
+        "y": 557.609375,
+        "w": 20.140625,
+        "h": 14,
+        "slack": 9.859375,
+        "need": null
+      }
+    ]
+  }
+}

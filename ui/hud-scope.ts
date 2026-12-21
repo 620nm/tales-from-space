@@ -12,6 +12,11 @@ export interface HudScope {
   wrap(action: Command): Command;
 }
 
+/** Keyboard bindings whose IDs are also their action kinds. */
+export const directShortcuts = new Set([
+  "swap", "drop", "use_self", "use_other", "stop_pull", "equip", "throw_mode",
+]);
+
 const CAMERA_KEY = /^[a-zA-Z0-9_:/.-]{1,64}$/;
 
 export function isValidCameraKey(value: unknown): value is string {
@@ -37,6 +42,14 @@ export function remoteHudScope(camera: string): HudScope {
 
 export function id(scope: HudScope, name: string): string {
   return scope.prefix ? `${scope.prefix}${name}` : name;
+}
+
+/** Camera keys can contain slashes. An oversized native key leaves the press click-only. */
+export function itemToken(scope: HudScope, token: string): string | undefined {
+  if (!scope.inViewport) return token;
+  if (!isValidCameraKey(scope.camera)) return undefined;
+  const key = `remote/${scope.camera.length}/${scope.camera}/${token}`;
+  return key.length <= 128 ? key : undefined;
 }
 
 function fnv1aHex8(input: string): string {
