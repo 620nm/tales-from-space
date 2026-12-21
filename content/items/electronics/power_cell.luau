@@ -66,7 +66,7 @@ local content = {
 
 if sim ~= nil then
     sim.define("message", "lunatic/tfs:entity.power_cell.examine_charge", {
-        placeholders = { "percent", "capacity_kj" },
+        placeholders = { "percent", "capacity" },
     })
 
     local definition =
@@ -84,12 +84,11 @@ if sim ~= nil then
         local store = sim.flow.store(subject)
         if store ~= nil and store.capacity_j > 0 then
             local pct = (100 * store.charge_j / store.capacity_j + 0.5) // 1
-            local cap_kj = (store.capacity_j / 1000 + 0.5) // 1
             lines[#lines + 1] = {
                 key = "power_cell_charge",
                 message = sim.msg("lunatic/tfs:entity.power_cell.examine_charge", {
-                    percent = pct,
-                    capacity_kj = cap_kj,
+                    percent = sim.qty(pct, "percent", { precision = "integer" }),
+                    capacity = sim.qty(store.capacity_j, "j", { precision = "integer" }),
                 }),
             }
         end

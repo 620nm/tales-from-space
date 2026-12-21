@@ -164,11 +164,12 @@ local function wear(rotor: Handle, record: RunRecord, intake_k: number, max_k: n
     record.alarm_tick = now + sim.ticks(cooldown)
     local integrity = record_lib.integrity(damage)
     if integrity > 0 then
-        local percent = string.format("%.2f", integrity)
         sim.radio.say({
             speaker = rotor,
             channel = ALARM_CHANNEL,
-            text = sim.msg(record_lib.MESSAGE .. "damage_alarm", { integrity = percent }),
+            text = sim.msg(record_lib.MESSAGE .. "damage_alarm", {
+                integrity = sim.qty(integrity, "percent", { decimals = 2 }),
+            }),
         })
         local at = rotor.tile
         if at ~= nil then

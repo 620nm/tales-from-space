@@ -235,7 +235,7 @@ assert_private_report(donor_before, donor_bystander_before, patient_bystander_be
     "Analyzing results for " .. donor_name .. ":",
     "Overall status: 100% healthy.",
     zero_damage,
-    "Blood level: 100%, 560 cl O-.",
+    "Blood level: 100%, 5.60 L O-.",
     "Can receive from types O-.",
 })
 
@@ -247,7 +247,7 @@ assert_private_report(patient_before, donor_patient_scan_before, receiver_scan_b
     "Analyzing results for " .. patient_name .. ":",
     "Overall status: 100% healthy.",
     zero_damage,
-    "Blood level: 100%, 560 cl A+.",
+    "Blood level: 100%, 5.60 L A+.",
     "Can receive from types A-, A+, O-, O+.",
 })
 
@@ -260,7 +260,7 @@ assert_private_report(self_before, donor_self_before, patient_self_before, "self
     "Analyzing results for " .. self_name .. ":",
     "Overall status: 100% healthy.",
     zero_damage,
-    "Blood level: 100%, 560 cl A+.",
+    "Blood level: 100%, 5.60 L A+.",
     "Can receive from types A-, A+, O-, O+.",
 })
 
@@ -316,7 +316,7 @@ assert_private_vessel(
     typed_donor_before,
     typed_patient_before,
     "beaker",
-    "Blood volume: 1.5 cl, type O-.",
+    "Blood volume: 15.0 mL, type O-.",
     "drawn O- beaker scan"
 )
 
@@ -355,7 +355,7 @@ assert_private_vessel(
     otherhand_donor_before,
     otherhand_patient_before,
     "beaker",
-    "Blood volume: 1.5 cl, type O-.",
+    "Blood volume: 15.0 mL, type O-.",
     "other-hand O- beaker scan"
 )
 
@@ -369,7 +369,7 @@ assert_private_vessel(
     water_donor_before,
     water_patient_before,
     "beaker (water)",
-    "Blood volume: 0 cl, type untyped.",
+    "Blood volume: 0 L, type untyped.",
     "water vessel scan"
 )
 
@@ -407,7 +407,7 @@ assert_private_vessel(
     nested_donor_before,
     nested_patient_before,
     "beaker",
-    "Blood volume: 1.5 cl, type O-.",
+    "Blood volume: 15.0 mL, type O-.",
     "nested O- beaker scan"
 )
 
@@ -477,7 +477,7 @@ assert_private_vessel(
     visible_donor_before,
     visible_patient_before,
     "beaker",
-    "Blood volume: 1.5 cl, type O-.",
+    "Blood volume: 15.0 mL, type O-.",
     "opened-locker visible vessel scan"
 )
 
@@ -601,7 +601,7 @@ local function assert_band_scan(
     assert(percent == expected_percent, "the rounded report percent is at the expected band edge")
     local state = if expected_state == "normal" then "Blood level: " else "Blood level: " .. expected_state .. " "
     local prefix = state .. tostring(percent) .. "%, "
-    local suffix = " cl A+."
+    local suffix = " A+."
     t.swap_hands(medic)
     t.tick()
     local before = #received_messages(medic)
@@ -620,12 +620,13 @@ local function assert_band_scan(
     )
     assert(lines[4] == rendered_blood, "blood remains the fourth report line")
     assert(lines[5] == "Can receive from types A-, A+, O-, O+.", "compatibility remains the fifth report line")
-    local reported_cl = assert(
-        tonumber(rendered_blood:sub(#prefix + 1, #rendered_blood - #suffix)),
-        "the report includes a numeric blood volume in cl"
-    )
-    local observed_cl = body_blood(patient) / 0.025
-    assert(math.abs(reported_cl - observed_cl) <= 0.5, "reported cl matches post-action blood within snapshot tolerance")
+    local volume_text = rendered_blood:sub(#prefix + 1, #rendered_blood - #suffix)
+    local amount_str, unit = string.match(volume_text, "^([%d.]+) (m?L)$")
+    local parsed_amount = if amount_str ~= nil then tonumber(amount_str) else nil
+    local amount = assert(parsed_amount, "the report includes a numeric blood volume in L or mL")
+    local reported_l = if unit == "mL" then amount / 1000 else amount
+    local observed_l = body_blood(patient) / 2.5
+    assert(math.abs(reported_l - observed_l) <= 0.005, "reported L matches post-action blood within snapshot tolerance")
     if expected_recommendation ~= nil then
         assert(lines[6] == expected_recommendation, "the exact recommendation follows the base report")
     end

@@ -539,7 +539,19 @@
                         {
                           "name": "value",
                           "value": {
-                            "plain": "101.3"
+                            "quantity": {
+                              "dimension": {
+                                "pressure_pa": {
+                                  "policy": "kpa_anchored"
+                                }
+                              },
+                              "grouping": "never",
+                              "precision": {
+                                "fixed": 1
+                              },
+                              "sign": "ascii",
+                              "value": 101325
+                            }
                           }
                         }
                       ],
@@ -573,13 +585,37 @@
                         {
                           "name": "kelvin",
                           "value": {
-                            "plain": "293.1"
+                            "quantity": {
+                              "dimension": {
+                                "temperature_k": {
+                                  "mode": "kelvin"
+                                }
+                              },
+                              "grouping": "never",
+                              "precision": {
+                                "fixed": 1
+                              },
+                              "sign": "ascii",
+                              "value": 293.15
+                            }
                           }
                         },
                         {
                           "name": "celsius",
                           "value": {
-                            "plain": "20.0"
+                            "quantity": {
+                              "dimension": {
+                                "temperature_k": {
+                                  "mode": "celsius"
+                                }
+                              },
+                              "grouping": "never",
+                              "precision": {
+                                "fixed": 1
+                              },
+                              "sign": "ascii",
+                              "value": 293.15
+                            }
                           }
                         }
                       ],
@@ -613,13 +649,37 @@
                         {
                           "name": "kpa",
                           "value": {
-                            "plain": "21.28"
+                            "quantity": {
+                              "dimension": {
+                                "pressure_pa": {
+                                  "policy": "kpa_anchored"
+                                }
+                              },
+                              "grouping": "never",
+                              "precision": {
+                                "fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 21278.25
+                            }
                           }
                         },
                         {
                           "name": "pct",
                           "value": {
-                            "plain": "21.0"
+                            "quantity": {
+                              "dimension": {
+                                "percent": {
+                                  "input": "ratio"
+                                }
+                              },
+                              "grouping": "never",
+                              "precision": {
+                                "fixed": 1
+                              },
+                              "sign": "ascii",
+                              "value": 0.21
+                            }
                           }
                         }
                       ],
@@ -653,13 +713,37 @@
                         {
                           "name": "kpa",
                           "value": {
-                            "plain": "0.00"
+                            "quantity": {
+                              "dimension": {
+                                "pressure_pa": {
+                                  "policy": "kpa_anchored"
+                                }
+                              },
+                              "grouping": "never",
+                              "precision": {
+                                "fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 0
+                            }
                           }
                         },
                         {
                           "name": "pct",
                           "value": {
-                            "plain": "0.0"
+                            "quantity": {
+                              "dimension": {
+                                "percent": {
+                                  "input": "ratio"
+                                }
+                              },
+                              "grouping": "never",
+                              "precision": {
+                                "fixed": 1
+                              },
+                              "sign": "ascii",
+                              "value": 0
+                            }
                           }
                         }
                       ],
@@ -693,13 +777,37 @@
                         {
                           "name": "kpa",
                           "value": {
-                            "plain": "80.05"
+                            "quantity": {
+                              "dimension": {
+                                "pressure_pa": {
+                                  "policy": "kpa_anchored"
+                                }
+                              },
+                              "grouping": "never",
+                              "precision": {
+                                "fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 80046.75
+                            }
                           }
                         },
                         {
                           "name": "pct",
                           "value": {
-                            "plain": "79.0"
+                            "quantity": {
+                              "dimension": {
+                                "percent": {
+                                  "input": "ratio"
+                                }
+                              },
+                              "grouping": "never",
+                              "precision": {
+                                "fixed": 1
+                              },
+                              "sign": "ascii",
+                              "value": 0.79
+                            }
                           }
                         }
                       ],
@@ -759,25 +867,57 @@
                         {
                           "name": "hmin",
                           "value": {
-                            "plain": "20"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 20
+                            }
                           }
                         },
                         {
                           "name": "wmin",
                           "value": {
-                            "plain": "50"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 50
+                            }
                           }
                         },
                         {
                           "name": "wmax",
                           "value": {
-                            "plain": "325"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 325
+                            }
                           }
                         },
                         {
                           "name": "hmax",
                           "value": {
-                            "plain": "550"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 550
+                            }
                           }
                         }
                       ],
@@ -810,25 +950,57 @@
                         {
                           "name": "hmin",
                           "value": {
-                            "plain": "270.15"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 270.15
+                            }
                           }
                         },
                         {
                           "name": "wmin",
                           "value": {
-                            "plain": "280.15"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 280.15
+                            }
                           }
                         },
                         {
                           "name": "wmax",
                           "value": {
-                            "plain": "313.15"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 313.15
+                            }
                           }
                         },
                         {
                           "name": "hmax",
                           "value": {
-                            "plain": "340.15"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 340.15
+                            }
                           }
                         }
                       ],
@@ -861,13 +1033,29 @@
                         {
                           "name": "hmin",
                           "value": {
-                            "plain": "16"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 16
+                            }
                           }
                         },
                         {
                           "name": "wmin",
                           "value": {
-                            "plain": "19"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 19
+                            }
                           }
                         },
                         {
@@ -924,13 +1112,29 @@
                         {
                           "name": "wmax",
                           "value": {
-                            "plain": "5"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 5
+                            }
                           }
                         },
                         {
                           "name": "hmax",
                           "value": {
-                            "plain": "10"
+                            "quantity": {
+                              "dimension": "plain_number",
+                              "grouping": "never",
+                              "precision": {
+                                "trim_fixed": 2
+                              },
+                              "sign": "ascii",
+                              "value": 10
+                            }
                           }
                         }
                       ],

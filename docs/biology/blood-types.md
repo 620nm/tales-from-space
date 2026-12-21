@@ -106,8 +106,8 @@ then the brute, burn, toxin and suffocation values, each rounded up
 When blood and a positive normal are available, the displayed percent rounds
 `fluid / fluid_normal x 100` to a whole percent. The bands use the raw fraction:
 LOW is above 70% through 85%, CRITICAL is at or below 70%, and normal is above
-85%. Volume in cl is blood moles divided by 0.025 mol per cl, retaining
-fractional cl (`content/items/surgery/health_analyzer.luau:81-95`). The fraction
+85%. Volume in SI liters/milliliters is blood moles divided by 2.5 mol/L,
+formatted via `sim.qty(..., "l")` (`content/items/surgery/health_analyzer.luau:7,90,131`). The fraction
 limits match tg's SAFE (85%) and OKAY (70%) thresholds against its 560-u normal;
 the pack applies them to the body's `fluid_normal`
 (`code/game/objects/items/devices/scanners/health_analyzer.dm:376-410`;
@@ -127,8 +127,8 @@ does not implement iron's blood-restoration effect
 only.
 
 A vessel report sums the exact target's blood across solid, liquid and gas
-matter phases, converts it to cl and prints its settled type or `untyped`. An
-empty or water-only vessel reports zero cl and still reports a type status.
+matter phases, converts it to SI liters/milliliters and prints its settled type or `untyped`. An
+empty or water-only vessel reports `0 L` and still reports a type status.
 Vessel inspection reads only the selected matter item; it does not traverse
 container contents or stamp blood identity
 (`content/items/surgery/health_analyzer.luau:122-138`).

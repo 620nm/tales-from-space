@@ -174,12 +174,12 @@ t.click(attendant, 2, 1, corpse_target)
 t.tick()
 
 local blood_report = assert(BLOOD_REPORTS[patient_type + 1], "the type maps to a blood report")
--- 560 cl reports the full 14 mol reservoir (code/__DEFINES/mobs.dm:20 at 0.025 mol/u).
+-- 5.60 L reports the full 14 mol reservoir (code/__DEFINES/mobs.dm:20 at 2.5 mol/L).
 local expected_report = {
     "Analyzing results for " .. corpse.name .. ":",
     "Overall status: Deceased.",
     "Damage: 0 brute, 200 burn, 0 toxin, and 0 suffocation.",
-    "Blood level: 100%, 560 cl " .. blood_report.name .. ".",
+    "Blood level: 100%, 5.60 L " .. blood_report.name .. ".",
     "Can receive from types " .. blood_report.donors .. ".",
 }
 local all_messages = t.messages(attendant)

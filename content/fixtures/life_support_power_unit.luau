@@ -402,7 +402,7 @@ local function handle_examine(ev: ExamineLinesPayload): { lines: { ExamineLineRo
                 key = "lspu_bay",
                 message = sim.msg("lunatic/tfs:entity.life_support_power_unit.examine_open_cell", {
                     cell = cell.name or cell.prototype or "?",
-                    percent = pct,
+                    percent = sim.qty(pct, "percent", { precision = "integer" }),
                 }),
             }
         end

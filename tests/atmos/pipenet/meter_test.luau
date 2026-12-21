@@ -13,7 +13,9 @@ local ui_controls = require("@helpers/ui_controls")
 
 local function r2(n: number): string
     local scaled = n * 100
-    local rounded = if scaled >= 0 then math.floor(scaled + 0.5) else math.ceil(scaled - 0.5)
+    local floor_val = math.floor(scaled)
+    local frac = scaled - floor_val
+    local rounded = if frac > 0.5 then floor_val + 1 elseif frac < 0.5 then floor_val elseif floor_val % 2 == 0 then floor_val else floor_val + 1
     return tostring(rounded / 100)
 end
 
@@ -174,7 +176,7 @@ assert(#drawn == 3, "and nothing else")
 -- and well inside the room.
 local reading = "The pressure gauge reads "
     .. r2(assert(conduit_matter.pressure(2, 1)))
-    .. " kPa; 293.15 K (20°C)."
+    .. " kPa; 293.15 K (20 °C)."
 
 walk(p, "east")
 walk(p, "east")

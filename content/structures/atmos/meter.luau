@@ -16,10 +16,10 @@
 -- to agree on. The needle is tinted by TEMPERATURE (meter.dm:96-115) --
 -- a red gauge across the room is the whole reason to bolt one on.
 --
--- THE SENTENCE is tg's `status()` (meter.dm:123-131) word for word. The
--- engine fills in three numbers, rounded to hundredths as tg rounds
--- them; every other character of it is here, which is where the words a
--- player reads belong (docs/LOCALIZATION.md §5).
+-- THE SENTENCE comes from `server_locale/en.json` (`structure.meter.reads`
+-- and `structure.meter.blind`), mirroring tg's `status()` (meter.dm:123-131).
+-- The engine formats `{pressure}` and `{temperature}` (plus legacy unitless
+-- `{kpa}`, `{k}`, `{c}`) in the viewer's locale (docs/LOCALIZATION.md §5).
 --
 -- It does NOT hide under the deck. tg puts a meter at
 -- `HIGH_PIPE_LAYER`, above the run it reads, because an instrument you
@@ -143,7 +143,7 @@ return {
         tints = tints,
         blank = "meter_off",
         drops = "pipe_meter",
-        reads = "The pressure gauge reads {kpa} kPa; {k} K ({c}°C).",
-        blind = "The connect error light is blinking.",
+        reads = "lunatic/tfs:structure.meter.reads",
+        blind = "lunatic/tfs:structure.meter.blind",
     },
 }

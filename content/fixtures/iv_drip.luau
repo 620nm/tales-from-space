@@ -80,23 +80,16 @@ if sim ~= nil then
         return rounded
     end
 
-    local function rate_text(cents: number): string
-        local whole = cents // 100
-        local fraction = cents % 100
-        if fraction == 0 then
-            return tostring(whole)
-        end
-        if fraction % 10 == 0 then
-            return whole .. "." .. (fraction // 10)
-        end
-        return whole .. "." .. (if fraction < 10 then "0" else "") .. fraction
-    end
-
     local function set_rate(drip: Handle, actor: Handle, cents: number): ()
         iv_line.set_rate(drip, cents / 100)
         send(
             actor,
-            sim.msg("lunatic/tfs:action.iv_drip.rate_set", { rate = rate_text(cents) })
+            sim.msg("lunatic/tfs:action.iv_drip.rate_set", {
+                rate = sim.qty(cents / 100, "custom", {
+                    symbol = "u/s",
+                    trim_decimals = 2,
+                }),
+            })
         )
     end
 

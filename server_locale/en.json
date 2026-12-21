@@ -38,7 +38,7 @@
   "lunatic/tfs:lib.gas_turbine_run.wrecked": "The rotor is wrecked and will not turn again.",
   "lunatic/tfs:lib.gas_turbine_run.too_fast": "The rotor is spinning too fast to stop safely. Let it slow down first.",
   "lunatic/tfs:lib.gas_turbine_run.failed": "The turbine tears itself apart!",
-  "lunatic/tfs:lib.gas_turbine_run.damage_alarm": "Turbine warning: the rotor is overheating. Integrity is at {integrity}%.",
+  "lunatic/tfs:lib.gas_turbine_run.damage_alarm": "Turbine warning: the rotor is overheating. Integrity is at {integrity}.",
   "lunatic/tfs:lib.gas_turbine_console.unlinked": "This console has no rotor linked to it.",
   "lunatic/tfs:lib.gas_turbine_console.unreachable": "The console cannot reach that rotor on this network.",
   "lunatic/tfs:entity.steam_inlet.deconstructed": "The steam turbine inlet comes apart, leaving its frame standing.",
@@ -146,7 +146,7 @@
   "lunatic/tfs:lib.directional_window.reinf_reseat_done": "The panel sits in the frame again.",
   "lunatic/tfs:lib.directional_window.reinf_weld_bars_start": "You start welding the security bars back together...",
   "lunatic/tfs:lib.directional_window.reinf_weld_bars_done": "The security bars hold the panel again.",
-  "lunatic/tfs:entity.power_cell.examine_charge": "Its charge meter reads {percent}% ({capacity_kj} kJ rated).",
+  "lunatic/tfs:entity.power_cell.examine_charge": "Its charge meter reads {percent} ({capacity} rated).",
   "lunatic/tfs:entity.life_support_power_unit.build.start": "You start fastening the life support power unit down.",
   "lunatic/tfs:entity.life_support_power_unit.build.done": "The life support power unit is bolted into the pipe run.",
   "lunatic/tfs:entity.life_support_power_unit.remove.start": "You start unfastening the life support power unit.",
@@ -157,7 +157,7 @@
   "lunatic/tfs:entity.life_support_power_unit.cell_inserted": "You seat the {cell} in the bay.",
   "lunatic/tfs:entity.life_support_power_unit.cell_removed": "You pull the {cell} out of the bay.",
   "lunatic/tfs:entity.life_support_power_unit.examine_open_empty": "The maintenance panel is open; the cell bay is empty.",
-  "lunatic/tfs:entity.life_support_power_unit.examine_open_cell": "The maintenance panel is open; a {cell} is seated at {percent}% charge.",
+  "lunatic/tfs:entity.life_support_power_unit.examine_open_cell": "The maintenance panel is open; a {cell} is seated at {percent} charge.",
   "lunatic/tfs:entity.life_support_power_unit.examine_grid": "The status indicator glows green on grid power.",
   "lunatic/tfs:entity.life_support_power_unit.examine_recharging": "The status indicator blinks green on grid power, recharging its cell.",
   "lunatic/tfs:entity.life_support_power_unit.examine_battery": "The status indicator glows amber on internal battery backup.",
@@ -177,5 +177,8 @@
   "lunatic/tfs:lib.camera_console.camera_unavailable": "That camera feed is unavailable.",
   "lunatic/tfs:lib.camera_console.pane_limit": "This monitor cannot open more camera panes.",
   "lunatic/tfs:lib.camera_console.no_power": "The console has no power.",
-  "lunatic/tfs:lib.camera_console.disconnected": "Disconnected from the security camera network."
+  "lunatic/tfs:lib.camera_console.disconnected": "Disconnected from the security camera network.",
+  "lunatic/tfs:items.turbine_part.plate": "Its plate is stamped {rpm} and {temp}.",
+  "lunatic/tfs:structure.meter.reads": "The pressure gauge reads {pressure}; {temperature}.",
+  "lunatic/tfs:structure.meter.blind": "The connect error light is blinking."
 }

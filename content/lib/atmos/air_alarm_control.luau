@@ -32,7 +32,19 @@ type AlarmLightSpec = {
     read range: number?,
     read power: number?,
 }
-type LabelArg = { name: string, value: { plain: string } }
+type PressureDimension = { read pressure_pa: { read policy: "kpa_anchored" } }
+type TemperatureDimension = { read temperature_k: { read mode: "kelvin" | "celsius" } }
+type PercentRatioDimension = { read percent: { read input: "ratio" } }
+type WireDimension = "plain_number" | PressureDimension | TemperatureDimension | PercentRatioDimension
+type WirePrecision = { read fixed: number } | { read trim_fixed: number }
+type WireQuantitySpec = {
+    read value: number,
+    read dimension: WireDimension,
+    read precision: WirePrecision,
+    read sign: "ascii",
+    read grouping: "auto" | "never",
+}
+type LabelArg = { name: string, value: { plain: string } | { quantity: WireQuantitySpec } }
 type KeyedUiLabel = { keyed: { reference: { pack: string }, args: { LabelArg } } }
 type PlainUiLabel = { plain: string }
 type AnyUiLabel = KeyedUiLabel | PlainUiLabel | ui_label.PackLabel
@@ -201,23 +213,56 @@ local function alert_tone(level: policy.AlertLevel): string
     return "on"
 end
 
-local function fmt_fixed(value: number, places: number): string
-    if places == 1 then
-        return string.format("%.1f", value)
-    elseif places == 2 then
-        return string.format("%.2f", value)
-    end
-    return string.format("%.0f", value)
+local KPA_POLICY: { read policy: "kpa_anchored" } = { policy = "kpa_anchored" }
+local DIM_KPA: PressureDimension = { pressure_pa = KPA_POLICY }
+local KELVIN_MODE: { read mode: "kelvin" | "celsius" } = { mode = "kelvin" }
+local DIM_KELVIN: TemperatureDimension = { temperature_k = KELVIN_MODE }
+local CELSIUS_MODE: { read mode: "kelvin" | "celsius" } = { mode = "celsius" }
+local DIM_CELSIUS: TemperatureDimension = { temperature_k = CELSIUS_MODE }
+local RATIO_INPUT: { read input: "ratio" } = { input = "ratio" }
+local DIM_PERCENT_RATIO: PercentRatioDimension = { percent = RATIO_INPUT }
+local PREC_FIXED_1: { read fixed: number } = { fixed = 1 }
+local PREC_FIXED_2: { read fixed: number } = { fixed = 2 }
+local PREC_TRIM_2: { read trim_fixed: number } = { trim_fixed = 2 }
+table.freeze(KPA_POLICY)
+table.freeze(DIM_KPA)
+table.freeze(KELVIN_MODE)
+table.freeze(DIM_KELVIN)
+table.freeze(CELSIUS_MODE)
+table.freeze(DIM_CELSIUS)
+table.freeze(RATIO_INPUT)
+table.freeze(DIM_PERCENT_RATIO)
+table.freeze(PREC_FIXED_1)
+table.freeze(PREC_FIXED_2)
+table.freeze(PREC_TRIM_2)
+
+local function quantity_arg(
+    name: string,
+    value: number,
+    dimension: WireDimension,
+    precision: WirePrecision,
+    grouping: "auto" | "never"
+): LabelArg
+    local quantity: WireQuantitySpec = {
+        value = value,
+        dimension = dimension,
+        precision = precision,
+        sign = "ascii",
+        grouping = grouping,
+    }
+    return {
+        name = name,
+        value = {
+            quantity = quantity,
+        },
+    }
 end
 
-local function fmt_bound(value: number): string
+local function bound_arg(name: string, value: number): LabelArg
     if value == policy.TLV_VALUE_IGNORE then
-        return "-"
+        return plain_arg(name, "-")
     end
-    if value % 1 == 0 then
-        return string.format("%.0f", value)
-    end
-    return string.format("%.2f", value)
+    return quantity_arg(name, value, "plain_number", PREC_TRIM_2, "never")
 end
 
 local function read_status(self: Handle): (StatusRecord, boolean)
@@ -382,7 +427,7 @@ local function build_panel(
             section = atmos_section,
             label = ui_label.pack("lunatic/tfs:ui.air_alarm.metric.pressure"),
             value = keyed_label("lunatic/tfs:ui.air_alarm.value.kpa", {
-                plain_arg("value", fmt_fixed(eval.pressure_kpa, 1)),
+                quantity_arg("value", eval.pressure_kpa * 1000, DIM_KPA, PREC_FIXED_1, "never"),
             }),
             tone = alert_tone(eval.pressure_alert),
         }
@@ -390,8 +435,8 @@ local function build_panel(
             section = atmos_section,
             label = ui_label.pack("lunatic/tfs:ui.air_alarm.metric.temperature"),
             value = keyed_label("lunatic/tfs:ui.air_alarm.value.temp", {
-                plain_arg("kelvin", fmt_fixed(eval.temp_k, 1)),
-                plain_arg("celsius", fmt_fixed(eval.temp_k - policy.T0C, 1)),
+                quantity_arg("kelvin", eval.temp_k, DIM_KELVIN, PREC_FIXED_1, "never"),
+                quantity_arg("celsius", eval.temp_k, DIM_CELSIUS, PREC_FIXED_1, "never"),
             }),
             tone = alert_tone(eval.temp_alert),
         }
@@ -400,8 +445,8 @@ local function build_panel(
                 section = atmos_section,
                 label = metric_label(gas.key),
                 value = keyed_label("lunatic/tfs:ui.air_alarm.value.gas", {
-                    plain_arg("kpa", fmt_fixed(gas.partial_kpa, 2)),
-                    plain_arg("pct", fmt_fixed(gas.share * 100, 1)),
+                    quantity_arg("kpa", gas.partial_kpa * 1000, DIM_KPA, PREC_FIXED_2, "never"),
+                    quantity_arg("pct", gas.share, DIM_PERCENT_RATIO, PREC_FIXED_1, "never"),
                 }),
                 tone = alert_tone(gas.alert),
             }
@@ -449,10 +494,10 @@ local function build_panel(
             section = threshold_section,
             label = metric_label(key),
             value = keyed_label("lunatic/tfs:ui.air_alarm.value.tlv", {
-                plain_arg("hmin", fmt_bound(tlv.hazard_min)),
-                plain_arg("wmin", fmt_bound(tlv.warning_min)),
-                plain_arg("wmax", fmt_bound(tlv.warning_max)),
-                plain_arg("hmax", fmt_bound(tlv.hazard_max)),
+                bound_arg("hmin", tlv.hazard_min),
+                bound_arg("wmin", tlv.warning_min),
+                bound_arg("wmax", tlv.warning_max),
+                bound_arg("hmax", tlv.hazard_max),
             }),
         }
     end

@@ -3,8 +3,8 @@ local action_rules = require("@lib/action_rules")
 local blood_identity = require("@lib/blood_identity")
 local analyzer_pathogens = require("@lib/medical/analyzer_pathogens")
 
--- One centiliter of the pack's blood is 0.025 mol (substances/blood.luau:6-12).
-local BLOOD_MOLES_PER_CL = 0.025
+-- One liter of the pack's blood is 2.5 mol (substances/blood.luau:6-12; 0.025 mol/cl).
+local BLOOD_MOLES_PER_L = 2.5
 -- tg SAFE/OKAY thresholds: code/__DEFINES/mobs.dm:20-22, health_analyzer.dm:376-400.
 local LOW_BLOOD_FRACTION = 0.85
 local CRITICAL_BLOOD_FRACTION = 0.70
@@ -25,6 +25,7 @@ local function play_scan_sound(user: Handle): ()
     end
 end
 
+-- tg rounds displayed health/blood percentages half-up before formatting.
 local function rounded(value: number): number
     return (value + 0.5) // 1
 end
@@ -62,7 +63,7 @@ local function report_body(user: Handle, target: Handle, state: BodyRead): ()
         local max_health: number? = state.max_health
         if health ~= nil and max_health ~= nil and max_health > 0 then
             send_line(user, "status_healthy", {
-                percent = rounded(health / max_health * 100),
+                percent = sim.qty(rounded(health / max_health * 100), "percent", { precision = "integer" }),
             })
         end
     end
@@ -73,10 +74,10 @@ local function report_body(user: Handle, target: Handle, state: BodyRead): ()
     local tox: number? = state.pools.tox
     local oxy: number? = state.pools.oxy
     send_line(user, "damage", {
-        brute = math.ceil(brute or 0),
-        burn = math.ceil(burn or 0),
-        tox = math.ceil(tox or 0),
-        oxy = math.ceil(oxy or 0),
+        brute = sim.num(math.ceil(brute or 0), { integer = true }),
+        burn = sim.num(math.ceil(burn or 0), { integer = true }),
+        tox = sim.num(math.ceil(tox or 0), { integer = true }),
+        oxy = sim.num(math.ceil(oxy or 0), { integer = true }),
     })
 
     local blood: number? = state.fluid
@@ -86,8 +87,8 @@ local function report_body(user: Handle, target: Handle, state: BodyRead): ()
     end
 
     local fraction = blood / normal
-    local percent = rounded(fraction * 100)
-    local volume = string.format("%.6g", blood / BLOOD_MOLES_PER_CL)
+    local percent = sim.qty(rounded(fraction * 100), "percent", { precision = "integer" })
+    local volume = sim.qty(blood / BLOOD_MOLES_PER_L, "l")
     local band = "normal"
     if fraction <= CRITICAL_BLOOD_FRACTION then
         band = "critical"
@@ -128,7 +129,7 @@ local function report_vessel(user: Handle, target: Handle, read: MatterRead): ()
     if blood ~= nil then
         moles = (blood.solid or 0) + (blood.liquid or 0) + (blood.gas or 0)
     end
-    local volume = string.format("%.6g", moles / BLOOD_MOLES_PER_CL)
+    local volume = sim.qty(moles / BLOOD_MOLES_PER_L, "l")
     local name = type_name(blood_identity.type_of(target))
     if name == nil then
         send_line(user, "vessel_untyped", { volume = volume })

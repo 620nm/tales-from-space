@@ -69,16 +69,68 @@ local PURPOSE: { [PartKind]: string } = {
     stator = "A stator ring that a turbine's exhaust is driven through.",
 }
 
--- One tier's examine block: what the part is, then the limits stamped on
--- it. tg states the tier's rated rpm and temperature on examine
--- (turbine_parts.dm:18); the numbers are tg's, the words the pack's.
-function turbine_parts.examine(kind: PartKind, tier: number): { flavor: string }
-    local plate = string.format(
-        "Its plate is stamped %.0f rpm and %.0f K.",
-        turbine_parts.max_rpm(tier),
-        turbine_parts.max_temperature_k(tier)
-    )
-    return { flavor = PURPOSE[kind] .. " " .. plate }
+local PLATE_MESSAGE = "lunatic/tfs:items.turbine_part.plate"
+local TIER_BY_SUFFIX: { [string]: number } = {
+    tier2 = 2,
+    tier3 = 3,
+    tier4 = 4,
+}
+table.freeze(TIER_BY_SUFFIX)
+local plate_message_defined = false
+
+local function tier_of(subject: Handle): number
+    local proto = subject.prototype
+    if proto ~= nil then
+        local suffix = string.match(proto, "%.([^.]+)$")
+        if suffix ~= nil then
+            local found = TIER_BY_SUFFIX[suffix]
+            if found ~= nil then
+                return found
+            end
+        end
+    end
+    return 1
+end
+
+-- Static examine block describing what the part is (tg's descs are
+-- turbine_parts.dm:94, :99, :104). The stamped plate line is appended
+-- dynamically via `plate_lines` so its numbers format for the viewer's locale.
+function turbine_parts.examine(kind: PartKind): { flavor: string }
+    return { flavor = PURPOSE[kind] }
+end
+
+-- Register the shared plate examine message once from a roster file.
+function turbine_parts.register_plate_message(): ()
+    if plate_message_defined then
+        return
+    end
+    plate_message_defined = true
+    sim.define("message", PLATE_MESSAGE, { placeholders = { "rpm", "temp" } })
+end
+
+-- Append the part's rated rpm and temperature plate line (`turbine_parts.dm:18`).
+function turbine_parts.plate_lines(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
+    local lines: { ExamineLineRow } = {}
+    for _, line in ev.lines do
+        lines[#lines + 1] = line
+    end
+    local subject = ev.subject
+    if subject ~= nil then
+        local tier = tier_of(subject)
+        lines[#lines + 1] = {
+            key = "turbine_part_plate",
+            message = sim.msg(PLATE_MESSAGE, {
+                rpm = sim.qty(turbine_parts.max_rpm(tier), "custom", {
+                    symbol = "rpm",
+                    precision = "integer",
+                }),
+                temp = sim.qty(turbine_parts.max_temperature_k(tier), "k", {
+                    precision = "integer",
+                }),
+            }),
+        }
+    end
+    return { lines = lines }
 end
 
 -- The base item's whole `component` block.

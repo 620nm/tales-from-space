@@ -70,18 +70,6 @@ local function warmth(temp_k: number): string?
     return "scalding"
 end
 
--- A volume in the unit its own size asks for (the engine's fmt_liters).
-local function liters(ml: number): string
-    local l = ml / 1000
-    local abs_l = if l < 0 then -l else l
-    if abs_l < 1 then
-        return string.format("%.1f mL", ml)
-    elseif abs_l < 100 then
-        return string.format("%.2f L", l)
-    end
-    return string.format("%.0f L", l)
-end
-
 local function amount(entry: MatterPhases, phase: Phase): (number?, number)
     if phase == "solid" then
         return entry.solid, entry.solid_ml or 0
@@ -148,9 +136,12 @@ local function rows(read: MatterRead, keep: (MatterPhases, Phase) -> boolean): {
 end
 
 local function said(key: string, line: string, row: Row): ExamineLineRow
-    local values: { [string]: string | number | boolean | Quantity } = { amount = string.format("%.2f", row.moles), substance = row.name }
+    local values: { [string]: string | number | boolean | Quantity } = {
+        amount = sim.qty(row.moles, "mol", { decimals = 2 }),
+        substance = row.name,
+    }
     if row.phase == "solid" or row.phase == "liquid" then
-        values.volume = liters(row.ml)
+        values.volume = sim.qty(row.ml, "ml")
     end
     return {
         key = key,
@@ -179,7 +170,7 @@ local function listed(
         if i > named then
             lines[#lines + 1] = {
                 key = numbered_key(prefix, i),
-                message = sim.msg(M .. "more", { count = #found - named }),
+                message = sim.msg(M .. "more", { count = sim.num(#found - named, { integer = true }) }),
             }
             return
         end

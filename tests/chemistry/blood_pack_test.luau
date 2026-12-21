@@ -643,14 +643,14 @@ scan(
     5,
     "blood_pack.a_plus",
     "Analyzing results for blood pack - A+:",
-    "Blood volume: 200 cl, type A+."
+    "Blood volume: 2.00 L, type A+."
 )
 scan(
     untyped,
     3,
     "blood_pack",
     "Analyzing results for blood pack:",
-    "Blood volume: 0 cl, type untyped."
+    "Blood volume: 0 L, type untyped."
 )
 unchanged(typed_bag, typed_before_scan, "the analyzer preserves the typed bag")
 unchanged(untyped, untyped_before_scan, "the analyzer preserves the empty bag")

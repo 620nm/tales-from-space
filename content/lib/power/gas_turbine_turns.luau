@@ -103,11 +103,12 @@ end
 -- The damage alarm (turbine.dm:661-662): the rotor speaks on the
 -- engineering channel, its `damage_alarm` line, and sounds its alert.
 local function alarm(rotor: Handle, integrity: number): ()
-    local percent = string.format("%.2f", integrity)
     sim.radio.say({
         speaker = rotor,
         channel = ALARM_CHANNEL,
-        text = sim.msg(record_lib.MESSAGE .. "damage_alarm", { integrity = percent }),
+        text = sim.msg(record_lib.MESSAGE .. "damage_alarm", {
+            integrity = sim.qty(integrity, "percent", { decimals = 2 }),
+        }),
     })
     local at = rotor.tile
     if at ~= nil then
