@@ -519,37 +519,62 @@
           {
             "id": "brute",
             "label": "Brute",
-            "suffix": ""
+            "suffix": "",
+            "unit": null
           },
           {
             "id": "burn",
             "label": "Burn",
-            "suffix": ""
+            "suffix": "",
+            "unit": null
           },
           {
             "id": "oxy",
             "label": "Oxygen loss",
-            "suffix": ""
+            "suffix": "",
+            "unit": null
           },
           {
             "id": "tox",
             "label": "Toxin load",
-            "suffix": ""
+            "suffix": "",
+            "unit": null
           },
           {
             "id": "pressure",
             "label": "Pressure",
-            "suffix": ""
+            "suffix": "",
+            "unit": {
+              "dimension": {
+                "pressure_pa": {
+                  "policy": "kpa_anchored"
+                }
+              },
+              "offset": 0.0,
+              "precision": "adaptive_ladder",
+              "scale": 1000.0
+            }
           },
           {
             "id": "temperature",
             "label": "Temperature",
-            "suffix": "C"
+            "suffix": "C",
+            "unit": {
+              "dimension": {
+                "temperature_k": {
+                  "mode": "celsius"
+                }
+              },
+              "offset": 273.15,
+              "precision": "adaptive_ladder",
+              "scale": 1.0
+            }
           },
           {
             "id": "tank",
             "label": "Tank",
-            "suffix": ""
+            "suffix": "",
+            "unit": null
           }
         ]
       },
