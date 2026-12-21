@@ -18,8 +18,9 @@ const fromEngine = path => import(pathToFileURL(join(deps.ENGINE, "tools", path)
 const { probeKit } = await fromEngine("scene-look-stage.mjs");
 const { decode } = await fromEngine("ui-lab/png.mjs");
 const { countChangedPixels } = await fromEngine("gui-web-join/browser-controls.mjs");
-const remoteHand = /\/remote\/android_[^/]+\/hand\/0\/pick$/;
-const remoteIcon = /\/remote\/android_[^/]+\/hand\/0\/pick\/icon$/;
+const remoteNode = (path) => new RegExp(String.raw`/remote/\d+(?:/android_[^/]+|:[0-9a-f]+)/${path}$`);
+const remoteHand = remoteNode("hand/0/pick");
+const remoteIcon = remoteNode("hand/0/pick/icon");
 const viewport = /\/remote-viewport$/;
 
 async function waitForRemote(cdp, expression) {
@@ -89,6 +90,8 @@ async function launch(cdp, state, player, shell, api) {
     ok: (await cdp.evaluate("globalThis.__camera?.()?.ppt")) > 0,
     why: "waiting for a painted map",
   }));
+  await deps.tapKey(cdp, { code: "Minus", key: "-", windowsVirtualKeyCode: 189, nativeVirtualKeyCode: 189 });
+  await delay(200);
   const laptop = await scene.css({ x: player.at.x - 0.5, y: player.at.y + 0.5 });
   const android = await scene.css({ x: shell.at.x + 0.5, y: shell.at.y + 0.5 });
   for (const expected of ["off", "on"]) {
@@ -188,7 +191,7 @@ function wrenchAxis(background, frame, tile) {
 
 async function throwWrench(cdp, evidence, api, center, tile, wrench) {
   const seq = await ledgerCursor(...api);
-  await click(cdp, /\/remote\/android_[^/]+\/throw_mode$/);
+  await click(cdp, remoteNode("throw_mode"));
   await waitForRemote(cdp, "state?.throwing === true");
   const lane = { x: center.x, y: center.y - 2 * tile, width: 7 * tile, height: 3 * tile };
   const background = decode(await crop(cdp, evidence, "aim", lane));
@@ -211,6 +214,33 @@ async function throwWrench(cdp, evidence, api, center, tile, wrench) {
   )), "the wrench must rotate while traversing the camera");
 }
 
+async function compareWorld(cdp, shell, center, tile, evidence) {
+  const scene = probeKit(cdp, [0, 0]);
+  const actor = await scene.css({ x: shell.at.x + 0.5, y: shell.at.y + 0.5 });
+  assert.equal(await scene.tileCss(), tile);
+  await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 4, y: 4 });
+  await delay(300);
+  const png = await cdp.screenshot();
+  await writeFile(join(evidence, "shared-world.png"), png);
+  const { width, rgba } = decode(png);
+  const pixel = (point, x, y) => 4 * ((Math.round(point.y) + y) * width + Math.round(point.x) + x);
+  let mismatched = 0, lit = 0, count = 0;
+  // Compare the same six by three visible tiles in a single presented frame.
+  for (let y = -tile; y < 2 * tile; y++) {
+    for (let x = -3 * tile; x < 3 * tile; x++) {
+      const a = pixel(actor, x, y), b = pixel(center, x, y);
+      if (rgba[a + 1] > 35) lit++;
+      if (rgba[a] !== rgba[b] || rgba[a + 1] !== rgba[b + 1] || rgba[a + 2] !== rgba[b + 2]) {
+        mismatched++;
+      }
+      count++;
+    }
+  }
+  console.log({ actor, center: { x: center.x, y: center.y }, tile, count, mismatched, lit });
+  assert.ok(lit > count / 3, "the primary sample must include the lit room");
+  assert.equal(mismatched, 0, "primary and controlled world pixels must agree");
+}
+
 async function exercise(tab, srv, evidence) {
   const { cdp } = tab;
   const api = [srv.apiOrigin, srv.apiSecret];
@@ -229,6 +259,7 @@ async function exercise(tab, srv, evidence) {
   const tile = Number(atlas.match(/\btile:\s*(\d+)/)?.[1]);
   assert.ok(tile > 0, "missing baked atlas tile size");
   const center = await waitForControl(deps, cdp, viewport, "laptop viewport");
+  await compareWorld(cdp, initial.shell, center, tile, evidence);
   const near = await pickup(cdp, evidence, state, { x: center.x + tile, y: center.y }, "near");
   await move(cdp, state, initial.shell.at.x + 1);
   await throwWrench(cdp, evidence, api, center, tile, near.item);
@@ -237,17 +268,17 @@ async function exercise(tab, srv, evidence) {
   console.log({ operator: apart.player.at, controlled: apart.shell.at });
   const far = await pickup(cdp, evidence, state, { x: center.x, y: center.y - tile }, "remote");
   assert.deepEqual(far.audio, near.audio, "the remote ear plays the same wrench sample");
-  await click(cdp, /\/remote\/android_[^/]+\/drop$/);
+  await click(cdp, remoteNode("drop"));
   await state((_, s) => s.hands[0] === null, "distant shell dropped its tool");
   const seq = await ledgerCursor(...api);
-  await click(cdp, /\/remote\/android_[^/]+\/chat\/\d+$/);
+  await click(cdp, remoteNode("chat"));
   await delay(200);
   await typeKeyDown(cdp, "shell check");
   await deps.pressEnter(cdp);
   await waitForLedger(...api, seq, rows => rows.some(r =>
     r.event === "said" && r.text === "shell check"), "remote speech");
   await waitForRemote(cdp, 'log?.some(line => line.text === "shell check")');
-  await waitForBoxKey(deps, cdp, /\/remote\/android_[^/]+\/log\/\d+/, "remote chat log");
+  await waitForBoxKey(deps, cdp, remoteNode("log/\\d+.*"), "remote chat log");
   await writeFile(join(evidence, "speech.png"), await cdp.screenshot());
   await click(cdp, /\/close_app$/);
   await waitForBoxGone(deps, cdp, viewport, "disconnected viewport");
@@ -273,7 +304,7 @@ async function main() {
       mode: "free_build", mapRel: await writePerspectiveMap(scratch.dir), playtest: true, scratch,
     });
     await withWatchdog("perspectives-live", 180_000, async () => {
-      tab = await openGui(deps, chrome, srv, { width: 1600, height: 1000 });
+      tab = await openGui(deps, chrome, srv, { width: 2688, height: 1000 });
       await exercise(tab, srv, evidence);
     });
     console.log("ok    perspectives-live");
