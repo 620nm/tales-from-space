@@ -169,22 +169,4 @@ return {
             mint_step = { by = "servo", law = "divide", clamp = { 0.005, 0.025 } },
         },
     },
-    variants = {
-        -- tg's `/fullupgrade` board, which stocks its frame with tier
-        -- fours (machine_circuitboards.dm:765-773). tg asks for two of
-        -- each; this machine has the socket count its plain board has,
-        -- so the variant fills the sockets it HAS rather than growing
-        -- new ones. No lathe prints the board here, so an upgraded
-        -- dispenser is a thing a map places.
-        fullupgrade = {
-            name_label = "lunatic/tfs:entity.chem_dispenser.fullupgrade.name",
-            name = "chem dispenser (upgraded)",
-            props = {
-                bin_1 = "4",
-                bin_2 = "4",
-                capacitor_1 = "4",
-                servo_1 = "4",
-            },
-        },
-    },
 }

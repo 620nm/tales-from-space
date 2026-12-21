@@ -17,7 +17,6 @@ return {
         flavor = "A steel electrolysis cabinet topped with paired glass collection columns.",
     },
     states = { "standby", "off", "working", "open_empty", "open_beaker", "open" },
-    palette_states = { "standby", "off", "working", "open_empty", "open_beaker", "open" },
     state_sprites = {
         standby = "electrolyzer",
         off = "electrolyzer_off",

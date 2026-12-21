@@ -17,7 +17,6 @@ return {
         flavor = "A domed thermal retort drum with a top riser and a lower carbon drawer.",
     },
     states = { "standby", "off", "working", "open_empty", "open_beaker", "open" },
-    palette_states = { "standby", "off", "working", "open_empty", "open_beaker", "open" },
     state_sprites = {
         standby = "pyrolyzer",
         off = "pyrolyzer_off",

@@ -91,17 +91,4 @@ return {
             temperature = { ideal_k = 293.15, loss_per_k = 0.002, floor = 0.2 },
         },
     },
-    variants = {
-        -- tg's `/fullupgrade` boards ship a frame stocked with tier
-        -- fours (machine_circuitboards.dm:766-773). There is no such
-        -- board here -- a lathe would print it -- so the upgraded
-        -- chamber is a preconfiguration a map may place, and its tier is
-        -- exactly the placement key a mapper could have written by hand
-        -- (docs/MAP-PROPERTIES.md).
-        fullupgrade = {
-            name_label = "lunatic/tfs:entity.chem_heater.fullupgrade.name",
-            name = "reaction chamber (upgraded)",
-            props = { laser_1 = "4" },
-        },
-    },
 }

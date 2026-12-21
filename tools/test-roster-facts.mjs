@@ -327,3 +327,33 @@ fact("one blend is the air an unpainted tile opens with", () => {
   assert.deepEqual(defaults.map((blend) => blend.id), ["breathable_air"], "breathable air alone is the pack's default blend");
   assert.equal(defaults[0].name, "Breathable air", "the default blend is shown as Breathable air");
 });
+
+fact("chem dispenser, reaction chamber, electrolyzer, and pyrolyzer offer only standard entries", () => {
+  const machines = roster.machines ?? [];
+  for (const id of ["chem_dispenser", "chem_heater"]) {
+    assert(machines.some((entry) => entry.id === id), `roster.machines includes ${id}`);
+    assert.deepEqual(
+      machines.filter((entry) => entry.base === id).map((entry) => entry.id),
+      [],
+      `${id} declares no machine variants`,
+    );
+  }
+  const editorPrototypes = roster.editor?.prototypes ?? [];
+  for (const id of ["chem_dispenser.fullupgrade", "chem_heater.fullupgrade"]) {
+    assert(
+      !editorPrototypes.some((entry) => entry.id === id),
+      `editor declaration omits ${id}`,
+    );
+  }
+  const structures = roster.structures ?? [];
+  for (const id of ["electrolyzer", "pyrolyzer"]) {
+    const entry = structures.find((row) => row.id === id);
+    assert(entry, `roster.structures includes ${id}`);
+    assert.deepEqual(entry.palette_states, ["standby"], `${id} offers only standby in the palette`);
+    assert.deepEqual(
+      entry.states,
+      ["standby", "off", "working", "open_empty", "open_beaker", "open"],
+      `${id} keeps all six runtime states`,
+    );
+  }
+});
