@@ -110,8 +110,8 @@ Lanes run concurrently where nothing orders them: the eight lints beside
 `hints`, `maps`, `lint-assets`, `roster` → `placeable`, `pack-node` (which
 waits for `roster`), `ui-fixture-drift` (serialized by
 `target/ui-fixture.lock`) and `specs` run side by side. Then `ui-shots` runs
-windowless GPUI shots, followed by the four functional live browser lanes
-(`world-pointer`, `lobby-live`, `staff-round-live`, `storage-live`)
+windowless GPUI shots, followed by the functional live browser lanes
+(`world-pointer`, `lobby-live`, `staff-round-live`, `storage-live`, `perspectives-live`)
 concurrently, and timing-sensitive `push-motion` alone last. `VERBOSE=1` runs
 every lane one at a time. Lanes run the engine binaries `build` produced
 (`lunatic-server`, `lunatic-gateway` and `xtask` in one cargo selection,
@@ -162,6 +162,7 @@ to `target/gate/log/`, which the next run replaces.
 | `specs` | `tests/**/*_test.luau` through the engine's spec runner, including the actual boot/step assertions for focused map fixtures; its `--json` report proves each fixture was booted: every named spec ran once, passed, and lists the fixture in an untruncated `maps_loaded` (`tools/map-fixture-coverage.mjs`). |
 | `world-pointer`, `push-motion` | The fixtures in `tests/fixtures/`, driven in the real client against this pack's bake. |
 | `lobby-live`, `staff-round-live`, `storage-live` | Live browser checks in `tools/live/` on the real GPUI wasm client: lobby preparation and chat focus, staff session entry/exit and round operator pause/resume/start-now, and storage tray click and pointer drag. |
+| `perspectives-live` | Two browser sessions compare primary and remote pixels at two zoom levels on scratch maps. The lane checks interactions, hands, speech, throw spin, audio, four simultaneous camera windows without a body, `visible_to` restrictions and monochrome rendering. |
 
 The `maps` command checks both roots independently and prints their separate
 counts (`maps: N checked; tests/maps: M checked`); zero shipped maps is legal.

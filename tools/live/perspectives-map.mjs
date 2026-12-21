@@ -13,7 +13,7 @@ function wiring(x) {
   ).join("\n            ");
 }
 
-export async function writePerspectiveMap(dir) {
+export async function writePerspectiveMap(dir, root = PACK) {
   const path = join(dir, "perspectives.ron");
   const width = farStop + 6;
   const wall = "#".repeat(width);
@@ -46,5 +46,5 @@ export async function writePerspectiveMap(dir) {
     )],
     roof: ${JSON.stringify(Array(6).fill(".".repeat(width)))},
 )`);
-  return relative(PACK, path);
+  return relative(root, path);
 }

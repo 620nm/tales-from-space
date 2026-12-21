@@ -82,7 +82,7 @@ named gate lanes. Docs-only changes run `git diff --check`.
 `sh tools/check.sh` is THE GATE for this pack and runs from HERE: it finds the
 engine through `LUNATIC_ENGINE` and checks this pack end to end (strict Luau,
 the shared lints, the bake, content, maps, sprite names, the roster and the
-editor palette, `ui/`, the node checks, the specs and the two live browser
+editor palette, `ui/`, the node checks, the specs and the live browser
 fixtures). `README.md` §The gate lists every lane and what it proves. The full
 run (`GATE_LANDING=1 sh tools/check.sh`) is once per landing batch on the
 merged tip, by whoever merges runtime or content changes; failing lanes rerun

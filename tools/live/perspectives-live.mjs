@@ -7,20 +7,22 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
-  assertCleanConsole, createLiveScratch, delay, ledgerCursor, loadLiveDeps,
+  assertCleanConsole, createLiveScratch, delay, dragBetween, ledgerCursor, loadLiveDeps,
   openGui, startDev, typeKeyDown, waitForBoxGone, waitForBoxKey, waitForControl,
   waitForLedger, waitForState, waitForStatus, withWatchdog,
 } from "./harness.mjs";
+import { exerciseConsole, prepareConsole } from "./perspectives-console.mjs";
 import { farStop, writePerspectiveMap } from "./perspectives-map.mjs";
 
 const deps = await loadLiveDeps();
 const fromEngine = path => import(pathToFileURL(join(deps.ENGINE, "tools", path)).href);
 const { probeKit } = await fromEngine("scene-look-stage.mjs");
 const { decode } = await fromEngine("ui-lab/png.mjs");
-const { countChangedPixels } = await fromEngine("gui-web-join/browser-controls.mjs");
+const { canvasPicture, countChangedPixels } = await fromEngine("gui-web-join/browser-controls.mjs");
 const remoteNode = (path) => new RegExp(String.raw`/remote/\d+(?:/android_[^/]+|:[0-9a-f]+)/${path}$`);
-const remoteHand = remoteNode("hand/0/pick");
-const remoteIcon = remoteNode("hand/0/pick/icon");
+const hand = (index, suffix = "") => remoteNode("i\\d+/hand/" + index + "/pick" + suffix);
+const remoteHand = hand(0);
+const remoteIcon = hand(0, "/icon");
 const viewport = /\/remote-viewport$/;
 
 async function waitForRemote(cdp, expression) {
@@ -42,11 +44,23 @@ async function secondary(cdp, { x, y }) {
   }
 }
 
-async function crop(cdp, evidence, name, rect) {
+const webgpu = new WeakSet();
+
+async function picture(cdp, rect) {
+  if (webgpu.has(cdp)) {
+    const png = await canvasPicture(cdp, rect);
+    assert.ok(png, "WebGPU canvas export unavailable");
+    return png;
+  }
+  if (!rect) return cdp.screenshot();
   const { data } = await cdp.call("Page.captureScreenshot", {
     format: "png", captureBeyondViewport: false, clip: { ...rect, scale: 1 },
   });
-  const png = Buffer.from(data, "base64");
+  return Buffer.from(data, "base64");
+}
+
+async function crop(cdp, evidence, name, rect) {
+  const png = await picture(cdp, rect);
   await writeFile(join(evidence, name + ".png"), png);
   return png;
 }
@@ -112,19 +126,35 @@ async function launch(cdp, state, player, shell, api) {
 
 // Match the baked sample even if a separate stream (such as ambient
 // audio) also starts. The final Vorbis granule counts decoded PCM frames.
-async function wrenchFrames() {
+async function soundFrames(name) {
   const assets = join(deps.PACK_WEB, "assets");
   const delivery = await readFile(join(assets, "delivery.ron"), "utf8");
-  const sha = delivery.match(/"wrench_pickup",\s*\(\s*sha256:\s*"([0-9a-f]+)"/)?.[1];
-  assert.ok(sha, "no wrench pickup in this bake");
+  const sha = delivery.match(new RegExp(String.raw`"${name}",\s*\(\s*sha256:\s*"([0-9a-f]+)"`))?.[1];
+  assert.ok(sha, "missing sound in this bake: " + name);
   const ogg = await readFile(join(assets, "obj", sha + ".ogg"));
   const last = ogg.lastIndexOf("OggS");
   assert.ok(last >= 0 && (ogg[last + 5] & 4), "missing final Vorbis page");
   return Number(ogg.readBigUInt64LE(last + 6));
 }
 
+async function inspectTool(cdp, evidence, target) {
+  await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", ...target });
+  const name = /\/hover\/name$/;
+  await waitForBoxKey(deps, cdp, name, "wrench hover");
+  // Several primary frames must leave a stationary camera pointer intact.
+  await delay(500);
+  await waitForBoxKey(deps, cdp, name, "stationary wrench hover");
+  await writeFile(join(evidence, "hover.png"), await picture(cdp));
+  await secondary(cdp, target);
+  const close = remoteNode("context-close");
+  await waitForControl(deps, cdp, close, "remote context");
+  await writeFile(join(evidence, "context.png"), await picture(cdp));
+  await click(cdp, close);
+  await waitForBoxGone(deps, cdp, close, "closed remote context");
+}
+
 async function pickup(cdp, evidence, state, target, label) {
-  const frames = await wrenchFrames();
+  const frames = await soundFrames("wrench_pickup");
   const rect = await controlRect(cdp, remoteHand);
   await waitForBoxGone(deps, cdp, remoteIcon, "initially empty remote hand");
   const before = await crop(cdp, evidence, label + "-empty", rect);
@@ -138,7 +168,7 @@ async function pickup(cdp, evidence, state, target, label) {
   assert.equal(sprite, "wrench");
   assert.deepEqual(await controlRect(cdp, remoteHand), rect);
   const after = await crop(cdp, evidence, label + "-held", rect);
-  await writeFile(join(evidence, label + "-pickup.png"), await cdp.screenshot());
+  await writeFile(join(evidence, label + "-pickup.png"), await picture(cdp));
   const changed = countChangedPixels(before, after);
   assert.ok(changed > 12, `remote hand sprite changed only ${changed} pixels`);
   await probeKit(cdp, [0, 0]).until("perspectives", "pickup audio", async () => ({
@@ -155,6 +185,16 @@ async function pickup(cdp, evidence, state, target, label) {
   return { item: shell.hands[0], audio: starts[0] };
 }
 
+async function transfer(cdp, evidence, state, item, from, to) {
+  const source = await waitForControl(deps, cdp, hand(from), "occupied remote hand");
+  const destination = await waitForControl(deps, cdp, hand(to), "empty remote hand");
+  await dragBetween(cdp, source, destination);
+  await state((_, s) => s.hands[from] === null && s.hands[to] === item, "android transferred the same tool");
+  await waitForBoxGone(deps, cdp, hand(from, "/icon"), "emptied source hand");
+  await waitForBoxKey(deps, cdp, hand(to, "/icon"), "destination hand icon");
+  await writeFile(join(evidence, "transfer-" + to + ".png"), await picture(cdp));
+}
+
 async function move(cdp, state, destination) {
   const key = { code: "KeyD", key: "d", windowsVirtualKeyCode: 68, nativeVirtualKeyCode: 68 };
   await cdp.call("Input.dispatchKeyEvent", { type: "keyDown", ...key });
@@ -167,12 +207,12 @@ async function move(cdp, state, destination) {
 }
 
 // The principal axis of the changed pixels follows the wrench regardless
-// of translation. Ignore the hand at the left edge and stationary scenery.
+// of translation. Exclude the hand, landing tile and pointer overlay.
 function wrenchAxis(background, frame, tile) {
   const { width, height, rgba } = decode(frame);
   let n = 0, sx = 0, sy = 0, xx = 0, yy = 0, xy = 0;
   for (let y = 0; y < height; y++) {
-    for (let x = Math.ceil(tile / 2); x < width; x++) {
+    for (let x = Math.ceil(tile / 2); x < width - 1.5 * tile; x++) {
       const i = 4 * (y * width + x);
       if (Math.abs(rgba[i + 1] - background.rgba[i + 1]) < 12) continue;
       n++;
@@ -196,6 +236,7 @@ async function throwWrench(cdp, evidence, api, center, tile, wrench) {
   const lane = { x: center.x, y: center.y - 2 * tile, width: 7 * tile, height: 3 * tile };
   const background = decode(await crop(cdp, evidence, "aim", lane));
   await deps.clickAt(cdp, center.x + 6 * tile, center.y);
+  await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 4, y: 4 });
   const times = [], axes = [];
   const start = performance.now();
   for (let i = 0; i < 16; i++) {
@@ -225,7 +266,7 @@ async function compareWorld(cdp, shell, tile, evidence, repeat, name) {
   assert.equal(await scene.tileCss(), tile);
   await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 4, y: 4 });
   await delay(300);
-  const png = await cdp.screenshot();
+  const png = await picture(cdp);
   await writeFile(join(evidence, name + ".png"), png);
   const { width, rgba } = decode(png);
   const pixel = (point, x, y) => 4 * ((Math.round(point.y) + y) * width + Math.round(point.x) + x);
@@ -259,7 +300,6 @@ async function exercise(tab, srv, evidence) {
     return { player: player(st), shell: shell(st) };
   };
   const initial = await state((p, s) => p.hands[0] === null && s.hands[0] === null, "two empty hands");
-  await cdp.evaluate(`(${observePresentation})()`);
   const laptop = await launch(cdp, state, initial.player, initial.shell, api);
   // At DPR 1 the secondary camera uses the pack's native tile density.
   const atlas = await readFile(join(deps.PACK_WEB, "assets/atlas.ron"), "utf8");
@@ -275,7 +315,9 @@ async function exercise(tab, srv, evidence) {
   await cdp.call("Input.dispatchMouseEvent", { type: "mouseWheel", ...at, deltaX: 0, deltaY: 120 });
   await delay(250);
   await compareWorld(cdp, initial.shell, tile, evidence, 1, "restored");
-  const near = await pickup(cdp, evidence, state, { x: center.x + tile, y: center.y }, "near");
+  const tool = { x: center.x + tile, y: center.y };
+  await inspectTool(cdp, evidence, tool);
+  const near = await pickup(cdp, evidence, state, tool, "near");
   await move(cdp, state, initial.shell.at.x + 1);
   await throwWrench(cdp, evidence, api, center, tile, near.item);
   await move(cdp, state, farStop);
@@ -283,6 +325,8 @@ async function exercise(tab, srv, evidence) {
   console.log({ operator: apart.player.at, controlled: apart.shell.at });
   const far = await pickup(cdp, evidence, state, { x: center.x, y: center.y - tile }, "remote");
   assert.deepEqual(far.audio, near.audio, "the remote ear plays the same wrench sample");
+  await transfer(cdp, evidence, state, far.item, 0, 1);
+  await transfer(cdp, evidence, state, far.item, 1, 0);
   await click(cdp, remoteNode("drop"));
   await state((_, s) => s.hands[0] === null, "distant shell dropped its tool");
   const seq = await ledgerCursor(...api);
@@ -294,37 +338,55 @@ async function exercise(tab, srv, evidence) {
     r.event === "said" && r.text === "shell check"), "remote speech");
   await waitForRemote(cdp, 'log?.some(line => line.text === "shell check")');
   await waitForBoxKey(deps, cdp, remoteNode("log/\\d+.*"), "remote chat log");
-  await writeFile(join(evidence, "speech.png"), await cdp.screenshot());
+  await writeFile(join(evidence, "speech.png"), await picture(cdp));
   await click(cdp, /\/close_app$/);
   await waitForBoxGone(deps, cdp, viewport, "disconnected viewport");
   await waitForBoxGone(deps, cdp, remoteHand, "disconnected controls");
   const final = await state((p, s) => p.hands[0] === laptop && s.hands[0] === null, "independent hands");
   assert.deepEqual(final.player.at, initial.player.at);
-  const status = await waitForStatus(srv.apiOrigin, s => s.phase === "playing", "still playing");
-  assert.equal(status.item_anomalies ?? 0, 0);
-  assert.equal(status.ledger_sink_fault ?? null, null);
-  assertCleanConsole(tab, "perspectives-live");
 }
 
-async function main() {
-  const scratch = await createLiveScratch("perspectives-live");
-  const evidence = await mkdtemp(join(deps.PACK, "target", "perspectives-"));
-  console.log("Evidence", evidence);
+async function run(label, evidence, dimensions, consoleSession) {
+  const scratch = await createLiveScratch(label);
   let chrome, srv, tab;
   try {
+    const session = consoleSession ? { ...deps, PACK: await prepareConsole(deps.PACK, scratch.dir) } : deps;
     chrome = await deps.launchChrome({ profileDir: join(scratch.dir, "chrome") });
     assert.ok(chrome, "no Chromium binary found (set CHROME)");
     scratch.track(() => chrome.process?.kill("SIGTERM"));
-    srv = await startDev(deps, scratch.dir, "perspectives", {
-      mode: "free_build", mapRel: await writePerspectiveMap(scratch.dir), playtest: true, scratch,
+    srv = await startDev(session, scratch.dir, label, {
+      mode: "free_build", mapRel: await writePerspectiveMap(scratch.dir, session.PACK), playtest: true, scratch,
     });
-    await withWatchdog("perspectives-live", 180_000, async () => {
-      tab = await openGui(deps, chrome, srv, { width: 2688, height: 1000 });
-      await exercise(tab, srv, evidence);
+    await withWatchdog(label, 180_000, async () => {
+      tab = await openGui(session, chrome, srv, dimensions);
+      const renderer = await tab.cdp.evaluate(`(async () => {
+        const canvas = document.querySelector("canvas");
+        if (canvas.getContext("webgpu")) {
+          const adapter = await navigator.gpu.requestAdapter();
+          return ["WebGPU", adapter?.info?.description || adapter?.info?.architecture];
+        }
+        const gl = canvas.getContext("webgl2");
+        if (!gl) throw Error("No camera presentation context");
+        const info = gl.getExtension("WEBGL_debug_renderer_info");
+        return ["WebGL2", info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)];
+      })()`);
+      if (renderer[0] === "WebGPU") webgpu.add(tab.cdp);
+      console.log(label, renderer);
+      await tab.cdp.evaluate(`(${observePresentation})()`);
+      if (consoleSession) {
+        await exerciseConsole({ deps: session, tab, srv, evidence, decode, soundFrames, controlRect, picture });
+      } else {
+        await exercise(tab, srv, evidence);
+      }
+      const status = await waitForStatus(srv.apiOrigin, s => s.phase === "playing", "still playing");
+      assert.equal(status.item_anomalies ?? 0, 0);
+      assert.equal(status.ledger_sink_fault ?? null, null);
+      assertCleanConsole(tab, label);
     });
-    console.log("ok    perspectives-live");
+    console.log("ok   ", label);
   } catch (error) {
-    if (tab) await tab.cdp.screenshot().then(png => writeFile(join(evidence, "failure.png"), png)).catch(() => {});
+    if (tab) await picture(tab.cdp)
+      .then(png => writeFile(join(evidence, label + "-failure.png"), png)).catch(() => {});
     throw error;
   } finally {
     tab?.cdp.close();
@@ -332,6 +394,13 @@ async function main() {
     await chrome?.stop().catch(() => {});
     await scratch.release();
   }
+}
+
+async function main() {
+  const evidence = await mkdtemp(join(deps.PACK, "target", "perspectives-"));
+  console.log("Evidence", evidence);
+  await run("perspectives-live", evidence, { width: 2688, height: 1000 }, false);
+  await run("perspectives-console", evidence, { width: 1440, height: 900 }, true);
 }
 
 main().catch(error => {

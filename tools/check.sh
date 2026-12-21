@@ -108,7 +108,7 @@ GATE=${GATE:-$PACK/target/gate}
 LOCK=$GATE.lock
 VERBOSE=${VERBOSE:-0}
 ONLY=$*
-PACK_LANES="luau luau-idioms middle-pin lint-units tree-shape terms doc-budget engine-revision build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live staff-round-live storage-live"
+PACK_LANES="luau luau-idioms middle-pin lint-units tree-shape terms doc-budget engine-revision build bake content hints maps lint-assets roster placeable pack-ui-build pack-node ui-fixture-drift specs ui-shots world-pointer push-motion lobby-live staff-round-live storage-live perspectives-live"
 
 # want NAME -- whether this run selected the lane NAME.
 want() {
@@ -174,7 +174,7 @@ if { want pack-node || want ui-shots; } && [ ! -d "$ENGINE/pack-ui/node_modules"
 fi
 # This pack's served document root: the whole bake, inside this
 # repository, never the engine's. Read back by every headless
-# subcommand and by both live browser runners as `--web`. Overridable
+# subcommand and by the live browser runners as `--web`. Overridable
 # so a check of this gate can point it at a scratch root, and REFUSED
 # inside the engine, which makes the promise above enforced rather
 # than merely written down.
@@ -334,7 +334,7 @@ CARRY_PRODUCERS="build bake roster pack-ui-build"
 # held inputs even when producers were omitted ($ENGINE/tools/gate/carry.sh).
 CARRY_INDEPENDENT="luau luau-idioms middle-pin lint-units tree-shape terms doc-budget engine-revision"
 # Browser-driven lanes whose carry ledger adds browser versions and browser env vars.
-CARRY_BROWSER_GATES="world-pointer push-motion lobby-live staff-round-live storage-live"
+CARRY_BROWSER_GATES="world-pointer push-motion lobby-live staff-round-live storage-live perspectives-live"
 # What these lanes run against beyond this pack's own tree: the engine's
 # checkout and compiled GUI web bundle, plus its pack-ui install and toolchain.
 # An unknown engine tree keeps nothing.
@@ -1299,7 +1299,7 @@ BAKE=$BUILD
 wants_the_bake() {
   for reader in content maps lint-assets roster placeable pack-node specs \
     ui-fixture-drift ui-shots world-pointer push-motion lobby-live \
-    staff-round-live storage-live; do
+    staff-round-live storage-live perspectives-live; do
     want "$reader" && return 0
   done
   return 1
@@ -1460,13 +1460,14 @@ live_lane_run() {
     lobby-live) run lobby-live node "$PACK/tools/live/lobby-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
     staff-round-live) run staff-round-live node "$PACK/tools/live/staff-round-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
     storage-live) run storage-live node "$PACK/tools/live/storage-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
+    perspectives-live) run perspectives-live node "$PACK/tools/live/perspectives-live.mjs" "$ENGINE" --web "$PACK_WEB" ;;
     push-motion) run push-motion push_motion_check ;;
   esac
 }
 
 LIVE_PAIR_SKIP=
 if [ ! -f "$STOP" ] && [ -z "$UI_BUILT" ]; then
-  for lane in world-pointer lobby-live staff-round-live storage-live push-motion; do
+  for lane in world-pointer lobby-live staff-round-live storage-live perspectives-live push-motion; do
     if want "$lane"; then
       LIVE_PAIR_SKIP=$(live_pair_skip)
       break
@@ -1474,7 +1475,7 @@ if [ ! -f "$STOP" ] && [ -z "$UI_BUILT" ]; then
   done
 fi
 
-for lane in world-pointer lobby-live staff-round-live storage-live; do
+for lane in world-pointer lobby-live staff-round-live storage-live perspectives-live; do
   want "$lane" || continue
   spawn live_lane_run "$lane"
 done

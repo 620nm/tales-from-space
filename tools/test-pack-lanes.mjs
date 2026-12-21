@@ -123,7 +123,7 @@ test("CARRY_PRODUCERS, CARRY_INDEPENDENT and CARRY_BROWSER_GATES are disjoint su
     assert(!prodSet.has(lane), `browser ${lane} is not also a producer`);
     assert(!indSet.has(lane), `browser ${lane} is not also independent`);
   }
-  for (const expected of ["world-pointer", "push-motion", "lobby-live", "staff-round-live", "storage-live"]) {
+  for (const expected of ["world-pointer", "push-motion", "lobby-live", "staff-round-live", "storage-live", "perspectives-live"]) {
     assert(browser.includes(expected), `CARRY_BROWSER_GATES includes ${expected}`);
   }
 });
@@ -235,15 +235,17 @@ spawn_stop
 });
 
 test("committed live browser lanes run functional checks concurrently and isolate push-motion", () => {
-  for (const lane of ["world-pointer", "lobby-live", "staff-round-live", "storage-live", "push-motion"]) {
+  for (const lane of ["world-pointer", "lobby-live", "staff-round-live", "storage-live", "perspectives-live", "push-motion"]) {
     assert(listed.includes(lane), `PACK_LANES includes ${lane}`);
   }
-  for (const lane of ["lobby-live", "staff-round-live", "storage-live"]) {
+  for (const lane of ["lobby-live", "staff-round-live", "storage-live", "perspectives-live"]) {
+    assert(gate.includes(`${lane}) run ${lane} node "$PACK/tools/live/${lane}.mjs" "$ENGINE" --web "$PACK_WEB"`),
+      `${lane} runs against the selected engine and pack bake`);
     assert(existsSync(join(packRoot, "tools/live", `${lane}.mjs`)), `tools/live/${lane}.mjs exists`);
   }
   assert.match(
     gate,
-    /LIVE_PAIR_SKIP=\$\(live_pair_skip\)[\s\S]*?for lane in world-pointer lobby-live staff-round-live storage-live;\s*do[\s\S]*?spawn live_lane_run "\$lane"[\s\S]*?done\s*join_spawned\s*stage_stop_if_failed\s*live_lane_run push-motion/,
+    /LIVE_PAIR_SKIP=\$\(live_pair_skip\)[\s\S]*?for lane in world-pointer lobby-live staff-round-live storage-live perspectives-live;\s*do[\s\S]*?spawn live_lane_run "\$lane"[\s\S]*?done\s*join_spawned\s*stage_stop_if_failed\s*live_lane_run push-motion/,
     "functional live lanes spawn concurrently behind live_pair_skip and join before isolated push-motion",
   );
 });
