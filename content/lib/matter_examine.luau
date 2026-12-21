@@ -148,7 +148,7 @@ local function rows(read: MatterRead, keep: (MatterPhases, Phase) -> boolean): {
 end
 
 local function said(key: string, line: string, row: Row): ExamineLineRow
-    local values: { [string]: string | number | boolean } = { amount = string.format("%.2f", row.moles), substance = row.name }
+    local values: { [string]: string | number | boolean | Quantity } = { amount = string.format("%.2f", row.moles), substance = row.name }
     if row.phase == "solid" or row.phase == "liquid" then
         values.volume = liters(row.ml)
     end

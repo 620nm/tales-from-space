@@ -86,7 +86,7 @@ local function zero(rotor: Handle): ()
 end
 gas_turbine_turns.zero = zero
 
-type Placeholders = { [string]: boolean | number | string }
+type Placeholders = { [string]: boolean | number | string | Quantity }
 
 local function shout(rotor: Handle, key: string, values: Placeholders): ()
     local at = rotor.tile

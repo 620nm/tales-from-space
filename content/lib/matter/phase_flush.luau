@@ -53,7 +53,7 @@ end
 
 local active_ops: { FlushOperation } = {}
 
-local function send_msg(actor: Handle, key: string, args: { [string]: string | number | boolean }): ()
+local function send_msg(actor: Handle, key: string, args: { [string]: string | number | boolean | Quantity }): ()
     sim.message.send({
         recipient = actor,
         message = sim.msg(key, args),

@@ -51,7 +51,7 @@ local active_view_by_laptop: { [string]: ActiveAppView } = {}
 local active_owner_by_laptop: { [string]: string } = {}
 local cleared_by_laptop: { [string]: boolean } = {}
 
-local function notify(actor: Handle, key: string, args: { [string]: boolean | number | string }?): ()
+local function notify(actor: Handle, key: string, args: { [string]: boolean | number | string | Quantity }?): ()
     if actor.alive then
         sim.message.send({ recipient = actor, message = sim.msg(key, args or {}) })
     end

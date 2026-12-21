@@ -75,7 +75,7 @@ local function prototype_of(entity: Handle): string?
     return nil
 end
 
-local function notify(actor: Handle, key: string, args: { [string]: boolean | number | string }?): ()
+local function notify(actor: Handle, key: string, args: { [string]: boolean | number | string | Quantity }?): ()
     if actor.alive then
         sim.message.send({ recipient = actor, message = sim.msg(key, args or {}) })
     end
