@@ -89,7 +89,8 @@ function observePresentation() {
   Worker.prototype.postMessage = function(msg, ...rest) {
     if (typeof msg === "string" && msg.includes("view_json")) {
       try {
-        const remote = JSON.parse(JSON.parse(msg).view_json).state?.remote;
+        const { remote, hover } = JSON.parse(JSON.parse(msg).view_json).state;
+        trace.hover = hover;
         if (remote?.active) trace.remote = remote;
       } catch {}
     }
@@ -97,7 +98,7 @@ function observePresentation() {
   };
 }
 
-async function launch(cdp, state, player, shell, api) {
+async function launch(cdp, state, player, shell, api, evidence) {
   await waitForControl(deps, cdp, /\/hand\/0\/pick$/, "primary hands");
   const scene = probeKit(cdp, [0, 0]);
   await scene.until("perspectives", "primary camera", async () => ({
@@ -106,6 +107,8 @@ async function launch(cdp, state, player, shell, api) {
   }));
   await deps.tapKey(cdp, { code: "Minus", key: "-", windowsVirtualKeyCode: 189, nativeVirtualKeyCode: 189 });
   await delay(200);
+  const tool = await scene.css({ x: shell.at.x + 1.5, y: shell.at.y + 0.5 });
+  const hover = await wrenchHover(cdp, evidence, tool, "primary");
   const laptop = await scene.css({ x: player.at.x - 0.5, y: player.at.y + 0.5 });
   const android = await scene.css({ x: shell.at.x + 0.5, y: shell.at.y + 0.5 });
   for (const expected of ["off", "on"]) {
@@ -121,7 +124,7 @@ async function launch(cdp, state, player, shell, api) {
   await click(cdp, /\/use_self$/);
   await click(cdp, /\/app\/\d+\/launch$/);
   await waitForBoxKey(deps, cdp, remoteHand, "android hand");
-  return held.player.hands[0];
+  return { laptop: held.player.hands[0], hover };
 }
 
 // Match the baked sample even if a separate stream (such as ambient
@@ -137,13 +140,32 @@ async function soundFrames(name) {
   return Number(ogg.readBigUInt64LE(last + 6));
 }
 
-async function inspectTool(cdp, evidence, target) {
+async function wrenchHover(cdp, evidence, target, label) {
   await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", ...target });
-  const name = /\/hover\/name$/;
-  await waitForBoxKey(deps, cdp, name, "wrench hover");
-  // Several primary frames must leave a stationary camera pointer intact.
+  await waitForBoxKey(deps, cdp, /\/hover\/name$/, "wrench hover");
+  // A stationary pointer must retain the card across primary and camera frames.
   await delay(500);
-  await waitForBoxKey(deps, cdp, name, "stationary wrench hover");
+  const rect = await controlRect(cdp, /\/hover\/preview$/);
+  const preview = await crop(cdp, evidence, label + "-preview", rect);
+  const { rgba } = decode(preview);
+  let detail = 0;
+  for (let i = 0; i < rgba.length; i += 4) if (rgba[i] > 75) detail++;
+  assert.ok(detail > 20, label + " wrench preview is blank");
+  const row = await cdp.evaluate("__perspectiveTrace.hover");
+  assert.equal(row.name, "wrench");
+  assert.equal(!!row.remote, label === "controlled");
+  assert.ok(row.name_label && row.appearance);
+  const actions = row.actions.map(a => a.id);
+  assert.ok(actions.includes("engine.action.take") && actions.includes("engine.action.examine"));
+  console.log("Hover", label, { detail, actions });
+  return { preview, name: row.name_label, actions };
+}
+
+async function inspectTool(cdp, evidence, target, primary) {
+  const controlled = await wrenchHover(cdp, evidence, target, "controlled");
+  assert.deepEqual(controlled.name, primary.name);
+  assert.deepEqual(controlled.actions, primary.actions);
+  assert.equal(countChangedPixels(primary.preview, controlled.preview), 0, "wrench previews differ");
   await writeFile(join(evidence, "hover.png"), await picture(cdp));
   await secondary(cdp, target);
   const close = remoteNode("context-close");
@@ -300,7 +322,7 @@ async function exercise(tab, srv, evidence) {
     return { player: player(st), shell: shell(st) };
   };
   const initial = await state((p, s) => p.hands[0] === null && s.hands[0] === null, "two empty hands");
-  const laptop = await launch(cdp, state, initial.player, initial.shell, api);
+  const { laptop, hover } = await launch(cdp, state, initial.player, initial.shell, api, evidence);
   // At DPR 1 the secondary camera uses the pack's native tile density.
   const atlas = await readFile(join(deps.PACK_WEB, "assets/atlas.ron"), "utf8");
   const tile = Number(atlas.match(/\btile:\s*(\d+)/)?.[1]);
@@ -316,7 +338,7 @@ async function exercise(tab, srv, evidence) {
   await delay(250);
   await compareWorld(cdp, initial.shell, tile, evidence, 1, "restored");
   const tool = { x: center.x + tile, y: center.y };
-  await inspectTool(cdp, evidence, tool);
+  await inspectTool(cdp, evidence, tool, hover);
   const near = await pickup(cdp, evidence, state, tool, "near");
   await move(cdp, state, initial.shell.at.x + 1);
   await throwWrench(cdp, evidence, api, center, tile, near.item);

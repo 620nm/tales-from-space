@@ -1,4 +1,5 @@
 -- Disposable playtest entry. Each press grants only the next console action.
+local android_shell = require("@lib/remote/android_shell")
 local ui_label = require("@lib/ui_label")
 
 local console = {}
@@ -58,6 +59,16 @@ local function far_light(): Handle
     error("missing distant light")
 end
 
+local function clear_shell(near: TileAddress): ()
+    for _, entity in sim.query.range(near, 1) do
+        if android_shell.is_android(entity) then
+            assert(not sim.entity.despawn({ entity = entity }))
+            return
+        end
+    end
+    error("missing shell at spawn")
+end
+
 local function open(player: Player, key: string, lens: string, site: TileAddress): ()
     assert(not sim.camera.open({ participant = player, key = key, lens = lens, at = site, label = key }))
 end
@@ -79,6 +90,8 @@ local function advance(ev: UiActionPayload): ()
         open(player, "right", "monitor", near)
         offer(player, "listen", "entity.wrench.name")
     elseif ev.action == "listen" then
+        -- Leave an empty tile for comparison with the opening frame.
+        clear_shell(near)
         cue(light, 1)
         cue(spawn, 2)
         offer(player, "move", "ui.staff.move")
@@ -86,6 +99,7 @@ local function advance(ev: UiActionPayload): ()
         assert(not sim.camera.move({ participant = player, key = "right", at = far, lens = "monitor" }))
         offer(player, "finish", "entity.screwdriver.name")
     elseif ev.action == "finish" then
+        cue(spawn, 2)
         cue(light, 3)
         assert(not sim.camera.close({ participant = player, key = "eyes" }))
         assert(not ui.close_participant({ participant = player, channel = CHANNEL }))

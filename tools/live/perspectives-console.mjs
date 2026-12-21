@@ -147,7 +147,7 @@ export async function exerciseConsole({ deps, tab, srv, evidence, decode, soundF
   assert.equal(near.silent.color, 0, "security feed must be monochrome");
   assert.equal(differences(near.left, near.right), 0, "coincident monitors disagree");
   const shell = differences(near.eyes, near.left, true);
-  assert.ok(shell > 40 && differences(near.eyes, near.left) - shell < 10, "expected only the organic lens to show the shell");
+  assert.ok(shell > 40 && differences(near.eyes, near.left) - shell < 10, "expected lens differences only at the shell");
 
   const cursor = await cdp.evaluate("__perspectiveTrace.starts.length");
   async function heard() {
@@ -156,6 +156,15 @@ export async function exerciseConsole({ deps, tab, srv, evidence, decode, soundF
   }
   await press();
   await until("wrench at both monitors", async () => (await heard()).some(a => a.samples === wrench));
+  await until("organic view clears to the original monitor floor after shell removal", async () => {
+    const png = await picture(cdp);
+    const image = decode(png);
+    const empty = sample(image, initial.eyes);
+    if (differences(near.eyes, empty, true) <= 40 || differences(near.left, empty, true) >= 10) return;
+    assert.ok(differences(sample(image, initial.left), empty, true) < 10, "empty shell tiles disagree");
+    await save("empty", png);
+    return true;
+  });
 
   // Shrink first so a substantial move can stay clear of the other feeds.
   const grip = await control(/\/watch\/left#grip-se$/);
@@ -186,17 +195,26 @@ export async function exerciseConsole({ deps, tab, srv, evidence, decode, soundF
     await save("retarget", png);
     return true;
   });
+  assert.deepEqual((await heard()).map(a => a.samples), [wrench], "unexpected playback during retarget");
   await press();
   await waitForBoxGone(deps, cdp, feed("eyes"), "organic camera");
-  await until("distant screwdriver", async () => (await heard()).some(a => a.samples === screwdriver));
+  async function checkPair() {
+    const starts = await heard();
+    const pair = starts.slice(1).map(a => a.samples);
+    if (!pair.includes(wrench) || !pair.includes(screwdriver)) return;
+    assert.deepEqual(pair.sort(), [wrench, screwdriver].sort(), "expected one start per listening site");
+    assert.ok(starts.every(a => a.peak > 0 && a.context === "running"));
+    return starts;
+  }
+  await until("near wrench and distant screwdriver together", checkPair);
   for (const key of ["left", "right", "silent"]) {
     assert.deepEqual(await rect(key), key === "left" ? moved : initial[key], key);
   }
   await observer();
   await save("retired", await picture(cdp));
-  const starts = await heard();
-  assert.deepEqual(starts.map(a => a.samples), [wrench, screwdriver]);
-  assert.ok(starts.every(a => a.peak > 0 && a.context === "running"));
+  await delay(500);
+  const starts = await checkPair();
+  assert.ok(starts, "missing playback after idle");
   console.log("Console", {
     matchingPixels: near.left.width * near.left.height,
     organicOnly: shell,
