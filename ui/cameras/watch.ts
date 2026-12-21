@@ -23,14 +23,29 @@ function initialSize(view: GameplayView) {
   return width >= 360 && height >= 300 ? { width, height } : compact;
 }
 
-/** Only the initial positions follow roster order. The host retains each
- *  window's geometry by camera key across moves, relabels and withdrawals. */
+// Untouched windows follow their source panel. Keep each source in its
+// guest-local slot until withdrawal, even when the roster changes order.
+const slots: (string | null)[] = [];
+
 export function cameraViews(view: GameplayView): UiNode[] {
   const nodes: UiNode[] = [];
   const cameras = camerasFromView(view);
-  if (!cameras.length) return nodes;
+  if (!cameras.length) {
+    slots.length = 0;
+    return nodes;
+  }
+  slots.forEach((key, index) => {
+    if (!cameras.some(camera => camera.key === key)) slots[index] = null;
+  });
   const { width, height } = initialSize(view);
-  cameras.forEach(({ key, label }, index) => {
+  cameras.forEach(({ key, label }) => {
+    let index = slots.indexOf(key);
+    if (index < 0) {
+      // Fill holes before growing, so the SDK roster limit also bounds slots.
+      index = slots.indexOf(null);
+      if (index < 0) index = slots.length;
+      slots[index] = key;
+    }
     const id = `watch/${key}`;
     const source = `watch-origin/${key}`;
     // Start in two rows below the status line, clear of chat and hands.

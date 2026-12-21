@@ -65,6 +65,33 @@ test("readout text hides arbitrary JSON and resolves only explicit labels", () =
   }
 });
 
+test("watch origins survive withdrawal and reordering until their camera closes", () => {
+  function origins(...keys) {
+    const view = {
+      body: false, documents: {}, log: [], viewport: { width: 1440, height: 960 },
+      state: { cameras: keys.map(key => ({ key, label: key })) },
+    };
+    hud.onView(view);
+    const nodes = walkNodes(hud.render(view));
+    return nodes.filter(node => node.id?.startsWith("watch-origin/")).map(node => {
+      const { right, top } = node.style;
+      return [node.id, right, top];
+    });
+  }
+
+  const initial = origins("eyes", "left", "right", "rear");
+  assert.equal(new Set(initial.map(([, x, y]) => `${x},${y}`)).size, 4);
+  const [eyes, left, right, rear] = initial;
+  assert.deepEqual(origins("left", "right", "rear"), [left, right, rear]);
+  assert.deepEqual(origins("rear", "right", "left"), [rear, right, left]);
+  assert.deepEqual(origins("rear", "new", "left", "right"), [
+    rear, ["watch-origin/new", ...eyes.slice(1)], left, right,
+  ]);
+  assert.deepEqual(origins(), []);
+  assert.deepEqual(origins("right"), [["watch-origin/right", ...eyes.slice(1)]]);
+  origins();
+});
+
 test("laptop desktop renders interactive remote viewport and full re-rendered HUD inside inner content", () => {
   const cameraKey = "android_AND-0001";
   const view = {
