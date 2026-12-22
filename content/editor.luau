@@ -822,7 +822,7 @@ add_group("structure", "machines", "medical", {
 })
 
 add_group("structure", "machines", "process", {
-    entry("crusher", { "crusher", "press", "hydraulic", "piston", "scrap", "process" }, { "name" }, nil),
+    entry("crusher", { "crusher", "press", "hydraulic", "piston", "process" }, { "name" }, nil),
     entry("electrolyzer", { "electrolyzer", "electrolysis", "water", "hydrogen", "oxygen", "process" }, { "name", "state" }, nil),
     entry("pyrolyzer", { "pyrolyzer", "furnace", "thermal", "burner", "process" }, { "name", "state" }, nil),
     entry("reflection_chamber", { "reflection", "chamber", "optics", "process", "atmos" }, { "name", "engaged", "inverted", "state" }, {

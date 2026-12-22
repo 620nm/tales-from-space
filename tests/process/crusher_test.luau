@@ -117,17 +117,10 @@ t.run_to_cue(id, crusher.CONTACT_CUE)
 local contact = stroke.start + clock.deadline_ticks(crusher.STROKE_SECONDS * 0.25)
 local gone = destroyed("crowbar")
 assert(#gone == 1 and gone[1].tick == contact, "the crowbar is crushed on the contact tick")
-local seated: SpecLedgerRow? = nil
-for _, row in t.ledger_rows("entity_transferred") do
-    if row.reason == "crushed" then
-        seated = row
-    end
-end
-assert(seated ~= nil and seated.tick == contact, "its scrap is on the bed the same tick")
 
 local bed_at_contact = assert(t.rig_point(id, "bed"), "the bed is painted at contact")
 t.run_ticks(1)
-assert(shown(crusher.SCRAP) and not shown(crowbar), "the viewer sees scrap for crowbar")
+assert(not shown(crowbar), "the viewer sees the bed bare")
 assert(table.find(t.sounds(p, X, Y), crusher.CONTACT_SOUND) ~= nil, "the crush is heard")
 -- One drawn frame later the ram has driven the bed down.
 t.run_ticks(clock.deadline_ticks(crusher.STROKE_SECONDS / 8))
@@ -135,7 +128,7 @@ local bed_sunk = assert(t.rig_point(id, "bed"), "the bed is painted while it is 
 assert(bed_sunk.offset_y ~= bed_at_contact.offset_y, "the bed moves with the lower piston")
 
 -- ---------------------------------------------------------------
--- 3. Strokes repeat, scrap survives them, and the ram guards the bed.
+-- 3. Strokes repeat on a bare bed, and a running ram guards its load.
 -- ---------------------------------------------------------------
 assert(strokes() == 1, "one switch orders one stroke")
 for _ = 1, length + 2 do
@@ -147,23 +140,18 @@ end
 local second = assert(t.rig_play(id), "the next stroke follows")
 assert(strokes() == 2 and second.start >= stroke.end_tick, "it follows the first one's end")
 assert(second.start <= stroke.end_tick + 1, "it waits at most a tick")
+-- Past this contact, so the wrench lies safe until the next.
 t.run_to_cue(id, crusher.CONTACT_CUE)
-t.run_ticks(1)
-assert(#destroyed(crusher.SCRAP) == 0 and shown(crusher.SCRAP), "scrap is not crushed again")
+local wrench = load_from(4, 2, "wrench")
 click_press()
-assert(t.hands(p).held == nil and shown(crusher.SCRAP), "a running crusher keeps its load")
+assert(t.hands(p).held == nil and shown(wrench), "a running crusher keeps its load")
 
 -- ---------------------------------------------------------------
 -- 4. A stroke stopped short of contact leaves its load whole.
 -- ---------------------------------------------------------------
 switch()
 assert(press().state == crusher.IDLE and t.rig_play(id) == nil, "the switch stops the crusher")
-click_press()
-assert(t.hands(p).held == crusher.SCRAP, "a stopped crusher gives up its load")
-t.drop(p)
-t.run_ticks(2)
-
-local wrench = load_from(4, 2, "wrench")
+assert(#destroyed("wrench") == 0 and shown(wrench), "the load outlives the stopped stroke")
 switch()
 local before = strokes()
 assert(t.rig_play(id) ~= nil, "the crusher runs again")

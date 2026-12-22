@@ -108,8 +108,8 @@ that strikes a lower one. Bottom to top:
 | 6 to 8 | the ram returns | 16,42 | | |
 
 - The bed point moves with the lower piston, so the load sinks with it.
-- The ram hides the load on frames 3 to 5. The script swaps the load for scrap
-  on the cue, where nobody can see the swap.
+- The ram hides the load on frames 3 to 5. The script destroys the load on the
+  cue, where nobody sees it vanish.
 - The last frame equals the idle picture. A finished animation holds its last
   frame until the next one starts, so make that frame a good place to wait.
 - A load is centered on the bed point. Leave room for a 32x32 item, or have

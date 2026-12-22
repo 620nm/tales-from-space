@@ -11,7 +11,6 @@
     sheets: [
         ("reflection_chamber", "art/machines/reflection_chamber.aseprite"),
         ("crusher", "art/machines/crusher.aseprite"),
-        ("debris", "obj/debris.dmi"),
     ],
     sprites: [
         // The crusher: a hydraulic press, 32x64 and standing on its tile, with
@@ -21,8 +20,6 @@
         // carry no facing, so these are literal rows, not a group.
         ("crusher_idle", Anchored(Ase("@crusher", "idle"), Base)),
         ("crusher_strike", Anchored(AseAnimOnce("@crusher", "strike"), Base)),
-        // What it leaves on the bed: one crumpled dark plate.
-        ("crushed_scrap", Dmi("@debris", "plastitaniummedium", 0)),
 
         // The pyrolyzer (methane cracker): a stepped twin-block retort and
         // condenser column with a right half-height beaker bay and lower ash

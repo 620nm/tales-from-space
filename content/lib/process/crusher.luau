@@ -10,8 +10,6 @@ return table.freeze({
     -- One whole stroke, in seconds. The art is drawn at 0.8, with contact a
     -- quarter of the way in; every frame stretches evenly.
     STROKE_SECONDS = 1.2,
-    -- What is left of anything the ram lands on.
-    SCRAP = "crushed_scrap",
     CONTACT_SOUND = "crusher_strike",
     SWITCH_SOUND = "switch_click",
     SPARKS = "lunatic/tfs:crusher_sparks",
