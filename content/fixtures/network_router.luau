@@ -60,6 +60,9 @@ local function advance(before: Unit?, link: LinkState): Unit
     local waiting = before.waiting + seen - before.seen
     if waiting > room then
         waiting = room
+    elseif waiting < 0 then
+        -- A member rebuilt between two looks counts from zero again.
+        waiting = 0
     end
     local phase: "idle" | "lit" | "gap" = "idle"
     if before.phase == "lit" then
