@@ -114,10 +114,10 @@ local BENCH = [==[(
                 (3, 1, "pump", "running", { "dir": "west", "target_kpa": 900.0, "channel": "l4" }),
                 (4, 1, "connector_port", { "pipe": "west", "channel": "l4" }),
                 (4, 1, "canister", { "blend": "canister_air" }),
-                (7, 1, "apc"),
+                (7, 1, "apn"),
             ],
-            // Backbone (L2) under the generator and the APC; room circuit (L1)
-            // from the APC's tile west along the corridor to the vent.
+            // Backbone (L2) under the generator and the APN; room circuit (L1)
+            // from the APN's tile west along the corridor to the vent.
             conduits: [
                 (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),

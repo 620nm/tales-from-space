@@ -31,6 +31,7 @@ return {
     name_label = "lunatic/tfs:entity.network_card.name",
     name = "network card",
     sprite = "network_card",
+    hint_tags = { "network_card" },
     examine = {
         flavor = "A short green card with a wire socket at one end. Every "
             .. "one is stamped with an address, and no two are stamped alike.",

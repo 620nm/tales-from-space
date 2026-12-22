@@ -49,7 +49,7 @@ t.world(
             ],
             structures: [
                 (10, 4, "player_spawn"),
-                (2, 1, "apc"),
+                (2, 1, "apn"),
                 (5, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (13, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (2, 3, "inlet_compressor", "closed", { "dir": "east" }),

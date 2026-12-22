@@ -44,7 +44,7 @@ t.world(
                 (3, 1, "player_spawn", { "jobs": "engineer" }),
                 (18, 1, "player_spawn", { "jobs": "assistant" }),
                 (20, 1, "player_spawn", { "jobs": "captain" }),
-                (3, 3, "apc"),
+                (3, 3, "apn"),
             ],
             items: [
                 (5, 2, "syringe"),

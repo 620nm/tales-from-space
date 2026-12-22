@@ -25,7 +25,7 @@ t.world(
                 "#...........#",
                 "#############",
             ],
-            structures: [(5, 1, "player_spawn"), (2, 1, "apc")],
+            structures: [(5, 1, "player_spawn"), (2, 1, "apn")],
             machines: [(4, 1, "chem_packager")],
             items: [
                 (5, 2, "beaker", { "blend": "resin_batch" }),

@@ -60,7 +60,7 @@ t.world(
                 (31, 1, "player_spawn", { "jobs": "captain" }),
                 (32, 1, "player_spawn", { "jobs": "engineer" }),
                 (33, 1, "player_spawn", { "jobs": "security" }),
-                (2, 2, "apc"),
+                (2, 2, "apn"),
             ],
             items: [
                 (1, 1, "encryption_key.medical"),
@@ -208,7 +208,7 @@ t.world(
                 (9, 1, "player_spawn", { "jobs": "captain" }),
                 (11, 1, "player_spawn", { "jobs": "engineer" }),
                 (12, 1, "player_spawn", { "jobs": "security" }),
-                (2, 2, "apc"),
+                (2, 2, "apn"),
             ],
             items: [
                 (1, 1, "encryption_key.medical"),

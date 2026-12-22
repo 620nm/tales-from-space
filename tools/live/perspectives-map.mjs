@@ -33,7 +33,7 @@ export async function writePerspectiveMap(dir, root = PACK) {
             (4, 3, "player_spawn", { "fallback": true }),
             (4, 3, "utility_outlet_port"),
             ${[4, farStop - 1].map(x => `
-            (${x + 1}, 3, "apc", { "l1_reserve": true, "l2": "input" }),
+            (${x + 1}, 3, "apn", { "l1_reserve": true, "l2": "input" }),
             (${x}, 4, "light"),
             (${x + 4}, 3, "generator"),`).join("")}
         ],

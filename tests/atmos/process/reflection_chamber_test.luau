@@ -680,7 +680,7 @@ local SIPHON_LOOP_WORLD = [==[(
             ],
             structures: [
                 (2, 4, "player_spawn"),
-                (3, 4, "apc"),
+                (3, 4, "apn"),
                 (3, 1, "reflection_chamber", { "blend": "uf6_loop_charge", "engaged": true }),
                 (3, 3, "temperature_gate", "armed", { "dir": "west", "temperature": 480.0 }),
                 (6, 2, "temperature_pump", "running", { "dir": "east", "ratio": 0.5 }),

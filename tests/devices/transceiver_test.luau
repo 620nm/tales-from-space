@@ -44,7 +44,7 @@ t.world(
                 "#......#",
                 "########",
             ],
-            structures: [(5, 1, "player_spawn"), (2, 2, "apc")],
+            structures: [(5, 1, "player_spawn"), (2, 2, "apn")],
             items: [
                 (4, 2, "metal"),
                 (5, 2, "cable_coil"),
@@ -207,7 +207,7 @@ t.run_seconds(2.0)
 local _ = t.messages(p)
 t.click(p, 6, 1, assert(t.target_at(p, 6, 1)))
 t.tick()
--- RELAYED, because the APC feeding this tower is a hub and every
+-- RELAYED, because the APN feeding this tower is a hub and every
 -- device it powers is hardwired under it (docs/devices/joining.md).
 assert(
     said(p, "The transceiver is on the air, carrying Lifeline, relayed through its network."),

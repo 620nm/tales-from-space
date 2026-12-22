@@ -1,3 +1,4 @@
+local area_box = require("@lib/power/area_box")
 local controller = require("@lib/controller")
 local media_drive = require("@lib/media_drive")
 local radio_relay = require("@lib/radio_relay")
@@ -15,7 +16,7 @@ local radio_relay = require("@lib/radio_relay")
 -- What is left is a sentence: a click that nothing took -- a bare hand,
 -- a tool with no step here -- was refused by the `needs_laptop` row
 -- (structures/access_point.luau), and the box says what it wants. A
--- crowbar's own step answers its click, so `resolved` keeps it quiet.
+-- crowbar has a row of its own: it opens the cover (lib/power/area_box.luau).
 local content = {
     id = "access_point",
 }
@@ -154,7 +155,18 @@ if sim ~= nil then
     })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    media_drive.attach(script_definition)
+    script_definition:handle(
+        "interaction.use",
+        { kind = "replace", route = "interact" },
+        function(ev: InteractionUsePayload): area_box.UseResult
+            if media_drive.insert(ev) then
+                return true
+            end
+            local link = sim.link_state(ev.subject)
+            return area_box.open(ev, link ~= nil and link.locked == true)
+        end
+    )
+    script_definition:handle("structure.replace.done", { kind = "react" }, area_box.replaced)
     script_definition:handle("link.message.done", { kind = "react" }, controller.message)
     script_definition:handle("link.service.delivery", { kind = "react" }, controller.message)
     script_definition:handle("link.service.reply", { kind = "react" }, controller.message)

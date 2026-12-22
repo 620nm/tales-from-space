@@ -15,7 +15,7 @@
 -- claim, both ways round on one bench: the same scrubber, the same
 -- room, the same waste main, aimed at the run and aimed away from it.
 
--- A room with a waste main leaving under the west wall, an APC and a
+-- A room with a waste main leaving under the west wall, an APN and a
 -- generator behind it. `{side}` is the only thing that changes.
 local function bench(side)
     return ([==[(
@@ -68,7 +68,7 @@ local function bench(side)
             structures: [
                 (5, 2, "player_spawn"),
                 (2, 1, "air_scrubber", "siphoning", { "pipe": "SIDE", "whole_air": true, "rate_lps": 200.0, "floor_kpa": 0.0 }),
-                (5, 2, "apc"),
+                (5, 2, "apn"),
             ],
         ),
     ],

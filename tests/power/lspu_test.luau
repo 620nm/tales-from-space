@@ -83,7 +83,7 @@ t.world(
                 (3, 3, "life_support_power_unit", { "dir": "east" }),
                 (5, 3, "life_support_power_unit", { "dir": "east" }),
                 (7, 3, "life_support_power_unit", { "dir": "east" }),
-                (2, 3, "apc"),
+                (2, 3, "apn"),
             ],
             items: [
                 (3, 2, "screwdriver"),
@@ -104,8 +104,8 @@ t.world(
                 (x: 4, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
                 (x: 4, y: 2, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
 
-                // Power cables: L2 from G(1,3) -> APC(2,3) -> LSPU(3,3)
-                // L1 from APC(2,3) -> LSPU(5,3); L3 from APC(2,3) -> LSPU(7,3)
+                // Power cables: L2 from G(1,3) -> APN(2,3) -> LSPU(3,3)
+                // L1 from APN(2,3) -> LSPU(5,3); L3 from APN(2,3) -> LSPU(7,3)
                 (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 3, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -421,7 +421,7 @@ t.world(
             ],
             structures: [
                 (5, 2, "player_spawn"),
-                (3, 1, "apc", { "l1_reserve": true }),
+                (3, 1, "apn", { "l1_reserve": true }),
                 (5, 1, "life_support_power_unit", { "dir": "east" }),
                 (7, 1, "pump", "running", { "dir": "east" }),
             ],
@@ -480,9 +480,9 @@ t.run_seconds(1.5)
 t.run_seconds(410)
 assert(structure_state(5, 1) == "unpowered_demand", "cell fully drained before emergency test")
 
--- Cut APC's L2 backbone at (2, 1) so APC drops to emergency reserve on L1,
+-- Cut APN's L2 backbone at (2, 1) so APN drops to emergency reserve on L1,
 -- then restore L1 at (4, 1). LSPU gets grid power for the pump, but must NOT
--- recharge its empty cell from the APC's emergency reserve.
+-- recharge its empty cell from the APN's emergency reserve.
 t.move(p3, "west")
 t.run_ticks(5)
 t.move(p3, "west")
@@ -501,10 +501,10 @@ t.run_ticks(2)
 t.click_tile(p3, 4, 1, -14, 14)
 t.run_seconds(1.5)
 t.run_seconds(6)
-assert(assert(t.structure_at(7, 1)).sprite == "pump_on_e", "pump runs through LSPU on APC emergency feed")
+assert(assert(t.structure_at(7, 1)).sprite == "pump_on_e", "pump runs through LSPU on APN emergency feed")
 
 -- Open LSPU panel: drained cell must still be empty (no mid/full LED), proving
--- the LSPU did not drain the APC's emergency reserve to recharge the cell.
+-- the LSPU did not drain the APN's emergency reserve to recharge the cell.
 drop_held(p3)
 t.move(p3, "east")
 t.run_ticks(5)

@@ -67,7 +67,7 @@ t.world(
                 "#...g#",
                 "######",
             ],
-            structures: [(2, 2, "player_spawn"), (3, 1, "apc")],
+            structures: [(2, 2, "player_spawn"), (3, 1, "apn")],
             items: [(2, 3, "bottle"), (3, 3, "oxygen_tank")],
             machines: [(1, 2, "chem_dispenser")],
             conduits: [

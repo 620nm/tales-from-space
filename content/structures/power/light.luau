@@ -32,7 +32,7 @@ return {
     -- explicit watts via `fixtures/light.luau` and `lib/netmsg.luau`.
     light = { range = 6, power = 1.0, watts = 40 },
     -- tg's AREA_USAGE_LIGHT (light.dm:12): a panel running down sheds
-    -- this before it sheds the room's air (fixtures/apc.luau).
+    -- this before it sheds the room's air (lib/power/area_power_panel.luau).
     load_class = "lighting",
     -- THE EMERGENCY CELL, tg's cell/emergency_light: 1.2 kJ
     -- (STANDARD_CELL_CHARGE × 0.12, cell.dm:237, power.dm:25), charged

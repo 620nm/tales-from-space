@@ -54,7 +54,7 @@ t.world(
                 "#o.a#g#",
                 "#######",
             ],
-            structures: [(1, 1, "player_spawn"), (3, 1, "apc")],
+            structures: [(1, 1, "player_spawn"), (3, 1, "apn")],
             machines: [(2, 1, "chem_heater")],
             items: [
                 (1, 1, "beaker.libital"),

@@ -343,7 +343,7 @@ t.world(
             ],
             structures: [
                 (3, 2, "player_spawn"),
-                (1, 2, "apc"),
+                (1, 2, "apn"),
             ],
             items: [
                 (2, 2, "rpd"),

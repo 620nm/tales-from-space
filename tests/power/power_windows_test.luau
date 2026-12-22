@@ -1,9 +1,9 @@
 -- The two panels the grid wears, from the other side of the glass.
 --
--- An APC and a power storage unit both draw `ui/documents/power.ts` over
+-- An APN and a power storage unit both draw `ui/documents/power.ts` over
 -- declared native power properties (`content/lib/power/power_panel.luau`):
 -- battery readings, channels/throttles, and one block per wired cable
--- layer under the machine. The APC also composes its native `link` and
+-- layer under the machine. The APN also composes its native `link` and
 -- `parts` modules (`include_native = true`).
 local power_window = require("@helpers/power_window")
 local ui_controls = require("@helpers/ui_controls")
@@ -29,7 +29,7 @@ t.world(
                 "#a...ol#",
                 "########",
             ],
-            structures: [(2, 2, "player_spawn"), (4, 1, "smes"), (1, 2, "apc")],
+            structures: [(2, 2, "player_spawn"), (4, 1, "smes"), (1, 2, "apn")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -73,7 +73,7 @@ t.click(p, 1, 2, assert(t.target_at(p, 1, 2)))
 t.tick()
 local apc = ui_controls.state(p)
 assert(apc, "clicking the panel opens its window")
-assert(apc.document == "modules", "APC composes native link/parts beside its power view")
+assert(apc.document == "modules", "APN composes native link/parts beside its power view")
 
 assert(power_window.value(p, "store.capacity_j") == 1000000, "tg's 1 MJ cell")
 assert(power_window.value(p, "store.level") > 0.0, "and the level reads it")
@@ -87,7 +87,7 @@ for _, class in ipairs({ "equipment", "lighting", "environment" }) do
     assert(seen_classes[class] == true, class .. " is delivering on a fed panel")
 end
 assert(assert(t.structure_at(1, 2)).fields["lunatic/tfs:power_alarm"] == nil, "and calls no alarm")
-assert(power_window.live(p).input_limit_w == nil, "an APC has no dial: the ladder is the pack's")
+assert(power_window.live(p).input_limit_w == nil, "an APN has no dial: the ladder is the pack's")
 
 local function delivering(class: string): boolean
     return assert(assert(t.store_at(1, 2)).delivering)[class] == true
@@ -128,8 +128,8 @@ for index, row in ipairs(thrown) do
     )
 end
 
-local l1 = assert(power_window.port(p, "l1"), "L1 is wired under the APC")
-local l2 = assert(power_window.port(p, "l2"), "L2 is wired under the APC")
+local l1 = assert(power_window.port(p, "l1"), "L1 is wired under the APN")
+local l2 = assert(power_window.port(p, "l2"), "L2 is wired under the APN")
 assert(l1.mode == "output", "L1 feeds the room")
 assert(l2.mode == "input", "L2 is where it takes from")
 assert(power_window.port(p, "l3") == nil, "and there is no blue main under it")

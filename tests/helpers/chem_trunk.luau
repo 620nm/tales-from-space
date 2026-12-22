@@ -40,7 +40,7 @@ local BENCH_TEMPLATE = [==[(
                 "#a..#",
                 "#####",
             ],
-            structures: [(2, 2, "player_spawn"), (1, 3, "apc")],
+            structures: [(2, 2, "player_spawn"), (1, 3, "apn")],
             items: [%s],
             machines: [(1, 1, "chem_dispenser"), (3, 1, "chem_heater")],
             conduits: [

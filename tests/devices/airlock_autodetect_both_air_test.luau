@@ -32,7 +32,7 @@ local AIRLOCK = [==[
                 (6, 3, "bidirectional_vent", { "dir": "north" }),
                 (6, 1, "passive_vent", { "channel": "l4", "pipe": "south" }),
                 (8, 1, "passive_vent", { "channel": "l2", "pipe": "south" }),
-                (2, 4, "apc"),
+                (2, 4, "apn"),
             ],
             links: [
                 (4, 3, 2, 3), (4, 3, 5, 3), (4, 3, 6, 3),

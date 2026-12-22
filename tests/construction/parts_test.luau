@@ -56,7 +56,7 @@ t.world(
                 (8, 2, "player_spawn"),
                 (9, 1, "thermomachine", "off"),
                 (10, 1, "thermomachine.fullupgrade", "off"),
-                (4, 1, "apc"),
+                (4, 1, "apn"),
             ],
             items: [
                 (2, 2, "beaker.libital"),

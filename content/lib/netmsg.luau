@@ -27,7 +27,7 @@
 -- no channel to subscribe to: who hears a thing is the shape of the
 -- device forest and nothing else, one hop up and one hop down. That is
 -- why an alarm's flags reach the room's lights -- they hang off the
--- same APC the alarm does, so they are its siblings -- and why they do
+-- same area box the alarm does, so they are its siblings -- and why they do
 -- not reach the next room's.
 export type Flag = {
     color: string?,

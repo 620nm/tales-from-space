@@ -88,7 +88,7 @@ local function behavior_world(
     access_bench.world(name, structures, item)
     local p = t.join("assistant")
     t.run_seconds(1)
-    assert(assert(t.door_on_face(5, 1, "west")).powered, "the APC feeds the windoor")
+    assert(assert(t.door_on_face(5, 1, "west")).powered, "the APN feeds the windoor")
     return p
 end
 
@@ -212,7 +212,7 @@ for row, grade in GRADES do
             local bench_x = (paint_index - 1) * 8 + direction_index * 2
             local leaf = assert(t.door_on_face(bench_x, bench_y, dir), grade.id .. " " .. paint .. " owns its " .. dir .. " face")
             assert(leaf.open == (paint == "right") and not leaf.moving, "the mapped leaf rests as authored")
-            assert(leaf.powered, "the bench's APC feeds every mapped leaf")
+            assert(leaf.powered, "the bench's APN feeds every mapped leaf")
         end
     end
 end

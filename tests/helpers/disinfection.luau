@@ -85,7 +85,7 @@ local function boot(): DisinfectionHarness
                 "#................................................#",
                 "##################################################",
             ],
-            structures: [(2, 1, "player_spawn"), (3, 2, "apc")],
+            structures: [(2, 1, "player_spawn"), (3, 2, "apn")],
             items: [
                 (5, 2, "lab_flask"),
                 (6, 2, "bottle.rhinovirus_culture"),

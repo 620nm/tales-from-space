@@ -53,7 +53,7 @@ local VESTIBULE = [==[(
                 "#...g#_# ",
                 "######## ",
             ],
-            structures: [(1, 2, "player_spawn"), (2, 2, "player_spawn"), (4, 1, "apc")],
+            structures: [(1, 2, "player_spawn"), (2, 2, "player_spawn"), (4, 1, "apn")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -105,8 +105,8 @@ local VESTIBULE = [==[(
 -- partner lies in, and the link resolves only because both of them do
 -- (airlock.dm:235 throws away a door that does not point back).
 local LINKED = VESTIBULE:gsub(
-    'structures: %[%(%s*1, 2, "player_spawn"%), %(2, 2, "player_spawn"%), %(4, 1, "apc"%)%],',
-    'structures: [(1, 2, "player_spawn"), (2, 2, "player_spawn"), (4, 1, "apc")],\n    cycle_links: [(5, 2, East), (7, 2, West)],'
+    'structures: %[%(%s*1, 2, "player_spawn"%), %(2, 2, "player_spawn"%), %(4, 1, "apn"%)%],',
+    'structures: [(1, 2, "player_spawn"), (2, 2, "player_spawn"), (4, 1, "apn")],\n    cycle_links: [(5, 2, East), (7, 2, West)],'
 )
 
 -- Walk east out of the room, through the inner airlock (bump opens it),
@@ -295,7 +295,7 @@ t.world([==[(
     levels: [(
         rows: ["................", "................", "................", "................"],
         structures: [
-            (2, 2, "player_spawn"), (1, 2, "apc"), (13, 2, "apc"),
+            (2, 2, "player_spawn"), (1, 2, "apn"), (13, 2, "apn"),
             (2, 1, "airlock"), (13, 1, "airlock", { "open": true }),
             (2, 3, "airlock"), (14, 3, "airlock", { "open": true }),
         ],
@@ -370,7 +370,7 @@ local VIEWPORT = [==[(
                 (2, 4, "screwdriver"),
                 (3, 4, "crowbar"),
             ],
-            structures: [(2, 3, "player_spawn"), (1, 3, "player_spawn"), (2, 4, "apc")],
+            structures: [(2, 3, "player_spawn"), (1, 3, "player_spawn"), (2, 4, "apn")],
             conduits: [
                 (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),

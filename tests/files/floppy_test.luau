@@ -89,7 +89,7 @@ t.world(
                 "#a..g#",
                 "######",
             ],
-            structures: [(2, 1, "player_spawn"), (1, 2, "apc")],
+            structures: [(2, 1, "player_spawn"), (1, 2, "apn")],
             machines: [(3, 1, "programming_terminal")],
             items: [
                 (2, 1, "floppy_disk"),

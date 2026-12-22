@@ -149,7 +149,7 @@ t.world(
                 (5, 1, "pump", "running", { "dir": "west" }),
                 (6, 1, "connector_port", { "pipe": "west" }),
                 (6, 1, "canister", { "blend": "canister_air" }),
-                (3, 2, "apc"),
+                (3, 2, "apn"),
             ],
         ),
     ],
@@ -272,7 +272,7 @@ t.world(
                 "#.....g#",
                 "########",
             ],
-            structures: [(3, 2, "player_spawn"), (1, 1, "apc")],
+            structures: [(3, 2, "player_spawn"), (1, 1, "apn")],
             items: [(3, 2, "wrench"), (3, 1, "passive_vent_fitting")],
             conduits: [
                 (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),

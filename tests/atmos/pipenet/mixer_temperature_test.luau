@@ -136,7 +136,7 @@ local JUNCTION = [==[(
                 (x: 12, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 12, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(9, 2, "player_spawn"), (9, 1, "mixer"), (9, 2, "apc")],
+            structures: [(9, 2, "player_spawn"), (9, 1, "mixer"), (9, 2, "apn")],
         ),
     ],
     roof: [

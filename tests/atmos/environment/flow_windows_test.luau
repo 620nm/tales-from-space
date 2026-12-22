@@ -136,7 +136,7 @@ t.world(
                 (x: 11, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 11, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(3, 2, "player_spawn"), (3, 1, "manual_valve"), (9, 2, "digital_valve"), (6, 1, "apc")],
+            structures: [(3, 2, "player_spawn"), (3, 1, "manual_valve"), (9, 2, "digital_valve"), (6, 1, "apn")],
         ),
     ],
     roof: [
@@ -369,7 +369,7 @@ t.world(
                 (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(4, 2, "player_spawn"), (3, 1, "pump"), (4, 2, "apc")],
+            structures: [(4, 2, "player_spawn"), (3, 1, "pump"), (4, 2, "apn")],
         ),
     ],
     roof: [

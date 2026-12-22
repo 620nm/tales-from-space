@@ -104,7 +104,7 @@ t.world(
                 (3, 2, "vent"),
                 (5, 1, "vent"),
                 (7, 1, "air_alarm", { "device_link_1": "network_card" }),
-                (9, 1, "apc"),
+                (9, 1, "apn"),
             ],
             conduits: [
                 (x: 10, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),

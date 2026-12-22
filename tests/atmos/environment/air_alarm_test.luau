@@ -170,7 +170,7 @@ t.world(
                 // "Sockets").
                 (6, 1, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
                 (9, 1, "access_point", { "mount": "north" }),
-                (13, 3, "apc"),
+                (13, 3, "apn"),
             ],
             machines: [(11, 1, "transceiver")],
         ),
@@ -823,12 +823,12 @@ t.world(
                 (1, 1, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
                 (2, 1, "air_scrubber", "scrubbing"),
                 (3, 1, "vent"),
-                // Unjoined sibling vent on the same APC; unpiped on l3 so it never
+                // Unjoined sibling vent on the same APN; unpiped on l3 so it never
                 // moves air during Cycle while remaining inspectable in-room.
                 (3, 2, "vent", { "channel": "l3" }),
                 (6, 1, "connector_port", { "channel": "l4", "pipe": "west" }),
                 (6, 1, "canister", { "blend": "canister_air", "open": true }),
-                (7, 2, "apc"),
+                (7, 2, "apn"),
             ],
             links: [(1, 1, 2, 1), (1, 1, 3, 1)],
         ),
@@ -960,7 +960,7 @@ assert(live_val(sl, "whole_air") == false and live_val(sl, "service") == "1", "f
 local filt_list = live_val(sl, "filter") :: { string }
 assert(#filt_list == 1 and filt_list[1] == "co2", "filtering scrubs co2 only")
 
--- Unjoined sibling vent on the same APC was never mutated by any mode switch.
+-- Unjoined sibling vent on the same APN was never mutated by any mode switch.
 t.ui_close(mp)
 t.tick()
 step_x(mp, 2)
@@ -1064,7 +1064,7 @@ t.world(
             structures: [
                 (1, 2, "player_spawn"),
                 (1, 1, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
-                (3, 2, "apc"),
+                (3, 2, "apn"),
             ],
         ),
     ],
@@ -1194,7 +1194,7 @@ t.world(
             structures: [
                 (1, 2, "player_spawn"),
                 (1, 1, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
-                (3, 2, "apc"),
+                (3, 2, "apn"),
             ],
         ),
     ],

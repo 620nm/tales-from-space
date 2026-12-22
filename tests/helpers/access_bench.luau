@@ -1,5 +1,5 @@
 -- Shared bench for the access specs: one powered corridor on row 1, columns
--- 1..14, with a generator and an APC at its west end. Leaves sit in that row;
+-- 1..14, with a generator and an APN at its west end. Leaves sit in that row;
 -- a spec places its spawns, leaves and items as RON tuple text, and the bench
 -- supplies the grid, the walls and the map text.
 local clock = require("@helpers/clock")

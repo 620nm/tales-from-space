@@ -24,7 +24,7 @@ local MAP = [==[ (
                 (24, 1, "player_spawn", { "jobs": "medic" }),
                 (31, 1, "player_spawn", { "jobs": "captain" }),
                 (32, 1, "player_spawn", { "jobs": "engineer" }),
-                (2, 2, "apc"),
+                (2, 2, "apn"),
             ],
             items: [
                 (1, 1, "encryption_key.medical"),

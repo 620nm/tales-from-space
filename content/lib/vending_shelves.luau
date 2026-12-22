@@ -551,6 +551,15 @@ local SHELVES: { [string]: ShelfConfig } = {
                 category = "Parts",
                 amount = 5,
             },
+            -- What an area box runs its room off (lib/power/area_box.luau);
+            -- there is no lathe here to make one.
+            {
+                item = "battery",
+                name = "Battery",
+                sprite = "battery",
+                category = "Parts",
+                amount = 2,
+            },
             -- tg's Engi-Vend carries ten (code/modules/vending/engivend.dm:15).
             {
                 item = "airlock_electronics",
@@ -651,8 +660,8 @@ local SHELVES: { [string]: ShelfConfig } = {
                 amount = 6,
             },
             {
-                item = "machine_board.access_point",
-                name = "Machine Board (Access Point)",
+                item = "machine_board.area_control",
+                name = "Machine Board (Area Control)",
                 sprite = "board",
                 category = "Parts",
                 amount = 2,

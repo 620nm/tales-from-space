@@ -66,7 +66,7 @@ t.world(
                 (6, 1, "player_spawn"),
                 (6, 2, "volume_pump", "running", { "dir": "east" }),
                 (11, 2, "volume_pump", "running", { "dir": "east" }),
-                (1, 2, "apc"),
+                (1, 2, "apn"),
             ],
         ),
     ],

@@ -1,5 +1,5 @@
 -- Shared script panel handler for power bridges (SMES, gravity battery,
--- APC): opens a script document (or a combined native+script document
+-- area power boxes): opens a script document (or a combined native+script document
 -- when `include_native = true`) streaming declared live power properties
 -- and writes controls through `sim.property.set`.
 local power_panel = {}
@@ -11,6 +11,8 @@ export type Config = {
     parts: boolean?,
     include_native: boolean?,
     empty_hand_only: boolean?,
+    -- Asked first about every click; a non-nil answer is the handler's.
+    on_use: ((ev: any) -> any)?,
     on_open: ((ev: any) -> ())?,
     on_act: ((ev: any) -> (boolean | { replaced: boolean })?)?,
 }
@@ -149,6 +151,12 @@ function power_panel.handle(behavior: any, cfg: Config): ()
     local actions = action_map(cfg)
 
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev: any): any
+        if cfg.on_use ~= nil then
+            local answer = cfg.on_use(ev)
+            if answer ~= nil then
+                return answer
+            end
+        end
         if ev.gesture ~= "primary" then
             return { replaced = false }
         end

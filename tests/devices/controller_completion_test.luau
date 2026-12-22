@@ -61,7 +61,7 @@ t.world(
                 (6, 2, "airlock_button", { "mount": "south" }),
                 (6, 1, "airlock"),
                 (7, 1, "windoor", { "dir": "west", "access": "station.engineering" }),
-                (2, 2, "apc"),
+                (2, 2, "apn"),
             ],
             links: [(4, 2, 6, 2), (4, 2, 6, 1), (4, 2, 7, 1)],
             conduits: [

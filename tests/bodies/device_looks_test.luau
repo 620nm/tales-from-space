@@ -14,7 +14,7 @@ local scrubber_window = require("@helpers/scrubber_window")
 --
 -- That rule is one line of tg and it is not "the switch": a pump is
 -- drawn by `on && is_operational` (pump.dm:55), the same condition it
--- opens `process_atmos` with, so a machine that has lost its APC goes
+-- opens `process_atmos` with, so a machine that has lost its APN goes
 -- dark on the deck rather than lying about running. The engine asks it
 -- once, in `PipeDevice::working`, with `position()` on top
 -- (matter/atmos_machines.rs) -- which is why the last scenario here
@@ -101,7 +101,7 @@ t.world(
                 (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(3, 2, "player_spawn"), (2, 1, "air_scrubber"), (3, 2, "apc")],
+            structures: [(3, 2, "player_spawn"), (2, 1, "air_scrubber"), (3, 2, "apn")],
         ),
     ],
     roof: [
@@ -266,7 +266,7 @@ t.world(
                 "#..ag#",
                 "######",
             ],
-            structures: [(3, 2, "player_spawn"), (2, 1, "air_scrubber"), (3, 2, "apc")],
+            structures: [(3, 2, "player_spawn"), (2, 1, "air_scrubber"), (3, 2, "apn")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -373,7 +373,7 @@ local JUNCTION = [==[(
                 (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(3, 2, "player_spawn"), (3, 1, "%s"), (3, 2, "apc")],
+            structures: [(3, 2, "player_spawn"), (3, 1, "%s"), (3, 2, "apn")],
         ),
     ],
     roof: [
@@ -503,7 +503,7 @@ t.world(
                 (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(3, 2, "player_spawn"), (3, 1, "mixer"), (3, 2, "apc")],
+            structures: [(3, 2, "player_spawn"), (3, 1, "mixer"), (3, 2, "apn")],
         ),
     ],
     roof: [
@@ -534,7 +534,7 @@ assert(
 -- ---------------------------------------------------------------
 -- THE PICTURE IS CHOSEN BY THE MAINS, NOT BY THE SWITCH.
 --
--- A generator on the backbone, an APC bridging it to a room circuit, and a
+-- A generator on the backbone, an APN bridging it to a room circuit, and a
 -- scrubber standing on the room circuit three tiles along. One snip between
 -- them and the machine is on a dead circuit: it goes dark on the deck
 -- while its own switch is still thrown, which is what an engineer
@@ -574,7 +574,7 @@ t.world(
                 (x: 6, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
             ],
 
-            structures: [(4, 1, "player_spawn"), (4, 2, "air_scrubber"), (1, 2, "apc")],
+            structures: [(4, 1, "player_spawn"), (4, 2, "air_scrubber"), (1, 2, "apn")],
         ),
     ],
     roof: [

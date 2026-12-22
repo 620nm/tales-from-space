@@ -3,7 +3,7 @@
 --
 -- The engine hands the panel its charge every electrical pass and knows
 -- nothing else; which classes a cell at that charge keeps is
--- content/fixtures/apc.luau, tg's autoset (apc_main.dm:636-664):
+-- content/lib/power/area_power_panel.luau, tg's autoset (apc_main.dm:636-664):
 -- equipment goes below 30%, lighting below 15%, and the room's air only
 -- when the cell is EMPTY. The alarm goes up with the first shed and
 -- comes down only above 75% (apc_main.dm:15, :672-673), so a panel
@@ -59,7 +59,7 @@ local BENCH = [==[(
                 "#.......#.#",
                 "###########",
             ],
-            structures: [(5, 2, "player_spawn"), (2, 1, "apc", { "l1_reserve": true })],
+            structures: [(5, 2, "player_spawn"), (2, 1, "apn", { "l1_reserve": true })],
             machines: [(5, 1, "transceiver")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -218,5 +218,5 @@ expect({ equipment = false, lighting = false, environment = false }, "an empty c
 near(assert(t.store_at(2, 1)).charge_j, 0.0, 1e-9, "the cell is flat")
 assert(not assert(t.door_at(8, 2)).powered, "the airlock has lost its motors")
 assert(not assert(t.outlet_at(4, 2)).powered, "the socket is dead")
-assert(not assert(t.light_at(2, 1)).enabled, "an empty APC turns its ambient light off")
+assert(not assert(t.light_at(2, 1)).enabled, "an empty APN turns its ambient light off")
 assert(#t.ledger_rows("SegmentDeenergized") > 0, "and the circuit going dark is on the record")

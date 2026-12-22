@@ -3,7 +3,7 @@ local ui_controls = require("@helpers/ui_controls")
 
 -- Wireless laptop networking, AP access policy, auto-discover, and audit logs:
 -- 1. Powered laptop auto-discovers and joins the nearest accessible keyless AP
---    while skipping locked APCs and inaccessible keyed APs.
+--    while skipping locked APNs and inaccessible keyed APs.
 -- 2. Laptop desktop exposes Networking and Logs tabs alongside Files and
 --    records `network_join` in its audit history.
 -- 3. Manual Disconnect disables Auto-discover, logs `network_disconnect`, and
@@ -50,12 +50,12 @@ t.world(
             ],
             structures: [
                 (4, 2, "player_spawn", { "jobs": "assistant" }),
-                (2, 1, "apc", { "device_link_1": "network_card", "mount": "north" }),
+                (2, 1, "apn", { "device_link_1": "network_card", "mount": "north" }),
                 (4, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (7, 1, "access_point", { "device_link_1": "network_card", "access": "station.engineering", "mount": "north" }),
             ],
             labels: [
-                (2, 1, "Room APC"),
+                (2, 1, "Room APN"),
                 (4, 1, "Public AP"),
                 (7, 1, "Engineering AP"),
             ],
@@ -81,7 +81,7 @@ t.world(
 )
 
 local p = t.join("assistant")
--- Allow corded access points and the APC to energize and come online.
+-- Allow corded access points and the APN to energize and come online.
 t.run_seconds(2.0)
 
 type StepDir = "north" | "south" | "east" | "west"
@@ -153,7 +153,7 @@ assert(
     "map-placed android_shell mob spawns on the level"
 )
 
--- 1. Auto-discover nearest keyless AP on power-on without joining APC or keyed AP2.
+-- 1. Auto-discover nearest keyless AP on power-on without joining APN or keyed AP2.
 laptop.ready(p, 4, 2)
 t.use_self(p)
 t.run_ticks(2)
@@ -187,7 +187,7 @@ assert(ui_controls.find(p, "/network/hubs", scope_of(p)) ~= nil, "available hubs
 
 local ap1_row, _ = require_hub(p, "Public AP")
 local ap2_row, _ = require_hub(p, "Engineering AP")
-local apc_row, apc_idx = require_hub(p, "Room APC")
+local apc_row, apc_idx = require_hub(p, "Room APN")
 
 assert(ap1_row.connected == true and ap1_row.available == true, "Public AP is joined and available")
 assert(ap1_row.mac == ap1_mac, "Public AP MAC matches parent_mac")
@@ -200,12 +200,12 @@ assert(
         and apc_row.locked == true
         and apc_row.available == false
         and apc_row.refusal == "locked",
-    "locked Room APC is listed as locked and unavailable"
+    "locked Room APN is listed as locked and unavailable"
 )
 local ap2_mac = ui_controls.text(ap2_row.mac)
 
 local apc_join = ui_controls.node(p, "/network/hubs/" .. tostring(apc_idx) .. "/join", scope_of(p))
-assert(apc_join.disabled == true, "locked APC join button is disabled")
+assert(apc_join.disabled == true, "locked APN join button is disabled")
 
 t.ui_press(p, control(p, "/workspace/logs"))
 t.run_ticks(1)

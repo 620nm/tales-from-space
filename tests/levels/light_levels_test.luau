@@ -40,7 +40,7 @@ local function world(name: string, lower: string, upper: string)
     )
 end
 
-local POWERED = `(rows: ["#####", "#alo#", "#..g#", "#####"], structures: [(1, 1, "apc")], conduits: [{cables(false)}])`
+local POWERED = `(rows: ["#####", "#alo#", "#..g#", "#####"], structures: [(1, 1, "apn")], conduits: [{cables(false)}])`
 
 -- (a), (c), (d): the lamp is in the basement, the viewer on the ground above
 -- plain glass (2, 1), lead glass (3, 1) and solid floor (1, 2).
@@ -77,7 +77,7 @@ assert(t.received_light(viewer, 1, 2, GROUND) == nil, "a closed floor passes no 
 world(
     "lamp above",
     `(rows: ["#####", "#...#", "#...#", "#####"], structures: [(2, 2, "player_spawn")])`,
-    `(rows: ["#####", "#alo#", "#.Hg#", "#####"], structures: [(1, 1, "apc")], conduits: [{cables(true)}])`
+    `(rows: ["#####", "#alo#", "#.Hg#", "#####"], structures: [(1, 1, "apn")], conduits: [{cables(true)}])`
 )
 viewer = t.join()
 t.run_seconds(3)

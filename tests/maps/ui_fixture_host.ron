@@ -22,7 +22,7 @@
                 (5, 3, "player_spawn", { "fallback": true }),
                 (5, 3, "utility_outlet_port"),
                 (1, 6, "generator"),
-                (2, 6, "apc", { "l1_reserve": true }),
+                (2, 6, "apn", { "l1_reserve": true }),
             ],
             conduits: [
                 (x: 1, y: 6, conduit: "power", channel: "l1", kind: "cable", facing: 15),

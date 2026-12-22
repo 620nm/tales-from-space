@@ -58,6 +58,14 @@
         ("wall_frame_boarded_e", Dmi("@wallmounts", "apc1", 0)),
         ("wall_frame_boarded_w", Dmi("@wallmounts", "apc1", 0)),
 
+        // The open area box with a cell in it: tg's `apc2`, where a box
+        // with none wears `apc1` (apc_appearance.dm:28).
+        ("area_box_powered", Dmi("@wallmounts", "apc2", 0)),
+        ("area_box_powered_n", Dmi("@wallmounts", "apc2", 0)),
+        ("area_box_powered_s", Dmi("@wallmounts", "apc2", 0)),
+        ("area_box_powered_e", Dmi("@wallmounts", "apc2", 0)),
+        ("area_box_powered_w", Dmi("@wallmounts", "apc2", 0)),
+
         // ---- the access point ----
         // First-party art on tg's APC frame (`apc0`), narrower: the
         // APC's greys, a signal screen for its charge screen, and two
@@ -95,7 +103,7 @@
         // ---- the area power and network box ----
         // tg's APC (`apc0`, same pixels and so the same overlay seats)
         // with network-blue antennas and the link lamp left of the lock
-        // pair. Named by no prototype yet.
+        // pair (content/structures/power/apn.luau).
         ("area_power_network", Ase("@area_power_network", "on")),
         ("area_power_network_n", Ase("@area_power_network", "on")),
         ("area_power_network_s", Ase("@area_power_network", "on")),

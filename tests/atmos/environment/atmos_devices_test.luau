@@ -121,7 +121,7 @@ t.world(
                 (x: 6, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(4, 3, "player_spawn"), (1, 2, "passive_vent"), (3, 2, "manual_valve"), (4, 3, "apc")],
+            structures: [(4, 3, "player_spawn"), (1, 2, "passive_vent"), (3, 2, "manual_valve"), (4, 3, "apn")],
         ),
     ],
     roof: [
@@ -232,7 +232,7 @@ t.world(
                 (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(1, 2, "player_spawn"), (3, 1, "manual_valve"), (1, 2, "apc")],
+            structures: [(1, 2, "player_spawn"), (3, 1, "manual_valve"), (1, 2, "apn")],
         ),
     ],
     roof: [
@@ -412,7 +412,7 @@ t.world(
                 (x: 10, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 10, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(6, 2, "player_spawn"), (5, 1, "pump"), (6, 2, "apc")],
+            structures: [(6, 2, "player_spawn"), (5, 1, "pump"), (6, 2, "apn")],
         ),
     ],
     roof: [
@@ -574,7 +574,7 @@ t.world(
                 (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(1, 2, "player_spawn"), (3, 1, "pump"), (1, 2, "apc")],
+            structures: [(1, 2, "player_spawn"), (3, 1, "pump"), (1, 2, "apn")],
         ),
     ],
     roof: [
@@ -674,7 +674,7 @@ t.world(
                 (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(3, 2, "player_spawn"), (3, 1, "manual_valve"), (3, 2, "apc")],
+            structures: [(3, 2, "player_spawn"), (3, 1, "manual_valve"), (3, 2, "apn")],
         ),
     ],
     roof: [

@@ -102,7 +102,7 @@ t.world(
             structures: [
                 (3, 2, "player_spawn", { "jobs": "assistant" }),
                 (9, 2, "player_spawn", { "jobs": "engineer" }),
-                (1, 2, "apc"),
+                (1, 2, "apn"),
             ],
             machines: [
                 (2, 1, "chem_heater"),
