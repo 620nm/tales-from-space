@@ -57,7 +57,9 @@ local function advance(before: Unit?, link: LinkState): Unit
         }
     end
     local room = if before.phase == "idle" then 2 else 1
-    local waiting = before.waiting + seen - before.seen
+    -- A node the network forgot and took back counts from zero again.
+    local passed = if seen > before.seen then seen - before.seen else 0
+    local waiting = before.waiting + passed
     if waiting > room then
         waiting = room
     elseif waiting < 0 then
