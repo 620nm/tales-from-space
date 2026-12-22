@@ -28,6 +28,11 @@
         ("airlock_engineering", "obj/doors/airlocks/station/engineering.dmi"),
         ("airlock_public", "obj/doors/airlocks/station/public.dmi"),
         ("airlock_overlays", "obj/doors/airlocks/station/overlays.dmi"),
+        ("airlock_titanium", "obj/doors/airlocks/shuttle/shuttle.dmi"),
+        ("airlock_titanium_overlays", "obj/doors/airlocks/shuttle/overlays.dmi"),
+        ("blastdoor", "obj/doors/blastdoor.dmi"),
+        ("belts", "obj/machines/recycling.dmi"),
+        ("shuttle", "turf/shuttle.dmi"),
         ("airlock_interior", "obj/doors/airlocks/public/glass.dmi"),
         ("airlock_interior_overlays", "obj/doors/airlocks/public/overlays.dmi"),
         ("airlock_wide", "obj/doors/airlocks/multi_tile/public/glass.dmi"),
@@ -64,6 +69,7 @@
         // tg code/game/turfs/open/asteroid.dm:5-14; its random floor variance (:24-26) is not drawn.
         ("rock_floor", Dmi("@floors", "asteroid", 0)),
         ("floor", Dmi("@floors", "floor", 0)),
+        ("titanium_blue", Dmi("@floors", "titanium_blue", 0)),
         ("plating", Dmi("@floors", "plating", 0)),
         ("wall", Dmi("@walls", "wall-0", 0)),
         // The engine room's deck and the hull it is walled with. The
@@ -212,6 +218,39 @@
             ("@airlock_interior", "closing"),
             ("@airlock_interior_overlays", "glass_closing"),
         ], 0)),
+        // tg's titanium airlock is the shuttle door, with a fill on each
+        // frame and its own overlays
+        // (code/game/machinery/doors/airlock.dm:2246-2251,592-596).
+        ("door_titanium", DmiLayers([
+            ("@airlock_titanium", "closed"),
+            ("@airlock_titanium", "fill_closed"),
+        ], 0)),
+        ("door_titanium_open", DmiLayers([
+            ("@airlock_titanium", "open"),
+            ("@airlock_titanium", "fill_open"),
+        ], 0)),
+        ("door_titanium_opening", DmiAnimLayers([
+            ("@airlock_titanium", "opening"),
+            ("@airlock_titanium", "fill_opening"),
+        ], 0)),
+        ("door_titanium_closing", DmiAnimLayers([
+            ("@airlock_titanium", "closing"),
+            ("@airlock_titanium", "fill_closing"),
+        ], 0)),
+        ("door_titanium_bolt_lights", Dmi("@airlock_titanium_overlays", "lights_bolts", 0)),
+        // tg's poddoor uses the blastdoor's four frame states and its
+        // opening/closing animation length is 1.1 s
+        // (code/game/machinery/doors/poddoor.dm:1-5,222-239).
+        ("door_loading", Dmi("@blastdoor", "closed", 0)),
+        ("door_loading_open", Dmi("@blastdoor", "open", 0)),
+        ("door_loading_opening", DmiAnim("@blastdoor", "opening", 0)),
+        ("door_loading_closing", DmiAnim("@blastdoor", "closing", 0)),
+        // The two buttons share one wall face (tg _maps/shuttles/cargo/cargo_box.dmm:78-90).
+        ("loading_buttons", DmiCellsOverhang([("@wallmounts", "button", 0, 0, -8), ("@wallmounts", "button", 0, 0, 8)])),
+        ("loading_buttons_e", DmiCellsOverhang([("@wallmounts", "button", 0, 25, -8), ("@wallmounts", "button", 0, 25, 8)])),
+        ("loading_buttons_w", DmiCellsOverhang([("@wallmounts", "button", 0, -25, -8), ("@wallmounts", "button", 0, -25, 8)])),
+        ("loading_buttons_n", DmiCellsOverhang([("@wallmounts", "button", 0, -8, -25), ("@wallmounts", "button", 0, 8, -25)])),
+        ("loading_buttons_s", DmiCellsOverhang([("@wallmounts", "button", 0, -8, 25), ("@wallmounts", "button", 0, 8, 25)])),
         // The TWO-TILE leaf, half a doorway per sprite, in both of the
         // orientations tg draws it in. It authors 64x64 cells and hangs
         // the door off ONE of them
@@ -575,5 +614,18 @@
         ("connector_port_loose_n", Dmi("@pipe_item", "connector", 1)),
         ("connector_port_loose_e", Dmi("@pipe_item", "connector", 2)),
         ("connector_port_loose_w", Dmi("@pipe_item", "connector", 3)),
+    ],
+    // These shuttle engine states have four orientations, in DMI order:
+    // south/down, north, east, west
+    // (code/game/shuttle_engines.dm:7-18,167-199).
+    groups: [
+        // Idle belts, tg code/modules/recycling/conveyor.dm:233-234.
+        (sheet: "belts", sprites: [Directions("loading_conveyor", "conveyor0")]),
+        (sheet: "shuttle", sprites: [
+            Directions("shuttle_heater", "heater"),
+            Directions("shuttle_engine", "propulsion"),
+            Directions("shuttle_burst_left", "burst_l"),
+            Directions("shuttle_burst_right", "burst_r"),
+        ]),
     ],
 )
