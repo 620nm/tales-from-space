@@ -56,7 +56,7 @@ export function grayedCard(card: UiNode, blocked: Badge | undefined): UiNode {
   return { ...card, class: [...(card.class ?? []), "choice-unavailable"] };
 }
 
-const toggleAction = (doc: DocumentIdentity, toggle: Toggle) =>
+export const toggleAction = (doc: DocumentIdentity, toggle: Toggle) =>
   documentAction(doc, "toggle", {
     field: toggle.field,
     ...(toggle.option == null ? {} : { option: toggle.option }),
@@ -90,6 +90,37 @@ function switchRow(
   );
 }
 
+/** The node id of `toggle`'s press, unique in its document. */
+function toggleKey(id: string, toggle: Toggle, allToggles: Toggle[]): string {
+  const option = toggle.option ?? "switch";
+  const semantic = `${id}/toggle/${toggle.field}/${option}`;
+  const safe = [toggle.field, option].every((part) => /^[a-zA-Z0-9_:.-]+$/.test(part) && !part.includes(".."));
+  const unique = allToggles.filter((other) => other.field === toggle.field && (other.option ?? "switch") === option).length === 1;
+  // Arbitrary values stay in the callback; node IDs reserve room for `/unavailable` (+12B).
+  return safe && unique && semantic.length <= 116 ? semantic : `${id}/toggle-index/${allToggles.indexOf(toggle)}`;
+}
+
+/** One position of a selector, or one device card. */
+export function toggleCard(id: string, doc: DocumentIdentity, toggle: Toggle, active: boolean,
+  allToggles: Toggle[]): { key: string; card: UiNode } {
+  const key = toggleKey(id, toggle, allToggles);
+  const blocked = unavailableBadge(toggle);
+  return { key, card: grayedCard(
+    Choice(key, {
+      label: renderLabel(toggle.label),
+      ...(toggle.icon ? { sprite: toggle.icon } : {}),
+      ...(toggle.color ? { color: toggle.color } : {}),
+      ...(toggle.subject
+        ? subjectCard(toggle.subject, toggle.label, cardDetail(toggle), blocked)
+        : blocked ? { detail: blocked.text } : {}),
+      selected: toggle.on,
+      ...(blocked ? {} : { event: bind(key, toggleAction(doc, toggle)) }),
+      disabled: !active || blocked != null,
+    }),
+    blocked,
+  ) };
+}
+
 /**
  * Every toggle of one section, in the order the server sent them. The
  * field and the group together are what make two blocks two blocks, so
@@ -108,12 +139,7 @@ export function toggleRows(
   let pending = cards;
   let open: { key: string; choices: UiNode[] } | null = null;
   for (const toggle of toggles) {
-    const option = toggle.option ?? "switch";
-    const semantic = `${id}/toggle/${toggle.field}/${option}`;
-    const safe = [toggle.field, option].every((part) => /^[a-zA-Z0-9_:.-]+$/.test(part) && !part.includes(".."));
-    const unique = allToggles.filter((other) => other.field === toggle.field && (other.option ?? "switch") === option).length === 1;
-    // Arbitrary values stay in the callback; node IDs reserve room for `/unavailable` (+12B).
-    const key = safe && unique && semantic.length <= 116 ? semantic : `${id}/toggle-index/${allToggles.indexOf(toggle)}`;
+    const key = toggleKey(id, toggle, allToggles);
     if (toggle.option == null) {
       open = null;
       out.push(switchRow(key, doc, toggle, active));
@@ -127,21 +153,7 @@ export function toggleRows(
       if (toggle.subject) pending = [];
       out.push(ChoiceGrid(`${key}/grid`, open.choices, toggle.subject ? { min: CARD_MIN } : {}));
     }
-    const blocked = unavailableBadge(toggle);
-    open.choices.push(grayedCard(
-      Choice(key, {
-        label: renderLabel(toggle.label),
-        ...(toggle.icon ? { sprite: toggle.icon } : {}),
-        ...(toggle.color ? { color: toggle.color } : {}),
-        ...(toggle.subject
-          ? subjectCard(toggle.subject, toggle.label, cardDetail(toggle), blocked)
-          : blocked ? { detail: blocked.text } : {}),
-        selected: toggle.on,
-        ...(blocked ? {} : { event: bind(key, toggleAction(doc, toggle)) }),
-        disabled: !active || blocked != null,
-      }),
-      blocked,
-    ));
+    open.choices.push(toggleCard(id, doc, toggle, active, allToggles).card);
   }
   if (pending.length) out.unshift(ChoiceGrid(`${id}/cards`, pending, { min: CARD_MIN }));
   return out;

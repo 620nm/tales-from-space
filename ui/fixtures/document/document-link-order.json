@@ -1,0 +1,271 @@
+{
+  "note": "Members the server lets a reader rearrange stand one a line in its order, whichever kind of row each came as, each with place controls.",
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "1": {
+        "id": 1,
+        "generation": 1,
+        "title": "network router",
+        "owner_sprite": "air_alarm",
+        "state": {
+          "document": "modules",
+          "status": 2,
+          "presentation": "modules",
+          "name": "network router",
+          "owner_sprite": "air_alarm",
+          "link": {
+            "address": "02-4a-1f-00-3c-02",
+            "state": {
+              "keyed": {
+                "reference": {
+                  "structural": "link.state.unpowered"
+                },
+                "args": []
+              }
+            },
+            "online": false
+          },
+          "readouts": [
+            {
+              "section": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.members"
+                  },
+                  "args": []
+                }
+              },
+              "label": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.member.hardwired"
+                  },
+                  "args": [
+                    {
+                      "name": "address",
+                      "value": {
+                        "plain": "02-4a-1f-00-3c-13"
+                      }
+                    }
+                  ]
+                }
+              },
+              "value": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.state.online"
+                  },
+                  "args": []
+                }
+              },
+              "tone": "on",
+              "subject": {
+                "name": "light",
+                "address": "02-4a-1f-00-3c-13",
+                "online": true,
+                "state": {
+                  "keyed": {
+                    "reference": {
+                      "structural": "link.state.online"
+                    },
+                    "args": []
+                  }
+                },
+                "sprite": "apc"
+              }
+            }
+          ],
+          "toggles": [
+            {
+              "field": "link_lock",
+              "option": null,
+              "label": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.lock"
+                  },
+                  "args": []
+                }
+              },
+              "on": true,
+              "on_text": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.lock.unlocked"
+                  },
+                  "args": []
+                }
+              },
+              "off_text": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.lock.locked"
+                  },
+                  "args": []
+                }
+              },
+              "icon": null,
+              "group": null,
+              "color": null,
+              "section": null
+            },
+            {
+              "field": "link_drop",
+              "option": "02-4a-1f-00-3c-11",
+              "label": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.member"
+                  },
+                  "args": [
+                    {
+                      "name": "address",
+                      "value": {
+                        "plain": "02-4a-1f-00-3c-11"
+                      }
+                    },
+                    {
+                      "name": "state",
+                      "value": {
+                        "ref": {
+                          "structural": "link.state.parent_offline"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "on": false,
+              "on_text": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.release.act"
+                  },
+                  "args": []
+                }
+              },
+              "off_text": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.release.act"
+                  },
+                  "args": []
+                }
+              },
+              "section": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.members"
+                  },
+                  "args": []
+                }
+              },
+              "subject": {
+                "name": "airlock button",
+                "address": "02-4a-1f-00-3c-11",
+                "online": false,
+                "state": {
+                  "keyed": {
+                    "reference": {
+                      "structural": "link.state.parent_offline"
+                    },
+                    "args": []
+                  }
+                },
+                "sprite": "airlock_button"
+              }
+            },
+            {
+              "field": "link_drop",
+              "option": "02-4a-1f-00-3c-12",
+              "label": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.member.gone"
+                  },
+                  "args": [
+                    {
+                      "name": "address",
+                      "value": {
+                        "plain": "02-4a-1f-00-3c-12"
+                      }
+                    }
+                  ]
+                }
+              },
+              "on": false,
+              "on_text": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.release.act"
+                  },
+                  "args": []
+                }
+              },
+              "off_text": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.release.act"
+                  },
+                  "args": []
+                }
+              },
+              "section": {
+                "keyed": {
+                  "reference": {
+                    "structural": "link.members"
+                  },
+                  "args": []
+                }
+              },
+              "subject": {
+                "name": "",
+                "address": "02-4a-1f-00-3c-12",
+                "online": null,
+                "state": null,
+                "sprite": null
+              }
+            }
+          ],
+          "orders": [
+            {
+              "field": "link_order",
+              "items": [
+                "02-4a-1f-00-3c-11",
+                "02-4a-1f-00-3c-13",
+                "02-4a-1f-00-3c-12"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "nodes": {
+      "doc/1/1/part/1/member/02-4a-1f-00-3c-13/label": {
+        "text": "light"
+      },
+      "doc/1/1/part/1/member/02-4a-1f-00-3c-13/badge": {
+        "text": "wired in · online"
+      },
+      "doc/1/1/part/1/toggle/link_drop/02-4a-1f-00-3c-11/up": {
+        "text": "↑"
+      },
+      "doc/1/1/part/1/toggle/link_drop/02-4a-1f-00-3c-12/down": {
+        "text": "↓"
+      }
+    }
+  }
+}

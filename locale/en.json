@@ -1672,6 +1672,8 @@
   "lunatic/tfs:ui.desktop.power_on": "Power on",
   "lunatic/tfs:ui.desktop.standby": "Standby",
   "lunatic/tfs:ui.device.gone": "gone",
+  "lunatic/tfs:ui.device.move_down": "Move {name} down",
+  "lunatic/tfs:ui.device.move_up": "Move {name} up",
   "lunatic/tfs:ui.device.offline": "Offline",
   "lunatic/tfs:ui.device.wired": "wired in · {state}",
   "lunatic/tfs:ui.document.empty": "No entries are available.",

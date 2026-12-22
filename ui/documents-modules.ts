@@ -7,9 +7,11 @@ import type {
   DocumentIdentity,
   ModuleState,
   Readout,
+  Subject,
 } from "./document-model";
 import { readoutText, renderLabel, structuralLabelId } from "./labels";
-import { subjectBadge, subjectCard, toggleRows } from "./documents-choices";
+import { subjectBadge, subjectCard, toggleAction, toggleCard, toggleRows } from "./documents-choices";
+import { orderedCards, type OrderedCard } from "./documents/member-order";
 import { moduleScriptExtras } from "./documents/extras";
 import { row, text } from "./view";
 import * as S from "./strings";
@@ -51,14 +53,24 @@ export function moduleSections(
     const section = headings.get(identity);
     const key = `${id}/part/${place}`;
     const here = readouts.filter((reading) => sectionIdentity(reading.section) === identity);
+    const togglesHere = toggles.filter((toggle) => sectionIdentity(toggle.section) === identity);
+    // Members the server lets the reader rearrange leave the grid for a
+    // list of their own, whichever kind of row each came as.
+    const order = state.orders?.find((offer) =>
+      togglesHere.some((toggle) => toggle.subject && offer.items.includes(toggle.subject.address))
+      || here.some((reading) => reading.subject && offer.items.includes(reading.subject.address)));
+    const ordered = (address: string | undefined): boolean =>
+      address !== undefined && order !== undefined && order.items.includes(address);
     // A reading about another node is a card beside its section's
     // device choices, pressable by nobody (engine `subject`); a member
     // the wire joined says so beside its state.
-    const cards = here.flatMap((reading, index) => reading.subject
-      ? [Choice(`${key}/card/${index}`, { ...subjectCard(reading.subject, reading.label, undefined,
+    const readingCard = (press: string, reading: Readout, subject: Subject): UiNode =>
+      Choice(press, { ...subjectCard(subject, reading.label, undefined,
         structuralLabelId(reading.label) === "link.member.hardwired"
-          ? { ...subjectBadge(reading.subject), text: S.tfs("ui.device.wired", { state: subjectBadge(reading.subject).text }) }
-          : undefined), disabled: true })]
+          ? { ...subjectBadge(subject), text: S.tfs("ui.device.wired", { state: subjectBadge(subject).text }) }
+          : undefined), disabled: true });
+    const cards = here.flatMap((reading, index) => reading.subject && !ordered(reading.subject.address)
+      ? [readingCard(`${key}/card/${index}`, reading, reading.subject)]
       : []);
     const rows: ListRow[] = here
       .filter((reading) => !reading.subject)
@@ -74,11 +86,30 @@ export function moduleSections(
     if (stats.length) children.push(statBlocks(`${key}/stats`, stats));
     if (rows.length > stats.length)
       children.push(LabeledList(`${key}/readouts`, rows.slice(stats.length)));
+    if (order) {
+      const members: OrderedCard[] = [
+        ...here.flatMap((reading) => {
+          const subject = reading.subject;
+          if (!subject || !ordered(subject.address)) return [];
+          const press = `${key}/member/${subject.address}`;
+          return [{ item: subject.address, name: subject.name || subject.address, press,
+            card: readingCard(press, reading, subject) }];
+        }),
+        ...togglesHere.flatMap((toggle) => {
+          const subject = toggle.subject;
+          if (!subject || !ordered(subject.address)) return [];
+          const { key: press, card } = toggleCard(key, doc, toggle, active, toggles);
+          return [{ item: subject.address, name: subject.name || subject.address, press, card,
+            action: toggleAction(doc, toggle) }];
+        }),
+      ];
+      children.push(orderedCards(`${key}/order`, doc, order, members, active));
+    }
     children.push(
       ...toggleRows(
         key,
         doc,
-        toggles.filter((toggle) => sectionIdentity(toggle.section) === identity),
+        togglesHere.filter((toggle) => !ordered(toggle.subject?.address)),
         active,
         toggles,
         cards,

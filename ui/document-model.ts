@@ -481,6 +481,11 @@ export interface Toggle {
   /** Listed without a press; absent on every ordinary row. */
   unavailable?: UiLabel | null;
 }
+/** A list the reader may rearrange, by the names of its items as they stand. */
+export interface OrderOffer {
+  field: string;
+  items: string[];
+}
 /** The document's own node on its network (engine `link` key). */
 export interface LinkIdentity {
   address: string;
@@ -506,6 +511,7 @@ export interface ModuleState {
   refusal?: Refusal | null;
   readouts?: Readout[];
   toggles?: Toggle[];
+  orders?: OrderOffer[];
   stores?: StoreRow[];
   media_slot?: UiLabel | null;
   /** The same for a contact's held tool: absent where it has no slot. */
