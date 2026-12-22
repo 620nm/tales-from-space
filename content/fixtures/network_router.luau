@@ -33,8 +33,6 @@ type Unit = {
     waiting: number,
 }
 
-local UNITS = "lunatic/tfs:router_units"
-local LAMPS = "lunatic/tfs:router_lamps"
 local SCREEN = "network_router_screen"
 -- The rack has eight units; a ninth access point and later light nothing.
 -- They count down the left column, then the right.
@@ -112,72 +110,47 @@ local function lit_layers(units: { Unit }): { string }
     return layers
 end
 
--- Whether the two lists differ in anything kept, and in anything drawn.
-local function compare(before: { Unit }, after: { Unit }): (boolean, boolean)
+-- Whether the two lists light different lamps.
+local function looks_changed(before: { Unit }, after: { Unit }): boolean
     if #before ~= #after then
-        return true, true
+        return true
     end
-    local kept = false
     for index, unit in after do
         local old = before[index]
         if unit.online ~= old.online or (unit.phase == "lit") ~= (old.phase == "lit") then
-            return true, true
+            return true
         end
-        kept = kept
-            or unit.mac ~= old.mac
-            or unit.seen ~= old.seen
-            or unit.phase ~= old.phase
-            or unit.waiting ~= old.waiting
     end
-    return kept, false
+    return false
 end
 
-local function show_lamps(router: Handle): ()
-    local held: { Unit }? = sim.field.get(router, UNITS)
-    local before = held or {}
-    local units = read_units(router, before)
-    local kept, drawn = compare(before, units)
-    if held == nil or kept then
-        sim.field.set({ entity = router, key = UNITS, value = units })
-    end
-    if held == nil or drawn then
+-- The rack's lamps for as long as it stands. The units live in the loop and
+-- not in a field, so a quiet network puts nothing on the round record.
+local function watch_units(router: Handle): ()
+    sim.spawn_task(router, function()
+        local units = read_units(router, {})
         sim.appearance.set_layers({ subject = router, layers = lit_layers(units) })
-    end
-    sim.timer.schedule({ id = LAMPS, scope = router, delay_seconds = HALF_BLINK_SECONDS })
+        while router.alive do
+            sim.sleep(HALF_BLINK_SECONDS)
+            if not router.alive then
+                return
+            end
+            local before = units
+            units = read_units(router, before)
+            if looks_changed(before, units) then
+                sim.appearance.set_layers({ subject = router, layers = lit_layers(units) })
+            end
+        end
+    end)
 end
 
 local function on_initialize(ev: EntityInitializeDonePayload): ()
-    show_lamps(ev.entity)
-end
-
-local function on_lamps_timer(ev: TimerFirePayload): ()
-    local router = ev.scope_entity
-    if router ~= nil and router.alive then
-        show_lamps(router)
-    end
+    watch_units(ev.entity)
 end
 
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    sim.define("entity_field", UNITS, {
-        schema = {
-            kind = "list",
-            item = {
-                kind = "record",
-                fields = {
-                    mac = "str",
-                    online = "bool",
-                    seen = "int",
-                    phase = "str",
-                    waiting = "int",
-                },
-            },
-            max_len = #UNIT_NAMES,
-        },
-    })
-    sim.define("timer", LAMPS, { scope = "entity" })
-        :handle("timer.fire", { kind = "react" }, on_lamps_timer)
     script_definition:handle("entity.initialize.done", { kind = "react" }, on_initialize)
     native_panel.attach(script_definition, {
         live = { "parts" },

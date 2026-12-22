@@ -341,6 +341,8 @@ t.ui_close(p)
 t.tick()
 local _ = t.messages(p)
 local rack = assert(t.target_at(p, 6, 1), "the rack")
+-- The rack looks at its members five times a second.
+t.run_seconds(0.2)
 assert(
     table.find(t.layers(p, rack), "network_router_led_l1_lower") ~= nil,
     "a rack built by hand lights the unit its access point took"
