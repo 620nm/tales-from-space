@@ -7,7 +7,8 @@ export type DevilSpec = {
     -- The body plan's id.
     id: string,
     name: string,
-    -- The sprite base: `<sprite>`, `<sprite>_attack` and `<sprite>_death`.
+    -- The sprite base: `<sprite>`, `<sprite>_attack` and `<sprite>_death`, the
+    -- last baked for the turn the client gives a lying body.
     sprite: string,
     height_m: number,
     mass_kg: number,
@@ -26,10 +27,7 @@ function devil.plan(spec: DevilSpec)
         name = spec.name,
         sprite = spec.sprite,
         sprite_dead = spec.sprite .. "_death",
-        appearance = {
-            attack = spec.sprite .. "_attack",
-            death = spec.sprite .. "_death",
-        },
+        appearance = { attack = spec.sprite .. "_attack" },
         stride_clears = { ATTACK },
         lens = "organic",
         entity_class = "outfitted",
@@ -75,8 +73,9 @@ local function drop_held(body: Handle): ()
     if at == nil then
         return
     end
-    -- At most the two hands: a devil wears nothing.
-    for _, row in sim.inventory(body, { nested = false }) do
+    -- At most the two hands: a devil wears nothing. `ipairs`, because the
+    -- answer also carries `active_hand`, which is a number and not a row.
+    for _, row in ipairs(sim.inventory(body, { nested = false })) do
         if row.location.kind == "hand" then
             sim.entity.transfer({ entity = row.item, to = at, reason = "drop" })
         end

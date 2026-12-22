@@ -1,5 +1,5 @@
--- Fixture mode: every connection rides `devil_body`. A step puts the body in
--- its death picture, which paints no hands.
+-- Fixture mode: every connection rides `devil_body`. Each step
+-- wounds the body by 40, the most one handler may land.
 local brace = require("@lib/brace")
 local map_markers = require("@lib/map_markers")
 
@@ -28,7 +28,7 @@ if sim ~= nil then
     sim.handle("move.cross.done", { kind = "react" }, function(ev: MoveCrossDonePayload): ()
         local body = sim.body.read(ev.mover)
         if body ~= nil and body.plan == content.rules.body then
-            sim.appearance.set_state({ entity = ev.mover, state = "death" })
+            sim.damage.apply({ target = ev.mover, amounts = { brute = 40 } })
         end
     end)
 end
