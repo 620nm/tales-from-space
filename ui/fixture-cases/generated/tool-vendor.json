@@ -356,6 +356,13 @@
               },
               {
                 "category": "Parts",
+                "item": "battery",
+                "label": "Battery",
+                "sprite": "battery",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
                 "item": "airlock_electronics",
                 "label": "Airlock Electronics",
                 "sprite": "airlock_electronics",
@@ -454,8 +461,8 @@
               },
               {
                 "category": "Parts",
-                "item": "machine_board.access_point",
-                "label": "Machine Board (Access Point)",
+                "item": "machine_board.area_control",
+                "label": "Machine Board (Area Control)",
                 "sprite": "board",
                 "stock": 2
               },

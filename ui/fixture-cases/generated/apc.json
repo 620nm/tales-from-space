@@ -1,4 +1,5 @@
 {
+  "note": "the area power control's script power panel, with no network beside it",
   "request": {
     "at": {
       "x": 4,
@@ -125,193 +126,135 @@
         "generation": 4,
         "id": 1,
         "state": {
-          "document": "modules",
-          "include_native": true,
-          "link": {
-            "address": "5a-a9-28-1c-1d-84",
-            "online": true,
-            "state": {
-              "keyed": {
-                "args": [],
-                "reference": {
-                  "structural": "link.state.online"
-                }
-              }
-            }
-          },
-          "name": "APC",
-          "owner_sprite": "apc",
-          "presentation": "modules",
-          "readouts": [],
-          "script": {
-            "actions": [
-              {
-                "id": "gates_master",
-                "input": 0
-              },
-              {
-                "id": "port_mode",
-                "input": 24
-              },
-              {
-                "id": "port_reserve",
-                "input": 8
-              }
-            ],
-            "channel": null,
-            "data": {
-              "kind": "power"
-            },
-            "live": {
-              "gates.delivering": {
-                "kind": "reading",
-                "value": [
-                  {
-                    "class": "equipment",
-                    "delivering": true
-                  },
-                  {
-                    "class": "lighting",
-                    "delivering": true
-                  },
-                  {
-                    "class": "environment",
-                    "delivering": true
-                  }
-                ]
-              },
-              "gates.master": {
-                "kind": "bool",
-                "value": true
-              },
-              "gates.tripped": {
-                "kind": "reading",
-                "value": false
-              },
-              "parts": {
-                "kind": "reading",
-                "value": [
-                  {
-                    "efficiency": 1.0,
-                    "item": "network_card",
-                    "name": "network card",
-                    "tier": 1
-                  }
-                ]
-              },
-              "ports": {
-                "kind": "reading",
-                "value": [
-                  {
-                    "active": true,
-                    "cell": 0,
-                    "channel": "l1",
-                    "in_w": 0.0,
-                    "label": "l1",
-                    "layer": 0,
-                    "mode": "output",
-                    "out_w": 0.0,
-                    "reserve": false
-                  },
-                  {
-                    "active": true,
-                    "cell": 0,
-                    "channel": "l2",
-                    "in_w": 0.0,
-                    "label": "l2",
-                    "layer": 1,
-                    "mode": "input",
-                    "out_w": 0.0,
-                    "reserve": false
-                  }
-                ]
-              },
-              "store.capacity_j": {
-                "kind": "reading",
-                "value": 1000000.0
-              },
-              "store.charge_j": {
-                "kind": "reading",
-                "value": 1000000.0
-              },
-              "store.fed": {
-                "kind": "reading",
-                "value": true
-              },
-              "store.gave": {
-                "kind": "reading",
-                "value": false
-              },
-              "store.level": {
-                "kind": "reading",
-                "value": 1.0
-              },
-              "store.on_reserve": {
-                "kind": "reading",
-                "value": false
-              },
-              "store.state": {
-                "kind": "reading",
-                "value": "full"
-              },
-              "store.took": {
-                "kind": "reading",
-                "value": false
-              },
-              "store.unlimited": {
-                "kind": "reading",
-                "value": false
-              }
-            }
-          },
-          "status": 2,
-          "toggles": [
+          "actions": [
             {
-              "color": null,
-              "field": "link_lock",
-              "group": null,
-              "icon": null,
-              "label": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "link.lock"
-                  }
-                }
-              },
-              "off_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "link.lock.locked"
-                  }
-                }
-              },
-              "on": false,
-              "on_text": {
-                "keyed": {
-                  "args": [],
-                  "reference": {
-                    "structural": "link.lock.unlocked"
-                  }
-                }
-              },
-              "option": null,
-              "section": null
+              "id": "gates_master",
+              "input": 0
+            },
+            {
+              "id": "port_mode",
+              "input": 24
+            },
+            {
+              "id": "port_reserve",
+              "input": 8
             }
-          ]
+          ],
+          "channel": null,
+          "data": {
+            "kind": "power"
+          },
+          "document": "script",
+          "include_native": false,
+          "live": {
+            "gates.delivering": {
+              "kind": "reading",
+              "value": [
+                {
+                  "class": "equipment",
+                  "delivering": true
+                },
+                {
+                  "class": "lighting",
+                  "delivering": true
+                },
+                {
+                  "class": "environment",
+                  "delivering": true
+                }
+              ]
+            },
+            "gates.master": {
+              "kind": "bool",
+              "value": true
+            },
+            "gates.tripped": {
+              "kind": "reading",
+              "value": false
+            },
+            "parts": {
+              "kind": "reading",
+              "value": [
+                {
+                  "efficiency": 1.0,
+                  "item": "battery",
+                  "name": "battery",
+                  "tier": 6
+                }
+              ]
+            },
+            "ports": {
+              "kind": "reading",
+              "value": [
+                {
+                  "active": true,
+                  "cell": 0,
+                  "channel": "l1",
+                  "in_w": 0.0,
+                  "label": "l1",
+                  "layer": 0,
+                  "mode": "output",
+                  "out_w": 0.0,
+                  "reserve": false
+                },
+                {
+                  "active": true,
+                  "cell": 0,
+                  "channel": "l2",
+                  "in_w": 0.0,
+                  "label": "l2",
+                  "layer": 1,
+                  "mode": "input",
+                  "out_w": 0.0,
+                  "reserve": false
+                }
+              ]
+            },
+            "store.capacity_j": {
+              "kind": "reading",
+              "value": 1000000.0
+            },
+            "store.charge_j": {
+              "kind": "reading",
+              "value": 1000000.0
+            },
+            "store.fed": {
+              "kind": "reading",
+              "value": true
+            },
+            "store.gave": {
+              "kind": "reading",
+              "value": false
+            },
+            "store.level": {
+              "kind": "reading",
+              "value": 1.0
+            },
+            "store.on_reserve": {
+              "kind": "reading",
+              "value": false
+            },
+            "store.state": {
+              "kind": "reading",
+              "value": "full"
+            },
+            "store.took": {
+              "kind": "reading",
+              "value": false
+            },
+            "store.unlimited": {
+              "kind": "reading",
+              "value": false
+            }
+          },
+          "owner_sprite": "apc",
+          "status": 2
         },
-        "title": "APC"
+        "title": "area power control"
       }
     },
-    "log": [
-      {
-        "kind": "system",
-        "second": 0,
-        "text": "The network link on the APC is locked."
-      }
-    ],
-    "revision": 265,
+    "log": [],
+    "revision": 264,
     "state": {
       "bodyStatus": {
         "can_respawn": false,
