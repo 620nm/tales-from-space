@@ -1,5 +1,6 @@
 local gas_turbine = require("@lib/power/gas_turbine")
 local gas_turbine_wrench = require("@lib/power/gas_turbine_wrench")
+local turbine_layers = require("@lib/power/turbine_layers")
 
 -- The gas turbine's input section: it draws the gas in from the tile behind
 -- it and compresses it for the rotor. tg's `/obj/machinery/power/turbine/
@@ -16,7 +17,7 @@ return {
     visual_layer = "fixture",
     name_label = "lunatic/tfs:entity.inlet_compressor.name",
     name = "inlet compressor",
-    sprite = "inlet_compressor_closed_s",
+    sprite = "turbine_inlet_closed_s",
     category = "power",
     script = "inlet_compressor",
     -- tg's desc is turbine.dm:278; this is the pack's own line.
@@ -32,14 +33,11 @@ return {
     -- (`gas_theoretical_volume`, turbine.dm:297).
     volume_ml = 1000000,
     states = gas_turbine.STATES,
-    state_sprites = {
-        closed = "inlet_compressor_closed_s",
-        open = "inlet_compressor_open_s",
-        running = "inlet_compressor_running_s",
-    },
+    state_sprites = gas_turbine.state_sprites("inlet"),
     scripted_states = gas_turbine.SCRIPTED_STATES,
     facings = gas_turbine.FACINGS,
-    facing_sprites = gas_turbine.facing_sprites("inlet_compressor"),
+    facing_sprites = gas_turbine.facing_sprites("inlet"),
+    appearance = { layers = turbine_layers.inlet() },
     seats = { parts = { layout = "list", cap = 1 } },
     parts = { seat = "parts", slots = { "compressor" } },
     transitions = gas_turbine.section_transitions("inlet_compressor"),

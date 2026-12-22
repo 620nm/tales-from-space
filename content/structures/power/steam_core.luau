@@ -1,5 +1,6 @@
 local gas_turbine = require("@lib/power/gas_turbine")
 local gas_turbine_wrench = require("@lib/power/gas_turbine_wrench")
+local turbine_layers = require("@lib/power/turbine_layers")
 
 -- The Rankine steam turbine's middle section and generator hub: links the
 -- steam inlet and steam exhaust into one line, advertises `turbine.control`
@@ -16,7 +17,7 @@ return {
     },
     name_label = "lunatic/tfs:entity.steam_core.name",
     name = "steam turbine core",
-    sprite = "steam_core_closed_s",
+    sprite = "turbine_core_closed_w",
     category = "power",
     script = "steam_core",
     examine = {
@@ -28,14 +29,11 @@ return {
     occupancy = { "sealed_machine" },
     volume_ml = 1000000,
     states = gas_turbine.STATES,
-    state_sprites = {
-        closed = "steam_core_closed_s",
-        open = "steam_core_open_s",
-        running = "steam_core_running_s",
-    },
+    state_sprites = gas_turbine.state_sprites("core"),
     scripted_states = gas_turbine.SCRIPTED_STATES,
     facings = gas_turbine.FACINGS,
-    facing_sprites = gas_turbine.facing_sprites("steam_core"),
+    facing_sprites = gas_turbine.facing_sprites("core"),
+    appearance = { layers = turbine_layers.core() },
     seats = { parts = { layout = "list", cap = 1 } },
     parts = { seat = "parts", slots = { "rotor" } },
     link = { device_link_interface = true, role = "endpoint", class = "turbine" },

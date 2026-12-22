@@ -55,6 +55,37 @@ window toolbar (`ui/documents-turbine.ts`, `ui/documents-embedded.ts`):
   `set_intake`) and client/network lifecycle events (`connect_client`,
   `disconnect_client`, `network_join`, `network_disconnect`).
 
+## Lamps, gauge and rotor
+
+Both families wear one set of art (`assets/sprites/63-gas-turbine.ron`). Each
+section looks at its line once a second (`lib/power/turbine_look.luau`) and
+wears the layers its reading calls for (`lib/power/turbine_layers.luau`).
+A stack already worn writes no ledger row.
+
+The core's screen and lamps are all blank while the line is not linked, a
+panel is open, or the core has no power: no cable, or a dead one it is not
+feeding itself. Lamps run from the player's left:
+
+| Lamp | Shows |
+|---|---|
+| 1 | blue while the core is online on a device network |
+| 2 | green while the run switch is on |
+| 3 | blinking red for a blocked inlet or outlet tile, red for more pressure at the outlet, yellow for too little at the inlet |
+| 4 | yellow from 90% of the rated temperature, red while heat does damage, blinking red then past 80% damage, green while damage heals |
+| 5 | green while feeding the cable, yellow when the cable stays dead all the same |
+
+The screen is red while heat does damage, green while the line feeds power
+with lamp 3 dark, else yellow. The gauge works on any linked line, power or
+not: far left for a blocked inlet or under 1 rpm, then evenly from 1 rpm to
+5% of the rated speed. It shows what the inlet's pressure alone could make:
+the parts count, the gas's kind and heat, the valve and the outlet do not.
+The rotor turns slow under 5% of the rated speed, medium under half, fast
+above, and reddens with its damage.
+
+Two facts have no script read. A cable under a finished floor cannot be
+asked whether it is live, so the core counts it as live. No read gives a
+network's demand, so lamp 5 cannot blink for output nobody uses.
+
 ## Running and thermodynamics
 
 The switch (`lib/power/gas_turbine_run.luau`) starts a linked, unwrecked rotor

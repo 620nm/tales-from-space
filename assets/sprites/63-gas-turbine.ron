@@ -1,18 +1,17 @@
-// The gas turbine: its three sections, their three installable parts and
-// the console that runs it, off tg's turbine sheet and console sheet.
+// The turbines' three sections, worn by the gas and the steam family alike,
+// the gas turbine's three installable parts and the console that runs both.
 //
 // One family of `assets/sprites.ron`'s roster, baked in file-name order.
 //
-// tg draws a section as its base state plus overlays chosen in
-// `update_overlays` (code/modules/power/turbine/turbine.dm:117-128):
-// `<prefix>_open` while the panel is open, then `<prefix>_on` while the
-// rotor runs and `<prefix>_off` otherwise. The core rotor's override adds
-// only `core_on`, and only while running (:442-445). Each picture here is
-// that stack baked in that order, one per facing (DMI dirs S, N, E, W).
+// A section is a base picture plus the layers lib/power/turbine_look.luau
+// stacks on it: a needle on the inlet, a screen and five lamps on the core, a
+// rotor on the exhaust. The inlet and the exhaust are named by the way the
+// gas flows. The core is named by the side its terminal faces, which is all
+// its picture depends on: `closed_right-e` (flow east, terminal on the
+// player's right) and `closed_left-w` are one picture, `_s`. The files draw
+// every direction; the names here take each terminal face once.
 //
-// The `running` rows are each section's `running` state, worn while the
-// rotor runs (lib/power/gas_turbine_turns.luau). `core_on`'s emissive twin
-// (:445) is not baked.
+// `AseLayer` counts frames from 1 through the whole file.
 (
     sheets: [
         ("turbine", "obj/machines/engine/turbine.dmi"),
@@ -22,45 +21,104 @@
         ("steam_exhaust", "art/machines/power/steam_exhaust.aseprite"),
     ],
     sprites: [
-        // inlet_compressor: `inlet_compressor` with its overlays (turbine.dm:117-128).
-        ("inlet_compressor_closed_s", DmiLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_off")], 0)),
-        ("inlet_compressor_closed_n", DmiLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_off")], 1)),
-        ("inlet_compressor_closed_e", DmiLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_off")], 2)),
-        ("inlet_compressor_closed_w", DmiLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_off")], 3)),
-        ("inlet_compressor_open_s", DmiLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_open"), ("@turbine", "inlet_off")], 0)),
-        ("inlet_compressor_open_n", DmiLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_open"), ("@turbine", "inlet_off")], 1)),
-        ("inlet_compressor_open_e", DmiLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_open"), ("@turbine", "inlet_off")], 2)),
-        ("inlet_compressor_open_w", DmiLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_open"), ("@turbine", "inlet_off")], 3)),
-        ("inlet_compressor_running_s", DmiAnimLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_on")], 0)),
-        ("inlet_compressor_running_n", DmiAnimLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_on")], 1)),
-        ("inlet_compressor_running_e", DmiAnimLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_on")], 2)),
-        ("inlet_compressor_running_w", DmiAnimLayers([("@turbine", "inlet_compressor"), ("@turbine", "inlet_on")], 3)),
-        // core_rotor: `core_rotor` with its overlays (turbine.dm:117-128).
-        ("core_rotor_closed_s", Dmi("@turbine", "core_rotor", 0)),
-        ("core_rotor_closed_n", Dmi("@turbine", "core_rotor", 1)),
-        ("core_rotor_closed_e", Dmi("@turbine", "core_rotor", 2)),
-        ("core_rotor_closed_w", Dmi("@turbine", "core_rotor", 3)),
-        ("core_rotor_open_s", DmiLayers([("@turbine", "core_rotor"), ("@turbine", "core_open")], 0)),
-        ("core_rotor_open_n", DmiLayers([("@turbine", "core_rotor"), ("@turbine", "core_open")], 1)),
-        ("core_rotor_open_e", DmiLayers([("@turbine", "core_rotor"), ("@turbine", "core_open")], 2)),
-        ("core_rotor_open_w", DmiLayers([("@turbine", "core_rotor"), ("@turbine", "core_open")], 3)),
-        ("core_rotor_running_s", DmiLayers([("@turbine", "core_rotor"), ("@turbine", "core_on")], 0)),
-        ("core_rotor_running_n", DmiLayers([("@turbine", "core_rotor"), ("@turbine", "core_on")], 1)),
-        ("core_rotor_running_e", DmiLayers([("@turbine", "core_rotor"), ("@turbine", "core_on")], 2)),
-        ("core_rotor_running_w", DmiLayers([("@turbine", "core_rotor"), ("@turbine", "core_on")], 3)),
-        // turbine_outlet: `turbine_outlet` with its overlays (turbine.dm:117-128).
-        ("turbine_outlet_closed_s", DmiLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_off")], 0)),
-        ("turbine_outlet_closed_n", DmiLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_off")], 1)),
-        ("turbine_outlet_closed_e", DmiLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_off")], 2)),
-        ("turbine_outlet_closed_w", DmiLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_off")], 3)),
-        ("turbine_outlet_open_s", DmiLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_open"), ("@turbine", "outlet_off")], 0)),
-        ("turbine_outlet_open_n", DmiLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_open"), ("@turbine", "outlet_off")], 1)),
-        ("turbine_outlet_open_e", DmiLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_open"), ("@turbine", "outlet_off")], 2)),
-        ("turbine_outlet_open_w", DmiLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_open"), ("@turbine", "outlet_off")], 3)),
-        ("turbine_outlet_running_s", DmiAnimLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_on")], 0)),
-        ("turbine_outlet_running_n", DmiAnimLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_on")], 1)),
-        ("turbine_outlet_running_e", DmiAnimLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_on")], 2)),
-        ("turbine_outlet_running_w", DmiAnimLayers([("@turbine", "turbine_outlet"), ("@turbine", "outlet_on")], 3)),
+        // The core: its base and open pictures, by terminal face.
+        ("turbine_core_closed_s", Ase("@steam_core", "closed_right-e")),
+        ("turbine_core_closed_n", Ase("@steam_core", "closed_right-w")),
+        ("turbine_core_closed_e", Ase("@steam_core", "closed_right-n")),
+        ("turbine_core_closed_w", Ase("@steam_core", "closed_right-s")),
+        ("turbine_core_open_s", Ase("@steam_core", "open_right-e")),
+        ("turbine_core_open_n", Ase("@steam_core", "open_right-w")),
+        ("turbine_core_open_e", Ase("@steam_core", "open_right-n")),
+        ("turbine_core_open_w", Ase("@steam_core", "open_right-s")),
+        // The terminal's screen, one picture a color.
+        ("turbine_core_screen_green_s", AseLayer("@steam_core", "screen", 34)),
+        ("turbine_core_screen_green_n", AseLayer("@steam_core", "screen", 58)),
+        ("turbine_core_screen_green_e", AseLayer("@steam_core", "screen", 18)),
+        ("turbine_core_screen_green_w", AseLayer("@steam_core", "screen", 10)),
+        ("turbine_core_screen_yellow_s", AseLayer("@steam_core", "screen", 35)),
+        ("turbine_core_screen_yellow_n", AseLayer("@steam_core", "screen", 59)),
+        ("turbine_core_screen_yellow_e", AseLayer("@steam_core", "screen", 19)),
+        ("turbine_core_screen_yellow_w", AseLayer("@steam_core", "screen", 11)),
+        ("turbine_core_screen_red_s", AseLayer("@steam_core", "screen", 36)),
+        ("turbine_core_screen_red_n", AseLayer("@steam_core", "screen", 60)),
+        ("turbine_core_screen_red_e", AseLayer("@steam_core", "screen", 20)),
+        ("turbine_core_screen_red_w", AseLayer("@steam_core", "screen", 12)),
+        // The five lamps, white for a script to color; 1 is on the player's left.
+        ("turbine_core_led_1_s", AseLayer("@steam_core", "led_1", 34)),
+        ("turbine_core_led_1_n", AseLayer("@steam_core", "led_1", 58)),
+        ("turbine_core_led_1_e", AseLayer("@steam_core", "led_1", 18)),
+        ("turbine_core_led_1_w", AseLayer("@steam_core", "led_1", 10)),
+        ("turbine_core_led_2_s", AseLayer("@steam_core", "led_2", 34)),
+        ("turbine_core_led_2_n", AseLayer("@steam_core", "led_2", 58)),
+        ("turbine_core_led_2_e", AseLayer("@steam_core", "led_2", 18)),
+        ("turbine_core_led_2_w", AseLayer("@steam_core", "led_2", 10)),
+        ("turbine_core_led_3_s", AseLayer("@steam_core", "led_3", 34)),
+        ("turbine_core_led_3_n", AseLayer("@steam_core", "led_3", 58)),
+        ("turbine_core_led_3_e", AseLayer("@steam_core", "led_3", 18)),
+        ("turbine_core_led_3_w", AseLayer("@steam_core", "led_3", 10)),
+        ("turbine_core_led_4_s", AseLayer("@steam_core", "led_4", 34)),
+        ("turbine_core_led_4_n", AseLayer("@steam_core", "led_4", 58)),
+        ("turbine_core_led_4_e", AseLayer("@steam_core", "led_4", 18)),
+        ("turbine_core_led_4_w", AseLayer("@steam_core", "led_4", 10)),
+        ("turbine_core_led_5_s", AseLayer("@steam_core", "led_5", 34)),
+        ("turbine_core_led_5_n", AseLayer("@steam_core", "led_5", 58)),
+        ("turbine_core_led_5_e", AseLayer("@steam_core", "led_5", 18)),
+        ("turbine_core_led_5_w", AseLayer("@steam_core", "led_5", 10)),
+        // The two lamps that also blink: half a second lit, half a second clear.
+        ("turbine_core_led_3_blink_s", AseLayerAnim("@steam_core", "led_3", "blink_right-e")),
+        ("turbine_core_led_3_blink_n", AseLayerAnim("@steam_core", "led_3", "blink_right-w")),
+        ("turbine_core_led_3_blink_e", AseLayerAnim("@steam_core", "led_3", "blink_right-n")),
+        ("turbine_core_led_3_blink_w", AseLayerAnim("@steam_core", "led_3", "blink_right-s")),
+        ("turbine_core_led_4_blink_s", AseLayerAnim("@steam_core", "led_4", "blink_right-e")),
+        ("turbine_core_led_4_blink_n", AseLayerAnim("@steam_core", "led_4", "blink_right-w")),
+        ("turbine_core_led_4_blink_e", AseLayerAnim("@steam_core", "led_4", "blink_right-n")),
+        ("turbine_core_led_4_blink_w", AseLayerAnim("@steam_core", "led_4", "blink_right-s")),
+        // The gauge's needle, 1 far left to 7 far right.
+        ("turbine_inlet_needle_1_s", AseLayer("@steam_inlet", "needle", 2)),
+        ("turbine_inlet_needle_1_n", AseLayer("@steam_inlet", "needle", 12)),
+        ("turbine_inlet_needle_1_e", AseLayer("@steam_inlet", "needle", 22)),
+        ("turbine_inlet_needle_1_w", AseLayer("@steam_inlet", "needle", 32)),
+        ("turbine_inlet_needle_2_s", AseLayer("@steam_inlet", "needle", 3)),
+        ("turbine_inlet_needle_2_n", AseLayer("@steam_inlet", "needle", 13)),
+        ("turbine_inlet_needle_2_e", AseLayer("@steam_inlet", "needle", 23)),
+        ("turbine_inlet_needle_2_w", AseLayer("@steam_inlet", "needle", 33)),
+        ("turbine_inlet_needle_3_s", AseLayer("@steam_inlet", "needle", 4)),
+        ("turbine_inlet_needle_3_n", AseLayer("@steam_inlet", "needle", 14)),
+        ("turbine_inlet_needle_3_e", AseLayer("@steam_inlet", "needle", 24)),
+        ("turbine_inlet_needle_3_w", AseLayer("@steam_inlet", "needle", 34)),
+        ("turbine_inlet_needle_4_s", AseLayer("@steam_inlet", "needle", 5)),
+        ("turbine_inlet_needle_4_n", AseLayer("@steam_inlet", "needle", 15)),
+        ("turbine_inlet_needle_4_e", AseLayer("@steam_inlet", "needle", 25)),
+        ("turbine_inlet_needle_4_w", AseLayer("@steam_inlet", "needle", 35)),
+        ("turbine_inlet_needle_5_s", AseLayer("@steam_inlet", "needle", 6)),
+        ("turbine_inlet_needle_5_n", AseLayer("@steam_inlet", "needle", 16)),
+        ("turbine_inlet_needle_5_e", AseLayer("@steam_inlet", "needle", 26)),
+        ("turbine_inlet_needle_5_w", AseLayer("@steam_inlet", "needle", 36)),
+        ("turbine_inlet_needle_6_s", AseLayer("@steam_inlet", "needle", 7)),
+        ("turbine_inlet_needle_6_n", AseLayer("@steam_inlet", "needle", 17)),
+        ("turbine_inlet_needle_6_e", AseLayer("@steam_inlet", "needle", 27)),
+        ("turbine_inlet_needle_6_w", AseLayer("@steam_inlet", "needle", 37)),
+        ("turbine_inlet_needle_7_s", AseLayer("@steam_inlet", "needle", 8)),
+        ("turbine_inlet_needle_7_n", AseLayer("@steam_inlet", "needle", 18)),
+        ("turbine_inlet_needle_7_e", AseLayer("@steam_inlet", "needle", 28)),
+        ("turbine_inlet_needle_7_w", AseLayer("@steam_inlet", "needle", 38)),
+        // The rotor, gray for a script to redden with heat damage.
+        ("turbine_exhaust_rotor_still_s", AseLayer("@steam_exhaust", "rotor", 2)),
+        ("turbine_exhaust_rotor_still_n", AseLayer("@steam_exhaust", "rotor", 16)),
+        ("turbine_exhaust_rotor_still_e", AseLayer("@steam_exhaust", "rotor", 30)),
+        ("turbine_exhaust_rotor_still_w", AseLayer("@steam_exhaust", "rotor", 44)),
+        ("turbine_exhaust_rotor_slow_s", AseLayerAnim("@steam_exhaust", "rotor", "slow-s")),
+        ("turbine_exhaust_rotor_slow_n", AseLayerAnim("@steam_exhaust", "rotor", "slow-n")),
+        ("turbine_exhaust_rotor_slow_e", AseLayerAnim("@steam_exhaust", "rotor", "slow-e")),
+        ("turbine_exhaust_rotor_slow_w", AseLayerAnim("@steam_exhaust", "rotor", "slow-w")),
+        ("turbine_exhaust_rotor_medium_s", AseLayerAnim("@steam_exhaust", "rotor", "medium-s")),
+        ("turbine_exhaust_rotor_medium_n", AseLayerAnim("@steam_exhaust", "rotor", "medium-n")),
+        ("turbine_exhaust_rotor_medium_e", AseLayerAnim("@steam_exhaust", "rotor", "medium-e")),
+        ("turbine_exhaust_rotor_medium_w", AseLayerAnim("@steam_exhaust", "rotor", "medium-w")),
+        ("turbine_exhaust_rotor_fast_s", AseLayerAnim("@steam_exhaust", "rotor", "fast-s")),
+        ("turbine_exhaust_rotor_fast_n", AseLayerAnim("@steam_exhaust", "rotor", "fast-n")),
+        ("turbine_exhaust_rotor_fast_e", AseLayerAnim("@steam_exhaust", "rotor", "fast-e")),
+        ("turbine_exhaust_rotor_fast_w", AseLayerAnim("@steam_exhaust", "rotor", "fast-w")),
         // The three installable parts (turbine_parts.dm:92-105). tg draws
         // every tier with the same state.
         ("compressor_part", Dmi("@turbine", "compressor_part", 0)),
@@ -76,30 +134,17 @@
         ], 0)),
     ],
     groups: [
-        // Rankine steam turbine: brass, copper, and cast-iron first-party art.
         (sheet: "steam_inlet", sprites: [
-            Directions("steam_inlet_closed", "closed"),
-            Directions("steam_inlet_open", "open"),
-            Anim("steam_inlet_running_s", "running", s),
-            Anim("steam_inlet_running_n", "running", n),
-            Anim("steam_inlet_running_e", "running", e),
-            Anim("steam_inlet_running_w", "running", w),
-        ]),
-        (sheet: "steam_core", sprites: [
-            Directions("steam_core_closed", "closed"),
-            Directions("steam_core_open", "open"),
-            Anim("steam_core_running_s", "running", s),
-            Anim("steam_core_running_n", "running", n),
-            Anim("steam_core_running_e", "running", e),
-            Anim("steam_core_running_w", "running", w),
+            Directions("turbine_inlet_closed", "closed"),
+            Directions("turbine_inlet_open", "open"),
         ]),
         (sheet: "steam_exhaust", sprites: [
-            Directions("steam_exhaust_closed", "closed"),
-            Directions("steam_exhaust_open", "open"),
-            Anim("steam_exhaust_running_s", "running", s),
-            Anim("steam_exhaust_running_n", "running", n),
-            Anim("steam_exhaust_running_e", "running", e),
-            Anim("steam_exhaust_running_w", "running", w),
+            // Stopped, the rotor is part of the picture, so a map editor or a
+            // preview shows a whole machine. Running, the bay is empty and
+            // the turning rotor is a layer.
+            Directions("turbine_exhaust_closed", "still"),
+            Directions("turbine_exhaust_running", "closed"),
+            Directions("turbine_exhaust_open", "open"),
         ]),
     ],
 )

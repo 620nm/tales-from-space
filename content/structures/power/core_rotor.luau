@@ -1,5 +1,6 @@
 local gas_turbine = require("@lib/power/gas_turbine")
 local gas_turbine_wrench = require("@lib/power/gas_turbine_wrench")
+local turbine_layers = require("@lib/power/turbine_layers")
 
 -- The gas turbine's middle section and its brain: it checks that the line
 -- is whole, advertises itself to its control console on the device
@@ -25,7 +26,7 @@ return {
     },
     name_label = "lunatic/tfs:entity.core_rotor.name",
     name = "core rotor",
-    sprite = "core_rotor_closed_s",
+    sprite = "turbine_core_closed_w",
     category = "power",
     script = "core_rotor",
     -- tg's desc is turbine.dm:384; this is the pack's own line.
@@ -41,14 +42,11 @@ return {
     -- (`gas_theoretical_volume`, turbine.dm:418).
     volume_ml = 3000000,
     states = gas_turbine.STATES,
-    state_sprites = {
-        closed = "core_rotor_closed_s",
-        open = "core_rotor_open_s",
-        running = "core_rotor_running_s",
-    },
+    state_sprites = gas_turbine.state_sprites("core"),
     scripted_states = gas_turbine.SCRIPTED_STATES,
     facings = gas_turbine.FACINGS,
-    facing_sprites = gas_turbine.facing_sprites("core_rotor"),
+    facing_sprites = gas_turbine.facing_sprites("core"),
+    appearance = { layers = turbine_layers.core() },
     seats = { parts = { layout = "list", cap = 1 } },
     parts = { seat = "parts", slots = { "rotor" } },
     -- Its own interface, as an airlock's: the address is minted with the

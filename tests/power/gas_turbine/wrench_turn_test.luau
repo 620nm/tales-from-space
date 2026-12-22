@@ -74,7 +74,7 @@ swap()
 -- Panel shut: the wrench does nothing.
 local heard = click_section()
 assert(table.find(heard, TURNED) == nil, "a shut section does not turn")
-assert(section().sprite == "inlet_compressor_closed_s", "it still faces south")
+assert(section().sprite == "turbine_inlet_closed_s", "it still faces south")
 assert(#t.ledger_rows("Rotated") == 0, "no turn is recorded")
 
 -- Open the panel, then the wrench turns it a quarter clockwise.
@@ -84,5 +84,5 @@ assert(section().state == "open", "the screwdriver opens the panel")
 swap()
 heard = click_section()
 assert(table.find(heard, TURNED) ~= nil, "the wrench says it turned the section")
-assert(section().sprite == "inlet_compressor_open_w", "south turns clockwise to west")
+assert(section().sprite == "turbine_inlet_open_w", "south turns clockwise to west")
 assert(#t.ledger_rows("Rotated") == 1, "the turn is recorded once")

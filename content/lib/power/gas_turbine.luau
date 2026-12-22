@@ -61,6 +61,7 @@ local RUNNING = "running"
 -- `<prefix>_on` overlay while the rotor is active, turbine.dm:117-128).
 gas_turbine.STATES = { CLOSED, OPEN, RUNNING }
 gas_turbine.CLOSED = CLOSED
+gas_turbine.OPEN = OPEN
 gas_turbine.RUNNING = RUNNING
 -- The states the running loop moves a section between; the panel steps
 -- own the rest (the engine's docs/content-schema/structures.md).
@@ -117,15 +118,52 @@ local STEP: { [string]: { number } } = {
 local REVERSE: { [string]: string } =
     { north = "south", south = "north", east = "west", west = "east" }
 
--- `<prototype>_<state>_<n|s|e|w>`, baked in assets/sprites/63-gas-turbine.ron.
-function gas_turbine.facing_sprites(prototype: string): { [string]: { [string]: string } }
+-- The three pictures both families wear, one per section.
+export type SectionArt = "inlet" | "core" | "exhaust"
+
+-- Which side of the core its terminal stands on, looking along the flow:
+-- "right" or "left". Every core wears this one side.
+local TERMINAL_SIDE: "right" | "left" = "right"
+local RIGHT_OF: { [string]: string } =
+    { north = "east", east = "south", south = "west", west = "north" }
+
+-- The compass side the terminal of a core facing `facing` looks to.
+local function terminal_face(facing: string): string
+    local right = RIGHT_OF[facing]
+    return if TERMINAL_SIDE == "right" then right else REVERSE[right]
+end
+
+-- The letter a section's picture and layers end in. The core's are named by
+-- its terminal's side, the other two by the way the gas flows.
+function gas_turbine.art_suffix(art: SectionArt, facing: string): string
+    return SUFFIX[if art == "core" then terminal_face(facing) else facing]
+end
+
+-- The picture of `art` in `state` (assets/sprites/63-gas-turbine.ron). A
+-- running inlet or core is its shut picture under layers; a running exhaust
+-- has an empty bay for the turning rotor (lib/power/turbine_look.luau).
+local function picture(art: SectionArt, state: string, facing: string): string
+    local drawn = if state == RUNNING and art ~= "exhaust" then CLOSED else state
+    return "turbine_" .. art .. "_" .. drawn .. "_" .. gas_turbine.art_suffix(art, facing)
+end
+
+function gas_turbine.facing_sprites(art: SectionArt): { [string]: { [string]: string } }
     local pictures: { [string]: { [string]: string } } = {}
     for _, state in gas_turbine.STATES do
         local row: { [string]: string } = {}
         for _, facing in gas_turbine.FACINGS do
-            row[facing] = prototype .. "_" .. state .. "_" .. SUFFIX[facing]
+            row[facing] = picture(art, state, facing)
         end
         pictures[state] = row
+    end
+    return pictures
+end
+
+-- Each state's picture facing south, the way a section stands by default.
+function gas_turbine.state_sprites(art: SectionArt): { [string]: string }
+    local pictures: { [string]: string } = {}
+    for _, state in gas_turbine.STATES do
+        pictures[state] = picture(art, state, "south")
     end
     return pictures
 end
@@ -210,6 +248,11 @@ end
 function gas_turbine.is_core(section: Handle): boolean
     local kind = prototype_of(section)
     return kind == gas_turbine.CORE or kind == gas_turbine.STEAM_CORE
+end
+
+function gas_turbine.is_inlet(section: Handle): boolean
+    local kind = prototype_of(section)
+    return kind == gas_turbine.COMPRESSOR or kind == gas_turbine.STEAM_INLET
 end
 
 function gas_turbine.is_steam(section: Handle): boolean

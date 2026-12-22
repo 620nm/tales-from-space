@@ -7,6 +7,7 @@ local gas_turbine_console = require("@lib/power/gas_turbine_console")
 local gas_turbine_service = require("@lib/power/gas_turbine_service")
 local gas_turbine_wrench = require("@lib/power/gas_turbine_wrench")
 local steam_turbine_turns = require("@lib/power/steam_turbine_turns")
+local turbine_look = require("@lib/power/turbine_look")
 
 -- The gas turbine's handlers (lib/power/gas_turbine.luau): every section
 -- links the line it completes when it stands up (starting a rotor mapped
@@ -17,6 +18,7 @@ local steam_turbine_turns = require("@lib/power/steam_turbine_turns")
 -- rotor on its hub and drives it over that service
 -- (lib/power/gas_turbine_console.luau). A section set running takes its
 -- turns of the run (lib/power/gas_turbine_run.luau), whose record the rotor keeps.
+-- Each section keeps its own lamps, gauge or rotor (lib/power/turbine_look.luau).
 local content = { id = "gas_turbine" }
 if sim ~= nil then
     connected_clients.register()
@@ -122,6 +124,7 @@ if sim ~= nil then
                 gas_turbine.on_section_initialized(ev)
                 gas_turbine_run.on_section_initialized(ev)
                 gas_turbine_service.on_initialized(ev)
+                turbine_look.on_section_initialized(ev)
             end
         )
         behavior:handle(
@@ -130,6 +133,7 @@ if sim ~= nil then
             function(ev: StructureChangedPayload)
                 gas_turbine.on_section_changed(ev)
                 gas_turbine_run.on_section_changed(ev)
+                turbine_look.on_section_changed(ev)
             end
         )
         local use = gas_turbine_wrench.turn

@@ -1,5 +1,6 @@
 local gas_turbine = require("@lib/power/gas_turbine")
 local gas_turbine_wrench = require("@lib/power/gas_turbine_wrench")
+local turbine_layers = require("@lib/power/turbine_layers")
 
 -- The gas turbine's output section: it expels the spent gas onto the tile
 -- ahead of it. tg's `/obj/machinery/power/turbine/turbine_outlet`
@@ -16,7 +17,7 @@ return {
     visual_layer = "fixture",
     name_label = "lunatic/tfs:entity.turbine_outlet.name",
     name = "turbine outlet",
-    sprite = "turbine_outlet_closed_s",
+    sprite = "turbine_exhaust_closed_s",
     category = "power",
     script = "turbine_outlet",
     -- tg's desc is turbine.dm:337; this is the pack's own line.
@@ -32,14 +33,11 @@ return {
     -- (`gas_theoretical_volume`, turbine.dm:350).
     volume_ml = 6000000,
     states = gas_turbine.STATES,
-    state_sprites = {
-        closed = "turbine_outlet_closed_s",
-        open = "turbine_outlet_open_s",
-        running = "turbine_outlet_running_s",
-    },
+    state_sprites = gas_turbine.state_sprites("exhaust"),
     scripted_states = gas_turbine.SCRIPTED_STATES,
     facings = gas_turbine.FACINGS,
-    facing_sprites = gas_turbine.facing_sprites("turbine_outlet"),
+    facing_sprites = gas_turbine.facing_sprites("exhaust"),
+    appearance = { layers = turbine_layers.exhaust() },
     seats = { parts = { layout = "list", cap = 1 } },
     parts = { seat = "parts", slots = { "stator" } },
     transitions = gas_turbine.section_transitions("turbine_outlet"),

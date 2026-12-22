@@ -123,7 +123,7 @@ assert(t.hands(p).held == "screwdriver", "the screwdriver in the other hand")
 use_on_site("machine_frame", 4.5)
 assert(site().id == "inlet_compressor", "the frame becomes the section its board names")
 assert(site().state == "closed", "with its panel shut")
-assert(site().sprite == "inlet_compressor_closed_s", "facing south, tg's default")
+assert(site().sprite == "turbine_inlet_closed_s", "facing south, tg's default")
 
 -- Open, Alt+click still does not turn it: a section declares no Alt turn,
 -- only the wrench (_machinery.dm:1069-1077).
@@ -140,7 +140,7 @@ for _, gesture in ipairs({ "alt_primary", "alt_secondary" }) do
     )
 end
 t.run_ticks(2)
-assert(site().sprite == "inlet_compressor_open_s", "Alt+click leaves an open section put")
+assert(site().sprite == "turbine_inlet_open_s", "Alt+click leaves an open section put")
 assert(#t.ledger_rows("Rotated") == 0, "and records no turn")
 
 -- The wrench turns it clockwise (tg `turn(dir, -90)`, _machinery.dm:1074).
@@ -148,7 +148,7 @@ swap()
 take(4, 1, "wrench")
 use_on_site("inlet_compressor", 0.2)
 assert(
-    site().sprite == "inlet_compressor_open_w",
+    site().sprite == "turbine_inlet_open_w",
     "the wrench turns an open section: " .. tostring(site().sprite)
 )
 assert(table.find(heard(), "You turn the section a quarter round.") ~= nil, "and says so")
