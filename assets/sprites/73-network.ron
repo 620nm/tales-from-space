@@ -181,11 +181,30 @@
 
         // ---- the router ----
         // First-party 32x48 art: a cream equipment rack with blue bands, four
-        // units a side and a screen running packets down the tree it tops,
-        // which with each of the sixteen lamps is its own layer. The
-        // document's `off` tag waits for a prototype that draws an
-        // unpowered router.
-        ("network_router", Anchored(AseAnim("art/machines/network/network_router.aseprite", "on"), Base)),
+        // units a side and a screen running packets down the tree it tops.
+        // `network_router` is the unlit rack; the screen and the sixteen
+        // lamps are layers fixtures/network_router.luau puts over it, and
+        // the engine withholds them while the cord is dead. Units count
+        // down the left column, then the right; the upper lamp is the
+        // yellow one.
+        ("network_router", Anchored(Ase("art/machines/network/network_router.aseprite", "off"), Base)),
+        ("network_router_screen", Anchored(AseLayerAnim("art/machines/network/network_router.aseprite", "screen", "on"), Base)),
+        ("network_router_led_l1_lower", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_l1_lower", 1), Base)),
+        ("network_router_led_l1_upper", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_l1_upper", 1), Base)),
+        ("network_router_led_l2_lower", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_l2_lower", 1), Base)),
+        ("network_router_led_l2_upper", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_l2_upper", 1), Base)),
+        ("network_router_led_l3_lower", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_l3_lower", 1), Base)),
+        ("network_router_led_l3_upper", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_l3_upper", 1), Base)),
+        ("network_router_led_l4_lower", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_l4_lower", 1), Base)),
+        ("network_router_led_l4_upper", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_l4_upper", 1), Base)),
+        ("network_router_led_r1_lower", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_r1_lower", 1), Base)),
+        ("network_router_led_r1_upper", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_r1_upper", 1), Base)),
+        ("network_router_led_r2_lower", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_r2_lower", 1), Base)),
+        ("network_router_led_r2_upper", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_r2_upper", 1), Base)),
+        ("network_router_led_r3_lower", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_r3_lower", 1), Base)),
+        ("network_router_led_r3_upper", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_r3_upper", 1), Base)),
+        ("network_router_led_r4_lower", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_r4_lower", 1), Base)),
+        ("network_router_led_r4_upper", Anchored(AseLayer("art/machines/network/network_router.aseprite", "led_r4_upper", 1), Base)),
 
         // ---- security camera and security camera console ----
         // Per ../tgstation/code/game/machinery/camera/camera.dm:105,341-360:

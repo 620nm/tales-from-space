@@ -38,6 +38,29 @@ return {
     name_label = "lunatic/tfs:entity.network_router.name",
     name = "network router",
     sprite = "network_router",
+    -- The screen and two lamps for each of eight units, drawn only while the
+    -- rack is powered. fixtures/network_router.luau says which are lit.
+    appearance = {
+        layers = {
+            "network_router_screen",
+            "network_router_led_l1_lower",
+            "network_router_led_l1_upper",
+            "network_router_led_l2_lower",
+            "network_router_led_l2_upper",
+            "network_router_led_l3_lower",
+            "network_router_led_l3_upper",
+            "network_router_led_l4_lower",
+            "network_router_led_l4_upper",
+            "network_router_led_r1_lower",
+            "network_router_led_r1_upper",
+            "network_router_led_r2_lower",
+            "network_router_led_r2_upper",
+            "network_router_led_r3_lower",
+            "network_router_led_r3_upper",
+            "network_router_led_r4_lower",
+            "network_router_led_r4_upper",
+        },
+    },
     script = "network_router",
     actions = {
         native_panel.action({ protos = { "screwdriver", "crowbar", "part_replacer", "laptop" } }),

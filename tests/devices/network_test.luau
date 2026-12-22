@@ -340,7 +340,12 @@ assert(
 t.ui_close(p)
 t.tick()
 local _ = t.messages(p)
-t.click(p, 6, 1, assert(t.target_at(p, 6, 1)))
+local rack = assert(t.target_at(p, 6, 1), "the rack")
+assert(
+    table.find(t.layers(p, rack), "network_router_led_l1_lower") ~= nil,
+    "a rack built by hand lights the unit its access point took"
+)
+t.click(p, 6, 1, rack)
 t.tick()
 assert(
     said(p, "The router is on the air, carrying one access point."),
