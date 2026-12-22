@@ -568,7 +568,7 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
         auth_kind = registered_kind
         should_touch = true
         reachable = on_same_hub
-        source_name = sender.name or "gas turbine control computer"
+        source_name = sender.name or "turbine control computer"
         audit_actor_kind = "root" :: connected_clients.ActorKind
         audit_actor_name = nil
     elseif sender_proto == "laptop" then

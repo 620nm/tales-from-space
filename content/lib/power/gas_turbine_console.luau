@@ -58,10 +58,15 @@ local REFUSALS: { [string]: boolean } = {
 table.freeze(REFUSALS)
 
 local watches: { [string]: Watch } = {}
+local spawned_consoles: { [string]: Handle } = {}
 local next_reader_gen = 0
 
 local function is_remote_device(device: Handle): boolean
     return (device.base or device.prototype) == "laptop"
+end
+
+local function is_embedded_console(device: Handle): boolean
+    return (device.base or device.prototype) == gas_turbine.CONSOLE
 end
 
 local function channel_for(device: Handle): string
@@ -112,6 +117,44 @@ local function sorted_watch_keys(): { string }
     end
     table.sort(keys)
     return keys
+end
+
+local function sorted_spawned_console_keys(): { string }
+    local keys: { string } = {}
+    for key in spawned_consoles do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    return keys
+end
+
+local function link_target(console: Handle, target_mac: string): ()
+    sim.field.set({
+        entity = console,
+        key = gas_turbine_console.TARGET,
+        value = target_mac,
+    })
+    local watch = watches[tostring(console)]
+    if watch ~= nil then
+        console_view.reset_snapshot(watch.regular)
+        console_view.reset_snapshot(watch.silicon)
+    end
+end
+
+local function auto_link_console(console: Handle): boolean
+    if not console.alive or not is_embedded_console(console) then
+        return false
+    end
+    if selected(console) ~= nil then
+        return false
+    end
+    local rows = gas_turbine_service.candidates(console, false)
+    local first = rows[1]
+    if first == nil then
+        return false
+    end
+    link_target(console, first.mac)
+    return true
 end
 
 local function reader_in_reach(watch: Watch, reader: Handle): boolean
@@ -336,6 +379,7 @@ local function open_embedded(console: Handle, reader: Handle): ()
     watch.source_mode = "embedded"
     watch.channel = CHANNEL
     device_networking.auto_connect(console, reader, false)
+    auto_link_console(console)
     ui.open({
         viewer = reader,
         owner = console,
@@ -366,7 +410,32 @@ end
 -- Clear cached console watch state on round bootstrap.
 function gas_turbine_console.reset(): ()
     table.clear(watches)
+    table.clear(spawned_consoles)
     next_reader_gen = 0
+end
+
+-- Track spawned embedded consoles and auto-link when a turbine is ready.
+function gas_turbine_console.on_initialized(ev: EntityInitializeDonePayload): ()
+    local console = ev.entity
+    if not console.alive or not is_embedded_console(console) then
+        return
+    end
+    spawned_consoles[tostring(console)] = console
+    auto_link_console(console)
+end
+
+-- Prune despawned embedded consoles from auto-link and watch tracking.
+function gas_turbine_console.on_despawn(ev: EntityDespawnDonePayload): ()
+    if ev.result ~= "done" then
+        return
+    end
+    for _, key in sorted_spawned_console_keys() do
+        local console = spawned_consoles[key]
+        if console ~= nil and not console.alive then
+            spawned_consoles[key] = nil
+            watches[key] = nil
+        end
+    end
 end
 
 -- Drop one remote viewer (or every viewer when `viewer` is nil) from a laptop watch.
@@ -477,13 +546,7 @@ function gas_turbine_console.open_remote(
     if manifest.target_mac ~= nil and manifest.target_mac ~= "" then
         local current_target = selected(laptop)
         if current_target ~= manifest.target_mac then
-            sim.field.set({
-                entity = laptop,
-                key = gas_turbine_console.TARGET,
-                value = manifest.target_mac,
-            })
-            console_view.reset_snapshot(watch.regular)
-            console_view.reset_snapshot(watch.silicon)
+            link_target(laptop, manifest.target_mac)
         end
     end
     ui.open({
@@ -641,7 +704,13 @@ function gas_turbine_console.on_network_refresh(device: Handle): ()
     local key = tostring(device)
     local watch = watches[key]
     if watch == nil then
+        if is_embedded_console(device) then
+            auto_link_console(device)
+        end
         return
+    end
+    if watch.source_mode == "embedded" then
+        auto_link_console(device)
     end
     local network_online = sync_network_online(device, watch)
     refresh(device)
@@ -652,6 +721,17 @@ end
 
 -- The candidate list and network online status follow the forest.
 function gas_turbine_console.on_directory_changed(): ()
+    for _, key in sorted_spawned_console_keys() do
+        local console = spawned_consoles[key]
+        if console == nil then
+            continue
+        end
+        if not console.alive then
+            spawned_consoles[key] = nil
+        else
+            auto_link_console(console)
+        end
+    end
     for _, key in sorted_watch_keys() do
         local watch = watches[key]
         if watch == nil then
@@ -663,6 +743,7 @@ function gas_turbine_console.on_directory_changed(): ()
             device_networking.observe_link_drop(watch.console)
             if watch.source_mode == "embedded" then
                 device_networking.auto_connect(watch.console, nil, false)
+                auto_link_console(watch.console)
             end
             local network_online = sync_network_online(watch.console, watch)
             refresh(watch.console)
@@ -727,13 +808,7 @@ function gas_turbine_console.act(ev: InteractionActPayload): boolean | { replace
         local silicon = console_view.is_silicon_viewer(watch, actor)
         for _, row in console_view.candidates(console, silicon) do
             if row.mac == wanted then
-                sim.field.set({
-                    entity = console,
-                    key = gas_turbine_console.TARGET,
-                    value = wanted,
-                })
-                console_view.reset_snapshot(watch.regular)
-                console_view.reset_snapshot(watch.silicon)
+                link_target(console, row.mac)
                 refresh(console)
                 request(console, "connect", { actor = actor })
                 return true

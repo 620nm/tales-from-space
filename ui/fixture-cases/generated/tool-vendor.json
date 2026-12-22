@@ -413,7 +413,7 @@
               {
                 "category": "Parts",
                 "item": "machine_board.turbine_computer",
-                "label": "Machine Board (Gas Turbine Control Computer)",
+                "label": "Machine Board (Turbine Control Computer)",
                 "sprite": "board",
                 "stock": 2
               },

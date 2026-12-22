@@ -1,8 +1,28 @@
 local ui_controls = require("@helpers/ui_controls")
 
--- Embedded security camera console: up to 9 panes (10th refused), `online <-> in_use`
--- sprite state transitions, independent per-pane switches, and offline cleanup.
+-- Embedded security camera console:
+-- 1. Pure boundary validation for `set_panes` (valid 1..9, rejects invalid counts & remote_app).
+-- 2. Layout presets (`set_panes` 1, 4, 6, 9 panes), `+ Pane` cap at 9, and shrinking
+--    closes trailing pane feeds cleanly (`in_use -> online`).
+-- 3. Independent per-pane switches and offline/deselect cleanup.
 local CONSOLE_CHANNEL = "security_cameras"
+
+local console_mod = t.content_module("security/camera_console")
+local parse_set_panes = console_mod.parse_set_panes :: (unknown, string, number) -> number?
+assert(parse_set_panes("1", "embedded", 9) == 1, "embedded set_panes admits 1")
+assert(parse_set_panes("4", "embedded", 9) == 4, "embedded set_panes admits 4")
+assert(parse_set_panes("6", "embedded", 9) == 6, "embedded set_panes admits 6")
+assert(parse_set_panes("9", "embedded", 9) == 9, "embedded set_panes admits 9")
+assert(parse_set_panes("0", "embedded", 9) == nil, "set_panes rejects 0")
+assert(parse_set_panes("-1", "embedded", 9) == nil, "set_panes rejects negative counts")
+assert(parse_set_panes("10", "embedded", 9) == nil, "set_panes rejects counts above max_panes")
+assert(parse_set_panes("1.5", "embedded", 9) == nil, "set_panes rejects fractional counts")
+assert(parse_set_panes("abc", "embedded", 9) == nil, "set_panes rejects non-numeric strings")
+assert(parse_set_panes("", "embedded", 9) == nil, "set_panes rejects empty strings")
+assert(parse_set_panes(nil, "embedded", 9) == nil, "set_panes rejects nil")
+assert(parse_set_panes("4", "remote_app", 1) == nil, "set_panes rejects remote_app mode")
+assert(parse_set_panes("1", "remote_app", 1) == nil, "set_panes rejects remote_app even for 1")
+assert(parse_set_panes("4", "embedded", 1) == nil, "set_panes rejects max_panes <= 1")
 
 t.world(
     [==[(
@@ -83,6 +103,17 @@ local function control(suffix: string): string
     return "doc/" .. address.document .. "/" .. address.generation .. suffix
 end
 
+local function in_use_count(): number
+    local count = 0
+    if assert(t.structure_at(4, 1)).state == "in_use" then
+        count += 1
+    end
+    if assert(t.structure_at(7, 1)).state == "in_use" then
+        count += 1
+    end
+    return count
+end
+
 t.run_seconds(3.0)
 t.click(p, 5, 3, assert(t.target_at(p, 5, 3, "security_camera_console")))
 t.run_ticks(2)
@@ -98,32 +129,78 @@ assert(view.source_mode == "embedded", "console runs in embedded mode")
 assert(view.max_panes == 9, "embedded console allows 9 panes")
 assert(view.allow_fullscreen == true, "embedded console allows fullscreen")
 
--- Add panes up to 9; `+ Pane` disables at the cap.
-for _ = 1, 8 do
-    t.ui_press(p, control("/add-pane"))
-    t.run_ticks(1)
-end
-assert(#ui_controls.rows(data().panes or {}) == 9, "console enforces max 9 panes")
+-- Layout presets drive `set_panes` for 4, 6, and 9 panes.
+t.ui_press(p, control("/layout/2x2"))
+t.run_ticks(2)
+assert(#ui_controls.rows(data().panes or {}) == 4, "2x2 preset sets 4 panes")
+
+t.ui_press(p, control("/layout/3x2"))
+t.run_ticks(2)
+assert(#ui_controls.rows(data().panes or {}) == 6, "3x2 preset sets 6 panes")
+
+t.ui_press(p, control("/layout/3x3"))
+t.run_ticks(2)
+assert(#ui_controls.rows(data().panes or {}) == 9, "3x3 preset sets 9 panes")
 local add_btn = ui_controls.find(p, "/add-pane", assert(t.ui_document(p, CONSOLE_CHANNEL)))
 assert(add_btn ~= nil and add_btn.disabled == true, "+ Pane button disables at 9 panes")
 
 local cams = ui_controls.rows(data().cameras or {})
 local cam1_mac = ui_controls.text(cams[1].mac)
+local cam2_mac = ui_controls.text(cams[2].mac)
+local panes9 = ui_controls.rows(data().panes or {})
+local pane1_id = ui_controls.number(panes9[1].pane_id)
+local pane4_id = ui_controls.number(panes9[4].pane_id)
+local pane9_id = ui_controls.number(panes9[9].pane_id)
 
--- Selecting camera 1 on pane 1 moves it to `in_use`.
-t.ui_edit(p, control("/pane/1/select"), cam1_mac)
-t.ui_press(p, control("/pane/1/select"), "change")
+-- Stream camera 1 on pane 1 and camera 2 on trailing pane 9.
+t.ui_edit(p, control("/pane/" .. tostring(pane1_id) .. "/select"), cam1_mac)
+t.ui_press(p, control("/pane/" .. tostring(pane1_id) .. "/select"), "change")
+t.run_ticks(2)
+t.ui_edit(p, control("/pane/" .. tostring(pane9_id) .. "/select"), cam2_mac)
+t.ui_press(p, control("/pane/" .. tostring(pane9_id) .. "/select"), "change")
 t.run_ticks(3)
-local panes = ui_controls.rows(data().panes or {})
-assert(panes[1].mac == cam1_mac and panes[1].online == true, "pane 1 streams camera 1")
+assert(in_use_count() == 2, "both watched cameras transition to in_use")
+
+-- Shrinking 9 -> 4 via 2x2 closes trailing pane 9's feed while preserving pane 1.
+t.ui_press(p, control("/layout/2x2"))
+t.run_ticks(3)
+local panes4 = ui_controls.rows(data().panes or {})
+assert(#panes4 == 4, "shrinking via 2x2 leaves 4 panes")
+assert(panes4[1].mac == cam1_mac and panes4[1].online == true, "pane 1 keeps streaming camera 1")
+assert(in_use_count() == 1, "shrinking 9 -> 4 closes trailing pane 9's feed cleanly")
+
+-- Stream camera 2 on trailing pane 4, then shrink 4 -> 1 via 1x1.
+t.ui_edit(p, control("/pane/" .. tostring(pane4_id) .. "/select"), cam2_mac)
+t.ui_press(p, control("/pane/" .. tostring(pane4_id) .. "/select"), "change")
+t.run_ticks(3)
+assert(in_use_count() == 2, "camera 2 returns to in_use on pane 4")
+
+t.ui_press(p, control("/layout/1x1"))
+t.run_ticks(3)
+local panes1 = ui_controls.rows(data().panes or {})
+assert(#panes1 == 1, "1x1 preset shrinks to 1 pane")
+assert(panes1[1].mac == cam1_mac and panes1[1].online == true, "pane 1 remains live after 1x1 shrink")
+assert(in_use_count() == 1, "shrinking 4 -> 1 closes trailing pane 4's feed cleanly")
+
+-- Audit history records `set_panes` entries for 4, 6, 9, and 1.
+local seen_set_panes: { [string]: boolean } = {}
+for _, entry in ui_controls.rows(data().history or {}) do
+    local detail = entry.detail
+    if entry.action == "set_panes" and type(detail) == "string" then
+        seen_set_panes[detail] = true
+    end
+end
 assert(
-    assert(t.structure_at(4, 1)).state == "in_use" or assert(t.structure_at(7, 1)).state == "in_use",
-    "watched camera transitions to in_use"
+    seen_set_panes["4"] and seen_set_panes["6"] and seen_set_panes["9"] and seen_set_panes["1"],
+    "audit history records set_panes for 1, 4, 6, and 9"
 )
 
--- Toggling all 5 switches on pane 1 leaves pane 2 defaults untouched.
+-- Add a second pane and verify toggling all 5 switches on pane 1 leaves pane 2 defaults untouched.
+t.ui_press(p, control("/add-pane"))
+t.run_ticks(1)
+assert(#ui_controls.rows(data().panes or {}) == 2, "+ Pane adds a second pane")
 for _, sw in { "color", "sound", "visible_chat", "inspect", "context_menu" } do
-    t.ui_press(p, control("/pane/1/switch/" .. sw))
+    t.ui_press(p, control("/pane/" .. tostring(pane1_id) .. "/switch/" .. sw))
     t.run_ticks(1)
 end
 local updated = ui_controls.rows(data().panes or {})
@@ -138,9 +215,10 @@ assert(updated[2].visible_chat == true, "pane 2 visible_chat unaffected")
 assert(updated[2].inspect == true, "pane 2 inspect unaffected")
 assert(updated[2].context_menu == true, "pane 2 context_menu unaffected")
 
--- Deselecting camera 1 restores its sprite back to `online`.
-t.ui_edit(p, control("/pane/1/select"), "")
-t.ui_press(p, control("/pane/1/select"), "change")
+-- Deselecting camera 1 restores both cameras back to `online`.
+t.ui_edit(p, control("/pane/" .. tostring(pane1_id) .. "/select"), "")
+t.ui_press(p, control("/pane/" .. tostring(pane1_id) .. "/select"), "change")
 t.run_ticks(3)
 assert(assert(t.structure_at(4, 1)).state == "online", "unwatched west camera returns to online")
 assert(assert(t.structure_at(7, 1)).state == "online", "unwatched east camera returns to online")
+assert(#t.ledger_rows("script_error") == 0, "no script errors throughout console spec")

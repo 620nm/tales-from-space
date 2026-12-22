@@ -610,7 +610,7 @@ local SHELVES: { [string]: ShelfConfig } = {
             },
             {
                 item = "machine_board.turbine_computer",
-                name = "Machine Board (Gas Turbine Control Computer)",
+                name = "Machine Board (Turbine Control Computer)",
                 sprite = "board",
                 category = "Parts",
                 amount = 2,

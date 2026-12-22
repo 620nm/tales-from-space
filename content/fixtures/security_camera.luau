@@ -1,6 +1,5 @@
 -- Roster wiring for `security_camera`, `security_camera_console`, and the
--- downloadable `camera_monitor.app` laptop client (gated by `station.security`
--- or silicon).
+-- downloadable `camera_monitor.app` laptop client (open to any operator).
 local camera_console = require("@lib/security/camera_console")
 local camera_network = require("@lib/security/camera_network")
 local connected_clients = require("@lib/connected_clients")
@@ -11,6 +10,7 @@ local content = { id = "security_camera" }
 if sim ~= nil then
     connected_clients.register()
     device_networking.register()
+    device_networking.on_refresh(camera_network.PROTOTYPE, camera_network.sync_camera)
     device_networking.on_refresh(camera_console.PROTOTYPE, camera_console.on_network_refresh)
     device_networking.on_refresh("laptop", camera_console.on_network_refresh)
     embedded_system.register_messages()
@@ -18,8 +18,6 @@ if sim ~= nil then
         app_id = camera_console.APP_ID,
         filename = "camera_monitor",
         service = camera_network.SERVICE,
-        access_realm = "station",
-        access_permission = "security",
         title_key = "lunatic/tfs:entity.security_camera_console.name",
         sprite = "security_camera_console",
         channel = camera_console.REMOTE_CHANNEL,
@@ -85,6 +83,7 @@ if sim ~= nil then
     )
     console_behavior:handle("entity.initialize.done", { kind = "react" }, camera_console.on_initialized)
     console_behavior:handle("structure.changed", { kind = "react" }, camera_console.on_changed)
+    console_behavior:handle("entity.despawn.done", { kind = "react" }, camera_console.on_despawn)
     console_behavior:handle(
         "interaction.use",
         { kind = "replace", route = "interact" },

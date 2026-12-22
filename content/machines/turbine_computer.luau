@@ -22,12 +22,12 @@ return {
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.turbine_computer.name",
-    name = "gas turbine control computer",
+    name = "turbine control computer",
     sprite = "turbine_computer",
     script = "turbine_computer",
     -- tg's desc is turbine_computer.dm:3; this is the pack's own line.
     examine = {
-        flavor = "A console for running a gas turbine from somewhere it cannot reach you.",
+        flavor = "A console for running a turbine from somewhere it cannot reach you.",
     },
     actions = {
         {

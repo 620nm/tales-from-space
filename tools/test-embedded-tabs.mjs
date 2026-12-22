@@ -12,7 +12,7 @@ const built = await build({
     contents: `export { documents } from './documents';
       export { turbineParts } from './documents-turbine';
       export { desktopPane } from './documents-desktop';
-      export { embeddedTabs, embeddedClientsSection } from './documents-embedded';
+      export { embeddedTabs, embeddedClientsSection, embeddedNetworkTab, embeddedLogsTab } from './documents-embedded';
       export { networkPanel } from './documents/network-panel';
       export { begin, event } from './view';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
@@ -80,7 +80,7 @@ function sampleHistory() {
       tick: 100,
       actor_kind: "root",
       source_mac: "02-00-00-00-00-aa",
-      source_name: "gas turbine control computer",
+      source_name: "turbine control computer",
       action: "network_join",
       detail: "Central AP",
     },
@@ -105,7 +105,7 @@ function sampleHistory() {
       tick: 130,
       actor_kind: "root",
       source_mac: "02-00-00-00-00-aa",
-      source_name: "gas turbine control computer",
+      source_name: "turbine control computer",
       action: "network_disconnect",
       detail: "Central AP",
     },
@@ -156,7 +156,7 @@ function turbineView(docId, overrides = {}) {
       [String(docId)]: {
         id: docId,
         generation: 1,
-        title: "gas turbine control computer",
+        title: "turbine control computer",
         owner_sprite: "turbine_computer",
         state: {
           document: "script",
@@ -227,6 +227,12 @@ test("embedded turbine switches between Control, Networking, and Logs tabs", () 
 
   begin();
   const [controlPane] = documents(view);
+  const controlBody = controlPane.children?.find((child) => child.id === `${id}/body`);
+  assert.equal(
+    walkNodes(controlBody).filter((node) => node.class?.includes("doc-body")).length,
+    1,
+    "Control tab wraps body in a single doc-body",
+  );
   assert.ok(findNode(controlPane, `${id}/readings`), "Control tab renders turbine readings");
   assert.ok(findNode(controlPane, `${id}/toggle_power`), "Control tab renders power switch");
   assert.ok(findNode(controlPane, `${id}/regulate/valve/slider`), "Control tab renders intake valve slider");
@@ -236,6 +242,21 @@ test("embedded turbine switches between Control, Networking, and Logs tabs", () 
   event({ type: "click", id: `${id}/tab/network` });
   begin();
   const [networkPane] = documents(view);
+  const networkBody = networkPane.children?.find((child) => child.id === `${id}/body`);
+  assert.ok(
+    findNode(networkPane, `${id}/tab/network-body`)?.class?.includes("doc-body"),
+    "Networking tab uses shared embeddedNetworkTab doc-body container",
+  );
+  assert.equal(
+    findNode(networkPane, `${id}/document`),
+    undefined,
+    "Networking tab does not double-wrap in standard doc-body",
+  );
+  assert.equal(
+    walkNodes(networkBody).filter((node) => node.class?.includes("doc-body")).length,
+    1,
+    "Networking tab renders exactly one doc-body container",
+  );
   assert.ok(findNode(networkPane, `${id}/network/current`), "Networking tab renders current network section");
   assert.ok(findNode(networkPane, `${id}/network/disconnect`), "Networking tab renders disconnect button");
   assert.ok(findNode(networkPane, `${id}/network/auto_discover`), "Networking tab renders auto-discover toggle");
@@ -269,6 +290,21 @@ test("embedded turbine switches between Control, Networking, and Logs tabs", () 
   event({ type: "click", id: `${id}/tab/logs` });
   begin();
   const [logsPane] = documents(view);
+  const logsBody = logsPane.children?.find((child) => child.id === `${id}/body`);
+  assert.ok(
+    findNode(logsPane, `${id}/tab/logs-body`)?.class?.includes("doc-body"),
+    "Logs tab uses shared embeddedLogsTab doc-body container",
+  );
+  assert.equal(
+    findNode(logsPane, `${id}/document`),
+    undefined,
+    "Logs tab does not double-wrap in standard doc-body",
+  );
+  assert.equal(
+    walkNodes(logsBody).filter((node) => node.class?.includes("doc-body")).length,
+    1,
+    "Logs tab renders exactly one doc-body container",
+  );
   assert.ok(findNode(logsPane, `${id}/history`), "Logs tab renders audit history section");
   assert.equal(findNode(logsPane, `${id}/toggle_power`), undefined, "Logs tab hides turbine power switch");
   assert.equal(findNode(logsPane, `${id}/network/current`), undefined, "Logs tab hides network section");

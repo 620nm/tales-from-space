@@ -13,6 +13,7 @@ import {
   type AuditHistoryOptions,
   type AuditHistoryRow,
 } from "./documents/audit-history";
+import { networkPanel } from "./documents/network-panel";
 import { bind, column, press, row, some, text } from "./view";
 import * as S from "./strings";
 
@@ -185,4 +186,33 @@ export function embeddedClientsSection(
 ): UiNode | null {
   if (state.privileged !== true) return null;
   return clientsSection(id, doc, state, active);
+}
+
+/** Padded Networking tab body combining link controls and connected clients. */
+export function embeddedNetworkTab(
+  id: string,
+  doc: DocumentIdentity,
+  state: EmbeddedSystemFields,
+  active: boolean,
+): UiNode {
+  return column(
+    `${id}/tab/network-body`,
+    networkPanel(id, doc, state.network, active, {
+      clients: embeddedClientsSection(id, doc, state, active),
+    }),
+    { cls: ["doc-body"] },
+  );
+}
+
+/** Padded Logs tab body wrapping the shared audit history section. */
+export function embeddedLogsTab(
+  id: string,
+  state: EmbeddedSystemFields,
+  options?: AuditHistoryOptions,
+): UiNode {
+  return column(
+    `${id}/tab/logs-body`,
+    [auditHistoryPanel(id, state.history, options)],
+    { cls: ["doc-body"] },
+  );
 }

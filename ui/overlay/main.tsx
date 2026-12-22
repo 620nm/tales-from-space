@@ -5,10 +5,10 @@
 // for nothing else (docs/pack-ui/sdk.md, "Slots").
 import type { GuestUi, UiNode } from "@lunatic/ui";
 import { camerasFromView, color, Pane, Stack, t, watchAction } from "@lunatic/ui";
-import type { GameplayView, HoverAction } from "../model";
+import type { ContextTarget, GameplayView, HoverAction } from "../model";
 import { id, isCameraGeneration, isValidCameraKey, MAIN_HUD_SCOPE, remoteHudScope } from "../hud-scope";
 import { renderLabel } from "../labels";
-import { begin, event, icon, panel, press, row, screen, some, text } from "../view";
+import { begin, event, icon, panel, press, row, screen, some, text, type Handler } from "../view";
 import { gesture, order } from "../gesture";
 import * as S from "../strings";
 import { actionStyles } from "./actions";
@@ -91,6 +91,51 @@ function hoverCard(hover: NonNullable<GameplayView["state"]["hover"]>,
   };
 }
 
+function contextPreview(
+  nodeId: string,
+  target: ContextTarget | undefined,
+  label: string,
+): UiNode | null {
+  if (target?.appearance) {
+    return {
+      id: nodeId,
+      type: "image",
+      appearance: target.appearance,
+      text: label,
+      class: ["icon"],
+    };
+  }
+  const baseIcon = icon(nodeId, target?.sprite, label);
+  const tint = target?.color ? color(target.color) : undefined;
+  return baseIcon && tint
+    ? { ...baseIcon, style: { tint } } // theme-lint: allow the conduit's own paint tint
+    : baseIcon;
+}
+
+function contextRow(
+  index: number,
+  target: ContextTarget | undefined,
+  pressId: string,
+  action: Handler,
+  disabled = false,
+): UiNode {
+  const label = (target?.name_label ? renderLabel(target.name_label) : "") || (target?.name ?? "");
+  const preview = contextPreview(`context/${index}/icon`, target, label);
+  return Stack(
+    `context/${index}`,
+    some(
+      preview,
+      press(
+        pressId,
+        label,
+        action,
+        { variant: "ghost", cls: ["fname"], ...(disabled ? { disabled: true } : {}) },
+      ),
+    ),
+    { gap: 4, align: "center" },
+  );
+}
+
 /** Every row and the close press belong to the same displayed perspective. */
 function contextMenu(
   targets: NonNullable<GameplayView["state"]["context"]>,
@@ -123,28 +168,16 @@ function contextMenu(
           ),
         ],
         body: targets.map((target, index) => {
-          const label = target?.name_label ? renderLabel(target.name_label) : (target?.name ?? "");
-          const baseIcon = icon(`context/${index}/icon`, target?.sprite);
-          const tint = target?.color ? color(target.color) : undefined;
-          const preview = baseIcon && tint
-            ? { ...baseIcon, style: { tint } } // theme-lint: allow the conduit's own paint tint
-            : baseIcon;
           const canExamine = target?.inspect === true && target.examine !== undefined;
           const action = canExamine
             ? watchAction(watchKey, generation, { kind: "examine", target: target.examine! })
             : () => undefined;
-          return Stack(
-            `context/${index}`,
-            some(
-              preview,
-              press(
-                `watch/${watchKey}/${generation}/context/${index}/use`,
-                label,
-                action,
-                { variant: "ghost", cls: ["fname"], disabled: !canExamine },
-              ),
-            ),
-            { gap: 4, align: "center" },
+          return contextRow(
+            index,
+            target,
+            `watch/${watchKey}/${generation}/context/${index}/use`,
+            action,
+            !canExamine,
           );
         }),
       }, { cls: ["pane"], fit: true, style: { width: 300, maxHeight: "60%" } }),
@@ -171,29 +204,16 @@ function contextMenu(
           variant: "ghost", cls: ["btn-chrome-close"],
         }),
       ], body: targets.map((target, index) => {
-        const label = target?.name_label ? renderLabel(target.name_label) : (target?.name ?? "");
-        const baseIcon = icon(`context/${index}/icon`, target?.sprite);
-        const tint = target?.color ? color(target.color) : undefined;
-        const preview = baseIcon && tint
-          ? { ...baseIcon, style: { tint } } // theme-lint: allow the conduit's own paint tint
-          : baseIcon;
         const action = target?.kind === "conduit"
           ? (target.examine !== undefined
               ? scope.wrap({ kind: "examine", target: target.examine })
               : () => undefined)
           : scope.wrap({ kind: "context", target: target?.target ?? null });
-        return Stack(
-          `context/${index}`,
-          some(
-            preview,
-            press(
-              id(scope, `context/${index}/use`),
-              label,
-              action,
-              { variant: "ghost", cls: ["fname"] },
-            ),
-          ),
-          { gap: 4, align: "center" },
+        return contextRow(
+          index,
+          target,
+          id(scope, `context/${index}/use`),
+          action,
         );
       }) }, { cls: ["pane"], fit: true, style: { width: 300, maxHeight: "60%" } }),
   };
@@ -204,9 +224,10 @@ const ui: GuestUi = {
     const view = raw as unknown as GameplayView;
     begin();
     const state = view.state ?? {};
+    const menu = state.context ? contextMenu(state.context, state.remote, raw) : null;
     return Pane("overlay", some(
-      state.hover ? hoverCard(state.hover, state.effectiveBindings) : null,
-      state.context ? contextMenu(state.context, state.remote, raw) : null,
+      !menu && state.hover ? hoverCard(state.hover, state.effectiveBindings) : null,
+      menu,
     ), { cls: ["overlay"] });
   },
   onEvent: event,

@@ -42,9 +42,10 @@ function find(root, id) {
   return walk(root).find((node) => node.id === id);
 }
 
-function makeDoc(sourceMode, maxPanes, allowFullscreen, panes) {
+function makeDoc(sourceMode, maxPanes, allowFullscreen, panes, overrides = {}) {
+  const { id = 7, ...dataOverrides } = overrides;
   return {
-    id: 7,
+    id,
     generation: 1,
     title: sourceMode === "embedded" ? "Security Camera Console" : "camera_monitor.app",
     state: {
@@ -67,6 +68,7 @@ function makeDoc(sourceMode, maxPanes, allowFullscreen, panes) {
         network: { mac: "02-00-00-00-00-aa", state: "online", online: true, hubs: [] },
         clients: [],
         history: [],
+        ...dataOverrides,
       },
     },
   };
@@ -88,7 +90,7 @@ function makePane(id, key, mac = "02-00-00-00-00-01", overrides = {}) {
   };
 }
 
-test("embedded console renders up to 9 panes, fullscreen, crop, zoom, pan, and 5 switches", () => {
+test("embedded console renders up to 9 panes, maximizable chrome without fullscreen button, crop, zoom, pan, and 5 switches", () => {
   const panes = Array.from({ length: 9 }, (_, i) => makePane(i + 1, `sc/1/1/${i + 1}`));
   const view = {
     body: true,
@@ -101,23 +103,19 @@ test("embedded console renders up to 9 panes, fullscreen, crop, zoom, pan, and 5
   begin();
   const [win] = documents(view);
   assert.equal(win.window.maximizable, true);
-  assert.equal(win.window.fullscreen, false);
+  assert.equal(win.window.fullscreen, undefined, "window omits redundant fullscreen prop");
   const addBtn = find(win, "doc/7/1/add-pane");
   assert.equal(addBtn.disabled, true, "9th pane disables + Pane");
-  assert.ok(find(win, "doc/7/1/fullscreen"));
-  assert.ok(find(win, "doc/7/1/layout/3x3"));
+  assert.equal(find(win, "doc/7/1/fullscreen"), undefined, "toolbar omits redundant Fullscreen button");
+  assert.equal(find(win, "doc/7/1/layout/auto"), undefined, "toolbar omits unused Auto preset");
+  assert.ok(find(win, "doc/7/1/layout/3x3")?.class?.includes("btn-selected"));
+  assert.ok(find(win, "doc/7/1/layout/2x2")?.class?.includes("btn-ghost"));
   assert.equal(walk(win).filter((n) => n.type === "viewport").length, 9);
 
   // Floating watch windows suppress claimed camera monitor keys.
   const claimed = claimedCameraKeys(view);
   assert.equal(claimed.size, 9);
   assert.equal(cameraViews(view, claimed).length, 0);
-
-  // Toggle fullscreen on and re-render.
-  event({ id: "doc/7/1/fullscreen", type: "activate" });
-  begin();
-  const [fsWin] = documents(view);
-  assert.equal(fsWin.window.fullscreen, true);
 
   // Horizontal crop updates viewport prop and pane span class.
   event({ id: "doc/7/1/pane/1/crop-l-inc", type: "activate" });
@@ -149,6 +147,111 @@ test("embedded console renders up to 9 panes, fullscreen, crop, zoom, pan, and 5
   const sw = event({ id: "doc/7/1/pane/2/switch/visible_chat", type: "activate" });
   assert.equal(sw.action.act, "toggle_switch");
   assert.equal(sw.action.payload.value, "2:visible_chat");
+});
+
+test("pane-count presets filter by max_panes, highlight panes.length, derive columns, and emit set_panes", () => {
+  const twoPanes = [makePane(1, "sc/3/1/1"), makePane(2, "sc/3/1/2")];
+  const cappedView = {
+    body: true,
+    documents: { "8": makeDoc("embedded", 4, true, twoPanes, { id: 8 }) },
+    state: { cameras: twoPanes.map((p) => ({ key: p.key, label: p.label })), speech: [] },
+  };
+  begin();
+  const [cappedWin] = documents(cappedView);
+  assert.ok(find(cappedWin, "doc/8/1/layout/1x1")?.class?.includes("btn-ghost"));
+  assert.ok(find(cappedWin, "doc/8/1/layout/2x2")?.class?.includes("btn-ghost"));
+  assert.equal(find(cappedWin, "doc/8/1/layout/3x2"), undefined, "3x2 hidden when max_panes = 4");
+  assert.equal(find(cappedWin, "doc/8/1/layout/3x3"), undefined, "3x3 hidden when max_panes = 4");
+  assert.equal(find(cappedWin, "doc/8/1/grid-row/0")?.children?.length, 2, "2 panes lay out in 2 columns");
+
+  const presets = [
+    { key: "1x1", panes: 1, cols: 1 },
+    { key: "2x2", panes: 4, cols: 2 },
+    { key: "3x2", panes: 6, cols: 3 },
+    { key: "3x3", panes: 9, cols: 3 },
+  ];
+  for (const activePreset of presets) {
+    const panes = Array.from({ length: activePreset.panes }, (_, i) => makePane(i + 1, `sc/4/1/${i + 1}`));
+    const view = {
+      body: true,
+      documents: { "9": makeDoc("embedded", 9, true, panes, { id: 9 }) },
+      state: { cameras: panes.map((p) => ({ key: p.key, label: p.label })), speech: [] },
+    };
+    begin();
+    const [win] = documents(view);
+    assert.equal(
+      find(win, "doc/9/1/grid-row/0")?.children?.length,
+      activePreset.cols,
+      `${activePreset.panes} panes derive ${activePreset.cols} grid columns`,
+    );
+    for (const preset of presets) {
+      const btn = find(win, `doc/9/1/layout/${preset.key}`);
+      assert.ok(btn, `preset ${preset.key} renders`);
+      const expectedCls = preset.panes === activePreset.panes ? "btn-selected" : "btn-ghost";
+      assert.ok(btn.class?.includes(expectedCls), `${preset.key} uses ${expectedCls} at ${activePreset.panes} panes`);
+      assert.deepEqual(event({ id: btn.id, type: "activate" }).action, {
+        kind: "document",
+        document: 9,
+        generation: 1,
+        act: "set_panes",
+        payload: { value: String(preset.panes) },
+        attach: "value",
+      });
+    }
+  }
+});
+
+test("camera monitor Networking and Logs tabs use shared doc-body wrappers, omit outer Logs section, and localize set_panes", () => {
+  const panes = [makePane(1, "sc/5/1/1")];
+  const view = {
+    body: true,
+    documents: {
+      "10": makeDoc("embedded", 9, true, panes, {
+        id: 10,
+        history: [
+          {
+            tick: 10,
+            actor_kind: "root",
+            source_name: "Security Camera Console",
+            action: "network_join",
+            detail: "Central AP",
+          },
+          {
+            tick: 20,
+            actor_kind: "root",
+            source_name: "Security Camera Console",
+            action: "set_panes",
+            detail: "4",
+          },
+        ],
+      }),
+    },
+    state: { cameras: [{ key: "sc/5/1/1", label: "Cam 1" }], speech: [] },
+  };
+
+  begin();
+  documents(view);
+
+  event({ id: "doc/10/1/tab/network", type: "activate" });
+  begin();
+  const [netWin] = documents(view);
+  const netBody = find(netWin, "doc/10/1/tab/network-body");
+  assert.ok(netBody?.class?.includes("doc-body"), "Networking tab wraps content in doc-body");
+  assert.ok(find(netWin, "doc/10/1/network/current"));
+  assert.ok(find(netWin, "doc/10/1/clients"));
+  assert.equal(walk(netWin).filter((n) => n.class?.includes("doc-body")).length, 1);
+
+  event({ id: "doc/10/1/tab/logs", type: "activate" });
+  begin();
+  const [logsWin] = documents(view);
+  const logsBody = find(logsWin, "doc/10/1/tab/logs-body");
+  assert.ok(logsBody?.class?.includes("doc-body"), "Logs tab wraps content in doc-body");
+  assert.equal(find(logsWin, "doc/10/1/logs"), undefined, "Logs tab omits duplicate outer Section");
+  const sections = walk(logsWin).filter((n) => n.class?.includes("section"));
+  assert.equal(sections.length, 1, "Logs tab renders a single audit history Section");
+  assert.equal(sections[0].id, "doc/10/1/history");
+  assert.equal(find(logsWin, "doc/10/1/history/0/action")?.text, "Set pane count to 4");
+  assert.equal(find(logsWin, "doc/10/1/history/1/action")?.text, "Connected to Central AP");
 });
 
 test("laptop camera_monitor.app stays strictly single-pane without fullscreen or layout presets", () => {
@@ -215,4 +318,90 @@ test("overlay renders watch camera context menu gated by inspect", () => {
   const blocked = find(tree, "watch/sc/1/1/1/3/context/1/use");
   assert.equal(blocked.disabled, true);
   assert.equal(overlayUi.onEvent({ id: blocked.id, type: "activate" }, rawView).action, undefined);
+});
+
+test("overlay context menu renders appearance icons, label fallback, and suppresses hover card", () => {
+  const hover = { kind: "item", name: "Wrench", sprite: "wrench", actions: [] };
+
+  const primaryTree = overlayUi.render({
+    body: true,
+    state: {
+      hover,
+      context: [
+        {
+          name: "Crew Member",
+          appearance: "ctx/entity:42",
+          sprite: "human_base",
+          target: 42,
+        },
+        {
+          name: "Fallback Conduit",
+          name_label: { plain: "" },
+          sprite: "pipe",
+          color: "#33aa55",
+          kind: "conduit",
+          examine: { Conduit: 5 },
+        },
+      ],
+    },
+  });
+  assert.equal(find(primaryTree, "hover"), undefined, "hover card suppressed while primary context menu is open");
+  const icon0 = find(primaryTree, "context/0/icon");
+  assert.equal(icon0?.type, "image");
+  assert.equal(icon0?.appearance, "ctx/entity:42");
+  assert.equal(icon0?.asset, undefined);
+  assert.equal(icon0?.text, "Crew Member");
+  assert.deepEqual(icon0?.class, ["icon"]);
+
+  const icon1 = find(primaryTree, "context/1/icon");
+  assert.equal(icon1?.type, "image");
+  assert.equal(icon1?.asset, "pipe");
+  assert.equal(icon1?.appearance, undefined);
+  assert.equal(icon1?.text, "Fallback Conduit");
+  assert.deepEqual(icon1?.class, ["icon"]);
+  assert.ok(icon1?.style?.tint, "sprite fallback preserves conduit tint");
+  assert.equal(find(primaryTree, "context/1/use")?.text, "Fallback Conduit");
+
+  const watchTree = overlayUi.render({
+    body: true,
+    state: {
+      cameras: [{ key: "sc/1/1/1", label: "Hallway" }],
+      hover,
+      context: [
+        {
+          watch: "sc/1/1/1",
+          generation: 3,
+          inspect: true,
+          name: "Watch Target",
+          name_label: { plain: "" },
+          appearance: "watch/entity:9",
+          examine: { World: { pos: { x: 1, y: 2, z: 0 }, target: 9 } },
+        },
+      ],
+    },
+  });
+  assert.equal(find(watchTree, "hover"), undefined, "hover card suppressed while watch context menu is open");
+  const watchIcon = find(watchTree, "context/0/icon");
+  assert.equal(watchIcon?.appearance, "watch/entity:9");
+  assert.equal(watchIcon?.text, "Watch Target");
+  assert.deepEqual(watchIcon?.class, ["icon"]);
+  assert.equal(find(watchTree, "watch/sc/1/1/1/3/context/0/use")?.text, "Watch Target");
+
+  const staleWatchTree = overlayUi.render({
+    body: true,
+    state: {
+      cameras: [],
+      hover,
+      context: [
+        {
+          watch: "sc/1/1/1",
+          generation: 3,
+          inspect: true,
+          name: "Stale Target",
+        },
+      ],
+    },
+  });
+  assert.equal(find(staleWatchTree, "context"), undefined);
+  assert.ok(find(staleWatchTree, "hover"), "hover card renders when context menu is null");
 });

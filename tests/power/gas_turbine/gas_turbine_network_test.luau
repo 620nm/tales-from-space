@@ -130,21 +130,32 @@ local function running_rotor(): number
     return running
 end
 
-t.click(p, 10, 3, assert(t.target_at(p, 10, 3, "turbine_computer")))
-t.run_ticks(2)
-assert(script_data().linked == false, "the console starts unlinked")
+local console_target = assert(t.target_at(p, 10, 3, "turbine_computer"))
 assert(
-    #ui_controls.rows(script_data().candidates) == 2,
-    "only the two working turbines on the console's own access point are offered"
+    eventually(function()
+        local target = t.field(console_target, "lunatic/tfs:turbine_target")
+        return type(target) == "string" and target ~= ""
+    end, 2),
+    "the console auto-links the first working turbine on its access point at round start"
 )
 
--- Link the first and start it: its line turns, no other does.
-press("/candidate/0/select")
+t.click(p, 10, 3, console_target)
+t.run_ticks(2)
+assert(script_data().linked == true, "the console opens already auto-linked")
+local candidates = ui_controls.rows(script_data().candidates)
+assert(
+    #candidates == 2,
+    "only the two working turbines on the console's own access point are offered"
+)
+assert(candidates[1].selected == true, "the first working turbine is auto-selected")
+assert(candidates[2].selected == false, "the second working turbine remains unselected")
+
+-- The auto-linked first turbine connects without manual selection; start it.
 assert(
     eventually(function()
         return script_data().connected == true
     end, 5),
-    "the first turbine answers"
+    "the auto-linked first turbine answers"
 )
 press("/toggle_power")
 assert(
@@ -176,6 +187,10 @@ assert(
 -- A breath inside the link's per-address emission bucket (the engine's
 -- docs/DEVICES.md ceilings) after the flurry of selections above.
 t.run_seconds(2)
+assert(
+    script_data().selected ~= first_selected,
+    "manual selection is not overridden back to the first candidate"
+)
 press("/toggle_power")
 local other = if first == 3 then 7 else 3
 assert(

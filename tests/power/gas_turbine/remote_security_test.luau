@@ -216,7 +216,12 @@ local function desktop_data(actor: number): ui_controls.Record
 end
 
 -- M2: Unpowered `turbine_computer` in Room 2 refuses bare-hand open and `.app` download.
-t.click(u, 9, 3, assert(t.target_at(u, 9, 3, "turbine_computer")))
+local unpowered_console = assert(t.target_at(u, 9, 3, "turbine_computer"))
+assert(
+    t.field(unpowered_console, "lunatic/tfs:turbine_target") == nil,
+    "unpowered turbine_computer stays unlinked"
+)
+t.click(u, 9, 3, unpowered_console)
 t.run_ticks(2)
 assert(t.ui(u, CONSOLE_CHANNEL) == nil, "unpowered turbine_computer refuses bare-hand open")
 
@@ -231,10 +236,13 @@ assert(find_app_file(u) == nil, "unpowered turbine_computer writes no .app file"
 t.ui_close(u)
 t.run_ticks(2)
 
--- Link the powered console in Room 1 to `core_rotor` so downloads embed `target_mac`.
+-- Verify the powered console in Room 1 auto-linked to `core_rotor` so downloads embed `target_mac`.
 t.click(p, 3, 4, assert(t.target_at(p, 3, 4, "turbine_computer")))
 t.run_ticks(2)
-t.ui_press(p, control(p, CONSOLE_CHANNEL, "/candidate/0/select"))
+assert(
+    data_of(p, CONSOLE_CHANNEL).linked == true,
+    "powered turbine_computer auto-links to core_rotor"
+)
 assert(
     eventually(function()
         return data_of(p, CONSOLE_CHANNEL).connected == true

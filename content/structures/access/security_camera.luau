@@ -8,7 +8,7 @@ return {
     id = "security_camera",
     occupancy = {},
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "overhead_entities",
     energy_network = "power",
     load_class = "equipment",
     name_label = "lunatic/tfs:entity.security_camera.name",

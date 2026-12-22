@@ -230,7 +230,7 @@ function gas_turbine_console_view.build_request_payload(
     }
     if watch.source_mode == "embedded" then
         payload.client_kind = "embedded"
-        payload.client_name = console.name or "gas turbine control computer"
+        payload.client_name = console.name or "turbine control computer"
         payload.actor_kind = "root"
     else
         local actor = if opts ~= nil then opts.actor else nil

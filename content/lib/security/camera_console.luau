@@ -1,8 +1,7 @@
--- Security camera console (embedded system, up to 9 simultaneous panes with
--- fullscreen) and downloadable `camera_monitor.app` laptop client (strictly
--- single-camera, `max_panes = 1`, no fullscreen). Per-pane switches (`color`,
--- `sound`, `visible_chat`, `inspect`, `context_menu`) update live via
--- `sim.camera.move`.
+-- Security camera console (embedded system, up to 9 simultaneous panes) and
+-- downloadable `camera_monitor.app` laptop client (strictly single-camera,
+-- `max_panes = 1`). Per-pane switches (`color`, `sound`, `visible_chat`,
+-- `inspect`, `context_menu`) update live via `sim.camera.move`.
 
 local actor_context = require("@lib/closets/actor_context")
 local camera_console_view = require("@lib/security/camera_console_view")
@@ -49,6 +48,7 @@ local ACTIONS: { [string]: number } = {
     toggle_switch = 32,
     add_pane = 0,
     remove_pane = 16,
+    set_panes = 8,
     disconnect_client = 32,
     network_auto_discover = device_networking.ACTIONS.network_auto_discover,
     network_join = device_networking.ACTIONS.network_join,
@@ -57,6 +57,7 @@ local ACTIONS: { [string]: number } = {
 table.freeze(ACTIONS)
 
 local watches: { [string]: Watch } = {}
+local spawned_consoles: { [string]: Handle } = {}
 local next_console_seq = 0
 local next_reader_gen = 0
 
@@ -71,8 +72,29 @@ end
 
 function camera_console.reset(): ()
     table.clear(watches)
+    table.clear(spawned_consoles)
     next_console_seq = 0
     next_reader_gen = 0
+end
+
+-- Validate a `set_panes` count string (`"1"`..`tostring(max_panes)`) for an
+-- embedded console (`max_panes > 1`). Returns nil on any invalid or refused input.
+function camera_console.parse_set_panes(
+    raw: unknown,
+    source_mode: camera_console_view.SourceMode,
+    max_panes: number
+): number?
+    if source_mode ~= "embedded" or max_panes <= 1 then
+        return nil
+    end
+    if type(raw) ~= "string" or string.match(raw, "^%d+$") == nil then
+        return nil
+    end
+    local count = tonumber(raw)
+    if count == nil or count < 1 or count > max_panes then
+        return nil
+    end
+    return count
 end
 
 local function is_remote_device(device: Handle): boolean
@@ -136,6 +158,15 @@ end
 local function sorted_watch_keys(): { string }
     local keys: { string } = {}
     for key in watches do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    return keys
+end
+
+local function sorted_console_keys(): { string }
+    local keys: { string } = {}
+    for key in spawned_consoles do
         keys[#keys + 1] = key
     end
     table.sort(keys)
@@ -236,6 +267,9 @@ end
 
 local function ensure_session(console: Handle, reader: Handle): (Watch, ReaderSession, string)
     local watch = slot(console)
+    if watch.source_mode == "embedded" then
+        spawned_consoles[tostring(console)] = console
+    end
     local reader_key = tostring(reader)
     local session = watch.readers[reader_key]
     local mind = reader.mind
@@ -635,6 +669,22 @@ function camera_console.on_sweep_page(ev: SweepPagePayload): ()
     end
 end
 
+local function prune_dead_consoles(): ()
+    for _, key in sorted_console_keys() do
+        local console = spawned_consoles[key]
+        if console ~= nil and not console.alive then
+            spawned_consoles[key] = nil
+            local watch = watches[key]
+            if watch ~= nil then
+                for _, reader_key in sorted_reader_keys(watch) do
+                    drop_reader(watch, reader_key)
+                end
+                watches[key] = nil
+            end
+        end
+    end
+end
+
 function camera_console.on_network_refresh(device: Handle): ()
     if device.alive and watches[tostring(device)] ~= nil then
         push_refresh(device)
@@ -642,6 +692,16 @@ function camera_console.on_network_refresh(device: Handle): ()
 end
 
 function camera_console.on_directory_changed(): ()
+    prune_dead_consoles()
+    for _, key in sorted_console_keys() do
+        local console = spawned_consoles[key]
+        if console ~= nil and console.alive then
+            device_networking.observe_link_drop(console)
+            if sim.is_powered(console) then
+                device_networking.auto_connect(console, nil, true)
+            end
+        end
+    end
     for _, key in sorted_watch_keys() do
         local watch = watches[key]
         if watch == nil then
@@ -653,8 +713,15 @@ function camera_console.on_directory_changed(): ()
             end
             watches[key] = nil
         else
-            device_networking.observe_link_drop(watch.console)
-            device_networking.auto_connect(watch.console, nil, true)
+            if spawned_consoles[key] == nil then
+                device_networking.observe_link_drop(watch.console)
+                local ready = if watch.source_mode == "remote_app"
+                    then watch.console.state == "on"
+                    else sim.is_powered(watch.console)
+                if ready then
+                    device_networking.auto_connect(watch.console, nil, true)
+                end
+            end
             push_refresh(watch.console)
         end
     end
@@ -662,7 +729,11 @@ end
 
 function camera_console.on_initialized(ev: EntityInitializeDonePayload): ()
     local console = ev.entity
-    if console ~= nil and console.alive and sim.is_powered(console) then
+    if console == nil or not console.alive then
+        return
+    end
+    spawned_consoles[tostring(console)] = console
+    if sim.is_powered(console) then
         device_networking.auto_connect(console, nil, true)
     end
 end
@@ -672,12 +743,20 @@ function camera_console.on_changed(ev: StructureChangedPayload): ()
     if console == nil or not console.alive then
         return
     end
+    spawned_consoles[tostring(console)] = console
     if sim.is_powered(console) then
         device_networking.auto_connect(console, nil, true)
     end
     if watches[tostring(console)] ~= nil then
         push_refresh(console)
     end
+end
+
+function camera_console.on_despawn(ev: EntityDespawnDonePayload): ()
+    if ev.result ~= "done" then
+        return
+    end
+    prune_dead_consoles()
 end
 
 local function disconnect_remote_by_mac(target_mac: string, actor: Handle): ()
@@ -755,6 +834,30 @@ function camera_console.act(ev: InteractionActPayload): boolean | { replaced: bo
             table.remove(session.panes, idx)
             append_history(watch, actor, "remove_pane", tostring(pane_id))
         end
+        push_refresh(console)
+        return true
+    elseif ev.action == "set_panes" then
+        local target_count = camera_console.parse_set_panes(
+            ev.value,
+            watch.source_mode,
+            watch.max_panes
+        )
+        if target_count == nil or target_count == #session.panes then
+            push_refresh(console)
+            return true
+        end
+        while #session.panes < target_count do
+            session.panes[#session.panes + 1] = camera_console_view.new_pane(watch, session)
+        end
+        while #session.panes > target_count do
+            local idx = #session.panes
+            local removed = session.panes[idx]
+            session.panes[idx] = nil
+            if removed ~= nil then
+                close_pane_feed(session, removed)
+            end
+        end
+        append_history(watch, actor, "set_panes", tostring(target_count))
         push_refresh(console)
         return true
     elseif ev.action == "select_camera" then

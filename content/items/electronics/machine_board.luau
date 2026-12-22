@@ -303,7 +303,7 @@ return {
         -- terminal's argument above.
         turbine_computer = {
             name_label = "lunatic/tfs:entity.machine_board.turbine_computer.name",
-            name = "machine board (gas turbine control computer)",
+            name = "machine board (turbine control computer)",
             board = {
                 machine = "turbine_computer",
                 parts = { glass = 2 },

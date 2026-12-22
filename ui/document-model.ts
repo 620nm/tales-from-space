@@ -77,6 +77,7 @@ export interface NetworkHubRow {
   name?: string;
   distance?: number;
   online?: boolean;
+  rooted?: boolean;
   locked?: boolean;
   connected?: boolean;
   available?: boolean;

@@ -135,6 +135,7 @@ export interface PreparationState {
 }
 export interface ContextTarget {
   kind?: "conduit" | string;
+  appearance?: string | null;
   sprite?: string | null;
   color?: string | null;
   name: string;

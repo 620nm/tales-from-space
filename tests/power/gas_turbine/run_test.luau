@@ -150,9 +150,9 @@ local function press_power(): { string }
     return t.messages(p)
 end
 
--- Open the console and link the hub's turbine from its window.
+-- Open the auto-linked console and wait for the hub's turbine to answer.
 click(4, 3, "turbine_computer", 0.2)
-t.ui_press(p, control("/candidate/0/select"))
+assert(reading().linked == true, "the console auto-links the hub's turbine at round start")
 assert(
     eventually(function()
         local window = assert(t.ui_document(p, CHANNEL), "the window has an address")

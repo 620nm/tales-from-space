@@ -56,7 +56,6 @@ import {
 } from "./files";
 import { retainEmbeddedTabs, sweepRemoteEmbeddedTabs } from "./documents-embedded";
 import {
-  cameraMonitorFullscreen,
   cameraMonitorParts,
   retainCameraMonitorState,
   sweepRemoteCameraMonitorState,
@@ -386,8 +385,6 @@ export function documents(
       } else if (cameraMonitor) {
         const parts = cameraMonitorParts(id, doc, cameraMonitor, view, active);
         const refusal = refusalDialog(id, doc, state as Partial<ModuleState>);
-        const isEmbedded = parts.allowFullscreen;
-        width = isEmbedded ? WIDTH.camera_monitor : 520;
         return screen(id, {
           toolbar: parts.toolbar,
           body: parts.body,
@@ -448,9 +445,12 @@ export function documents(
       ...(link ? [row(`${id}/head`, [link], { cls: ["doc-head"] })] : []),
       ...extraToolbar,
     ];
+    const wrappedBody = body.length === 1 && body[0]?.class?.includes("doc-body")
+      ? body
+      : [column(`${id}/document`, body.length ? body : [text(`${id}/empty`, S.tfs("ui.document.empty"), ["hint"])], { cls: ["doc-body"] })];
     return screen(id, {
       ...(toolbar.length ? { toolbar } : {}),
-      body: [column(`${id}/document`, body.length ? body : [text(`${id}/empty`, S.tfs("ui.document.empty"), ["hint"])], { cls: ["doc-body"] })],
+      body: wrappedBody,
       ...(active ? {} : { footer: [text(`${id}/status`, S.tfs("ui.document.unavailable"), ["doc-unavailable"])] }),
       ...(refusal ? { overlay: [refusal] } : {}),
     }, {
@@ -485,9 +485,6 @@ export function documents(
           return {
             minWidth: isEmbedded ? 560 : 380,
             maximizable: allowFullscreen,
-            ...(allowFullscreen
-              ? { fullscreen: cameraMonitorFullscreen(id, allowFullscreen) }
-              : {}),
             width: isEmbedded ? 980 : 520,
             height: isEmbedded ? 680 : 500,
           };
@@ -497,7 +494,7 @@ export function documents(
       ? { primarySave: save }
       : {}), window: {
       ...(cameraWindow
-        ? { minWidth: cameraWindow.minWidth, maximizable: cameraWindow.maximizable, ...(cameraWindow.fullscreen !== undefined ? { fullscreen: cameraWindow.fullscreen } : {}) }
+        ? { minWidth: cameraWindow.minWidth, maximizable: cameraWindow.maximizable }
         : computerScreen
           ? { contentAspectRatio: 16 / 9, minWidth: 740, maximizable: true }
           : { fitContent: true }),

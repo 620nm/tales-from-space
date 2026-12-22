@@ -1,10 +1,11 @@
 local ui_controls = require("@helpers/ui_controls")
 
--- The gas turbine console's window (tg turbine_computer.dm:50-119): the
--- console and the core rotor are endpoints on the room panel's hub, an
--- unlinked console offers the working turbine there, linking it reads
--- the rotor over the wire, and its power switch and intake valve drive
--- it the same way (lib/power/gas_turbine_console.luau over
+-- The turbine console's window (tg turbine_computer.dm:50-119): the
+-- console and the core rotor are endpoints on the room panel's hub. At
+-- round start a console auto-links the first working turbine on its own
+-- hub (while a console on a hub with no turbine stays unlinked), opening
+-- it reads the rotor over the wire, and its power switch and intake valve
+-- drive it the same way (lib/power/gas_turbine_console.luau over
 -- lib/power/gas_turbine_service.luau).
 
 local CHANNEL = "turbine"
@@ -30,7 +31,7 @@ t.world(
                 "#G.....#",
                 "#a.o...#",
                 "#......#",
-                "#......#",
+                "#o.....#",
                 "########",
             ],
             conduits: [
@@ -39,16 +40,22 @@ t.world(
                 (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             structures: [
                 (4, 4, "player_spawn"),
                 (1, 2, "apc", { "device_link_1": "network_card" }),
+                (4, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (2, 3, "inlet_compressor", "closed", { "dir": "east" }),
                 (3, 3, "core_rotor", "closed", { "dir": "east" }),
                 (4, 3, "turbine_outlet", "closed", { "dir": "east" }),
             ],
-            machines: [(5, 4, "turbine_computer")],
-            links: [(1, 2, 3, 3), (1, 2, 5, 4)],
+            machines: [
+                (3, 4, "turbine_computer"),
+                (5, 4, "turbine_computer"),
+            ],
+            links: [(1, 2, 3, 3), (1, 2, 5, 4), (4, 1, 3, 4)],
         ),
     ],
     roof: [
@@ -93,26 +100,52 @@ local function eventually(holds: () -> boolean, seconds: number): boolean
     return true
 end
 
-local function open_console()
+local function open_console(x: number, y: number): ()
     assert(t.hands(p).held == nil, "an empty hand opens the console")
-    t.click(p, 5, 4, assert(t.target_at(p, 5, 4, "turbine_computer")))
+    t.click(p, x, y, assert(t.target_at(p, x, y, "turbine_computer")))
     t.run_ticks(2)
 end
 
--- An unlinked console opens, says so, and offers the hub's one turbine.
-open_console()
+-- At round start, the console sharing the APC hub with `core_rotor`
+-- auto-links before anyone opens it; the console on the empty hub stays
+-- unlinked.
+local gas_console = assert(t.target_at(p, 5, 4, "turbine_computer"))
+local empty_console = assert(t.target_at(p, 3, 4, "turbine_computer"))
+assert(
+    eventually(function()
+        local target = t.field(gas_console, "lunatic/tfs:turbine_target")
+        return type(target) == "string" and target ~= ""
+    end, 2),
+    "console auto-links core_rotor at round start before opening"
+)
+assert(
+    t.field(empty_console, "lunatic/tfs:turbine_target") == nil,
+    "console with no turbine on its network stays unlinked"
+)
+
+-- A console with no turbine on its hub opens unlinked and offers none.
+open_console(3, 4)
 assert(script_data().linked == false, "an unlinked console discloses no rotor")
+assert(script_data().network_online == true, "even while online on its own hub")
 assert(ui_controls.find(p, "/unlinked", scope()), "and says so")
 assert(not ui_controls.find(p, "/toggle_power", scope()), "with no switch to press")
-assert(#ui_controls.rows(script_data().candidates) == 1, "the working turbine is offered")
+assert(#ui_controls.rows(script_data().candidates) == 0, "no turbine is offered on an empty hub")
+t.ui_close(p, CHANNEL)
+t.run_ticks(2)
 
--- Link it from the window.
-t.ui_press(p, control("/candidate/0/select"))
+-- The console on the turbine's hub opens already auto-linked and connects
+-- without manual selection.
+open_console(5, 4)
+assert(script_data().linked == true, "console opens auto-linked to core_rotor")
+assert(ui_controls.find(p, "/unlinked", scope()) == nil, "no unlinked notice is shown")
+local candidates = ui_controls.rows(script_data().candidates)
+assert(#candidates == 1, "the working turbine is offered")
+assert(candidates[1].selected == true, "the working turbine is already selected")
 assert(
     eventually(function()
         return script_data().connected == true
     end, 5),
-    "the linked rotor answers over the network"
+    "the auto-linked rotor answers over the network without manual selection"
 )
 
 -- Linked to a whole line, the window shows the rotor's readout.

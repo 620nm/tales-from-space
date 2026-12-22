@@ -155,6 +155,12 @@ if sim ~= nil then
         { prototype = gas_turbine.CONSOLE }
     )
     console:handle(
+        "entity.initialize.done",
+        { kind = "react" },
+        gas_turbine_console.on_initialized
+    )
+    console:handle("entity.despawn.done", { kind = "react" }, gas_turbine_console.on_despawn)
+    console:handle(
         "interaction.use",
         { kind = "replace", route = "interact" },
         gas_turbine_console.use

@@ -132,9 +132,9 @@ local function press(player: number, suffix: string): ()
     t.ui_press(player, "doc/" .. address.document .. "/" .. address.generation .. suffix)
 end
 
--- Open the console, link the hub's turbine and throw the switch.
+-- Open the auto-linked console and throw the switch once the rotor answers.
 click(p, 4, 3, "turbine_computer", 0.2)
-press(p, "/candidate/0/select")
+assert(reading(p).linked == true, "the console auto-links the hub's turbine at round start")
 assert(
     eventually(function()
         return reading(p).connected == true
@@ -259,7 +259,16 @@ assert(
     "the start is refused: " .. table.concat(heard, " | ")
 )
 -- The rotor no longer stands on the hub as a working turbine, so the
--- window claims none of its readings; the run it refused is halted.
+-- window claims none of its readings; the run it refused is halted. If the
+-- blowout from removing the outlet pushed `q` out of reach, step back and reopen.
+if t.ui(q, CHANNEL) == nil then
+    local qx = t.pos(q)
+    if qx < 3 then
+        t.move(q, "east")
+        t.run_ticks(2)
+    end
+    click(q, 4, 3, "turbine_computer", 0.2)
+end
 assert(reading(q).active ~= true and reading(q).connected == false, "the stalled run is stopped")
 for sx = 2, 3 do
     local section = assert(t.structure_at(sx, 1))

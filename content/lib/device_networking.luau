@@ -11,6 +11,7 @@ export type HubRow = {
     name: string,
     distance: number,
     online: boolean,
+    rooted: boolean,
     locked: boolean,
     connected: boolean,
     available: boolean,
@@ -240,6 +241,9 @@ local function on_join_done(ev: LinkJoinDonePayload): ()
             return
         end
         dropped_parent[pending.entity_key] = nil
+        if not pending.auto then
+            device_networking.set_auto_discover(subject, false)
+        end
         local link = sim.link_state(subject)
         local own_mac = if link ~= nil then link.mac else nil
         local hub_mac = if link ~= nil and link.parent ~= nil then link.parent else pending.hub_mac
@@ -563,6 +567,7 @@ function device_networking.snapshot(
                 name = if hub.name ~= "" then hub.name else hub.mac,
                 distance = hub.distance,
                 online = hub.online,
+                rooted = hub.rooted == true,
                 locked = hub.locked,
                 connected = hub.connected,
                 available = hub.available,
@@ -603,6 +608,7 @@ function device_networking.signature(snap: NetworkSnapshot): string
             .. hub.name
             .. ":"
             .. (if hub.online then "1" else "0")
+            .. (if hub.rooted == true then "1" else "0")
             .. (if hub.available then "1" else "0")
             .. (if hub.connected then "1" else "0")
             .. (if hub.locked then "1" else "0")
@@ -614,7 +620,45 @@ function device_networking.signature(snap: NetworkSnapshot): string
     return table.concat(parts, "|")
 end
 
--- Join the nearest online, available hub when auto-discover is enabled.
+local function is_better_hub(a: LinkHub, b: LinkHub): boolean
+    local a_rooted = a.rooted == true
+    local b_rooted = b.rooted == true
+    if a_rooted ~= b_rooted then
+        return a_rooted
+    end
+    if a.distance ~= b.distance then
+        return a.distance < b.distance
+    end
+    return a.mac < b.mac
+end
+
+local function pick_preferred_hub(hubs: { LinkHub }): LinkHub?
+    local chosen: LinkHub? = nil
+    for i = 1, #hubs do
+        local hub = hubs[i]
+        if hub.online and hub.available then
+            if chosen == nil or is_better_hub(hub, chosen) then
+                chosen = hub
+            end
+        end
+    end
+    return chosen
+end
+
+local function find_connected_hub(hubs: { LinkHub }, parent_mac: string?): LinkHub?
+    for i = 1, #hubs do
+        local hub = hubs[i]
+        if hub.connected or (parent_mac ~= nil and hub.mac == parent_mac) then
+            return hub
+        end
+    end
+    return nil
+end
+
+-- Join the preferred online, available hub when auto-discover is enabled
+-- (rooted hubs before unrooted, then nearest distance, then MAC). When already
+-- online on an unrooted hub, re-home if an online, available rooted hub exists
+-- without churning between hubs of equal rootedness.
 function device_networking.auto_connect(
     entity: Handle,
     actor: Handle?,
@@ -631,21 +675,23 @@ function device_networking.auto_connect(
         return false
     end
     local link = sim.link_state(entity)
-    if link == nil or link.hardwired or link.state == "online" then
+    if link == nil or link.hardwired then
         return false
     end
     local resolved_actor = device_networking.effective_actor(entity, actor)
     local hubs = sim.query.link_hubs(entity, resolved_actor)
-    local chosen: LinkHub? = nil
-    for i = 1, #hubs do
-        local hub = hubs[i]
-        if hub.online and hub.available then
-            chosen = hub
-            break
-        end
-    end
+    local chosen = pick_preferred_hub(hubs)
     if chosen == nil then
         return false
+    end
+    if link.state == "online" then
+        local current = find_connected_hub(hubs, link.parent)
+        if current == nil or current.rooted == true then
+            return false
+        end
+        if chosen.rooted ~= true or chosen.mac == link.parent then
+            return false
+        end
     end
     local token = begin_pending(entity, key, {
         kind = "join",

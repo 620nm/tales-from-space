@@ -1,10 +1,10 @@
 // Security camera monitoring document (content/lib/security/camera_console.luau).
 // Embedded consoles (`max_panes = 9`, `allow_fullscreen = true`) support a
-// customizable multi-pane grid with fullscreen toggle and Control / Networking /
-// Logs tabs. Laptop `camera_monitor.app` clients (`max_panes = 1`,
-// `allow_fullscreen = false`) stay strictly single-camera.
+// customizable multi-pane grid and Control / Networking / Logs tabs. Laptop
+// `camera_monitor.app` clients (`max_panes = 1`, `allow_fullscreen = false`)
+// stay strictly single-camera.
 import type { UiNode } from "@lunatic/ui";
-import { Section, Viewport, cameraFrameAction } from "@lunatic/ui";
+import { Viewport, cameraFrameAction } from "@lunatic/ui";
 import type {
   CameraMonitorPane,
   CameraMonitorState,
@@ -13,7 +13,9 @@ import type {
 import type { GameplayView } from "../model";
 import { documentAction, scriptAction } from "../document-action";
 import {
-  embeddedClientsSection,
+  defaultAuditActionLabel,
+  embeddedLogsTab,
+  embeddedNetworkTab,
   embeddedTabs,
   type EmbeddedSystemFields,
 } from "../documents-embedded";
@@ -21,10 +23,6 @@ import { isStaleRemoteKey } from "../hud-scope";
 import { speechOverlays } from "../voice";
 import { column, press, row, select, some, text } from "../view";
 import * as S from "../strings";
-import { auditHistoryPanel } from "./audit-history";
-import { networkPanel } from "./network-panel";
-
-export type CameraLayoutPreset = "auto" | "1x1" | "2x2" | "3x2" | "3x3";
 
 interface PaneCrop {
   left: number;
@@ -32,22 +30,30 @@ interface PaneCrop {
 }
 
 interface MonitorLocalState {
-  fullscreen: boolean;
-  layout: CameraLayoutPreset;
   crops: Map<number, PaneCrop>;
+}
+
+interface PanePreset {
+  key: "1x1" | "2x2" | "3x2" | "3x3";
+  panes: number;
 }
 
 const CROP_STEP = 0.05;
 const MAX_TOTAL_CROP = 0.85;
 const MAX_EMBEDDED_PANES = 9;
-const LAYOUT_PRESETS: readonly CameraLayoutPreset[] = ["auto", "1x1", "2x2", "3x2", "3x3"];
+const PANE_PRESETS: readonly PanePreset[] = [
+  { key: "1x1", panes: 1 },
+  { key: "2x2", panes: 4 },
+  { key: "3x2", panes: 6 },
+  { key: "3x3", panes: 9 },
+];
 
 const localState = new Map<string, MonitorLocalState>();
 
 function getLocal(docKey: string): MonitorLocalState {
   let state = localState.get(docKey);
   if (!state) {
-    state = { fullscreen: false, layout: "auto", crops: new Map() };
+    state = { crops: new Map() };
     localState.set(docKey, state);
   }
   return state;
@@ -75,7 +81,7 @@ function clampCrop(left: number, right: number): PaneCrop {
   return { left: nextLeft, right: nextRight };
 }
 
-/** Forget guest-local camera monitor layout/crop state for closed documents. */
+/** Forget guest-local camera monitor crop state for closed documents. */
 export function retainCameraMonitorState(open: DocumentIdentity[], prefix = "doc"): void {
   const scopePrefix = `${prefix}/`;
   const live = new Set(open.map((doc) => `${prefix}/${doc.id}/${doc.generation}`));
@@ -89,12 +95,6 @@ export function sweepRemoteCameraMonitorState(activePrefix: string | null): void
   for (const key of localState.keys()) {
     if (isStaleRemoteKey(key, activePrefix)) localState.delete(key);
   }
-}
-
-/** Whether an embedded camera monitor window currently requests fullscreen. */
-export function cameraMonitorFullscreen(docKey: string, allowFullscreen: boolean): boolean {
-  if (!allowFullscreen) return false;
-  return localState.get(docKey)?.fullscreen === true;
 }
 
 /** Collect every watch-camera key owned by any open `camera_monitor` document. */
@@ -114,13 +114,8 @@ export function claimedCameraKeys(view: GameplayView): Set<string> {
   return claimed;
 }
 
-function columnsFor(layout: CameraLayoutPreset, count: number): number {
-  if (layout === "1x1") return 1;
-  if (layout === "2x2") return 2;
-  if (layout === "3x2" || layout === "3x3") return 3;
-  if (count <= 1) return 1;
-  if (count <= 4) return 2;
-  return 3;
+function columnsFor(count: number): number {
+  return count <= 1 ? 1 : count <= 4 ? 2 : 3;
 }
 
 function switchChips(
@@ -306,7 +301,6 @@ function controlBody(
   isEmbedded: boolean,
   active: boolean,
 ): UiNode[] {
-  const local = getLocal(docKey);
   const rawPanes = Array.isArray(state.panes) ? state.panes : [];
   const maxPanes = isEmbedded
     ? Math.min(MAX_EMBEDDED_PANES, typeof state.max_panes === "number" ? state.max_panes : MAX_EMBEDDED_PANES)
@@ -315,7 +309,7 @@ function controlBody(
   if (panes.length === 0) {
     return [text(`${docKey}/empty`, S.tfs("ui.camera.no_feed"), ["hint"])];
   }
-  const cols = isEmbedded ? columnsFor(local.layout, panes.length) : 1;
+  const cols = isEmbedded ? columnsFor(panes.length) : 1;
   const rows: UiNode[] = [];
   for (let i = 0; i < panes.length; i += cols) {
     const slice = panes.slice(i, i + cols);
@@ -345,8 +339,9 @@ function cameraAuditAction(action: string, detail?: string | null): string {
   if (action === "toggle_switch") return S.tfs("ui.camera.audit_toggle", { value: detail ?? "" });
   if (action === "add_pane") return S.tfs("ui.camera.audit_add_pane");
   if (action === "remove_pane") return S.tfs("ui.camera.audit_remove_pane");
+  if (action === "set_panes") return S.tfs("ui.camera.audit_set_panes", { value: detail ?? "" });
   if (action === "disconnect_client") return S.tfs("ui.camera.audit_disconnect", { value: detail ?? "" });
-  return action;
+  return defaultAuditActionLabel(action, detail);
 }
 
 /** Build toolbar and body for both embedded `security_camera_console` and laptop `camera_monitor.app`. */
@@ -356,32 +351,31 @@ export function cameraMonitorParts(
   state: CameraMonitorState,
   view: GameplayView,
   active: boolean,
-): { toolbar: UiNode[]; body: UiNode[]; allowFullscreen: boolean; fullscreen: boolean } {
+): { toolbar: UiNode[]; body: UiNode[] } {
   const isEmbedded = state.source_mode !== "remote_app" && (state.max_panes ?? 1) > 1;
-  const allowFullscreen = isEmbedded && state.allow_fullscreen === true;
-  const local = getLocal(docKey);
   const embedded: EmbeddedSystemFields = state;
   const tabs = embeddedTabs(docKey, doc, embedded, {
     showNetwork: true,
     showLogs: embedded.privileged === true || Array.isArray(embedded.history),
   });
-  const panes = Array.isArray(state.panes) ? state.panes : [];
-  const maxPanes = isEmbedded ? Math.min(MAX_EMBEDDED_PANES, state.max_panes ?? MAX_EMBEDDED_PANES) : 1;
+  const rawPanes = Array.isArray(state.panes) ? state.panes : [];
+  const maxPanes = isEmbedded
+    ? Math.min(MAX_EMBEDDED_PANES, typeof state.max_panes === "number" ? state.max_panes : MAX_EMBEDDED_PANES)
+    : 1;
+  const panes = rawPanes.slice(0, maxPanes);
   const toolbar: UiNode[] = [tabs.bar];
   if (isEmbedded && tabs.tab === "control") {
+    const presets = PANE_PRESETS.filter((preset) => preset.panes <= maxPanes);
     toolbar.push(
       row(
         `${docKey}/layout-presets`,
-        LAYOUT_PRESETS.map((preset) =>
+        presets.map((preset) =>
           press(
-            `${docKey}/layout/${preset}`,
-            S.tfs(`ui.camera.layout_${preset}`),
-            () => {
-              getLocal(docKey).layout = preset;
-              return undefined;
-            },
+            `${docKey}/layout/${preset.key}`,
+            S.tfs(`ui.camera.layout_${preset.key}`),
+            scriptAction(doc, "set_panes", String(preset.panes)),
             {
-              variant: local.layout === preset ? "selected" : "ghost",
+              variant: panes.length === preset.panes ? "selected" : "ghost",
               cls: ["cam-chip"],
               disabled: !active,
             },
@@ -397,42 +391,16 @@ export function cameraMonitorParts(
       ),
     );
   }
-  if (allowFullscreen) {
-    toolbar.push(
-      press(
-        `${docKey}/fullscreen`,
-        S.tfs(local.fullscreen ? "ui.camera.exit_fullscreen" : "ui.camera.fullscreen"),
-        () => {
-          const next = getLocal(docKey);
-          next.fullscreen = !next.fullscreen;
-          return undefined;
-        },
-        {
-          variant: local.fullscreen ? "selected" : "default",
-          cls: ["cam-chip"],
-          disabled: !active,
-        },
-      ),
-    );
-  }
   let body: UiNode[];
   if (tabs.tab === "network") {
-    body = networkPanel(docKey, doc, embedded.network, active, {
-      clients: embeddedClientsSection(docKey, doc, embedded, active),
-    });
+    body = [embeddedNetworkTab(docKey, doc, embedded, active)];
   } else if (tabs.tab === "logs") {
-    body = [
-      Section(`${docKey}/logs`, S.tfs("ui.embedded.tab_logs"), [
-        auditHistoryPanel(docKey, embedded.history, { actionLabel: cameraAuditAction }),
-      ]),
-    ];
+    body = [embeddedLogsTab(docKey, embedded, { actionLabel: cameraAuditAction })];
   } else {
     body = controlBody(docKey, doc, state, view, isEmbedded, active);
   }
   return {
     toolbar,
     body,
-    allowFullscreen,
-    fullscreen: allowFullscreen && local.fullscreen,
   };
 }

@@ -30,11 +30,52 @@ camera_network.MSG_STATUS_OFFLINE = MESSAGE_PREFIX .. "status_offline"
 
 local MAX_DIRECTORY_CURSOR = 32 * 32
 
+local spawned_cameras: { [string]: Handle } = {}
 local cameras_by_mac: { [string]: Handle } = {}
 local watcher_counts: { [string]: number } = {}
 local advertised_mac: { [string]: string } = {}
 local advertised_label: { [string]: string } = {}
 local unavailable_listener: ((string) -> ())? = nil
+
+local function sorted_handle_keys(map: { [string]: Handle }): { string }
+    local keys: { string } = {}
+    for key in map do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    return keys
+end
+
+local function prune_dead_cameras(): ()
+    for _, key in sorted_handle_keys(spawned_cameras) do
+        local camera = spawned_cameras[key]
+        if camera ~= nil and not camera.alive then
+            spawned_cameras[key] = nil
+            local prev_mac = advertised_mac[key]
+            advertised_mac[key] = nil
+            advertised_label[key] = nil
+            if prev_mac ~= nil then
+                cameras_by_mac[prev_mac] = nil
+                watcher_counts[prev_mac] = nil
+                local notify_unavailable = unavailable_listener
+                if notify_unavailable ~= nil then
+                    notify_unavailable(prev_mac)
+                end
+            end
+        end
+    end
+    for _, mac in sorted_handle_keys(cameras_by_mac) do
+        local camera = cameras_by_mac[mac]
+        if camera ~= nil and not camera.alive then
+            cameras_by_mac[mac] = nil
+            watcher_counts[mac] = nil
+            local notify_unavailable = unavailable_listener
+            if notify_unavailable ~= nil then
+                notify_unavailable(mac)
+            end
+        end
+    end
+end
 
 function camera_network.message_keys(): { { key: string, placeholders: { string } } }
     return {
@@ -51,6 +92,7 @@ function camera_network.on_unavailable(cb: (string) -> ()): ()
 end
 
 function camera_network.reset(): ()
+    table.clear(spawned_cameras)
     table.clear(cameras_by_mac)
     table.clear(watcher_counts)
     table.clear(advertised_mac)
@@ -93,11 +135,27 @@ end
 
 function camera_network.resolve_mac(mac: string): Handle?
     local camera = cameras_by_mac[mac]
-    if camera == nil or not camera.alive then
-        cameras_by_mac[mac] = nil
-        return nil
+    if camera ~= nil then
+        if camera.alive then
+            return camera
+        end
+        prune_dead_cameras()
+    else
+        prune_dead_cameras()
     end
-    return camera
+    for _, key in sorted_handle_keys(spawned_cameras) do
+        local candidate = spawned_cameras[key]
+        if candidate ~= nil and candidate.alive then
+            local candidate_mac = camera_network.camera_mac(candidate)
+            if candidate_mac ~= nil then
+                cameras_by_mac[candidate_mac] = candidate
+                if candidate_mac == mac then
+                    return candidate
+                end
+            end
+        end
+    end
+    return nil
 end
 
 local function update_advertisement(camera: Handle, mac: string?, live: boolean): ()
@@ -133,12 +191,15 @@ function camera_network.sync_camera(camera: Handle): ()
     if not camera.alive then
         return
     end
-    local mac = camera_network.camera_mac(camera)
+    spawned_cameras[tostring(camera)] = camera
+    local link = sim.link_state(camera)
+    local mac = if link ~= nil and link.mac ~= "" then link.mac else nil
     if mac ~= nil then
         cameras_by_mac[mac] = camera
     end
     local powered = sim.is_powered(camera)
-    local panel_open = camera.state == "panel_open"
+    local current_state = camera.state
+    local panel_open = current_state == "panel_open"
     local deactivated = camera_network.is_deactivated(camera)
     local watchers = if mac ~= nil then (watcher_counts[mac] or 0) else 0
     local desired = if not powered
@@ -147,10 +208,9 @@ function camera_network.sync_camera(camera: Handle): ()
         elseif deactivated then "offline"
         elseif watchers > 0 then "in_use"
         else "online"
-    if camera.state ~= desired then
+    if current_state ~= desired then
         sim.appearance.set_state({ entity = camera, state = desired })
     end
-    local link = sim.link_state(camera)
     local online = link ~= nil and not link.suspended and link.state == "online"
     local live = powered and not panel_open and not deactivated
     update_advertisement(camera, mac, live and online)
@@ -169,6 +229,7 @@ function camera_network.on_initialized(ev: EntityInitializeDonePayload): ()
     if camera == nil or not camera.alive then
         return
     end
+    spawned_cameras[tostring(camera)] = camera
     camera_network.sync_camera(camera)
     sim.tag.add({ entity = camera, tag = camera_network.RECONNECT_TAG })
     camera_network.auto_connect(camera)
@@ -179,14 +240,17 @@ function camera_network.on_changed(ev: StructureChangedPayload): ()
     if camera == nil or not camera.alive then
         return
     end
+    spawned_cameras[tostring(camera)] = camera
     camera_network.sync_camera(camera)
     sim.tag.add({ entity = camera, tag = camera_network.RECONNECT_TAG })
     camera_network.auto_connect(camera)
 end
 
 function camera_network.on_despawn(ev: EntityDespawnDonePayload): ()
-    local _ = ev
-    camera_network.on_directory_changed()
+    if ev.result ~= "done" then
+        return
+    end
+    prune_dead_cameras()
 end
 
 function camera_network.on_sweep_page(ev: SweepPagePayload): ()
@@ -202,15 +266,10 @@ function camera_network.on_sweep_page(ev: SweepPagePayload): ()
 end
 
 function camera_network.on_directory_changed(): ()
-    for mac, camera in cameras_by_mac do
-        if not camera.alive then
-            cameras_by_mac[mac] = nil
-            watcher_counts[mac] = nil
-            local notify_unavailable = unavailable_listener
-            if notify_unavailable ~= nil then
-                notify_unavailable(mac)
-            end
-        else
+    prune_dead_cameras()
+    for _, key in sorted_handle_keys(spawned_cameras) do
+        local camera = spawned_cameras[key]
+        if camera ~= nil and camera.alive then
             camera_network.sync_camera(camera)
             camera_network.auto_connect(camera)
         end

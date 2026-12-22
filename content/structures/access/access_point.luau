@@ -27,7 +27,8 @@
 -- frame has no placement and therefore no key -- which is still a lock,
 -- because it has to be worked by somebody standing at it, and the
 -- engineer who screwed it together is exactly that somebody. Endpoint
--- joins follow that same `access` key directly (`endpoint_join = "access"`).
+-- joins follow that same `access` key directly (`endpoint_join = "access"`),
+-- with `unkeyed_classes` exempting camera infrastructure.
 local media_drive = require("@lib/media_drive")
 local native_panel = require("@lib/native_panel")
 local ui_label = require("@lib/ui_label")
@@ -127,6 +128,7 @@ return {
         socket = "device_link",
         locked = true,
         endpoint_join = "access",
+        unkeyed_classes = { "camera", "camera_console" },
     },
     examine = {
         flavor = "A flat panel with one indicator on it. Whatever it is "

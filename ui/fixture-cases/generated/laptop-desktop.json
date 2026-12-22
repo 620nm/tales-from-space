@@ -231,7 +231,8 @@
                     "mac": "7a-73-da-c6-6b-68",
                     "name": "APC",
                     "online": true,
-                    "refusal": "locked"
+                    "refusal": "locked",
+                    "rooted": false
                   }
                 ],
                 "mac": "5a-a9-28-1c-1d-84",

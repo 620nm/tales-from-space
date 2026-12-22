@@ -164,16 +164,26 @@ assert(
     "mixed gas/steam sections must not link"
 )
 
--- Turbine computer discovers, links, and starts Row 1 steam_core.
-t.click(p, 8, 6, assert(t.target_at(p, 8, 6, "turbine_computer")))
+-- Turbine computer auto-links Row 1 steam_core at round start without manual selection.
+local console_target = assert(t.target_at(p, 8, 6, "turbine_computer"))
+assert(
+    eventually(function()
+        local target = t.field(console_target, "lunatic/tfs:turbine_target")
+        return type(target) == "string" and target ~= ""
+    end, 2),
+    "console auto-links steam_core at round start before opening"
+)
+t.click(p, 8, 6, console_target)
 t.run_ticks(2)
-assert(#ui_controls.rows(script_data().candidates) == 1, "console discovers steam_core on hub")
-t.ui_press(p, control("/candidate/0/select"))
+assert(script_data().linked == true, "console opens already linked to steam_core")
+local candidates = ui_controls.rows(script_data().candidates)
+assert(#candidates == 1, "console discovers steam_core on hub")
+assert(candidates[1].selected == true, "steam_core candidate is auto-selected")
 assert(
     eventually(function()
         return script_data().connected == true
     end, 5),
-    "console links to steam_core"
+    "console connects to auto-linked steam_core without manual selection"
 )
 t.ui_press(p, control("/toggle_power"))
 assert(

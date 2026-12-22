@@ -7,11 +7,11 @@ import type { ListRow, UiNode } from "@lunatic/ui";
 import { Gauge, LabeledList, Section } from "@lunatic/ui";
 import type { DocumentIdentity, TurbineState } from "./document-model";
 import { documentAction, scriptAction } from "./document-action";
-import { auditHistoryPanel, defaultAuditActionLabel } from "./documents/audit-history";
-import { networkPanel } from "./documents/network-panel";
 import { rangeDial } from "./documents/range-dial";
 import {
-  embeddedClientsSection,
+  defaultAuditActionLabel,
+  embeddedLogsTab,
+  embeddedNetworkTab,
   embeddedTabs,
   type EmbeddedSystemFields,
 } from "./documents-embedded";
@@ -156,11 +156,9 @@ export function turbineParts(
   const { tab, bar } = embeddedTabs(id, doc, embedded);
   let body: UiNode[];
   if (tab === "network") {
-    body = networkPanel(id, doc, embedded.network, active, {
-      clients: embeddedClientsSection(id, doc, embedded, active),
-    });
+    body = [embeddedNetworkTab(id, doc, embedded, active)];
   } else if (tab === "logs") {
-    body = [auditHistoryPanel(id, embedded.history, { actionLabel: turbineAuditAction })];
+    body = [embeddedLogsTab(id, embedded, { actionLabel: turbineAuditAction })];
   } else {
     body = turbineControlBody(id, doc, state, embedded, active);
   }

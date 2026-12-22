@@ -135,7 +135,7 @@ end
 -- 1. Direct `turbine_computer` control (no ID required!): logs as `root`.
 t.click(p, 3, 4, assert(t.target_at(p, 3, 4, "turbine_computer")))
 t.run_ticks(2)
-t.ui_press(p, control(CONSOLE_CHANNEL, "/candidate/0/select"))
+assert(data_of(CONSOLE_CHANNEL).linked == true, "embedded console auto-links at round start")
 assert(
     eventually(function()
         return data_of(CONSOLE_CHANNEL).connected == true

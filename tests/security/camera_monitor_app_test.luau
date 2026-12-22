@@ -3,9 +3,11 @@ local ui_controls = require("@helpers/ui_controls")
 local ui_files = require("@helpers/ui_files")
 
 -- Downloadable `camera_monitor.app` laptop client:
--- 1. Download from powered `security_camera_console` is gated by `station.security`.
--- 2. Laptop app enforces strictly single-camera monitoring (`max_panes = 1`, no fullscreen).
--- 3. All 5 switches toggle live on the single pane.
+-- 1. An unprivileged assistant (no security ID) can download `camera_monitor.app`
+--    from a powered `security_camera_console` and launch it.
+-- 2. Laptop app enforces strictly single-camera monitoring (`max_panes = 1`, no fullscreen,
+--    no multi-pane layout presets).
+-- 3. Camera selection and switches toggle live on the single pane.
 -- 4. Disconnecting the laptop from the embedded console tears down the remote session.
 local CONSOLE_CHANNEL = "security_cameras"
 local REMOTE_CHANNEL = "app.camera_monitor"
@@ -51,7 +53,6 @@ t.world(
             ],
             items: [
                 (4, 2, "laptop"),
-                (5, 2, "id_security"),
             ],
         ),
     ],
@@ -101,47 +102,21 @@ local function find_app_file(): ui_controls.Record?
     return nil
 end
 
--- 1. Unauthenticated laptop cannot download `camera_monitor.app`.
+-- 1. Unprivileged assistant (no security ID) downloads `camera_monitor.app`.
 laptop.ready(p, 4, 2)
-local _ = t.messages(p)
-t.click(p, 4, 3, assert(t.target_at(p, 4, 3, "security_camera_console")))
-t.run_ticks(2)
-assert(#t.messages(p) > 0, "unauthenticated download refused")
-t.use_self(p)
-t.run_ticks(2)
-assert(find_app_file() == nil, "no camera_monitor.app written without security access")
-t.ui_close(p)
-t.run_ticks(2)
-
--- 2. Insert `id_security` into the laptop and download `camera_monitor.app`.
-t.move(p, "east")
-t.run_ticks(2)
-t.drop(p)
-t.run_ticks(2)
-t.move(p, "west")
-t.run_ticks(2)
-t.move(p, "east")
-t.click(p, 5, 2, assert(t.target_at(p, 5, 2, "id_security")))
-t.run_ticks(2)
-t.click(p, 5, 2, assert(t.target_at(p, 5, 2, "laptop")))
-t.run_ticks(2)
-laptop.take(p, 5, 2)
-t.move(p, "west")
-t.run_ticks(2)
-
 t.click(p, 4, 3, assert(t.target_at(p, 4, 3, "security_camera_console")))
 t.run_ticks(2)
 t.use_self(p)
 t.run_ticks(2)
-local app = assert(find_app_file(), "authenticated laptop downloads camera_monitor.app")
+local app = assert(find_app_file(), "unprivileged assistant downloads camera_monitor.app")
 local app_uid = ui_controls.number(app.uid)
 
--- 3. Launch `camera_monitor.app` and verify strict single-camera divergence.
+-- 2. Launch `camera_monitor.app` without security access and verify strict single-camera limit.
 ui_files.press(p, { store = "host", uid = app_uid }, "open")
 t.run_ticks(2)
 t.ui_press(p, control(nil, "/editor/launch"))
 t.run_ticks(2)
-assert(t.ui(p, REMOTE_CHANNEL) ~= nil, "camera_monitor.app opens")
+assert(t.ui(p, REMOTE_CHANNEL) ~= nil, "camera_monitor.app opens without security ID")
 assert(
     eventually(function()
         return #ui_controls.rows(data_of(REMOTE_CHANNEL).cameras or {}) == 2
@@ -153,7 +128,11 @@ assert(remote_view.source_mode == "remote_app", "runs in remote_app mode")
 assert(remote_view.max_panes == 1, "laptop app enforces single-camera limit")
 assert(remote_view.allow_fullscreen == false, "laptop app disables fullscreen")
 assert(#ui_controls.rows(remote_view.panes or {}) == 1, "laptop app starts with one pane")
+local remote_scope = assert(t.ui_document(p, REMOTE_CHANNEL), "remote app scope open")
+assert(ui_controls.find(p, "/add-pane", remote_scope) == nil, "remote app omits + Pane")
+assert(ui_controls.find(p, "/layout/2x2", remote_scope) == nil, "remote app omits multi-pane presets")
 
+-- 3. Select a camera feed and toggle a switch live on the single pane.
 local cams = ui_controls.rows(remote_view.cameras or {})
 local cam_mac = ui_controls.text(cams[1].mac)
 t.ui_edit(p, control(REMOTE_CHANNEL, "/pane/1/select"), cam_mac)
@@ -184,3 +163,4 @@ t.run_ticks(1)
 t.ui_press(p, control(CONSOLE_CHANNEL, "/clients/" .. tostring(laptop_idx) .. "/disconnect"))
 t.run_ticks(2)
 assert(t.ui(p, REMOTE_CHANNEL) == nil, "disconnecting laptop closes camera_monitor.app")
+assert(#t.ledger_rows("script_error") == 0, "no script errors throughout camera_monitor.app flow")
