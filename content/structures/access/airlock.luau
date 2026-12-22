@@ -153,6 +153,27 @@ return {
             opening = "door_eng_glass_opening",
             closing = "door_eng_glass_closing",
         },
+        -- tg's titanium shuttle airlock
+        -- (`code/game/machinery/doors/airlock.dm:2246-2251`), with
+        -- the shuttle sheet's matching bolt-light overlay.
+        {
+            id = "titanium",
+            closed = "door_titanium",
+            lamps = { bolted = "door_titanium_bolt_lights" },
+            open = "door_titanium_open",
+            opening = "door_titanium_opening",
+            closing = "door_titanium_closing",
+        },
+        -- tg poddoor.dm:222-250. The loading shutter shares the pack's door
+        -- motor and autoclose, including its shorter 0.6 second swing.
+        {
+            id = "loading",
+            closed = "door_loading",
+            lamps = { bolted = "door_bolt_lights" },
+            open = "door_loading_open",
+            opening = "door_loading_opening",
+            closing = "door_loading_closing",
+        },
         -- The interior leaf, for a doorway inside the hull rather than
         -- one onto a maintenance shaft: two tall panes over the height
         -- of the door instead of the station livery's letterbox slot.
@@ -193,6 +214,16 @@ return {
             name_label = "lunatic/tfs:entity.airlock.engineering_glass.name",
             name = "engineering airlock",
             props = { paint = "engineering_glass", access = "station.engineering" },
+        },
+        titanium = {
+            name_label = "lunatic/tfs:entity.airlock.titanium.name",
+            name = "Supply Shuttle Airlock",
+            props = { paint = "titanium", access = "station.supply" },
+        },
+        loading = {
+            name_label = "lunatic/tfs:entity.airlock.loading.name",
+            name = "Supply Dock Loading Door",
+            props = { paint = "loading", access = "station.supply" },
         },
         glass = {
             name_label = "lunatic/tfs:entity.airlock.interior_glass.name",

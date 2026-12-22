@@ -20,6 +20,7 @@
 // this file does is put the frames where that check can find them.
 (
     sheets: [
+        ("shuttle_wall", "turf/walls/shuttle_wall.dmi"),
         ("lattice", "obj/smooth_structures/lattice.dmi"),
         ("catwalk", "obj/smooth_structures/catwalk.dmi"),
         ("table", "obj/smooth_structures/table.dmi"),
@@ -285,6 +286,14 @@
         ("rlead_window-255", Ase("@reinforced_lead_window", "255")),
     ],
     groups: [
+        // tg /turf/closed/wall/mineral/titanium, including its icon-sharing
+        // /interior subtype (mineral_walls.dm:266-281,299-305).
+        (
+            sheet: "shuttle_wall",
+            sprites: [
+                Junctions("titanium_wall", "shuttle_wall"),
+            ],
+        ),
         // Canonical sheets and base states: lattice.dm:1-16,116-125.
         (
             sheet: "lattice",

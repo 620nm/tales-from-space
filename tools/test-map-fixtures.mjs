@@ -1,7 +1,7 @@
 // tools/map-fixture-coverage.mjs against scratch packs under target/,
 // then against this pack itself.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -173,4 +173,11 @@ test("this pack's fixtures are each loaded by their named specs", () => {
   const named = new Set([...mapFixtures.map((fixture) => fixture.map), ...uiFixtureHostMaps(pack)]);
   assert.equal(counts.fixtures, named.size);
   checkGravityRoll(pack);
+});
+
+test("the dock map embeds the portable BoxStation shuttle", () => {
+  const source = (file) => readFileSync(join(pack, file), "utf8").trim().replace(/^[ \t]+/gm, "");
+  const design = source("designs/cargo_box.region");
+  assert.ok(source("maps/cargo_box.ron").includes(`"cargo_box": ${design},`),
+    "refresh the cargo_box design in the host map when editing the standalone region");
 });

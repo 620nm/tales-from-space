@@ -14,7 +14,8 @@ This standalone repository is loaded by the lunatic engine through
 | ---------------- | -------- |
 | `content/`       | The mod itself: the three optional fixed-name entrypoints (`audiences.luau` for delivery rosters, `visual_effects.luau` for visual effects, then `main.luau` for other top-level declarations), `capabilities.luau`, `part_tree.luau`, `lib/` (shared tables the rosters read), pack rosters (`access/`, `blends/`, `bodies/`, `columns/`, `environments/`, `fixtures/`, `gamemodes/`, `items/`, `kits/`, `machines/`, `reactions/`, `rosters/`, `structures/`, `substances/`) whose `.luau` files return prototype data and register behavior through explicit `Definition:handle` calls, plus `editor.luau` editor declarations and `tuning.luau` feel knobs. |
 | `ui/`           | Restricted TypeScript/TSX gameplay presentation and semantic bindings, delivered separately from client wasm. |
-| `maps/`          | Shipped RON maps: `closet_cut_test.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
+| `designs/`       | Portable editor regions for embedding in a host map. |
+| `maps/`          | Shipped RON maps include `cargo_box.ron`, `closet_cut_test.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
 | `reference/`     | ID catalog and raw preset file bodies; guest programs in `scripts/` are standalone Luau sources, separate from trusted content. |
 | `assets/`        | Sprite, sound and whole-picture source manifests plus the tracked `tg-revision` (verified by `cargo run -p xtask -- bake-atlas`) and `lunatic-revision` (verified by `engine-revision`). |
 | `tests/`         | Luau specs (`tests/**/*_test.luau`) run by the engine's spec runner, with focused RON fixtures in `tests/maps/` or embedded inline where needed. |
@@ -74,6 +75,22 @@ while `space_station` first opens preparation (name, ranked jobs, ready,
 countdown). A minimal playable map needs a sealed, floored room and one
 `player_spawn`; `tests/rounds/editor_playtest_test.luau` pins that contract
 for both modes.
+
+### BoxStation cargo shuttle
+
+Open [cargo_box.ron](maps/cargo_box.ron) in Free Build. Pick up the supply ID
+one tile east of the spawn, then walk west through the lower airlock. Switch
+to an empty hand and press the upper or lower button between the airlocks
+to operate the corresponding loading door. The doors use the station's motor
+timing and automatic close. The conveyors and engines are stationary.
+
+To reuse the shuttle, choose **Map → Embed design file** and select
+[cargo_box.region](designs/cargo_box.region). The design follows tgstation's
+`_maps/shuttles/cargo/cargo_box.dmm:2-189`. Its east-facing reference is the
+lower airlock at (6, 6). The 7 × 12 footprint leaves both aft corners free.
+Provide a support one level below the reference, connect a layer 1 feeder
+at the airlock, and cover the cabin with the host's roof. Give the crew
+`station.supply` access. The example embeds the same design under `cargo_box`.
 
 ### The gate
 

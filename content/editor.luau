@@ -42,7 +42,7 @@ type PrototypeDecl = {
     keywords: { string }?,
     summary: { string }?,
 }
-type DoorFamily = { paint: string, door: string, bolt: string }
+type DoorFamily = { paint: string, door: string, bolt: string, solid_only: boolean? }
 type AirlockSpec = { id: string, paint: string, access: string, keywords: { string } }
 type WindoorSpec = { id: string, variant_of: string?, keywords: { string } }
 type DirectionalWindowSpec = { id: string, sprite: string, variant_of: string?, keywords: { string } }
@@ -158,6 +158,7 @@ local ACCESS_REQUIREMENT_WORDS: { string } = {
     "station.medical",
     "station.security",
     "station.command",
+    "station.supply",
     "station.captain",
     "any:station.captain",
     "tfs_staff.kill",
@@ -168,6 +169,7 @@ local ACCESS_GRANT_WORDS: { string } = {
     "station.medical",
     "station.security",
     "station.command",
+    "station.supply",
     "station.captain",
     "tfs_staff.kill",
     "tfs_staff.gib",
@@ -184,6 +186,8 @@ local AIRLOCK_PAINTS: { string } = {
     "engineering_glass",
     "interior",
     "interior_glass",
+    "titanium",
+    "loading",
 }
 local WIDE_AIRLOCK_PAINTS: { string } = { "interior" }
 -- A windoor's two paints are its two hands; its face takes one of four edges.
@@ -195,6 +199,8 @@ local DOOR_FAMILIES: { DoorFamily } = {
     { paint = "engineering", door = "door_eng", bolt = "door_bolt_lights" },
     { paint = "interior", door = "door_int", bolt = "door_int_bolt_lights" },
     { paint = "public", door = "door", bolt = "door_bolt_lights" },
+    { paint = "loading", door = "door_loading", bolt = "door_bolt_lights", solid_only = true },
+    { paint = "titanium", door = "door_titanium", bolt = "door_titanium_bolt_lights", solid_only = true },
 }
 
 local function flag_row(key: string, label: string, group: string?, default: boolean): PropRow
@@ -403,12 +409,14 @@ local function airlock_previews(): { PreviewRule }
     local previews: { PreviewRule } = {}
     for _, family in DOOR_FAMILIES do
         local door, paint = family.door, family.paint
-        local glass_paint = paint .. "_glass"
-        previews[#previews + 1] = { when = { paint = glass_paint, open = true }, layers = { door .. "_glass_open" } }
+        if not family.solid_only then
+            local glass_paint = paint .. "_glass"
+            previews[#previews + 1] = { when = { paint = glass_paint, open = true }, layers = { door .. "_glass_open" } }
+            previews[#previews + 1] = { when = { paint = glass_paint, bolted = true }, layers = { door .. "_glass", family.bolt } }
+            previews[#previews + 1] = { when = { paint = glass_paint }, layers = { door .. "_glass" } }
+        end
         previews[#previews + 1] = { when = { paint = paint, open = true }, layers = { door .. "_open" } }
-        previews[#previews + 1] = { when = { paint = glass_paint, bolted = true }, layers = { door .. "_glass", family.bolt } }
         previews[#previews + 1] = { when = { paint = paint, bolted = true }, layers = { door, family.bolt } }
-        previews[#previews + 1] = { when = { paint = glass_paint }, layers = { door .. "_glass" } }
         previews[#previews + 1] = { when = { paint = paint }, layers = { door } }
     end
     return previews
@@ -483,6 +491,8 @@ end
 -- Build: doors, windows, structural frames, and multi-deck stairs.
 local AIRLOCK_SPECS: { AirlockSpec } = {
     { id = "airlock", paint = "public", access = "", keywords = { "door", "airlock", "hatch", "bulkhead", "access", "public", "bolted" } },
+    { id = "airlock.loading", paint = "loading", access = "station.supply", keywords = { "cargo", "loading", "shuttle", "blast", "door" } },
+    { id = "airlock.titanium", paint = "titanium", access = "station.supply", keywords = { "door", "airlock", "titanium", "shuttle", "cargo" } },
     { id = "airlock.engineering", paint = "engineering", access = "station.engineering", keywords = { "door", "airlock", "engineering", "hatch", "access", "bolted" } },
     { id = "airlock.engineering_glass", paint = "engineering_glass", access = "station.engineering", keywords = { "door", "airlock", "engineering", "glass", "window", "access" } },
     { id = "airlock.glass", paint = "public_glass", access = "", keywords = { "door", "airlock", "glass", "window", "public", "access" } },
@@ -544,6 +554,7 @@ add_group("structure", "build", "doors", {
         access_row(""),
         dir_row(WIDE_AIRLOCK_DIRS, GROUP_APPEARANCE),
     }),
+    entry("loading_buttons", { "shuttle", "cargo", "button", "loading", "switch" }, { "name", "mount" }, nil),
     entry("airlock_button", { "button", "airlock", "door", "cycle", "switch", "control" }, { "name", "mount" }, nil),
 })
 
@@ -589,6 +600,11 @@ for _, spec in DIRECTIONAL_WINDOW_SPECS do
     })
 end
 add_group("structure", "build", "frames", {
+    entry("shuttle_heater", { "shuttle", "cargo", "engine", "heater" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
+    entry("shuttle_engine", { "shuttle", "cargo", "propulsion", "engine" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
+    entry("shuttle_burst_left", { "shuttle", "cargo", "left", "burst", "engine" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
+    entry("shuttle_burst_right", { "shuttle", "cargo", "right", "burst", "engine" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
+    entry("loading_conveyor", { "shuttle", "cargo", "conveyor", "belt" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
     entry("girder", { "girder", "frame", "wall", "construction", "steel" }, { "name", "state" }, nil),
     entry("reinforced_girder", { "girder", "reinforced", "frame", "wall", "plasteel" }, { "name", "state" }, nil),
     entry("wall_frame", { "frame", "wall", "mount", "bracket", "construction" }, { "name", "mount", "state" }, nil),

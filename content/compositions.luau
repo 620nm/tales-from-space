@@ -254,8 +254,8 @@ local supported = {
     },
 }
 
-local construction_components = { "station_base", "floor_tiles", "grid_cover", "reinforcement",
-    "lattice", "catwalk", "wall", "reinforced_wall", "rock",
+local construction_components = { "station_base", "floor_tiles", "titanium_blue", "grid_cover", "reinforcement",
+    "lattice", "catwalk", "wall", "titanium_wall", "reinforced_wall", "rock",
     "grille", "window_pane", "reinforced_window_pane", "lead_window_pane", "reinforced_lead_window_pane",
     "glass_floor", "reinforced_glass_floor", "lead_glass_floor", "reinforced_lead_glass_floor" }
 
@@ -413,6 +413,8 @@ local composition_declaration: { [string]: any } = {
             physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true, thermal = thermal(62500, 0.025, 0.5) } },
         { id = "floor_tiles", label = "floor", layer = "cover", sprite = "floor", cover = controls(false, "open_floor", "exposed_cover"),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "titanium_blue", label = "titanium blue floor", layer = "cover", sprite = "titanium_blue", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "grid_cover", label = "open grid floor", layer = "cover", sprite = "open_floor", cover = controls(true),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- No open occupant art: the rods stay in place when exposed, so the
@@ -422,6 +424,10 @@ local composition_declaration: { [string]: any } = {
         { id = "lattice", label = "lattice", layer = "support", sprite = "lattice-0", physical = { support = true, handhold = true } },
         { id = "catwalk", label = "catwalk", layer = "support", sprite = "catwalk-0", physical = { support = true, handhold = true } },
         { id = "wall", occludes_substrate = true, label = "wall", layer = "cover", sprite = "wall", cover = barrier_controls(),
+            occupancy = { "wall" }, floor_occupancy = { "wall" },
+            physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
+                thermal = thermal(62500, 0, 0.5) } },
+        { id = "titanium_wall", occludes_substrate = true, label = "titanium wall", layer = "cover", sprite = "titanium_wall-0", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
                 thermal = thermal(62500, 0, 0.5) } },
@@ -508,6 +514,7 @@ local composition_declaration: { [string]: any } = {
         { id = "open", label = "Open (hole)", category = "substrates", substrate = "open", replace_components = construction_components, components = {} },
         { id = "plating", label = "Station Base", category = "floors", replace_components = construction_components, components = { { component = "station_base" } } },
         { id = "floor", label = "Tiled Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "floor_tiles" } } },
+        { id = "titanium_blue", label = "Titanium Blue Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_blue" } } },
         { id = "floor_exposed", label = "Tiled Floor, Exposed", category = "floors", variant_of = "floor", replace_components = construction_components, components = { { component = "station_base" },
             { component = "floor_tiles", controls = { power = "open", pipe = "open" } } } },
         { id = "grid", label = "Grid Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "grid_cover" } } },
@@ -517,6 +524,7 @@ local composition_declaration: { [string]: any } = {
         { id = "lattice", label = "Lattice", category = "floors", replace_components = construction_components, components = { { component = "lattice" } } },
         { id = "catwalk", label = "Catwalk", category = "floors", replace_components = construction_components, components = { { component = "catwalk" } } },
         { id = "wall", label = "Wall", category = "walls", replace_components = construction_components, components = { { component = "station_base" }, { component = "wall" } } },
+        { id = "titanium_wall", label = "Titanium Wall", category = "walls", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_wall" } } },
         { id = "reinforced_wall", label = "Reinforced Wall", category = "walls", variant_of = "wall", replace_components = construction_components, components = { { component = "station_base" }, { component = "reinforced_wall" } } },
         { id = "grille", label = "Grille", category = "walls", replace_components = construction_components,
             components = { { component = "station_base" }, { component = "grille" } } },

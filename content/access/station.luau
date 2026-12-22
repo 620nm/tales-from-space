@@ -2,7 +2,7 @@
 -- whose derive failed; a lockdown that must hold is a latch (`bolted`), not access.
 return {
     id = "station",
-    permissions = { "engineering", "medical", "security", "command" },
-    masks = { captain = { "engineering", "medical", "security", "command" } },
+    permissions = { "engineering", "medical", "security", "command", "supply" },
+    masks = { captain = { "engineering", "medical", "security", "command", "supply" } },
     stale = "allow",
 }

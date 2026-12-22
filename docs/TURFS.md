@@ -21,6 +21,11 @@ variants) live as `cover` and `glazing` components (`glazing_controls` keeps
 subfloor/grille visible while blocking direct access through the pane). Bare
 space, ground, rock floor, ice sheet, and station base have no cover controls.
 
+The shuttle's blue titanium floor (`titanium_blue`) uses the standard opaque
+cover controls. The hull (`titanium_wall`) seals like a wall and joins
+neighboring titanium walls. Both sit on station base. See the
+[BoxStation shuttle](../README.md#boxstation-cargo-shuttle) for placement.
+
 The tiled and reinforced floor presets each ship an `, Exposed` variant that
 is the same preset with the power and pipe controls opened; the palette folds
 each under its base. An exposed tiled floor shows the pried-up subfloor art,
