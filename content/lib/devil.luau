@@ -1,6 +1,6 @@
 -- What the two devils share: a one-picture body plan with a rig point in each
 -- fist, and the handlers that play its swipe and its death. The picture
--- names follow `assets/sprites/96-devils.ron`.
+-- names follow `assets/sprites/95-originals.ron`.
 local devil = {}
 
 export type DevilSpec = {

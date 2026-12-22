@@ -3,7 +3,7 @@ local crusher = require("@lib/process/crusher")
 local ui_label = require("@lib/ui_label")
 
 -- A hydraulic crusher, 32x64. The painted marks of its art
--- (`assets/sprites/97-crusher.ron`, docs/art-reference/rig-marks-guide.md)
+-- (`assets/sprites/95-process-machines.ron`, docs/art-reference/rig-marks-guide.md)
 -- seat the load on the lower piston, time the crush and place the sparks.
 -- The state is the switch: `strike` while it runs, `idle` while it does not.
 return {

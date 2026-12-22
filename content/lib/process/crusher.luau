@@ -1,5 +1,5 @@
 -- What the hydraulic crusher is tuned to. The structure's `rig` block, its
--- handlers (`content/fixtures/crusher.luau`) and its spec all read these.
+-- handlers (`content/fixtures/process/crusher.luau`) and its spec all read these.
 return table.freeze({
     SEAT = "load",
     IDLE = "idle",

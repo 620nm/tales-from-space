@@ -1,6 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 
--- What the crusher leaves of a load (`content/fixtures/crusher.luau`). It is
+-- What the crusher leaves of a load (`content/fixtures/process/crusher.luau`). It is
 -- as flat as the ram gets anything, so a second stroke changes nothing.
 return {
     id = "crushed_scrap",

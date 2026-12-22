@@ -889,9 +889,26 @@ add_group("mob", "mobs", "robotics", {
         { "id" },
         nil
     ),
+})
+
+-- The devils are drawn by facing alone, so the palette shows them from the south.
+local DEVIL_SPECS: { EntrySpec } = {
     entry("devil", { "devil", "demon", "hell", "creature", "mob" }, { "id" }, nil),
     entry("arch_devil", { "arch", "devil", "demon", "hell", "creature", "mob" }, { "id" }, nil),
-})
+}
+for _, spec in DEVIL_SPECS do
+    local row_keywords: { string }? = spec.keywords
+    local row_previews: { PreviewRule }? = { { layers = { spec.id .. "_s" } } }
+    add_proto({
+        kind = "mob",
+        id = spec.id,
+        section = "mobs",
+        category = "robotics",
+        keywords = row_keywords,
+        summary = spec.summary,
+        previews = row_previews,
+    })
+end
 
 local composed_tools: { ComposedToolDecl } = {}
 

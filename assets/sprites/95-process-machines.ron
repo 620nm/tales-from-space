@@ -10,8 +10,20 @@
 (
     sheets: [
         ("reflection_chamber", "art/machines/reflection_chamber.aseprite"),
+        ("crusher", "art/machines/crusher.aseprite"),
+        ("debris", "obj/debris.dmi"),
     ],
     sprites: [
+        // The crusher: a hydraulic press, 32x64 and standing on its tile, with
+        // painted rig marks (the engine's docs/assets/rig-marks.md). `bed` is
+        // where the load sits on the lower piston, in both states; `sparks` is
+        // the contact line and `strike` the moment the ram lands. The tags
+        // carry no facing, so these are literal rows, not a group.
+        ("crusher_idle", Anchored(Ase("@crusher", "idle"), Base)),
+        ("crusher_strike", Anchored(AseAnimOnce("@crusher", "strike"), Base)),
+        // What it leaves on the bed: one crumpled dark plate.
+        ("crushed_scrap", Dmi("@debris", "plastitaniummedium", 0)),
+
         // The pyrolyzer (methane cracker): a stepped twin-block retort and
         // condenser column with a right half-height beaker bay and lower ash
         // cleanout hatch, six tags (`off`, `standby`, `working`, `open_empty`,
