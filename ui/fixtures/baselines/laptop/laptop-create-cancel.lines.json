@@ -103,7 +103,7 @@
     "lunatic/tfs/doc/modules/drive/host/create/cancel": [
       {
         "start": 0,
-        "x": 526.59375,
+        "x": 529.59375,
         "y": 393.796875,
         "w": 43.203125,
         "h": 14,
@@ -114,18 +114,18 @@
     "lunatic/tfs/doc/modules/drive/host/create/caption": [
       {
         "start": 0,
-        "x": 380,
+        "x": 377,
         "y": 330.8125,
         "w": 190.25,
         "h": 13,
-        "slack": 73.75,
+        "slack": 79.75,
         "need": null
       }
     ],
     "lunatic/tfs/doc/modules/drive/host/create/confirm": [
       {
         "start": 0,
-        "x": 591.796875,
+        "x": 594.796875,
         "y": 393.796875,
         "w": 43.203125,
         "h": 14,
@@ -136,11 +136,11 @@
     "lunatic/tfs/doc/modules/drive/host/create/dialog/title": [
       {
         "start": 0,
-        "x": 380,
+        "x": 377,
         "y": 303.8125,
         "w": 99,
         "h": 18,
-        "slack": 165,
+        "slack": 171,
         "need": null
       }
     ],

@@ -204,39 +204,39 @@
       "h": 28
     },
     "lunatic/tfs/doc/modules/drive/host/create/cancel": {
-      "x": 517.59375,
+      "x": 520.59375,
       "y": 387.203125,
       "w": 61.203125,
       "h": 28
     },
     "lunatic/tfs/doc/modules/drive/host/create/caption": {
-      "x": 380,
+      "x": 377,
       "y": 329.8125,
-      "w": 264,
+      "w": 270,
       "h": 15.390625
     },
     "lunatic/tfs/doc/modules/drive/host/create/confirm": {
-      "x": 582.796875,
+      "x": 585.796875,
       "y": 387.203125,
       "w": 61.203125,
       "h": 28
     },
     "lunatic/tfs/doc/modules/drive/host/create/dialog": {
-      "x": 371,
+      "x": 368,
       "y": 293.8125,
-      "w": 282,
+      "w": 288,
       "h": 130.390625
     },
     "lunatic/tfs/doc/modules/drive/host/create/dialog/actions": {
-      "x": 380,
+      "x": 377,
       "y": 383.203125,
-      "w": 264,
+      "w": 270,
       "h": 32
     },
     "lunatic/tfs/doc/modules/drive/host/create/dialog/body": {
-      "x": 380,
+      "x": 377,
       "y": 329.8125,
-      "w": 264,
+      "w": 270,
       "h": 47.390625
     },
     "lunatic/tfs/doc/modules/drive/host/create/dialog/dismiss": {
@@ -252,15 +252,15 @@
       "h": 576
     },
     "lunatic/tfs/doc/modules/drive/host/create/dialog/title": {
-      "x": 380,
+      "x": 377,
       "y": 302.8125,
-      "w": 264,
+      "w": 270,
       "h": 21
     },
     "lunatic/tfs/doc/modules/drive/host/create/ext": {
-      "x": 584,
+      "x": 581,
       "y": 349.203125,
-      "w": 60,
+      "w": 66,
       "h": 28
     },
     "lunatic/tfs/doc/modules/drive/host/create/ext/option/0": {
@@ -288,13 +288,13 @@
       "h": 0
     },
     "lunatic/tfs/doc/modules/drive/host/create/name": {
-      "x": 380,
+      "x": 377,
       "y": 349.203125,
-      "w": 264,
+      "w": 270,
       "h": 28
     },
     "lunatic/tfs/doc/modules/drive/host/create/stem": {
-      "x": 380,
+      "x": 377,
       "y": 349.203125,
       "w": 200,
       "h": 28

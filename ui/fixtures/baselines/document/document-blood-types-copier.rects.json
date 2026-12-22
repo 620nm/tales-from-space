@@ -180,7 +180,7 @@
       "h": 37
     },
     "lunatic/tfs/doc/script/copy": {
-      "x": 831.53125,
+      "x": 843.53125,
       "y": 105.390625,
       "w": 44.515625,
       "h": 28
@@ -188,7 +188,7 @@
     "lunatic/tfs/doc/script/count": {
       "x": 727,
       "y": 105.390625,
-      "w": 35.890625,
+      "w": 41.890625,
       "h": 28
     },
     "lunatic/tfs/doc/script/count/option/0": {
@@ -258,7 +258,7 @@
       "h": 364.84375
     },
     "lunatic/tfs/doc/script/eject": {
-      "x": 884.0625,
+      "x": 896.0625,
       "y": 105.390625,
       "w": 77.796875,
       "h": 28
@@ -288,9 +288,9 @@
       "h": 15.390625
     },
     "lunatic/tfs/doc/script/mode": {
-      "x": 770.890625,
+      "x": 776.890625,
       "y": 105.390625,
-      "w": 52.640625,
+      "w": 58.640625,
       "h": 28
     },
     "lunatic/tfs/doc/script/mode/option/0": {
