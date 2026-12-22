@@ -1,5 +1,6 @@
 -- Fixture mode: every connection rides `arch_devil_body`. A step puts the body in
 -- its death picture, which paints no hands.
+local brace = require("@lib/brace")
 local map_markers = require("@lib/map_markers")
 
 local content = {
@@ -14,6 +15,7 @@ local content = {
 
 if sim ~= nil then
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    brace.install(behavior)
     behavior:handle("round.bootstrap", { kind = "react" }, map_markers.on_round_bootstrap)
     behavior:handle("round.end", { kind = "react" }, map_markers.on_round_end)
     behavior:handle(
