@@ -7,19 +7,19 @@
 // filesystem. Two files claiming one sprite name is a bake error.
 (
     sheets: [
-        ("telecomms", "obj/machines/telecomms.dmi"),
         ("cypherkeys", "map_icons/items/encryptionkey.dmi"),
     ],
     sprites: [
         // ---- the transceiver ----
-        // tg's telecommunications bus mainframe, "a mighty piece of
-        // hardware used to send massive amounts of data quickly"
-        // (code/game/machinery/telecomms/machines/bus.dm:11-14). The
-        // running state blinks, so it is the animated cell; the dark
-        // one is the still the engine falls back to while the cord is
-        // dead (docs/CONTENT-SCHEMA.md §1.3, the power gate).
-        ("transceiver_on", DmiAnim("@telecomms", "bus", 0)),
-        ("transceiver_off", Dmi("@telecomms", "bus_off", 0)),
+        // First-party art: a tuner standing on a tape deck cabinet
+        // with a hand microphone at its side. `on` turns the reels and
+        // runs a level along the dial; `off` is the picture the engine
+        // falls back to while the cord is dead (the engine's
+        // docs/content-schema/appearance.md, the power gate). The
+        // document keeps each reel, lamp, the level and the needle on a
+        // layer of its own.
+        ("transceiver_on", AseAnim("art/machines/network/transceiver.aseprite", "on")),
+        ("transceiver_off", Ase("art/machines/network/transceiver.aseprite", "off")),
 
         // ---- the encryption keys ----
         // tg draws its encryption keys pre-colored on the map-icon

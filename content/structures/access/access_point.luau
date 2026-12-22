@@ -77,12 +77,10 @@ return {
         },
         media_drive.action("floppy"),
     },
-    -- WHAT IT LOOKS LIKE IS WHAT IT IS DOING, and tg has the art for
-    -- it: this console drops to `[base_icon_state]_off` on NOPOWER
-    -- (access_controller.dm:224-227) and otherwise draws standby
-    -- (:228). The two states this engine derives take those two
-    -- pictures -- and an EMPTY SOCKET lands on the dark one, which is
-    -- the true thing to say about a box with no address at all.
+    -- WHAT IT LOOKS LIKE IS WHAT IT IS DOING. A dead cord is dark, a
+    -- box on the air is lit, and a powered box off the air blinks its
+    -- link lamp -- an EMPTY SOCKET among them, since it has no address.
+    -- The pair beside it is the APC's lock pair: red shut, green open.
     --
     -- Every row carries its own four faces, so no entry-wide
     -- `appearance.mounted` is needed and the picture can change without
@@ -99,12 +97,12 @@ return {
                 },
             },
             offline = {
-                sprite = "access_point_off",
+                sprite = "access_point_searching",
                 mounted = {
-                    north = "access_point_off_n",
-                    south = "access_point_off_s",
-                    east = "access_point_off_e",
-                    west = "access_point_off_w",
+                    north = "access_point_searching_n",
+                    south = "access_point_searching_s",
+                    east = "access_point_searching_e",
+                    west = "access_point_searching_w",
                 },
             },
             unpowered = {
@@ -114,6 +112,24 @@ return {
                     south = "access_point_off_s",
                     east = "access_point_off_e",
                     west = "access_point_off_w",
+                },
+            },
+            locked = {
+                sprite = "access_point_locked",
+                mounted = {
+                    north = "access_point_locked_n",
+                    south = "access_point_locked_s",
+                    east = "access_point_locked_e",
+                    west = "access_point_locked_w",
+                },
+            },
+            unlocked = {
+                sprite = "access_point_unlocked",
+                mounted = {
+                    north = "access_point_unlocked_n",
+                    south = "access_point_unlocked_s",
+                    east = "access_point_unlocked_e",
+                    west = "access_point_unlocked_w",
                 },
             },
         },
