@@ -889,6 +889,8 @@ add_group("mob", "mobs", "robotics", {
         { "id" },
         nil
     ),
+    entry("devil", { "devil", "demon", "hell", "creature", "mob" }, { "id" }, nil),
+    entry("arch_devil", { "arch", "devil", "demon", "hell", "creature", "mob" }, { "id" }, nil),
 })
 
 local composed_tools: { ComposedToolDecl } = {}

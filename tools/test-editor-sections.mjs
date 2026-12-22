@@ -120,7 +120,7 @@ const ITEM_SECTIONS = {
 };
 
 const MOB_SECTIONS = {
-  mobs: ["android_shell"],
+  mobs: ["android_shell", "devil", "arch_devil"],
 };
 
 const EXPECTED_VIEWS = [
