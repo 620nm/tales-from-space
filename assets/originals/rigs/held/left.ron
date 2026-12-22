@@ -1,0 +1,34 @@
+// Where a left hand grips tg's in-hand art: the point `grip`, one pixel per
+// facing, inside the human's left hand (`human_l_hand`, opaque pixels of
+// icons/mob/human/bodyparts_greyscale.dmi at `assets/tg-revision`). tg draws
+// in-hand sheets over that body at no offset, so one grip fits every state.
+// A sidecar gives all its sheets the same marks, hence one file per hand
+// (the engine's docs/assets/rig-marks.md).
+(
+    sheets: [
+        "mob/inhands/clothing/masks_lefthand.dmi",
+        "mob/inhands/clothing/suits_lefthand.dmi",
+        "mob/inhands/equipment/backpack_lefthand.dmi",
+        "mob/inhands/equipment/belt_lefthand.dmi",
+        "mob/inhands/equipment/custodial_lefthand.dmi",
+        "mob/inhands/equipment/idcards_lefthand.dmi",
+        "mob/inhands/equipment/medical_lefthand.dmi",
+        "mob/inhands/equipment/tanks_lefthand.dmi",
+        "mob/inhands/equipment/toolbox_lefthand.dmi",
+        "mob/inhands/equipment/tools_lefthand.dmi",
+        "mob/inhands/items_lefthand.dmi",
+        "mob/inhands/items/devices_lefthand.dmi",
+        "mob/inhands/items/drinks_lefthand.dmi",
+        "mob/inhands/items/sheets_lefthand.dmi",
+        "mob/inhands/items/tiles_lefthand.dmi",
+        "mob/inhands/weapons/guns_lefthand.dmi",
+    ],
+    defaults: (
+        facings: {
+            s: (points: {"grip": At(x: 22, y: 20)}),
+            n: (points: {"grip": At(x: 8, y: 20)}),
+            e: (points: {"grip": At(x: 20, y: 20)}),
+            w: (points: {"grip": At(x: 17, y: 20)}),
+        },
+    ),
+)

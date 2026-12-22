@@ -1,0 +1,73 @@
+// `grip` for the phase lance's four modes; the pixels are those of left.ron
+// and right.ron.
+(
+    sheets: [
+        "art/items/tools/phase_lance.aseprite",
+    ],
+    states: {
+        "held_pig_l": (
+            facings: {
+                s: (points: {"grip": At(x: 22, y: 20)}),
+                n: (points: {"grip": At(x: 8, y: 20)}),
+                e: (points: {"grip": At(x: 20, y: 20)}),
+                w: (points: {"grip": At(x: 17, y: 20)}),
+            },
+        ),
+        "held_pig_r": (
+            facings: {
+                s: (points: {"grip": At(x: 8, y: 20)}),
+                n: (points: {"grip": At(x: 22, y: 20)}),
+                e: (points: {"grip": At(x: 13, y: 20)}),
+                w: (points: {"grip": At(x: 11, y: 20)}),
+            },
+        ),
+        "held_bilge_l": (
+            facings: {
+                s: (points: {"grip": At(x: 22, y: 20)}),
+                n: (points: {"grip": At(x: 8, y: 20)}),
+                e: (points: {"grip": At(x: 20, y: 20)}),
+                w: (points: {"grip": At(x: 17, y: 20)}),
+            },
+        ),
+        "held_bilge_r": (
+            facings: {
+                s: (points: {"grip": At(x: 8, y: 20)}),
+                n: (points: {"grip": At(x: 22, y: 20)}),
+                e: (points: {"grip": At(x: 13, y: 20)}),
+                w: (points: {"grip": At(x: 11, y: 20)}),
+            },
+        ),
+        "held_bleed_l": (
+            facings: {
+                s: (points: {"grip": At(x: 22, y: 20)}),
+                n: (points: {"grip": At(x: 8, y: 20)}),
+                e: (points: {"grip": At(x: 20, y: 20)}),
+                w: (points: {"grip": At(x: 17, y: 20)}),
+            },
+        ),
+        "held_bleed_r": (
+            facings: {
+                s: (points: {"grip": At(x: 8, y: 20)}),
+                n: (points: {"grip": At(x: 22, y: 20)}),
+                e: (points: {"grip": At(x: 13, y: 20)}),
+                w: (points: {"grip": At(x: 11, y: 20)}),
+            },
+        ),
+        "held_vacuum_l": (
+            facings: {
+                s: (points: {"grip": At(x: 22, y: 20)}),
+                n: (points: {"grip": At(x: 8, y: 20)}),
+                e: (points: {"grip": At(x: 20, y: 20)}),
+                w: (points: {"grip": At(x: 17, y: 20)}),
+            },
+        ),
+        "held_vacuum_r": (
+            facings: {
+                s: (points: {"grip": At(x: 8, y: 20)}),
+                n: (points: {"grip": At(x: 22, y: 20)}),
+                e: (points: {"grip": At(x: 13, y: 20)}),
+                w: (points: {"grip": At(x: 11, y: 20)}),
+            },
+        ),
+    },
+)

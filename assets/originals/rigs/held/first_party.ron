@@ -1,0 +1,29 @@
+// `grip` for our own art that keeps its in-hand states beside its floor and
+// worn ones. It is drawn over tg's human like tg's sheets, so the pixels are
+// those of left.ron and right.ron.
+(
+    sheets: [
+        "art/items/gear/hea_suit.aseprite",
+        "art/items/tools/bilge_siphon.aseprite",
+        "art/items/tools/gas_bleeder.aseprite",
+        "art/items/tools/solid_scrubber.aseprite",
+    ],
+    states: {
+        "held_l": (
+            facings: {
+                s: (points: {"grip": At(x: 22, y: 20)}),
+                n: (points: {"grip": At(x: 8, y: 20)}),
+                e: (points: {"grip": At(x: 20, y: 20)}),
+                w: (points: {"grip": At(x: 17, y: 20)}),
+            },
+        ),
+        "held_r": (
+            facings: {
+                s: (points: {"grip": At(x: 8, y: 20)}),
+                n: (points: {"grip": At(x: 22, y: 20)}),
+                e: (points: {"grip": At(x: 13, y: 20)}),
+                w: (points: {"grip": At(x: 11, y: 20)}),
+            },
+        ),
+    },
+)

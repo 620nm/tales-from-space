@@ -1,0 +1,26 @@
+// `grip` for the lead glass sheets, plain and reinforced (`r` prefix). Their
+// tags spell the facing with `_`, so each is a state of its own; the pixels
+// are those of left.ron and right.ron.
+(
+    sheets: [
+        "art/items/materials/held_lead_glass.aseprite",
+    ],
+    states: {
+        "l_s": (points: {"grip": At(x: 22, y: 20)}),
+        "l_n": (points: {"grip": At(x: 8, y: 20)}),
+        "l_e": (points: {"grip": At(x: 20, y: 20)}),
+        "l_w": (points: {"grip": At(x: 17, y: 20)}),
+        "r_s": (points: {"grip": At(x: 8, y: 20)}),
+        "r_n": (points: {"grip": At(x: 22, y: 20)}),
+        "r_e": (points: {"grip": At(x: 13, y: 20)}),
+        "r_w": (points: {"grip": At(x: 11, y: 20)}),
+        "rl_s": (points: {"grip": At(x: 22, y: 20)}),
+        "rl_n": (points: {"grip": At(x: 8, y: 20)}),
+        "rl_e": (points: {"grip": At(x: 20, y: 20)}),
+        "rl_w": (points: {"grip": At(x: 17, y: 20)}),
+        "rr_s": (points: {"grip": At(x: 8, y: 20)}),
+        "rr_n": (points: {"grip": At(x: 22, y: 20)}),
+        "rr_e": (points: {"grip": At(x: 13, y: 20)}),
+        "rr_w": (points: {"grip": At(x: 11, y: 20)}),
+    },
+)

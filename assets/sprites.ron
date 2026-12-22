@@ -22,6 +22,15 @@
         ],
         skin: (232, 200, 168),
     )),
+    // Rig points for art with no layers to paint them on: where a hand grips
+    // each in-hand picture (docs/art-reference/hand-points.md).
+    rigs: [
+        "rigs/held/left.ron",
+        "rigs/held/right.ron",
+        "rigs/held/first_party.ron",
+        "rigs/held/phase_lance.ron",
+        "rigs/held/lead_glass.ron",
+    ],
     // The space backdrop uses tg's three parallax layers
     // (`code/_onclick/hud/parallax/parallax.dm:410-448`). Bake each 32px
     // window into an atlas cell and wrap the row-major table over map
