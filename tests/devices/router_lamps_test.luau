@@ -3,6 +3,7 @@
 -- lit while that access point is online; its yellow one blinks, 0.2 s on and
 -- 0.2 s off, for what the access point passes up, one blink waiting at most.
 local power = require("@helpers/power")
+local ui_controls = require("@helpers/ui_controls")
 
 local UNIT_NAMES = { "l1", "l2", "l3", "l4", "r1", "r2", "r3", "r4" }
 
@@ -155,6 +156,36 @@ assert(table.concat(t.layers(p, router), ",") == "network_router", "a dead rack 
 p, router = bench({})
 t.say(p, ";five")
 only(watch(p, router, 2.0), "l3", 1)
+
+-- Somebody at the rack puts it first, and the lamps follow. A shut panel
+-- offers no order to change.
+local function order_of(): { unknown }?
+    local orders = ui_controls.record(assert(t.ui(p), "the rack's panel")).orders
+    return if orders == nil
+        then nil
+        else ui_controls.array(ui_controls.record(ui_controls.array(orders)[1]).items)
+end
+t.move(p, "north")
+t.run_ticks(6)
+for _ = 1, 2 do
+    t.move(p, "east")
+    t.run_ticks(6)
+end
+t.click(p, 7, 3, assert(t.target_at(p, 7, 3, "network_router")))
+t.tick()
+assert(order_of() == nil, "a shut panel has no order")
+ui_controls.toggle(p, "link_lock")
+t.tick()
+local tower = ui_controls.text(assert(order_of(), "an open one has")[3])
+for _ = 1, 2 do
+    ui_controls.press(p, `/toggle/link_drop/{tower}/up`)
+    t.tick()
+end
+assert(assert(order_of())[1] == tower, "two steps up from the third place")
+local moves = t.ledger_rows("link_reordered")
+assert(#moves == 2 and moves[2].child == tower and moves[2].place == 1, "each step is on the record")
+t.say(p, ";five again")
+only(watch(p, router, 2.0), "l1", 1)
 
 -- Last of nine, it has no unit to blink.
 p, router = bench({ 3, 4, 6, 7, 8, 9, 10, 13 })

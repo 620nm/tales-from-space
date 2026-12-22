@@ -41,6 +41,9 @@ export function withBindScope<T>(scope: HudScope, fn: () => T): T {
   }
 }
 
+/** Whether presses being drawn belong to the player's own HUD. */
+export const bindsMainHud = (): boolean => activeBindScope === MAIN_HUD_SCOPE;
+
 /** Register what a logical event id means, and answer with that id. */
 export function bind(id: string, action: Handler): string {
   actions.set(
