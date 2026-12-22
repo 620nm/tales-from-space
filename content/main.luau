@@ -3,6 +3,7 @@ local blood_identity = require("@lib/blood_identity")
 local bloodshed = require("@lib/bloodshed")
 local breathing = require("@lib/breathing")
 local crew_record = require("@lib/crew/crew_record")
+local devil = require("@lib/devil")
 local disinfection = require("@lib/medical/disinfection")
 local fall = require("@lib/fall")
 local ignition = require("@lib/ignition")
@@ -154,6 +155,10 @@ end
 
 sim.handle("matter.ignition.done", { kind = "react" }, tally("fires_lit"))
 sim.handle("matter.extinguished.done", { kind = "react" }, tally("fires_out"))
+
+-- A dead devil goes when its death picture ends (`lib/devil.luau`).
+local devil_death_timer = sim.define("timer", devil.DEATH_TIMER, { scope = "entity" })
+devil_death_timer:handle("timer.fire", { kind = "react" }, devil.on_timer_fire)
 
 -- What lights a tile (`content/lib/ignition.luau`): a fire tends and
 -- spreads from the edge that lit it, and a cut power run sparks, whoever

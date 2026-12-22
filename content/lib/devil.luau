@@ -1,5 +1,5 @@
 -- What the two devils share: a one-picture body plan with a rig point in each
--- fist, and the handlers that play its swipe and its death. The picture
+-- fist, and the handlers that play its swipe and its death, which removes the body. The picture
 -- names follow `assets/sprites/95-originals.ron`.
 local devil = {}
 
@@ -17,6 +17,12 @@ export type DevilSpec = {
 
 local ATTACK = "attack"
 local DEAD = "dead"
+
+-- The length of the death pictures, whose last frame is the burst that ends
+-- the devil (`assets/originals/art/mobs/`, tags `death-*`: 0.8 s).
+local DEATH_SECONDS = 0.8
+-- Entity-scoped; declared in `content/main.luau`.
+devil.DEATH_TIMER = "lunatic/tfs:devil_death"
 
 -- One plan. `hand_l` and `hand_r` are painted in the fists of the base and
 -- attack pictures, so a held item follows them; the death pictures have
@@ -91,6 +97,7 @@ local function on_threshold_done(ev: BodyThresholdDonePayload): ()
     local dead = table.find(snapshot.thresholds, DEAD) ~= nil
     if dead and ev.edge == DEAD then
         drop_held(body)
+        sim.timer.schedule({ id = devil.DEATH_TIMER, scope = body, delay_seconds = DEATH_SECONDS })
     end
     sim.body.set_facts({
         entity = body,
@@ -101,6 +108,23 @@ local function on_threshold_done(ev: BodyThresholdDonePayload): ()
             label = if dead then "Dead" else "",
         },
     })
+end
+
+-- The death picture has ended: the body goes with it, and its player is left
+-- without one. A devil healed meanwhile stays.
+function devil.on_timer_fire(ev: TimerFirePayload): ()
+    local body = ev.scope_entity
+    if body == nil then
+        return
+    end
+    local snapshot = sim.body.read(body)
+    if snapshot == nil or table.find(snapshot.thresholds, DEAD) == nil then
+        return
+    end
+    if body.mind ~= nil then
+        sim.control.unseat({ body = body })
+    end
+    sim.entity.despawn({ entity = body, contents = "release" })
 end
 
 -- Bind the handlers to a plan and to the mob derived from it: a mob answers

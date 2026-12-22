@@ -1,5 +1,5 @@
 -- A devil draws what each hand holds, and wounded to death it drops both items,
--- wears its death picture and stops.
+-- wears its death picture, stops, and is gone when the picture ends.
 -- The spec client reports a layer's sprite, not the point it hangs on.
 local ROOM =
     [==[(
@@ -63,7 +63,13 @@ for _, sprite in { "devil", "arch_devil" } do
     assert(held_pictures(rider).held_wrench_l, "and still holding the wrench")
 
     t.move(rider, if wounds % 2 == 1 then "east" else "west")
-    t.run_seconds(1)
+    for _ = 1, t.tick_hz() do
+        t.tick()
+        if assert(t.body(rider)).health <= 0 then
+            break
+        end
+    end
+    t.tick()
     local dead = assert(t.body(rider))
     assert(dead.health <= 0, ("%s is left %g health"):format(sprite, dead.health))
     assert(#t.script_errors() == 0, "dying raises nothing")
@@ -82,8 +88,14 @@ for _, sprite in { "devil", "arch_devil" } do
     assert(next(held_pictures(rider)) == nil, "so nothing held is drawn")
 
     t.move(rider, "east")
-    t.run_seconds(1)
+    t.run_seconds(0.5)
     local still_x, still_y = t.pos(rider)
     assert(still_x == x and still_y == y, "a dead devil takes no step")
+
+    t.run_seconds(0.5)
+    assert(#t.bodies_at(x, y) == 0, "the body goes when its death picture ends")
+    assert(not pcall(t.body, rider), "and leaves its player without one")
+    dropped = t.items_at(x, y)
+    assert(table.find(dropped, "wrench") and table.find(dropped, "crowbar"), "both items stay behind")
     assert(#t.script_errors() == 0, "no handler raised")
 end
