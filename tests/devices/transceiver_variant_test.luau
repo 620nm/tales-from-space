@@ -6,8 +6,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- the socket itself wins over the variant
 -- (docs/CONTENT-SCHEMA.md §1.1a: placement beats variant beats
 -- prototype; docs/MAP-PROPERTIES.md, the property sheet -- a socket
--- row takes a tier word or the full item id of a part of that
--- socket's kind).
+-- row takes the full item id of a part of that socket's kind).
 
 local function said(p, line)
     for _, m in ipairs(t.messages(p)) do

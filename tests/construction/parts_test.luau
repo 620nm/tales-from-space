@@ -50,7 +50,7 @@ t.world(
             ],
             machines: [
                 (2, 1, "chem_heater"),
-                (3, 1, "chem_heater", { "laser_1": "4" }),
+                (3, 1, "chem_heater", { "laser_1": "micro_laser.tier4" }),
             ],
             structures: [
                 (8, 2, "player_spawn"),

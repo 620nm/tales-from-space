@@ -106,9 +106,9 @@ t.world(
             ],
             machines: [
                 (2, 1, "chem_heater"),
-                (4, 1, "chem_heater", { "laser_1": "3" }),
+                (4, 1, "chem_heater", { "laser_1": "micro_laser.tier3" }),
                 (8, 1, "chem_heater"),
-                (10, 1, "chem_heater", { "laser_1": "3" }),
+                (10, 1, "chem_heater", { "laser_1": "micro_laser.tier3" }),
             ],
             items: [(3, 2, "part_replacer")],
             painted: [
