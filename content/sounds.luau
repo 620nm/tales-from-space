@@ -52,6 +52,8 @@ return {
     valve = { asset = "valve" },
     hiss = { asset = "hiss" },
     switch_click = { asset = "switch_click" },
+    -- The crusher's ram meeting its bed, quieter than one blow for repeating.
+    crusher_strike = { asset = "crusher_strike", volume = 0.6 },
     -- Liquids and sprays.
     drink = { asset = "drink" },
     spray = { asset = "spray" },

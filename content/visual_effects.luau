@@ -41,3 +41,18 @@ sim.define("visual_effect", "lunatic/tfs:closet_breakout_shake", {
         { kind = "shake", strength = 4, duration = 0.5 },
     },
 })
+
+-- The crusher's contact (`content/structures/process/crusher.luau`): thrown
+-- from the painted contact line at the cue, each in its pixel's own color.
+sim.define("visual_effect", "lunatic/tfs:crusher_sparks", {
+    layers = {
+        {
+            kind = "sparks",
+            strength = 12,
+            duration = 0.45,
+            from = "sparks",
+            emission = "burst",
+            color = "paint",
+        },
+    },
+})
