@@ -61,7 +61,7 @@ after its three lines; the dispenser and RPD dispense the adapter
 
 ## Floor outlet covers and LSPU
 
-Utility outlet ports are flush floor plates with a removable cap (starting closed; empty-hand click toggles it, tools keep priority). Closing hides the three cable-layer lamps without changing delivery. Hovering an open port draws arrows to visible consumers: solid green (powered), solid amber (unpowered), or faint dashed gray (reachable alternatives), governed by the engine's `docs/looks/connections.md`.
+Utility outlet ports are flush floor plates with a hinged lid (starting closed; empty-hand click toggles it, tools keep priority). Closing hides the three power lamps, one per cable layer, without changing delivery. Hovering an open port draws arrows to visible consumers: solid green (powered), solid amber (unpowered), or faint dashed gray (reachable alternatives), governed by the engine's `docs/looks/connections.md`.
 
 `life_support_power_unit` (LSPU) is an inline manifold bolted onto `station_base` across all five pipe layers without mixing them (`fuse = "per_layer"`). It taps deck cabling on layers 1–3 and holds one `power_cell` behind a screwdriver panel (concealed while closed; cell + charge LED overlaid when open; editor `cell` picker). It delivers fallback power over attached pipenets in priority order (`direct wire -> UOP -> LSPU direct wire -> LSPU battery`), recharges from non-emergency surplus, and drives status LEDs plus dim color-coordinated ambient lights across all states (`powered_*` green, `battery_*` amber, `unpowered*` red/orange, blinking at 0.4 s when active/demanded), including while its panel is open (`tests/power/lspu_test.luau`).
 
