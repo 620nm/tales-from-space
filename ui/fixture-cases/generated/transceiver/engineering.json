@@ -155,7 +155,7 @@
           },
           "name": "radio transceiver (Wrench)",
           "open": null,
-          "owner_sprite": "transceiver_on",
+          "owner_sprite": "transceiver_off",
           "presentation": "panes",
           "program_slots": [
             {

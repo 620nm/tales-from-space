@@ -38,14 +38,19 @@ return {
             tags = { "floppy" },
         }),
     },
-    -- The running picture is a script var the fixture writes off the
-    -- settled sockets; the engine draws `base` by itself whenever the
-    -- cord is dead (docs/content-schema/appearance.md, the power gate), so
-    -- "on" here means keyed, and dark means dark.
-    sprite = {
-        base = "transceiver_off",
-        field = "lunatic/tfs:transceiver_look",
-        states = { "transceiver_on" },
+    -- The unlit cabinet. What turns or lights is a layer the fixture puts
+    -- over it, and the engine shows none of them while the cord is dead
+    -- (the engine's docs/construction/signs.md).
+    sprite = "transceiver_off",
+    appearance = {
+        layers = {
+            "transceiver_reel_l",
+            "transceiver_reel_r",
+            "transceiver_wave",
+            "transceiver_needle",
+            "transceiver_led_rx",
+            "transceiver_led_tx",
+        },
     },
     ui = { modules = { "link", "files", "editor" }, opens_on_click = false },
     properties = native_panel.parts_properties(),
@@ -67,9 +72,9 @@ return {
     occupancy = { "machine" },
     corded = true,
     examine = {
-        flavor = "A mighty rack of hardware built to throw a voice "
-            .. "across a station. The keys in its sockets decide which "
-            .. "voices those are.",
+        flavor = "A desk radio on a tape deck, with a hand microphone "
+            .. "clipped to its side. The keys in its sockets decide which "
+            .. "voices it carries.",
     },
     parts = { seat = "parts", slots = { "device_link", "encryption", "encryption" } },
     -- No `locked` here: an endpoint holds no roster, so it has nothing

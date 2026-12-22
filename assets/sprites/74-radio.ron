@@ -12,13 +12,18 @@
     sprites: [
         // ---- the transceiver ----
         // First-party art: a tuner standing on a tape deck cabinet
-        // with a hand microphone at its side. `on` turns the reels and
-        // runs a level along the dial; `off` is the picture the engine
-        // falls back to while the cord is dead (the engine's
-        // docs/content-schema/appearance.md, the power gate). The
-        // document keeps each reel, lamp, the level and the needle on a
-        // layer of its own.
-        ("transceiver_on", AseAnim("art/machines/network/transceiver.aseprite", "on")),
+        // with a hand microphone at its side. `transceiver_off` is the
+        // machine's one base picture, unlit; everything that moves or
+        // lights is a layer over it that fixtures/transceiver.luau puts
+        // on, and the engine withholds the layers while the cord is dead
+        // (the engine's docs/construction/signs.md). `wave` is one spoken
+        // line: it plays once and is empty on its last frame.
+        ("transceiver_reel_l", AseLayerAnim("art/machines/network/transceiver.aseprite", "reel_l", "on")),
+        ("transceiver_reel_r", AseLayerAnim("art/machines/network/transceiver.aseprite", "reel_r", "on")),
+        ("transceiver_wave", AseLayerAnimOnce("art/machines/network/transceiver.aseprite", "wave", "on")),
+        ("transceiver_needle", AseLayer("art/machines/network/transceiver.aseprite", "needle", 1)),
+        ("transceiver_led_rx", AseLayer("art/machines/network/transceiver.aseprite", "led_rx", 1)),
+        ("transceiver_led_tx", AseLayer("art/machines/network/transceiver.aseprite", "led_tx", 1)),
         ("transceiver_off", Ase("art/machines/network/transceiver.aseprite", "off")),
 
         // ---- the encryption keys ----
