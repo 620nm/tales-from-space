@@ -132,6 +132,16 @@
     // the atlas it produces is byte-identical to the one this list
     // produced.
     offsets: [
+        // A dead devil's picture, turned upright, is centered on its tile: up by
+        // half of what it is taller than a tile (assets/sprites/95-originals.ron).
+        (sprite: "devil_death_s", x: 0, y: -8),
+        (sprite: "devil_death_n", x: 0, y: -8),
+        (sprite: "devil_death_e", x: 0, y: -8),
+        (sprite: "devil_death_w", x: 0, y: -8),
+        (sprite: "arch_devil_death_s", x: 0, y: -16),
+        (sprite: "arch_devil_death_n", x: 0, y: -16),
+        (sprite: "arch_devil_death_e", x: 0, y: -16),
+        (sprite: "arch_devil_death_w", x: 0, y: -16),
         (sprite: "apc_s", x: 0, y: 25),
         (sprite: "apc_n", x: 0, y: -25),
         (sprite: "apc_e", x: 25, y: 0),

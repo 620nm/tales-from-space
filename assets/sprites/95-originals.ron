@@ -93,6 +93,18 @@
         ("lspu_led_unpowered_ew", Ase("@life_support_power_unit", "led_unpowered_ew")),
         ("lspu_led_unpowered_demand_ns", AseAnim("@life_support_power_unit", "led_unpowered_demand_ns")),
         ("lspu_led_unpowered_demand_ew", AseAnim("@life_support_power_unit", "led_unpowered_demand_ew")),
+        // The devils' deaths, drawn upright. The client turns a lying body a
+        // quarter turn clockwise about its anchor, so each is baked three turns
+        // round and centered to come out upright; `offsets` in
+        // `assets/sprites.ron` then stands it on its tile's bottom edge.
+        ("devil_death_s", Anchored(Rotated(AseAnimOnce("@devil", "death-s"), 3), Center)),
+        ("devil_death_n", Anchored(Rotated(AseAnimOnce("@devil", "death-n"), 3), Center)),
+        ("devil_death_e", Anchored(Rotated(AseAnimOnce("@devil", "death-e"), 3), Center)),
+        ("devil_death_w", Anchored(Rotated(AseAnimOnce("@devil", "death-w"), 3), Center)),
+        ("arch_devil_death_s", Anchored(Rotated(AseAnimOnce("@arch_devil", "death-s"), 3), Center)),
+        ("arch_devil_death_n", Anchored(Rotated(AseAnimOnce("@arch_devil", "death-n"), 3), Center)),
+        ("arch_devil_death_e", Anchored(Rotated(AseAnimOnce("@arch_devil", "death-e"), 3), Center)),
+        ("arch_devil_death_w", Anchored(Rotated(AseAnimOnce("@arch_devil", "death-w"), 3), Center)),
     ],
     sheets: [
         ("hazard_placard", "art/signs/nfpa-704.ase"),
@@ -171,21 +183,17 @@
             ],
         ),
 
-        // The devils: bodies in four facings, each with a base still, a swipe
-        // and a death. Both stand on their tile's bottom edge; the lesser is
-        // 32x48, the arch devil 48x64. `hand_l` and `hand_r` are rig points
-        // painted in the fists on base and attack, by
-        // `assets/originals/art/mobs/devil_hands.lua`. Death has none.
+        // The devils: bodies in four facings, each with a base still and a
+        // swipe; their deaths are rows above. Both stand on their tile's
+        // bottom edge; the lesser is 32x48, the arch devil 48x64. `hand_l` and
+        // `hand_r` are rig points painted in the fists on base and attack, by
+        // `assets/originals/art/mobs/devil_hands.lua`; death has none.
         (sheet: "devil", anchor: Base, sprites: [
             Directions("devil", "base"),
             AnimOnce("devil_attack_s", "attack", s),
             AnimOnce("devil_attack_n", "attack", n),
             AnimOnce("devil_attack_e", "attack", e),
             AnimOnce("devil_attack_w", "attack", w),
-            AnimOnce("devil_death_s", "death", s),
-            AnimOnce("devil_death_n", "death", n),
-            AnimOnce("devil_death_e", "death", e),
-            AnimOnce("devil_death_w", "death", w),
         ]),
         (sheet: "arch_devil", anchor: Base, sprites: [
             Directions("arch_devil", "base"),
@@ -193,10 +201,6 @@
             AnimOnce("arch_devil_attack_n", "attack", n),
             AnimOnce("arch_devil_attack_e", "attack", e),
             AnimOnce("arch_devil_attack_w", "attack", w),
-            AnimOnce("arch_devil_death_s", "death", s),
-            AnimOnce("arch_devil_death_n", "death", n),
-            AnimOnce("arch_devil_death_e", "death", e),
-            AnimOnce("arch_devil_death_w", "death", w),
         ]),
     ],
 )

@@ -21,6 +21,9 @@ left hand is on the right of the picture.
 - Paint both on every frame that should show a held item, in all four facings.
   Where a picture has no point, the item is still held but not drawn. The
   devils' death pictures have none.
+- The client turns a lying or dead body a quarter turn clockwise. Bake an
+  upright death picture turned back, as the devils' rows in
+  `assets/sprites/95-originals.ron` do.
 - Layer order is draw order. Put the point under the art where the body hides
   its hands (facing north) and above it elsewhere, with two layers of one name.
 - `assets/originals/art/mobs/devil_hands.lua` paints both devils' points from
