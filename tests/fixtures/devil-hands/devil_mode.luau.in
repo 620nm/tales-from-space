@@ -1,0 +1,34 @@
+-- Fixture mode: every connection rides `devil_body`. A step puts the body in
+-- its death picture, which paints no hands.
+local map_markers = require("@lib/map_markers")
+
+local content = {
+    id = "fixture_devil",
+    name = "fixture devil",
+    rules = {
+        bodies = "connection",
+        body = "devil_body",
+        environment = { rolls = { { id = "dead_space", weight = 1 } } },
+    },
+}
+
+if sim ~= nil then
+    local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    behavior:handle("round.bootstrap", { kind = "react" }, map_markers.on_round_bootstrap)
+    behavior:handle("round.end", { kind = "react" }, map_markers.on_round_end)
+    behavior:handle(
+        "round.spawn",
+        { kind = "transform", route = "lifecycle" },
+        function(ev: RoundSpawnPayload)
+            return map_markers.player_spawn(ev, "builder")
+        end
+    )
+    sim.handle("move.cross.done", { kind = "react" }, function(ev: MoveCrossDonePayload): ()
+        local body = sim.body.read(ev.mover)
+        if body ~= nil and body.plan == content.rules.body then
+            sim.appearance.set_state({ entity = ev.mover, state = "death" })
+        end
+    end)
+end
+
+return content

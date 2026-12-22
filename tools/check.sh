@@ -1050,6 +1050,10 @@ spec_fixture_check() {
   [ "$rc" -eq 0 ] || return "$rc"
   . "$PACK/tests/fixtures/crossing-items/specs.sh" || return $?
   crossing_items_fixture_check
+  rc=$?
+  [ "$rc" -eq 0 ] || return "$rc"
+  . "$PACK/tests/fixtures/devil-hands/specs.sh" || return $?
+  devil_hands_fixture_check
 }
 
 # ---------------------------------------------------- browser lanes
