@@ -61,7 +61,7 @@ changing their identity:
 | `liquid_pump` | A powered brass `l3` volumetric liquid pump (`10 L/s` stock, `50 L/s` max, `800 W` ceiling / `160 W` stock, `9,000 kPa` stop ceiling, `fault` on block); multitool `overclocked` bypass spills 10% onto the deck. |
 | `manual_valve` | An unpowered `l3` topology switch. Open joins the two runs; shut separates them. |
 | `layer_adapter` | The deliberate bridge between pipe layers. It has no pump, direction or power draw; joining it joins the connected layers. |
-| `reflection_chamber` | A 1,000 L, 4,500 kPa rated (`5,000 kPa` rupture limit) non-rotatable East/West thermal-siphon reservoir on `l3` (`facings = { "east" }`) that convects denser gas one-way from its inlet port (`convect`, capped by `stop_kpa`, default 4,500 kPa) and relieves pressurized gas strictly downhill to its outlet port (`relief`, gated by `target_kpa`, default 0 kPa), reversible (`West -> East` / `East -> West`) via its panel or a multitool (`inverted`). Its panel displays live inlet line, internal chamber, and outlet line readings alongside both pressure dials. Once engaged (panel or `engaged = true`), it steps at 5 Hz (`0.2 s`), heating held `uf6` nonlinearly (`100·n² + 600·n` W) and advancing through `standby` / `subcritical` / `critical` / `overheated` / `supercritical` while its panel is shut. |
+| `reflection_chamber` | A 1,000 L, 4,500 kPa rated (`5,000 kPa` rupture limit) non-rotatable East/West thermal-siphon reservoir on `l3` (`facings = { "east" }`) that convects denser gas one-way from its inlet port (`convect`, capped by `stop_kpa`, default 4,500 kPa) and relieves pressurized gas strictly downhill to its outlet port (`relief`, gated by `target_kpa`, default 0 kPa), reversible (`West -> East` / `East -> West`) via its panel or a multitool (`inverted`). Its panel displays live inlet line, internal chamber, and outlet line readings alongside both pressure dials. Once engaged (panel or `engaged = true`), it steps at 5 Hz (`0.2 s`), heating held `uf6` nonlinearly (`100·n² + 600·n` W) and advancing through `standby` / `subcritical` / `critical` / `overheated` / `supercritical` while its panel is shut. Shut, its peephole and room light show the heating power, its pips the thermal band and its needle the chamber's pressure; open, broken or destroyed it shows none of them (`content/lib/process/reflection_chamber_look.luau` holds the levels). |
 | `stationary_tank` | A 2,500 L, 46,000 kPa reservoir on `l3` with four open mouths. The placement supplies its contents and starting pressure instead of a gas-specific prototype. |
 | `canister` | A portable 2,000 L vessel. It arrives empty and shut; a placement may charge it with a blend and open it, and an unfastened open vessel releases into its room. |
 | `dewar` | A portable 1,000 L liquid vessel rated to 2,500 kPa with a 1,200 kPa boil-off relief valve. Fastened to a connector port it equalizes liquid with the pipe run; loose and open it drains liquid at 0–50 L/s onto its tile, and open vessels can draw from or pour into it. |
@@ -143,8 +143,9 @@ are not a claim that one map assembles a station-scale department:
   siphon convection/relief, intake limit (`stop_kpa`) and release trigger
   (`target_kpa`) dials, live inlet/chamber/outlet port readouts, flow reversal
   (multitool, panel, placement), closed-loop natural circulation without
-  external pumps, nonlinear `uf6` self-heating and thermal state sprites, frame
+  external pumps, nonlinear `uf6` self-heating and thermal states, frame
   construction/panel gating, and overpressure rupture when its outlet backs up.
+  `reflection_chamber_look_test.luau` beside it checks its glow, pips, needle and light.
 - `tests/atmos/pipenet/phase_flush_test.luau` checks the four plumbing phase
   tools (`solid_scrubber`, `bilge_siphon`, `gas_bleeder`, `phase_lance`)
   flushing exposed pipenets and opted-in reservoirs (`canister`, `dewar`,

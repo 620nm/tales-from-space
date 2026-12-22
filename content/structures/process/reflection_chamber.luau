@@ -5,6 +5,7 @@ local pipe_alternate = require("@lib/pipe_alternate")
 local ui_label = require("@lib/ui_label")
 local vessel_panel = require("@lib/vessel_panel")
 local reflection_chamber = require("@lib/process/reflection_chamber")
+local chamber_look = require("@lib/process/reflection_chamber_look")
 
 local INTACT_CLAUSES: { action_rules.Selector } = {
     { ["not"] = action_rules.fact("target.state", "broken") },
@@ -66,48 +67,21 @@ return {
             label = "lunatic/tfs:editor.reflection_chamber.engaged",
         },
     },
+    -- The thermal states are rules and words only: they share one picture, and
+    -- the loop stacks what the chamber reads over it.
     state_sprites = {
         standby = "reflection_chamber",
-        subcritical = {
-            "reflection_chamber",
-            "reflection_chamber_core_subcritical",
-            "reflection_chamber_rad_green",
-            "reflection_chamber_dial_low",
-            "reflection_chamber_slag_clean",
-            "reflection_chamber_press_low",
-        },
-        critical = {
-            "reflection_chamber",
-            "reflection_chamber_core_critical",
-            "reflection_chamber_rad_green",
-            "reflection_chamber_dial_nominal",
-            "reflection_chamber_slag_clean",
-            "reflection_chamber_press_nominal",
-        },
-        overheated = {
-            "reflection_chamber",
-            "reflection_chamber_pipe_overheated",
-            "reflection_chamber_core_critical",
-            "reflection_chamber_rad_yellow",
-            "reflection_chamber_dial_high",
-            "reflection_chamber_slag_light",
-            "reflection_chamber_press_high",
-        },
-        supercritical = {
-            "reflection_chamber",
-            "reflection_chamber_pipe_supercritical",
-            "reflection_chamber_core_supercritical",
-            "reflection_chamber_rad_red",
-            "reflection_chamber_dial_max",
-            "reflection_chamber_slag_choked",
-            "reflection_chamber_press_danger",
-        },
-        -- The deconstruction rung: the board is in and the panel is off,
-        -- so the housing wears its open-panel stripes.
-        open = { "reflection_chamber", "reflection_chamber_panel_open" },
+        subcritical = "reflection_chamber",
+        critical = "reflection_chamber",
+        overheated = "reflection_chamber",
+        supercritical = "reflection_chamber",
+        open = "reflection_chamber_open",
         broken = "reflection_chamber_broken",
         destroyed = "reflection_chamber_destroyed",
     },
+    appearance = { layers = chamber_look.layers() },
+    -- Dark until it reflects; the loop sets the color and strength.
+    light = { range = 1.5, power = 0.08, color = "#1B67A5", enabled = false },
     atmos = {
         conduit = "pipe",
         channel = "l3",
@@ -120,7 +94,7 @@ return {
         mouth_cap = "chamber",
         holds = {
             volume_l = 1000.0,
-            rated_kpa = 4500.0,
+            rated_kpa = chamber_look.RATED_KPA,
         },
         max_kpa = 4500.0,
         stop_kpa = 4500.0,

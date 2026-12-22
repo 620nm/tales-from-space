@@ -291,6 +291,17 @@
         "windoor_unrestricted_e_w",
         "windoor_unrestricted_w_e",
         "windoor_unrestricted_w_w",
+        // The reflection chamber's peephole and heat pips are lit; its dial
+        // is not (assets/sprites/95-process-machines.ron).
+        "reflection_chamber_glow_1",
+        "reflection_chamber_glow_2",
+        "reflection_chamber_glow_3",
+        "reflection_chamber_glow_4",
+        "reflection_chamber_glow_5",
+        "reflection_chamber_heat_1",
+        "reflection_chamber_heat_2",
+        "reflection_chamber_heat_3",
+        "reflection_chamber_heat_4",
     ],
     // The running gravity battery's field disc bends the scene and whoever
     // stands in it about its center tile, winding inward and rolling back:

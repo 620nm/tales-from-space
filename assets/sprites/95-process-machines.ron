@@ -72,49 +72,38 @@
         ("dewar_connected", Ase("art/machines/dewar.aseprite", "connected")),
         ("dewar_broken", Ase("art/machines/dewar.aseprite", "broken")),
 
-        // The UF6 radiation reflection chamber: a 32x48 cold-steel prism
-        // anchored at its base (`Base`) whose lower 32x32 tile joins
-        // Layer 3 East/West piping. `reflection_chamber` is the unlit
-        // cold-steel housing and internal steel gas manifold (layer
-        // `housing`, frame 1). It is also the body of the `subcritical`,
-        // `critical`, `overheated`, `supercritical` and `open` states:
-        // `state_sprites` stacks the core, every gauge and the open
-        // panel from the overlays below, so no state bakes a body of
-        // its own.
-        // `broken` and `destroyed` are their own layers and frames.
-        // The 24 separated 32x48 recombination overlays (`core_*`,
-        // `pipe_*`, `rad_*`, `dial_*`, `slag_*`, `press_*`,
-        // `panel_open`, `panel_open_live`, and the conditional
-        // pipe-connection collars `flange_west` and `flange_east`) each
-        // sit on one layer per family, so `state_sprites` or mouth caps
-        // can compose states and joined flanges onto the base.
+        // The UF6 reflection chamber: a 32x48 green cabinet standing on its
+        // tile, whose lower 32x32 joins Layer 3 East/West piping.
+        // `reflection_chamber` is the shut body with a dark peephole and no
+        // needle; `open`, `broken` and `destroyed` are whole pictures. The
+        // rest are layers: lib/process/reflection_chamber_look.luau stacks
+        // one glow, one row of pips and one needle on the shut body, and the
+        // `chamber` mouth caps draw a collar where a pipe joins. `base`
+        // carries the hidden mark `@region:peephole` over the slot.
         ("reflection_chamber", Anchored(Ase("@reflection_chamber", "base"), Base)),
+        ("reflection_chamber_open", Anchored(Ase("@reflection_chamber", "open"), Base)),
         ("reflection_chamber_broken", Anchored(Ase("@reflection_chamber", "broken"), Base)),
         ("reflection_chamber_destroyed", Anchored(Ase("@reflection_chamber", "destroyed"), Base)),
-
-        // Separated recombination overlays for `reflection_chamber`.
-        ("reflection_chamber_core_subcritical", Anchored(AseAnim("@reflection_chamber", "core_subcritical"), Base)),
-        ("reflection_chamber_core_critical", Anchored(AseAnim("@reflection_chamber", "core_critical"), Base)),
-        ("reflection_chamber_core_supercritical", Anchored(AseAnim("@reflection_chamber", "core_supercritical"), Base)),
-        ("reflection_chamber_pipe_overheated", Anchored(AseAnim("@reflection_chamber", "pipe_overheated"), Base)),
-        ("reflection_chamber_pipe_supercritical", Anchored(AseAnim("@reflection_chamber", "pipe_supercritical"), Base)),
-        ("reflection_chamber_rad_green", Anchored(AseAnim("@reflection_chamber", "rad_green"), Base)),
-        ("reflection_chamber_rad_yellow", Anchored(AseAnim("@reflection_chamber", "rad_yellow"), Base)),
-        ("reflection_chamber_rad_red", Anchored(AseAnim("@reflection_chamber", "rad_red"), Base)),
-        ("reflection_chamber_dial_low", Anchored(Ase("@reflection_chamber", "dial_low"), Base)),
-        ("reflection_chamber_dial_nominal", Anchored(Ase("@reflection_chamber", "dial_nominal"), Base)),
-        ("reflection_chamber_dial_high", Anchored(Ase("@reflection_chamber", "dial_high"), Base)),
-        ("reflection_chamber_dial_max", Anchored(AseAnim("@reflection_chamber", "dial_max"), Base)),
-        ("reflection_chamber_slag_clean", Anchored(Ase("@reflection_chamber", "slag_clean"), Base)),
-        ("reflection_chamber_slag_light", Anchored(Ase("@reflection_chamber", "slag_light"), Base)),
-        ("reflection_chamber_slag_heavy", Anchored(Ase("@reflection_chamber", "slag_heavy"), Base)),
-        ("reflection_chamber_slag_choked", Anchored(AseAnim("@reflection_chamber", "slag_choked"), Base)),
-        ("reflection_chamber_press_low", Anchored(Ase("@reflection_chamber", "press_low"), Base)),
-        ("reflection_chamber_press_nominal", Anchored(AseAnim("@reflection_chamber", "press_nominal"), Base)),
-        ("reflection_chamber_press_high", Anchored(AseAnim("@reflection_chamber", "press_high"), Base)),
-        ("reflection_chamber_press_danger", Anchored(AseAnim("@reflection_chamber", "press_danger"), Base)),
-        ("reflection_chamber_panel_open", Anchored(Ase("@reflection_chamber", "panel_open"), Base)),
-        ("reflection_chamber_panel_open_live", Anchored(Ase("@reflection_chamber", "panel_open_live"), Base)),
+        // How hard it reflects, dim to white.
+        ("reflection_chamber_glow_1", Anchored(Ase("@reflection_chamber", "glow_1"), Base)),
+        ("reflection_chamber_glow_2", Anchored(Ase("@reflection_chamber", "glow_2"), Base)),
+        ("reflection_chamber_glow_3", Anchored(Ase("@reflection_chamber", "glow_3"), Base)),
+        ("reflection_chamber_glow_4", Anchored(Ase("@reflection_chamber", "glow_4"), Base)),
+        ("reflection_chamber_glow_5", Anchored(Ase("@reflection_chamber", "glow_5"), Base)),
+        // The lit pips, painted white: one color for each thermal band.
+        ("reflection_chamber_heat_1", Anchored(Tinted(Ase("@reflection_chamber", "heat_1"), (80, 255, 49)), Base)),
+        ("reflection_chamber_heat_2", Anchored(Tinted(Ase("@reflection_chamber", "heat_2"), (255, 214, 14)), Base)),
+        ("reflection_chamber_heat_3", Anchored(Tinted(Ase("@reflection_chamber", "heat_3"), (240, 138, 69)), Base)),
+        ("reflection_chamber_heat_4", Anchored(Tinted(Ase("@reflection_chamber", "heat_4"), (255, 68, 27)), Base)),
+        // The pressure needle, 1 empty to 7 full: the frames of tag `pressure`.
+        ("reflection_chamber_needle_1", Anchored(AseLayer("@reflection_chamber", "needle", 14), Base)),
+        ("reflection_chamber_needle_2", Anchored(AseLayer("@reflection_chamber", "needle", 15), Base)),
+        ("reflection_chamber_needle_3", Anchored(AseLayer("@reflection_chamber", "needle", 16), Base)),
+        ("reflection_chamber_needle_4", Anchored(AseLayer("@reflection_chamber", "needle", 17), Base)),
+        ("reflection_chamber_needle_5", Anchored(AseLayer("@reflection_chamber", "needle", 18), Base)),
+        ("reflection_chamber_needle_6", Anchored(AseLayer("@reflection_chamber", "needle", 19), Base)),
+        ("reflection_chamber_needle_7", Anchored(AseLayer("@reflection_chamber", "needle", 20), Base)),
+        // The pipe collars.
         ("reflection_chamber_flange_west", Anchored(Ase("@reflection_chamber", "flange_west"), Base)),
         ("reflection_chamber_flange_east", Anchored(Ase("@reflection_chamber", "flange_east"), Base)),
     ],
