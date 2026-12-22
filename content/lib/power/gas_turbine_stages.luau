@@ -196,6 +196,31 @@ function gas_turbine_stages.ejected_work(
     return if net > 0 then net else 0
 end
 
+-- The shaft speed `work` makes on the three parts, unrounded and unheld.
+local function shaft_rpm(work: number, compressor: number, rotor: number, stator: number): number
+    return math.pow(work * compressor, stator) * rotor / RPM_CONVERSION
+end
+
+-- The compressor's and the outlet's volumes, litres (turbine.dm:297, :350).
+local COMPRESSOR_L = 1000
+local OUTLET_L = 6000
+local FULL_EXPANSION = math.log(OUTLET_L / COMPRESSOR_L)
+
+-- The shaft speed a compressor filled to `kpa` could make: that gas let out
+-- to the outlet's volume, the work `ejected_work` counts before any losses.
+-- The gauge's reading (lib/power/turbine_look.luau), never the run's.
+function gas_turbine_stages.pressure_rpm(
+    kpa: number,
+    compressor: number,
+    rotor: number,
+    stator: number
+): number
+    if kpa <= 0 then
+        return 0
+    end
+    return shaft_rpm(kpa * COMPRESSOR_L * FULL_EXPANSION, compressor, rotor, stator)
+end
+
 -- `rpm` off the work and the three parts' efficiencies, rounded up and
 -- held under the parts' rating (turbine.dm:681-682).
 function gas_turbine_stages.rpm(
@@ -205,7 +230,7 @@ function gas_turbine_stages.rpm(
     stator: number,
     max_rpm: number
 ): number
-    local rpm = math.ceil(math.pow(work * compressor, stator) * rotor / RPM_CONVERSION)
+    local rpm = math.ceil(shaft_rpm(work, compressor, rotor, stator))
     return if rpm < max_rpm then rpm else max_rpm
 end
 

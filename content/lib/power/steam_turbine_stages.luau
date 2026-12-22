@@ -157,6 +157,34 @@ function steam_turbine_stages.rankine_work(
     }
 end
 
+-- The shaft speed `kpa` of steam at its boiling point could make in one pass,
+-- let out to a vacuum. The gauge's reading (lib/power/turbine_look.luau),
+-- never the run's.
+function steam_turbine_stages.pressure_rpm(
+    kpa: number,
+    eff_inlet: number,
+    eff_core: number,
+    eff_exhaust: number,
+    pass_seconds: number
+): number
+    if kpa <= 0 then
+        return 0
+    end
+    local moles = kpa * 1000.0 / (R * STEAM_BOIL_K)
+    return steam_turbine_stages.rankine_work(
+        moles,
+        kpa,
+        STEAM_BOIL_K,
+        0,
+        0,
+        eff_inlet,
+        eff_core,
+        eff_exhaust,
+        math.huge,
+        pass_seconds
+    ).rpm
+end
+
 -- Apply signed thermal energy change to `owner` in <=1 MJ chunks, keeping the
 -- expected run's progress lease alive between yields. Returns total applied J.
 function steam_turbine_stages.add_energy(
