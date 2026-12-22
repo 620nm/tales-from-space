@@ -137,7 +137,7 @@ t.world(
                 (1, 1, "passive_vent"),
                 (5, 4, "passive_vent"),
                 (5, 1, "mixer.airmix"),
-                (5, 2, "apc"),
+                (5, 2, "apn"),
             ],
         ),
     ],
@@ -302,7 +302,7 @@ t.world(
                 (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 7, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(4, 2, "player_spawn"), (1, 1, "passive_vent"), (4, 1, "filter.co2"), (4, 2, "apc")],
+            structures: [(4, 2, "player_spawn"), (1, 1, "passive_vent"), (4, 1, "filter.co2"), (4, 2, "apn")],
         ),
     ],
     roof: [

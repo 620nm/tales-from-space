@@ -50,7 +50,7 @@
             ],
             structures: [
                 (9, 8, "player_spawn", { "fallback": true }),
-                (11, 5, "apc", { "mount": "north" }),
+                (11, 5, "apn", { "mount": "north" }),
                 (12, 5, "generator"),
                 (11, 6, "utility_outlet_port"),
                 (11, 7, "light"),

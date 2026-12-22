@@ -338,8 +338,8 @@ local POWERED_MAP = [==[ (
             (3, 4, "player_spawn", { "jobs": "assistant" }),
             (4, 5, "player_spawn", { "jobs": "medic" }),
             (4, 4, "freezer.blood"),
-            (2, 2, "apc"),
-            (6, 16, "apc"),
+            (2, 2, "apn"),
+            (6, 16, "apn"),
         ],
         conduits: [
             (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),

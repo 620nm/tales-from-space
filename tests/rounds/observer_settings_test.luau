@@ -33,7 +33,7 @@ local MAP = [==[(
                 (1, 1, "airlock"),
                 (1, 3, "pump"),
                 (2, 3, "crate"),
-                (3, 3, "apc"),
+                (3, 3, "apn"),
             ],
             items: [(2, 1, "crowbar")],
         ),

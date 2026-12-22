@@ -60,7 +60,7 @@ t.world(
                 "#.o..o..o#",
                 "##########",
             ],
-            structures: [(6, 2, "player_spawn"), (4, 1, "apc")],
+            structures: [(6, 2, "player_spawn"), (4, 1, "apn")],
             items: [(6, 2, "wirecutters")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),

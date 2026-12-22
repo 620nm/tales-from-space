@@ -131,7 +131,7 @@ t.world(
                 "#######",
             ],
             items: [],
-            structures: [(1, 1, "player_spawn", { "jobs": "medic" }), (3, 1, "player_spawn", { "jobs": "assistant" }), (4, 1, "player_spawn", { "jobs": "engineer" }), (2, 1, "cadaver_chamber"), (2, 2, "apc")],
+            structures: [(1, 1, "player_spawn", { "jobs": "medic" }), (3, 1, "player_spawn", { "jobs": "assistant" }), (4, 1, "player_spawn", { "jobs": "engineer" }), (2, 1, "cadaver_chamber"), (2, 2, "apn")],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),

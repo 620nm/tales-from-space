@@ -89,8 +89,8 @@ local BENCH = [==[(
                 (5, 2, "player_spawn", { "jobs": "assistant" }),
                 (50, 2, "player_spawn", { "jobs": "medic" }),
                 (6, 1, "access_point", { "mount": "north" }), (49, 1, "access_point", { "mount": "north" }),
-                (2, 2, "apc"),
-                (41, 2, "apc"),
+                (2, 2, "apn"),
+                (41, 2, "apn"),
             ],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -272,7 +272,7 @@ local function two_roots(near)
     pocket(speaker)
     pocket(listener)
 
-    -- TWO CANDIDATES, not one: the tower, and the APC feeding the
+    -- TWO CANDIDATES, not one: the tower, and the APN feeding the
     -- island. A panel that carries a card is a hub in its own right
     -- and every device it powers is hardwired under it
     -- (../lunatic/docs/devices/joining.md), so it stands on the wall

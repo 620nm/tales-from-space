@@ -1,3 +1,4 @@
+local cell_readout = require("@lib/cell_readout")
 local physical_profiles = require("@lib/physical_profiles")
 
 -- Small rechargeable power cells: base plus four upgrade tiers.
@@ -21,6 +22,9 @@ local content = {
         capacity_j = 10000,
         charge_w = 500,
     },
+    -- One ladder with `battery` at its top: any rung fits an area power box
+    -- (structures/power/apc.luau), which runs on whatever the fitted one holds.
+    component = { kind = "power_cell", tier = 1, efficiency = 1.0 },
     examine = {
         flavor = "A rechargeable electrochemical power cell.",
     },
@@ -29,6 +33,7 @@ local content = {
             name_label = "lunatic/tfs:entity.power_cell.tier_2.name",
             name = "high-capacity power cell",
             sprite = "power_cell_tier_2",
+            component = { tier = 2, efficiency = 1.0 },
             store = {
                 capacity_j = 100000,
                 charge_w = 7500,
@@ -38,6 +43,7 @@ local content = {
             name_label = "lunatic/tfs:entity.power_cell.tier_3.name",
             name = "super-capacity power cell",
             sprite = "power_cell_tier_3",
+            component = { tier = 3, efficiency = 1.0 },
             store = {
                 capacity_j = 200000,
                 charge_w = 10000,
@@ -47,6 +53,7 @@ local content = {
             name_label = "lunatic/tfs:entity.power_cell.tier_4.name",
             name = "hyper-capacity power cell",
             sprite = "power_cell_tier_4",
+            component = { tier = 4, efficiency = 1.0 },
             store = {
                 capacity_j = 300000,
                 charge_w = 15000,
@@ -56,6 +63,7 @@ local content = {
             name_label = "lunatic/tfs:entity.power_cell.tier_5.name",
             name = "bluespace power cell",
             sprite = "power_cell_tier_5",
+            component = { tier = 5, efficiency = 1.0 },
             store = {
                 capacity_j = 400000,
                 charge_w = 20000,
@@ -72,30 +80,7 @@ if sim ~= nil then
     local definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
-    local function examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
-        local lines: { ExamineLineRow } = {}
-        for _, line in ev.lines do
-            lines[#lines + 1] = line
-        end
-        local subject = ev.subject
-        if subject == nil then
-            return { lines = lines }
-        end
-        local store = sim.flow.store(subject)
-        if store ~= nil and store.capacity_j > 0 then
-            local pct = (100 * store.charge_j / store.capacity_j + 0.5) // 1
-            lines[#lines + 1] = {
-                key = "power_cell_charge",
-                message = sim.msg("lunatic/tfs:entity.power_cell.examine_charge", {
-                    percent = sim.qty(pct, "percent", { precision = "integer" }),
-                    capacity = sim.qty(store.capacity_j, "j", { precision = "integer" }),
-                }),
-            }
-        end
-        return { lines = lines }
-    end
-
-    definition:handle("examine.lines", { kind = "transform" }, examine_lines)
+    definition:handle("examine.lines", { kind = "transform" }, cell_readout.examine_lines)
 end
 
 return content

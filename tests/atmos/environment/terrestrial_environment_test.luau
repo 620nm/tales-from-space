@@ -31,7 +31,7 @@ t.move(p, "east")
 t.run_ticks(5)
 t.click(p, 6, 3, assert(t.target_at(p, 6, 3)))
 t.run_ticks(clock.deadline_ticks(0.6) + 3) -- tg's 0.6 s swing, plus observation
-assert(assert(t.door_at(6, 3)).open, "the fixture's APC supplies its door")
+assert(assert(t.door_at(6, 3)).open, "the fixture's APN supplies its door")
 t.run_seconds(3)
 assert(assert(t.room_temperature(4, 3)) < 293.15, "outside air cools the opened room")
 

@@ -81,7 +81,7 @@ t.world(
             rows: ["#######", "#Gao..#", "#.....#", "#.....#", "#######"],
             structures: [
                 (4, 2, "player_spawn"),
-                (2, 1, "apc"),
+                (2, 1, "apn"),
                 (5, 2, "locker"),
             ],
             machines: [(4, 1, "photocopier")],

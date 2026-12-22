@@ -46,7 +46,7 @@ t.world(
                 "#lo..l.#",
                 "########",
             ],
-            structures: [(6, 2, "player_spawn"), (4, 1, "apc")],
+            structures: [(6, 2, "player_spawn"), (4, 1, "apn")],
             items: [(6, 2, "wirecutters")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -99,7 +99,7 @@ assert(t.network_segment(6, 1, "power", "l1").segment ~= nil, "though the room c
 -- ---------------------------------------------------------------
 local ports = t.ports_at(4, 1, "power")
 assert(ports ~= nil, "the panel answers for its ports")
-assert(ports.id == "apc", "and says what it is: " .. ports.id)
+assert(ports.id == "apn", "and says what it is: " .. ports.id)
 local room_port: SpecPort = assert(ports.channels["l1"])
 local backbone_port: SpecPort = assert(ports.channels["l2"])
 local spare_port: SpecPort = assert(ports.channels["l3"])
@@ -164,7 +164,7 @@ end
 local EMERGENCY_AMBER = "#C87A28"
 assert(assert(t.light_at(1, 2)).color == EMERGENCY_AMBER, "the spare main's lamp is on its own cell")
 assert(assert(t.light_at(5, 2)).color == EMERGENCY_AMBER, "and so is the one off the room circuit")
-assert(not assert(t.light_at(4, 1)).enabled, "an empty APC disables its ambient light")
+assert(not assert(t.light_at(4, 1)).enabled, "an empty APN disables its ambient light")
 local spare = t.network_segment(2, 2, "power", "l3")
 assert(not spare.carrying, "the spare main is carrying no power")
 for _, class in ipairs({ "equipment", "lighting", "environment" }) do

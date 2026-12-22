@@ -55,7 +55,7 @@ t.world(
             ],
             structures: [
                 (5, 2, "player_spawn", { "jobs": "assistant" }),
-                (2, 1, "apc", { "device_link_1": "network_card", "mount": "north" }),
+                (2, 1, "apn", { "device_link_1": "network_card", "mount": "north" }),
                 (3, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (4, 1, "security_camera", { "mount": "north" }),
                 (7, 1, "security_camera", { "mount": "north" }),

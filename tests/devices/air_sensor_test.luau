@@ -23,7 +23,7 @@ local MAP = [==[
                 (2, 1, "access_point", { "device_link_1": "network_card", "file.airlock_controller": true, "program.controller": "airlock_controller", "mount": "north" }),
                 (2, 3, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card", "mount": "south" }),
                 (1, 1, "air_sensor", { "mount": "north" }),
-                (2, 2, "apc"),
+                (2, 2, "apn"),
             ],
             links: [(2, 1, 1, 1)],
             conduits: [

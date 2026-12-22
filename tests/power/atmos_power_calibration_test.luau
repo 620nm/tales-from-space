@@ -94,7 +94,7 @@ for _, item in IDLE_CASES do
     bench.world({
         environment = bench.ONE_G,
         rows = ROWS,
-        structures = `(5, 2, "player_spawn"), (2, 2, "apc"), ` .. item.placement,
+        structures = `(5, 2, "player_spawn"), (2, 2, "apn"), ` .. item.placement,
         run = item.run,
         cables = CABLES,
         pools = {},
@@ -113,7 +113,7 @@ do
     bench.world({
         environment = bench.ONE_G,
         rows = ROWS,
-        structures = `(5, 2, "player_spawn"), (2, 2, "apc"), `
+        structures = `(5, 2, "player_spawn"), (2, 2, "apn"), `
             .. `(2, 1, "stationary_tank", "anchored", ("o2", 200.0)), `
             .. `(6, 1, "stationary_tank", "anchored", ("o2", 20.0)), `
             .. `(4, 1, "volume_pump", \{"dir": "east", "on": true})`,
@@ -196,7 +196,7 @@ for _, item in LOAD_CASES do
     bench.world({
         environment = bench.ONE_G,
         rows = ROWS,
-        structures = `(5, 2, "player_spawn"), (2, 2, "apc"), ` .. item.extra .. item.placement,
+        structures = `(5, 2, "player_spawn"), (2, 2, "apn"), ` .. item.extra .. item.placement,
         run = item.run,
         cables = CABLES,
         pools = {},

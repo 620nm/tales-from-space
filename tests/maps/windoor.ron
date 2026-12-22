@@ -1,6 +1,6 @@
 // Every windoor the art draws: the standard grade on row 1 and the secure
 // grade on row 3, each hand on all four edges, the right hand standing open.
-// One generator and APC feed both rows; a doorjack waits at the east end.
+// One generator and APN feed both rows; a doorjack waits at the east end.
 // Through (3,4), rows 5-7 lamp free sides: a public east leaf free west,
 // a security leaf free north as a one-way door (the gap at (1,6) loops
 // back), a security leaf free both ways and an open leaf free south.
@@ -26,7 +26,7 @@
             ],
             structures: [
                 (1, 1, "player_spawn", { "fallback": true }),
-                (2, 2, "apc"),
+                (2, 2, "apn"),
                 (2, 1, "windoor", { "dir": "south", "paint": "left" }),
                 (4, 1, "windoor", { "dir": "west", "paint": "left" }),
                 (6, 1, "windoor", { "dir": "north", "paint": "left" }),

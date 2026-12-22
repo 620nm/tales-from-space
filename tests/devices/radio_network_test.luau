@@ -86,7 +86,7 @@ t.world(
                 (6, 2, "player_spawn", { "jobs": "assistant" }),
                 (41, 2, "player_spawn", { "jobs": "medic" }),
                 (8, 1, "access_point", { "mount": "north" }),
-                (2, 2, "apc"),
+                (2, 2, "apn"),
             ],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -189,7 +189,7 @@ end
 
 -- ---------------------------------------------------------------
 -- 1. SIDE BY SIDE IS ALREADY A NETWORK, and that is the fact this
---    file opens on now. The APC feeding both towers is a hub, and
+--    file opens on now. The APN feeding both towers is a hub, and
 --    every device it powers is hardwired under it
 --    (../lunatic/docs/devices/joining.md) -- so two towers on one
 --    room's circuit are one tree before anybody joins anything, and

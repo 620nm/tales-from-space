@@ -1,0 +1,137 @@
+-- The entry two wall boxes share: the one deciding what its room may draw,
+-- and the only thing bridging the backbone to a room's own branch
+-- (docs/POWER.md). `structures/power/apc.luau` is that alone;
+-- `structures/power/apn.luau` carries the room's network as well.
+--
+-- The engine owns the store, the gates and the ports, because moving charge
+-- through a graph is per-tick arithmetic; `store` and `bridge` below make a
+-- box one. `lib/power/area_power_panel.luau` owns the ladder: how full the
+-- cell is when a room loses equipment, then lighting, then everything, and
+-- when the alarm goes up.
+--
+-- A map may say which way each cable layer runs and which output layers the
+-- box keeps fed off its own cell in a blackout, and label it with the room
+-- it serves:
+--
+--   (12, 5, "apn", { "l2": "input", "l1_reserve": true }),
+--   labels: [(12, 5, "The Commons")]
+local area_box = require("@lib/power/area_box")
+
+local area_power = {}
+
+export type Entry = { [string]: any }
+
+local function properties(): Entry
+    return {
+        parts = { read = { "panel", "script" } },
+        ["store.charge_j"] = { read = { "panel", "script" } },
+        ["store.capacity_j"] = { read = { "panel", "script" } },
+        ["store.level"] = { read = { "panel", "script" } },
+        ["store.state"] = { read = { "panel", "script" } },
+        ["store.unlimited"] = { read = { "panel", "script" } },
+        ["store.took"] = { read = { "panel", "script" } },
+        ["store.gave"] = { read = { "panel", "script" } },
+        ["store.fed"] = { read = { "panel", "script" } },
+        ["store.on_reserve"] = { read = { "panel", "script" } },
+        ["gates.master"] = { read = { "panel", "script" }, write = { "script" } },
+        ["gates.delivering"] = { read = { "panel", "script" } },
+        ["gates.tripped"] = { read = { "panel", "script" } },
+        ["gates.equipment"] = { read = { "script" }, write = { "script" } },
+        ["gates.lighting"] = { read = { "script" }, write = { "script" } },
+        ["gates.environment"] = { read = { "script" }, write = { "script" } },
+        ports = { read = { "panel", "script" } },
+        ["ports.0.0.mode"] = { read = { "panel", "script" }, write = { "script" } },
+        ["ports.0.1.mode"] = { read = { "panel", "script" }, write = { "script" } },
+        ["ports.0.2.mode"] = { read = { "panel", "script" }, write = { "script" } },
+        ["ports.0.0.reserve"] = { read = { "panel", "script" }, write = { "script" } },
+        ["ports.0.1.reserve"] = { read = { "panel", "script" }, write = { "script" } },
+        ["ports.0.2.reserve"] = { read = { "panel", "script" }, write = { "script" } },
+    }
+end
+
+-- tg's overlay stack, bottom first (apc_appearance.dm:49-61): the cover
+-- lock, the charge screen, then one lamp per load class, hidden while the
+-- master is off.
+local function indicators(lock: Entry): { Entry }
+    return {
+        lock,
+        {
+            source = "charge_state",
+            idle = "apcov_chg0",
+            charging = "apcov_chg1",
+            full = "apcov_chg2",
+        },
+        {
+            source = "gate",
+            class = "equipment",
+            off = "apcov_eq_off",
+            on = "apcov_eq_on",
+            hide_when_master_off = true,
+        },
+        {
+            source = "gate",
+            class = "lighting",
+            off = "apcov_lt_off",
+            on = "apcov_lt_on",
+            hide_when_master_off = true,
+        },
+        {
+            source = "gate",
+            class = "environment",
+            off = "apcov_env_off",
+            on = "apcov_env_on",
+            hide_when_master_off = true,
+        },
+    }
+end
+
+-- `lock` is the lock lamp's indicator row: red while locked, green open.
+function area_power.entry(id: string, name: string, lock: Entry): Entry
+    return {
+        id = id,
+        occupancy = {},
+        entity_class = "installed",
+        visual_layer = "fixture",
+        energy_network = "power",
+        name = name,
+        script = id,
+        mount = true,
+        category = "power",
+        -- A mapped box runs off tg's plain battery (apc_main.dm:43 fits the
+        -- 2.5 MJ one; this station fits the plain one, battery.dm:17).
+        default_props = {
+            l1 = area_box.LINE_DEFAULTS.l1,
+            l2 = area_box.LINE_DEFAULTS.l2,
+            l3 = area_box.LINE_DEFAULTS.l3,
+            power_cell_1 = "battery",
+        },
+        properties = properties(),
+        actions = {
+            area_box.open_action(),
+            {
+                id = "view_interface",
+                gesture = "primary",
+                route = "receiver",
+                label = "lunatic/tfs:ui.affordance.view_interface",
+                held = { fact = "held.present", value = "false" },
+            },
+        },
+        -- THE FITTED CELL IS THE STORE: its charge, its capacity and its
+        -- rate are the box's. `report` hands the ladder its charge whenever
+        -- it moves.
+        store = { socket = "power_cell", report = true },
+        -- Gated: a master switch and one gate per load class
+        -- (compositions.luau), which is what the ladder throws.
+        bridge = { gates = true },
+        -- State-driven ambient glow owned by the panel library; suppresses
+        -- the fallback white machine glow and draws no cord load.
+        light = { range = 2.2, power = 0.26, color = "#5AC878", enabled = true },
+        appearance = { indicators = indicators(lock) },
+        examine = {
+            flavor = "A wall box with a row of indicator lamps. It takes the "
+                .. "station's power and decides how much of it this room gets.",
+        },
+    }
+end
+
+return area_power

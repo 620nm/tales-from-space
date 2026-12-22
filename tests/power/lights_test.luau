@@ -34,7 +34,7 @@ t.world(
                 "#..g#",
                 "#####",
             ],
-            structures: [(1, 1, "player_spawn"), (1, 1, "apc")],
+            structures: [(1, 1, "player_spawn"), (1, 1, "apn")],
             items: [(1, 1, "toolbox"), (1, 2, "light_replacer"), (2, 2, "box_lights"), (2, 2, "wrench")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),

@@ -51,7 +51,7 @@ local function wide_map(): string
                 "#%s#",
                 "%s",
             ],
-            structures: [(1, 2, "player_spawn"), (%d, 2, "apc")],
+            structures: [(1, 2, "player_spawn"), (%d, 2, "apn")],
             machines: [%s],
             conduits: [%s],
         ),

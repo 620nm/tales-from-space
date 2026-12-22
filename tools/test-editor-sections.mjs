@@ -77,6 +77,8 @@ const STRUCTURE_SECTIONS = {
   ],
   power: [
     "apc",
+    "apn",
+    "area_box",
     "generator",
     "grav_smes",
     "smes",

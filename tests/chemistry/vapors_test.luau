@@ -76,7 +76,7 @@ t.world(
                 (1, 1, "player_spawn", { "weight": 0, "jobs": "assistant" }),
                 (3, 1, "player_spawn", { "jobs": "assistant" }),
                 (3, 1, "air_scrubber", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }),
-                (2, 1, "apc"),
+                (2, 1, "apn"),
             ],
         ),
     ],

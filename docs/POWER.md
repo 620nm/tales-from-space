@@ -14,9 +14,11 @@ citation of "docs/POWER.md, Outlets and cords" or "Layers and ports"
 names that engine doc. This file owns only what THIS pack chose.
 
 Sources: `content/compositions.luau`, `content/lib/load_classes.luau`,
-`content/structures/power/{apc,smes,grav_smes,light,life_support_power_unit}.luau`,
+`content/structures/power/{apc,apn,area_box,smes,grav_smes,light,life_support_power_unit}.luau`,
 `content/fixtures/{apc,light,life_support_power_unit}.luau`,
-`content/items/electronics/power_cell.luau`, `content/lib/netmsg.luau`,
+`content/fixtures/power/{apn,area_box}.luau`,
+`content/lib/power/{area_box,area_power,area_power_panel}.luau`,
+`content/items/electronics/{battery,power_cell}.luau`, `content/lib/netmsg.luau`,
 `content/items/tools/multitool.luau`, `tests/power/`.
 
 ## Load classes
@@ -67,16 +69,39 @@ Utility outlet ports are flush floor plates with a removable cap (starting close
 
 | prototype | declares | tg |
 |---|---|---|
-| `apc` | `store` 1 MJ, charging at 10 kW, `report`; `bridge.gates` | STANDARD_BATTERY_CHARGE (`power.dm:32`, `battery.dm:17`); 1%/s (`apc_main.dm:9`, `:708`) |
+| `apc` / `apn` | `store.socket` on the fitted cell, `report`; `bridge.gates`. A mapped box holds a `battery` | `apc_main.dm:41-43` |
+| `battery` | 1 MJ, charging at 10 kW | STANDARD_BATTERY_CHARGE (`power.dm:32`, `battery.dm:17`); 1%/s (`apc_main.dm:9`, `:708`) |
 | `smes` / `grav_smes` | `store` 5 MJ, 200 kW in/out; `bridge.throttles` (`grav_smes` adds 3 kW `self_draw_w` for its 30-tile gravity field and four 3-layer edge ports) | five plain batteries (`machine_circuitboards.dm:374`, `battery.dm:17`); `smes.dm:26`, `:37` |
 | `light` | `load_class = "lighting"`; `store` 1.2 kJ, charged and drained at 2 W | cell/emergency_light (`cell.dm:237`); LIGHT_EMERGENCY_POWER_USE (`lights.dm:2`, `power.dm:27`) |
 | `power_cell` (tiers 1–5) | `power_cell` 10 kJ/500 W; `tier_2` 100 kJ/7.5 kW; `tier_3` 200 kJ/10 kW; `tier_4` 300 kJ/15 kW; `tier_5` 400 kJ/20 kW | STANDARD_CELL_CHARGE/RATE (`power.dm`), `cell.dm` base..bluespace |
 
-Four choices differ from tg on purpose: APC fits the plain 1 MJ cell full (tg: 2.5 MJ at 90%, `apc_main.dm:41-43`), SMES holds five plain 1 MJ cells full with 200 kW initial throttles (tg: five 10 MJ cells empty at 50 kW, `smes.dm:24,35`). APC overlays its cover lock (`apcox-0` for both lock states), charge screen, and class lamps (`apc_appearance.dm:49-61`); SMES wears input/output lamps and a five-segment bar (`smes.dm:144-150`, `:344-346`). APC, SMES, and gravity battery panels share the compact single-row power line widget (`LINE N`, flow arrow / `DEAD`, direction buttons, `RSV` toggle).
+Four choices differ from tg on purpose: a mapped area power box fits the plain 1 MJ battery full (tg: 2.5 MJ at 90%, `apc_main.dm:41-43`), SMES holds five plain 1 MJ cells full with 200 kW initial throttles (tg: five 10 MJ cells empty at 50 kW, `smes.dm:24,35`). Area power boxes overlay their cover lock (`apcox-1` locked, `apcox-0` open), charge screen, and class lamps (`apc_appearance.dm:49-61`); SMES wears input/output lamps and a five-segment bar (`smes.dm:144-150`, `:344-346`). Area power, SMES, and gravity battery panels share the compact single-row power line widget (`LINE N`, flow arrow / `DEAD`, direction buttons, `RSV` toggle).
+
+## The area boxes
+
+An area control board makes an open `area_box` of a wall frame, and closing
+its cover with a crowbar decides which box it is by what is fitted then
+(`lib/power/area_box.luau`, tg's cover and cell steps):
+
+| network card | battery | box |
+|---|---|---|
+| yes | no | `access_point` |
+| no | yes | `apc`, area power control |
+| yes | yes | `apn`, area power and network |
+| no | no | does not close |
+
+A crowbar opens an unlocked box again with its parts still in it, and it
+remembers its name, lock key and cable lines. A screwdriver on the open box
+takes the board out. The cell is a real one: any `power_cell` or `battery`
+fits, and a box holds exactly the charge its cell does.
+
+`apc` carries no network. Its room's lights still dim (the box tells the
+lights on its circuit itself, `sim.flow.fed`), but nothing there is joined
+to anything: an air alarm colors no lights, and a laptop finds no hub.
 
 ## The panel ladder
 
-`fixtures/apc.luau` answers `flow.store.done`, which the engine raises
+`lib/power/area_power_panel.luau` answers `flow.store.done`, which the engine raises
 for a `report` store on a real pass whose report changed (charge, feed,
 reserve or trip): at most every two seconds and never at equilibrium,
 so a full or empty cell is heard once. The boot pass is quiet, so a
@@ -103,7 +128,7 @@ Not yet ported: tg's charge-mode toggle (`apc_main.dm:61`, `:499-503`),
 its manual per-channel override (`apc_power_proc.dm:118-123`), and its
 emergency-lighting toggle, which keeps a room's fittings off their
 cells (`apc_main.dm:537-543`, `light.dm:517`). With no override, a
-quarantined `fixtures/apc.luau` (the engine's
+quarantined area power fixture (the engine's
 `docs/luau-api/runtime.md`) leaves every panel's class gates where they
 stand for the rest of the shift.
 
@@ -118,7 +143,7 @@ in the round record, and a spec reads it through `t.structure_at`'s
 
 ## Running on reserve and lighting modes
 
-`flow.store.done` drives both the APC's dim state-colored ambient light
+`flow.store.done` drives both the box's dim state-colored ambient light
 (disabled/black empty, `#E05A5A` idle with charge, `#5A96FA` charging,
 `#5AC878` full — matching its emissive charge screen) and the room's
 `low_power` flag whenever the panel is untripped and on reserve,

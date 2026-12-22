@@ -33,7 +33,7 @@ local NETWORK = [==[ (
                 (5, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (10, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (16, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
-                (2, 1, "apc"),
+                (2, 1, "apn"),
             ],
             machines: [
                 (4, 1, "network_router", { "device_link_1": "network_card" }),

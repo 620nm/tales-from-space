@@ -82,7 +82,7 @@ t.world(
             ],
             items: [(2, 3, "bottle")],
             machines: [(1, 2, "chem_dispenser"), (3, 2, "chem_heater")],
-            structures: [(2, 2, "player_spawn"), (2, 1, "canister"), (3, 1, "apc")],
+            structures: [(2, 2, "player_spawn"), (2, 1, "canister"), (3, 1, "apn")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -266,7 +266,7 @@ t.world(
                 (4, 2, "player_spawn"),
                 (5, 1, "canister", { "blend": "n2o_23000kpa" }),
                 (5, 2, "air_scrubber", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }),
-                (1, 2, "apc"),
+                (1, 2, "apn"),
             ],
         ),
     ],

@@ -1,6 +1,7 @@
 -- Editor declaration: the pack's single editor surface and the prototypes it
 -- previews and parameterizes. Contract: docs/mapping/editor-declarations.md
 -- in the engine checkout.
+local requirement_words = require("@lib/access/requirement_words")
 local roles = require("@lib/crew/roles")
 
 type PropValue = boolean | number | string
@@ -152,18 +153,7 @@ local PROP_VALVE_OPEN = "lunatic/tfs:editor.prop.valve_open"
 local PROP_WELDED = "lunatic/tfs:editor.prop.welded"
 local PROP_WHOLE_AIR = "lunatic/tfs:editor.prop.whole_air"
 
-local ACCESS_REQUIREMENT_WORDS: { string } = {
-    "",
-    "station.engineering",
-    "station.medical",
-    "station.security",
-    "station.command",
-    "station.supply",
-    "station.captain",
-    "any:station.captain",
-    "tfs_staff.kill",
-    "tfs_staff.gib",
-}
+local ACCESS_REQUIREMENT_WORDS = requirement_words.WORDS
 local ACCESS_GRANT_WORDS: { string } = {
     "station.engineering",
     "station.medical",
@@ -271,6 +261,19 @@ end
 
 local function access_row(default: string): PropRow
     return choice_row("access", PROP_ACCESS, GROUP_ACCESS, ACCESS_REQUIREMENT_WORDS, default)
+end
+
+-- The rows both area power boxes take; `lock` keys the box's own lock.
+local function area_power_properties(lock: PropRow): { PropRow }
+    return {
+        lock,
+        choice_row("l1", PROP_L1, GROUP_POWER, PORT_MODE_WORDS, nil),
+        choice_row("l2", PROP_L2, GROUP_POWER, PORT_MODE_WORDS, nil),
+        choice_row("l3", PROP_L3, GROUP_POWER, PORT_MODE_WORDS, nil),
+        flag_row("l1_reserve", PROP_L1_RESERVE, GROUP_POWER, false),
+        flag_row("l2_reserve", PROP_L2_RESERVE, GROUP_POWER, false),
+        flag_row("l3_reserve", PROP_L3_RESERVE, GROUP_POWER, false),
+    }
 end
 
 local function grav_smes_properties(): { PropRow }
@@ -658,15 +661,13 @@ add_group("structure", "decor", "signs", {
 
 -- Power: distribution, generation, and network link hubs.
 add_group("structure", "power", "distribution", {
-    entry("apc", { "apc", "power", "breaker", "panel", "battery", "distribution", "hub" }, { "name", "mount", "access", "l1" }, {
-        access_row(""),
-        choice_row("l1", PROP_L1, GROUP_POWER, PORT_MODE_WORDS, nil),
-        choice_row("l2", PROP_L2, GROUP_POWER, PORT_MODE_WORDS, nil),
-        choice_row("l3", PROP_L3, GROUP_POWER, PORT_MODE_WORDS, nil),
-        flag_row("l1_reserve", PROP_L1_RESERVE, GROUP_POWER, false),
-        flag_row("l2_reserve", PROP_L2_RESERVE, GROUP_POWER, false),
-        flag_row("l3_reserve", PROP_L3_RESERVE, GROUP_POWER, false),
-    }),
+    entry("apc", { "apc", "power", "breaker", "panel", "battery", "distribution" }, { "name", "mount", "lock_access", "l1" }, area_power_properties(
+        choice_row("lock_access", PROP_ACCESS, GROUP_ACCESS, ACCESS_REQUIREMENT_WORDS, "")
+    )),
+    entry("apn", { "apn", "power", "breaker", "panel", "battery", "distribution", "network", "hub", "link" }, { "name", "mount", "access", "l1" }, area_power_properties(
+        access_row("")
+    )),
+    entry("area_box", { "frame", "power", "network", "construction" }, { "name", "mount", "state" }, nil),
     entry("smes", { "smes", "power", "battery", "storage", "capacitor", "grid", "substation" }, { "name", "l1", "l2", "unlimited" }, {
         flag_row("unlimited", PROP_UNLIMITED, GROUP_POWER, false),
         choice_row("l1", PROP_L1, GROUP_POWER, PORT_MODE_WORDS, nil),
@@ -890,6 +891,7 @@ add_group("item", "equipment", nil, {
     entry("emergency_tank", { "tank", "emergency", "internals", "air", "breath", "gas" }, { "name", "blend", "unlimited" }, nil),
     entry("emergency_tank.oxygen", { "tank", "emergency", "oxygen", "o2", "internals", "breath" }, { "name", "blend", "unlimited" }, nil),
     entry("oxygen_tank", { "tank", "oxygen", "o2", "internals", "breath", "gas" }, { "name", "blend", "unlimited" }, nil),
+    entry("battery", { "battery", "megacell", "cell", "power", "charge", "electronics" }, { "name" }, nil),
     entry("power_cell", { "cell", "battery", "power", "charge", "electronics" }, { "name" }, nil),
     entry("power_cell.tier_2", { "cell", "battery", "power", "high", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
     entry("power_cell.tier_3", { "cell", "battery", "power", "super", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),

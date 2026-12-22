@@ -25,7 +25,7 @@ t.world(
                 "#Gao...#",
                 "########",
             ],
-            structures: [(1, 1, "player_spawn"), (2, 2, "apc")],
+            structures: [(1, 1, "player_spawn"), (2, 2, "apn")],
             items: [(1, 1, "encryption_key.medical")],
             machines: [
                 (3, 1, "transceiver.medical"),

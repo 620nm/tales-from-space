@@ -93,7 +93,7 @@ local function walk(p, dir)
 end
 
 -- One bench, three machines. A wired department in miniature: a
--- generator and an APC in the west corner, a backbone pair under them,
+-- generator and an APN in the west corner, a backbone pair under them,
 -- and a room circuit circuit running east and then up under the machine's own
 -- tile -- which is where every powered atmospherics device takes its
 -- supply from, on the panel's `environment` class (tg's AREA_USAGE_ENVIRON,
@@ -101,7 +101,7 @@ end
 -- under the tile, exactly as it does to a vent).
 --
 -- (4, 2) is the whole point of the shape: bare plating, no pipe, no
--- structure, and the ONLY length of room circuit between the APC and the
+-- structure, and the ONLY length of room circuit between the APN and the
 -- machine. An engineer standing on the machine's own service tile is in
 -- reach of both it and that length, which is what lets one scenario
 -- throw a switch and cut a circuit without walking anywhere.
@@ -133,7 +133,7 @@ local BENCH = [==[(
                 (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
-            structures: [(5, 2, "player_spawn"), (5, 1, "%s"), (2, 2, "apc")],
+            structures: [(5, 2, "player_spawn"), (5, 1, "%s"), (2, 2, "apn")],
         ),
     ],
     roof: [
@@ -155,7 +155,7 @@ local IN = { 3, 1 }
 local OUT = { 6, 1 }
 local SIDE = { 5, 2 }
 
--- Whether the bench's APC is delivering the class these machines draw.
+-- Whether the bench's APN is delivering the class these machines draw.
 local function feeding(): boolean
     return assert(assert(t.store_at(2, 2)).delivering).environment == true
 end
@@ -168,7 +168,7 @@ local function bench(id: string, pipes: string, off: string)
 
     assert(assert(t.structure_at(5, 1)).id == id, "the map stood a " .. id .. " there")
     assert(assert(t.structure_at(5, 1)).state == off, id .. " ships switched off")
-    assert(feeding(), "and the bench's APC is feeding its circuit")
+    assert(feeding(), "and the bench's APN is feeding its circuit")
     assert(t.network_feed(5, 1, "power", "environment") == "l1", "which reaches the machine's own tile")
     return p
 end
@@ -301,7 +301,7 @@ for _, job in ipairs(TRINARIES) do
     assert(assert(t.structure_at(5, 1)).state == "off", job.id .. " is switched off")
     assert(
         feeding(),
-        "with the APC still feeding it, which is the whole point: this one"
+        "with the APN still feeding it, which is the whole point: this one"
             .. " stopped because of the switch and nothing else"
     )
     t.ui_close(p)
@@ -313,7 +313,7 @@ for _, job in ipairs(TRINARIES) do
     frozen({ IN, OUT, SIDE }, switched, "a switched-off " .. job.id .. " moved nothing")
 
     -- ...and now the other stop. Cut the one length of circuit between
-    -- the APC and the machine, throw the switch back on, and ask the
+    -- the APN and the machine, throw the switch back on, and ask the
     -- books the same question: a switch thrown over a dead circuit is a
     -- promise, not a machine.
     t.click(p, 5, 2, assert(t.target_at(p, 5, 2, "wirecutters")))
@@ -326,7 +326,7 @@ for _, job in ipairs(TRINARIES) do
     t.run_seconds(3)
     assert(
         t.network_feed(5, 1, "power", "environment") == nil,
-        "nothing on the machine's side of the cut reaches an APC"
+        "nothing on the machine's side of the cut reaches an APN"
     )
 
     open_panel(p, job.id)
@@ -409,7 +409,7 @@ t.run_ticks(2)
 -- ---- ONE: configured, switched on, and on a dead room circuit ----
 --
 -- The circuit is cut with wirecutters on the one length of room circuit
--- between the APC and the machine -- a thing a player does rather than
+-- between the APN and the machine -- a thing a player does rather than
 -- a thing the harness does, because `t` exposes the power grid to READ
 -- and leaves the mutation to a tool in somebody's hands (spec/api/
 -- power.rs).
@@ -422,7 +422,7 @@ assert(conduit_channels.at(4, 2, "power") == "", "the room circuit is parted")
 assert(t.ledger_has("ConduitRemoved"), "and cutting a department's feed is attributable")
 t.drop(p)
 t.run_seconds(3)
-assert(t.network_feed(5, 1, "power", "environment") == nil, "nothing on this side of the cut reaches an APC any more")
+assert(t.network_feed(5, 1, "power", "environment") == nil, "nothing on this side of the cut reaches an APN any more")
 
 -- The machine takes its orders perfectly happily while dead. A dead
 -- machine is not a broken one, and its panel is fed by nothing but the
@@ -477,10 +477,10 @@ t.use_self(p)
 t.run_ticks(2)
 t.click_tile(p, 4, 2)
 t.run_seconds(1.5)
-assert(conduit_channels.at(4, 2, "power") == "l1", "and the coil lays the red line, which is the one this APC feeds")
+assert(conduit_channels.at(4, 2, "power") == "l1", "and the coil lays the red line, which is the one this APN feeds")
 t.drop(p)
 t.run_seconds(3)
-assert(t.network_feed(5, 1, "power", "environment") == "l1", "the machine is back on an APC")
+assert(t.network_feed(5, 1, "power", "environment") == "l1", "the machine is back on an APN")
 assert(
     assert(t.structure_at(5, 1)).state == "armed",
     "and it armed ITSELF: " .. assert(assert(t.structure_at(5, 1)).state)
@@ -513,7 +513,7 @@ panel_says(p, true, "the mains are behind it again")
 ui_controls.toggle(p, "on")
 t.run_ticks(2)
 assert(assert(t.structure_at(5, 1)).state == "shut", "the gate is shut")
-assert(feeding(), "with the APC feeding it the whole time")
+assert(feeding(), "with the APN feeding it the whole time")
 t.ui_close(p)
 t.tick()
 

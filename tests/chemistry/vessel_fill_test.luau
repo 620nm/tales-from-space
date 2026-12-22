@@ -48,7 +48,7 @@ t.world(
                 "#......#",
                 "########",
             ],
-            structures: [(2, 1, "player_spawn"), (6, 1, "apc")],
+            structures: [(2, 1, "player_spawn"), (6, 1, "apn")],
             items: [
                 (1, 1, "beaker.water"),
                 (2, 1, "beaker"),

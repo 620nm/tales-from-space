@@ -127,7 +127,7 @@ t.world(
         ],
         structures: [
             (3, 2, "player_spawn"),
-            (1, 2, "apc"),
+            (1, 2, "apn"),
             (3, 1, "temperature_gate", { "dir": "east", "on": true, "inverted": true, "temperature": 500.0 }),
         ],
     )],
@@ -231,7 +231,7 @@ t.world(
         ],
         structures: [
             (4, 4, "player_spawn"),
-            (1, 4, "apc"),
+            (1, 4, "apn"),
             (3, 1, "thermomachine", { "on": true, "temperature": 550.0 }),
             (3, 3, "volume_pump", { "dir": "east", "on": true, "rate_lps": 100.0, "overclocked": true }),
             (8, 1, "air_injector", { "pipe": "west", "on": true, "rate_lps": 150.0 }),

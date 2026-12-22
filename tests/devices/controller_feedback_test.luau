@@ -126,7 +126,7 @@ t.world(
                 (4, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (2, 1, "airlock_button", { "mount": "north" }),
                 (5, 1, "airlock"),
-                (2, 2, "apc"),
+                (2, 2, "apn"),
             ],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),

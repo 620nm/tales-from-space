@@ -86,7 +86,7 @@ t.world(
                 (3, 1, "player_spawn"),
                 (1, 1, "air_injector", { "pipe": "east" }),
                 (4, 1, "steam_generator", { "pipe": "west" }),
-                (4, 2, "apc"),
+                (4, 2, "apn"),
             ],
         ),
     ],

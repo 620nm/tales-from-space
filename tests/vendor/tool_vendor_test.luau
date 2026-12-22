@@ -23,7 +23,7 @@ t.world(
                 "#a.g#",
                 "#####",
             ],
-            structures: [(1, 1, "player_spawn"), (1, 2, "apc")],
+            structures: [(1, 1, "player_spawn"), (1, 2, "apn")],
             machines: [(2, 1, "tool_vendor"), (2, 2, "vendor")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
@@ -125,6 +125,8 @@ local parts = {
     -- is an identifier and never a credential -- there is nothing here
     -- to gate.
     "network_card",
+    -- What an area box runs its room off; no lathe makes one here.
+    "battery",
     -- tg's Engi-Vend sells door circuits (vending/engivend.dm:15).
     "airlock_electronics",
     "machine_board.thermomachine",
@@ -140,8 +142,8 @@ local parts = {
     "rotor_part",
     "stator_part",
     "airlock_button_fitting",
-    "machine_board.access_point",
-    -- The air alarm hangs in the same wall frame the access point does
+    "machine_board.area_control",
+    -- The air alarm hangs in the same wall frame the area box does
     -- and is built out of the same ladder, so its board is on the same
     -- shelf (machines/tool_vendor.luau).
     "machine_board.air_alarm",

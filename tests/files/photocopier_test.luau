@@ -19,7 +19,7 @@ t.world(
     levels: [
         (
             rows: ["#######", "#Gao..#", "#.....#", "#.....#", "#######"],
-            structures: [(4, 2, "player_spawn"), (2, 1, "apc")],
+            structures: [(4, 2, "player_spawn"), (2, 1, "apn")],
             machines: [(4, 1, "photocopier")],
             items: [
                 (4, 2, "paper"), (3, 2, "four_color_pen"),

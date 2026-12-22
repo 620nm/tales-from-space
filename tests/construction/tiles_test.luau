@@ -6,7 +6,7 @@ local composition = require("@helpers/composition")
 -- tiled floor (`/turf/open/floor/crowbar_act` -> `pry_tile` ->
 -- `remove_tile`, code/game/turfs/open/floor.dm:144-176). Nothing
 -- standing on the turf is consulted, so lifting the tile out from under
--- a vent, an APC or a light is ordinary engineering work -- and so is
+-- a vent, an APN or a light is ordinary engineering work -- and so is
 -- laying one back down over them. The engine used to refuse any tile a
 -- machine stood on, and refuse it in silence.
 
@@ -38,7 +38,7 @@ t.world(
                 "#######",
             ],
             items: [(1, 2, "crowbar")],
-            structures: [(1, 2, "player_spawn"), (4, 1, "vent"), (2, 1, "apc")],
+            structures: [(1, 2, "player_spawn"), (4, 1, "vent"), (2, 1, "apn")],
         ),
     ],
     roof: [
@@ -58,11 +58,11 @@ t.tick()
 t.sounds(p) -- clear the pickup traffic
 t.messages(p)
 
--- The APC's tile, from the walkway below it.
-assert(composition.matches(2, 1, { "station_base", "floor_tiles" }), "the APC stands on a tiled floor")
+-- The APN's tile, from the walkway below it.
+assert(composition.matches(2, 1, { "station_base", "floor_tiles" }), "the APN stands on a tiled floor")
 t.click_tile(p, 2, 1, -14, 14)
 t.tick()
-assert(composition.matches(2, 1, { "station_base" }), "the tile under the APC comes up")
+assert(composition.matches(2, 1, { "station_base" }), "the tile under the APN comes up")
 assert(has(t.items_at(2, 1), "floor_tile"), "and is refunded where it lay")
 assert(has(t.messages(p), "You pry up the floor tile."), "the narration was not a lie")
 
@@ -103,7 +103,7 @@ t.click_tile(p, 2, 1, -14, 14) -- and lay it
 t.run_seconds(0.3)
 assert(composition.matches(2, 1, { "station_base" }), "half a second of tiling is half a second")
 t.run_seconds(0.7)
-assert(composition.matches(2, 1, { "station_base", "floor_tiles" }), "the tile goes back down under the APC")
+assert(composition.matches(2, 1, { "station_base", "floor_tiles" }), "the tile goes back down under the APN")
 assert(has(t.messages(p), "The floor is tiled."), "and says so")
 
 -- Scenario 2: forcing a dead airlock is the OTHER crowbar sound.

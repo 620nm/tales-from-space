@@ -62,7 +62,7 @@ local SCRUB_MAP = [==[(
                 (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(5, 2, "player_spawn"), (2, 1, "air_scrubber"), (5, 2, "apc")],
+            structures: [(5, 2, "player_spawn"), (2, 1, "air_scrubber"), (5, 2, "apn")],
         ),
     ],
     roof: [
@@ -222,7 +222,7 @@ local FILTER_MAP = [==[(
                 (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(5, 2, "player_spawn"), (3, 1, "filter"), (3, 2, "apc")],
+            structures: [(5, 2, "player_spawn"), (3, 1, "filter"), (3, 2, "apn")],
         ),
     ],
     roof: [

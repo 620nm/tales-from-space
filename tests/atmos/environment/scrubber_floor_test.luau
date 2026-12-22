@@ -147,7 +147,7 @@ local DEAD_SUPPLY = [==[(
             // says nothing is a return grille, and this file is what that
             // means. It is put down running, the way a commissioned station's
             // machines are.
-            structures: [(3, 1, "player_spawn"), (2, 1, "air_scrubber", "scrubbing"), (5, 2, "apc")],
+            structures: [(3, 1, "player_spawn"), (2, 1, "air_scrubber", "scrubbing"), (5, 2, "apn")],
         ),
     ],
     roof: [
@@ -308,7 +308,7 @@ local LIVE_SUPPLY = [==[(
                 (5, 1, "vent"),
                 (3, 1, "connector_port", { "channel": "l4" }),
                 (3, 1, "canister", { "blend": "canister_air", "open": true }),
-                (5, 2, "apc"),
+                (5, 2, "apn"),
             ],
         ),
     ],
@@ -501,7 +501,7 @@ local NAMED = [==[(
                 (5, 2, "player_spawn"),
                 (2, 1, "air_scrubber", "scrubbing",
                     { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 100.0 }),
-                    (5, 2, "apc"),
+                    (5, 2, "apn"),
             ],
         ),
     ],

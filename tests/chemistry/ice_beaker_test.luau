@@ -43,7 +43,7 @@ t.world(
                 "#o..a.#",
                 "#######",
             ],
-            structures: [(1, 1, "player_spawn"), (4, 1, "apc")],
+            structures: [(1, 1, "player_spawn"), (4, 1, "apn")],
             items: [
                 (3, 1, "beaker", { "blend": "ice_block" }),
             ],

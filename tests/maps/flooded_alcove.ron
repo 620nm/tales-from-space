@@ -35,7 +35,7 @@
                 (11, 7, "airlock.glass"),
                 (11, 9, "airlock"),
                 (9, 3, "generator"),
-                (10, 3, "apc", { "l1_reserve": true, "l2": "input" }),
+                (10, 3, "apn", { "l1_reserve": true, "l2": "input" }),
             ],
             conduits: [
                 (x: 9, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),

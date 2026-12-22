@@ -47,7 +47,7 @@ local ROWS = [==[
         "#a....g#",
         "########",
     ],
-    structures: [(3, 2, "player_spawn"), (3, 1, "thermomachine"), (1, 2, "apc")],
+    structures: [(3, 2, "player_spawn"), (3, 1, "thermomachine"), (1, 2, "apn")],
 ]==]
 
 t.world([==[(

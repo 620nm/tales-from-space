@@ -17,7 +17,7 @@ local function dry_air_moles(x: number, y: number): number
 end
 
 local function make_pump_bench(pump_props: string, extra_structures: string?): number
-    local structures = `(4, 2, "player_spawn"), (2, 3, "apc"), `
+    local structures = `(4, 2, "player_spawn"), (2, 3, "apn"), `
         .. `(1, 1, "sump_pump", "pumping", \{"pipe": "east", "rate_lps": 50.0}), `
         .. `(4, 1, "liquid_pump", {pump_props})`
     if extra_structures ~= nil then
@@ -119,7 +119,7 @@ do
                 "#g....#",
                 "#######",
             },
-            structures = `(4, 2, "player_spawn"), (2, 2, "apc"), `
+            structures = `(4, 2, "player_spawn"), (2, 2, "apn"), `
                 .. `(4, 1, "liquid_pump", \{"dir": "east", "on": true, "rate_lps": {rate}})`,
             run = { { x = 3, y = 1 }, { x = 5, y = 1 } },
             cables = {
@@ -155,7 +155,7 @@ do
                 "#g......#",
                 "#########",
             },
-            structures = `(4, 2, "player_spawn"), (2, 3, "apc"), `
+            structures = `(4, 2, "player_spawn"), (2, 3, "apn"), `
                 .. `(1, 1, "sump_pump", "pumping", \{"pipe": "east", "rate_lps": {case.feed}}), `
                 .. `(4, 1, "liquid_pump", \{"dir": "east", "on": true, "rate_lps": {case.rate}})`,
             run = {

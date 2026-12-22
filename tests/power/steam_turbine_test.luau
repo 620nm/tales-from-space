@@ -59,7 +59,7 @@ t.world(
             ],
             structures: [
                 (8, 5, "player_spawn"),
-                (7, 4, "apc", { "device_link_1": "network_card" }),
+                (7, 4, "apn", { "device_link_1": "network_card" }),
                 (2, 1, "steam_inlet", "closed", { "dir": "east" }),
                 (3, 1, "steam_core", "closed", { "dir": "east" }),
                 (4, 1, "steam_exhaust", "closed", { "dir": "east" }),

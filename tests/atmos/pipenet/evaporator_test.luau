@@ -75,7 +75,7 @@ t.world(
                 (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 5, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(3, 1, "player_spawn"), (4, 1, "evaporator", { "pipe": "west" }), (4, 2, "apc")],
+            structures: [(3, 1, "player_spawn"), (4, 1, "evaporator", { "pipe": "west" }), (4, 2, "apn")],
         ),
     ],
     roof: [

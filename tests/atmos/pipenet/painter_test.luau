@@ -115,7 +115,7 @@ t.world(
                 (1, 2, "player_spawn"),
                 (1, 1, "connector_port"), (8, 1, "vent.layer3"),
                 (1, 1, "canister", { "blend": "canister_air", "open": true }),
-                (1, 2, "apc"),
+                (1, 2, "apn"),
             ],
         ),
     ],

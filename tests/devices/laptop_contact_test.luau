@@ -18,7 +18,7 @@ t.world(
     levels: [
         (
             rows: ["#######", "#.....#", "#.aoG.#", "#######"],
-            structures: [(2, 2, "player_spawn"), (2, 2, "apc")],
+            structures: [(2, 2, "player_spawn"), (2, 2, "apn")],
             items: [(1, 1, "laptop"), (1, 2, "floppy_disk.atmos_stock"),
                 (3, 1, "floppy_disk")],
             machines: [(2, 1, "transceiver", { "encryption_1": "encryption_key.medical" })],

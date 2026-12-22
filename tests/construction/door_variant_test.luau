@@ -41,7 +41,7 @@ t.world(
                 (5, 2, "airlock"),
                 (4, 1, "airlock.interior_glass"),
                 (4, 2, "airlock", { "paint": "interior" }),
-                (1, 1, "apc"),
+                (1, 1, "apn"),
             ],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),

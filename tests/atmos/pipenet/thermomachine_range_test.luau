@@ -112,7 +112,7 @@ t.world(
                 (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(3, 2, "player_spawn"), (3, 1, "thermomachine"), (3, 2, "apc")],
+            structures: [(3, 2, "player_spawn"), (3, 1, "thermomachine"), (3, 2, "apn")],
         ),
     ],
     roof: [
@@ -332,7 +332,7 @@ t.world(
                 (1, 1, "stationary_tank", "anchored", ("n2", 400.0)),
                 (3, 1, "manual_valve"),
                 (6, 1, "thermomachine"),
-                (3, 2, "apc"),
+                (3, 2, "apn"),
             ],
         ),
     ],

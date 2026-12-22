@@ -23,12 +23,13 @@
 -- names no access requirement in a file: it takes the placement's own
 -- `access` word, the same row an airlock's placement carries, so one entry
 -- stands up a rack of nodes keyed to different departments
--- (docs/CONTENT-SCHEMA.md §1.10c). One built by hand out of a wall
--- frame has no placement and therefore no key -- which is still a lock,
+-- (docs/CONTENT-SCHEMA.md §1.10c). One closed by hand out of an
+-- area box (lib/power/area_box.luau) has no placement and therefore no key -- which is still a lock,
 -- because it has to be worked by somebody standing at it, and the
 -- engineer who screwed it together is exactly that somebody. Endpoint
 -- joins follow that same `access` key directly (`endpoint_join = "access"`),
 -- with `unkeyed_classes` exempting camera infrastructure.
+local area_box = require("@lib/power/area_box")
 local media_drive = require("@lib/media_drive")
 local native_panel = require("@lib/native_panel")
 local ui_label = require("@lib/ui_label")
@@ -75,6 +76,8 @@ return {
             -- Pictured as the laptop that connects: open and powered.
             suggest_implement = { item = "laptop", state = "on" },
         },
+        -- After the row above: a refused click says the first row's `needs`.
+        area_box.open_action(),
         media_drive.action("floppy"),
     },
     -- WHAT IT LOOKS LIKE IS WHAT IT IS DOING. A dead cord is dark, a
@@ -149,35 +152,5 @@ return {
     examine = {
         flavor = "A flat panel with one indicator on it. Whatever it is "
             .. "carrying, it carries quietly.",
-    },
-    transitions = {
-        -- The crowbar, and the whole assembly with it. A `leaves`
-        -- structure always stands up in its FIRST state, which for a
-        -- wall frame is bare metal -- so the five lengths that wiring
-        -- cost come back in this pile too. SIX here is the board's own
-        -- one plus the frame's five, and the books balance exactly as
-        -- the temperature control unit's do
-        -- (structures/thermomachine.luau).
-        --
-        -- THE SOCKET SAYS WHAT COMES OUT, so the network card is NOT
-        -- written here: a `yields` list is written once and cannot know
-        -- which card this one was built around, while the roster in
-        -- front of it can (docs/CONTENT-SCHEMA.md §1.10b). Naming a
-        -- component here is a load error for that reason, and it is the
-        -- reason worth wanting -- the card that comes back out is the
-        -- card that was in it, address and joins and all.
-        {
-            sound = "smash",
-            tool = "crowbar",
-            secs = 4.0,
-            gone = true,
-            leaves = "wall_frame",
-            yields = {
-                ["machine_board.access_point"] = 1,
-                cable_coil = 6,
-            },
-            start = "You start prying the access point apart.",
-            done = "The access point comes apart, leaving its frame on the wall.",
-        },
     },
 }

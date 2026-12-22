@@ -226,7 +226,7 @@ t.world(
                 (4, 3, "bottle"), (5, 3, "bottle"),
             ],
             machines: [(1, 2, "chem_dispenser"), (6, 2, "chem_heater")],
-            structures: [(3, 2, "player_spawn"), (2, 1, "canister"), (4, 1, "canister"), (3, 3, "apc")],
+            structures: [(3, 2, "player_spawn"), (2, 1, "canister"), (4, 1, "canister"), (3, 3, "apn")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),

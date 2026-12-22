@@ -4,12 +4,11 @@ local ui_controls = require("@helpers/ui_controls")
 -- Building an access point, and then working its lock.
 --
 -- The ladder is `machine_frame`'s ladder said against a wall: two
--- sheets, five lengths of cable, a board, the parts the board's product
--- asks for, and a screwdriver -- with the frame refusing the last step
--- by NAME while anything is missing. What is new is the part it asks
--- for: a network card, which is where the finished box's ADDRESS comes
--- from (docs/DEVICES.md §5a). A socket with no card in it is a box on
--- no network at all, and the assembly will not close over an empty one.
+-- sheets, five lengths of cable, a board and a screwdriver make an open
+-- area box, and a network card with the cover shut over it makes that an
+-- access point. The card is where the finished box's ADDRESS comes from
+-- (docs/DEVICES.md §5a), and the cover will not close over nothing. What
+-- the other parts make is tests/construction/area_box_test.luau.
 --
 -- Then the lock, which is two different facts depending on where the
 -- box came from. What opens THIS one is never written in the file: it
@@ -80,13 +79,13 @@ t.world(
                 "#Gao..#",
                 "#######",
             ],
-            structures: [(4, 1, "player_spawn"), (2, 2, "apc")],
+            structures: [(4, 1, "player_spawn"), (2, 2, "apn")],
             items: [
                 (4, 1, "metal"),
                 (4, 1, "cable_coil"),
-                (4, 1, "machine_board.access_point"),
+                (4, 1, "machine_board.area_control"),
                 (4, 1, "network_card"),
-                (4, 1, "screwdriver"),
+                (3, 1, "screwdriver"),
                 (4, 1, "crowbar"),
                 (5, 1, "laptop"),
             ],
@@ -112,7 +111,11 @@ local p = t.join()
 t.run_ticks(10)
 
 local function take(id: string)
-    t.click(p, 4, 1, assert(t.target_at(p, 4, 1, id)))
+    -- The screwdriver lies beside the builder, clear of the pile.
+    local x = if t.target_at(p, 4, 1, id) ~= nil then 4 else 3
+    local found = t.target_at(p, x, 1, id)
+    assert(found ~= nil, "no " .. id .. " in sight")
+    t.click(p, x, 1, found)
     t.run_ticks(2)
     assert(t.hands(p).held == id, "expected " .. id .. " in hand")
 end
@@ -138,41 +141,27 @@ work("wall_frame", 2.5)
 assert(assert(t.structure_at(4, 1)).state == "wired", "and five lengths of cable wire it")
 
 put_down()
-take("machine_board.access_point")
+take("machine_board.area_control")
 work("wall_frame", 0.5)
 assert(assert(t.structure_at(4, 1)).state == "boarded", "the board says what it is becoming")
-
--- THE REFUSAL NAMES THE CARD. The board spells no component of its own
--- (docs/CONTENT-SCHEMA.md §1.10b) -- what the assembly is short of is
--- read off the SOCKETS of the thing the board builds, and the socket an
--- access point has is the one its address comes out of.
-put_down()
-take("screwdriver")
-local _ = t.messages(p)
-work("wall_frame", 4.5)
-local heard = table.concat(t.messages(p), " | ")
-assert(
-    heard:find("It still needs 1 x network card.", 1, true),
-    "the screwdriver says the box has no address yet, got: " .. heard
-)
-assert(assert(t.structure_at(4, 1)).id == "wall_frame", "and nothing was assembled")
-
-put_down()
-take("network_card")
-work("wall_frame", 0.5)
-assert(t.hands(p).held == nil, "the card goes into the socket whole")
-
--- ...and then the one length of cable the board itself asks for, which
--- is the stack material no socket holds.
+-- One length of cable is the stack material the board asks for.
 take("cable_coil")
 work("wall_frame", 0.5)
-assert(t.hands(p).held == "cable_coil", "a stack gives up a unit and stays in the hand")
-
 put_down()
 take("screwdriver")
 work("wall_frame", 4.5)
+assert(assert(t.structure_at(4, 1)).id == "area_box", "the board makes the open box")
+
+-- The screwdriver stays in the other hand for the way back down.
+t.swap_hands(p)
+t.run_ticks(2)
+take("network_card")
+work("area_box", 0.5)
+assert(t.hands(p).held == nil, "the card goes into the box whole")
+take("crowbar")
+work("area_box", 0.5)
 local box = t.structure_at(4, 1)
-assert(box ~= nil and box.id == "access_point", "the assembly becomes what its board named")
+assert(box ~= nil and box.id == "access_point", "a card alone makes an access point")
 -- The DARK north face: still bolted to the wall it was framed against,
 -- and drawn off because a box built on a bench with no grid under it
 -- has a dead cord (`appearance.device`,
@@ -313,9 +302,9 @@ assert(creatable_count == 1, "its A: exposes exactly one creatable file type")
 laptop.close(p)
 
 -- ---------------------------------------------------------------
--- 3. AND BACK APART. The crowbar takes the whole assembly off,
---    leaving the frame on its wall -- and the card comes back because
---    the SOCKET says what comes out, not the `yields` list.
+-- 3. AND BACK APART. The crowbar opens the cover of an unlocked box and
+--    the screwdriver takes the board out from behind, leaving the frame
+--    on its wall -- and the card comes back, the very one that went in.
 -- ---------------------------------------------------------------
 put_down()
 take("crowbar")
@@ -325,20 +314,25 @@ local coil_before = t.count_items("cable_coil")
 -- click, so the refusal the laptop hint raises is `resolved` and the
 -- box keeps quiet (content/fixtures/access_point.luau).
 local _ = t.messages(p)
-work("access_point", 4.5)
+work("access_point", 0.5)
 local during = t.messages(p)
 local said_during = table.concat(during, " | ")
-assert(
-    among(during, "You start prying the access point apart."),
-    "the crowbar step ran: " .. said_during
-)
+assert(among(during, "You pry the cover open."), "the crowbar opened it: " .. said_during)
 assert(not among(during, NEEDS_LAPTOP), "and the box asked for no laptop: " .. said_during)
+assert(assert(t.structure_at(4, 1)).id == "area_box", "the box stands open")
+put_down()
+t.swap_hands(p)
+t.run_ticks(2)
+work("area_box", 4.5)
 local left = t.structure_at(4, 1)
 assert(left ~= nil and left.id == "wall_frame", "a frame is what is left on the wall")
 assert(left.state == "empty", "standing in its first state, as anything a step leaves does")
 assert(left.sprite == "wall_frame_n", "and still facing the wall it was bolted to")
-assert(t.count_items("machine_board.access_point") == 1, "the board comes back")
-assert(t.count_items("network_card") == 1, "and so does the card, address and all")
+assert(t.count_items("machine_board.area_control") == 1, "the board comes back")
+-- The card comes to the free hand, as a part prised out of a box does.
+t.swap_hands(p)
+t.run_ticks(2)
+assert(t.hands(p).held == "network_card", "and so does the card, address and all")
 assert(t.count_items("cable_coil") == coil_before + 1, "with the wiring as its own pile")
 
 -- ---------------------------------------------------------------
@@ -366,7 +360,7 @@ t.world(
                 "#######",
             ],
             items: [(5, 1, "id_engineering"), (5, 1, "laptop")],
-            structures: [(5, 1, "player_spawn"), (4, 1, "access_point", { "access": "station.engineering", "mount": "north" }), (2, 2, "apc")],
+            structures: [(5, 1, "player_spawn"), (4, 1, "access_point", { "access": "station.engineering", "mount": "north" }), (2, 2, "apn")],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),

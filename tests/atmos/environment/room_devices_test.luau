@@ -160,7 +160,7 @@ local SCRUB_MAP = [==[(
             // about the other machine: tg's scrubber, pointed at one gas with
             // the dial wide open and nothing under it. scrubber_floor_test.luau
             // is the grille's.
-            structures: [(5, 2, "player_spawn"), (2, 1, "air_scrubber", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }), (5, 2, "apc")],
+            structures: [(5, 2, "player_spawn"), (2, 1, "air_scrubber", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }), (5, 2, "apn")],
         ),
     ],
     roof: [
@@ -339,7 +339,7 @@ t.world(
                 (1, 1, "canister", { "blend": "canister_air" }),
                 (2, 1, "pump", "running", { "dir": "east" }),
                 (3, 1, "air_injector"),
-                (4, 2, "apc"),
+                (4, 2, "apn"),
             ],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
@@ -576,7 +576,7 @@ t.world(
                 "#a....g#",
                 "########",
             ],
-            structures: [(1, 2, "player_spawn"), (1, 2, "apc")],
+            structures: [(1, 2, "player_spawn"), (1, 2, "apn")],
             items: [
                 (1, 2, "wrench"),
                 (3, 2, "air_scrubber_fitting"),

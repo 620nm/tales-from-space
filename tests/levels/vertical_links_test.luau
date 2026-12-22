@@ -70,7 +70,7 @@ local function power_world(joint: string)
             .. basement
             .. "]),"
             .. '(rows: ["#####", "#alo#", "#..h#", "#####"],'
-            .. ' structures: [(2, 2, "player_spawn"), (1, 1, "apc")],'
+            .. ' structures: [(2, 2, "player_spawn"), (1, 1, "apn")],'
             .. ' items: [(2, 2, "wirecutters"), (2, 2, "cable_coil")], conduits: ['
             .. upstairs
             .. "])])",

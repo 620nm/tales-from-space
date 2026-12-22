@@ -10,7 +10,7 @@ local ui_controls = require("@helpers/ui_controls")
 
 local CHANNEL = "turbine"
 
--- A powered room: the generator feeds the APC, whose socket at (3, 2)
+-- A powered room: the generator feeds the APN, whose socket at (3, 2)
 -- cords the console and the rotor (docs/POWER.md, "Outlets and cords").
 -- The panel is also the hub both endpoints are joined to.
 t.world(
@@ -45,7 +45,7 @@ t.world(
             ],
             structures: [
                 (4, 4, "player_spawn"),
-                (1, 2, "apc", { "device_link_1": "network_card" }),
+                (1, 2, "apn", { "device_link_1": "network_card" }),
                 (4, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (2, 3, "inlet_compressor", "closed", { "dir": "east" }),
                 (3, 3, "core_rotor", "closed", { "dir": "east" }),
@@ -106,7 +106,7 @@ local function open_console(x: number, y: number): ()
     t.run_ticks(2)
 end
 
--- At round start, the console sharing the APC hub with `core_rotor`
+-- At round start, the console sharing the APN hub with `core_rotor`
 -- auto-links before anyone opens it; the console on the empty hub stays
 -- unlinked.
 local gas_console = assert(t.target_at(p, 5, 4, "turbine_computer"))

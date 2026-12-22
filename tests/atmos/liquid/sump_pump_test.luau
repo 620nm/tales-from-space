@@ -18,7 +18,7 @@ local RING = {
     { x = 5, y = 4 },
 }
 local BEYOND = { x = 6, y = 2 }
-local APC = { x = 6, y = 3 }
+local APN = { x = 6, y = 3 }
 
 local function room(gravity: string, liters: number?): number
     local depth = liters or 2
@@ -38,7 +38,7 @@ local function room(gravity: string, liters: number?): number
             "#.......#",
             "#########",
         },
-        structures = `(5, 3, "player_spawn"), ({APC.x}, {APC.y}, "apc"), (4, 3, "sump_pump", "pumping", \{"pipe": "west"})`,
+        structures = `(5, 3, "player_spawn"), ({APN.x}, {APN.y}, "apn"), (4, 3, "sump_pump", "pumping", \{"pipe": "west"})`,
         run = { { x = 3, y = 3 } },
         cables = {
             { x = 4, y = 3, channel = "l1" },
@@ -86,7 +86,7 @@ for _, service in { 1, 5, 9 } do
 
     -- Let the next 2 s electrical window average four bone-dry atmos passes.
     t.run_seconds(1.5)
-    local idle_w = assert(t.ports_at(APC.x, APC.y, "power")).channels["l1"].out_w
+    local idle_w = assert(t.ports_at(APN.x, APN.y, "power")).channels["l1"].out_w
     assert(math.abs(idle_w - 25.0) < 1.0, `dry reach {service} bills 25 W standby, got {idle_w}`)
 
     local gas_after = assert(conduit_matter.gas(3, 3))
@@ -113,7 +113,7 @@ for _, service in { 1, 5, 9 } do
     scrubber_window.press(p, "service", tostring(service))
     t.run_seconds(2.2)
 
-    local billed = assert(t.ports_at(APC.x, APC.y, "power")).channels["l1"].out_w
+    local billed = assert(t.ports_at(APN.x, APN.y, "power")).channels["l1"].out_w
     local owed = 400 * service
     assert(
         math.abs(billed - owed) < owed * 0.05,
@@ -131,7 +131,7 @@ local function strip(gravity: string, liters: number, kit: boolean?): number
     return bench.world({
         environment = gravity,
         rows = { "######", "#..g.#", "######" },
-        structures = '(2, 1, "player_spawn"), (4, 1, "apc")' .. (if kit then "" else pump),
+        structures = '(2, 1, "player_spawn"), (4, 1, "apn")' .. (if kit then "" else pump),
         items = if kit then '(1, 1, "sump_pump_fitting"), (2, 1, "wrench")' else nil,
         run = { { x = 1, y = 0 } },
         cables = {

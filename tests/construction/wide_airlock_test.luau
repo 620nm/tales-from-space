@@ -66,7 +66,7 @@ t.world(
                 (7, 3, "airlock"),
                 (4, 1, "locker"),
                 (7, 1, "locker"),
-                (1, 1, "apc"),
+                (1, 1, "apn"),
             ],
             items: [(4, 2, "crowbar")],
             conduits: [
@@ -247,7 +247,7 @@ t.world(
                 (1, 3, "player_spawn"),
                 (3, 3, "airlock_wide", { "dir": "east" }),
                 (5, 3, "locker"),
-                (1, 1, "apc"),
+                (1, 1, "apn"),
             ],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),

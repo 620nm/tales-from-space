@@ -35,7 +35,7 @@ t.world(
                 "#a.g#",
                 "#####",
             ],
-            structures: [(1, 1, "player_spawn"), (1, 2, "apc")],
+            structures: [(1, 1, "player_spawn"), (1, 2, "apn")],
             machines: [(2, 1, "games_vendor")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
@@ -238,7 +238,7 @@ t.world(
                 "#....g#",
                 "#######",
             ],
-            structures: [(5, 1, "player_spawn"), (1, 2, "apc")],
+            structures: [(5, 1, "player_spawn"), (1, 2, "apn")],
             machines: [(2, 1, "games_vendor")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),

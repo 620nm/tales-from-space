@@ -27,9 +27,9 @@ assert(not west().powered, "the motor lost power")
 t.run_seconds(6)
 assert(west().open and not west().moving, "a due close cannot force a dark leaf")
 t.set_store_charge(2, 2, 1)
-power.pass() -- the charged cell reopens the APC gates
+power.pass() -- the charged cell reopens the APN gates
 power.pass() -- the next electrical pass delivers through them
-assert(west().powered, "the APC supplies the motor again")
+assert(west().powered, "the APN supplies the motor again")
 t.run_seconds(5.9)
 assert(west().open and not west().moving, "power back waits 6 s before closing")
 t.run_seconds(2.2)
@@ -147,7 +147,7 @@ local function pried_after(hand_toggle: boolean): ()
     t.set_store_charge(2, 2, 1)
     power.pass()
     power.pass()
-    assert(west().powered, "the APC supplies the motor again")
+    assert(west().powered, "the APN supplies the motor again")
     t.run_seconds(5.9)
     assert(west().open and not west().moving, "power back waits 6 s")
 end

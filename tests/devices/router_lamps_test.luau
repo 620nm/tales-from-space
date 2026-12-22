@@ -47,7 +47,7 @@ local function bench(first: { number }): (number, SpecObservedTarget)
             ],
             items: [(4, 3, "encryption_key.medical")],
             machines: [(5, 3, "transceiver.medical"), (7, 3, "network_router")],
-            structures: [(4, 3, "player_spawn"), (2, 2, "apc"), %s],
+            structures: [(4, 3, "player_spawn"), (2, 2, "apn"), %s],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),

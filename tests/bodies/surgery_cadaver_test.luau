@@ -40,7 +40,7 @@ local ARENA = [==[(
                 (1, 1, "player_spawn", { "jobs": "medic" }),
                 (5, 1, "player_spawn", { "jobs": "assistant" }),
                 (3, 2, "optable"),
-                (2, 3, "apc"),
+                (2, 3, "apn"),
             ],
             machines: [(2, 2, "operating_computer")],
             conduits: [

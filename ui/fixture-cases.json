@@ -81,6 +81,11 @@
       "gesture": "primary",
       "note": "an engaged reflection chamber holding a cold gas charge"
     },
+    "apc": {
+      "thing": "apc",
+      "gesture": "primary",
+      "note": "the area power control's script power panel, with no network beside it"
+    },
     "smes": {
       "thing": "smes",
       "gesture": "primary",

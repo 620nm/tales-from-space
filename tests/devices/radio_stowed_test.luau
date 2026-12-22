@@ -58,7 +58,7 @@ t.world(
                 (8, 1, "player_spawn", { "jobs": "medic" }),
                 (12, 1, "player_spawn", { "jobs": "captain" }),
                 (2, 1, "cadaver_chamber"),
-                (2, 2, "apc"),
+                (2, 2, "apn"),
             ],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),

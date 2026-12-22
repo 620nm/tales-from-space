@@ -46,7 +46,7 @@ local ARENA = [==[(
                 (1, 1, "player_spawn", { "jobs": "medic" }),
                 (5, 1, "player_spawn", { "jobs": "assistant" }),
                 (3, 2, "optable"),
-                (2, 3, "apc"),
+                (2, 3, "apn"),
             ],
             conduits: [
                 (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),

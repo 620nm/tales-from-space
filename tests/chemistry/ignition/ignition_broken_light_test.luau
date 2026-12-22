@@ -3,7 +3,7 @@ local ignition_room = require("@helpers/ignition_room")
 -- A SMASHED TUBE SPARKS ONLY IF IT WAS ON (tg light.dm:690-702).
 --
 -- The same ceiling fitting in a room full of ethanol vapor, twice: with
--- no power in the room and its own cell run flat, then fed by an APC and
+-- no power in the room and its own cell run flat, then fed by an APN and
 -- generator. A toolbox swing shatters either (fixtures/light.luau). The dead fitting
 -- breaks in silence and leaves the room unlit; the burning one throws a
 -- spark onto its tile and the room catches.
@@ -40,7 +40,7 @@ local function room(powered: boolean): number
             'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
         ]],
         spawn = { x = 1, y = 1 },
-        structures = if powered then '(1, 1, "apc"),' else "",
+        structures = if powered then '(1, 1, "apn"),' else "",
         items = '(2, 2, "toolbox"),',
         conduits = if powered then table.concat(cables, " ") else "",
         spills = { { x = 2, y = 3, ethanol_mol = ignition_room.POOL_MOL } },

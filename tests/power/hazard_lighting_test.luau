@@ -57,7 +57,7 @@ t.world(
                 (7, 2, "player_spawn"),
                 (4, 1, "vent"),
                 (5, 1, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card" }),
-                (8, 1, "apc"),
+                (8, 1, "apn"),
             ],
             painted: [
                 (1, 1, "thin_nitrogen"), (2, 1, "thin_nitrogen"), (3, 1, "thin_nitrogen"),
@@ -138,7 +138,7 @@ assert(
 -- ---------------------------------------------------------------
 -- 2. A SECOND FLAG UNDERNEATH IT. Part the backbone and the panel
 --    runs the room off its own cell, which puts `low_power` on the
---    network beside the alarm's word (content/fixtures/apc.luau).
+--    network beside the alarm's word (content/lib/power/area_power_panel.luau).
 --    Two conditions now stand on one fitting and the worse of them
 --    is what burns: blue outranks a dimming, so nothing visible
 --    changes, which is exactly the point of an importance order.
@@ -231,7 +231,7 @@ assert(lamp.pulse_period_s ~= nil and math.abs(lamp.pulse_period_s - 1.8) < 0.01
 assert(lamp.pulse_min ~= nil and math.abs(lamp.pulse_min - 0.25) < 0.01, "with a 0.25 trough: " .. tostring(lamp.pulse_min))
 assert(math.abs(lamp.range - 6.0) < 1e-6, "reach untouched by any of it")
 
--- Even when the APC sheds lighting (dropping the fitting onto its own internal
+-- Even when the APN sheds lighting (dropping the fitting onto its own internal
 -- cell), an air alarm hazard STILL outranks internal-battery amber.
 t.set_store_charge(8, 1, 0.10)
 t.run_seconds(3)
@@ -283,7 +283,7 @@ t.world(
                 (4, 1, "vent"),
                 (11, 1, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card" }),
                 (15, 1, "vent"),
-                (17, 1, "apc"),
+                (17, 1, "apn"),
             ],
             painted: [
                 (1, 1, "thin_nitrogen"), (2, 1, "thin_nitrogen"), (3, 1, "thin_nitrogen"),

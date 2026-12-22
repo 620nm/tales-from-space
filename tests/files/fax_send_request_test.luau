@@ -45,7 +45,7 @@ t.world(
                 (3, 2, "access_point", { "device_link_1": "network_card", "mount": "south" }),
                 (3, 1, "airlock_button", { "mount": "north" }),
                 (6, 1, "airlock"),
-                (2, 1, "apc"),
+                (2, 1, "apn"),
             ],
             machines: [
                 (4, 1, "network_router", { "device_link_1": "network_card" }),

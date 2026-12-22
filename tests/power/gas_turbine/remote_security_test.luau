@@ -132,7 +132,7 @@ t.world(
                 (4, 4, "player_spawn", { "jobs": "assistant" }),
                 (4, 5, "player_spawn", { "jobs": "medic" }),
                 (9, 2, "player_spawn", { "jobs": "engineer" }),
-                (2, 1, "apc"),
+                (2, 1, "apn"),
                 (3, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (2, 3, "inlet_compressor", "closed", { "dir": "east" }),
                 (3, 3, "core_rotor", "closed", { "dir": "east" }),

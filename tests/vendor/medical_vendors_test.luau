@@ -24,7 +24,7 @@ t.world(
                 "#...#",
                 "#####",
             ],
-            structures: [(1, 2, "player_spawn"), (1, 2, "apc")],
+            structures: [(1, 2, "player_spawn"), (1, 2, "apn")],
             machines: [(2, 1, "nanomed_plus"), (2, 3, "chemdrobe")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),

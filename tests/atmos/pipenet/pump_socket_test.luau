@@ -87,7 +87,7 @@ t.world(
                 (3, 1, "player_spawn"),
                 (3, 2, "volume_pump"),
                 (4, 2, "connector_port", { "pipe": "west" }),
-                (1, 1, "apc"),
+                (1, 1, "apn"),
             ],
         ),
     ],

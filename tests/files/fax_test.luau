@@ -75,7 +75,7 @@ t.world(
                 (5, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (10, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (16, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
-                (2, 1, "apc"),
+                (2, 1, "apn"),
             ],
             machines: [
                 (4, 1, "network_router", { "device_link_1": "network_card" }),
@@ -329,7 +329,7 @@ t.ui_press(receiver, control(receiver, "fax", "/directory/entry/0/target"))
 t.run_ticks(1)
 assert(data(receiver, "fax").confirming == true, "reverse recipient opens confirmation")
 t.ui_close(sender, "fax")
-local apc = assert(t.target_at(sender, 2, 1, "apc"), "the network's power panel is reachable")
+local apc = assert(t.target_at(sender, 2, 1, "apn"), "the network's power panel is reachable")
 t.click(sender, 2, 1, apc)
 t.run_ticks(2)
 power_window.toggle(sender, "gates_master")

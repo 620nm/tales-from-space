@@ -2,7 +2,7 @@ local conduit_channels = require("@helpers/conduit_channels")
 
 -- A station down to its cells, and the two things it does about it.
 --
--- An APC that has lost its mains runs the room off the cell in its own
+-- An APN that has lost its mains runs the room off the cell in its own
 -- casing. It cannot run the WHOLE room off it -- that is the point of
 -- a reserve -- so the map says which of the panel's output layers are
 -- worth the charge (`l1_reserve` and its two siblings,
@@ -28,7 +28,7 @@ local conduit_channels = require("@helpers/conduit_channels")
 --     AND is dimmer: the panel puts a `low_power` flag on its own
 --     network as it crosses, and every fitting it feeds is a
 --     hardwired child of it and hears the flag as coming from its
---     parent (content/fixtures/apc.luau, content/fixtures/light.luau).
+--     parent (content/lib/power/area_power_panel.luau, content/fixtures/light.luau).
 --     A room on batteries dims without anybody wiring a light to a
 --     panel.
 --
@@ -67,7 +67,7 @@ t.world(
             ],
             structures: [
                 (3, 2, "player_spawn"),
-                (4, 1, "apc", { "l1_reserve": true }),
+                (4, 1, "apn", { "l1_reserve": true }),
             ],
             items: [(3, 2, "wirecutters"), (3, 2, "cable_coil")],
             conduits: [
@@ -126,7 +126,7 @@ assert(math.abs(near.power - 1.0) < 1e-6, "at its own power: " .. near.power)
 assert(near.watts == 40.0, "full tube bills traditional 40 W: " .. tostring(near.watts))
 local TUBE = near.color
 local apc_light = assert(t.light_at(4, 1))
-assert(apc_light.enabled and apc_light.emits and apc_light.color == "#5AC878", "full APC casts dim green ambience: " .. apc_light.color)
+assert(apc_light.enabled and apc_light.emits and apc_light.color == "#5AC878", "full APN casts dim green ambience: " .. apc_light.color)
 
 -- ---------------------------------------------------------------
 -- 2. THE MAINS GO. Part the backbone between the generator and the
@@ -176,7 +176,7 @@ assert(far.color == "#C87A28", "in dull emergency amber: " .. far.color)
 assert(math.abs(far.range - 1.5) < 1e-6, "at a quarter of its reach: " .. far.range)
 assert(math.abs(far.power - 0.75) < 0.01, "and three quarters of its power: " .. far.power)
 apc_light = assert(t.light_at(4, 1))
-assert(apc_light.enabled and apc_light.emits and apc_light.color == "#E05A5A", "discharging APC casts dim red ambience: " .. apc_light.color)
+assert(apc_light.enabled and apc_light.emits and apc_light.color == "#E05A5A", "discharging APN casts dim red ambience: " .. apc_light.color)
 
 -- ---------------------------------------------------------------
 -- 4. THE MAINS COME BACK. Lay the parted length again and everything
@@ -206,8 +206,8 @@ far = assert(t.light_at(10, 2))
 assert(far.emits and far.color == TUBE, "and the far one is back on the mains in its own color")
 
 -- ---------------------------------------------------------------
--- 5. UPSTREAM DISCHARGING STORAGE (SMES) & ALL FOUR APC LIGHT STATES.
---    An APC fed by or charging from a discharging finite SMES dims its
+-- 5. UPSTREAM DISCHARGING STORAGE (SMES) & ALL FOUR APN LIGHT STATES.
+--    An APN fed by or charging from a discharging finite SMES dims its
 --    room lights (18 W) while wearing blue (charging) or green (full),
 --    returns to full brightness (40 W) once generation returns, and
 --    goes dark (black / disabled) when emptied.
@@ -234,7 +234,7 @@ t.world(
             structures: [
                 (2, 2, "player_spawn"),
                 (3, 1, "smes", { "l2": "bidirectional" }),
-                (5, 1, "apc", { "l1_reserve": true }),
+                (5, 1, "apn", { "l1_reserve": true }),
             ],
             items: [(2, 2, "wirecutters"), (2, 2, "cable_coil")],
             conduits: [
@@ -264,19 +264,19 @@ t.tick()
 t.run_seconds(3)
 t.run_seconds(2)
 
--- Generation-backed charging: APC wears blue, lights stay full brightness (40 W).
+-- Generation-backed charging: APN wears blue, lights stay full brightness (40 W).
 t.set_store_charge(5, 1, 0.6)
 t.run_seconds(3)
 local apc_store = assert(t.store_at(5, 1))
-assert(apc_store.charging == "charging", "APC is charging from generator: " .. apc_store.charging)
+assert(apc_store.charging == "charging", "APN is charging from generator: " .. apc_store.charging)
 assert(not apc_store.fed_from_storage, "generator covers the charge, not storage")
 local room_lamp = assert(t.light_at(7, 2))
 assert(math.abs(room_lamp.power - 1.0) < 1e-6, "generation-backed charging keeps lights full: " .. room_lamp.power)
 assert(room_lamp.watts == 40.0)
 local panel_light = assert(t.light_at(5, 1))
-assert(panel_light.enabled and panel_light.color == "#5A96FA", "charging APC casts dim blue ambience: " .. panel_light.color)
+assert(panel_light.enabled and panel_light.color == "#5A96FA", "charging APN casts dim blue ambience: " .. panel_light.color)
 
--- Cut the generator: SMES discharges into the charging APC -> lights dim (18 W) while APC stays blue.
+-- Cut the generator: SMES discharges into the charging APN -> lights dim (18 W) while APN stays blue.
 t.click(q, 2, 2, assert(t.target_at(q, 2, 2, "wirecutters")))
 t.run_ticks(2)
 t.click_conduit(q, 2, 1, assert(t.conduit_instance(2, 1, "power", "l2")))
@@ -285,17 +285,17 @@ t.run_seconds(3)
 t.run_seconds(2)
 
 apc_store = assert(t.store_at(5, 1))
-assert(apc_store.fed and apc_store.fed_from_storage, "APC is fed from the discharging SMES")
-assert(apc_store.charging == "charging", "APC still charges from the SMES: " .. apc_store.charging)
+assert(apc_store.fed and apc_store.fed_from_storage, "APN is fed from the discharging SMES")
+assert(apc_store.charging == "charging", "APN still charges from the SMES: " .. apc_store.charging)
 room_lamp = assert(t.light_at(7, 2))
 assert(math.abs(room_lamp.power - 0.45) < 1e-6, "charging from discharging SMES dims lights: " .. room_lamp.power)
 assert(room_lamp.watts == 18.0, "dimmed tube bills 18 W: " .. tostring(room_lamp.watts))
 panel_light = assert(t.light_at(5, 1))
-assert(panel_light.enabled and panel_light.color == "#5A96FA", "APC light stays blue while charging")
+assert(panel_light.enabled and panel_light.color == "#5A96FA", "APN light stays blue while charging")
 
--- Empty both stores: APC goes black (light disabled).
+-- Empty both stores: APN goes black (light disabled).
 t.set_store_charge(3, 1, 0)
 t.set_store_charge(5, 1, 0)
 t.run_seconds(3)
 panel_light = assert(t.light_at(5, 1))
-assert(not panel_light.enabled and not panel_light.emits, "empty APC casts no ambient light")
+assert(not panel_light.enabled and not panel_light.emits, "empty APN casts no ambient light")

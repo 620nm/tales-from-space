@@ -87,6 +87,8 @@
             Sprite("power_cell_tier_3", "scell", s),
             Sprite("power_cell_tier_4", "hpcell", s),
             Sprite("power_cell_tier_5", "bscell", s),
+            // The megacell (tg battery.dm:4-5).
+            Sprite("battery", "cellbig", s),
             Sprite("power_cell_led_mid", "cell-standard-o1", s),
             Sprite("power_cell_led_full", "cell-standard-o2", s),
         ]),

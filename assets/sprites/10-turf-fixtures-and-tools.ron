@@ -333,7 +333,10 @@
         ("apcov_chg0", Dmi("@wallmounts", "apco3-0", 0)),
         ("apcov_chg1", Dmi("@wallmounts", "apco3-1", 0)),
         ("apcov_chg2", Dmi("@wallmounts", "apco3-2", 0)),
-        ("apcov_lock", Dmi("@wallmounts", "apcox-0", 0)),
+        // The cover lock, `apcox-[locked]` (apc_appearance.dm:49): red
+        // while locked, green while open.
+        ("apcov_locked", Dmi("@wallmounts", "apcox-1", 0)),
+        ("apcov_unlocked", Dmi("@wallmounts", "apcox-0", 0)),
         ("apcov_eq_on", Dmi("@wallmounts", "apco0-3", 0)),
         ("apcov_eq_off", Dmi("@wallmounts", "apco0-1", 0)),
         ("apcov_lt_on", Dmi("@wallmounts", "apco1-3", 0)),

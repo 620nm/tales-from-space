@@ -44,7 +44,7 @@ t.world(
             structures: [
                 (3, 1, "player_spawn", { "jobs": "medic" }),
                 (7, 1, "player_spawn", { "jobs": "assistant" }),
-                (9, 1, "apc"),
+                (9, 1, "apn"),
             ],
             items: [
                 (3, 1, "syringe"),

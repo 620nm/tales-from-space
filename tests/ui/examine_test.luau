@@ -45,7 +45,7 @@ t.world(
                 "#.a.o#a#g#",
                 "##########",
             ],
-            structures: [(2, 1, "player_spawn"), (2, 1, "apc"), (6, 1, "apc")],
+            structures: [(2, 1, "player_spawn"), (2, 1, "apn"), (6, 1, "apn")],
             items: [(1, 1, "burner"), (3, 1, "beaker.libital"), (4, 1, "beaker"), (6, 1, "bottle")],
             machines: [(3, 0, "chem_dispenser")],
             conduits: [
@@ -288,7 +288,7 @@ t.world(
                 "#g....#",
                 "#######",
             ],
-            structures: [(2, 1, "player_spawn"), (2, 1, "apc"), (3, 1, "airlock")],
+            structures: [(2, 1, "player_spawn"), (2, 1, "apn"), (3, 1, "airlock")],
             items: [(5, 1, "beaker")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),

@@ -98,7 +98,7 @@ end
 --
 -- The compartment below is a sealed corridor with a vent at one end, a
 -- canister on a connector port in the middle of it, and a real wired
--- grid: a generator, an APC, a backbone pair and a room circuit running
+-- grid: a generator, an APN, a backbone pair and a room circuit running
 -- west under everything to the vent's own tile. That grid is not
 -- decoration -- cable is what powers a station, so a map without it is
 -- a map whose fan never turns.
@@ -148,7 +148,7 @@ local SUPPLY_MAP = [==[(
                 (3, 1, "pump", "running", { "dir": "west" }),
                 (4, 1, "connector_port", { "pipe": "west" }),
                 (4, 1, "canister", { "blend": "canister_air" }),
-                (7, 1, "apc"),
+                (7, 1, "apn"),
             ],
         ),
     ],
@@ -160,8 +160,8 @@ local SUPPLY_MAP = [==[(
     blends: {
         "canister_air": (rows: [("o2", 392.86967015394526), ("n2", 1477.93828296008)], temperature_k: 293.15, amount: per_m3),
     },
-    // Backbone (L2) under the generator and the APC; room circuit (L1) from the
-    // APC's own tile west along the corridor to the vent.
+    // Backbone (L2) under the generator and the APN; room circuit (L1) from the
+    // APN's own tile west along the corridor to the vent.
 
 )]==]
 
@@ -176,7 +176,7 @@ t.set_environment({ sink_k = 293.15, insolation = 0 })
 t.tick()
 
 local apc = assert(t.store_at(7, 1))
-assert(apc ~= nil, "the map wired an APC")
+assert(apc ~= nil, "the map wired an APN")
 assert(
     assert(apc.delivering).environment == true,
     "and the generator behind it feeds the class a vent draws (atmosmachinery.dm:18)"
@@ -252,7 +252,7 @@ local dark = assert(t.store_at(7, 1))
 assert(assert(dark.delivering).environment == false, "the breaker took the environment class down")
 assert(
     assert(t.structure_at(7, 1)).fields["lunatic/tfs:power_alarm"] == true,
-    "and the APC is calling it"
+    "and the APN is calling it"
 )
 
 local dark_net = pipe_moles(3, 1)
@@ -315,7 +315,7 @@ local RELIEF_MAP = [==[(
                 (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
-            structures: [(4, 1, "player_spawn"), (1, 1, "vent"), (6, 1, "apc")],
+            structures: [(4, 1, "player_spawn"), (1, 1, "vent"), (6, 1, "apn")],
         ),
     ],
     roof: [

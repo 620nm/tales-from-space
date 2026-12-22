@@ -9,7 +9,7 @@ local ui_controls = require("@helpers/ui_controls")
 
 local CHANNEL = "turbine"
 
--- The generator feeds the APC, whose socket at (6, 4) cords the console
+-- The generator feeds the APN, whose socket at (6, 4) cords the console
 -- and whose hub the console and rotor are joined to; the main runs on
 -- under the rotor at (3, 1), the bus its watts feed.
 -- The intake pocket at (1, 1) is far hotter than tier-one parts are rated
@@ -59,7 +59,7 @@ t.world(
             ],
             structures: [
                 (3, 2, "player_spawn"),
-                (1, 4, "apc", { "device_link_1": "network_card" }),
+                (1, 4, "apn", { "device_link_1": "network_card" }),
                 (2, 1, "inlet_compressor", "closed", { "dir": "east" }),
                 (3, 1, "core_rotor", "closed", { "dir": "east" }),
                 (4, 1, "turbine_outlet", "closed", { "dir": "east" }),

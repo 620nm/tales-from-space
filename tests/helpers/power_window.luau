@@ -1,7 +1,7 @@
 -- Read and press the power panel (content/lib/power/power_panel.luau,
--- ui/documents/power.ts) for APCs, SMES banks, and gravity batteries.
+-- ui/documents/power.ts) for APNs, SMES banks, and gravity batteries.
 -- Works on both pure script documents (`state.live`) and native-composed
--- documents (`state.script.live`, e.g. APC with link/parts modules).
+-- documents (`state.script.live`, e.g. APN with link/parts modules).
 local controls = require("@helpers/ui_controls")
 
 local window = {}

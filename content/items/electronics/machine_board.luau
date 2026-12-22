@@ -19,26 +19,23 @@ return {
     inhand_sprite = { "held_board_l", "held_board_r" },
     category = "machine components",
     variants = {
-        access_point = {
-            name_label = "lunatic/tfs:entity.machine_board.access_point.name",
-            name = "machine board (access point)",
+        area_control = {
+            name_label = "lunatic/tfs:entity.machine_board.area_control.name",
+            name = "machine board (area control)",
             -- A STRUCTURE board, for the same reason the thermomachine's
             -- is one: what it builds has states, a transition table and
             -- -- here -- a wall to hang on, which is what a structure
             -- entry describes and a finished machine cannot.
             --
-            -- tg has no board for its wall boxes at all: an APC's
-            -- electronics are their own kind of item
-            -- (`/obj/item/electronics/apc`, apc_tool_act.dm:19-21) and
-            -- the access console has no circuit. One board grammar for
+            -- tg's power control module (`/obj/item/electronics/apc`,
+            -- apc_tool_act.dm:19-21), as a board: one board grammar for
             -- every assembly in this pack is worth more than tg's second
-            -- kind of insert, so the wall frame reads a board exactly as
-            -- the machine frame does.
+            -- kind of insert.
             --
-            -- Its network socket is the product's and is derived; the
-            -- one length of cable is the stack material no socket holds.
+            -- What it makes is the OPEN box. Which box that closes into is
+            -- the card and the battery's to say (lib/power/area_box.luau).
             board = {
-                structure = "access_point",
+                structure = "area_box",
                 parts = { cable_coil = 1 },
             },
         },

@@ -64,7 +64,7 @@ local function gauge_pct(player: number): number
 end
 
 -- A wired department in miniature, the same shape device_power_test
--- uses: a generator and an APC in the west corner, a branch circuit
+-- uses: a generator and an APN in the west corner, a branch circuit
 -- running east and up under the machine's own tile, and the unit
 -- standing at the end of a short charged run. Every powered
 -- atmospherics device takes its supply from the branch under its own
@@ -105,7 +105,7 @@ t.world(
                 (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
-            structures: [(5, 2, "player_spawn"), (5, 1, "thermomachine"), (2, 2, "apc")],
+            structures: [(5, 2, "player_spawn"), (5, 1, "thermomachine"), (2, 2, "apn")],
         ),
     ],
     roof: [
@@ -125,11 +125,11 @@ t.run_seconds(3) -- the electrical pass is 0.5 Hz; let one land
 
 assert(assert(t.structure_at(5, 1)).id == "thermomachine", "a unit stands on the bench")
 assert(assert(t.structure_at(5, 1)).state == "off", "switched off out of the crate")
--- Whether the bench's APC is delivering the class the unit draws.
+-- Whether the bench's APN is delivering the class the unit draws.
 local function feeding(): boolean
     return assert(assert(t.store_at(2, 2)).delivering).environment == true
 end
-assert(feeding(), "with the bench's APC feeding its circuit")
+assert(feeding(), "with the bench's APN feeding its circuit")
 assert(t.network_feed(5, 1, "power", "environment") == "l1", "which reaches the machine's own tile")
 
 t.click(p, 5, 1, assert(t.target_at(p, 5, 1, "thermomachine")))
@@ -224,7 +224,7 @@ assert(
 t.tick()
 near(assert(conduit_matter.temperature(3, 1)), caught_k, 1e-9, "the next tick moves no heat")
 near(assert(conduit_matter.energy(3, 1)), caught_j, 1e-6, "nor any joule")
-assert(not feeding(), "the APC has nothing to hand the environment class")
+assert(not feeding(), "the APN has nothing to hand the environment class")
 assert(t.network_segment(5, 1, "power", "l1").segment ~= nil, "the cable under the machine is still cable")
 assert(t.network_feed(5, 1, "power", "environment") == nil, "but nothing on it is carrying")
 assert(
