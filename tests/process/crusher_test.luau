@@ -54,7 +54,8 @@ end
 local id = press().entity
 
 local function click_press()
-    t.click(p, X, Y, assert(t.target_at(p, X, Y, "crusher"), "the crusher is in view"))
+    local target = assert(t.target_at(p, X, Y, "crusher"), "the crusher is in view")
+    t.click(p, X, Y, target)
     t.run_ticks(2)
 end
 
@@ -66,7 +67,8 @@ end
 -- Picks `item` off the floor and sets it on the bed; the sprite it wears.
 local function load_from(x: number, y: number, item: string): string
     local lying = assert(t.item_at(x, y, item), item .. " lies on the floor")
-    t.click(p, x, y, assert(t.target_at(p, x, y, item), item .. " is in view"))
+    local target = assert(t.target_at(p, x, y, item), item .. " is in view")
+    t.click(p, x, y, target)
     t.run_ticks(2)
     assert(t.hands(p).held == item, item .. " is in hand")
     click_press()
