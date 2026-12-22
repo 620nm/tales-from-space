@@ -22,6 +22,9 @@ palette rules, animation timing and LED restraint policy. Nothing here ships.
 - [aseprite-documents.md](aseprite-documents.md) holds the layer and tag layout of
   every first-party `.aseprite`: tags as DMI states, cels only on the tags that
   show them, linked static parts, and no baked pipe stubs or seated cells.
+- [rig-marks-guide.md](rig-marks-guide.md) shows how to paint points, regions
+  and cues into a document, with the crusher as its example; the template to
+  copy is `assets/originals/art/templates/rig_template.aseprite`.
 - [elemental-asset-guide.md](elemental-asset-guide.md) holds the ground, water,
   air and fire art rules, importer arms and tile-connectivity mechanisms;
   [elemental-source-inventory.md](elemental-source-inventory.md) lists the
