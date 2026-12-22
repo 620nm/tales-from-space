@@ -25,6 +25,8 @@ palette rules, animation timing and LED restraint policy. Nothing here ships.
 - [rig-marks-guide.md](rig-marks-guide.md) shows how to paint points, regions
   and cues into a document, with the crusher as its example; the template to
   copy is `assets/originals/art/templates/rig_template.aseprite`.
+- [hand-points.md](hand-points.md) shows how to give a new body hands that hold
+  every in-hand picture, and where the human's grips are.
 - [elemental-asset-guide.md](elemental-asset-guide.md) holds the ground, water,
   air and fire art rules, importer arms and tile-connectivity mechanisms;
   [elemental-source-inventory.md](elemental-source-inventory.md) lists the
