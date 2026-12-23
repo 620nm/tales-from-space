@@ -204,6 +204,8 @@ local PLANT = [==[(
     environment: (gravity_m_s2: Exact(9.80665)),
     blends: {
         "naphtha_drum": (rows: [("naphtha", 20.0)], temperature_k: 293.15, amount: total),
+        "methane_drum": (rows: [("methane", 200.0)], temperature_k: 293.15, amount: total),
+        "iron_bed": (rows: [("iron", 0.2)], temperature_k: 293.15, amount: total),
         // 700 kPa in the furnace's 20 L, over its 600 kPa stop.
         "held_gas": (rows: [("methane", 1.53)], temperature_k: 1100.0, amount: total),
         // 1026 mL, over the drawer's 1000.
@@ -226,8 +228,8 @@ local PLANT = [==[(
             conduits: [%s],
             structures: [
                 (3, 2, "player_spawn"),
-                (1, 1, "connector_port"),
-                (1, 1, "dewar", { "blend": "naphtha_drum" }),
+                (1, 1, "connector_port", { "pipe": "east" }),
+                (1, 1, %s),
                 (3, 1, "pyrolyzer", %s),
                 %s
             ],
@@ -237,7 +239,10 @@ local PLANT = [==[(
     roof: [".........", ".........", ".........", "........."],
 )]==]
 
-local function plant(powered: boolean, props: string, pipes: { number }?): number
+-- A tank on the port and a pump standing between that port and the inlet.
+type PumpedFeed = { pump: string, tank: string, blend: string }
+
+local function plant(powered: boolean, props: string, pipes: { number }?, pumped: PumpedFeed?): number
     local conduits: { string } = {}
     for _, x in pipes or { 2, 4, 5 } do
         conduits[#conduits + 1] =
@@ -254,7 +259,12 @@ local function plant(powered: boolean, props: string, pipes: { number }?): numbe
     -- The box carries a battery, so a plant without power has none.
     local generator = if powered then "g" else "."
     local box = if powered then '(6, 2, "apn"),' else ""
-    t.world(PLANT:format(generator, table.concat(conduits, ", "), props, box), 0)
+    local tank = '"dewar", { "blend": "naphtha_drum" }'
+    if pumped ~= nil then
+        tank = `"{pumped.tank}", \{ "blend": "{pumped.blend}" }`
+        box ..= `(2, 1, "{pumped.pump}", \{ "dir": "east", "on": true }),`
+    end
+    t.world(PLANT:format(generator, table.concat(conduits, ", "), tank, props, box), 0)
     local player = t.join()
     t.run_seconds(4)
     return player
@@ -455,6 +465,24 @@ for y, id in { "beaker", "bottle" } do
         assert(back + still < DOSE_MOL - 0.05, `the room gets the rest: {back} and {still}`)
     end
 end
+
+-- A pump joined straight to the inlet, with no pipe between, feeds it: naphtha
+-- as a liquid, and methane as a gas over a bed of iron.
+plant(true, "{ \"on\": true }", { 4, 5 }, { pump = "liquid_pump", tank = "dewar", blend = "naphtha_drum" })
+t.run_seconds(20)
+assert(furnace().state == "working", "it runs on pumped naphtha, got " .. tostring(furnace().state))
+assert(wears() == "fire lamp_working flange_west flange_east", "joined on both sides: " .. wears())
+assert(solid("polymer_resin") > 0.1, "and makes resin, got " .. solid("polymer_resin"))
+
+plant(
+    true,
+    "{ \"on\": true, \"blend\": \"iron_bed\" }",
+    { 4, 5 },
+    { pump = "volume_pump", tank = "canister", blend = "methane_drum" }
+)
+t.run_seconds(30)
+assert(furnace().state == "working", "it runs on pumped methane, got " .. tostring(furnace().state))
+assert(gas_in(5, "hydrogen") > 0.01, "and makes hydrogen, got " .. gas_in(5, "hydrogen"))
 
 local full = plant(true, "{ \"blend\": \"full_drawer\" }")
 open_panel(full)

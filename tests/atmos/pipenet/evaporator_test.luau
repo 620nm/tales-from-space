@@ -278,6 +278,38 @@ assert(
 t.run_seconds(15)
 assert(pipe_of(3, 1, "co2") > 1e-2, "gas now crosses west to east")
 
+-- A pump joined straight to the inlet, with no pipe between, feeds the jar.
+local DIRECT: { { pump: string, feed: string, key: string, reversed: boolean } } = {
+    { pump = "volume_pump", feed = "outlet_gas", key = "co2", reversed = false },
+    { pump = "liquid_pump", feed = "feed", key = "water", reversed = false },
+    { pump = "liquid_pump", feed = "feed", key = "water", reversed = true },
+}
+for _, case in DIRECT do
+    local into = if case.reversed then -1 else 1
+    local dir = if case.reversed then "west" else "east"
+    t.world(
+        room(
+            { pipe(3 - 2 * into, 1, case.feed), pipe(3 + into, 1) },
+            `(3, 2, "player_spawn"), (3, 1, "evaporator", \{ "inverted": {case.reversed} }), `
+                .. `({3 - into}, 1, "{case.pump}", \{ "dir": "{dir}", "on": true }),`,
+            "",
+            true
+        ),
+        7
+    )
+    local fed = t.join()
+    t.run_seconds(1.5)
+    local why = `{case.pump} pointing {dir}`
+    expect(3, "standby", "evaporator", "led_ready flange_west flange_east", why .. " joins the inlet")
+    local still = assert(t.target_at(fed, 3, 1, "evaporator"))
+    t.click(fed, 3, 1, still)
+    t.run_ticks(2)
+    ui_controls.toggle(fed, "on")
+    t.run_seconds(20)
+    local arrived = held_in(still, case.key) + pipe_of(3 + into, 1, case.key)
+    assert(arrived > 0.5, `{why} feeds the jar, got {arrived} mol of {case.key}`)
+end
+
 -- ---------------------------------------------------------------
 -- 3. THE ELEMENT GIVES NO MORE HEAT THAN IT DRAWS
 -- ---------------------------------------------------------------

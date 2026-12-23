@@ -5,7 +5,7 @@
 local dock_panel = require("@lib/dock_panel")
 local dock_thermostat = require("@lib/dock_thermostat")
 local evaporator_look = require("@lib/process/evaporator_look")
-local ignition = require("@lib/ignition")
+local inlet = require("@lib/process/inlet")
 local open_outlet = require("@lib/process/open_outlet")
 
 local evaporator = {}
@@ -21,12 +21,11 @@ export type EvaporatorStatus =
     | "destroyed"
 
 type PropertyRow = { value: unknown }
--- The two mouths by what they do now; nil or false with no pipe there.
+-- The two mouths, and which way they work now; false with nothing joined.
 type Mouths = {
     reversed: boolean,
     west_joined: boolean,
     east_joined: boolean,
-    inlet_joined: boolean,
     outlet_joined: boolean,
 }
 type Condensed = { ml: number, moles: number }
@@ -50,8 +49,6 @@ local FEED_TO_ML = 2500
 local LEAST_POURED_ML = 0.05
 local LEAST_FED_ML = 1
 
-local CONDUIT = "pipe"
-local CHANNEL = "l3"
 local CONDENSED: { MatterPhase } = { "solid", "liquid" }
 local LIQUID: { MatterPhase } = { "liquid" }
 local PORT_KEYS = { "inverted", "in_kpa", "out_kpa" }
@@ -104,7 +101,6 @@ local function read_mouths(machine: Handle): Mouths
         reversed = reversed,
         west_joined = west_joined,
         east_joined = east_joined,
-        inlet_joined = if reversed then east_joined else west_joined,
         outlet_joined = if reversed then west_joined else east_joined,
     }
 end
@@ -145,20 +141,6 @@ local function liquid(reading: MatterRead): Condensed
     return { ml = ml, moles = moles }
 end
 
--- The pipe run the inlet opens into; nil with no length of pipe there.
-local function inlet_run(machine: Handle, mouths: Mouths): MatterOwner?
-    local tile = machine.tile
-    if tile == nil or not mouths.inlet_joined then
-        return nil
-    end
-    local at = ignition.tile_beside(tile, if mouths.reversed then 1 else -1, 0)
-    if at == nil then
-        return nil
-    end
-    local pipe = sim.conduit_at(at, CONDUIT, CHANNEL)
-    return if pipe ~= nil then at:conduit(pipe.instance) else nil
-end
-
 -- Fills the jar: the docked vessel first, then liquid off the inlet run.
 -- Nothing is ever handed back to either here.
 local function fill_jar(
@@ -187,7 +169,7 @@ local function fill_jar(
     if jar_ml >= FEED_BELOW_ML then
         return
     end
-    local run = inlet_run(machine, mouths)
+    local run = inlet.run(machine, mouths.reversed)
     local reading = if run ~= nil then sim.matter_read(run) else nil
     if run == nil or reading == nil then
         return
