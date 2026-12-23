@@ -7,9 +7,9 @@
 -- electrolyzer's mixed gas is safe until something lights it; from there
 -- up it lights itself (reactions/autoignition/hydrogen_autoignition.luau).
 --
--- Energy is the lower heating value. The 285.83 kJ/mol the electrolyzer
--- spends is the higher one, and the difference is the latent heat the steam
--- gives back as it condenses. tg's 2.8 MJ/mol is not ported.
+-- Energy is the lower heating value. The electrolyzer pays for the higher
+-- one (lib/matter/water_energy.luau), and the difference is the latent heat
+-- the steam gives back as it condenses. tg's 2.8 MJ/mol is not ported.
 --
 -- Rate: 4.5 times methane's at full ramp, as tg's own divisors have it: a
 -- real hydrogen flame is several times as fast as methane's. No flash point

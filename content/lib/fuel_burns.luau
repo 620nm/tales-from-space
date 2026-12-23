@@ -13,6 +13,7 @@
 -- Protection Guide to Hazardous Materials, 14th ed., 2010) as PubChem's HSDB
 -- annotations quote them, but hydrogen's.
 local ignition = require("@lib/ignition")
+local water_energy = require("@lib/matter/water_energy")
 
 local fuel_burns = {}
 
@@ -20,7 +21,7 @@ local DH_F_METHANE = -74.87e3
 local DH_F_ETHANE = -84.0e3
 local DH_F_HCN = 135.14e3
 local DH_F_CO2 = -393.51e3
-local DH_F_WATER_GAS = -241.826e3
+local DH_F_WATER_GAS = -water_energy.BURN_J_PER_MOL
 
 local GAS_FIRE_DIVISOR = 9.0
 
@@ -31,7 +32,8 @@ fuel_burns.hydrogen = table.freeze({
     fuel = "hydrogen",
     oxygen = 0.5,
     products = { ["water:gas"] = 1.0 },
-    energy = -DH_F_WATER_GAS,
+    -- Shared with what the electrolyzer pays to undo it.
+    energy = water_energy.BURN_J_PER_MOL,
     divisor = 2.0,
     window = ignition.WINDOWS.hydrogen_fire,
     autoignition_k = 847,
