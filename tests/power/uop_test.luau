@@ -1,4 +1,4 @@
--- The three lamps on a utility outlet port, and what each of them
+-- The three power lamps on a utility outlet port, and what each of them
 -- means.
 --
 -- A port is the one place on the deck where the wiring under it is
@@ -24,7 +24,7 @@
 -- the list without anybody rewiring anything.
 --
 -- The art folds those five words into three pictures, and only an open
--- cap shows them (assets/originals/art/subfloor/electrical/
+-- lid shows them (assets/originals/art/subfloor/electrical/
 -- utility_outlet_port.md).
 --
 -- `emergency` is the one word not asserted here: it needs a panel
@@ -115,7 +115,7 @@ for _, channel in ipairs({ "l1", "l2", "l3" }) do
 end
 assert(powered_port.powered and powered_port.feed == "l2", "cover state does not alter the outlet feed")
 for _, channel in ipairs({ "l1", "l2", "l3" }) do
-    assert(not lamp_drawn("uop_led_" .. channel .. "_active"), "a closed cover hides the " .. channel .. " lamp")
+    assert(not lamp_drawn("uop_pow_" .. channel .. "_active"), "a closed cover hides the " .. channel .. " lamp")
 end
 
 t.click(p, 7, 1, outlet_target)
@@ -128,7 +128,7 @@ assert(open_port.sprite == "utility_outlet_port_open", "open cover uses its own 
 assert(open_power.powered == powered_port.powered and open_power.feed == powered_port.feed, "opening preserves power")
 for _, channel in ipairs({ "l1", "l2", "l3" }) do
     assert(open_power.channels[channel] == powered_port.channels[channel], "opening preserves " .. channel)
-    assert(lamp_drawn("uop_led_" .. channel .. "_active"), "an open cover shows the bright " .. channel .. " lamp")
+    assert(lamp_drawn("uop_pow_" .. channel .. "_active"), "an open cover shows the bright " .. channel .. " lamp")
 end
 
 t.click(p, 7, 1, assert(t.target_at(p, 7, 1, "utility_outlet_port")))
@@ -136,7 +136,7 @@ t.tick()
 local closed_again = assert(t.structure_at(7, 1))
 local closed_power = assert(t.outlet_at(7, 1))
 assert(closed_again.state == "closed", "second empty-hand click closes the cover")
-assert(not lamp_drawn("uop_led_l2_active"), "closing the cover hides the lamps again")
+assert(not lamp_drawn("uop_pow_l2_active"), "closing the cover hides the lamps again")
 assert(closed_again.sprite == "utility_outlet_port", "closed cover restores its base sprite")
 assert(closed_power.powered == powered_port.powered and closed_power.feed == powered_port.feed, "closing preserves power")
 for _, channel in ipairs({ "l1", "l2", "l3" }) do
@@ -262,11 +262,11 @@ assert(starved.channels["l1"] == "starved", "the run is fed by a panel that stop
 assert(not starved.powered, "so the port is dead")
 assert(starved.feed == nil, "with nothing live to bind to")
 
--- Starved is still a connected cable; a layer with none stays blank.
+-- Starved is still a connected cable; a layer with none stays gray.
 t.click(p, 5, 2, assert(t.target_at(p, 5, 2, "utility_outlet_port")))
 t.tick()
-assert(lamp_drawn("uop_led_l1_connected", 5, 2), "a starved layer draws dull")
-assert(lamp_drawn("uop_led_l2_disconnected", 5, 2), "a layer with no cable draws blank")
+assert(lamp_drawn("uop_pow_l1_connected", 5, 2), "a starved layer draws dull")
+assert(lamp_drawn("uop_pow_l2_disconnected", 5, 2), "a layer with no cable draws gray")
 
 all = assert(t.outlet_at(7, 1))
 assert(all.channels["l3"] == "starved", "the spare main is starved for the same reason: " .. all.channels["l3"])
@@ -298,8 +298,8 @@ t.run_ticks(5)
 t.click(p, 7, 1, assert(t.target_at(p, 7, 1, "utility_outlet_port")))
 t.tick()
 assert(assert(t.outlet_at(7, 1)).channels["l2"] == "inactive", "the backbone is still parted")
-assert(lamp_drawn("uop_led_l2_connected"), "an inactive layer draws dull")
-assert(lamp_drawn("uop_led_l3_active"), "a carrying layer draws bright")
+assert(lamp_drawn("uop_pow_l2_connected"), "an inactive layer draws dull")
+assert(lamp_drawn("uop_pow_l3_active"), "a carrying layer draws bright")
 
 -- `starved` and `emergency` are the two words a bench like this cannot
 -- reach: both need a panel down to its own cell, which is the whole
