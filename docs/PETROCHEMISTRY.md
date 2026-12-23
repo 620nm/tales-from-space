@@ -112,9 +112,12 @@ cold room does not light. Grass and moss only take a flame: a solid's
 autoignition point depends on how it is piled and for how long it is heated,
 so there is no one figure to port. Plasma fire asks for no latch.
 
-`hydrogen_fire` is 2 H2 + O2 → 2 H2O, 241.83 kJ per mole of hydrogen. Burning
-an electrolyzer's gas and condensing the steam returns less than the
-285.83 kJ/mol the split cost (`tests/chemistry/ignition/hydrogen_fire_test.luau`).
+`hydrogen_fire` is 2 H2 + O2 → 2 H2O, 241.83 kJ per mole of hydrogen. The
+electrolyzer's price follows from that and from what water holds at its own
+temperature (`content/lib/matter/water_energy.luau`): 287.1 kJ/mol at 298 K,
+where the measured figure is 285.83. No temperature of water, ice or fire
+returns more than the split cost, and a 1500 K fire returns about 2 % less
+(`tests/chemistry/ignition/hydrogen_fire_test.luau`).
 
 ## Equipment and products
 

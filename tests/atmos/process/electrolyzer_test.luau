@@ -375,7 +375,7 @@ do
     assert(status(player) == "working", "the window follows")
     t.run_seconds(4)
     local early = audit(books)
-    -- 20 kW at 285.83 kJ/mol is 0.07 mol a second.
+    -- 20 kW at 287 kJ/mol is 0.07 mol a second.
     assert(early > 0.2 and early < 0.36, `about four seconds' worth: {early} mol`)
     local busy = billed()
     assert(busy > 20000 and busy <= 20100, `splitting, it bills 20 kW more: {busy} W`)
@@ -391,7 +391,7 @@ do
 end
 
 -- Ice in the beaker: it melts what it splits, and the melting comes out of the
--- same 20 kW, so each second's dose is smaller than water's 0.0700 mol.
+-- same 20 kW, so each second's dose is smaller than water's 0.0697 mol.
 do
     local player = plant({ props = `\{"on": true}`, east = true, pools = {} })
     local beaker = assert(t.target_at(player, 5, 1, "beaker"), "an empty beaker")
@@ -411,8 +411,10 @@ do
     local made = audit(books)
     local left = assert(t.vessel(beaker)).contents.water
     assert((left.solid or 0) > 0.1 and (left.liquid or 0) < 1e-6, "the rest is still frozen")
-    -- 285.83 kJ to split, 6.01 to melt and 0.76 to warm from 253.15 K, a mole.
-    local dose = 20 / (285.83 + 6.01 + 0.76)
+    -- A mole at 273.15 K: 241.826 kJ of fire, 40.66 + (75.3 - 26.9) * 100 / 1000
+    -- of vaporization and (30.5 - 26.9) * (273.15 - 20.28) / 1000 for the
+    -- coldest fire; and 6.01 to melt and 0.76 to warm from 253.15 K.
+    local dose = 20 / (241.826 + 45.5 + 0.910 + 6.01 + 0.76)
     local doses = math.round(made / dose)
     assert(
         doses >= 3 and math.abs(made / doses - dose) < 2e-4,

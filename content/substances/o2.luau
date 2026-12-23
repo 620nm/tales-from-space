@@ -41,11 +41,13 @@
 -- tg: /datum/reagent/oxygen, `color = COLOR_GRAY` (other_reagents.dm:
 -- 983). tg carries oxygen as a reagent as well as a gas, which is why
 -- the shelf can dispense it at all.
+local water_energy = require("@lib/matter/water_energy")
+
 return {
     id = "o2",
     name = "oxygen",
     molar_mass = 32.0,
-    cv = { solid = 46.0, liquid = 53.0, gas = 20.0 },
+    cv = { solid = 46.0, liquid = 53.0, gas = water_energy.OXYGEN_CV },
     phase = { melt = 54.33, boil = 90.2, l_fus = 444, l_vap = 6820, critical = 154.58 },
     density = { solid = 1.33, liquid = 1.141 },
     -- Liquid oxygen near 90 K, approximate (CRC).

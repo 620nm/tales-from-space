@@ -7,6 +7,7 @@
 -- zero work and raise condenser back-pressure, penalizing the expansion ratio.
 -- Extracted electrical work is strictly subtracted from the exhaust steam's
 -- thermal energy so First and Second Law conservation hold unconditionally.
+local water_energy = require("@lib/matter/water_energy")
 local progress_lib = require("@lib/power/turbine_progress")
 
 local steam_turbine_stages = {}
@@ -30,12 +31,11 @@ export type SteamWork = {
 
 -- Ideal gas constant, kPa*L/(K*mol).
 local R = 8.314462618
--- Water thermodynamic properties matching content/substances/water.luau.
-local STEAM_BOIL_K = 373.15
-local WATER_FREEZE_K = 273.15
+local STEAM_BOIL_K = water_energy.PHASE.boil
+local WATER_FREEZE_K = water_energy.PHASE.melt
 local WATER_SAFE_MIN_K = 280.0
-local WATER_CV_GAS = 40.0
-local WATER_L_VAP = 40660.0
+local WATER_CV_GAS = water_energy.CV.gas
+local WATER_L_VAP = water_energy.PHASE.l_vap
 -- Minimum pressure head to drive flow or extract work.
 local MIN_DELTA_KPA = 0.01
 local MIN_PRESSURE_RATIO = 1.02

@@ -35,11 +35,13 @@
 -- through the mouth it came in by.
 -- tg: /datum/gas/hydrogen (gas_types.dm:229), /datum/reagent/hydrogen
 -- (other_reagents.dm:1028).
+local water_energy = require("@lib/matter/water_energy")
+
 return {
     id = "hydrogen",
     name = "hydrogen",
     molar_mass = 2.016,
-    cv = 20.5,
+    cv = water_energy.HYDROGEN_CV,
     phase = "gas_only",
     dangerous = true,
     -- Colorless in reality; what a panel tints it with (tg: other_reagents.dm:1031 (COLOR_GRAY)).
