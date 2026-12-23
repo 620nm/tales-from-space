@@ -57,8 +57,13 @@ local LIQUID: { MatterPhase } = { "liquid" }
 local PORT_KEYS = { "inverted", "in_kpa", "out_kpa" }
 local REVERSE_FLOW = "reverse_flow"
 
--- The element's draw, W. The structure's `light` block bills it while lit.
-local ELEMENT_W = 1200
+-- The stock element at full power, W; a better laser raises it. The structure's
+-- `light` block bills what it put in the jar over the last `BILLED_PASSES`, one
+-- electrical pass long, because a jar at its setpoint takes heat in bursts. The
+-- load is rounded up to `BILL_STEP_W`, so it is not rewritten on every pass.
+local ELEMENT_W = 10000
+local BILLED_PASSES = 4
+local BILL_STEP_W = 200
 
 evaporator.BAY_FIELD = BAY_FIELD
 
@@ -244,9 +249,9 @@ local function reverse_flow(ev: InteractionActPayload): boolean
 end
 
 local THERMOSTAT: dock_thermostat.ThermostatOpts = {
-    -- Above water's boil at one atmosphere, so steam can enter a line that
-    -- already stands at room pressure.
-    target_k = 400,
+    -- Well above water's boil at one atmosphere, so steam pushes into a line
+    -- already at room pressure, and under the 480 K where naphtha chars.
+    target_k = 450,
     coeff = 0.1,
     max_k = 1000,
     has_parts = true,
@@ -254,6 +259,7 @@ local THERMOSTAT: dock_thermostat.ThermostatOpts = {
     own_loop = true,
     heat_only = true,
     slack_k = 0.5,
+    element_w = ELEMENT_W,
 }
 
 local PANEL: dock_panel.DockOpts = {
@@ -277,15 +283,29 @@ local function wear_bare(machine: Handle, state: string): ()
     evaporator_look.wear(machine, {
         state = state,
         powered = false,
-        heating = false,
+        heating_w = 0,
         pipe_west = mouths.west_joined,
         pipe_east = mouths.east_joined,
     })
 end
 
+-- Records a pass's `joules` in `given`, and answers the load of the last few, W.
+local function billed_w(given: { number }, joules: number): number
+    table.insert(given, joules)
+    if #given > BILLED_PASSES then
+        table.remove(given, 1)
+    end
+    local total_j = 0
+    for _, spent_j in given do
+        total_j += spent_j
+    end
+    return math.ceil(total_j / (BILLED_PASSES * PASS_SECONDS) / BILL_STEP_W) * BILL_STEP_W
+end
+
 -- One pass over a machine: settles its state, works it, dresses it. Answers
--- its condition, nil once it can never work again.
-local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
+-- its condition, nil once it can never work again. `given` is the heat of its
+-- last passes, nil for a pass that only shows the bay door.
+local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
     if not machine.alive or machine.state == "destroyed" then
         return nil
     end
@@ -306,8 +326,8 @@ local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
 
     local status: EvaporatorStatus
     local state: string
-    local heating = false
-    if bay_moved or (type(bay_until) == "number" and sim.tick() < bay_until) then
+    local heating_w = 0
+    if given == nil or (type(bay_until) == "number" and sim.tick() < bay_until) then
         status = "bay"
         state = if vessel ~= nil then "open_beaker" else "open_empty"
     elseif not powered then
@@ -321,7 +341,7 @@ local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
         else
             status, state = "working", "working"
             fill_jar(machine, mouths, jar, vessel, held)
-            heating = dock_thermostat.heat(machine, machine, THERMOSTAT)
+            heating_w = billed_w(given, dock_thermostat.heat(machine, machine, THERMOSTAT))
         end
     end
     if was ~= state then
@@ -330,7 +350,7 @@ local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
     evaporator_look.wear(machine, {
         state = state,
         powered = powered,
-        heating = heating,
+        heating_w = heating_w,
         pipe_west = mouths.west_joined,
         pipe_east = mouths.east_joined,
         jar = evaporator_look.liquid_color(jar),
@@ -347,9 +367,10 @@ function evaporator.on_initialize(ev: EntityInitializeDonePayload): ()
     end
     sim.spawn_task(machine, function()
         local told: EvaporatorStatus? = nil
+        local given: { number } = {}
         while true do
             sim.sleep(PASS_SECONDS)
-            local status = pass(machine, false)
+            local status = pass(machine, given)
             if status == nil then
                 return
             end
@@ -378,7 +399,7 @@ function evaporator.on_transfer(ev: EntityTransferDonePayload): ()
         key = BAY_FIELD,
         value = sim.tick() + sim.ticks(BAY_SECONDS),
     })
-    pass(machine, true)
+    pass(machine, nil)
 end
 
 -- `structure.changed`: a machine opened up or burst switches off, and its

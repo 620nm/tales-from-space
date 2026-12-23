@@ -47,7 +47,7 @@ Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_r
 | `sump_pump` / `pump` / `steam_generator` | 2000 W (400 W @ 10 L/s) / 1500 W / 1200 W |
 | `liquid_pump` / `filter` / `mixer`, `temperature_pump` | 800 W (160 W @ 10 L/s) / 600 W / 500 W |
 | `air_scrubber` / `vent`, `bidirectional_vent` / `temperature_gate` | 400 W (10 W @ 5 L/s) / 150 W / 100 W |
-| `evaporator` | 100 W controls, 1200 W element |
+| `evaporator` | 100 W controls, element up to 10 kW with stock parts, billed as the heat it puts in |
 
 `utility_outlet_port` and `life_support_power_unit` draw on no load class: they pass whatever their cable carries. tg's high-volume vent is EQUIP (`vent_pump.dm:362-364`) and is not shipped. `air_sensor` declares no network and draws nothing.
 

@@ -168,7 +168,7 @@
               "max": 1000,
               "min": 2.7,
               "step": 10,
-              "value": 400
+              "value": 450
             }
           },
           "document": "script",

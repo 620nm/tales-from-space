@@ -7,11 +7,14 @@
 -- Balance: 32 C and 64 H on both sides (24 + 4 + 4 C, 48 + 16 H), with resin
 -- read as naphtha's own CH2 units; 448.88 g in, 448.88 g out.
 --
--- By mass that is 75.0 % feedstock, 14.3 % methane and 10.7 % coke. The
--- split is a convention: a real naphtha cracker makes ethylene, propylene
--- and butadiene (43 % of the feed in one patent example) beside aromatic
--- gasoline and fuel oil, none of which has a substance here. Resin and coke
--- carry all of it.
+-- By mass that is 75.0 % feedstock, 14.3 % methane and 10.7 % carbon. A real
+-- naphtha cracker makes about 14 % methane, 25-35 % ethylene, 14-18 %
+-- propylene, 4-6 % butadiene and 5-10 % aromatics (J. Marcos, IST Lisbon
+-- thesis on naphtha cracking for olefins). The methane is that figure. Resin
+-- stands for the olefins, already polymerized and with the leftovers
+-- recracked; carbon stands for the hydrogen-poor aromatics, tar and
+-- coke, which have no substance here. Taking 14 % out as methane leaves about
+-- that much carbon short of hydrogen, so the two go together.
 --
 -- Window: patent examples of naphtha steam cracking run coil outlets of
 -- 780-865 C, 1053-1138 K. The bell starts above the 920 K end of `ash`, so

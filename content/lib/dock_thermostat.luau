@@ -32,6 +32,9 @@ export type ThermostatOpts = {
     heat_only: boolean?,
     -- How far under its setpoint the matter may stand before `heat` acts.
     slack_k: number?,
+    -- An element of this many watts at the stock `coeff`, which then scales the
+    -- watts. A pass closes the whole gap as far as they reach.
+    element_w: number?,
 }
 
 local tasks: { [string]: Task } = {}
@@ -182,11 +185,11 @@ function dock_thermostat.dial_view(
 end
 
 -- One `CADENCE_SECS` step of `machine`'s thermostat on the matter in `body`,
--- with no power check. Answers whether it put energy in or took it out.
-local function heat(machine: Handle, body: Handle, opts: ThermostatOpts): boolean
+-- with no power check. Answers the joules it put in, negative for taken out.
+local function heat(machine: Handle, body: Handle, opts: ThermostatOpts): number
     local read = sim.matter_read(body)
     if read == nil or read.moles <= MOLAR_EPSILON or read.heat_capacity_j_per_k <= 0 then
-        return false
+        return 0
     end
     local scales = read_scales(machine, opts.has_parts)
     local coeff = scale_knob(scales, "coeff", opts.coeff)
@@ -199,15 +202,20 @@ local function heat(machine: Handle, body: Handle, opts: ThermostatOpts): boolea
         else raw_target
     local slack_k = opts.slack_k
     if slack_k ~= nil and target - read.temp_k < slack_k and read.temp_k - target < slack_k then
-        return false
+        return 0
     end
-    local raw_fraction = coeff * CADENCE_SECS
-    local fraction = if raw_fraction < 0 then 0 elseif raw_fraction > 1 then 1 else raw_fraction
-    local energy = (target - read.temp_k) * read.heat_capacity_j_per_k * fraction
+    local gap_j = (target - read.temp_k) * read.heat_capacity_j_per_k
+    local energy: number
+    if opts.element_w ~= nil then
+        local most_j = opts.element_w * coeff / opts.coeff * CADENCE_SECS
+        energy = math.clamp(gap_j, -most_j, most_j)
+    else
+        energy = gap_j * math.clamp(coeff * CADENCE_SECS, 0, 1)
+    end
     if energy > MOLAR_EPSILON or (energy < -MOLAR_EPSILON and opts.heat_only ~= true) then
-        return sim.matter.add_energy({ owner = body, joules = energy }) == nil
+        return if sim.matter.add_energy({ owner = body, joules = energy }) == nil then energy else 0
     end
-    return false
+    return 0
 end
 dock_thermostat.heat = heat
 

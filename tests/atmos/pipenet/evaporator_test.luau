@@ -179,15 +179,16 @@ assert(type(ui_controls.live_value(ui, "out_kpa")) == "number", "and the outlet"
 local data = ui_controls.record(assert(ui.data, "missing script data"))
 assert(ui_controls.live_value(ui, "inverted") == false and data.status == "standby", "and which is which")
 local dial = ui_controls.record(assert(data.target_k, "missing target_k dial"))
-near(ui_controls.number(dial.value), 400, 1e-9, "its dial opens above water's boil")
+near(ui_controls.number(dial.value), 450, 1e-9, "its dial opens above water's boil")
 
 local ethanol_before = assert(t.matter_totals().substances.ethanol)
 ui_controls.toggle(p, "on")
 t.run_seconds(1.5)
 expect(3, "working", "evaporator", "boil bubbles heater led_working flange_west flange_east", "heating a wet jar")
 assert(tint(p, 3, "evaporator_boil") == "#65D4FF", "mostly water reads as water")
+t.run_seconds(1)
 local element = assert(t.light_at(3, 1))
-assert(element.emits and element.watts == 1200, "the lit element glows and draws its full load")
+assert(element.emits and element.watts == 10000, "the lit element glows and draws its full load")
 assert(held_in(machine, "water") > 1.0, "the inlet fed the jar")
 assert(held_in(machine, "ethanol") > 0.4, "and so did the beaker")
 
@@ -252,7 +253,7 @@ for _, x in { 2, 4 } do
     ui_controls.toggle(w, "on")
     t.run_seconds(1.5)
 end
-expect(2, "working", "evaporator", "heater led_working flange_west flange_east", "heating a dry jar")
+expect(2, "working", "evaporator", "led_working flange_west flange_east", "a dry jar is hot at once, and its element rests")
 t.run_seconds(15)
 local outlet = pipe_of(1, 1, "co2")
 assert(outlet > 1.0, "the outlet run holds its gas: " .. outlet)
@@ -279,7 +280,33 @@ t.run_seconds(15)
 assert(pipe_of(3, 1, "co2") > 1e-2, "gas now crosses west to east")
 
 -- ---------------------------------------------------------------
--- 3. NO OUTLET PIPE, NOTHING TO HEAT, NO POWER, AND A WRECK
+-- 3. THE ELEMENT GIVES NO MORE HEAT THAN IT DRAWS
+-- ---------------------------------------------------------------
+t.world(
+    room(
+        { pipe(5, 1), pipe(6, 1), pipe(7, 1) },
+        '(3, 2, "player_spawn"), (2, 1, "evaporator"), (4, 1, "evaporator"),',
+        "",
+        true
+    ),
+    7
+)
+local warm = t.join()
+t.run_seconds(1.5)
+local jar = assert(t.target_at(warm, 4, 1, "evaporator"))
+assert(t.charge(jar, "water", 100, { phase = "liquid", temperature = 293.15 }), "1.8 L of cold water")
+t.click(warm, 4, 1, jar)
+t.run_ticks(2)
+local cold = assert(t.vessel(jar))
+ui_controls.toggle(warm, "on")
+t.run_seconds(10)
+local heated = assert(t.vessel(jar))
+local gained_j = (heated.temp_k - cold.temp_k) * cold.heat_capacity_j_per_k
+assert(gained_j <= 10000 * 10.5, "ten seconds of 10 kW cannot give more: " .. gained_j .. " J")
+assert(gained_j >= 10000 * 9, "and a cold jar takes all of it: " .. gained_j .. " J")
+
+-- ---------------------------------------------------------------
+-- 4. NO OUTLET PIPE, NOTHING TO HEAT, NO POWER, AND A WRECK
 -- ---------------------------------------------------------------
 t.world(
     room(

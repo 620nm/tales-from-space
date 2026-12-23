@@ -10,8 +10,8 @@ local evaporator_look = {}
 export type EvaporatorReading = {
     state: string,
     powered: boolean,
-    -- Whether the element is putting heat in, not only switched on.
-    heating: boolean,
+    -- What the element is putting in now, W; 0 while it is idle.
+    heating_w: number,
     pipe_west: boolean,
     pipe_east: boolean,
     jar: string?,
@@ -112,7 +112,7 @@ local function add_shut(
 ): ()
     local state = reading.state
     local working = state == "working"
-    local heating = working and reading.heating
+    local heating = working and reading.heating_w > 0
     local bay_open = state == "open_empty" or state == "open_beaker"
     local jar = if bay_open then reading.jar else reading.jar or reading.vessel
     if jar ~= nil then
@@ -165,13 +165,14 @@ end
 function evaporator_look.wear(machine: Handle, reading: EvaporatorReading): ()
     local stack = evaporator_look.stack(reading)
     sim.appearance.set_layers({ subject = machine, layers = stack.layers, colors = stack.colors })
-    if reading.state == "working" and reading.heating then
+    if reading.state == "working" and reading.heating_w > 0 then
         sim.light.set({
             entity = machine,
             enabled = true,
             color = HEATER_LIGHT.color,
             range = HEATER_LIGHT.range,
             power = HEATER_LIGHT.power,
+            watts = reading.heating_w,
         })
     else
         sim.light.set({ entity = machine, enabled = false })
