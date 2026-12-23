@@ -4,8 +4,7 @@ local ui_controls = require("@helpers/ui_controls")
 
 -- The evaporator (lib/process/evaporator.luau): liquid in from the inlet or a
 -- docked vessel, gas alone out of the outlet, nothing back from either, and a
--- picture for each condition. `steam_generator_test.luau` is the line dock
--- that pools both ways.
+-- picture for each condition.
 
 local PREFIX = "evaporator_"
 

@@ -280,11 +280,6 @@
       "gesture": "primary",
       "note": "an evaporator opened by its primary click"
     },
-    "steam-generator": {
-      "thing": "steam_generator",
-      "gesture": "primary",
-      "note": "a steam generator opened by its primary click"
-    },
     "electrolyzer": {
       "thing": "electrolyzer",
       "props": { "on": true },

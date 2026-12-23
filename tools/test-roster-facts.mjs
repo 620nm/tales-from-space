@@ -330,7 +330,7 @@ fact("one blend is the air an unpainted tile opens with", () => {
 
 fact("chem dispenser, reaction chamber, electrolyzer, and pyrolyzer offer only standard entries", () => {
   const machines = roster.machines ?? [];
-  for (const id of ["chem_dispenser", "chem_heater"]) {
+  for (const id of ["chem_dispenser"]) {
     assert(machines.some((entry) => entry.id === id), `roster.machines includes ${id}`);
     assert.deepEqual(
       machines.filter((entry) => entry.base === id).map((entry) => entry.id),

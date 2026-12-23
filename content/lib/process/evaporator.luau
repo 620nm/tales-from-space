@@ -58,12 +58,8 @@ local PORT_KEYS = { "inverted", "in_kpa", "out_kpa" }
 local REVERSE_FLOW = "reverse_flow"
 
 -- The stock element at full power, W; a better laser raises it. The structure's
--- `light` block bills what it put in the jar over the last `BILLED_PASSES`, one
--- electrical pass long, because a jar at its setpoint takes heat in bursts. The
--- load is rounded up to `BILL_STEP_W`, so it is not rewritten on every pass.
+-- `light` block bills what it put in the jar (lib/dock_thermostat.luau).
 local ELEMENT_W = 10000
-local BILLED_PASSES = 4
-local BILL_STEP_W = 200
 
 evaporator.BAY_FIELD = BAY_FIELD
 
@@ -289,19 +285,6 @@ local function wear_bare(machine: Handle, state: string): ()
     })
 end
 
--- Records a pass's `joules` in `given`, and answers the load of the last few, W.
-local function billed_w(given: { number }, joules: number): number
-    table.insert(given, joules)
-    if #given > BILLED_PASSES then
-        table.remove(given, 1)
-    end
-    local total_j = 0
-    for _, spent_j in given do
-        total_j += spent_j
-    end
-    return math.ceil(total_j / (BILLED_PASSES * PASS_SECONDS) / BILL_STEP_W) * BILL_STEP_W
-end
-
 -- One pass over a machine: settles its state, works it, dresses it. Answers
 -- its condition, nil once it can never work again. `given` is the heat of its
 -- last passes, nil for a pass that only shows the bay door.
@@ -341,7 +324,7 @@ local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
         else
             status, state = "working", "working"
             fill_jar(machine, mouths, jar, vessel, held)
-            heating_w = billed_w(given, dock_thermostat.heat(machine, machine, THERMOSTAT))
+            heating_w = dock_thermostat.billed_w(given, dock_thermostat.heat(machine, machine, THERMOSTAT))
         end
     end
     if was ~= state then

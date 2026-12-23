@@ -71,7 +71,7 @@ function temperatureTone(kelvin: number, targetK: number): Tone {
 }
 
 const hasThermostat = (mode: DockPanelState["mode"]): boolean =>
-  mode === "thermostat" || mode === "line_dock" || mode === "flow_dock";
+  mode === "thermostat" || mode === "flow_dock";
 
 function portRow(label: string, kpa: Json | undefined): ListRow {
   const joined = typeof kpa === "number";
@@ -118,7 +118,7 @@ function headerReadouts(state: DockPanelState, live: Live): ListRow[] {
   }
 
   if (hasThermostat(mode) || mode === "mint") {
-    const piped = mode === "line_dock" || mode === "flow_dock";
+    const piped = mode === "flow_dock";
     const powered = reading(live, "dock.powered");
     if (typeof powered === "boolean") {
       rows.push({
@@ -144,19 +144,6 @@ function headerReadouts(state: DockPanelState, live: Live): ListRow[] {
       S.tfs(east ? "module.flow_dock.outlet.west" : "module.flow_dock.outlet.east"),
       reading(live, east ? "in_kpa" : "out_kpa"),
     ));
-  }
-
-  if (mode === "line_dock") {
-    const lineKpa = reading(live, "line_kpa");
-    const limitKpa = reading(live, "line_limit_kpa");
-    const full = typeof lineKpa === "number" && typeof limitKpa === "number" && lineKpa >= limitKpa;
-    rows.push({
-      label: S.tfs("module.line_dock.line"),
-      value: typeof lineKpa !== "number"
-        ? S.tfs("module.room.line.none")
-        : full ? S.tfs("module.room.line.full") : S.tfs("module.room.line.ok"),
-      tone: typeof lineKpa !== "number" || full ? "off" : "on",
-    });
   }
 
   return rows;
@@ -252,15 +239,6 @@ export function dockBody(
       matterBlock(`${id}/matter/dock/body`, { ...dockedMatter, section: null }),
     ]));
   }
-  if (state.mode === "line_dock") {
-    const lineMatter = matterOf(live, "matter.port.back");
-    if (lineMatter) {
-      out.push(Section(`${id}/matter/line`, S.tfs("module.line_dock.line"), [
-        matterBlock(`${id}/matter/line/body`, { ...lineMatter, section: null }),
-      ]));
-    }
-  }
-
   const actions = state.actions ?? [];
   if (actions.length) {
     out.push(Stack(`${id}/act`, actionNodes(id, doc, actions, active), { dir: "column", gap: 4 }));

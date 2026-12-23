@@ -5,7 +5,7 @@ local ui_controls = require("@helpers/ui_controls")
 --
 -- The reaction chamber declares an environment modifier -- a fifth of
 -- a percent of itself per kelvin the room stands away from twenty
--- degrees (machines/chem_heater.luau) -- and its own script takes that
+-- degrees (structures/process/chem_heater.luau) -- and its own script takes that
 -- modifier away from a chamber whose laser is rung three or better
 -- (fixtures/chem_heater.luau). The engine does the arithmetic; the
 -- handler only ever answers with data, at the four moments a roster is
@@ -27,7 +27,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- the map.
 local T20C = 293.15
 
--- The prototype's own block (machines/chem_heater.luau), spelled once
+-- The prototype's own block (structures/process/chem_heater.luau), spelled once
 -- here so the expected number is derived rather than copied.
 local IDEAL_K = 293.15
 local LOSS_PER_K = 0.002
@@ -99,16 +99,10 @@ t.world(
                 "#a....#.....#.#",
                 "###############",
             ],
-            structures: [
+            structures: [(2, 1, "chem_heater"), (4, 1, "chem_heater", { "laser_1": "micro_laser.tier3" }), (8, 1, "chem_heater"), (10, 1, "chem_heater", { "laser_1": "micro_laser.tier3" }), 
                 (3, 2, "player_spawn", { "jobs": "assistant" }),
                 (9, 2, "player_spawn", { "jobs": "engineer" }),
                 (1, 2, "apn"),
-            ],
-            machines: [
-                (2, 1, "chem_heater"),
-                (4, 1, "chem_heater", { "laser_1": "micro_laser.tier3" }),
-                (8, 1, "chem_heater"),
-                (10, 1, "chem_heater", { "laser_1": "micro_laser.tier3" }),
             ],
             items: [(3, 2, "part_replacer")],
             painted: [

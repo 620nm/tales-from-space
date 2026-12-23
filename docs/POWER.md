@@ -31,23 +31,25 @@ machine default (`_machinery.dm:118`).
 
 | class | tg | who draws on it |
 |---|---|---|
-| `equipment` | AREA_USAGE_EQUIP | every corded structure and machine naming none: `content/machines/*.luau`, `access_point`, `cadaver_chamber`, `freezer`, and the Bay-line `evaporator` and `steam_generator` and the `electrolyzer` (not tg atmospherics) |
+| `equipment` | AREA_USAGE_EQUIP | every corded structure and machine naming none: `content/machines/*.luau`, `access_point`, `cadaver_chamber`, `freezer`, `chem_heater`, `evaporator`, `electrolyzer` and `pyrolyzer` |
 | `lighting` | AREA_USAGE_LIGHT, `light.dm:12` | `light` |
 | `environment` | AREA_USAGE_ENVIRON, `door.dm:16`, `atmosmachinery.dm:18`, `_air_alarm.dm:10` | `airlock`, `airlock_wide`, `windoor`, `windoor_secure`; `vent`, `bidirectional_vent`, `air_scrubber`, `air_injector`, `pump`, `volume_pump`, `liquid_pump`, `sump_pump`, `temperature_gate`, `temperature_pump`, `filter`, `mixer`, `thermomachine`; `air_alarm` |
 
 ### Powered atmospheric fixture draws
 
-Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_rate_lps × service` on rate-dialed fixtures, or `watts × service` on non-rate fixtures). Active-transfer fixtures bill their power-window average physical load (compression/flow work for gas, thermal rate for heat, moved-volume share for liquid) down to a `25 W` standby floor (`tuning.power.pipe_device_w`, capped at the fixture's ceiling). The script-driven `steam_generator` bills flat `atmos.watts` while on. `evaporator`, `electrolyzer` and `pyrolyzer` bill up to `atmos.watts` for their controls while on, and their element or cell as `light.watts`, only while it works. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation; `digital_valve` is likewise unpowered (`0 W`) while remaining remote-controllable.
+Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_rate_lps × service` on rate-dialed fixtures, or `watts × service` on non-rate fixtures). Active-transfer fixtures bill their power-window average physical load (compression/flow work for gas, thermal rate for heat, moved-volume share for liquid) down to a `25 W` standby floor (`tuning.power.pipe_device_w`, capped at the fixture's ceiling). `evaporator`, `electrolyzer` and `pyrolyzer` bill up to `atmos.watts` for their controls while on, and their element or cell as `light.watts`, only while it works. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation; `digital_valve` is likewise unpowered (`0 W`) while remaining remote-controllable.
 
 | fixture | ceiling `watts` (stock ceiling) |
 |---|---|
 | `electrolyzer` | 100 W, and 20 kW while it splits water |
 | `pyrolyzer` | 3000 W while its fire is lit, billed by its `light.watts`, beside 100 W for its controls and outlet valve |
 | `volume_pump` / `air_injector` / `thermomachine` | 4500 W (4500 W) / 4000 W (1000 W @ 50 L/s) / 3500 W |
-| `sump_pump` / `pump` / `steam_generator` | 2000 W (400 W @ 10 L/s) / 1500 W / 1200 W |
+| `sump_pump` / `pump` | 2000 W (400 W @ 10 L/s) / 1500 W |
 | `liquid_pump` / `filter` / `mixer`, `temperature_pump` | 800 W (160 W @ 10 L/s) / 600 W / 500 W |
 | `air_scrubber` / `vent`, `bidirectional_vent` / `temperature_gate` | 400 W (10 W @ 5 L/s) / 150 W / 100 W |
 | `evaporator` | 100 W controls, element up to 10 kW with stock parts, billed as the heat it puts in |
+
+The reaction chamber (`chem_heater`) is no pipe device: a corded structure drawing the appliance's 100 W, and through its `light.watts` the work of its element, up to 1.5 kW with a stock laser. Cooling moves the vessel's heat into the room's air, free above room temperature and at a tenth of the Carnot limit below it, so a very cold dial cools very slowly.
 
 `utility_outlet_port` and `life_support_power_unit` draw on no load class: they pass whatever their cable carries. tg's high-volume vent is EQUIP (`vent_pump.dm:362-364`) and is not shipped. `air_sensor` declares no network and draws nothing.
 

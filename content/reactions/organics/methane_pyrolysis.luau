@@ -14,7 +14,7 @@
 --
 -- Window: iron-catalyzed methane decomposition runs 700-900 C
 -- (973.15-1173.15 K, the plateau here). The bench heater tops out at
--- 1000 K (machines/chem_heater.luau), on the plateau. Shared bell
+-- 1000 K (structures/process/chem_heater.luau), on the plateau. Shared bell
 -- exponent and rescaled base rate (the engine's docs/chemistry/rate-law.md).
 local DH_F_METHANE = -74.87e3
 

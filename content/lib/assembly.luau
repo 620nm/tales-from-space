@@ -108,10 +108,14 @@ function assembly.board_frame(words: FrameWords): { { [string]: any } }
     }
 end
 
--- Two generic disassembly rungs for a board-built machine: a screwdriver flips
--- the maintenance panel and a crowbar takes the machine apart behind the open
--- panel (tg's `_machinery.dm:899-968, 1049`).
-function assembly.machine_disassembly(into: string, state: string): { { [string]: any } }
+-- The generic rungs of a board-built thing: a screwdriver flips the maintenance
+-- panel and a crowbar takes it apart behind the open panel, by `apart`
+-- (tg's `_machinery.dm:899-968, 1049`).
+local function panel_ladder(apart: { [string]: any }): { { [string]: any } }
+    apart.sound = "smash"
+    apart.at = "panel_open"
+    apart.tool = "crowbar"
+    apart.hint = assembly.back(ui_label.pack("lunatic/tfs:ui.affordance.deconstruct"))
     return {
         {
             sound = "smash",
@@ -140,14 +144,19 @@ function assembly.machine_disassembly(into: string, state: string): { { [string]
                 },
             },
         },
-        {
-            sound = "smash",
-            at = "panel_open",
-            tool = "crowbar",
-            hint = assembly.back(ui_label.pack("lunatic/tfs:ui.affordance.deconstruct")),
-            disassemble = { into = into, state = state },
-        },
+        apart,
     }
+end
+
+-- A machine goes back to the frame it was, board and parts inside.
+function assembly.machine_disassembly(into: string, state: string): { { [string]: any } }
+    return panel_ladder({ disassemble = { into = into, state = state } })
+end
+
+-- A structure leaves a bare frame and drops `yields` beside it; its sockets
+-- hand back what is fitted.
+function assembly.structure_disassembly(yields: { [string]: number }): { { [string]: any } }
+    return panel_ladder({ gone = true, leaves = "machine_frame", yields = yields })
 end
 
 return assembly

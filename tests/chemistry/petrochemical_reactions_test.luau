@@ -35,9 +35,9 @@ t.world(
                 "#...a#",
                 "######",
             ],
-            structures: [(2, 2, "player_spawn"), (4, 2, "apn")],
+            structures: [(4, 1, "chem_heater"), (2, 2, "player_spawn"), (4, 2, "apn")],
             items: [(1, 2, "beaker"), (4, 2, "beaker")],
-            machines: [(3, 1, "chem_dispenser"), (4, 1, "chem_heater")],
+            machines: [(3, 1, "chem_dispenser")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),

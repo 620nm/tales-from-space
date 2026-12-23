@@ -71,8 +71,7 @@ t.world(
                 "#.....#",
                 "#######",
             ],
-            structures: [(3, 3, "player_spawn")],
-            machines: [(3, 4, "chem_heater")],
+            structures: [(3, 4, "chem_heater"), (3, 3, "player_spawn")],
             items: [
                 (1, 1, "beaker", { "blend": "cold" }),
                 (2, 1, "beaker", { "blend": "silence_floor" }),

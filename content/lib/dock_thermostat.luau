@@ -1,6 +1,7 @@
 -- Pack-owned dock thermostat loop, dial state, and part-scale evaluation.
 -- Runs tg's `E = (target - T) * coeff * dt * C` (`chem_heater.dm:172`) on a
--- 0.5 s cadence over `sim.matter.add_energy` and `parts.scale`.
+-- 0.5 s cadence, within what its element can give and bills. No heat is made
+-- or lost: heating is electric work, and cooling moves heat into the room.
 local dock_thermostat = {}
 
 local ON_FIELD = "lunatic/tfs:dock_on"
@@ -9,6 +10,14 @@ local SEAT = "dock"
 local TCMB_K = 2.7
 local CADENCE_SECS = 0.5
 local MOLAR_EPSILON = 1e-12
+-- Cooling below room temperature works at this share of the Carnot limit,
+-- about what a thermoelectric cooler manages.
+local COOLING_EFFICIENCY = 0.1
+-- The load billed is the average of this many steps, one electrical pass, since
+-- a vessel at its setpoint takes heat in bursts. It is rounded up to
+-- `BILL_STEP_W`, so it is not rewritten on every step.
+local BILLED_STEPS = 4
+local BILL_STEP_W = 50
 
 export type ScaleLaw = {
     mul: number,
@@ -23,18 +32,19 @@ export type ThermostatOpts = {
     max_k: number,
     has_parts: boolean?,
     pipe_switch: boolean?,
-    sprite_field: string?,
-    loaded_sprite: string?,
-    state_driven: boolean?,
+    -- The declared layer worn while a vessel is docked.
+    loaded_layer: string?,
     -- The machine's own pass calls `heat`; the switch starts no loop here.
     own_loop: boolean?,
     -- An element that cannot cool what stands above its setpoint.
     heat_only: boolean?,
     -- How far under its setpoint the matter may stand before `heat` acts.
     slack_k: number?,
-    -- An element of this many watts at the stock `coeff`, which then scales the
-    -- watts. A pass closes the whole gap as far as they reach.
-    element_w: number?,
+    -- What the element gives at the stock `coeff`, W; `parts.scale` on `coeff`
+    -- scales it.
+    element_w: number,
+    -- Closes tg's share of the gap a step, not all of it, for a gentle arrival.
+    eased: boolean?,
 }
 
 local tasks: { [string]: Task } = {}
@@ -113,54 +123,15 @@ local function is_powered(machine: Handle): boolean
 end
 dock_thermostat.is_powered = is_powered
 
-local function sync_appearance_with(
-    machine: Handle,
-    opts: ThermostatOpts,
-    override_on: boolean?,
-    override_loaded: boolean?,
-    override_powered: boolean?
-): ()
-    if not machine.alive then
+local function sync_appearance(machine: Handle, opts: ThermostatOpts, loaded: boolean?): ()
+    if not machine.alive or opts.loaded_layer == nil then
         return
     end
-    local loaded = if override_loaded ~= nil
-        then override_loaded
-        else (#sim.seat.contents(machine, SEAT) > 0)
-    if opts.sprite_field ~= nil and opts.loaded_sprite ~= nil then
-        if loaded then
-            sim.field.set({
-                entity = machine,
-                key = opts.sprite_field,
-                value = opts.loaded_sprite,
-            })
-        else
-            sim.field.clear({ entity = machine, key = opts.sprite_field })
-        end
-        return
-    end
-    if opts.state_driven then
-        local on = if override_on ~= nil
-            then override_on
-            else is_on(machine, opts)
-        local running = on and (if override_powered ~= nil then override_powered else is_powered(machine))
-        local wanted = if running and loaded
-            then "running_loaded"
-            elseif running then "running"
-            elseif loaded then "loaded"
-            else "empty"
-        if machine.state ~= wanted then
-            sim.appearance.set_state({ entity = machine, state = wanted })
-        end
-    end
-end
-
-local function sync_appearance(
-    machine: Handle,
-    opts: ThermostatOpts,
-    override_on: boolean?,
-    override_loaded: boolean?
-)
-    sync_appearance_with(machine, opts, override_on, override_loaded, nil)
+    local docked = if loaded ~= nil then loaded else #sim.seat.contents(machine, SEAT) > 0
+    sim.appearance.set_layers({
+        subject = machine,
+        layers = if docked then { opts.loaded_layer } else {},
+    })
 end
 dock_thermostat.sync_appearance = sync_appearance
 
@@ -184,8 +155,28 @@ function dock_thermostat.dial_view(
     }
 end
 
+-- Moves up to `most_j` of work's worth of heat out of `body` into the room, and
+-- answers the work. A body hotter than the room gives its heat up for nothing;
+-- a colder one costs the Carnot work over `COOLING_EFFICIENCY`. All of it, work
+-- included, ends in the room's air, so with no air there is no cooling.
+local function cool(machine: Handle, body: Handle, temp_k: number, wanted_j: number, most_j: number): number
+    local at = machine.tile
+    local room = if at ~= nil then sim.matter_read(at.matter) else nil
+    if at == nil or room == nil or room.moles <= MOLAR_EPSILON then
+        return 0
+    end
+    local work_per_j = math.max(room.temp_k / temp_k - 1, 0) / COOLING_EFFICIENCY
+    local moved_j = math.min(wanted_j, most_j / math.max(work_per_j, 1))
+    local work_j = moved_j * work_per_j
+    if sim.matter.add_energy({ owner = at.matter, joules = moved_j + work_j }) ~= nil then
+        return 0
+    end
+    sim.matter.add_energy({ owner = body, joules = -moved_j })
+    return work_j
+end
+
 -- One `CADENCE_SECS` step of `machine`'s thermostat on the matter in `body`,
--- with no power check. Answers the joules it put in, negative for taken out.
+-- with no power check. Answers the electric work it took, J.
 local function heat(machine: Handle, body: Handle, opts: ThermostatOpts): number
     local read = sim.matter_read(body)
     if read == nil or read.moles <= MOLAR_EPSILON or read.heat_capacity_j_per_k <= 0 then
@@ -194,40 +185,56 @@ local function heat(machine: Handle, body: Handle, opts: ThermostatOpts): number
     local scales = read_scales(machine, opts.has_parts)
     local coeff = scale_knob(scales, "coeff", opts.coeff)
     local scaled_max = scale_knob(scales, "max_k", opts.max_k)
-    local max_k = if scaled_max > TCMB_K then scaled_max else TCMB_K
-    local raw_target = target_k(machine, opts)
-    local target = if raw_target < TCMB_K
-        then TCMB_K
-        elseif raw_target > max_k then max_k
-        else raw_target
-    local slack_k = opts.slack_k
-    if slack_k ~= nil and target - read.temp_k < slack_k and read.temp_k - target < slack_k then
+    local target = math.clamp(target_k(machine, opts), TCMB_K, math.max(scaled_max, TCMB_K))
+    local gap_k = target - read.temp_k
+    local slack_k = opts.slack_k or 0
+    if math.abs(gap_k) < slack_k then
         return 0
     end
-    local gap_j = (target - read.temp_k) * read.heat_capacity_j_per_k
-    local energy: number
-    if opts.element_w ~= nil then
-        local most_j = opts.element_w * coeff / opts.coeff * CADENCE_SECS
-        energy = math.clamp(gap_j, -most_j, most_j)
-    else
-        energy = gap_j * math.clamp(coeff * CADENCE_SECS, 0, 1)
-    end
-    if energy > MOLAR_EPSILON or (energy < -MOLAR_EPSILON and opts.heat_only ~= true) then
-        return if sim.matter.add_energy({ owner = body, joules = energy }) == nil then energy else 0
+    local share = if opts.eased then math.clamp(coeff * CADENCE_SECS, 0, 1) else 1
+    local wanted_j = gap_k * read.heat_capacity_j_per_k * share
+    local most_j = opts.element_w * coeff / opts.coeff * CADENCE_SECS
+    if wanted_j > MOLAR_EPSILON then
+        local given_j = math.min(wanted_j, most_j)
+        return if sim.matter.add_energy({ owner = body, joules = given_j }) == nil then given_j else 0
+    elseif wanted_j < -MOLAR_EPSILON and opts.heat_only ~= true then
+        return cool(machine, body, read.temp_k, -wanted_j, most_j)
     end
     return 0
 end
 dock_thermostat.heat = heat
 
-local function heat_step(machine: Handle, opts: ThermostatOpts)
-    local powered = is_powered(machine)
+-- Records a step's work in `spent`, and answers the load of the last few, W.
+function dock_thermostat.billed_w(spent: { number }, work_j: number): number
+    table.insert(spent, work_j)
+    if #spent > BILLED_STEPS then
+        table.remove(spent, 1)
+    end
+    local total_j = 0
+    for _, joules in spent do
+        total_j += joules
+    end
+    return math.ceil(total_j / (BILLED_STEPS * CADENCE_SECS) / BILL_STEP_W) * BILL_STEP_W
+end
+
+-- The structure's `light` is its element: a load, and no glow of its own.
+local function draw(machine: Handle, watts: number): ()
+    if watts > 0 then
+        sim.light.set({ entity = machine, enabled = true, watts = watts })
+    else
+        sim.light.set({ entity = machine, enabled = false })
+    end
+end
+
+local function heat_step(machine: Handle, opts: ThermostatOpts, spent: { number })
+    if not is_powered(machine) then
+        table.clear(spent)
+        draw(machine, 0)
+        return
+    end
     local vessel = sim.seat.contents(machine, SEAT)[1]
-    if opts.state_driven then
-        sync_appearance_with(machine, opts, true, vessel ~= nil, powered)
-    end
-    if powered and vessel ~= nil and vessel.alive then
-        heat(machine, vessel, opts)
-    end
+    local work_j = if vessel ~= nil and vessel.alive then heat(machine, vessel, opts) else 0
+    draw(machine, dock_thermostat.billed_w(spent, work_j))
 end
 
 local function stop_loop(machine: Handle)
@@ -236,6 +243,7 @@ local function stop_loop(machine: Handle)
     if existing ~= nil then
         existing:cancel()
         tasks[key] = nil
+        draw(machine, 0)
     end
 end
 
@@ -252,18 +260,19 @@ local function start_loop(machine: Handle, opts: ThermostatOpts)
     local key = tostring(machine)
     local task: Task
     task = sim.spawn_task(machine, function()
+        local spent: { number } = {}
         while true do
             sim.sleep(next_pass_wait())
             if not machine.alive or not is_on(machine, opts) then
                 break
             end
-            heat_step(machine, opts)
+            heat_step(machine, opts, spent)
         end
         if tasks[key] == task then
             tasks[key] = nil
         end
-        if machine.alive and opts.state_driven then
-            sync_appearance(machine, opts, false, nil)
+        if machine.alive then
+            draw(machine, 0)
         end
     end)
     tasks[key] = task
@@ -287,7 +296,7 @@ function dock_thermostat.toggle(
             stop_loop(machine)
         end
     end
-    sync_appearance(machine, opts, next_on, nil)
+    sync_appearance(machine, opts)
     if at ~= nil then
         sim.sound.play({ sound = "click", at = at })
     end

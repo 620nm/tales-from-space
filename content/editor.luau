@@ -701,7 +701,6 @@ add_group("structure", "power", "distribution", {
 add_group("structure", "power", "generation", {
     entry("generator", { "generator", "power", "source", "electricity", "engine" }, { "name" }, nil),
     entry("solar", { "solar", "panel", "power", "sun", "array", "generator" }, { "name" }, nil),
-    entry("steam_generator", { "steam", "generator", "turbine", "power", "heat", "pipe" }, { "name", "pipe", "channel" }, unary_atmos_properties("l3", nil)),
     entry("steam_core", { "steam", "turbine", "rankine", "rotor", "generator", "power", "engine" }, { "name", "running", "dir", "state" }, {
         flag_row("running", "lunatic/tfs:editor.steam_core.running", GROUP_BEHAVIOR, false),
     }),
@@ -841,6 +840,7 @@ add_group("structure", "machines", "medical", {
 })
 
 add_group("structure", "machines", "process", {
+    entry("chem_heater", { "heater", "chemistry", "beaker", "thermal", "medical" }, { "name" }, nil),
     entry("crusher", { "crusher", "press", "hydraulic", "piston", "process" }, { "name" }, nil),
     entry("electrolyzer", { "electrolyzer", "electrolysis", "water", "hydrogen", "oxygen", "process", "atmos" }, { "name", "on", "inverted", "state" }, {
         flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
@@ -870,7 +870,6 @@ add_group("machine", "machines", nil, {
     entry("turbine_computer", { "computer", "turbine", "power", "generator", "console", "control" }, { "name" }, nil),
     entry("security_camera_console", { "computer", "security", "camera", "cctv", "console", "monitor" }, { "name" }, nil),
     entry("chem_dispenser", { "dispenser", "chemistry", "beaker", "medical", "mixer", "substances" }, { "name" }, nil),
-    entry("chem_heater", { "heater", "chemistry", "beaker", "thermal", "medical" }, { "name" }, nil),
     entry("chem_packager", { "packager", "chemistry", "pills", "patches", "medical" }, { "name" }, nil),
     entry("fax", { "fax", "paper", "office", "comms", "message", "printer" }, { "name" }, nil),
     entry("photocopier", { "photocopier", "copier", "paper", "office", "printer" }, { "name" }, nil),

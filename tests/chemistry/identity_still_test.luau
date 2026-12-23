@@ -76,9 +76,9 @@ local BENCH = [==[(
                 "#ga.o...#",
                 "#########",
             ],
-            structures: [(2, 2, "player_spawn"), (2, 3, "apn")],
+            structures: [(3, 2, "chem_heater"), (2, 2, "player_spawn"), (2, 3, "apn")],
             items: [(3, 3, "beaker")],
-            machines: [(1, 2, "chem_dispenser"), (3, 2, "chem_heater")],
+            machines: [(1, 2, "chem_dispenser")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),

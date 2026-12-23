@@ -36,8 +36,8 @@ t.world(
                 "#..........#",
                 "############",
             ],
-            structures: [(8, 2, "player_spawn"), (2, 1, "apn")],
-            machines: [(4, 1, "chem_packager"), (5, 1, "chem_heater"), (9, 1, "photocopier")],
+            structures: [(5, 1, "chem_heater"), (8, 2, "player_spawn"), (2, 1, "apn")],
+            machines: [(4, 1, "chem_packager"), (9, 1, "photocopier")],
             items: [
                 (5, 2, "beaker", { "blend": "toner_batch" }),
                 (8, 2, "paper"), (7, 2, "four_color_pen"),

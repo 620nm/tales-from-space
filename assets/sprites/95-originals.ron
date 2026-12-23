@@ -33,19 +33,6 @@
         // every one of them to `[A-Za-z0-9_-]`.
         ("wind_streak", Png("art/fx/wind_streak.png")),
 
-        // The steam generator, a line dock with four pictures: a dock is
-        // painted by what is standing in it AND by whether it is
-        // running, and the engine picks one of the four in one place
-        // (`chem.sprite_loaded` / `sprite_running` /
-        // `sprite_running_loaded`, ../lunatic/docs/CONTENT-SCHEMA.md).
-        // Stills, so a running machine is a lit lamp and a hot element
-        // rather than a loop; the animated version is an Aseprite
-        // follow-up and needs nothing here but a changed row.
-        ("steam_generator", Png("art/bench/steam_generator_off.png")),
-        ("steam_generator_loaded", Png("art/bench/steam_generator_off_loaded.png")),
-        ("steam_generator_on", Png("art/bench/steam_generator_on.png")),
-        ("steam_generator_on_loaded", Png("art/bench/steam_generator_on_loaded.png")),
-
         // The life support power unit (LSPU): a full-width
         // `engi_e_crate` electrical housing with a screwdriver-shut
         // maintenance panel over a `ccharger`-style cell bay and a 2x2

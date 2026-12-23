@@ -83,7 +83,6 @@ const STRUCTURE_SECTIONS = {
     "grav_smes",
     "smes",
     "solar",
-    "steam_generator",
     "utility_outlet_port",
     "steam_core",
     "access_point",

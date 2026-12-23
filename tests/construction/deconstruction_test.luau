@@ -9,9 +9,9 @@ local ui_controls = require("@helpers/ui_controls")
 -- a screwdriver opens the maintenance panel
 -- (`default_deconstruction_screwdriver`, _machinery.dm:1049) and a
 -- crowbar pries it apart behind the open panel (:912) — and here they
--- are the machine's own `teardown` block. What stands there afterwards
--- is the assembly, holding the board and its parts, so the one gesture
--- that hands them back is the frame's own crowbar.
+-- are the chamber's own transitions. What stands there afterwards is a
+-- bare frame, with the board and the parts beside it. A machine leaves its
+-- frame boarded instead (devices/transceiver_test.luau).
 --
 -- TWO: what comes back is what is IN it. A `yields` list is content
 -- written once and cannot know which rungs a particular unit was
@@ -135,7 +135,7 @@ t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "machine_frame")))
 t.run_seconds(4.5)
 local chamber = t.target_at(p, 2, 1)
 assert(chamber ~= nil, "the assembly becomes the machine its board named")
-assert(t.structure_at(2, 1) == nil, "and the frame is spent into it")
+assert(assert(t.structure_at(2, 1)).id == "chem_heater", "and the frame is spent into it")
 
 -- ---------------------------------------------------------------
 -- ...AND BACK APART. The panel first: a crowbar against a shut panel
@@ -162,17 +162,12 @@ take("crowbar")
 t.click(p, 2, 1, chamber)
 t.run_ticks(2)
 local frame = t.structure_at(2, 1)
-assert(frame ~= nil and frame.id == "machine_frame", "the assembly is what is left standing")
-assert(frame.state == "boarded", "holding its board and its parts")
+assert(frame ~= nil and frame.id == "machine_frame", "a frame is what is left standing")
+assert(frame.state == "empty", "a bare one")
 assert(
-    t.ledger_has("StructureStep", "chem_heater", "machine_frame"),
+    t.ledger_has("StructureStep", "chem_heater", "gone"),
     "and the teardown is on the record"
 )
-
--- The frame's own crowbar is the ONE path a board and its parts come
--- back out by — the same row that has always undone a board.
-t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "machine_frame")))
-t.run_ticks(2)
 local left = t.items_at(2, 1)
 assert(
     count(left, "micro_laser.tier3") == 1,
@@ -181,20 +176,13 @@ assert(
 )
 assert(count(left, "micro_laser") == 0, "and no plain rung was invented")
 assert(count(left, "glass") == 1, "with the pane the board asked for")
--- The board goes to the free hand rather than the deck, exactly as it
--- has always done when an assembly is pried open.
-local hands = t.hands(p)
-assert(
-    hands[1] == "machine_board.chem_heater" or hands[2] == "machine_board.chem_heater",
-    "and the board is back in a hand: " .. tostring(hands[1]) .. ", " .. tostring(hands[2])
-)
+assert(count(left, "machine_board.chem_heater") == 1, "and the board")
 
 -- ---------------------------------------------------------------
 -- TWO: AN UPGRADED UNIT PRIED APART HANDS BACK ITS UPGRADE.
 --
 -- A temperature control unit is a STRUCTURE — it stands in a pipe run —
--- so it comes apart by its own crowbar row rather than by a teardown
--- block. Same rule underneath: the sockets say what comes out, and its
+-- so it comes apart by its own crowbar row. Same rule underneath: the sockets say what comes out, and its
 -- `yields` spells only what no socket holds.
 -- ---------------------------------------------------------------
 put_down()

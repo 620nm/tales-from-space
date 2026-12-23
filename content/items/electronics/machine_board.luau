@@ -95,7 +95,7 @@ return {
             -- tg machine_circuitboards.dm:803-809. Its micro-laser is a
             -- product socket and the pane is the remaining stack part.
             board = {
-                machine = "chem_heater",
+                structure = "chem_heater",
                 parts = { glass = 1 },
             },
         },
@@ -195,21 +195,6 @@ return {
             board = {
                 machine = "transceiver",
                 parts = { cable_coil = 1 },
-            },
-        },
-        steam_generator = {
-            name_label = "lunatic/tfs:entity.machine_board.steam_generator.name",
-            name = "machine board (steam generator)",
-            -- Baystation12's water-only board, which is the
-            -- evaporator's with a different `build_path` and nothing
-            -- else (code/game/objects/items/weapons/circuitboards/
-            -- machinery/chemistry.dm:30-32).
-            board = {
-                structure = "steam_generator",
-                parts = {
-                    cable_coil = 1,
-                    glass = 1,
-                },
             },
         },
         reflection_chamber = {

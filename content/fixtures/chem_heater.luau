@@ -1,6 +1,6 @@
 -- What the reaction chamber's SOCKET is worth, which is the one thing
 -- about this machine that is a judgment rather than an arithmetic
--- (machines/chem_heater.luau).
+-- (structures/process/chem_heater.luau).
 --
 -- The prototype declares an environment modifier: a chamber loses a
 -- fifth of a percent of itself per kelvin the room stands away from
@@ -45,7 +45,6 @@ local function shielded(slots: { read [number]: { read kind: string, read tier: 
 end
 
 local ELEMENT_FIELD = "lunatic/tfs:element"
-local LOOK_FIELD = "lunatic/tfs:chem_heater_look"
 
 if sim ~= nil then
     -- Which way the last refresh went, in one word. The handler itself is
@@ -56,10 +55,6 @@ if sim ~= nil then
         schema = { kind = "enum", values = { "shielded", "exposed" } },
         replicate = "server",
     })
-    sim.define("entity_field", LOOK_FIELD, {
-        schema = { kind = "enum", values = { "chem_heater_loaded" } },
-        replicate = "sight",
-    })
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     dock_panel.attach(script_definition, {
@@ -68,10 +63,11 @@ if sim ~= nil then
         thermostat = {
             target_k = 300,
             coeff = 0.1,
+            element_w = 1500,
+            eased = true,
             max_k = 1000,
             has_parts = true,
-            sprite_field = LOOK_FIELD,
-            loaded_sprite = "chem_heater_loaded",
+            loaded_layer = "chem_heater_loaded",
         },
         -- The completion carries the subject and not the draft, so the word
         -- is written off `Handle.components` -- what the sockets hold NOW,

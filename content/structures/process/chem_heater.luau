@@ -1,6 +1,10 @@
 -- The reaction chamber: a hotplate with a thermostat and a slot for
 -- one beaker. tg's `/obj/machinery/chem_heater` (chem_heater.dm).
 --
+-- ENERGY IS CONSERVED, which tg's is not. The element gives at most 1.5 kW
+-- with a stock laser and bills what it gives. Cooling moves the heat into the
+-- room's air, free down to room temperature and dearer the colder it goes.
+--
 -- Custody (`dock`), power (`dock.powered`), and socket scaling (`parts.scale`)
 -- are engine primitives; `fixtures/chem_heater.luau` + `lib/dock_panel.luau`
 -- drive the thermostat loop, loaded sprite field, and laser shielding rule.
@@ -32,11 +36,9 @@ return {
     energy_network = "power",
     name_label = "lunatic/tfs:entity.chem_heater.name",
     name = "reaction chamber",
-    sprite = {
-        base = "chem_heater",
-        field = "lunatic/tfs:chem_heater_look",
-        states = { "chem_heater_loaded" },
-    },
+    sprite = "chem_heater",
+    -- Worn over the empty cradle while a vessel is docked.
+    appearance = { layers = { "chem_heater_loaded" } },
     -- What the SOCKET is worth is the one thing about this chamber that
     -- is not mechanism, so it is the one thing this file hands to a
     -- script (fixtures/chem_heater.luau).
@@ -48,6 +50,8 @@ return {
     },
     occupancy = { "machine" },
     corded = true,
+    -- The element's load, set while it works; it throws no light.
+    light = { range = 1, power = 0, watts = 1500, enabled = false },
     -- AND BACK APART. tg gives every machine the same two rungs
     -- generically: a screwdriver opens the maintenance panel
     -- (`default_deconstruction_screwdriver`, _machinery.dm:1049) and a
@@ -55,13 +59,14 @@ return {
     -- (`default_deconstruction_crowbar`, :912). Both are instant there,
     -- so neither names a `secs` here.
     --
-    -- What is left standing is the assembly it was screwed together
-    -- from, in the state that holds a board and its parts -- so the
-    -- board and everything in the sockets come back out of the frame's
-    -- own crowbar, at the tiers that are actually fitted
-    -- (docs/construction/parts.md).
+    -- What is left standing is a bare frame, with the board, the pane, the
+    -- frame's five coils and whatever the socket held beside it.
     states = assembly.MACHINE_STATES,
-    transitions = assembly.machine_disassembly("machine_frame", "boarded"),
+    transitions = assembly.structure_disassembly({
+        ["machine_board.chem_heater"] = 1,
+        cable_coil = 5,
+        glass = 1,
+    }),
     seats = { dock = { shows = true, accepts = { tags = { "vessel" } } }, parts = { layout = "list", cap = 1 } },
     dock = { seat = "dock" },
     -- One socket, because tg's board asks for one micro-laser

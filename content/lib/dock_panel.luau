@@ -1,6 +1,5 @@
 -- Pack-owned dock machine panels (`ui/documents/dock.ts`): plain vessel dock
--- (`slot`), thermostat dock (`thermostat`), pipe-backed thermostat dock
--- (`line_dock`), thermostat over the machine's own contents between an inlet
+-- (`slot`), thermostat dock (`thermostat`), thermostat over the machine's own contents between an inlet
 -- and an outlet pipe (`flow_dock`), and substance dispenser (`mint`).
 local dock = require("@lib/dock")
 local dock_thermostat = require("@lib/dock_thermostat")
@@ -9,7 +8,7 @@ local ui_label = require("@lib/ui_label")
 
 local dock_panel = {}
 
-export type Mode = "slot" | "thermostat" | "line_dock" | "flow_dock" | "mint"
+export type Mode = "slot" | "thermostat" | "flow_dock" | "mint"
 
 export type PropertyOpts = {
     parts: boolean?,
@@ -82,7 +81,7 @@ local function consume_sound_at(token: any): TileAddress?
 end
 
 local function has_thermostat(mode: Mode): boolean
-    return mode == "thermostat" or mode == "line_dock" or mode == "flow_dock"
+    return mode == "thermostat" or mode == "flow_dock"
 end
 
 local function mint_bounds(
@@ -216,12 +215,7 @@ function dock_panel.properties(mode: Mode, opts: PropertyOpts?): { [string]: any
         ["dock.vessel"] = { read = { "panel" } },
         ["dock.powered"] = { read = { "panel", "script" } },
     }
-    if mode == "line_dock" then
-        props.on = { read = { "panel", "script" }, write = { "script" } }
-        props["matter.port.back"] = { read = { "panel" } }
-        props.line_kpa = { read = { "panel" } }
-        props.line_limit_kpa = { read = { "panel" } }
-    elseif mode == "flow_dock" then
+    if mode == "flow_dock" then
         props.on = { read = { "panel", "script" }, write = { "script" } }
         props["matter.holder"] = { read = { "panel" } }
         props.inverted = { read = { "panel", "script" }, write = { "script" } }
@@ -237,12 +231,7 @@ end
 
 local function live_keys_for(mode: Mode, has_parts: boolean): { string }
     local keys = { "matter.dock", "dock.vessel", "dock.powered" }
-    if mode == "line_dock" then
-        keys[#keys + 1] = "on"
-        keys[#keys + 1] = "matter.port.back"
-        keys[#keys + 1] = "line_kpa"
-        keys[#keys + 1] = "line_limit_kpa"
-    elseif mode == "flow_dock" then
+    if mode == "flow_dock" then
         keys[#keys + 1] = "on"
         keys[#keys + 1] = "matter.holder"
         keys[#keys + 1] = "inverted"
@@ -450,10 +439,10 @@ function dock_panel.attach(definition: Definition, opts: DockOpts)
                     return
                 end
                 if ev.holder ~= nil and ev.seat == SEAT then
-                    dock_thermostat.sync_appearance(ev.holder, thermostat, nil, true)
+                    dock_thermostat.sync_appearance(ev.holder, thermostat, true)
                 end
                 if ev.from_holder ~= nil and ev.from_seat == SEAT then
-                    dock_thermostat.sync_appearance(ev.from_holder, thermostat, nil, false)
+                    dock_thermostat.sync_appearance(ev.from_holder, thermostat, false)
                 end
             end
         )

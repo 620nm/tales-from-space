@@ -9,16 +9,19 @@ local ui_controls = require("@helpers/ui_controls")
 -- the derived temperature and never a stored field (invariant I2). A
 -- spec about heating equipment can only be written against that.
 --
--- What is deliberately NOT asserted is the joule book. The heater is a
--- virtual heat bath: its energy comes off the mains, so the beaker
--- gains joules that came from nowhere in the matter world's terms
--- (matter/vessel/heat.rs states the doctrine, and the temperature
--- control unit's file states it at length). What IS assertable is the
--- shape of the approach and the arrest at the dial, from both sides.
+-- It gives no more heat than it draws, and what it takes out of a beaker
+-- goes into the room: both are asserted, beside the shape of the approach
+-- and the arrest at the dial, from both sides.
 local T20C = 293.15
 
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
+end
+
+-- What the element at (2, 1) draws now, W.
+local function drawn_w(): number
+    local element = assert(t.light_at(2, 1), "the element's load")
+    return if element.enabled then element.watts or 0 else 0
 end
 
 local function dock_data(ui: unknown): ui_controls.Record
@@ -35,8 +38,10 @@ local function docked_temp_k(ui: unknown): number
     return ui_controls.number(matter.temperature_k)
 end
 
-t.world(
-    [==[(
+-- A wired room one tile deep, the player at its west end beside the chamber.
+local function bench(items: string): number
+    t.world(
+        [==[(
     name: "chem bench",
     legend: {
         ' ': (composition: (substrate: Named("space"))),
@@ -53,9 +58,8 @@ t.world(
                 "#o.a#g#",
                 "#######",
             ],
-            structures: [(1, 1, "player_spawn"), (3, 1, "apn")],
-            items: [(1, 1, "beaker.libital"), (1, 1, "oxygen_tank")],
-            machines: [(2, 1, "chem_heater")],
+            structures: [(2, 1, "chem_heater"), (1, 1, "player_spawn"), (3, 1, "apn")],
+            items: []==] .. items .. [==[],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -76,11 +80,14 @@ t.world(
         ".......",
     ],
 )]==],
-    0
-)
+        0
+    )
+    local player = t.join()
+    t.tick()
+    return player
+end
 
-local p = t.join()
-t.tick()
+local p = bench('(1, 1, "beaker.libital"), (1, 1, "oxygen_tank")')
 
 local heater = t.target_at(p, 2, 1)
 assert(heater ~= nil, "a chamber stands on the bench")
@@ -167,6 +174,8 @@ near(
     "and the dial is where it was put"
 )
 
+t.run_seconds(1)
+assert(drawn_w() > 0 and drawn_w() <= 1500, "it bills its heat: " .. drawn_w())
 local last = assert(t.holder_k(beaker))
 for _ = 1, 12 do
     t.run_seconds(1)
@@ -210,8 +219,21 @@ for _ = 1, 12 do
     assert(assert(now) >= 310.0 - 1e-9, "and never crosses the dial from above: " .. now)
     last = now
 end
+assert(drawn_w() == 0, "a hot beaker gives its heat to the cooler room for nothing")
 t.run_seconds(150)
 near(assert(t.holder_k(beaker)), 310.0, 0.5, "arriving from above, and arresting there")
+
+-- Under the room's own temperature heat has to be pumped, and both the heat
+-- and the work end up in the room.
+local room_k = assert(t.room_temperature(2, 1))
+ui_controls.set(p, "temperature", 260)
+t.run_seconds(8)
+assert(assert(t.holder_k(beaker)) < T20C - 5, "it cools below the room")
+assert(drawn_w() > 0, "which costs power")
+assert(assert(t.room_temperature(2, 1)) > room_k, "and warms the room")
+ui_controls.set(p, "temperature", 310)
+t.run_seconds(90)
+near(assert(t.holder_k(beaker)), 310.0, 1.0, "and back")
 
 -- ---------------------------------------------------------------
 -- AND YOU GET IT BACK.
@@ -255,6 +277,33 @@ assert(
 assert(assert(t.holder_k(beaker)) > T20C, "though not instantly: " .. assert(t.holder_k(beaker)))
 
 -- ---------------------------------------------------------------
+-- NO MORE HEAT THAN IT DRAWS.
+--
+-- Dialed far over a full beaker, tg's arithmetic alone would give several
+-- kilowatts. The element has one and a half.
+-- ---------------------------------------------------------------
+p = bench('(1, 1, "beaker")')
+heater = assert(t.target_at(p, 2, 1, "chem_heater"))
+local full = assert(t.target_at(p, 1, 1, "beaker"))
+assert(t.charge(full, "water", 2, { phase = "liquid", temperature = T20C }), "36 mL of water")
+t.click(p, 1, 1, full)
+t.run_ticks(2)
+t.click(p, 2, 1, heater)
+t.run_ticks(2)
+t.click(p, 2, 1, heater)
+t.run_ticks(2)
+ui_controls.set(p, "temperature", 1000)
+t.run_seconds(3)
+local start_k = assert(t.holder_k(full))
+local capacity = assert(t.vessel(full)).heat_capacity_j_per_k
+ui_controls.toggle(p, "on")
+t.run_seconds(3)
+local gained_j = (assert(t.holder_k(full)) - start_k) * capacity
+assert(gained_j <= 1500 * 3.5, "three seconds of 1.5 kW cannot give more: " .. gained_j)
+assert(gained_j >= 1500 * 2, "and a cold beaker takes all of it: " .. gained_j)
+assert(drawn_w() == 1500, "all billed: " .. drawn_w())
+
+-- ---------------------------------------------------------------
 -- NO POWER, NO HEAT.
 --
 -- A switched-on chamber on a dead outlet drives nothing even when
@@ -275,9 +324,8 @@ t.world(
                 "#...#",
                 "#####",
             ],
-            structures: [(1, 1, "player_spawn")],
+            structures: [(2, 1, "chem_heater"), (1, 1, "player_spawn")],
             items: [(1, 1, "beaker.libital")],
-            machines: [(2, 1, "chem_heater")],
         ),
     ],
     roof: [

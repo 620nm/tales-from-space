@@ -80,8 +80,7 @@ t.world(
                 "#######",
             ],
             items: [(2, 3, "bottle")],
-            machines: [(3, 2, "chem_heater")],
-            structures: [(2, 2, "player_spawn"), (2, 1, "canister"), (3, 1, "apn")],
+            structures: [(3, 2, "chem_heater"), (2, 2, "player_spawn"), (2, 1, "canister"), (3, 1, "apn")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -342,6 +341,18 @@ undock()
 local ice = solid(jar)
 local deck_k = assert(t.room_temperature(1, 3))
 local carbon_0 = room_co2()
+local function room_mean_k(): number
+    local sum = 0.0
+    for x = 1, 5 do
+        for y = 1, 3 do
+            sum += assert(t.room_temperature(x, y)) / 15
+        end
+    end
+    return sum
+end
+-- Not 293.15 K: the chamber made its cold by pumping the heat into this room.
+local before_k = room_mean_k()
+assert(before_k > 293.15, "cooling the bottle warmed the room: " .. before_k)
 t.click_tile(p, 1, 3)
 t.run_ticks(4)
 -- Four ticks in, what is on the deck is still ICE. Sublimation has
@@ -393,8 +404,8 @@ near(
     1e-3,
     "half a minute later it is all gas: " .. (room_co2() - carbon_0) .. " mol"
 )
--- And the cold it took has gone into the room: its mean sits under the
--- 293.15 K the sky holds. The sky is inert and the crew are switched
+-- And the cold it took has gone into the room: its mean sits under what it
+-- was before the spill. The sky is inert and the crew are switched
 -- off, so that drop is the ice's alone -- on 1 m3 cells more than a
 -- quarter of a kelvin (the sublimation took its 25.2 kJ per mole out of
 -- the air) and less than half of one (one jar's share of a whole room's
@@ -407,17 +418,12 @@ near(
 -- atmos_core.dm:100), so on 3 m3 cells the front reaches seven of the
 -- fifteen tiles and the step it leaves, 0.28 K, is under the 0.5 K a
 -- temperature share needs before it runs (atmos_core.dm:110).
-local room_k = 0.0
-for x = 1, 5 do
-    for y = 1, 3 do
-        room_k = room_k + assert(t.room_temperature(x, y)) / 15
-    end
-end
+local room_k = room_mean_k()
 assert(
-    room_k < 293.15 - 0.25 / atmos_cell.CELL_VOLUME_M3,
-    "the room as a whole is colder for the ice: 293.15 -> " .. room_k
+    room_k < before_k - 0.25 / atmos_cell.CELL_VOLUME_M3,
+    "the room as a whole is colder for the ice: " .. before_k .. " -> " .. room_k
 )
-near(room_k, 293.15, 0.5 / atmos_cell.CELL_VOLUME_M3, "and only by what one jar of ice can take")
+near(room_k, before_k, 0.5 / atmos_cell.CELL_VOLUME_M3, "and only by what one jar of ice can take")
 
 -- ---------------------------------------------------------------
 -- SIX: THE BOOKS.

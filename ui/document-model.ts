@@ -352,10 +352,10 @@ export interface DockShelfEntry {
   name: string;
   rest_phase: string;
 }
-/** Dock machine view: plain slot, thermostat, line dock, flow dock, or substance mint. */
+/** Dock machine view: plain slot, thermostat, flow dock, or substance mint. */
 export interface DockPanelState {
   kind: "dock";
-  mode: "slot" | "thermostat" | "line_dock" | "flow_dock" | "mint";
+  mode: "slot" | "thermostat" | "flow_dock" | "mint";
   /** A flow dock's condition: `module.flow_dock.status.<word>`. */
   status?: string;
   on?: boolean;

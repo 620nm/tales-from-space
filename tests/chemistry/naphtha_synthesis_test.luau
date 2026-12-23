@@ -54,9 +54,9 @@ t.world(
             ],
             machines: [
                 (5, 3, "chem_dispenser"),
-                (6, 2, "chem_heater"),
             ],
             structures: [
+                (6, 2, "chem_heater"),
                 (4, 3, "player_spawn"),
                 (3, 3, "canister", { "blend": "syngas_supply" }),
                 (3, 4, "canister", { "blend": "carbon_dioxide_supply" }),
