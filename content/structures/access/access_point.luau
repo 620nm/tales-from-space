@@ -11,7 +11,9 @@
 -- FIVE TILES. Far enough to cover the room it is bolted in and the
 -- doorway out of it, short enough that a second one is what covers the
 -- next room. tg has no number to copy here: its telecomms machines
--- reach by z-level and its wall boxes reach by wire.
+-- reach by z-level and its wall boxes reach by wire. A machine standing
+-- nearer this box than any port joins it by itself from as far
+-- (`auto_radius`); the box itself joins along its own cord and no other way.
 --
 -- WHERE ITS ADDRESS COMES FROM. Nowhere, until somebody fits a card.
 -- The `socket` says the address is whatever is in the network socket
@@ -143,6 +145,8 @@ return {
     link = {
         role = "hub",
         radius = 5,
+        auto_join = "wire",
+        auto_radius = 5,
         capacity = 64,
         socket = "device_link",
         locked = true,

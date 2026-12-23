@@ -89,9 +89,11 @@ local function members(host: Handle)
             reach[state.mac] = true
         end
     end
+    -- A program works what somebody joined to its host. What the network
+    -- joined by itself, for standing near, is not its business.
     for _, obj in sim.query.link_members(host) do
         local state = sim.link_state(obj)
-        if state and not state.suspended and reach[state.mac] then
+        if state and not state.hardwired and not state.suspended and reach[state.mac] then
             local leaf = sim.door.state(obj)
             -- Programs keep device rows as plain data: the leaf's state
             -- without its handle, which only this controller orders by.

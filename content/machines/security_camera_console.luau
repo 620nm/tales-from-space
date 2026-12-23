@@ -33,7 +33,7 @@ return {
         device_link_interface = true,
         role = "endpoint",
         class = "camera_console",
-        hardwire = false,
+        auto_join = "never",
     },
     states = assembly.MACHINE_STATES,
     transitions = assembly.machine_disassembly("machine_frame", "boarded"),
