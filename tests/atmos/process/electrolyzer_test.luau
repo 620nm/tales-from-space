@@ -231,7 +231,7 @@ local function plant(setup: Site): number
         },
         structures = `(4, 2, "player_spawn"), (2, 3, "apn"), (4, 1, "electrolyzer", {setup.props})`
             .. (setup.structures or ""),
-        items = `(3, 2, "beaker.water"), (5, 2, "beaker.ethanol"), (4, 3, "multitool"), (5, 3, "screwdriver")`,
+        items = `(3, 2, "beaker.water"), (5, 2, "beaker.ethanol"), (4, 3, "multitool"), (5, 3, "screwdriver"), (5, 1, "beaker")`,
         run = run,
         cables = {
             { x = 1, y = 3, channel = "l2" },
@@ -388,6 +388,41 @@ do
     assert(in_pipe(5, "hydrogen") > 0.2, "hydrogen leaves by the east pipe")
     assert(in_pipe(5, "water") < 1e-9, "with no water in it")
     assert(in_pipe(3, "hydrogen") == 0, "and none goes back up the inlet")
+end
+
+-- Ice in the beaker: it melts what it splits, and the melting comes out of the
+-- same 20 kW, so each second's dose is smaller than water's 0.0700 mol.
+do
+    local player = plant({ props = `\{"on": true}`, east = true, pools = {} })
+    local beaker = assert(t.target_at(player, 5, 1, "beaker"), "an empty beaker")
+    local loaded = 0.5
+    assert(t.charge(beaker, "water", loaded, { phase = "solid", temperature = 253.15 }), "ice from the planet")
+    pick(player, 5, 1, "beaker")
+    local books = open_books()
+    use(player)
+    expect(
+        "open_beaker",
+        "liquid screen led_standby beaker_water flange_west flange_east",
+        "ice shows as the water it becomes"
+    )
+    work_bay(player)
+    expect("working", "bubbles screen led_working flange_west flange_east", "shut in with ice")
+    t.run_seconds(4)
+    local made = audit(books)
+    local left = assert(t.vessel(beaker)).contents.water
+    assert((left.solid or 0) > 0.1 and (left.liquid or 0) < 1e-6, "the rest is still frozen")
+    -- 285.83 kJ to split, 6.01 to melt and 0.76 to warm from 253.15 K, a mole.
+    local dose = 20 / (285.83 + 6.01 + 0.76)
+    local doses = math.round(made / dose)
+    assert(
+        doses >= 3 and math.abs(made / doses - dose) < 2e-4,
+        `each dose pays for its melting: {made} mol in {doses}, not {dose} each`
+    )
+    t.run_seconds(8)
+    assert(math.abs(audit(books) - loaded) < 1e-4, "all the ice is split")
+    expect("standby", "screen led_standby flange_west flange_east", "and it waits for more")
+    assert(in_pipe(5, "o2") > 0.05, "oxygen leaves by the east pipe")
+    assert(in_pipe(5, "water") < 1e-9, "with no water in it")
 end
 
 -- From the inlet pipe, until the power goes.

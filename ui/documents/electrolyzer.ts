@@ -32,10 +32,10 @@ const matterOf = (live: Live, key: string): LiveMatter | null => {
   return prop?.kind === "matter" ? prop.value : null;
 };
 
-function liquidWater(body: LiveMatter | null): number {
+function heldWater(body: LiveMatter | null): number {
   let held = 0;
   for (const state of body?.states ?? []) {
-    if (state.phase !== "liquid") continue;
+    if (state.phase !== "liquid" && state.phase !== "solid") continue;
     for (const entry of state.rows ?? []) {
       if (entry.key === "water") held += entry.moles;
     }
@@ -85,11 +85,11 @@ export function electrolyzerBody(
     },
     {
       label: S.tfs("module.electrolyzer.rate"),
-      value: S.tfs("module.electrolyzer.rate.value", { moles: state.water_mol_per_s.toFixed(3) }),
+      value: S.tfs("module.electrolyzer.rate.value", { moles: state.water_mol_per_s.toFixed(2) }),
     },
     {
       label: S.tfs("module.electrolyzer.water"),
-      value: moles(liquidWater(beaker) + liquidWater(inlet)),
+      value: moles(heldWater(beaker) + heldWater(inlet)),
     },
     pipeRow(
       S.tfs(reversed ? "module.electrolyzer.inlet.east" : "module.electrolyzer.inlet.west"),

@@ -57,10 +57,11 @@ function electrolyzer_look.layers(): { string }
 end
 
 -- The liquid there is most of in `beaker`: its key and color, nil for none.
+-- Ice counts as water, which it becomes.
 local function main_liquid(beaker: MatterRead): (string?, string)
     local most, found, color = DREGS_MOL, nil :: string?, PLAIN
     for key, entry in beaker.contents do
-        local liquid = entry.liquid or 0
+        local liquid = (entry.liquid or 0) + (if key == "water" then entry.solid or 0 else 0)
         if liquid > most or (liquid == most and found ~= nil and key < found) then
             most, found, color = liquid, key, entry.color or PLAIN
         end

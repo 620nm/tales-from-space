@@ -36,7 +36,16 @@ type Mouths = {
 
 -- One place water comes from: what it holds that can be split, at what
 -- temperature, and whether something other than water is in it.
-type Supply = { owner: MatterOwner | Handle, water_mol: number, temp_k: number, foreign: boolean }
+type Supply = {
+    owner: MatterOwner | Handle,
+    water_mol: number,
+    ice_mol: number,
+    temp_k: number,
+    foreign: boolean,
+}
+
+-- What one dose takes of a supply, mol.
+type Dose = { water_mol: number, ice_mol: number }
 
 type Survey = { status: Status, mouths: Mouths, beaker: MatterRead?, supply: Supply? }
 
@@ -54,6 +63,11 @@ electrolyzer.CONTROL_W = 100
 -- Heat of formation of liquid water, J/mol (CODATA key values, 1989). Real
 -- and unscaled.
 electrolyzer.SPLIT_J_PER_MOL = 285830
+-- What ice costs besides, out of the same power: its warming to the melt and
+-- its heat of fusion (substances/water.luau).
+local MELT_K = 273.15
+local MELT_J_PER_MOL = 6010
+local ICE_J_PER_MOL_K = 38
 -- Water split a second, mol: 0.070, or 1.26 mL.
 electrolyzer.WATER_MOL_PER_S = electrolyzer.WATTS / electrolyzer.SPLIT_J_PER_MOL
 -- How often a machine looks at itself, and how many looks make a dose. A dose
@@ -202,15 +216,36 @@ end
 -- Gas is never the wrong input: a beaker holds the room's air, and so does a
 -- pipe nobody has filled yet.
 local function supply_of(owner: MatterOwner | Handle, read: MatterRead): Supply
-    local water, foreign = 0, 0
+    local water, ice, foreign = 0, 0, 0
     for key, entry in read.contents do
         if key == "water" then
             water = entry.liquid or 0
+            ice = entry.solid or 0
         else
             foreign += (entry.solid or 0) + (entry.liquid or 0)
         end
     end
-    return { owner = owner, water_mol = water, temp_k = read.temp_k, foreign = foreign >= FOREIGN_MOL }
+    return {
+        owner = owner,
+        water_mol = water,
+        ice_mol = ice,
+        temp_k = read.temp_k,
+        foreign = foreign >= FOREIGN_MOL,
+    }
+end
+
+local function has_water(supply: Supply): boolean
+    return supply.water_mol + supply.ice_mol > LEAST_WATER_MOL
+end
+
+-- What one dose's energy splits: water first, then ice with what is left.
+local function dose_of(supply: Supply): Dose
+    local water = math.min(supply.water_mol, DOSE_MOL)
+    local left_j = (DOSE_MOL - water) * electrolyzer.SPLIT_J_PER_MOL
+    local ice_j_per_mol = electrolyzer.SPLIT_J_PER_MOL
+        + MELT_J_PER_MOL
+        + math.max(MELT_K - supply.temp_k, 0) * ICE_J_PER_MOL_K
+    return { water_mol = water, ice_mol = math.min(supply.ice_mol, left_j / ice_j_per_mol) }
 end
 
 -- The first supply with water in it, beaker before pipe; else whichever holds
@@ -219,7 +254,7 @@ local function find_supply(machine: Handle, mouths: Mouths, beaker: Handle?, hel
     local wrong: Supply? = nil
     if beaker ~= nil and held ~= nil then
         local supply = supply_of(beaker, held)
-        if supply.water_mol > LEAST_WATER_MOL then
+        if has_water(supply) then
             return supply
         end
         wrong = if supply.foreign then supply else nil
@@ -228,7 +263,7 @@ local function find_supply(machine: Handle, mouths: Mouths, beaker: Handle?, hel
     local piped = if run ~= nil then sim.matter_read(run) else nil
     if run ~= nil and piped ~= nil then
         local supply = supply_of(run, piped)
-        if supply.water_mol > LEAST_WATER_MOL or (wrong == nil and supply.foreign) then
+        if has_water(supply) or (wrong == nil and supply.foreign) then
             return supply
         end
     end
@@ -255,7 +290,7 @@ local function judge(machine: Handle, mouths: Mouths, supply: Supply?): Status
     elseif supply == nil then
         return "no_water"
     end
-    return if supply.water_mol > LEAST_WATER_MOL then "working" else "not_water"
+    return if has_water(supply) then "working" else "not_water"
 end
 
 local function survey(machine: Handle): Survey
@@ -275,19 +310,29 @@ end
 -- one transaction, so none is ever there to leave with the gas, and the dose
 -- is what the supply was just read to hold, so the gas matches it.
 local function split(machine: Handle, supply: Supply): ()
-    local water = if supply.water_mol < DOSE_MOL then supply.water_mol else DOSE_MOL
-    if
-        sim.matter.transfer({
-            from = supply.owner,
-            to = machine,
-            amount = water,
-            phases = { "liquid" },
-            substance = "water",
-            reason = "electrolysis",
-        }) ~= nil
-    then
+    local dose = dose_of(supply)
+    local water = 0
+    local function take(moles: number, phase: "liquid" | "solid"): ()
+        if
+            moles > 0
+            and sim.matter.transfer({
+                from = supply.owner,
+                to = machine,
+                amount = moles,
+                phases = { phase },
+                substance = "water",
+                reason = "electrolysis",
+            }) == nil
+        then
+            water += moles
+        end
+    end
+    take(dose.water_mol, "liquid")
+    take(dose.ice_mol, "solid")
+    if water <= 0 then
         return
     end
+    local gas_k = if dose.ice_mol > 0 then math.max(supply.temp_k, MELT_K) else supply.temp_k
     sim.matter.extract({
         owner = machine,
         amount = water,
@@ -298,13 +343,13 @@ local function split(machine: Handle, supply: Supply): ()
         owner = machine,
         substance = "hydrogen",
         moles = water * HYDROGEN_PER_WATER,
-        temp_k = supply.temp_k,
+        temp_k = gas_k,
     })
     sim.matter.deposit({
         owner = machine,
         substance = "o2",
         moles = water * OXYGEN_PER_WATER,
-        temp_k = supply.temp_k,
+        temp_k = gas_k,
     })
 end
 
