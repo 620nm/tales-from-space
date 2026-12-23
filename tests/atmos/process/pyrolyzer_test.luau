@@ -203,6 +203,10 @@ local PLANT = [==[(
     environment: (gravity_m_s2: Exact(9.80665)),
     blends: {
         "naphtha_drum": (rows: [("naphtha", 20.0)], temperature_k: 293.15, amount: total),
+        // 700 kPa in the furnace's 20 L, over its 600 kPa stop.
+        "held_gas": (rows: [("methane", 1.53)], temperature_k: 1100.0, amount: total),
+        // 1026 mL, over the drawer's 1000.
+        "full_drawer": (rows: [("polymer_resin", 9.6)], temperature_k: 1100.0, amount: total),
         "burst_charge": (rows: [("n2", 20.0)], temperature_k: 1100.0, amount: total),
     },
     legend: {
@@ -382,7 +386,51 @@ assert(assert(t.holder_k(glass)) < 330, "and is cool enough to hold, got " .. to
 assert(#t.script_errors() == 0, "nothing failed on the way")
 
 -- ---------------------------------------------------------------
--- 4. No power, no heat; too much pressure, no furnace.
+-- 4. The two stops: a blocked outlet and a full drawer. Each shows the red
+--    lamp, takes no feed, and runs on by itself once it is cleared.
+-- ---------------------------------------------------------------
+local function assert_stopped(player: number, why: string)
+    local held = solid("polymer_resin")
+    t.run_seconds(3)
+    assert(furnace().state == "errored", why .. " stops it, got " .. tostring(furnace().state))
+    assert(wears() == "lamp_fault flange_west flange_east", why .. " looks: " .. wears())
+    assert(not assert(t.light_at(3, 1)).emits, why .. ": the fire is out")
+    assert(string.find(examined(player), why, 1, true) ~= nil, "examine gives the reason: " .. why)
+    assert(math.abs(solid("polymer_resin") - held) < 1e-9, why .. ": nothing is cracked")
+    local feed = assert(t.vessel_at(3, 1, "pyrolyzer")).contents["naphtha"]
+    assert(feed == nil, why .. ": no feed goes in")
+end
+
+-- Heat holds the outlet run over the furnace's own pressure; cooling it
+-- again is the outlet clearing.
+local OUTLET_HEAT_J = 8e5
+local blocked = plant(true, "{ \"blend\": \"held_gas\" }")
+assert(conduit_matter.heat(5, 1, OUTLET_HEAT_J), "the outlet run is heated")
+assert(assert(conduit_matter.pressure(5, 1)) > 700, "past what the furnace holds")
+open_panel(blocked)
+ui_controls.toggle(blocked, "on")
+t.run_seconds(1)
+assert_stopped(blocked, "gas is not leaving by the outlet")
+assert(conduit_matter.heat(5, 1, -OUTLET_HEAT_J), "the outlet run cools")
+t.run_seconds(5)
+assert(furnace().state == "working", "a clear outlet starts it again, got " .. tostring(furnace().state))
+assert(solid("polymer_resin") > 0, "and it cracks its feed")
+
+local full = plant(true, "{ \"blend\": \"full_drawer\" }")
+open_panel(full)
+ui_controls.toggle(full, "on")
+t.run_seconds(1)
+assert_stopped(full, "the drawer is full")
+ui_controls.script_action(full, "take_pellets")
+t.run_ticks(2)
+local emptied = solid("polymer_resin")
+assert(math.abs(emptied - 8.6) < 1e-6, "ten pellets come out, leaving " .. emptied)
+t.run_seconds(5)
+assert(furnace().state == "working", "room in the drawer starts it again, got " .. tostring(furnace().state))
+assert(solid("polymer_resin") > emptied, "and it cracks its feed")
+
+-- ---------------------------------------------------------------
+-- 5. No power, no heat; too much pressure, no furnace.
 -- ---------------------------------------------------------------
 plant(false, "{ \"on\": true }")
 t.run_seconds(20)
