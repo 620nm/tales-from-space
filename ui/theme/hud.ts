@@ -120,8 +120,7 @@ export const hudRules: UiStyleRule[] = [
   // Wrap the aimed zone's name inside the 64px figure so longer part
   // names stay legible without widening the block past the figure.
   rule("doll-label", { maxWidth: 64, textAlign: "center" }),
-  // Beside the figure: a slot held for the intent pill, and readouts.
-  rule("target-reserve", { width: 56, maxWidth: 56, height: 28, backgroundColor: "transparent", border: none, borderRadius: 0, boxShadow: flat }),
+  // Beside the figure: its readouts.
   rule("target-status", {
     alignItems: "start", gap: 1, whiteSpace: "nowrap", justifyContent: "end",
     fontFamily: "mono", fontSize: 11, letterSpacing: 1, color: ink, textShadow: stroke,

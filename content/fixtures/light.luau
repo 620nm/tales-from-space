@@ -1,14 +1,13 @@
 local ignition = require("@lib/ignition")
 local light_flags = require("@lib/light_flags")
-local netmsg = require("@lib/netmsg")
+local light_page = require("@lib/light_page")
+local light_program = require("@lib/light_program")
 
--- The ceiling light. It knows three things about itself, and they are
--- all things only IT could know: what is in its socket, what a tube or
--- a replacer does to that socket, and what happens when somebody swings
--- something at the glass. No tool carries a list of the fixtures it can
--- fix (docs/CONSTRUCTION.md — the tool is equipment, the target is the
--- expert); tg dispatches the same way, through
--- `/obj/machinery/light/item_interaction` (light.dm:386).
+-- The ceiling light: what is in its socket, what a tube or a replacer does to
+-- that socket, and what happens when somebody swings something at the glass. No
+-- tool carries a list of the fixtures it can fix; tg dispatches the same way,
+-- through `/obj/machinery/light/item_interaction` (light.dm:386). What a good
+-- tube burns is its program's (lib/light_flags.luau).
 --
 -- The engine owns the half a script must not: whether a socket state
 -- emits, what the room then looks like, and who is told about it.
@@ -23,6 +22,9 @@ local netmsg = require("@lib/netmsg")
 -- because the FITTING is what knows what went into it — the engine
 -- ships no color but white, and a tube is a game word.
 local TUBE_COLOR = "#F3FFFA"
+-- Held to a light it is the way into its program, never a blow at the glass
+-- (items/electronics/laptop.luau answers the click, open or shut).
+local LAPTOP = "laptop"
 -- A tube on its way into a fitting: the fitting, the hand that fed it,
 -- and whether it came out of a replacer.
 type LightRefit = { fitting: Handle, user: Handle, replacer: boolean }
@@ -40,33 +42,23 @@ if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
-    -- WHAT A FITTING LISTENS TO: `parent` and `sibling`, and nothing
-    -- else. That is the panel feeding it and everything else that
-    -- panel feeds, which is precisely the room. A `child` would be
-    -- something joined to a light and nothing can be; a `grandchild`
-    -- or a `sibling_child` is another room's plant reaching across a
-    -- router, and one room's air alarm has no business dimming another
-    -- room's corridor (docs/luau-api/devices.md).
-    --
-    -- The payload is checked before it is believed. It arrived over a
-    -- network, which is exactly where a table turns up claiming to be
-    -- something it is not.
-    script_definition:handle("link.message.done", { kind = "react" }, function(ev)
-        if ev.relation ~= "parent" and ev.relation ~= "sibling" then
-            return
-        end
-        if not netmsg.is_light_flag(ev.payload) then
-            return
-        end
-        light_flags.hold(ev.self, ev.payload.flag, ev.from, ev.payload.op == "set")
+    -- The stock look comes from the program a light is made with, so the first
+    -- one made hands it over. A failure here would destroy the light, and nothing
+    -- in it raises.
+    script_definition:handle("entity.initialize.done", { kind = "react" }, function(ev)
+        light_program.remember_stock(ev.entity)
     end)
+    script_definition:handle("link.message.done", { kind = "react" }, light_flags.heed)
+    script_definition:handle(
+        "interaction.act",
+        { kind = "replace", route = "act" },
+        light_page.on_act
+    )
 
-    -- OFF THE GRID AND BACK. The engine decides where a fitting draws
-    -- from -- the grid, its own cell, or nothing -- and says so on the
-    -- edge, and when another box takes it over; what it looks like on its
-    -- cell, and under a box on stored power, is lib/light_flags.luau's.
-    script_definition:handle("flow.source.done", { kind = "react" }, function(ev: FlowSourceDonePayload)
-        light_flags.refeed(ev.subject, { source = ev.source, level = ev.level })
+    -- The engine decides where a fitting draws from -- the grid, its own cell, or
+    -- nothing -- and says so on the edge, and when another box takes it over.
+    script_definition:handle("flow.source.done", { kind = "react" }, function(ev)
+        light_flags.refeed(ev.subject, ev.source, ev.previous)
     end)
 
     -- A REFIT LANDS. The tube or the replacer's charge is spent first and
@@ -90,13 +82,7 @@ if sim ~= nil then
                 return
             end
             local fitting = refit.fitting
-            -- The tube is the new base, and a fitting refitted under a
-            -- standing flag comes back burning that flag rather than
-            -- fluorescent white for a pass.
-            local l = sim.light.read(fitting)
-            sim.light.set({ entity = fitting, enabled = true, color = TUBE_COLOR })
-            light_flags.relight(fitting, TUBE_COLOR, nil, nil, nil, "ok")
-            light_flags.sync_picture(fitting, "ok", l ~= nil and l.lit)
+            light_flags.fit_tube(fitting, TUBE_COLOR)
             if refit.replacer then
                 local at = fitting.tile
                 if at ~= nil then
@@ -156,12 +142,14 @@ if sim ~= nil then
     )
     script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
         local self, user, target = ev.implement, ev.actor, ev.target
+        if target.prototype == LAPTOP then
+            return false
+        end
         local l = sim.light.read(self)
         if l == nil then
             return true
         end
-        local stored: light_flags.LightState? = sim.field.get(self, light_flags.FIELD)
-        local socket: light_flags.LightSocketState = (stored and stored.socket) or "ok"
+        local socket = light_flags.socket_of(self)
         local id = target.prototype
 
         if id == "light_replacer" then
@@ -230,23 +218,7 @@ if sim ~= nil then
             })
             return true
         end
-        local v: light_flags.LightState = stored or {}
-        sim.field.set({
-            entity = self,
-            key = light_flags.FIELD,
-            value = {
-                base = v.base,
-                base_power = v.base_power,
-                base_range = v.base_range,
-                base_watts = v.base_watts,
-                flags = v.flags,
-                source = v.source,
-                level = v.level,
-                socket = "broken",
-            },
-        })
-        sim.light.set({ entity = self, enabled = false })
-        light_flags.sync_picture(self, "broken", l.lit)
+        light_flags.shatter(self, l.lit)
         local tile = self.tile
         sim.sound.play({ sound = "glass_break", at = tile })
         -- Only a tube that was on sparks when it breaks (tg light.dm:690-702).

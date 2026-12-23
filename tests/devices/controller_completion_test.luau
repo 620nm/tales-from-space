@@ -5,6 +5,8 @@
 --
 -- The second completion bolts the airlock. A windoor replies unsupported
 -- under the same id, so the guest opens that leaf by the sender's MAC.
+local slot_rows = require("@helpers/slot_rows")
+
 local DOOR_X = 6
 local DOOR_Y = 1
 local PROGRAM = [==[
@@ -95,14 +97,14 @@ assert(not door.latches.bolted and not door.latches.emergency, "the leaf starts 
 -- An unsolicited completion: a hand works the leaf the program never
 -- ordered. Its completion reaches the door's scope, and `settle` keeps
 -- it from the guest.
-local runs_before = #t.ledger_rows("disl_run")
+local runs_before = #slot_rows.of("disl_run", "controller")
 t.click(crew, DOOR_X, DOOR_Y, assert(t.target_at(crew, DOOR_X, DOOR_Y, "airlock")))
 t.run_seconds(2.0)
 assert(assert(t.door_at(DOOR_X, DOOR_Y)).open, "a hand opened the leaf")
 t.click(crew, DOOR_X, DOOR_Y, assert(t.target_at(crew, DOOR_X, DOOR_Y, "airlock")))
 t.run_seconds(2.0)
 assert(not assert(t.door_at(DOOR_X, DOOR_Y)).open, "and closed it again")
-assert(#t.ledger_rows("disl_run") == runs_before, "the guest heard nothing of a hand's door")
+assert(#slot_rows.of("disl_run", "controller") == runs_before, "the guest heard nothing of a hand's door")
 
 t.click(crew, 6, 2, assert(t.target_at(crew, 6, 2, "airlock_button")))
 -- Allow both devices to reply and receive their follow-up orders.

@@ -42,6 +42,9 @@ entry.gestures = { "secondary" }
 entry.interaction_labels = {
     secondary = { label = "lunatic/tfs:ui.affordance.toggle_lock" },
 }
+-- What a held laptop works, and nothing a bare hand opens: the power window
+-- (lib/power/power_panel.luau) composes no native module.
+entry.ui = { modules = { "files", "editor" }, opens_on_click = false }
 entry.seats = { parts = { layout = "list", cap = 1 } }
 entry.parts = { seat = "parts", slots = { "power_cell" } }
 return entry

@@ -159,6 +159,7 @@
           "presentation": "panes",
           "program_slots": [
             {
+              "altered": false,
               "faults": 0,
               "file": null,
               "id": "carry",
@@ -171,6 +172,8 @@
                   }
                 }
               },
+              "stock": null,
+              "stock_uid": null,
               "uid": null
             }
           ],

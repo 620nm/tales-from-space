@@ -1,5 +1,6 @@
 -- Capability-scoped controller program slot: only joined, reachable members enter the guest.
 local device_queue = require("@lib/device_queue")
+local guest_plan = require("@lib/guest_plan")
 local turbine_service = require("@lib/power/turbine_service")
 local program_slot = require("@lib/program_slot")
 
@@ -67,6 +68,10 @@ local controller = {}
 local timers: { [string]: { host: Handle, task: Task } } = {}
 local pending_services: { [string]: PendingService } = {}
 
+-- Floor drains and scuppers. They have no dial a program could work, and one
+-- offered as a vent would be a second fan in an airlock's count.
+local DRAIN_CLASS = "drain"
+
 local DIRECTORY_SERVICES = { "fax.print", "fax.send", turbine_service.SERVICE }
 
 local function members(host: Handle)
@@ -93,7 +98,13 @@ local function members(host: Handle)
     -- joined by itself, for standing near, is not its business.
     for _, obj in sim.query.link_members(host) do
         local state = sim.link_state(obj)
-        if state and not state.hardwired and not state.suspended and reach[state.mac] then
+        if
+            state
+            and state.class ~= DRAIN_CLASS
+            and not state.hardwired
+            and not state.suspended
+            and reach[state.mac]
+        then
             local leaf = sim.door.state(obj)
             -- Programs keep device rows as plain data: the leaf's state
             -- without its handle, which only this controller orders by.
@@ -150,9 +161,6 @@ local function members(host: Handle)
     return handles, rows, directory
 end
 
-local function finite(n: unknown, low: number, high: number): boolean
-    return type(n) == "number" and n == n and n >= low and n <= high
-end
 -- Guest deadlines arrive in seconds: above zero through 60, the same
 -- maximum `sim.sleep` documents. Nonfinite and negative fail here.
 local function duration(s: unknown): boolean
@@ -161,9 +169,6 @@ end
 -- Controller timers use `sim.ticks` ceiling rounding at the round's rate.
 local function deadline_ticks(seconds: number): number
     return sim.ticks(seconds)
-end
-local function token(s: unknown): boolean
-    return type(s) == "string" and #s > 0 and #s <= 64 and not s:find("%c")
 end
 local function address(s: unknown): boolean
     return type(s) == "string"
@@ -230,17 +235,6 @@ local function fail(host: Handle, handles: { [string]: Handle }, why: string, vo
     end
 end
 
-local function fields(value: unknown, allowed: { [string]: boolean }): boolean
-    if type(value) ~= "table" then
-        return false
-    end
-    for key in value do
-        if type(key) ~= "string" or not allowed[key] then
-            return false
-        end
-    end
-    return true
-end
 local PLAN_FIELDS: { [string]: boolean } = {
     commands = true,
     status = true,
@@ -276,10 +270,10 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
         return false
     end
     local result = candidate :: { [string]: unknown }
-    if type(result.commands) ~= "table" or #result.commands > 6 then
+    if not guest_plan.list(result.commands, 6) then
         return false
     end
-    if not fields(result, PLAN_FIELDS) then
+    if not guest_plan.fields(result, PLAN_FIELDS) then
         return false
     end
     if result.accepted ~= nil and type(result.accepted) ~= "boolean" then
@@ -303,29 +297,25 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
             return false
         end
         local timer = result.timer :: { [string]: unknown }
-        if not fields(timer, TIMER_FIELDS) or not token(timer.id) or not duration(timer.seconds) then
-            return false
-        end
-    end
-    local count = 0
-    local services = 0
-    for index, value in result.commands do
-        count += 1
         if
-            type(index) ~= "number"
-            or index % 1 ~= 0
-            or index < 1
-            or index > #result.commands
-            or type(value) ~= "table"
+            not guest_plan.fields(timer, TIMER_FIELDS)
+            or not guest_plan.token(timer.id)
+            or not duration(timer.seconds)
         then
             return false
         end
+    end
+    local services = 0
+    for _, value in result.commands :: { unknown } do
+        if type(value) ~= "table" then
+            return false
+        end
         local command = value :: { [string]: unknown }
-        if not token(command.id) or type(command.op) ~= "string" then
+        if not guest_plan.token(command.id) or type(command.op) ~= "string" then
             return false
         end
         local allowed = COMMAND_FIELDS[command.op]
-        if allowed == nil or not fields(command, allowed) then
+        if allowed == nil or not guest_plan.fields(command, allowed) then
             return false
         end
         local obj = if type(command.mac) == "string" then handles[command.mac] else nil
@@ -351,7 +341,7 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
             if
                 command.on
                 and (
-                    not finite(command.target, 0, 1000)
+                    not guest_plan.finite(command.target, 0, 1000)
                     or (command.direction ~= "fill" and command.direction ~= "drain")
                 )
             then
@@ -361,7 +351,7 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
             if
                 obj == nil
                 or sim.atmos.read(obj) == nil
-                or not finite(command.target, 0, 1000)
+                or not guest_plan.finite(command.target, 0, 1000)
                 or (command.comparison ~= "at_least" and command.comparison ~= "below")
                 or not duration(command.seconds)
             then
@@ -374,7 +364,7 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
             end
             if
                 not address(command.to)
-                or not token(command.service)
+                or not guest_plan.token(command.service)
                 or type(command.request) ~= "boolean"
                 or command.payload == nil
             then
@@ -392,7 +382,7 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
             return false
         end
     end
-    return count == #result.commands
+    return true
 end
 
 local function schedule(host: Handle, host_key: string, timer: (Timer | false)?): ()
@@ -448,21 +438,21 @@ local function run(host: Handle, event: Event, voice: Voice?): boolean
         end
     end
     local handles, rows, directory = members(host)
-    -- An empty slot stops the cycle like a fault, but names the cause.
-    if sim.disl.slot_program(host, "controller") == nil then
-        fail(host, handles, "unprogrammed", voice)
-        return false
-    end
-    local candidate = program_slot.run(host, "controller", {
+    local result = program_slot.run(host, "controller", {
         event = event,
         devices = rows,
         directory = directory,
-    })
-    if not valid(candidate, handles) then
+    }, { memory = true })
+    -- An empty slot stops the cycle like a fault, but names the cause.
+    if result.outcome == "empty" then
+        fail(host, handles, "unprogrammed", voice)
+        return false
+    end
+    if result.outcome ~= "ran" or not valid(result.value, handles) then
         fail(host, handles, "fault", voice)
         return false
     end
-    local answer = candidate :: Plan
+    local answer = result.value :: Plan
     if answer.status then
         status(host, answer.status, voice)
     end
@@ -658,8 +648,7 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
             sender_state == nil
             or sender_state.class ~= "control_button"
             or type(p.engineering) ~= "boolean"
-            or not finite(p.sequence, 1, 9007199254740991)
-            or (p.sequence :: number) % 1 ~= 0
+            or not guest_plan.whole(p.sequence, 1, 9007199254740991)
         then
             return
         end
@@ -682,7 +671,7 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
     elseif p.kind == "door" then
         if
             not sim.door.state(sender)
-            or not token(p.id)
+            or not guest_plan.token(p.id)
             or type(p.success) ~= "boolean"
             or (
                 p.operation ~= "open"
@@ -705,7 +694,11 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
             event.reason = "unsupported"
         end
     else
-        if not sim.atmos.read(sender) or not token(p.id) or type(p.success) ~= "boolean" then
+        if
+            not sim.atmos.read(sender)
+            or not guest_plan.token(p.id)
+            or type(p.success) ~= "boolean"
+        then
             return
         end
         event.id, event.success = p.id :: string, p.success
@@ -742,7 +735,7 @@ function controller.message(ev: MessageEvent): ()
         -- Addressed traffic has its service name in the native occurrence,
         -- not in the portable payload. Present one bounded guest event for
         -- both delivery and private reply anchors.
-        if not token(ev.service) or p == nil then
+        if not guest_plan.token(ev.service) or p == nil then
             return
         end
         local key = tostring(ev.self)
@@ -818,7 +811,7 @@ function controller.service_send_done(ev: LinkServiceSendDonePayload): ()
     if ev.self == nil or sim.disl.slot_program(ev.self, "controller") == nil then
         return
     end
-    if not token(ev.service) or not token(ev.result) then
+    if not guest_plan.token(ev.service) or not guest_plan.token(ev.result) then
         return
     end
     local key = tostring(ev.self)

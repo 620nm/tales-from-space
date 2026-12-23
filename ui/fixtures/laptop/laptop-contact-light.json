@@ -1,0 +1,162 @@
+{
+ "note": "A laptop's contact with a ceiling light whose program failed: color, brightness, power use, power source and tube.",
+ "viewport": {
+  "width": 1366,
+  "height": 768,
+  "dpr": 1
+ },
+ "locale": "en",
+ "view": {
+  "version": 14,
+  "revision": 1,
+  "body": false,
+  "state": {},
+  "log": [],
+  "documents": {
+   "1": {
+    "id": 1,
+    "generation": 1,
+    "title": "light fixture",
+    "owner_sprite": "light_on",
+    "state": {
+     "document": "modules",
+     "status": 2,
+     "name": "light fixture",
+     "owner_sprite": "light_on",
+     "link": {
+      "address": "02-4a-1f-00-3c-02",
+      "state": {
+       "keyed": {
+        "reference": {
+         "structural": "link.state.online"
+        },
+        "args": []
+       }
+      },
+      "online": true
+     },
+     "readouts": [],
+     "toggles": [],
+     "program_slots": [
+      {
+       "id": "look",
+       "file": "light.disl",
+       "uid": 1,
+       "runs": 41,
+       "faults": 0,
+       "state": {
+        "keyed": {
+         "reference": {
+          "structural": "program_slots.state.loaded"
+         },
+         "args": []
+        }
+       },
+       "stock": "light.disl",
+       "altered": false
+      }
+     ],
+     "stores": [
+      {
+       "key": "host",
+       "owner": "target",
+       "drive": "host",
+       "binding": "host-1",
+       "label": {
+        "plain": "light fixture"
+       },
+       "used": 820,
+       "capacity": 65536,
+       "count": 1,
+       "count_cap": 16
+      },
+      {
+       "key": "tool_host",
+       "owner": "tool",
+       "drive": "host",
+       "binding": "tool-host-1",
+       "label": {
+        "plain": "laptop"
+       },
+       "used": 0,
+       "capacity": 65536,
+       "count": 0,
+       "count_cap": 16
+      }
+     ],
+     "media_slot": null,
+     "files": [
+      {
+       "store": "host",
+       "binding": "host-1",
+       "uid": 1,
+       "name": "light",
+       "ext": "disl",
+       "size": 820
+      }
+     ],
+     "create": {
+      "host": [
+       "disl"
+      ],
+      "tool_host": [
+       "md",
+       "disl"
+      ]
+     },
+     "open": null,
+     "editor": null,
+     "include_native": true,
+     "script": {
+      "data": {
+       "kind": "programming",
+       "wallpaper": "wallpaper_moonlake",
+       "tool": {
+        "name": "laptop",
+        "sprite": "laptop_on"
+       },
+       "light": {
+        "color": "#FFD6AA",
+        "brightness": 50,
+        "source": "grid",
+        "watts": 20,
+        "socket": "ok",
+        "faulted": true
+       }
+      },
+      "actions": [
+       {
+        "id": "light_color",
+        "input": 7
+       },
+       {
+        "id": "light_brightness",
+        "input": 3
+       }
+      ],
+      "channel": "programming"
+     }
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "type": "click",
+   "id": "doc/1/1/act/light_color/send",
+   "expect": {
+    "actions": [
+     {
+      "kind": "document",
+      "document": 1,
+      "generation": 1,
+      "act": "light_color",
+      "payload": {
+       "value": "#FFD6AA"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

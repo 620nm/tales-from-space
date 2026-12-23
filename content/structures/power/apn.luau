@@ -50,10 +50,10 @@ entry.appearance.device = {
     offline = face("area_power_network_searching"),
     unpowered = face("area_power_network_off"),
 }
--- The native device-link module composes inside the pack's power panel
--- (`include_native = true`, fixtures/power/apn.luau); fitted parts stream
--- through the `parts` live property.
-entry.ui = { modules = { "link" }, opens_on_click = false }
+-- The device-link module alone composes inside the pack's power panel
+-- (lib/power/area_power_panel.luau); fitted parts stream through the `parts`
+-- live property. The files and their editor are a held laptop's.
+entry.ui = { modules = { "link", "files", "editor" }, opens_on_click = false }
 entry.seats = { parts = { layout = "list", cap = 2 } }
 entry.parts = { seat = "parts", slots = { "device_link", "power_cell" } }
 entry.link =

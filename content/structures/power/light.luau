@@ -1,3 +1,6 @@
+local light_flags = require("@lib/light_flags")
+local light_program = require("@lib/light_program")
+
 -- A ceiling tube in its fitting. The one thing on the station whose
 -- whole job is to be looked at.
 --
@@ -6,8 +9,7 @@
 -- each placement chooses it through its `color` property.
 --
 -- `script` names the file whose handlers answer for this thing
--- (fixtures/light.luau) -- which is how a shattered tube can be swept
--- up and a new one fitted without the engine learning what a light is.
+-- (fixtures/light.luau).
 return {
     id = "light",
     occupancy = {},
@@ -27,10 +29,13 @@ return {
     -- 8 would move the light in every room for no reason anybody asked
     -- for. Six here, and tg's curve nowhere.
     --
-    -- Traditional 4 ft T12 fluorescent tube wattage (40 W) decoupled from
-    -- rendered light reach/power; dimmed (18 W) and hazard (5 W) modes set
-    -- explicit watts via `fixtures/light.luau` and `lib/netmsg.luau`.
-    light = { range = 6, power = 1.0, watts = 40 },
+    -- What it burns in service is its program's, and what that costs follows its
+    -- brightness (lib/light_program.luau).
+    light = {
+        range = light_program.FITTING.range,
+        power = light_program.FITTING.power,
+        watts = light_program.FITTING.watts,
+    },
     -- tg's AREA_USAGE_LIGHT (light.dm:12): a panel running down sheds
     -- this before it sheds the room's air (lib/power/area_power_panel.luau).
     load_class = "lighting",
@@ -38,18 +43,17 @@ return {
     -- (STANDARD_CELL_CHARGE × 0.12, cell.dm:237, power.dm:25), charged
     -- and drained at LIGHT_EMERGENCY_POWER_USE, 2 W (lights.dm:2,
     -- power.dm:27; light.dm:335, :339) -- ten minutes of light with no
-    -- panel feeding it. What it looks like then is fixtures/light.luau.
-    store = { capacity_j = 1200, charge_w = 2, draw_w = 2 },
-    -- ON THE ROOM'S NETWORK, and never by anybody's hand. A fitting is
-    -- a device with nothing to set and no panel to open: what it is
-    -- FOR on a network is HEARING -- the room's alarm saying the air
+    -- panel feeding it (lib/light_program.luau).
+    store = { capacity_j = 1200, charge_w = 2, draw_w = light_program.CELL_WATTS },
+    -- ON THE ROOM'S NETWORK, and never by anybody's hand. What a fitting
+    -- is FOR on a network is HEARING -- the room's alarm saying the air
     -- has gone. So it is an endpoint, and `hardwired_only` says the only
     -- edge it will ever wear is one along the wire, to the nearest box it
     -- leads to (the engine's docs/content-schema/link.md). No engineer
     -- joins a light to anything, no hub offers one as a candidate, and a
     -- tube is on a room's network because it is screwed into that room's
     -- ceiling. That its mains have gone it hears from the box feeding it
-    -- (lib/power/area_power_panel.luau).
+    -- (lib/light_flags.luau).
     link = {
         device_link_interface = true,
         role = "endpoint",
@@ -57,6 +61,13 @@ return {
         hardwired_only = true,
         auto_join = "wire",
     },
+    -- THE PROGRAM that picks its color and brightness. A hand finds nothing to
+    -- open: the way in is a laptop held to it (docs/LAPTOP.md).
+    ui = { modules = { "files", "editor" }, opens_on_click = false },
+    files = { capacity = 32768, files = 8, seed = { { reference = "light_program" } } },
+    drive = { reads = { "disl" } },
+    program_slots = { { id = light_program.SLOT, file = light_program.STOCK_FILE } },
+    tags = { light_flags.TAG },
     -- A lit fitting keeps its whole lit picture, `light_on`, so an
     -- examine icon or a replay still shows it lit. The `light_layer` is
     -- that tube alone, grayscale and opaque on exactly its pixels: the
@@ -139,13 +150,19 @@ return {
             label = "lunatic/tfs:ui.affordance.check_light",
             held = { fact = "held.present", value = "false" },
         },
-        -- A construction tool skips the swing and reaches the same answer.
+        -- A construction tool skips the swing and reaches the same answer. A laptop
+        -- is let through to its own `connect` row.
         {
             id = "check_held",
             gesture = "primary",
             route = "receiver",
             label = "lunatic/tfs:ui.affordance.check_light",
-            held = { fact = "held.present", value = "true" },
+            held = {
+                all = {
+                    { fact = "held.present", value = "true" },
+                    { ["not"] = { fact = "held.proto", value = "laptop" } },
+                },
+            },
             visible = false,
         },
     },

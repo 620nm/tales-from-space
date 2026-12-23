@@ -53,7 +53,7 @@
             }
           ],
           "program_slots": [
-            { "id": "slot_a", "file": "two.disl", "uid": 2, "runs": 0, "faults": 0, "state": { "plain": "loaded" } }
+            { "id": "slot_a", "file": "two.disl", "uid": 2, "runs": 0, "faults": 0, "state": { "plain": "loaded" }, "stock": null, "altered": false }
           ]
         }
       }

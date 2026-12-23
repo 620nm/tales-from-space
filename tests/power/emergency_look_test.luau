@@ -4,18 +4,18 @@ local power_window = require("@helpers/power_window")
 -- What a fitting on its own cell burns, and what it keeps burning while
 -- the world goes on talking to it.
 --
--- On its cell a fitting wears tg's low-power look -- vivid red, a
--- quarter of its reach, three quarters of the cell's level never under
--- half (light.dm:67-73, :536-538) -- set once, at the switch
--- (content/fixtures/light.luau, docs/POWER.md). It keeps its hardwired
--- edge to the panel while it is off the grid, so a flag can still
--- arrive, and a flag arriving must not knock it back onto the stack:
--- tg's low-power branch supersedes every area effect (light.dm:282-289).
+-- On its cell a fitting wears the emergency look -- dull amber, a
+-- quarter of its reach, three quarters of the cell's level in tenths and
+-- never under half (light.dm:67-73, :536-538) -- set once, at the switch
+-- (content/lib/light_program.luau, docs/POWER.md). Whether the panel runs
+-- on stored power is nothing to a fitting the panel does not feed: it asks
+-- its program nothing and its look does not move, as tg's low-power branch
+-- supersedes every area effect (light.dm:282-289).
 --
 -- The room hangs off L3, which the panel does not keep on reserve; the
 -- panel keeps L1 alone. Turning L3 off at the panel puts the fitting on
--- its cell with the mains still up, so the panel's own `low_power` flag
--- arrives only later, when the backbone is parted.
+-- its cell with the mains still up, so the panel goes low only later, when
+-- the backbone is parted.
 
 local function near(got: number, want: number, tol: number, why: string)
     assert(math.abs(got - want) <= tol, why .. ": " .. got .. " vs " .. want)
@@ -31,7 +31,6 @@ local function pass()
 end
 
 local EMERGENCY_AMBER = "#C87A28"
-local LIGHT_FLAGS = "lunatic/tfs:light_flags"
 
 t.world(
     [==[(
@@ -97,16 +96,15 @@ local function room_circuit(mode: string)
     assert(port.mode == mode, "the room circuit's port is " .. port.mode)
 end
 
--- How many times the one fitting here has written its flag stack. The
--- record keeps a digest of each value, not the value, so a spec counts.
-local function flag_writes(): number
-    local wrote = 0
-    for _, row in ipairs(t.ledger_rows("EntityFieldSet")) do
-        if row.key == LIGHT_FLAGS then
-            wrote += 1
+-- How many times the one fitting here has asked its program what to burn.
+local function look_runs(): number
+    local count = 0
+    for _, row in t.ledger_rows("disl_run") do
+        if row.slot == "look" then
+            count += 1
         end
     end
-    return wrote
+    return count
 end
 
 -- ---------------------------------------------------------------
@@ -131,18 +129,19 @@ local cell = assert(t.store_at(5, 2))
 assert(cell.source == "store", "the fitting is on its own cell: " .. tostring(cell.source))
 local panel = assert(t.store_at(4, 1))
 assert(panel.fed and not panel.on_reserve, "with the panel still on the mains")
-local on_cell = math.max(0.5, 0.75 * cell.level)
+local tenths = math.floor(cell.level * 10 + 0.5)
+local on_cell = math.max(0.5, 0.075 * tenths)
 assert(on_cell > 0.6 and on_cell < 0.7, "a cell at nine tenths burns between the floor and full: " .. on_cell)
 lamp = assert(t.light_at(5, 2))
 assert(lamp.lit and lamp.color == EMERGENCY_AMBER, "in dull emergency amber: " .. lamp.color)
 near(lamp.range, 1.5, 1e-6, "at a quarter of its reach")
 near(lamp.power, on_cell, 1e-6, "at three quarters of its cell's level")
-local writes = flag_writes()
+near(assert(lamp.watts), 0, 1e-6, "and bills the grid nothing")
+local runs = look_runs()
 
 -- ---------------------------------------------------------------
--- 3. A FLAG ARRIVES. Part the backbone: the panel goes onto its cell
---    and puts `low_power` on its network, which the fitting hears over
---    the edge it kept. It files the flag and burns red all the same.
+-- 3. THE PANEL GOES LOW. Part the backbone: the panel goes onto its cell
+--    and says so to what it feeds. The fitting burns amber all the same.
 -- ---------------------------------------------------------------
 t.click(p, 3, 2, assert(t.target_at(p, 3, 2, "wirecutters")))
 t.run_ticks(2)
@@ -154,19 +153,17 @@ pass()
 t.run_ticks(2)
 
 assert(assert(t.store_at(4, 1)).on_reserve, "the panel is on its cell")
--- Its source never moved, so the only word that relit it is the flag.
 assert(assert(t.store_at(5, 2)).source == "store", "the fitting is still on its cell")
-assert(flag_writes() > writes, "and it heard its panel's flag")
+assert(look_runs() == runs, "with nothing new to ask")
 lamp = assert(t.light_at(5, 2))
-assert(lamp.lit and lamp.color == EMERGENCY_AMBER, "the cell's amber outranks low_power: " .. lamp.color)
+assert(lamp.lit and lamp.color == EMERGENCY_AMBER, "the cell's amber stands: " .. lamp.color)
 near(lamp.range, 1.5, 1e-6, "at the cell's reach, not the tube's")
 near(lamp.power, on_cell, 1e-6, "at the power it switched at")
 
 -- ---------------------------------------------------------------
 -- 4. THE MAINS BACK, THE ROOM CIRCUIT STILL OFF. The panel comes off its
---    cell and clears the flag; the fitting is on its own cell still.
+--    cell; the fitting is on its own cell still.
 -- ---------------------------------------------------------------
-writes = flag_writes()
 t.drop(p)
 t.run_ticks(2)
 t.click(p, 3, 2, assert(t.target_at(p, 3, 2, "cable_coil")))
@@ -179,7 +176,7 @@ t.run_ticks(2)
 
 assert(not assert(t.store_at(4, 1)).on_reserve, "the panel is off its cell")
 assert(assert(t.store_at(5, 2)).source == "store", "the fitting is still on its cell")
-assert(flag_writes() > writes, "and it heard the clear")
+assert(look_runs() == runs, "and still has nothing new to ask")
 lamp = assert(t.light_at(5, 2))
 assert(lamp.color == EMERGENCY_AMBER, "and still amber: " .. lamp.color)
 near(lamp.range, 1.5, 1e-6, "at the cell's reach")

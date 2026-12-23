@@ -1,83 +1,89 @@
--- Runtime control for the air alarm: periodic & event-driven TLV evaluation,
--- wall-lamp state and ambient light sync, spoken hazard warnings on cooldown,
--- reach-proxy mode application over joined vents/scrubbers, panel view & acts,
--- and the room ceiling-light hazard relay (`lib/netmsg.luau`).
+-- An air alarm at work: what it reads, its lamp and voice, its window and lock.
+--
+-- The lamp, the voice and the window follow the alarm's own reading and need
+-- only power. What the network hears is its program's to say
+-- (lib/atmos/air_alarm_network.luau).
+local area_box = require("@lib/power/area_box")
 local device_link = require("@lib/device_link")
+local limits = require("@lib/atmos/air_alarm_limits")
+local media_drive = require("@lib/media_drive")
+local modes = require("@lib/atmos/air_alarm_modes")
 local netmsg = require("@lib/netmsg")
+local network = require("@lib/atmos/air_alarm_network")
+local panel = require("@lib/atmos/air_alarm_panel")
 local pipe_panel = require("@lib/pipe_panel")
-local policy = require("@lib/atmos/air_alarm_policy")
-local ui_label = require("@lib/ui_label")
+local readings = require("@lib/atmos/air_alarm_readings")
 
 local air_alarm_control = {}
 
 export type StatusRecord = {
-    mode: policy.AlarmModeId,
-    danger: policy.AlertLevel,
-    preset: policy.TlvPreset,
+    mode: modes.AlarmModeId,
+    danger: limits.AlertLevel,
+    preset: limits.LimitPreset,
     manual_alarm: boolean?,
     emagged: boolean?,
 }
+export type UseResult = boolean | { replaced: boolean } | { refused: string }
 
-type AlarmFlagsRecord = {
-    deadly: boolean?,
-    unbreathable: boolean?,
-    dirty: boolean?,
-    warn_tick: number?,
+-- One look at everything the alarm watches. `link` is set only on the air.
+type Survey = {
+    powered: boolean,
+    link: LinkState?,
+    read: MatterRead?, -- the alarm's own tile
+    samples: { readings.Sample },
+    worst: readings.Judgment,
 }
+-- The last thing this alarm's program was asked about, and when to ask again.
+type Heard = { program: DislProgram?, signature: string, due: number, standing: boolean }
 
-type AlarmLightFace = "off" | "normal" | "warning" | "hazard"
-type AlarmLightSpec = {
-    read enabled: boolean,
-    read color: string?,
-    read range: number?,
-    read power: number?,
-}
-type PressureDimension = { read pressure_pa: { read policy: "kpa_anchored" } }
-type TemperatureDimension = { read temperature_k: { read mode: "kelvin" | "celsius" } }
-type PercentRatioDimension = { read percent: { read input: "ratio" } }
-type WireDimension = "plain_number" | PressureDimension | TemperatureDimension | PercentRatioDimension
-type WirePrecision = { read fixed: number } | { read trim_fixed: number }
-type WireQuantitySpec = {
-    read value: number,
-    read dimension: WireDimension,
-    read precision: WirePrecision,
-    read sign: "ascii",
-    read grouping: "auto" | "never",
-}
-type LabelArg = { name: string, value: { plain: string } | { quantity: WireQuantitySpec } }
-type KeyedUiLabel = { keyed: { reference: { pack: string }, args: { LabelArg } } }
-type PlainUiLabel = { plain: string }
-type AnyUiLabel = KeyedUiLabel | PlainUiLabel | ui_label.PackLabel
-
-local NOUN = "air alarm"
-local MEMBER = "machine"
-local CLICK = "click"
-local WARNING_BROADCAST_RADIUS = 7
+type AlarmFace = "off" | "normal" | "warning" | "hazard"
+type AlarmGlow = { read color: string, read range: number, read power: number }
 
 local STATUS_FIELD = "lunatic/tfs:air_alarm_status"
 local THRESHOLDS_FIELD = "lunatic/tfs:air_alarm_thresholds"
-local ALARM_FLAGS_FIELD = "lunatic/tfs:alarm_flags"
+local SPOKE_FIELD = "lunatic/tfs:air_alarm_spoke"
 local WATCH_TAG = "lunatic/tfs:air_alarm_watch"
 local WATCH_SWEEP = "lunatic/tfs:air_alarm_sweep"
 local BOOT_TIMER = "lunatic/tfs:air_alarm_boot"
 local WARN_TIMER = "lunatic/tfs:air_alarm_warn"
-
-local SWEEP_SECONDS = 1
+local SWEEP_SECONDS = 2
 local BOOT_DELAY_SECONDS = 0.1
+local VOICE_RADIUS = 7
+local VOICE_COOLDOWN_SECONDS = 10 -- AIRALARM_WARNING_COOLDOWN, _air_alarm.dm:1
+-- A standing warning is due this much early, which repeats it on the last pass
+-- before its five seconds are up: every four.
+local REPEAT_SLACK_SECONDS = 1.5
+local LOCK_REQUEST = "air_alarm_lock"
+local CLICK = "click"
+local UI = "lunatic/tfs:ui.air_alarm."
+local SAY = "lunatic/tfs:lib.air_alarm."
+local NO_CARD_CLASS = "atmos_alarm"
+-- The laptop's own window onto a machine (items/electronics/laptop.luau).
+local PROGRAMMING_CHANNEL = "programming"
 
 air_alarm_control.STATUS_FIELD = STATUS_FIELD
 air_alarm_control.THRESHOLDS_FIELD = THRESHOLDS_FIELD
-air_alarm_control.ALARM_FLAGS_FIELD = ALARM_FLAGS_FIELD
+-- The tick of the last spoken warning.
+air_alarm_control.SPOKE_FIELD = SPOKE_FIELD
 air_alarm_control.WATCH_TAG = WATCH_TAG
 air_alarm_control.WATCH_SWEEP = WATCH_SWEEP
 air_alarm_control.BOOT_TIMER = BOOT_TIMER
 air_alarm_control.WARN_TIMER = WARN_TIMER
 air_alarm_control.SWEEP_SECONDS = SWEEP_SECONDS
 
--- The two ceiling-light flags this box relays, in deterministic order.
-local BANDS: { string } = { "deadly", "unbreathable" }
-table.freeze(BANDS)
+local REFUSALS: { [string]: string } = {
+    offline = UI .. "offline",
+    locked = UI .. "locked",
+    emag = UI .. "emag_required",
+    unknown = UI .. "invalid_threshold",
+    order = UI .. "limits_out_of_order",
+}
+table.freeze(REFUSALS)
+local DENIED = SAY .. "access_denied"
+local LOCKED = SAY .. "locked"
+local UNLOCKED = SAY .. "unlocked"
 
+-- Tools whose own click this box leaves alone.
 local DECLINED_PROTOS: { [string]: boolean } = {
     crowbar = true,
     part_replacer = true,
@@ -85,616 +91,410 @@ local DECLINED_PROTOS: { [string]: boolean } = {
 }
 table.freeze(DECLINED_PROTOS)
 
-local function freeze_light(
-    enabled: boolean,
-    color: string?,
-    range: number?,
-    power: number?
-): AlarmLightSpec
-    local spec: AlarmLightSpec = {
-        enabled = enabled,
-        color = color,
-        range = range,
-        power = power,
-    }
-    table.freeze(spec)
-    return spec
+local function glow(color: string): AlarmGlow
+    return table.freeze({ color = color, range = 1.5, power = 0.26 })
 end
 
--- Ambient indicator glow per alarm state (`_air_alarm.dm:526-537`):
--- dark when unpowered/offline, teal normal, yellow warning, red hazard.
-local ALARM_LIGHTS: { [AlarmLightFace]: AlarmLightSpec } = {
-    off = freeze_light(false, nil, nil, nil),
-    normal = freeze_light(true, "#00FFCC", 1.5, 0.26),
-    warning = freeze_light(true, "#FFAA00", 1.5, 0.26),
-    hazard = freeze_light(true, "#FF0022", 1.5, 0.26),
+-- The lamp's own light (`_air_alarm.dm:526-537`): teal, yellow or red.
+local GLOWS: { [AlarmFace]: AlarmGlow } = {
+    normal = glow("#00FFCC"),
+    warning = glow("#FFAA00"),
+    hazard = glow("#FF0022"),
 }
-table.freeze(ALARM_LIGHTS)
+table.freeze(GLOWS)
 
 local PANEL_LIVE: UiLiveFeed = {
     keys = { "parts" },
     linked = { keys = pipe_panel.LINKED_KEYS },
 }
 
-type PresetActionSpec = { read key: string, read label: string }
+-- The native modules a hand's window holds. The files and the program editor
+-- are a laptop's alone (items/electronics/laptop.luau), locked or not.
+local HAND_MODULES: { string } = table.freeze({ "link" })
 
-local function freeze_preset_action(key: string, label: string): PresetActionSpec
-    local row: PresetActionSpec = { key = key, label = label }
-    table.freeze(row)
-    return row
-end
+-- Both caches may be lost (luau-standards, rule 20): an unknown reader misses
+-- one redraw, and an unknown program is asked once more.
+local readers: { [string]: boolean } = {}
 
-local PRESET_ACTIONS: { PresetActionSpec } = {
-    freeze_preset_action("preset_standard", "lunatic/tfs:ui.air_alarm.preset.standard"),
-    freeze_preset_action("preset_cold_room", "lunatic/tfs:ui.air_alarm.preset.cold_room"),
-    freeze_preset_action("preset_kitchen", "lunatic/tfs:ui.air_alarm.preset.kitchen"),
-    freeze_preset_action("preset_no_checks", "lunatic/tfs:ui.air_alarm.preset.no_checks"),
-}
-table.freeze(PRESET_ACTIONS)
+-- Told of every redraw, for a window this file does not open.
+export type WindowWatcher = (
+    alarm: Handle,
+    view: { [string]: any },
+    acts: { [string]: number }
+) -> ()
+local watcher: WindowWatcher? = nil
+local heard: { [string]: Heard } = {}
 
-local ALERT_LABEL_KEYS: { [policy.AlertLevel]: string } = {
-    none = "lunatic/tfs:ui.air_alarm.alert.none",
-    warning = "lunatic/tfs:ui.air_alarm.alert.warning",
-    hazard = "lunatic/tfs:ui.air_alarm.alert.hazard",
-}
-table.freeze(ALERT_LABEL_KEYS)
-
-local PRESET_LABEL_KEYS: { [policy.TlvPreset]: string } = {
-    standard = "lunatic/tfs:ui.air_alarm.preset.standard",
-    cold_room = "lunatic/tfs:ui.air_alarm.preset.cold_room",
-    kitchen = "lunatic/tfs:ui.air_alarm.preset.kitchen",
-    no_checks = "lunatic/tfs:ui.air_alarm.preset.no_checks",
-}
-table.freeze(PRESET_LABEL_KEYS)
-
-local METRIC_LABEL_KEYS: { [string]: string } = {
-    pressure = "lunatic/tfs:ui.air_alarm.metric.pressure",
-    temperature = "lunatic/tfs:ui.air_alarm.metric.temperature",
-    o2 = "lunatic/tfs:ui.air_alarm.gas.o2",
-    n2 = "lunatic/tfs:ui.air_alarm.gas.n2",
-    co2 = "lunatic/tfs:ui.air_alarm.gas.co2",
-    plasma = "lunatic/tfs:ui.air_alarm.gas.plasma",
-    tritium = "lunatic/tfs:ui.air_alarm.gas.tritium",
-    hydrogen = "lunatic/tfs:ui.air_alarm.gas.hydrogen",
-    n2o = "lunatic/tfs:ui.air_alarm.gas.n2o",
-    water = "lunatic/tfs:ui.air_alarm.gas.water",
-    ammonia = "lunatic/tfs:ui.air_alarm.gas.ammonia",
-    chlorine = "lunatic/tfs:ui.air_alarm.gas.chlorine",
-    fluorine = "lunatic/tfs:ui.air_alarm.gas.fluorine",
-    hcn = "lunatic/tfs:ui.air_alarm.gas.hcn",
-    uf6 = "lunatic/tfs:ui.air_alarm.gas.uf6",
-    bromine = "lunatic/tfs:ui.air_alarm.gas.bromine",
-    ethanol = "lunatic/tfs:ui.air_alarm.gas.ethanol",
-    iodine = "lunatic/tfs:ui.air_alarm.gas.iodine",
-    methane = "lunatic/tfs:ui.air_alarm.gas.methane",
-    ethane = "lunatic/tfs:ui.air_alarm.gas.ethane",
-}
-table.freeze(METRIC_LABEL_KEYS)
-
-local BASE_THRESHOLD_KEYS: { string } = {
-    "pressure",
-    "temperature",
-    "o2",
-    "co2",
-}
-table.freeze(BASE_THRESHOLD_KEYS)
-
--- Loss-safe cache of alarms whose panel has been opened so sweeps skip UI
--- serialization for boxes nobody is viewing (`luau-standards` rule 20).
-local panel_opened: { [string]: boolean } = {}
-
-local function keyed_label(key: string, args: { LabelArg }): KeyedUiLabel
-    return {
-        keyed = {
-            reference = { pack = key },
-            args = args,
-        },
-    }
-end
-
-local function plain_arg(name: string, value: string): LabelArg
-    return { name = name, value = { plain = value } }
-end
-
-local function metric_label(key: string): AnyUiLabel
-    local label_key = METRIC_LABEL_KEYS[key]
-    if label_key ~= nil then
-        return ui_label.pack(label_key)
-    end
-    return { plain = key }
-end
-
-local function alert_tone(level: policy.AlertLevel): string
-    if level == "hazard" then
-        return "off"
-    elseif level == "warning" then
-        return "idle"
-    end
-    return "on"
-end
-
-local KPA_POLICY: { read policy: "kpa_anchored" } = { policy = "kpa_anchored" }
-local DIM_KPA: PressureDimension = { pressure_pa = KPA_POLICY }
-local KELVIN_MODE: { read mode: "kelvin" | "celsius" } = { mode = "kelvin" }
-local DIM_KELVIN: TemperatureDimension = { temperature_k = KELVIN_MODE }
-local CELSIUS_MODE: { read mode: "kelvin" | "celsius" } = { mode = "celsius" }
-local DIM_CELSIUS: TemperatureDimension = { temperature_k = CELSIUS_MODE }
-local RATIO_INPUT: { read input: "ratio" } = { input = "ratio" }
-local DIM_PERCENT_RATIO: PercentRatioDimension = { percent = RATIO_INPUT }
-local PREC_FIXED_1: { read fixed: number } = { fixed = 1 }
-local PREC_FIXED_2: { read fixed: number } = { fixed = 2 }
-local PREC_TRIM_2: { read trim_fixed: number } = { trim_fixed = 2 }
-table.freeze(KPA_POLICY)
-table.freeze(DIM_KPA)
-table.freeze(KELVIN_MODE)
-table.freeze(DIM_KELVIN)
-table.freeze(CELSIUS_MODE)
-table.freeze(DIM_CELSIUS)
-table.freeze(RATIO_INPUT)
-table.freeze(DIM_PERCENT_RATIO)
-table.freeze(PREC_FIXED_1)
-table.freeze(PREC_FIXED_2)
-table.freeze(PREC_TRIM_2)
-
-local function quantity_arg(
-    name: string,
-    value: number,
-    dimension: WireDimension,
-    precision: WirePrecision,
-    grouping: "auto" | "never"
-): LabelArg
-    local quantity: WireQuantitySpec = {
-        value = value,
-        dimension = dimension,
-        precision = precision,
-        sign = "ascii",
-        grouping = grouping,
-    }
-    return {
-        name = name,
-        value = {
-            quantity = quantity,
-        },
-    }
-end
-
-local function bound_arg(name: string, value: number): LabelArg
-    if value == policy.TLV_VALUE_IGNORE then
-        return plain_arg(name, "-")
-    end
-    return quantity_arg(name, value, "plain_number", PREC_TRIM_2, "never")
-end
-
-local function read_status(self: Handle): (StatusRecord, boolean)
-    local raw = sim.field.get(self, STATUS_FIELD)
+local function read_status(alarm: Handle): (StatusRecord, boolean)
+    local raw = sim.field.get(alarm, STATUS_FIELD)
     if type(raw) ~= "table" then
-        return {
-            mode = "filtering",
-            danger = "none",
-            preset = "standard",
-        }, false
+        return { mode = "filtering", danger = "none", preset = "standard" }, false
     end
-    local mode_val = raw.mode
-    local mode: policy.AlarmModeId = if type(mode_val) == "string" and policy.MODE_BY_ID[mode_val] ~= nil
-        then mode_val :: policy.AlarmModeId
-        else "filtering"
-    local danger_val = raw.danger
-    local danger: policy.AlertLevel = if danger_val == "warning" or danger_val == "hazard"
-        then danger_val :: policy.AlertLevel
-        else "none"
-    local preset_val = raw.preset
-    local preset: policy.TlvPreset = if preset_val == "cold_room"
-            or preset_val == "kitchen"
-            or preset_val == "no_checks"
-        then preset_val :: policy.TlvPreset
-        else "standard"
-    return {
-        mode = mode,
-        danger = danger,
-        preset = preset,
-        manual_alarm = if raw.manual_alarm == true then true else nil,
-        emagged = if raw.emagged == true then true else nil,
-    }, true
+    -- The field is this file's own, and its schema holds the words to a string.
+    return table.clone(raw) :: StatusRecord, true
 end
 
-local function write_status(self: Handle, status: StatusRecord): ()
-    sim.field.set({
-        entity = self,
-        key = STATUS_FIELD,
-        value = {
-            mode = status.mode,
-            danger = status.danger,
-            preset = status.preset,
-            manual_alarm = status.manual_alarm,
-            emagged = status.emagged,
-        },
-    })
+local function write_status(alarm: Handle, status: StatusRecord): ()
+    sim.field.set({ entity = alarm, key = STATUS_FIELD, value = status })
 end
 
-local function read_overrides(self: Handle): policy.TlvOverrides
-    local raw = sim.field.get(self, THRESHOLDS_FIELD)
-    if type(raw) ~= "table" then
-        return {}
-    end
-    return policy.overrides_from_entries(raw :: { policy.TlvOverrideEntry })
+local function read_overrides(alarm: Handle): limits.LimitOverrides
+    return limits.from_entries(sim.field.get(alarm, THRESHOLDS_FIELD))
 end
 
-local function write_overrides(self: Handle, overrides: policy.TlvOverrides): ()
-    local entries = policy.overrides_to_entries(overrides)
+local function write_overrides(alarm: Handle, overrides: limits.LimitOverrides): ()
+    local entries = limits.to_entries(overrides)
     if #entries == 0 then
-        sim.field.clear({ entity = self, key = THRESHOLDS_FIELD })
+        sim.field.clear({ entity = alarm, key = THRESHOLDS_FIELD })
     else
-        sim.field.set({ entity = self, key = THRESHOLDS_FIELD, value = entries })
+        sim.field.set({ entity = alarm, key = THRESHOLDS_FIELD, value = entries })
     end
 end
 
-local function sync_light(self: Handle, face: AlarmLightFace): ()
-    local spec = ALARM_LIGHTS[face]
-    local cur = sim.light.read(self)
-    if not spec.enabled then
-        if cur ~= nil and cur.enabled then
-            sim.light.set({ entity = self, enabled = false })
+local function sync_light(alarm: Handle, face: AlarmFace): ()
+    local want: AlarmGlow? = GLOWS[face]
+    local now = sim.light.read(alarm)
+    if want == nil then
+        if now ~= nil and now.enabled then
+            sim.light.set({ entity = alarm, enabled = false })
         end
-        return
-    end
-    local want_range = spec.range or 1.5
-    local want_power = spec.power or 0.26
-    if
-        cur == nil
-        or not cur.enabled
-        or cur.color ~= spec.color
-        or math.abs(cur.range - want_range) > 1e-4
-        or math.abs(cur.power - want_power) > 1e-4
+    elseif
+        now == nil
+        or not now.enabled
+        or now.color ~= want.color
+        or math.abs(now.range - want.range) > 1e-4
+        or math.abs(now.power - want.power) > 1e-4
     then
         sim.light.set({
-            entity = self,
+            entity = alarm,
             enabled = true,
-            color = spec.color,
-            range = want_range,
-            power = want_power,
+            color = want.color,
+            range = want.range,
+            power = want.power,
         })
     end
 end
 
-local function sync_appearance(self: Handle, online: boolean, danger: policy.AlertLevel): ()
-    local face: AlarmLightFace = if not online
+local function sync_appearance(alarm: Handle, powered: boolean, danger: limits.AlertLevel): ()
+    local face: AlarmFace = if not powered
         then "off"
-        elseif danger == "hazard" then "hazard"
-        elseif danger == "warning" then "warning"
-        else "normal"
-    if self.state ~= face then
-        sim.appearance.set_state({ entity = self, state = face })
+        elseif danger == "none" then "normal"
+        else danger
+    if alarm.state ~= face then
+        sim.appearance.set_state({ entity = alarm, state = face })
     end
-    sync_light(self, face)
+    sync_light(alarm, face)
 end
 
--- Drive every online joined vent and gas scrubber through the reach proxy
--- (`air_alarm_modes.dm:39-226` over `sim.query.link_members`).
-local function apply_mode_to_members(self: Handle, mode: policy.AlarmModeId): number
-    local driven = 0
-    for _, member in sim.query.link_members(self) do
-        if not member.alive then
-            continue
-        end
-        local ms = sim.link_state(member)
-        if ms == nil or ms.suspended then
-            continue
-        end
-        local now = sim.property.read(member)
-        if now == nil then
-            continue
-        end
-        local values = policy.vent_values_for_mode(mode, now)
-            or policy.scrubber_values_for_mode(mode, now)
-        if values ~= nil then
-            local refused = sim.property.set({
-                subject = member,
-                values = values,
-                remote = true,
-            })
-            if refused == nil then
-                driven += 1
-            end
+-- Reads the alarm's own tile and every monitored sibling's, at most 64 in all.
+local function survey(alarm: Handle, set: limits.LimitSet): Survey
+    local link = sim.link_state(alarm)
+    local out: Survey = {
+        powered = sim.is_powered(alarm),
+        link = nil,
+        read = nil,
+        samples = {},
+        worst = readings.calm(),
+    }
+    if not out.powered then
+        return out
+    end
+    local function add(entity: Handle, mac: string, class: string, read: MatterRead): ()
+        local judgment = readings.judge(set, read)
+        readings.merge(out.worst, judgment)
+        out.samples[#out.samples + 1] = {
+            entity = entity,
+            mac = mac,
+            class = class,
+            pressure_kpa = read.pressure_kpa,
+            temp_k = read.temp_k,
+            judgment = judgment,
+        }
+    end
+    local tile = alarm.tile
+    local own = if tile ~= nil then sim.matter_read(tile.matter) else nil
+    out.read = own
+    if own ~= nil then
+        add(
+            alarm,
+            if link ~= nil then link.mac else "",
+            if link ~= nil then link.class or NO_CARD_CLASS else NO_CARD_CLASS,
+            own
+        )
+    end
+    if link ~= nil and not link.suspended then
+        out.link = link
+        for _, air in network.air_beside(alarm, link) do
+            add(air.entity, air.mac, air.class, air.read)
         end
     end
-    return driven
+    return out
 end
 
-local function build_panel(
+-- Schedules the spoken warning, once in ten seconds. A sweep stands nowhere, so
+-- the line itself goes out from a timer on the alarm.
+local function speak(alarm: Handle, worst: readings.Judgment): ()
+    local key = readings.warning_key(worst)
+    if key == nil then
+        return
+    end
+    local now = sim.tick()
+    local last = sim.field.get(alarm, SPOKE_FIELD)
+    if type(last) == "number" and now - last < sim.ticks(VOICE_COOLDOWN_SECONDS) then
+        return
+    end
+    local refused = sim.timer.schedule({
+        id = WARN_TIMER,
+        scope = alarm,
+        delay_seconds = sim.seconds(1),
+        payload = key,
+    })
+    if refused == nil then
+        sim.field.set({ entity = alarm, key = SPOKE_FIELD, value = now })
+    end
+end
+
+-- Asks the program when the alarm or the program has just started, when what
+-- stands changed, and every five seconds while something stands. Only the sweep
+-- calls it, so an address sends at most one round of messages a pass.
+local function tell(
+    alarm: Handle,
+    now: Survey,
     status: StatusRecord,
-    overrides: policy.TlvOverrides,
-    eval: policy.AtmosEvaluation?
-): ({ [string]: any }, { [string]: number })
-    local atmos_section = ui_label.pack("lunatic/tfs:ui.air_alarm.section.atmosphere")
-    local threshold_section = ui_label.pack("lunatic/tfs:ui.air_alarm.section.thresholds")
-    local readouts: { { [string]: any } } = {}
-    local mode_spec = policy.MODE_BY_ID[status.mode]
+    set: limits.LimitSet
+): ()
+    local key = tostring(alarm)
+    if now.link == nil then
+        heard[key] = nil
+        network.forget(alarm)
+        return
+    end
+    local manual = status.manual_alarm == true
+    local program = sim.disl.slot_program(alarm, network.PROGRAM_SLOT)
+    local signature = readings.signature(now.samples, manual)
+    local last, tick = heard[key], sim.tick()
+    local kind: network.AskReason = if last == nil or last.program ~= program
+        then "boot"
+        elseif last.signature ~= signature then "reading"
+        else "repeat"
+    if kind == "repeat" and last ~= nil and not (last.standing and tick >= last.due) then
+        return
+    end
+    local asked, said = network.tell(alarm, {
+        kind = kind,
+        manual = manual,
+        samples = now.samples,
+        limits = readings.guest_limits(set),
+    }, now.worst.causes)
+    if asked then
+        heard[key] = {
+            program = program,
+            signature = signature,
+            due = tick + sim.ticks(netmsg.WARNING_REPEAT_SECONDS - REPEAT_SLACK_SECONDS),
+            standing = said or next(now.worst.causes) ~= nil,
+        }
+    end
+end
 
-    readouts[#readouts + 1] = {
-        section = atmos_section,
-        label = ui_label.pack("lunatic/tfs:ui.air_alarm.label.alert"),
-        value = ui_label.pack(ALERT_LABEL_KEYS[status.danger]),
-        tone = alert_tone(status.danger),
-    }
-    readouts[#readouts + 1] = {
-        section = atmos_section,
-        label = ui_label.pack("lunatic/tfs:ui.air_alarm.label.mode"),
-        value = ui_label.pack(mode_spec.label_key),
-        tone = if mode_spec.danger then "off" else "on",
-    }
-    if eval ~= nil then
-        readouts[#readouts + 1] = {
-            section = atmos_section,
-            label = ui_label.pack("lunatic/tfs:ui.air_alarm.metric.pressure"),
-            value = keyed_label("lunatic/tfs:ui.air_alarm.value.kpa", {
-                quantity_arg("value", eval.pressure_kpa * 1000, DIM_KPA, PREC_FIXED_1, "never"),
-            }),
-            tone = alert_tone(eval.pressure_alert),
-        }
-        readouts[#readouts + 1] = {
-            section = atmos_section,
-            label = ui_label.pack("lunatic/tfs:ui.air_alarm.metric.temperature"),
-            value = keyed_label("lunatic/tfs:ui.air_alarm.value.temp", {
-                quantity_arg("kelvin", eval.temp_k, DIM_KELVIN, PREC_FIXED_1, "never"),
-                quantity_arg("celsius", eval.temp_k, DIM_CELSIUS, PREC_FIXED_1, "never"),
-            }),
-            tone = alert_tone(eval.temp_alert),
-        }
-        for _, gas in eval.gases do
-            readouts[#readouts + 1] = {
-                section = atmos_section,
-                label = metric_label(gas.key),
-                value = keyed_label("lunatic/tfs:ui.air_alarm.value.gas", {
-                    quantity_arg("kpa", gas.partial_kpa * 1000, DIM_KPA, PREC_FIXED_2, "never"),
-                    quantity_arg("pct", gas.share, DIM_PERCENT_RATIO, PREC_FIXED_1, "never"),
-                }),
-                tone = alert_tone(gas.alert),
-            }
-        end
-    else
-        readouts[#readouts + 1] = {
-            section = atmos_section,
-            label = ui_label.pack("lunatic/tfs:ui.air_alarm.metric.pressure"),
-            value = ui_label.pack("lunatic/tfs:ui.air_alarm.value.offline"),
-            tone = "off",
-        }
-        readouts[#readouts + 1] = {
-            section = atmos_section,
-            label = ui_label.pack("lunatic/tfs:ui.air_alarm.metric.temperature"),
-            value = ui_label.pack("lunatic/tfs:ui.air_alarm.value.offline"),
-            tone = "off",
-        }
-    end
-
-    readouts[#readouts + 1] = {
-        section = threshold_section,
-        label = ui_label.pack("lunatic/tfs:ui.air_alarm.label.preset"),
-        value = ui_label.pack(PRESET_LABEL_KEYS[status.preset]),
-        tone = "idle",
-    }
-    local shown_keys: { string } = {}
-    local seen_keys: { [string]: boolean } = {}
-    for _, key in BASE_THRESHOLD_KEYS do
-        shown_keys[#shown_keys + 1] = key
-        seen_keys[key] = true
-    end
-    local extra_overrides: { string } = {}
-    for key in overrides do
-        if not seen_keys[key] then
-            extra_overrides[#extra_overrides + 1] = key
-        end
-    end
-    table.sort(extra_overrides)
-    for _, key in extra_overrides do
-        shown_keys[#shown_keys + 1] = key
-    end
-    for _, key in shown_keys do
-        local tlv = policy.effective_tlv(key, overrides, status.preset)
-        readouts[#readouts + 1] = {
-            section = threshold_section,
-            label = metric_label(key),
-            value = keyed_label("lunatic/tfs:ui.air_alarm.value.tlv", {
-                bound_arg("hmin", tlv.hazard_min),
-                bound_arg("wmin", tlv.warning_min),
-                bound_arg("wmax", tlv.warning_max),
-                bound_arg("hmax", tlv.hazard_max),
-            }),
-        }
-    end
-
-    local actions_view: { { [string]: any } } = {}
-    local actions_map: { [string]: number } = {}
-    for key, max_len in pipe_panel.REMOTE_ACTIONS do
-        actions_map[key] = max_len
-    end
-    for _, spec in policy.MODES do
-        if not spec.emag or status.emagged == true then
-            actions_map[spec.action_key] = 0
-            actions_view[#actions_view + 1] = {
-                key = spec.action_key,
-                label = ui_label.pack(spec.label_key),
-            }
-        end
-    end
-    actions_map.alarm_trigger = 0
-    actions_view[#actions_view + 1] = {
-        key = "alarm_trigger",
-        label = ui_label.pack("lunatic/tfs:ui.air_alarm.action.trigger_alarm"),
-    }
-    actions_map.alarm_reset = 0
-    actions_view[#actions_view + 1] = {
-        key = "alarm_reset",
-        label = ui_label.pack("lunatic/tfs:ui.air_alarm.action.reset_alarm"),
-    }
-    for _, row in PRESET_ACTIONS do
-        actions_map[row.key] = 0
-        actions_view[#actions_view + 1] = {
-            key = row.key,
-            label = ui_label.pack(row.label),
-        }
-    end
-    actions_map.set_threshold = 48
-    actions_view[#actions_view + 1] = {
-        key = "set_threshold",
-        label = ui_label.pack("lunatic/tfs:ui.air_alarm.action.set_threshold"),
-        input_label = ui_label.pack("lunatic/tfs:ui.air_alarm.input.set_threshold"),
-        max_length = 48,
-    }
-    actions_map.reset_threshold = 48
-    actions_view[#actions_view + 1] = {
-        key = "reset_threshold",
-        label = ui_label.pack("lunatic/tfs:ui.air_alarm.action.reset_threshold"),
-        input_label = ui_label.pack("lunatic/tfs:ui.air_alarm.input.reset_threshold"),
-        max_length = 48,
-    }
-
-    local view: { [string]: any } = {
+local function facts_of(
+    alarm: Handle,
+    status: StatusRecord,
+    overrides: limits.LimitOverrides,
+    set: limits.LimitSet,
+    now: Survey
+): panel.PanelFacts
+    return {
+        locked = device_link.locked(alarm),
+        online = now.link ~= nil,
         mode = status.mode,
         danger = status.danger,
         preset = status.preset,
         manual_alarm = status.manual_alarm == true,
-        readouts = readouts,
-        actions = actions_view,
+        emagged = status.emagged == true,
+        program_faulted = network.faulted(alarm),
+        overrides = overrides,
+        detail = if now.read ~= nil then readings.detail(set, overrides, now.read) else nil,
+        samples = now.samples,
     }
-    return view, actions_map
 end
 
-local function refresh_panel_with(
-    self: Handle,
-    status: StatusRecord,
-    overrides: policy.TlvOverrides,
-    eval: policy.AtmosEvaluation?
-): ()
-    local view, actions_map = build_panel(status, overrides, eval)
+-- Redraws every open window. It names no native module, so each keeps what it
+-- was opened with.
+local function refresh(alarm: Handle, facts: panel.PanelFacts): ()
+    local view, acts = panel.build(facts)
     ui.update_all({
-        owner = self,
+        owner = alarm,
         view = view,
-        actions = actions_map,
-        include_native = true,
+        actions = acts,
     })
+    if watcher ~= nil then
+        watcher(alarm, view, acts)
+    end
 end
 
--- Evaluate `self`'s tile against `status`/`overrides` without reading back any
--- queued field writes from the current handler transaction.
-local function evaluate_and_sync(
-    self: Handle,
-    status: StatusRecord,
-    overrides: policy.TlvOverrides,
-    force_write: boolean,
-    allow_warn: boolean
-): (StatusRecord, policy.AtmosEvaluation?)
-    local ls = sim.link_state(self)
-    local online = sim.is_powered(self) and ls ~= nil and not ls.suspended
-    if not online then
-        if force_write then
-            write_status(self, status)
-        end
-        sync_appearance(self, false, status.danger)
-        return status, nil
-    end
-
-    local tile = self.tile
-    local read = if tile ~= nil then sim.matter_read(tile.matter) else nil
-    local eval = if read ~= nil
-        then policy.evaluate_matter(read, overrides, status.preset)
-        else nil
-
-    local next_mode = status.mode
-    if eval ~= nil and policy.should_cycle_replace(next_mode, eval.pressure_kpa) then
-        next_mode = "filtering"
-        apply_mode_to_members(self, "filtering")
-    end
-
-    local next_danger: policy.AlertLevel = if status.manual_alarm == true
-        then "hazard"
-        elseif eval ~= nil then eval.danger
-        else "none"
-
-    local changed = force_write or next_mode ~= status.mode or next_danger ~= status.danger
-    local final_status: StatusRecord = {
-        mode = next_mode,
-        danger = next_danger,
-        preset = status.preset,
-        manual_alarm = status.manual_alarm,
-        emagged = status.emagged,
-    }
-    if changed then
-        write_status(self, final_status)
-    end
-    sync_appearance(self, true, next_danger)
-
-    if allow_warn and tile ~= nil and eval ~= nil and eval.warning_key ~= nil then
-        local flags: AlarmFlagsRecord = sim.field.get(self, ALARM_FLAGS_FIELD) or {}
-        local now_tick = sim.tick()
-        local cooldown = sim.ticks(policy.WARNING_COOLDOWN_S)
-        local last_warn = flags.warn_tick
-        if last_warn == nil or now_tick - last_warn >= cooldown then
-            local refused = sim.timer.schedule({
-                id = WARN_TIMER,
-                scope = self,
-                delay_seconds = sim.seconds(1),
-                payload = eval.warning_key,
-            })
-            if refused == nil then
-                sim.field.set({
-                    entity = self,
-                    key = ALARM_FLAGS_FIELD,
-                    value = {
-                        deadly = flags.deadly,
-                        unbreathable = flags.unbreathable,
-                        dirty = flags.dirty,
-                        warn_tick = now_tick,
-                    },
-                })
-            end
+-- Alarms on one hub share its fixtures, so every one of them shows the mode the
+-- fixtures were last put in: one left on Cycle would undo another's press.
+local function share_mode(alarm: Handle, link: LinkState, mode: modes.AlarmModeId): ()
+    for _, peer in network.peers(alarm, link) do
+        local theirs = read_status(peer)
+        if theirs.mode ~= mode then
+            theirs.mode = mode
+            write_status(peer, theirs)
         end
     end
-
-    return final_status, eval
 end
 
--- Evaluate the alarm's tile against its TLV table, advance Cycle mode when
--- depressurized, update appearance/light, and broadcast spoken hazard warnings
--- on tg's 10 s cooldown (`_air_alarm.dm:1,134-139,573-637`).
-function air_alarm_control.sync_alarm(
-    self: Handle,
-    allow_warn: boolean
-): (StatusRecord, policy.TlvOverrides, policy.AtmosEvaluation?)
-    local status, existed = read_status(self)
-    local overrides = read_overrides(self)
-    local latest, eval = evaluate_and_sync(self, status, overrides, not existed, allow_warn)
-    return latest, overrides, eval
-end
-
-function air_alarm_control.open_panel(ev: InteractionUsePayload): boolean
-    if ev.gesture ~= "primary" then
-        return false
+-- Settles `status` on what `now` shows: Cycle turns to Filtering once the room
+-- is empty (tg `air_alarm_modes.dm:129-143`), and the lamp follows. This one
+-- step is the host's and not the program's, so that no edit can leave a room
+-- pumped to vacuum.
+local function settle(alarm: Handle, status: StatusRecord, now: Survey, dirty: boolean): ()
+    local mode, danger = status.mode, status.danger
+    if not now.powered then
+        if dirty then
+            write_status(alarm, status)
+        end
+        sync_appearance(alarm, false, danger)
+        return
     end
+    local link, own = now.link, now.read
+    if link ~= nil and own ~= nil and modes.should_cycle_replace(mode, own.pressure_kpa) then
+        status.mode = "filtering"
+        network.drive(alarm, link, "filtering")
+        share_mode(alarm, link, "filtering")
+    end
+    status.danger = if status.manual_alarm then "hazard" else readings.danger(now.worst.causes)
+    if dirty or status.mode ~= mode or status.danger ~= danger then
+        write_status(alarm, status)
+    end
+    sync_appearance(alarm, true, status.danger)
+end
+
+-- One alarm's whole pass. `aloud` also lets it speak and ask its program.
+local function pass(alarm: Handle, aloud: boolean): ()
+    local status, existed = read_status(alarm)
+    local overrides = read_overrides(alarm)
+    local set = limits.set_of(overrides, status.preset)
+    local now = survey(alarm, set)
+    settle(alarm, status, now, not existed)
+    if aloud then
+        if now.powered then
+            speak(alarm, now.worst)
+        end
+        tell(alarm, now, status, set)
+    end
+    if readers[tostring(alarm)] then
+        refresh(alarm, facts_of(alarm, status, overrides, set, now))
+    end
+end
+
+-- A fresh look at `alarm` for a window about to open on it.
+local function look(alarm: Handle): panel.PanelFacts
+    local status, existed = read_status(alarm)
+    local overrides = read_overrides(alarm)
+    local set = limits.set_of(overrides, status.preset)
+    local now = survey(alarm, set)
+    settle(alarm, status, now, not existed)
+    return facts_of(alarm, status, overrides, set, now)
+end
+
+-- What another file's window on `alarm` shows and may do. The caller checks the
+-- lock before it opens one, and hears each later redraw through `watch`.
+function air_alarm_control.window(alarm: Handle): ({ [string]: any }, { [string]: number })
+    local view, acts = panel.build(look(alarm))
+    readers[tostring(alarm)] = true
+    return view, acts
+end
+
+-- Names the one listener, the laptop's page (items/electronics/laptop.luau).
+function air_alarm_control.watch(listener: WindowWatcher): ()
+    watcher = listener
+end
+
+-- Opens the window. Shut, it shows this box's readings and nothing of the
+-- fixtures beside it: nothing but this check keeps their controls from a
+-- viewer (the engine's docs/pack-ui/linked-devices.md).
+local function open_panel(ev: InteractionUsePayload): boolean
     local held = ev.implement
-    if held ~= nil and held.prototype ~= nil and DECLINED_PROTOS[held.prototype] then
+    if
+        ev.gesture ~= "primary"
+        or (held ~= nil and held.prototype ~= nil and DECLINED_PROTOS[held.prototype])
+    then
         return false
     end
-    local self = ev.subject
-    local status, overrides, eval = air_alarm_control.sync_alarm(self, false)
-    local view, actions_map = build_panel(status, overrides, eval)
-    panel_opened[tostring(self)] = true
+    local alarm = ev.subject
+    local facts = look(alarm)
+    local view, acts = panel.build(facts)
     ui.open({
         viewer = ev.actor,
-        owner = self,
+        owner = alarm,
         view = view,
-        actions = actions_map,
-        live = PANEL_LIVE,
-        include_native = true,
+        actions = acts,
+        live = if facts.locked then nil else PANEL_LIVE,
+        include_native = if facts.locked then nil else HAND_MODULES,
     })
-    if held == nil then
-        local said = device_link.line(self, NOUN, MEMBER)
-            or sim.msg("lunatic/tfs:lib.device_link.no_card", {})
-        sim.message.send({ recipient = ev.actor, message = said })
+    readers[tostring(alarm)] = true
+    if held == nil and sim.link_state(alarm) == nil then
+        sim.message.send({
+            recipient = ev.actor,
+            message = sim.msg("lunatic/tfs:lib.device_link.no_card", {}),
+        })
     end
     return true
 end
 
-local function refuse_act(actor: Handle, key: string): boolean
+-- Throws the lock, tg's right-click on the box (`air_alarm_interact.dm:61-80`). Only
+-- whoever its key admits may open it; shutting it asks nothing.
+local function toggle_lock(ev: InteractionUsePayload): UseResult
+    local alarm = ev.subject
+    local shut = device_link.locked(alarm)
+    if shut then
+        local key = sim.field.get(alarm, area_box.LOCK_KEY)
+        if
+            type(key) == "string"
+            and key ~= ""
+            and not sim.access.check({ actor = ev.actor, requires = key }).allowed
+        then
+            return { refused = DENIED }
+        end
+    end
+    sim.latch.set({
+        subject = alarm,
+        latch = device_link.LOCK,
+        on = not shut,
+        request_id = LOCK_REQUEST,
+    })
+    sim.sound.play({ sound = CLICK, at = ev.at })
+    sim.message.send({
+        recipient = ev.actor,
+        message = sim.msg(if shut then UNLOCKED else LOCKED, {}),
+    })
+    return true
+end
+
+-- `interaction.use`: the lock, a disk for its drive, then its window.
+function air_alarm_control.use(ev: InteractionUsePayload): UseResult
+    if ev.gesture == "secondary" then
+        return toggle_lock(ev)
+    elseif media_drive.insert(ev, device_link.locked(ev.subject)) or open_panel(ev) then
+        return true
+    end
+    return { replaced = false }
+end
+
+-- `latch.changed`: a window opened under the other state of the lock shows too
+-- much or too little, so every one shuts, a laptop's included.
+function air_alarm_control.on_latch(ev: LatchChangedPayload): ()
+    if ev.latch ~= device_link.LOCK then
+        return
+    end
+    local alarm = ev.subject
+    ui.close_all({ owner = alarm })
+    ui.close_all({ owner = alarm, channel = PROGRAMMING_CHANNEL })
+    readers[tostring(alarm)] = nil
+end
+
+local function refuse(actor: Handle, key: string): boolean
     local mind = actor.mind
     if mind ~= nil then
         sim.message.notify({ audience = mind, message = sim.msg(key, {}) })
@@ -702,238 +502,186 @@ local function refuse_act(actor: Handle, key: string): boolean
     return true
 end
 
-function air_alarm_control.handle_act(ev: InteractionActPayload): any
-    local action = ev.action
-    if pipe_panel.REMOTE_ACTIONS[action] ~= nil then
-        return pipe_panel.remote_act(ev)
-    end
+-- Puts the room's fixtures in `mode`. The last press on a hub wins.
+local function set_mode(
+    alarm: Handle,
+    status: StatusRecord,
+    link: LinkState,
+    mode: modes.AlarmModeId
+): ()
+    status.mode = mode
+    local driven = network.drive(alarm, link, mode)
+    share_mode(alarm, link, mode)
+    sim.ledger.record({
+        kind = "lunatic/tfs:air_alarm_mode",
+        fields = { alarm = alarm, mode = mode, members = driven },
+    })
+end
 
-    local mode_spec = policy.MODE_BY_ACTION[action]
-    local preset = policy.PRESET_BY_ACTION[action]
-    local is_alarm_action = mode_spec ~= nil
-        or preset ~= nil
-        or action == "alarm_trigger"
-        or action == "alarm_reset"
-        or action == "set_threshold"
-        or action == "reset_threshold"
-    if not is_alarm_action then
+local function edit_limits(
+    alarm: Handle,
+    overrides: limits.LimitOverrides,
+    edit: limits.LimitEdit?,
+    preset: limits.LimitPreset
+): (limits.LimitOverrides?, string?)
+    if edit == nil then
+        return nil, REFUSALS.unknown
+    end
+    local changed, why = limits.apply(overrides, edit, preset)
+    if changed == nil then
+        return nil, REFUSALS[why or "unknown"]
+    end
+    write_overrides(alarm, changed)
+    sim.ledger.record({
+        kind = "lunatic/tfs:air_alarm_threshold",
+        fields = {
+            alarm = alarm,
+            metric = edit.metric,
+            bound = edit.bound,
+            value = if edit.kind == "set" then edit.value else nil,
+            reset = if edit.kind == "reset" then true else nil,
+        },
+    })
+    return changed, nil
+end
+
+-- `interaction.act`, from the window or a laptop's. The lock is read again for
+-- every act: a window may outlive the moment it was opened in.
+function air_alarm_control.act(ev: InteractionActPayload): any
+    local action = ev.action
+    local mode = modes.MODE_BY_ACTION[action]
+    local preset = limits.PRESET_BY_ACTION[action]
+    local remote = pipe_panel.REMOTE_ACTIONS[action] ~= nil
+    if
+        not remote
+        and mode == nil
+        and preset == nil
+        and action ~= "alarm_trigger"
+        and action ~= "alarm_reset"
+        and action ~= "set_threshold"
+        and action ~= "reset_threshold"
+    then
         return { replaced = false }
     end
 
-    local self = ev.subject
-    local ls = sim.link_state(self)
-    if not sim.is_powered(self) or ls == nil or ls.suspended then
-        return refuse_act(ev.actor, "lunatic/tfs:ui.air_alarm.offline")
-    end
-    if ls.locked == true then
-        return refuse_act(ev.actor, "lunatic/tfs:ui.air_alarm.locked")
+    local alarm = ev.subject
+    if not sim.is_powered(alarm) then
+        return refuse(ev.actor, REFUSALS.offline)
+    elseif device_link.locked(alarm) then
+        return refuse(ev.actor, REFUSALS.locked)
+    elseif remote then
+        return pipe_panel.remote_act(ev)
     end
 
-    local status, existed = read_status(self)
-    local overrides = read_overrides(self)
-    local status_dirty = not existed
-
-    if mode_spec ~= nil then
-        if mode_spec.emag and status.emagged ~= true then
-            return refuse_act(ev.actor, "lunatic/tfs:ui.air_alarm.emag_required")
+    local status = read_status(alarm)
+    local overrides = read_overrides(alarm)
+    if mode ~= nil then
+        local link = sim.link_state(alarm)
+        if link == nil or link.suspended then
+            return refuse(ev.actor, REFUSALS.offline)
+        elseif mode.emag and status.emagged ~= true then
+            return refuse(ev.actor, REFUSALS.emag)
         end
-        status.mode = mode_spec.id
-        status_dirty = true
-        local driven = apply_mode_to_members(self, mode_spec.id)
-        sim.ledger.record({
-            kind = "lunatic/tfs:air_alarm_mode",
-            fields = { alarm = self, mode = mode_spec.id, members = driven },
-        })
+        set_mode(alarm, status, link, mode.id)
     elseif action == "alarm_trigger" then
         status.manual_alarm = true
-        status.danger = "hazard"
-        status_dirty = true
     elseif action == "alarm_reset" then
         status.manual_alarm = nil
-        status_dirty = true
     elseif preset ~= nil then
         status.preset = preset
-        status_dirty = true
         overrides = {}
-        sim.field.clear({ entity = self, key = THRESHOLDS_FIELD })
+        write_overrides(alarm, overrides)
         sim.ledger.record({
             kind = "lunatic/tfs:air_alarm_threshold",
-            fields = { alarm = self, preset = preset },
+            fields = { alarm = alarm, preset = preset },
         })
-    elseif action == "set_threshold" then
-        local raw = if type(ev.value) == "string" then ev.value else ""
-        local edit = policy.parse_threshold_set(raw)
-        if edit == nil then
-            return refuse_act(ev.actor, "lunatic/tfs:ui.air_alarm.invalid_threshold")
+    else
+        local raw = ev.value or ""
+        local edit = if action == "set_threshold"
+            then limits.parse_set(raw)
+            else limits.parse_reset(raw)
+        local changed, why = edit_limits(alarm, overrides, edit, status.preset)
+        if changed == nil then
+            return refuse(ev.actor, why or REFUSALS.unknown)
         end
-        overrides = policy.apply_threshold_edit(overrides, edit, status.preset)
-        write_overrides(self, overrides)
-        sim.ledger.record({
-            kind = "lunatic/tfs:air_alarm_threshold",
-            fields = { alarm = self, metric = edit.metric, bound = edit.bound, value = edit.value },
-        })
-    elseif action == "reset_threshold" then
-        local raw = if type(ev.value) == "string" then ev.value else ""
-        local edit = policy.parse_threshold_reset(raw)
-        if edit == nil then
-            return refuse_act(ev.actor, "lunatic/tfs:ui.air_alarm.invalid_threshold")
-        end
-        overrides = policy.apply_threshold_edit(overrides, edit, status.preset)
-        write_overrides(self, overrides)
-        sim.ledger.record({
-            kind = "lunatic/tfs:air_alarm_threshold",
-            fields = { alarm = self, metric = edit.metric, bound = edit.bound, reset = true },
-        })
+        overrides = changed
     end
 
     sim.sound.play({ sound = CLICK, at = ev.at })
-    local latest, eval = evaluate_and_sync(self, status, overrides, status_dirty, false)
-    refresh_panel_with(self, latest, overrides, eval)
+    local set = limits.set_of(overrides, status.preset)
+    local now = survey(alarm, set)
+    settle(alarm, status, now, true)
+    refresh(alarm, facts_of(alarm, status, overrides, set, now))
     return true
 end
 
 function air_alarm_control.on_initialize(ev: EntityInitializeDonePayload): ()
-    local entity = ev.entity
-    sim.tag.add({ entity = entity, tag = WATCH_TAG })
-    air_alarm_control.sync_alarm(entity, false)
+    local alarm = ev.entity
+    sim.tag.add({ entity = alarm, tag = WATCH_TAG })
+    pass(alarm, false)
     sim.timer.schedule({
         id = BOOT_TIMER,
-        scope = entity,
+        scope = alarm,
         delay_seconds = BOOT_DELAY_SECONDS,
         payload = nil,
     })
 end
 
 function air_alarm_control.on_boot_timer(ev: TimerFirePayload): ()
-    local entity = ev.scope_entity
-    if entity == nil or not entity.alive then
-        return
-    end
-    local status, overrides, eval = air_alarm_control.sync_alarm(entity, false)
-    if panel_opened[tostring(entity)] then
-        refresh_panel_with(entity, status, overrides, eval)
+    local alarm = ev.scope_entity
+    if alarm ~= nil and alarm.alive then
+        pass(alarm, false)
     end
 end
 
 function air_alarm_control.on_warn_timer(ev: TimerFirePayload): ()
-    local entity = ev.scope_entity
-    local key = ev.payload
-    if entity == nil or not entity.alive or type(key) ~= "string" then
+    local alarm, key = ev.scope_entity, ev.payload
+    if alarm == nil or not alarm.alive or type(key) ~= "string" or not sim.is_powered(alarm) then
         return
     end
-    if not sim.is_powered(entity) then
-        return
+    local tile = alarm.tile
+    if tile ~= nil then
+        sim.message.broadcast({ at = tile, radius = VOICE_RADIUS, message = sim.msg(key, {}) })
     end
-    local tile = entity.tile
-    if tile == nil then
-        return
-    end
-    sim.message.broadcast({
-        at = tile,
-        radius = WARNING_BROADCAST_RADIUS,
-        message = sim.msg(key, {}),
-    })
 end
 
+-- `sweep.page`: at most two alarms, so 128 tiles, a page.
 function air_alarm_control.on_sweep_page(ev: SweepPagePayload): ()
-    for _, entity in ev.entities do
-        if not entity.alive then
-            panel_opened[tostring(entity)] = nil
-            continue
-        end
-        local status, overrides, eval = air_alarm_control.sync_alarm(entity, true)
-        if panel_opened[tostring(entity)] then
-            refresh_panel_with(entity, status, overrides, eval)
+    for _, alarm in ev.entities do
+        if alarm.alive then
+            pass(alarm, true)
         end
     end
 end
 
-function air_alarm_control.on_round_end(): ()
-    table.clear(panel_opened)
-end
-
-function air_alarm_control.on_lock_done(ev: LinkLockDonePayload): ()
-    if ev.result ~= "done" or not ev.self.alive then
-        return
-    end
-    local status, overrides, eval = air_alarm_control.sync_alarm(ev.self, false)
-    if panel_opened[tostring(ev.self)] then
-        refresh_panel_with(ev.self, status, overrides, eval)
-    end
-end
-
--- Read fresh room hazard bands off everything within one hop (`link_reach`)
--- for the ceiling-light relay (`tests/power/hazard_lighting_test.luau`).
-local function derive_room_hazards(self: Handle): (boolean, boolean)
-    local deadly = false
-    local unbreathable = false
-    for _, node in sim.query.link_reach(self) do
-        local level = sim.hazard_level(node)
-        if level == "deadly" then
-            deadly = true
-        elseif level == "unbreathable" then
-            unbreathable = true
-        end
-    end
-    return deadly, unbreathable
-end
-
-function air_alarm_control.on_hazard_message(ev: LinkMessageDonePayload): ()
-    if ev.relation ~= "child" and ev.relation ~= "sibling" then
-        return
-    end
-    local payload = ev.payload
-    if type(payload) ~= "table" or payload.kind ~= netmsg.ATMOS_HAZARD then
-        return
-    end
-    local self = ev.self
-    local last: AlarmFlagsRecord = sim.field.get(self, ALARM_FLAGS_FIELD) or {}
-    local now_deadly, now_unbreathable = derive_room_hazards(self)
-    local again = last.dirty == true
-    local unsent = false
-    for _, band in BANDS do
-        local active = if band == "deadly" then now_deadly else now_unbreathable
-        local prev = if band == "deadly" then last.deadly == true else last.unbreathable == true
-        if again or prev ~= active then
-            local refused = sim.link.emit({
-                subject = self,
-                payload = netmsg.light_flag(if active then "set" else "clear", band),
-            })
-            unsent = unsent or refused ~= nil
-        end
-    end
-    sim.field.set({
-        entity = self,
-        key = ALARM_FLAGS_FIELD,
-        value = {
-            deadly = now_deadly,
-            unbreathable = now_unbreathable,
-            dirty = if unsent then true else nil,
-            warn_tick = last.warn_tick,
-        },
-    })
-    local status, overrides, eval = air_alarm_control.sync_alarm(self, false)
-    if panel_opened[tostring(self)] then
-        refresh_panel_with(self, status, overrides, eval)
-    end
-end
-
+-- `link.emit.done`: a message that reached nobody is said again on the next
+-- pass. An alarm on the air has its own hub to hear it, so nobody means that the
+-- tick's deliveries were spent (the engine's docs/devices/api.md), which the
+-- completion still calls done.
 function air_alarm_control.on_emit_done(ev: LinkEmitDonePayload): ()
-    if ev.result == "done" then
+    local last = heard[tostring(ev.self)]
+    if last == nil or (ev.result == "done" and ev.recipients > 0) then
         return
     end
-    local self = ev.self
-    local last: AlarmFlagsRecord = sim.field.get(self, ALARM_FLAGS_FIELD) or {}
-    sim.field.set({
-        entity = self,
-        key = ALARM_FLAGS_FIELD,
-        value = {
-            deadly = last.deadly,
-            unbreathable = last.unbreathable,
-            dirty = true,
-            warn_tick = last.warn_tick,
-        },
-    })
+    network.unsent(ev.self, ev.token)
+    last.due, last.standing = 0, true
+end
+
+function air_alarm_control.on_round_reset(): ()
+    table.clear(readers)
+    table.clear(heard)
+end
+
+function air_alarm_control.message_keys(): { string }
+    local keys: { string } = { DENIED, LOCKED, UNLOCKED }
+    for _, key in REFUSALS do
+        keys[#keys + 1] = key
+    end
+    for _, key in readings.WARNING_KEYS do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    return keys
 end
 
 return air_alarm_control

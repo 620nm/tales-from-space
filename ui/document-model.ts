@@ -1,4 +1,4 @@
-import type { CompassSlot, Json, UiBitmapNode, UiLabel } from "@lunatic/ui";
+import type { CompassSlot, Json, Tone, UiBitmapNode, UiLabel } from "@lunatic/ui";
 
 // Consumed document fields: lunatic crates/lunatic-server/src/sim/ui/settings.rs
 // (`to_json`, `push_json`), ui/settings/files.rs,
@@ -418,6 +418,86 @@ export interface PipePanelState {
   kind: "pipe";
   machine: string;
 }
+/** Words an air alarm's view sends: a bare catalog key, or a typed label where
+ *  they carry a reading. */
+export type AirAlarmWord = string | UiLabel;
+export interface AirAlarmReadout {
+  label: AirAlarmWord;
+  value: AirAlarmWord;
+  tone: Tone;
+}
+export interface AirAlarmGas {
+  label: AirAlarmWord;
+  kpa: number;
+  /** Of all the gas on the tile, 0 to 1. */
+  share: number;
+  tone: Tone;
+}
+/** A fixture whose tile reads badly. Its name is the players'. */
+export interface AirAlarmSource {
+  address: string;
+  name: string;
+  level: "warning" | "hazard";
+  tone: Tone;
+  causes: AirAlarmWord[];
+  kpa: number;
+  kelvin: number;
+}
+/** One limit; off, `value` is where it starts when it is turned on. */
+export interface AirAlarmBound {
+  on: boolean;
+  value: number;
+  stock?: number;
+}
+/** One metric's four bounds in their fixed order, low danger to high. */
+export interface AirAlarmLimit {
+  metric: string;
+  label: AirAlarmWord;
+  unit: "kpa" | "k";
+  min: number;
+  max: number;
+  step: number;
+  decimals: number;
+  changed: boolean;
+  bookmarks: { value: number; label: AirAlarmWord }[];
+  bounds: AirAlarmBound[];
+}
+export interface AirAlarmAction {
+  key: string;
+  label: AirAlarmWord;
+  input_label?: AirAlarmWord;
+  max_length?: number;
+}
+/** An air alarm's view (content/lib/atmos/air_alarm_panel.luau). A locked one
+ *  carries its readings and no limits or actions. */
+export interface AirAlarmState {
+  kind: "air_alarm";
+  locked: boolean;
+  online: boolean;
+  mode: string;
+  preset: string;
+  preset_label?: AirAlarmWord;
+  manual_alarm: boolean;
+  program_faulted: boolean;
+  readouts?: AirAlarmReadout[];
+  gases?: AirAlarmGas[];
+  /** Gases left out of `gases`. */
+  more_gases?: number;
+  sources?: AirAlarmSource[];
+  limits?: AirAlarmLimit[];
+  bound_labels?: Record<string, AirAlarmWord>;
+  actions?: AirAlarmAction[];
+}
+/** A ceiling light's view (content/lib/light_page.luau `LightView`). */
+export interface LightPageState {
+  color: string;
+  /** Whole percent, as set. */
+  brightness: number;
+  source: "grid" | "store" | "none";
+  watts: number;
+  socket: "ok" | "empty" | "broken" | "burned";
+  faulted: boolean;
+}
 /** One option in a pack-owned dial window (content/lib/dial_panel.luau). */
 export interface DialOptionView {
   value: string;
@@ -643,8 +723,8 @@ export interface EditorMarker {
   line?: number;
   message: string;
 }
-/** One panes row: slot id, loaded file and uid, counters, and typed state
- *  label (engine settings/program_slots.rs). */
+/** One panes row: slot id, loaded file and uid, counters, typed state label,
+ *  and how it stands to what it started with (engine `docs/tgui/editor.md`). */
 export interface ProgramSlotRowState {
   id: string;
   file?: string | null;
@@ -652,4 +732,23 @@ export interface ProgramSlotRowState {
   runs?: number;
   faults?: number;
   state?: UiLabel | null;
+  /** The `name.ext` the slot started with; null for one that started empty. */
+  stock: string | null;
+  /** It runs something other than its stock program, or nothing. */
+  altered: boolean;
+  /** The host file a factory reset writes, by `FileRow.uid`, whatever it is now
+   *  called; null once that file is gone. */
+  stock_uid?: number | null;
+  /** Only while the altered program's own file is the open one. */
+  changes?: ProgramChange[];
+  /** Lines were left out of `changes`. */
+  changes_truncated?: boolean;
+}
+/** One run of changed lines: where it starts in each text, counted from 1,
+ *  and the lines each has there with their own line breaks. */
+export interface ProgramChange {
+  stock_line: number;
+  line: number;
+  removed: string[];
+  added: string[];
 }

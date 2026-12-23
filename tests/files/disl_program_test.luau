@@ -1,4 +1,5 @@
 local ui_controls = require("@helpers/ui_controls")
+local slot_rows = require("@helpers/slot_rows")
 local ui_files = require("@helpers/ui_files")
 local record, rows = ui_controls.record, ui_controls.rows
 local text, number = ui_controls.text, ui_controls.number
@@ -144,6 +145,7 @@ assert(record(ui.create).media == nil, "and has no disk side until a disk is in 
 -- ---- write the filter on A: --------------------------------------------
 -- The SHOUT filter: every line it touches comes out uppercase.
 local SHOUT = "return { text = string.upper(content) }"
+local stock_compiles = #t.ledger_rows("disl_compiled")
 ui_files.create(operator, "host", "disl", "untitled")
 t.tick()
 ui = ui_controls.state(operator)
@@ -204,16 +206,26 @@ assert(
 assert(rows(ui.program_slots)[1].uid == uid, "the uid is the binding's identity")
 assert(record(ui.editor).bound == true, "the open file knows a program slot is running it")
 
-local loaded = t.ledger_rows("disl_program_loaded")
+local loaded = slot_rows.of("disl_program_loaded", "carry")
 assert(
-    #loaded == 1 and loaded[1].slot == "carry" and loaded[1].uid == uid,
+    #loaded == 1 and loaded[1].uid == uid,
     "the load is on the record"
 )
 assert(
     loaded[1].machine == "radio transceiver",
     "naming the machine: " .. tostring(loaded[1].machine)
 )
-local compiled = t.ledger_rows("disl_compiled")
+-- Stock programs compile at boot; this spec counts what it wrote itself.
+local function compiled_here(): { SpecLedgerRow }
+    local rows: { SpecLedgerRow } = {}
+    for index, row in t.ledger_rows("disl_compiled") do
+        if index > stock_compiles then
+            rows[#rows + 1] = row
+        end
+    end
+    return rows
+end
+local compiled = compiled_here()
 assert(
     #compiled == 1 and compiled[1].source == SHOUT,
     "the load compiled the file's body, VERBATIM on the record"
@@ -228,7 +240,7 @@ assert(
     "the tower's words came out filtered: " .. table.concat(t.messages(listener), " | ")
 )
 
-local runs = t.ledger_rows("disl_run")
+local runs = slot_rows.of("disl_run", "carry")
 assert(#runs == 1, "one run for one crossing: " .. #runs)
 assert(
     runs[1].slot == "carry" and runs[1].hosting == "radio transceiver",
@@ -266,7 +278,7 @@ t.run_ticks(2)
 assert(said(speaker, "the tank room is leaking"), "the speaker's own copy is local, untouched")
 assert(#t.messages(listener) == 0, "a pass=false answer drops the line for the tree")
 
-runs = t.ledger_rows("disl_run")
+runs = slot_rows.of("disl_run", "carry")
 local dropped = false
 for _, child in pairs(record(record(runs[2].value).Map or {})) do
     if record(child).Bool == false then
@@ -326,7 +338,7 @@ assert(
     "the save recompiled the running program: " .. table.concat(t.messages(listener), " | ")
 )
 assert(
-    #t.ledger_rows("disl_compiled") == 4,
+    #compiled_here() == 4,
     "every distinct body compiled is its own row, the old ones intact"
 )
 
@@ -365,4 +377,4 @@ assert(
 )
 -- Three successful runs on the record (the faulting one is a
 -- `disl_fault` row, not a transcript) and the unload added none.
-assert(#t.ledger_rows("disl_run") == 3, "an empty slot runs nothing")
+assert(#slot_rows.of("disl_run", "carry") == 3, "an empty slot runs nothing")

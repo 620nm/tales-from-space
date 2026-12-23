@@ -2,6 +2,8 @@
   "defaults": { "host_map": "ui_fixture_host.ron", "at": { "x": 4, "y": 3, "z": 0 }, "viewer": {}, "seed": 0 },
   "sweep": {
     "skip": {
+      "cadaver_chamber": "its files open only through an open, running laptop",
+      "light": "its page opens only through an open, running laptop",
       "access_point": "its interface opens only through an open, running laptop, which the generator viewer cannot hold",
       "laptop": "world primary picks it up"
     }
@@ -15,15 +17,15 @@
     },
     "air-alarm-locked": {
       "thing": "air_alarm",
-      "props": { "access": "station.engineering" },
+      "props": { "lock_access": "station.engineering" },
       "gesture": "primary",
       "note": "an engineering-locked air alarm viewed by an assistant"
     },
     "air-alarm-disk": {
       "thing": "air_alarm",
-      "props": { "media": "floppy_disk.atmos_stock" },
+      "props": { "locked": false, "media": "floppy_disk.atmos_stock" },
       "gesture": "primary",
-      "note": "an air alarm with the stock controller disk in its drive"
+      "note": "an unlocked air alarm with the stock controller disk in its drive"
     },
     "laptop-desktop": {
       "thing": "laptop",
@@ -86,11 +88,6 @@
       "props": { "on": true },
       "gesture": "primary",
       "note": "a pyrolyzer switched on with no outlet pipe"
-    },
-    "apc": {
-      "thing": "apc",
-      "gesture": "primary",
-      "note": "the area power control's script power panel, with no network beside it"
     },
     "smes": {
       "thing": "smes",

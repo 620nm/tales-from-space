@@ -6,7 +6,8 @@
 -- the cover over them. A screwdriver takes the board out from behind, tg's
 -- unfastened board (apc_tool_act.dm:306-311), and leaves the frame on its
 -- wall: the board and the cable the frame and the board took come back in
--- one pile, and whatever was still fitted comes to hand or falls with them.
+-- one pile, and whatever was still fitted comes to hand or falls with them. The
+-- box's files go with the box: the next one built starts on stock programs.
 local area_box = require("@lib/power/area_box")
 local assembly = require("@lib/assembly")
 local requirement_words = require("@lib/access/requirement_words")
@@ -50,6 +51,9 @@ return {
         powered = faces("area_box_powered"),
     },
     seats = area_box.seats(),
+    -- Held for the box it closes into; nothing here runs them or shows them.
+    files = area_box.files(),
+    program_slots = { "controller", "power" },
     placement = area_box.placement(requirement_words.WORDS, { "", "ignore", "input", "output", "bidirectional" }),
     actions = {
         {

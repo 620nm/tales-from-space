@@ -2,6 +2,7 @@
 -- leaf at rest and bolted with the guest idle and the controller unfaulted.
 local clock = require("@helpers/clock")
 local atmos_cell = require("@helpers/atmos_cell")
+local slot_rows = require("@helpers/slot_rows")
 local cycle = {}
 local FAULT = "The controller has stopped the airlock cycle."
 -- The pump moves liters per second, so a chamber of 3 m3 cells takes three
@@ -10,7 +11,7 @@ local TIMEOUT_SECS = 32 * atmos_cell.CELL_VOLUME_M3
 
 -- A press mark: how many guest runs the ledger holds just before a press.
 function cycle.mark(): number
-    return #t.ledger_rows("disl_run")
+    return #slot_rows.of("disl_run", "controller")
 end
 
 local function watch_rows(): { SpecLedgerRow }
@@ -42,7 +43,7 @@ end
 -- the caller is the authoritative idle result. Transcript payloads are
 -- bounded hashes and intentionally do not expose event map keys.
 local function settled(since: number): boolean
-    local runs = t.ledger_rows("disl_run")
+    local runs = slot_rows.of("disl_run", "controller")
     return #runs > since
 end
 
@@ -93,7 +94,7 @@ function cycle.until_door(
     for _, row in ipairs(t.ledger_rows("script_effect_refused")) do
         table.insert(debug, "effect=" .. tostring(row.effect) .. ":" .. tostring(row.why))
     end
-    local runs = t.ledger_rows("disl_run")
+    local runs = slot_rows.of("disl_run", "controller")
     table.insert(debug, "runs=" .. tostring(#runs) .. " since=" .. tostring(since))
     error(
         "door rest x="

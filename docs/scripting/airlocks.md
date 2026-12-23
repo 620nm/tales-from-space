@@ -17,8 +17,8 @@ source authoring is in [reference-files.md](reference-files.md).
 
 ## Rebuilding and reprogramming
 
-A host commands its direct, joined, reachable members. Access points and air
-alarms offer an internal file store and a `controller` program slot. To rebuild the
+A host commands its direct, joined, reachable members. An access point offers
+an internal file store and a `controller` program slot. To rebuild the
 network, hold an open, powered laptop and click the access point. Its lock
 boots shut, so the laptop first shows the lock screen; Unlock, then release
 members and rejoin them from the candidate list in the same workspace. A
@@ -51,9 +51,10 @@ to a powered room circuit and plug the hub into a live outlet.
 The tool vendor supplies `airlock_button_fitting`; hold the fitting and
 click an adjacent wall. It also supplies `air_sensor_fitting`, the wall
 mount for the standalone air-sensor endpoint: a `sensor`-class instrument
-that reads its own tile, reports the band onto its network, and joins an
-access point's open roster. An air alarm refuses it; its roster is plumbing
-and buttons. Build the hub through the existing wall-frame,
+that reads its own tile for whoever shares its network, and joins an
+access point's open roster. An air alarm on the same access point reads that
+tile too (`content/lib/atmos/air_alarm_network.luau`), and warns whenever the
+lock is pumped down unless its limits are changed. Build the hub through the existing wall-frame,
 board and network-card assembly path.
 
 ## Default cycle

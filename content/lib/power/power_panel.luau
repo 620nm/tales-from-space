@@ -1,6 +1,6 @@
 -- Shared script panel handler for power bridges (SMES, gravity battery,
 -- area power boxes): opens a script document (or a combined native+script document
--- when `include_native = true`) streaming declared live power properties
+-- when `include_native` names modules) streaming declared live power properties
 -- and writes controls through `sim.property.set`.
 local power_panel = {}
 
@@ -9,7 +9,9 @@ export type Config = {
     throttles: boolean?,
     gravity_controls: boolean?,
     parts: boolean?,
-    include_native: boolean?,
+    -- The owner's native modules in this window. It opens to a bare hand, lock or
+    -- no lock, so `files` and `editor` are never among them.
+    include_native: { string }?,
     empty_hand_only: boolean?,
     -- Asked first about every click; a non-nil answer is the handler's.
     on_use: ((ev: any) -> any)?,
@@ -173,7 +175,7 @@ function power_panel.handle(behavior: any, cfg: Config): ()
             view = view,
             actions = actions,
             live = { keys = keys },
-            include_native = if cfg.include_native then true else nil,
+            include_native = cfg.include_native,
         })
         if cfg.on_open ~= nil then
             cfg.on_open(ev)

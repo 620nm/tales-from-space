@@ -2,10 +2,12 @@
 import type { UiNode } from "@lunatic/ui";
 import type { DocumentIdentity, LinkedLiveEntry, ModuleState } from "./document-model";
 import { linkedPipeBody } from "./documents/pipe-panel";
-import { column, icon, row, some, text } from "./view";
+import { TREE_ROOM, column, icon, nodeCount, row, some, text } from "./view";
 import * as S from "./strings";
 
 const PANEL_ID_LIMIT = 52;
+/** A card that names its machine and says why its controls are not there. */
+const CARD_HEADER_NODES = 10;
 
 function addressPart(address: string, index: number): string {
   return /^[a-zA-Z0-9_:.-]{1,64}$/.test(address) && !address.includes("..")
@@ -20,6 +22,7 @@ function linkedCard(
   active: boolean,
   index: number,
   unique: boolean,
+  room: number,
 ): UiNode {
   const address = addressPart(entry.address, index);
   const prefix = `${id}/controls/`;
@@ -38,27 +41,38 @@ function linkedCard(
       status,
     ], { cls: ["workspace-control-address-row"] }),
   ], { cls: ["workspace-control-identity"] });
-  const children: UiNode[] = [
+  const header: UiNode[] = [
     row(`${key}/header`, some(sprite, identity), { cls: ["workspace-control-header"] }),
     ...(!cardActive ? [text(`${key}/disabled`, S.tfs("ui.document.unavailable"), ["workspace-control-disabled"])] : []),
-    ...linkedPipeBody(key, doc, entry, cardActive),
   ];
-  return column(key, children, { cls: ["workspace-control-card"] });
+  const controls = linkedPipeBody(key, doc, entry, cardActive);
+  return column(key, [
+    ...header,
+    ...(nodeCount([...header, ...controls]) < room ? controls
+      : [text(`${key}/no-room`, S.tfs("ui.workspace.controls_no_room"), ["workspace-control-disabled"])]),
+  ], { cls: ["workspace-control-card"] });
 }
 
-/** Draw only linked child cards. The owning document renders its own rows in Details. */
+/** Draw only linked child cards. The owning document renders its own rows in
+ *  Details. `spent` is the nodes it has drawn: a card the tree has no room left
+ *  for names its machine and says where its controls are. */
 export function controlWorkspace(
   id: string,
   doc: DocumentIdentity,
   state: Partial<ModuleState>,
   active: boolean,
+  spent = 0,
 ): UiNode[] {
   const linked = state.script?.linked;
   if (linked === undefined) return [];
   if (!linked.length)
     return [text(`${id}/controls/empty`, S.tfs("ui.workspace.controls_empty"), ["hint"])];
-  return [row(`${id}/controls/grid`, linked.map((entry, index) => linkedCard(
-    id, doc, entry, active, index,
-    linked.filter((other) => other.address === entry.address).length === 1,
-  )), { cls: ["workspace-control-grid"] })];
+  // Every card keeps enough for its header, so the last is still named.
+  let room = TREE_ROOM - spent - linked.length * CARD_HEADER_NODES;
+  return [row(`${id}/controls/grid`, linked.map((entry, index) => {
+    const card = linkedCard(id, doc, entry, active, index,
+      linked.filter((other) => other.address === entry.address).length === 1, room + CARD_HEADER_NODES);
+    room -= Math.max(0, nodeCount([card]) - CARD_HEADER_NODES);
+    return card;
+  }), { cls: ["workspace-control-grid"] })];
 }

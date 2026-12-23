@@ -1,5 +1,5 @@
--- A button and an air sensor join the nearest access point by themselves, with
--- no cord and nobody asking. One a map author gave to an access point stays on
+-- A button, an air sensor, a floor drain and a scupper join the nearest access
+-- point by themselves, with no cord and nobody asking. One a map author gave to an access point stays on
 -- it, however near another stands, and a button nobody gave to a program still
 -- says that nothing answers.
 t.world(
@@ -28,6 +28,8 @@ t.world(
                 (6, 1, "air_sensor", { "mount": "north" }),
                 (7, 1, "airlock_button", { "mount": "north" }),
                 (8, 1, "air_sensor", { "mount": "north" }),
+                (10, 1, "floor_drain"),
+                (11, 1, "scupper", { "mount": "north" }),
             ],
             links: [(12, 1, 7, 1), (12, 1, 8, 1)],
             conduits: [
@@ -67,7 +69,7 @@ local function joined(x: number): (string?, number)
 end
 
 local function check(when: string): ()
-    for _, want in { { 4, "5,1" }, { 6, "5,1" }, { 7, "12,1" }, { 8, "12,1" } } do
+    for _, want in { { 4, "5,1" }, { 6, "5,1" }, { 7, "12,1" }, { 8, "12,1" }, { 10, "12,1" }, { 11, "12,1" } } do
         local parent, times = joined(want[1] :: number)
         assert(parent == want[2], `{when}: the one at {want[1]} is on {parent}`)
         assert(times == 1, `{when}: the one at {want[1]} joined {times} times`)

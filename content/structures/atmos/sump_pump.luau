@@ -8,7 +8,8 @@
 -- business. Its run must lead somewhere: at a full line it stops and shows
 -- its fault lamp, and the panel says why.
 --
--- It is plumbing and not room air, so it joins no air alarm.
+-- It is plumbing and not room air, so no air alarm works its dials. One on the
+-- same hub reads the air standing over it, as it does over a drain.
 --
 -- tg has no sump pump; these numbers are this pack's.
 --
@@ -33,6 +34,12 @@ return {
     name = "sump pump",
     sprite = "sump_pump_off_n",
     script = "sump_pump",
+    link = {
+        device_link_interface = true,
+        role = "endpoint",
+        auto_join = "nearest",
+        class = "drain",
+    },
     -- The click lib/scrubber_panel.luau answers: an empty hand or anything
     -- but the wrench opens the window (the hint the native panel verb gave).
     actions = {

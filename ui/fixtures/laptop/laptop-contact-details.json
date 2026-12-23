@@ -122,7 +122,9 @@
               "uid": 1,
               "runs": 12,
               "faults": 0,
-              "state": {"keyed": {"reference": {"structural": "program_slots.state.loaded"}, "args": []}}
+              "state": {"keyed": {"reference": {"structural": "program_slots.state.loaded"}, "args": []}},
+              "stock": null,
+              "altered": false
             }
           ],
           "stores": [

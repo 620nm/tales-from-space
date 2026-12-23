@@ -11,6 +11,9 @@
 -- so one somebody has cut the power to stops preserving, stops beeping and goes
 -- dark: a thing nobody can switch off is a thing nobody can sabotage.
 --
+-- Its lamp and its alert are a program's (reference/scripts/cadaver_chamber.luau),
+-- a file on its own store that a laptop reaches while it is shut and powered.
+--
 -- Opening slides what it held out onto the tile it faces, a step each through
 -- the ordinary movement rules (`open()`, :134-147; `lib/closets/tray.luau`),
 -- and closing takes back what lies there (`close()`, :149-169). Divergence: tg
@@ -83,6 +86,14 @@ return {
         close_sound = "morgue_clank",
         stock = {},
     },
+    ui = { modules = { "files", "editor" }, opens_on_click = false },
+    files = {
+        capacity = 65536,
+        files = 16,
+        seed = { { reference = "cadaver_chamber_program" } },
+    },
+    drive = { reads = { "disl" } },
+    program_slots = { { id = "chamber", file = "cadaver_chamber.disl" } },
     examine = {
         flavor = "A refrigerated cabinet with a slab in it. Used to keep "
             .. "bodies in until someone fetches them.",

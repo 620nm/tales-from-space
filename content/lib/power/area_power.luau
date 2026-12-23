@@ -7,7 +7,8 @@
 -- through a graph is per-tick arithmetic; `store` and `bridge` below make a
 -- box one. `lib/power/area_power_panel.luau` owns the ladder: how full the
 -- cell is when a room loses equipment, then lighting, then everything, and
--- when the alarm goes up.
+-- when the alarm goes up. Which it does is the program in the box's `power`
+-- slot, a file on the box's own store that a laptop reaches.
 --
 -- A map may say which way each cable layer runs and which output layers the
 -- box keeps fed off its own cell in a blackout, and label it with the room
@@ -127,6 +128,9 @@ function area_power.entry(id: string, name: string, lock: Entry): Entry
         -- the fallback white machine glow and draws no cord load.
         light = { range = 2.2, power = 0.26, color = "#5AC878", enabled = true },
         appearance = { indicators = indicators(lock) },
+        files = area_box.files({ { reference = "area_power_program" } }),
+        drive = { reads = { "disl" } },
+        program_slots = { { id = "power", file = "area_power.disl" } },
         examine = {
             flavor = "A wall box with a row of indicator lamps. It takes the "
                 .. "station's power and decides how much of it this room gets.",

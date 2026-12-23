@@ -64,7 +64,7 @@ import {
 } from "./documents/camera-monitor";
 import { linkMeta, refusalDialog, retainRefusals, sweepRemoteRefusals } from "./documents-device";
 import { MAIN_HUD_SCOPE, documentPrefix, type HudScope } from "./hud-scope";
-import { bind, column, entry, press, row, screen, some, text, withBindScope } from "./view";
+import { bind, column, entry, nodeCount, press, row, screen, some, text, withBindScope } from "./view";
 import * as S from "./strings";
 import { readoutText } from "./labels";
 import { actionSurface } from "./actions";
@@ -86,6 +86,7 @@ import { dockBody } from "./documents/dock";
 import { pyrolyzerBody } from "./documents/pyrolyzer";
 import { analyzerBody } from "./documents/analyzer";
 import { electrolyzerBody } from "./documents/electrolyzer";
+import { airAlarmBody, airAlarmView } from "./documents/air-alarm";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -112,6 +113,7 @@ const WIDTH: Record<string, number> = {
   pyrolyzer: 460,
   analyzer: 440,
   electrolyzer: 460,
+  air_alarm: 460,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -359,6 +361,7 @@ export function documents(
       const pyrolyzer = pyrolyzerScript(state.data);
       const analyzer = analyzerScript(state.data);
       const electrolyzer = electrolyzerScript(state.data);
+      const airAlarm = airAlarmView(state.data);
       if (shelf) {
         width = WIDTH.shelf;
         body = shelfBody(id, doc, shelf, active);
@@ -389,6 +392,9 @@ export function documents(
       } else if (electrolyzer) {
         width = WIDTH.electrolyzer;
         body = electrolyzerBody(id, doc, electrolyzer, (state as Partial<ScriptState>).live, active);
+      } else if (airAlarm) {
+        width = WIDTH.air_alarm;
+        body = airAlarmBody(id, doc, airAlarm, active);
       } else if (dials) {
         width = WIDTH.dials;
         body = dialsBody(id, doc, dials, (state as Partial<ScriptState>).live, active);
@@ -445,16 +451,23 @@ export function documents(
         if (module.contact_locked) return computerPane(id, lockParts(id, doc, module, active), programmingWallpaper(module.script?.data));
         if (module.stores) return computerPane(id, filePanes(id, doc, module, active, [], tool), programmingWallpaper(module.script?.data));
         const power = powerScript(module.script?.data);
+        const airAlarm = airAlarmView(module.script?.data);
         const hasControls = module.script?.linked !== undefined;
         width = hasControls
           ? 920
           : power
             ? WIDTH.power
             : WIDTH[module.presentation ?? "modules"] ?? WIDTH.modules;
+        const own = airAlarm ? airAlarmBody(id, doc, airAlarm, active) : [];
         body = [
           ...(power ? powerBody(id, doc, power, module.script?.live, active) : []),
-          ...moduleBody(id, doc, module, active),
-          ...(hasControls ? controlWorkspace(id, doc, module, active) : []),
+          ...own,
+          // The alarm's page has drawn its readings and presses already.
+          ...moduleBody(id, doc, airAlarm && module.script
+            ? { ...module, script: { ...module.script, data: {} } } : module, active),
+          // An alarm alone says so itself; this window has no Details to send to.
+          ...(hasControls && !(airAlarm && !module.script?.linked?.length)
+            ? controlWorkspace(id, doc, module, active, nodeCount(own)) : []),
         ];
       }
     }
@@ -497,7 +510,7 @@ export function documents(
       && !powerScript(script.data) && !pipePanelScript(script.data)
       && !vesselScript(script.data) && !dockScript(script.data) && !pyrolyzerScript(script.data) && !analyzerScript(script.data)
       && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
-      && !stripScript(script.data) && !isDesktop(script.data);
+      && !stripScript(script.data) && !airAlarmView(script.data) && !isDesktop(script.data);
     const computerScreen = node.class?.includes("computer-screen") === true;
     const cameraMonitor = script.document === "script" ? cameraMonitorScript(script.data) : undefined;
     const cameraWindow = cameraMonitor

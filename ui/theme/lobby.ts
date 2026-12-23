@@ -62,10 +62,6 @@ export const lobbyRules: UiStyleRule[] = [
     fontSize: 11, lineHeight: 1.35,
   }),
   rule("lobby-round", { marginLeft: "auto", color: dim, fontFamily: "mono", fontSize: 11 }),
-  rule("lobby-ooc-line", { alignItems: "start", gap: 5, paddingTop: 4, paddingBottom: 4, borderBottom: edge(ruleLine), lineHeight: 1.4 }),
-  rule("lobby-ooc-name", { flexShrink: 0, color: teal, fontWeight: 700, fontSize: 11 }),
-  rule("lobby-ooc-text", { flexGrow: 1, minWidth: 0, color: ink, fontSize: 12, whiteSpace: "pre-wrap" }),
-  rule("lobby-ooc-entry", { width: "100%" }),
   rule("lobby-status-footer", {
     flexGrow: 0, flexShrink: 0, minHeight: 26, alignItems: "center", gap: 8,
     paddingTop: 3, paddingBottom: 3, borderTop: edge(ruleLine), color: dim,

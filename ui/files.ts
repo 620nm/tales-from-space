@@ -7,22 +7,20 @@ import type { DeviceNetworkView, DocumentIdentity, FileRow, ModuleState, StoreRo
 import { driveLetter, drivePane, plainCopy, type CopyTarget } from "./files-drive";
 import { editorGuard, editorPane, type DesktopApp, type DesktopAppLauncher } from "./files-editor";
 import { createFileDialog } from "./files-create";
-import { programSlotRows, programSummary } from "./files-programs";
+import { programPages, programResetDialog, programSlotRows, programSummary } from "./files-programs";
 import { auditHistoryPanel, type AuditHistoryRow } from "./documents/audit-history";
 import { networkPanel } from "./documents/network-panel";
 import { moduleBody } from "./documents-modules";
 import { controlWorkspace } from "./documents-controls";
+import { airAlarmBody, airAlarmView, alarmPages } from "./documents/air-alarm";
+import { lightBody, lightView } from "./documents/light-page";
 import { linkMeta, refusalDialog } from "./documents-device";
 import { documentAction } from "./document-action";
 import { isStaleRemoteKey } from "./hud-scope";
 import { tfs } from "./strings";
 import { bodyId, currentBuffer, fileOption, localGuard, retainOpenFileBuffers, pollContinuation, guard } from "./files-buffer";
-import { bind, column, icon, nodeCount, panel, press, some, text, type Command } from "./view";
+import { TREE_ROOM, bind, column, icon, nodeCount, panel, press, some, text, type Command } from "./view";
 
-/** The protocol's per-tree node budget (docs/pack-ui/components.md) and the
- *  share kept for the editor's own rows (~32), the screen wrappers and slack. */
-const TREE_NODES = 2048;
-const TREE_RESERVE = 128;
 export { retainOpenFileBuffers, sweepRemoteFileBuffers, pollContinuation, guard } from "./files-buffer";
 
 /** The held tool a contact workspace is worked through: the window's title. */
@@ -43,12 +41,14 @@ const shown = new Map<string, string>();
 type WorkspacePage = "details" | "controls" | "programs" | "files" | "network" | "logs";
 const selected = new Map<string, WorkspacePage>();
 
-/** Forget drive and page choices for documents no longer open. */
+/** Forget drive, page and program choices for documents no longer open. */
 export function retainWorkspaces(open: DocumentIdentity[], prefix = "doc"): void {
   const scopePrefix = `${prefix}/`;
   const live = new Set(open.map((doc) => `${prefix}/${doc.id}/${doc.generation}`));
-  for (const key of selected.keys()) {
-    if (key.startsWith(scopePrefix) && !live.has(key)) selected.delete(key);
+  for (const memory of [selected, programPages, alarmPages]) {
+    for (const key of memory.keys()) {
+      if (key.startsWith(scopePrefix) && !live.has(key)) memory.delete(key);
+    }
   }
   for (const key of shown.keys()) {
     if (key.startsWith(scopePrefix) && !live.has(key.slice(0, key.lastIndexOf("/")))) {
@@ -57,13 +57,12 @@ export function retainWorkspaces(open: DocumentIdentity[], prefix = "doc"): void
   }
 }
 
-/** Drop remote drive and workspace-page choices outside the active remote camera. */
+/** Drop remote drive, page and program choices outside the active remote camera. */
 export function sweepRemoteWorkspaces(activePrefix: string | null): void {
-  for (const key of selected.keys()) {
-    if (isStaleRemoteKey(key, activePrefix)) selected.delete(key);
-  }
-  for (const key of shown.keys()) {
-    if (isStaleRemoteKey(key, activePrefix)) shown.delete(key);
+  for (const memory of [selected, programPages, alarmPages, shown]) {
+    for (const key of memory.keys()) {
+      if (isStaleRemoteKey(key, activePrefix)) memory.delete(key);
+    }
   }
 }
 
@@ -211,7 +210,9 @@ export function filePanes(
   const stores = state.stores ?? [];
   const device = state.name ?? doc.title;
   const memory = id;
-  const hasControls = state.script?.linked !== undefined;
+  const alarm = airAlarmView(state.script?.data);
+  const light = lightView(state.script?.data);
+  const hasControls = state.script?.linked !== undefined || alarm !== undefined || light !== undefined;
   const hasPrograms = state.program_slots !== undefined;
   const hasNetwork = desktopExtras?.network !== undefined;
   const hasLogs = desktopExtras?.history !== undefined;
@@ -255,11 +256,15 @@ export function filePanes(
       style: { width: "100%" },
     })];
   } else if (page === "controls") {
-    body = [panel(`${id}/controls-body`, controlWorkspace(id, doc, state, active), {
+    const own = alarm ? airAlarmBody(id, doc, alarm, active) : light ? lightBody(id, doc, light, active) : [];
+    body = [panel(`${id}/controls-body`, [
+      ...(own.length ? [column(`${id}/device-page`, own, { cls: ["workspace-frame"] })] : []),
+      ...controlWorkspace(id, doc, state, active, nodeCount([...toolbar, ...own])),
+    ], {
       cls: ["workspace-controls-body"], style: { width: "100%" },
     })];
   } else if (page === "programs") {
-    body = [panel(`${id}/programs-body`, [programSlotRows(id, doc, state, active)], {
+    body = [panel(`${id}/programs-body`, [programSlotRows(id, doc, state, active, tool !== undefined)], {
       cls: ["workspace-frame"], style: { width: "100%" },
     })];
   } else if (page === "network") {
@@ -285,7 +290,7 @@ export function filePanes(
       doc,
       state,
       active,
-      TREE_NODES - TREE_RESERVE - spent,
+      TREE_ROOM - spent,
       !tool ? desktopApps : undefined,
       !tool ? appLauncher : undefined,
     );
@@ -308,7 +313,8 @@ export function filePanes(
     toolbar = attachSourceSubmit(toolbar, id, bodyId(id));
   }
   const refusal = refusalDialog(id, doc, state);
-  const confirmation = editorGuard(id, doc, state, active);
+  const confirmation = editorGuard(id, doc, state, active)
+    ?? (tool ? programResetDialog(id, doc, state, active) : null);
   return {
     bodyAxis: page === "files" ? "x" : "y",
     toolbar,

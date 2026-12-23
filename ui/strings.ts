@@ -2,10 +2,12 @@
 // The words live in `locale/<tag>.json`; an unrendered key answers with
 // itself, which is visible rather than blank (docs/localization/catalogs.md).
 // Server-authored UiLabel values use the SDK resolver in `labels.ts`.
-import { scoped } from "@lunatic/ui";
+import { scoped, t } from "@lunatic/ui";
 
 /** This mod's namespace, bound once: `tfs("ui.tray.drop")`. */
 export const tfs = scoped("lunatic/tfs");
+/** The words of a whole catalog key a script sent. */
+export const word = (key: string): string => t(key);
 
 export const CLOSE_MARK = tfs("ui.chrome.close_mark");
 
@@ -91,6 +93,26 @@ export const programLoad = (file: string): string =>
   tfs("ui.files.program_load", { file });
 export const programStats = (runs: number, faults: number): string =>
   tfs("ui.files.program_stats", { runs, faults });
+export const PROGRAM_STOCK = tfs("ui.files.program_stock");
+export const programAltered = (file: string): string =>
+  tfs("ui.files.program_altered", { file });
+export const programStopped = (file: string): string =>
+  tfs("ui.files.program_stopped", { file });
+export const PROGRAM_COMPARE = tfs("ui.files.program_compare");
+export const PROGRAM_COMPARE_HIDE = tfs("ui.files.program_compare_hide");
+export const programDiffStock = (line: number): string =>
+  tfs("ui.files.program_diff_stock", { line });
+export const programDiffRunning = (line: number): string =>
+  tfs("ui.files.program_diff_running", { line });
+export const PROGRAM_DIFF_NONE = tfs("ui.files.program_diff_none");
+export const PROGRAM_DIFF_CUT = tfs("ui.files.program_diff_cut");
+export const PROGRAM_RESET = tfs("ui.files.program_reset");
+export const programResetTitle = (slot: string): string =>
+  tfs("ui.files.program_reset_title", { slot });
+export const programResetDetail = (file: string): string =>
+  tfs("ui.files.program_reset_detail", { file });
+export const programResetElsewhere = (file: string): string =>
+  tfs("ui.files.program_reset_elsewhere", { file });
 export const fileName = (name: string, ext: string): string =>
   tfs("ui.files.name", { name, ext });
 export const fileTitle = (name: string, ext: string, dirty: boolean): string =>

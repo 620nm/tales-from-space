@@ -56,10 +56,12 @@ return {
     -- files that used to ride a floppy in the box.
     ui = { modules = { "link", "files", "editor" }, opens_on_click = false },
     properties = native_panel.parts_properties(),
-    files = { capacity = 65536, files = 16 },
+    files = area_box.files(),
     -- Reads guest source only; an empty `accepts` stands up no disk slot.
     drive = { reads = { "disl" } },
-    program_slots = { "controller" },
+    -- It runs `controller` alone. `power` keeps the program of a box that lost
+    -- its battery until it has one again (lib/power/area_box.luau).
+    program_slots = { "controller", "power" },
     -- The hint a bare hand or any other tool reads on hover, and what such
     -- a click hears. A held laptop fails
     -- `permission`, which is silent and admits nothing, so the laptop's own

@@ -8,7 +8,7 @@ import type { RolePatch, UiStyleRule } from "@lunatic/ui";
 import { kitTheme, rule } from "@lunatic/ui";
 import { roles, screenRoles } from "./roles";
 import { cover, edge, flat, none, stroke } from "./parts";
-import { alpha, black, dim, ink, line, phosphor, screen, surface } from "./tokens";
+import { alpha, black, dim, ink, line, phosphor, red, screen, surface, teal } from "./tokens";
 
 const SCREEN = "computer-screen";
 const REMOTE_HUD = "remote-hud-layer";
@@ -66,6 +66,9 @@ export const workspaceRules: UiStyleRule[] = [
   // Restore station HUD roles and click-through inside the laptop glass.
   rule(REMOTE_HUD, { fontFamily: "sans", fontSize: 12, color: ink, pointerEvents: "none" }),
   ...scopedKit(SCREEN_KIT_CLASSES, screenRoles, roles, REMOTE_HUD),
+  // The two inks above are scoped, so a toned value needs its tone scoped too.
+  ...kitTheme(roles).filter((seen) => seen.class.startsWith("tone-"))
+    .map((seen) => rule(seen.class, seen.props, { within: SCREEN })),
   rule("entry", { borderRadius: 2 }, { within: REMOTE_HUD }),
   rule("area", { borderRadius: 2 }, { within: REMOTE_HUD }),
   rule("scroll", { gap: 4 }, { within: REMOTE_HUD }),
@@ -103,4 +106,9 @@ export const workspaceRules: UiStyleRule[] = [
   rule("workspace-file-actions", { justifyContent: "end", alignItems: "center", gap: 3, flexWrap: "wrap" }),
   rule("workspace-editor", { backgroundColor: alpha(surface, 0.9) }),
   rule("workspace-editor-area", { flexGrow: 1, backgroundColor: alpha(screen, 0.9) }),
+  // A program's changed lines: small mono that breaks anywhere. The tint
+  // repeats what each line's mark says.
+  rule("workspace-diff", { gap: 8, fontFamily: "mono", fontSize: 11, lineHeight: 1.45, overflowWrap: "anywhere" }),
+  rule("workspace-diff-removed", { backgroundColor: alpha(red, 0.14) }),
+  rule("workspace-diff-added", { backgroundColor: alpha(teal, 0.14) }),
 ];

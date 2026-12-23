@@ -4,7 +4,8 @@
 -- every press. The chamber starts charged and vents through the open
 -- exterior leaf; by the press the lock must read pump, shut space, fill,
 -- and open home. A program that latched its first read would skip the
--- fill and open home onto vacuum instead.
+-- fill and open home onto vacuum instead. The scupper by the north door is
+-- joined by hand too: counted as a second vent it would fault every press.
 local AIRLOCK = [==[
 (
     name: "Southface Airlock",
@@ -44,8 +45,10 @@ local AIRLOCK = [==[
                 (1, 1, "passive_vent", { "channel": "l4", "pipe": "south" }),
                 (12, 1, "passive_vent", { "channel": "l2", "pipe": "south" }),
                 (7, 2, "apn"),
+                (3, 2, "scupper", { "mount": "north" }),
             ],
             links: [
+                (5, 4, 3, 2),
                 (5, 4, 5, 2), (5, 4, 5, 3), (5, 4, 5, 5),
                 (5, 4, 5, 6), (5, 4, 5, 7), (5, 4, 5, 8),
             ],
