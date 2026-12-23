@@ -95,9 +95,9 @@
         ("lspu_led_unpowered_demand_ew", AseAnim("@life_support_power_unit", "led_unpowered_demand_ew")),
         // Floor outlet: the shut plate, the open well with its six dead
         // lamps, and one lamp per sprite stacked over the well at runtime;
-        // no offsets. The lamps are one white drawing each: a power lamp
-        // is baked once per color its cable shows, a network lamp once
-        // and untinted, for a script to color. Nothing draws `uop_net_*`.
+        // no offsets. The lamps are one white drawing each, baked once per
+        // color: a power lamp's are its cable's, a network lamp's the same
+        // two on every layer.
         // Contract: originals/art/subfloor/electrical/utility_outlet_port.md.
         ("utility_outlet_port", Ase("@utility_outlet_port", "closed")),
         ("utility_outlet_port_open", Ase("@utility_outlet_port", "open")),
@@ -110,9 +110,12 @@
         ("uop_pow_l3_disconnected", Tinted(AseLayer("@utility_outlet_port", "pow_l3", 3), (86, 90, 99))),
         ("uop_pow_l3_connected", Tinted(AseLayer("@utility_outlet_port", "pow_l3", 3), (26, 47, 143))),
         ("uop_pow_l3_active", Tinted(AseLayer("@utility_outlet_port", "pow_l3", 3), (38, 71, 224))),
-        ("uop_net_l1", AseLayer("@utility_outlet_port", "net_l1", 3)),
-        ("uop_net_l2", AseLayer("@utility_outlet_port", "net_l2", 3)),
-        ("uop_net_l3", AseLayer("@utility_outlet_port", "net_l3", 3)),
+        ("uop_net_l1_available", Tinted(AseLayer("@utility_outlet_port", "net_l1", 3), (162, 169, 177))),
+        ("uop_net_l1_linked", Tinted(AseLayer("@utility_outlet_port", "net_l1", 3), (0, 204, 255))),
+        ("uop_net_l2_available", Tinted(AseLayer("@utility_outlet_port", "net_l2", 3), (162, 169, 177))),
+        ("uop_net_l2_linked", Tinted(AseLayer("@utility_outlet_port", "net_l2", 3), (0, 204, 255))),
+        ("uop_net_l3_available", Tinted(AseLayer("@utility_outlet_port", "net_l3", 3), (162, 169, 177))),
+        ("uop_net_l3_linked", Tinted(AseLayer("@utility_outlet_port", "net_l3", 3), (0, 204, 255))),
         // The devils' deaths, drawn upright. The client turns a lying body a
         // quarter turn clockwise about its anchor, so each is baked three turns
         // round and centered to come out upright; `offsets` in

@@ -36,6 +36,7 @@ is a white row over a `#c4c4c4` one, so a tint colors it and keeps its shading.
 | `pow_l1` | `#565a63` | `#8c0522` | `#ff441b` |
 | `pow_l2` | `#565a63` | `#8c7614` | `#ffd60e` |
 | `pow_l3` | `#565a63` | `#1a2f8f` | `#2647e0` |
+| `net_*` | not drawn | `#a2a9b1` | `#00ccff` |
 
 L3 is a deep blue, apart from the network blue `#00ccff`. `#565a63` is the top
 row of the dead lamp already in `open`; the lower row lands a shade darker
@@ -45,16 +46,20 @@ The prototype folds the engine's five channel states into these three
 pictures: `disconnected` is itself, `inactive` and `starved` are `connected`,
 and `emergency` and `nominal` are `active`. `channels_in_states = { "open" }`
 draws the lamps only while the lid is open, so the closed plate shows none of
-them. The network lamps are never lit: an open port shows three dead ones.
+them.
+
+A network lamp is `appearance.channel_links`: nothing where no network is to be
+had, so the dead lamp in `open` shows; `available` is the connected color, and
+`linked` the active one.
 
 ## Atlas
 
 `assets/sprites/95-originals.ron` bakes `utility_outlet_port` and
 `utility_outlet_port_open` from the `closed` and `open` tags, nine
 `uop_pow_{l1,l2,l3}_{disconnected,connected,active}` sprites as `Tinted` copies
-of the `pow_*` layers, and `uop_net_{l1,l2,l3}` untinted from the `net_*`
-layers for a script to color. Runtime composition picks each power lamp
-independently and stacks it over the open well.
+of the `pow_*` layers, and six `uop_net_{l1,l2,l3}_{available,linked}` ones of
+the `net_*` layers. Runtime composition picks each lamp independently and stacks
+it over the open well.
 
 The prototype is `content/structures/power/utility_outlet_port.luau`. The
 engine's `docs/content-schema/fixture-states.md` defines channel selection.

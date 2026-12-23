@@ -3,6 +3,7 @@
 -- access point is a provider of its own (the engine's
 -- docs/devices/hardwired.md). A camera takes only power from a port
 -- (`auto_join = "never"`): its network is an access point's, by radio.
+local power_window = require("@helpers/power_window")
 local ui_controls = require("@helpers/ui_controls")
 
 type Run = { channel: string, from: number, to: number }
@@ -115,7 +116,7 @@ assert(assert(t.outlet_at(3, 1)).feed == "l2", "and its power is the mains'")
 
 -- 2. THE NEAREST PROVIDER. One vent stands by the port and one by the access
 -- point; neither has a cable of its own.
-world(
+local viewer = world(
     "nearest provider",
     "#G.o...........#",
     "",
@@ -133,3 +134,36 @@ assert(joined(7, 3) == "7,1", "the vent by the access point is on that")
 assert(t.destroy(assert(t.structure_at(7, 1)).entity) == nil, "the access point comes down")
 t.run_seconds(5)
 assert(joined(7, 3) == "box", "the vent falls back to the port in reach")
+
+-- 3. THE LAMPS. An open port says which cable layers carry a network, and
+-- whether a working machine here is on it.
+local function lamp(state: string): boolean
+    return t.target_at(viewer, 3, 1, "sprite:uop_net_l1_" .. state) ~= nil
+end
+for _ = 1, 10 do
+    t.move(viewer, "west")
+    t.run_ticks(5)
+end
+assert(assert(t.outlet_at(3, 1)).links.l1 == "linked", "both vents are on the box through this port")
+assert(not lamp("linked"), "a shut lid hides the lamp")
+t.click(viewer, 3, 1, assert(t.target_at(viewer, 3, 1, "utility_outlet_port")))
+t.run_ticks(2)
+assert(lamp("linked"), "an open one shows it blue")
+assert(assert(t.outlet_at(3, 1)).links.l2 == "none", "no cable, no network")
+
+-- The breaker goes: the vents stop, and the box is still there to be joined.
+t.click(viewer, 2, 1, assert(t.target_at(viewer, 2, 1, "apn")))
+t.tick()
+power_window.toggle(viewer, "gates_master")
+t.run_seconds(4)
+assert(lamp("available"), "nothing here is using it: white")
+power_window.toggle(viewer, "gates_master")
+t.run_seconds(4)
+assert(lamp("linked"), "and blue again with the breaker in")
+
+-- The box dies, and its network with it.
+assert(t.destroy(assert(t.structure_at(1, 1)).entity) == nil, "the generator is gone")
+t.set_store_charge(2, 1, 0)
+t.run_seconds(5)
+assert(assert(t.outlet_at(3, 1)).links.l1 == "none", "a dead box offers nothing")
+assert(not lamp("available") and not lamp("linked"), "so the lamp is dead")

@@ -1,9 +1,11 @@
--- A flush floor socket with a hinged lid over three independent
--- cable-layer power lamps. The lid hides the lamps and never changes
--- electrical delivery. Each lamp folds the engine's five layer states into
--- this pack's three pictures: disconnected; connected (a cable that is not
--- carrying); active (a cable that is, reserve included). The network lamps
--- above them are part of the open picture and always dead.
+-- A flush floor socket with a hinged lid over two rows of lamps, one lamp
+-- of each per cable layer. The lid hides them and never changes what the
+-- port delivers. A power lamp folds the engine's five layer states into this
+-- pack's three pictures: disconnected; connected (a cable that is not
+-- carrying); active (a cable that is, reserve included). A network lamp is
+-- dead with no network on that layer, white with one nothing here uses, and
+-- blue with a working machine joined through this port. The port is no
+-- network item itself: what joins here is on the box its cable leads to.
 -- Layer states and feed selection follow the engine's
 -- docs/content-schema/fixture-states.md and docs/power/topology.md.
 return {
@@ -103,14 +105,21 @@ return {
                 nominal = "uop_pow_l3_active",
             },
         },
+        channel_links = {
+            l1 = { available = "uop_net_l1_available", linked = "uop_net_l1_linked" },
+            l2 = { available = "uop_net_l2_available", linked = "uop_net_l2_linked" },
+            l3 = { available = "uop_net_l3_available", linked = "uop_net_l3_linked" },
+        },
     },
     category = "power",
     examine = {
         flavor = "A flush metal plate in the deck, with a hinged lid over one "
             .. "recessed socket. Under the lid are two rows of three lamps. "
-            .. "The upper row is dead. In the lower row a red, a yellow and a "
-            .. "blue lamp report the power layer of that color beneath the "
-            .. "floor: gray for no cable, dim for connected, bright for active. "
+            .. "In the lower row a red, a yellow and a blue lamp report the "
+            .. "power layer of that color beneath the floor: gray for no "
+            .. "cable, dim for connected, bright for active. The lamp above "
+            .. "each reports the network on the same layer: gray for none, "
+            .. "white for one nothing here is using, blue for one in use. "
             .. "With the lid open, green arrows show powered connections, "
             .. "amber arrows show unpowered connections, and faint dashed "
             .. "arrows show reachable alternatives.",
