@@ -1,5 +1,5 @@
 -- Ethanol vapor burning in air: C2H5OH + 3 O2 -> 2 CO2 + 3 H2O.
--- Vapor past 636 K lights itself (reactions/autoignition/ethanol_autoignition.luau).
+-- Vapor past 638 K lights itself (reactions/autoignition/ethanol_autoignition.luau).
 --
 -- Only the gas burns; a puddle burns through its vapor, so the flame
 -- follows the fuel as the pool boils off. The `alight` column is the

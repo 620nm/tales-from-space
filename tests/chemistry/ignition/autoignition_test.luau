@@ -20,10 +20,10 @@ type Fuel = {
 }
 local FUELS: { Fuel } = {
     { id = "hydrogen", lights_at = 847, share = 1 / 2, oxygen = 0.5, water = 1, co2 = 0 },
-    { id = "methane", lights_at = 810.15, share = 1 / 9, oxygen = 2, water = 2, co2 = 1 },
-    { id = "ethane", lights_at = 745.15, share = 1 / 9, oxygen = 3.5, water = 3, co2 = 2 },
-    { id = "hcn", lights_at = 811.15, share = 1 / 9, oxygen = 1.25, water = 0.5, co2 = 1 },
-    { id = "ethanol", lights_at = 636.15, share = 1 / 9, oxygen = 3, water = 3, co2 = 2 },
+    { id = "methane", lights_at = 813.15, share = 1 / 9, oxygen = 2, water = 2, co2 = 1 },
+    { id = "ethane", lights_at = 777.59, share = 1 / 9, oxygen = 3.5, water = 3, co2 = 2 },
+    { id = "hcn", lights_at = 813.15, share = 1 / 9, oxygen = 1.25, water = 0.5, co2 = 1 },
+    { id = "ethanol", lights_at = 638.15, share = 1 / 9, oxygen = 3, water = 3, co2 = 2 },
 }
 local FUEL_MOL = 3.0
 local TILE = { x = 1, y = 1 }

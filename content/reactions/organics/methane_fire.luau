@@ -3,7 +3,7 @@
 -- interactions we use:
 --   CH4 + 2 O2 -> CO2 + 2 H2O (methane_fire)
 --
--- This is the fire a spark lights, on a tile; past 810 K methane lights
+-- This is the fire a spark lights, on a tile; past 813 K methane lights
 -- itself (reactions/autoignition/methane_autoignition.luau).
 --
 -- In a cold methane sky the fire is inverted: the air is fuel and the

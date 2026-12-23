@@ -98,10 +98,10 @@ nitrogen) at their lower heating values, and ethanol burns over its pool.
 
 | fuel | lights itself at |
 | --- | --- |
-| ethanol vapor | 636 K |
-| ethane | 745 K |
-| methane | 810 K |
-| hydrogen cyanide | 811 K |
+| ethanol vapor | 638 K |
+| ethane | 778 K |
+| methane | 813 K |
+| hydrogen cyanide | 813 K |
 | hydrogen | 847 K |
 
 A mix that is both lit and hot burns once: the self-lit rule yields to the

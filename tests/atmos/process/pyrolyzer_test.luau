@@ -455,7 +455,7 @@ for y, id in { "beaker", "bottle" } do
         assert(assert(t.vessel(docked)).temp_k < 480, "cooled on its way in")
     else
         assert(back + still < DOSE_MOL - 0.05, `the room gets the rest: {back} and {still}`)
-        -- 1100 K methane in a tile of cold air is a warm tile, far under 810 K.
+        -- 1100 K methane in a tile of cold air is a warm tile, far under 813 K.
         assert(#t.ledger_rows("IgnitionAt") == 0, "and does not light in it")
     end
 end
@@ -505,7 +505,7 @@ assert(furnace().state == "destroyed", "past its rating it bursts, got " .. tost
 assert(furnace().sprite == "pyrolyzer_destroyed", "the wreck")
 assert(wears() == "", "with no nuts, lamp or fire on it: " .. wears())
 
--- Methane lights itself at 810 K, so air in a hot furnace burns, and the burn
+-- Methane lights itself at 813 K, so air in a hot furnace burns, and the burn
 -- takes it past its rating.
 plant(true, "{ \"blend\": \"air_leak\" }")
 t.run_seconds(8)

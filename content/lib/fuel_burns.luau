@@ -9,9 +9,9 @@
 --
 -- Rate is tg's gas-fire shape and its divisor 9 (reactions/plasma_fire.luau),
 -- ramped from the coldest gas a spark lights (`ignition.WINDOWS`) to full
--- speed at the autoignition point. Those temperatures are NFPA's (Fire
--- Protection Guide to Hazardous Materials, 14th ed., 2010) as PubChem's HSDB
--- annotations quote them, but hydrogen's.
+-- speed at the autoignition point. Those temperatures are all
+-- the US Coast Guard's (CHRIS, 1999) as NOAA CAMEO carries them, so their
+-- order means something; other tables differ, most of all for hydrogen.
 local ignition = require("@lib/ignition")
 local water_energy = require("@lib/matter/water_energy")
 
@@ -27,7 +27,7 @@ local GAS_FIRE_DIVISOR = 9.0
 
 -- H2 + 0.5 O2 -> H2O. The divisor is tg's own for hydrogen, 2
 -- (`FIRE_HYDROGEN_BURN_RATE_DELTA`, __DEFINES/reactions.dm:67). Lights itself
--- at 1065 F (NOAA CAMEO); NFPA has 500 C and the ILO-WHO safety card 560.
+-- at 1065 F; NFPA has 500 C and the ILO-WHO safety card 560.
 fuel_burns.hydrogen = table.freeze({
     fuel = "hydrogen",
     oxygen = 0.5,
@@ -39,7 +39,7 @@ fuel_burns.hydrogen = table.freeze({
     autoignition_k = 847,
 }) :: ignition.FuelBurn
 
--- CH4 + 2 O2 -> CO2 + 2 H2O. 537 C.
+-- CH4 + 2 O2 -> CO2 + 2 H2O. 1004 F.
 fuel_burns.methane = table.freeze({
     fuel = "methane",
     oxygen = 2.0,
@@ -47,10 +47,10 @@ fuel_burns.methane = table.freeze({
     energy = DH_F_METHANE - DH_F_CO2 - 2 * DH_F_WATER_GAS,
     divisor = GAS_FIRE_DIVISOR,
     window = ignition.WINDOWS.methane_fire,
-    autoignition_k = 810.15,
+    autoignition_k = 813.15,
 }) :: ignition.FuelBurn
 
--- C2H6 + 3.5 O2 -> 2 CO2 + 3 H2O. 472 C.
+-- C2H6 + 3.5 O2 -> 2 CO2 + 3 H2O. 940 F.
 fuel_burns.ethane = table.freeze({
     fuel = "ethane",
     oxygen = 3.5,
@@ -58,10 +58,10 @@ fuel_burns.ethane = table.freeze({
     energy = DH_F_ETHANE - 2 * DH_F_CO2 - 3 * DH_F_WATER_GAS,
     divisor = GAS_FIRE_DIVISOR,
     window = ignition.WINDOWS.ethane_fire,
-    autoignition_k = 745.15,
+    autoignition_k = 777.59,
 }) :: ignition.FuelBurn
 
--- HCN + 1.25 O2 -> CO2 + 0.5 H2O + 0.5 N2. 538 C.
+-- HCN + 1.25 O2 -> CO2 + 0.5 H2O + 0.5 N2. 1004 F.
 fuel_burns.hcn = table.freeze({
     fuel = "hcn",
     oxygen = 1.25,
@@ -69,11 +69,11 @@ fuel_burns.hcn = table.freeze({
     energy = DH_F_HCN - DH_F_CO2 - 0.5 * DH_F_WATER_GAS,
     divisor = GAS_FIRE_DIVISOR,
     window = ignition.WINDOWS.hcn_fire,
-    autoignition_k = 811.15,
+    autoignition_k = 813.15,
 }) :: ignition.FuelBurn
 
 -- C2H5OH + 3 O2 -> 2 CO2 + 3 H2O. The energy is pack feel, under a fifth of
--- the real 1.28 MJ. 363 C.
+-- the real 1.28 MJ. 689 F.
 fuel_burns.ethanol = table.freeze({
     fuel = "ethanol",
     oxygen = 3.0,
@@ -81,7 +81,7 @@ fuel_burns.ethanol = table.freeze({
     energy = 2.4e5,
     divisor = GAS_FIRE_DIVISOR,
     window = ignition.WINDOWS.ethanol_fire,
-    autoignition_k = 636.15,
+    autoignition_k = 638.15,
 }) :: ignition.FuelBurn
 
 return table.freeze(fuel_burns)
