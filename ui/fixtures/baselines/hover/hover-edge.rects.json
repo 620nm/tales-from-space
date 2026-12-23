@@ -623,37 +623,37 @@
       "w": 40,
       "h": 13.1875
     },
-    "lunatic/tfs/equipment/head/pick": {
+    "lunatic/tfs/equipment/headwear/pick": {
       "x": 704,
       "y": 628,
       "w": 40,
       "h": 40
     },
-    "lunatic/tfs/equipment/head/pick/box": {
+    "lunatic/tfs/equipment/headwear/pick/box": {
       "x": 704,
       "y": 628,
       "w": 40,
       "h": 40
     },
-    "lunatic/tfs/equipment/head/pick/cell": {
+    "lunatic/tfs/equipment/headwear/pick/cell": {
       "x": 704,
       "y": 628,
       "w": 40,
       "h": 40
     },
-    "lunatic/tfs/equipment/head/pick/frame": {
+    "lunatic/tfs/equipment/headwear/pick/frame": {
       "x": 704,
       "y": 628,
       "w": 40,
       "h": 40
     },
-    "lunatic/tfs/equipment/head/pick/icon": {
+    "lunatic/tfs/equipment/headwear/pick/icon": {
       "x": 708,
       "y": 632,
       "w": 32,
       "h": 32
     },
-    "lunatic/tfs/equipment/head/pick/label": {
+    "lunatic/tfs/equipment/headwear/pick/label": {
       "x": 704,
       "y": 654.8125,
       "w": 40,

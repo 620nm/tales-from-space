@@ -124,7 +124,7 @@
             "quick_store": false
           },
           {
-            "id": "head",
+            "id": "headwear",
             "label": "head",
             "quick_store": false
           },
@@ -818,7 +818,7 @@
       "id": "worn-toggle",
       "expect": {
         "absent": [
-          "equipment/head/pick"
+          "equipment/headwear/pick"
         ],
         "visible": [
           "hand/0/pick",

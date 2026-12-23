@@ -23,7 +23,7 @@
         ],
         "seats": {
           "graspers": ["left_grasper", "right_grasper"],
-          "worn": ["head", "belt", "back"],
+          "worn": ["headwear", "belt", "back"],
           "stores": [
             {
               "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }] },
@@ -40,7 +40,7 @@
       },
       "equipment": {
         "slots": [
-          { "id": "head", "label": "head", "quick_store": false },
+          { "id": "headwear", "label": "head", "quick_store": false },
           { "id": "belt", "label": "belt", "quick_store": false },
           { "id": "back", "label": "back", "quick_store": false }
         ]
@@ -64,7 +64,7 @@
     },
     {
       "type": "click",
-      "id": "equipment/head/pick",
+      "id": "equipment/headwear/pick",
       "modifiers": ["alt"],
       "expect": { "actions": [] }
     },
@@ -102,7 +102,7 @@
             ],
             "seats": {
               "graspers": ["left_grasper", "right_grasper"],
-              "worn": ["head", "belt", "back"],
+              "worn": ["headwear", "belt", "back"],
               "stores": [
                 {
                   "owner": { "root": "Body", "path": [{ "seat": "back", "at": { "Index": 0 } }] },
@@ -127,7 +127,7 @@
           },
           "equipment": {
             "slots": [
-              { "id": "head", "label": "head", "quick_store": false },
+              { "id": "headwear", "label": "head", "quick_store": false },
               { "id": "belt", "label": "belt", "quick_store": false },
               { "id": "back", "label": "back", "quick_store": false }
             ]
@@ -152,7 +152,7 @@
     },
     {
       "type": "click",
-      "id": "equipment/head/pick",
+      "id": "equipment/headwear/pick",
       "modifiers": ["alt"],
       "expect": { "actions": [] }
     },

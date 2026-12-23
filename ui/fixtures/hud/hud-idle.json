@@ -29,7 +29,7 @@
       "equipment": {
         "slots": [
           { "id": "ears", "label": "ears", "quick_store": false },
-          { "id": "head", "label": "head", "quick_store": false },
+          { "id": "headwear", "label": "head", "quick_store": false },
           { "id": "mask", "label": "mask", "quick_store": false },
           { "id": "gloves", "label": "gloves", "quick_store": false },
           { "id": "uniform", "label": "uniform", "quick_store": false },

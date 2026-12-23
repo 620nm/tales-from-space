@@ -98,7 +98,7 @@
         ],
         "seats": {
           "graspers": ["left_grasper", "right_grasper"],
-          "worn": ["ears", "head", "mask", "gloves", "uniform", "suit", "shoes", "id", "back", "belt"],
+          "worn": ["ears", "headwear", "mask", "gloves", "uniform", "suit", "shoes", "id", "back", "belt"],
           "stores": [
             {
               "owner": { "root": "Body", "path": [{ "seat": "left_grasper", "at": { "Index": 0 } }] },
@@ -125,7 +125,7 @@
             "quick_store": false
           },
           {
-            "id": "head",
+            "id": "headwear",
             "label": "head",
             "quick_store": false
           },

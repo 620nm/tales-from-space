@@ -37,7 +37,7 @@
         ],
         "seats": {
           "graspers": ["left_grasper", "right_grasper"],
-          "worn": ["back", "belt", "head"],
+          "worn": ["back", "belt", "headwear"],
           "stores": [
             {
               "owner": { "root": { "Ground": { "target": 91, "pos": { "x": 3, "y": 4 } } }, "path": [] },
@@ -56,7 +56,7 @@
         "slots": [
           { "id": "back", "label": "back", "quick_store": false },
           { "id": "belt", "label": "belt", "quick_store": false },
-          { "id": "head", "label": "head", "quick_store": false }
+          { "id": "headwear", "label": "head", "quick_store": false }
         ]
       }
     },
@@ -126,7 +126,7 @@
             ],
             "seats": {
               "graspers": ["left_grasper", "right_grasper"],
-              "worn": ["back", "belt", "head"],
+              "worn": ["back", "belt", "headwear"],
               "stores": []
             }
           },
@@ -134,7 +134,7 @@
             "slots": [
               { "id": "back", "label": "back", "quick_store": false },
               { "id": "belt", "label": "belt", "quick_store": false },
-              { "id": "head", "label": "head", "quick_store": false }
+              { "id": "headwear", "label": "head", "quick_store": false }
             ]
           }
         },
