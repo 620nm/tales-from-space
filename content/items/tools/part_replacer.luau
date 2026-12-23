@@ -1,5 +1,7 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local area_box = require("@lib/power/area_box")
+local device_link = require("@lib/device_link")
 
 -- The rapid part exchange device: a bag you walk a machine's sockets
 -- with (tg `code/modules/research/part_replacer.dm:2-26`).
@@ -19,7 +21,8 @@ local action_rules = require("@lib/action_rules")
 --
 -- No panel gating, deliberately: v1 does not ask you to unscrew a
 -- machine first, and tg's bluespace RPED skips it too
--- (part_replacer.dm:70-74).
+-- (part_replacer.dm:70-74). A LOCK does stop it: a box whose lock is shut
+-- keeps its parts from this as it does from a crowbar.
 local content = {
     id = "part_replacer",
     entity_class = "carried",
@@ -64,6 +67,9 @@ if sim ~= nil then
         local machine_tile = claim.entity.tile
         if machine_tile == nil or not sim.entity.in_reach(ev.actor, claim.entity) then
             return { replaced = false }
+        end
+        if device_link.locked(claim.entity) then
+            return { refused = area_box.COVER_LOCKED }
         end
         local bag: { Handle } = ev.subject.contents or {}
         -- One part fits one socket: a bag holding a single better laser

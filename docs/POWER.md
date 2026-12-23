@@ -95,9 +95,16 @@ remembers its name, lock key and cable lines. A screwdriver on the open box
 takes the board out. The cell is a real one: any `power_cell` or `battery`
 fits, and a box holds exactly the charge its cell does.
 
-`apc` carries no network. Its room's lights still dim (the box tells the
-lights on its circuit itself, `sim.flow.fed`), but nothing there is joined
-to anything: an air alarm colors no lights, and a laptop finds no hub.
+`apc` carries no network, so nothing in its room is joined to anything: an
+air alarm there colors no lights and a laptop finds no hub. Lights dim under
+either box, because the box tells the lights on its own circuit
+(`sim.flow.fed`), and a light that comes to another box takes that box's word
+in place of the old one (`lib/light_flags.luau`). A box whose lock is shut
+opens for no crowbar and gives no part to the part exchanger.
+
+A saved map keeps each box's parts and the cell's charge
+(`charge.power_cell_1`), and an open box's own parts, name, key and lines
+(its `kept_*` rows).
 
 ## The panel ladder
 

@@ -162,8 +162,7 @@ if sim ~= nil then
             if media_drive.insert(ev) then
                 return true
             end
-            local link = sim.link_state(ev.subject)
-            return area_box.open(ev, link ~= nil and link.locked == true)
+            return area_box.open(ev)
         end
     )
     script_definition:handle("structure.replace.done", { kind = "react" }, area_box.replaced)

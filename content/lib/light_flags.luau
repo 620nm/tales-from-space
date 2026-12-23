@@ -1,12 +1,17 @@
 local netmsg = require("@lib/netmsg")
 
 -- What a ceiling light burns, and why: its own tube, the conditions raised
--- over it and the store it falls back on (fixtures/light.luau). A word
--- reaches a fitting over its device network or from the box feeding it
--- (lib/power/area_power_panel.luau); both land in `hold`.
+-- over it and the store it falls back on (fixtures/light.luau). A room's air
+-- reaches a fitting over its device network; that its circuit is low reaches
+-- it from the box feeding it, on a network or not
+-- (lib/power/area_power_panel.luau).
 local light_flags = {}
 
 light_flags.PROTOTYPE = "light"
+-- On an area power box while the circuit it feeds runs on stored power.
+light_flags.LOW = "lunatic/tfs:circuit_low"
+-- Who holds a light's `low_power`: the one box feeding it, whichever it is.
+local CIRCUIT = "circuit"
 
 -- What a fitting burns off its own emergency cell: dull amber at a
 -- quarter of the tube's reach and three quarters of the cell's fraction,
@@ -52,9 +57,9 @@ export type LightState = {
 -- So a fitting remembers three things and none of them is a picture:
 -- `base`, `base_power` and `base_range`, which are the tube it has in
 -- it; `flags`, one row per condition holding the set of ADDRESSES that
--- raised it (`circuit` for a box on no network); and `source` and `level`, where it last heard it draws
--- from. Colors and brightnesses are looked up fresh every time,
--- which is what makes a retune in `lib/netmsg.luau` reach every
+-- raised it (`circuit` for the box feeding it); and `source` and
+-- `level`, where it last heard it draws from. Colors and brightnesses
+-- are looked up fresh every time, which is what makes a retune in `lib/netmsg.luau` reach every
 -- fitting already burning one -- and what stops a light that has been
 -- red since before somebody's edit from staying a shade nothing names
 -- any more.
@@ -205,38 +210,68 @@ function light_flags.relight(
     })
 end
 
--- Raises (`on`) or drops `holder`'s word that `name` stands over a fitting.
-function light_flags.hold(self: Handle, name: string, holder: string, on: boolean): ()
-    local v: LightState = sim.field.get(self, light_flags.FIELD) or {}
-    local raw_flags: LightFlags? = v.flags
-    local raw_held: { string }? = if raw_flags ~= nil then flag_holders(raw_flags, name) else nil
+-- The flags with `holder`'s word on `name` raised (`on`) or dropped; nil when
+-- that is how they stand already.
+local function with_word(raw: LightFlags?, name: string, holder: string, on: boolean): LightFlags?
+    local raw_held: { string }? = if raw ~= nil then flag_holders(raw, name) else nil
     local idx = if raw_held ~= nil then table.find(raw_held, holder) else nil
     if (idx ~= nil) == on then
-        -- A repeat of what this sender already said. It relights
-        -- nothing and writes nothing.
-        return
+        return nil
     end
     local flags: LightFlags = {
-        deadly = if raw_flags ~= nil and raw_flags.deadly then table.clone(raw_flags.deadly) else nil,
-        unbreathable = if raw_flags ~= nil and raw_flags.unbreathable
-            then table.clone(raw_flags.unbreathable)
-            else nil,
-        low_power = if raw_flags ~= nil and raw_flags.low_power
-            then table.clone(raw_flags.low_power)
-            else nil,
+        deadly = if raw ~= nil and raw.deadly then table.clone(raw.deadly) else nil,
+        unbreathable = if raw ~= nil and raw.unbreathable then table.clone(raw.unbreathable) else nil,
+        low_power = if raw ~= nil and raw.low_power then table.clone(raw.low_power) else nil,
     }
     local held: { string } = flag_holders(flags, name) or {}
     if on then
         held[#held + 1] = holder
-        set_flag_holders(flags, name, held)
     elseif idx ~= nil then
         table.remove(held, idx)
-        set_flag_holders(flags, name, if #held > 0 then held else nil)
     end
-    light_flags.relight(self, v.base, flags, v.base_power, nil, nil, v)
+    set_flag_holders(flags, name, if #held > 0 then held else nil)
+    return flags
+end
+
+-- Raises (`on`) or drops `holder`'s word that `name` stands over a fitting.
+-- A repeat relights nothing and writes nothing.
+function light_flags.hold(self: Handle, name: string, holder: string, on: boolean): ()
+    local v: LightState = sim.field.get(self, light_flags.FIELD) or {}
+    local flags = with_word(v.flags, name, holder, on)
+    if flags ~= nil then
+        light_flags.relight(self, v.base, flags, v.base_power, nil, nil, v)
+    end
+end
+
+-- `flow.source.done`: where the fitting draws from now, and the box behind
+-- it. A fitting is as low as the box feeding it and no other, so one moved to
+-- another circuit, or left by a box taken down, drops the old box's word.
+function light_flags.refeed(self: Handle, feed: LightFeed): ()
+    local v: LightState = sim.field.get(self, light_flags.FIELD) or {}
+    local store = sim.flow.store(self)
+    local box = if store ~= nil then store.bridge else nil
+    local low = box ~= nil and box.alive and sim.field.get(box, light_flags.LOW) == true
+    local flags = with_word(v.flags, "low_power", CIRCUIT, low)
+    light_flags.relight(self, v.base, flags, v.base_power, feed, nil, v)
+end
+
+-- A box feeding lights says its circuit runs on stored power, or no longer
+-- does: on the box, for a light that comes to it later, and to each it feeds.
+function light_flags.set_low(box: Handle, on: boolean): ()
+    if on then
+        sim.field.set({ entity = box, key = light_flags.LOW, value = true })
+    else
+        sim.field.clear({ entity = box, key = light_flags.LOW })
+    end
+    for _, consumer in sim.flow.fed(box) do
+        if consumer.prototype == light_flags.PROTOTYPE then
+            light_flags.hold(consumer, "low_power", CIRCUIT, on)
+        end
+    end
 end
 
 function light_flags.register(): ()
+    sim.define("entity_field", light_flags.LOW, { schema = "bool", replicate = "server" })
     -- The stack, on the fitting itself. `server` rather than `sight`:
     -- nothing draws it, the color it comes to is already on the wire
     -- as light, and the round record is where somebody asking why
