@@ -136,21 +136,39 @@
               "input": 0
             },
             {
+              "id": "reverse_flow",
+              "input": 0
+            },
+            {
               "id": "temperature",
               "input": 16
             }
           ],
           "channel": null,
           "data": {
+            "actions": [
+              {
+                "key": "reverse_flow",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:action.reflection_chamber.reverse_flow"
+                    }
+                  }
+                }
+              }
+            ],
             "kind": "dock",
-            "mode": "line_dock",
+            "mode": "flow_dock",
             "on": false,
+            "status": "standby",
             "target_k": {
               "decimals": 1,
               "max": 1000,
               "min": 2.7,
               "step": 10,
-              "value": 373.15
+              "value": 400
             }
           },
           "document": "script",
@@ -164,25 +182,35 @@
               "kind": "reading",
               "value": null
             },
-            "line_kpa": {
+            "in_kpa": {
               "kind": "reading",
               "value": null
             },
-            "line_limit_kpa": {
-              "kind": "reading",
-              "value": 5066.3
+            "inverted": {
+              "kind": "bool",
+              "value": false
             },
             "matter.dock": {
               "kind": "matter",
               "value": null
             },
-            "matter.port.back": {
+            "matter.holder": {
               "kind": "matter",
-              "value": null
+              "value": {
+                "headspace_l": 5.0,
+                "sealed": true,
+                "states": [],
+                "temperature_k": 2.7,
+                "volume_l": 5.0
+              }
             },
             "on": {
               "kind": "bool",
               "value": false
+            },
+            "out_kpa": {
+              "kind": "reading",
+              "value": null
             },
             "parts": {
               "kind": "reading",
@@ -215,7 +243,7 @@
       }
     },
     "log": [],
-    "revision": 264,
+    "revision": 265,
     "state": {
       "bodyStatus": {
         "can_respawn": false,

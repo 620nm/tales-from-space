@@ -4,7 +4,7 @@
 --
 -- Ported from Baystation12's sublimator
 -- (`Baystation12/code/modules/reagents/Chemistry-Sublimator.dm:34-48`),
--- "an advanced machine that converts liquid or solid reagents into gasses".
+-- a machine that turns liquids and solids into gas.
 -- Three of its numbers are not here: Bay boils a flat twenty units a tick
 -- (`:45`), turns them into moles by a fixed factor (`:150`) and writes the
 -- gas's temperature (`:155`). Here one Mixture boils on its own phase curve
