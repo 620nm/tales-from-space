@@ -31,7 +31,7 @@ This pack's figures:
 |---|---|---|
 | `cv` | `100.0` J/(mol·K), written explicitly | fictional and mixture-shaped leftovers: `phenol`, `diethylamine`, `ash`, `naphtha`, `lube`, `thermite`, `space_cleaner`, `salglu`, `blood`, `toxin`, `tholin` |
 | `cv` | Dulong–Petit, `3R ≈ 24.9` | elements without a measured figure: `radium`, `lithium` |
-| `cv` | measured, cited in the file | everything with real physics: `water` 75.3 liquid, `chlorine` 33.9, `iodine`/`ammonia`/`co2`/`uf6`/`methane`/`ethane`/`hcn` per phase; `o2`/`n2` keep tg's gas 20 beside cited condensed figures |
+| `cv` | measured, cited in the file | everything with real physics: `water` 75.3 liquid, `chlorine` 33.9, `hydrogen` 20.5, `iodine`/`ammonia`/`co2`/`uf6`/`methane`/`ethane`/`hcn` per phase; `o2`/`n2` keep tg's gas 20 beside cited condensed figures |
 | `molar_mass` | a plausible round number | same set as the flat `cv`, but `tholin` |
 | `molar_mass` | the (HCN)4 unit, 108.10 g/mol, so polymerization balances | `tholin`, a polymer family rather than a molecule |
 | `density` | `1.0` g/mL | anything whose real density nobody reads |
@@ -60,6 +60,7 @@ plus a bottle and the reaction chamber:
 | nitrous oxide | ammonia + an oxygen share | 525–575 K, o2 ≥ 100 kPa, in a bottle |
 | diethylamine | ammonia + ethanol | under a lid |
 | phenol | water + chlorine + naphtha | under a lid |
+| steam | hydrogen + oxygen | a fire: a lit tile, never a vessel ([fuel gases](PETROCHEMISTRY.md#the-fuel-gases)) |
 
 The naphtha-to-resin, wax and toner recipes, catalyst selectors, quantities,
 and lab equipment are specified in [PETROCHEMISTRY.md](PETROCHEMISTRY.md).

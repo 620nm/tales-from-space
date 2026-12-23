@@ -69,7 +69,7 @@ a second. By mass 75 % leaves as resin, 14 % as methane and 11 % as carbon.
   vessel; the carbon is the toner's.
 - **Iron bed:** iron powder in the docked vessel is drawn into the furnace,
   where `methane_pyrolysis` turns methane, its own or piped in, into carbon
-  and hydrogen. Hydrogen does not burn here.
+  and hydrogen, which burns too once lit in a room (`hydrogen_fire`).
 - **Stops:** no power, an open bay door, a full drawer (1 L of solids), or
   600 kPa in the furnace because the outlet is shut or full. An iron bed goes
   on doubling the methane already inside, and past 1000 kPa the furnace bursts.
@@ -82,6 +82,18 @@ of salt. This restores an oxygen-bearing input and preserves the formal
 hydrocarbon atom balance. Neither the synthesis water nor its catalyst can
 select acetone on their own.
 
+## The fuel gases
+
+Hydrogen, methane, ethane and HCN burn to steam (and carbon dioxide or
+nitrogen) at their lower heating values, and ethanol burns over its pool.
+Each needs a spark, the `alight` latch of `content/lib/ignition.luau`, and
+the latch is only ever set on a tile: these gases burn in a room, never
+inside a pipe, a machine or a sealed vessel, however hot. Plasma fire asks
+for no latch. The reaction files hold the numbers.
+
+`hydrogen_fire` is 2 H2 + O2 → 2 H2O, 241.83 kJ per mole of hydrogen. Burning
+an electrolyzer's gas and condensing the steam returns less than the
+285.83 kJ/mol the split cost (`tests/chemistry/ignition/hydrogen_fire_test.luau`).
 
 ## Equipment and products
 

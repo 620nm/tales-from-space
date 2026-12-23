@@ -529,3 +529,19 @@ do
     use(player)
     expect("open", "flange_west", "a shut one gives up its panels")
 end
+
+-- Both gases leave together, 2:1, and nothing in a pipe can light them.
+do
+    local player = plant({ props = `\{"on": true}`, east = true, pools = {} })
+    pick(player, 3, 2, "beaker.water")
+    use(player)
+    work_bay(player)
+    t.run_seconds(12)
+    local made = total("hydrogen")
+    assert(in_pipe(5, "hydrogen") > 0.2 and in_pipe(5, "o2") > 0.1, "a flammable mix is in the pipe")
+    local need_j = conduit_matter.capacity(6, 1) * (1000 - assert(conduit_matter.temperature(6, 1)))
+    assert(conduit_matter.heat(6, 1, need_j), "heat the pipe")
+    assert(assert(conduit_matter.temperature(6, 1)) > 900, "past hydrogen's autoignition point")
+    t.run_seconds(5)
+    assert(math.abs(total("hydrogen") - made) < 1e-6, "with no latch in a pipe, none of it burns")
+end

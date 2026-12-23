@@ -41,6 +41,7 @@ local WINDOWS = table.freeze({
     methane_fire = table.freeze({ lo = 85.15, hi = math.huge }),
     ethane_fire = table.freeze({ lo = 138.15, hi = math.huge }),
     hcn_fire = table.freeze({ lo = 255.15, hi = math.huge }),
+    hydrogen_fire = table.freeze({ lo = 20.28, hi = math.huge }),
     lox_detonation = table.freeze({ lo = 54.33, hi = math.huge }),
 })
 
@@ -55,6 +56,7 @@ local FUELS: { Fuel } = {
     { id = "ethane", phase = "liquid", min_mol = 0, temp_window = WINDOWS.ethane_fire },
     { id = "hcn", phase = "gas", min_mol = MIN_FUEL_MOL, temp_window = WINDOWS.hcn_fire },
     { id = "hcn", phase = "liquid", min_mol = 0, temp_window = WINDOWS.hcn_fire },
+    { id = "hydrogen", phase = "gas", min_mol = MIN_FUEL_MOL, temp_window = WINDOWS.hydrogen_fire },
     { id = "grass", phase = "solid", min_mol = MIN_PLANT_MOL, temp_window = WINDOWS.grass_fire },
     { id = "moss", phase = "solid", min_mol = MIN_PLANT_MOL, temp_window = WINDOWS.moss_fire },
 }
@@ -75,6 +77,7 @@ local FIRES = {
     ["lunatic/reaction:methane_fire"] = true,
     ["lunatic/reaction:ethane_fire"] = true,
     ["lunatic/reaction:hcn_fire"] = true,
+    ["lunatic/reaction:hydrogen_fire"] = true,
     ["lunatic/reaction:lox_detonation"] = true,
 }
 -- Rules whose onset is a blast as well as a fire (content/main.luau).

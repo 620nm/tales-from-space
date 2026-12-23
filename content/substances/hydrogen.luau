@@ -1,5 +1,15 @@
 -- Hydrogen: H2, the molecule.
 --
+-- interactions we use:
+--   2 H2 + O2 -> 2 H2O (hydrogen_fire)
+-- interactions we know exist but don't need:
+--   H2 + F2 -> 2 HF: violent with no spark in reality; no HF substance,
+--     so fluorine and hydrogen are inert together
+--   H2 + Cl2 -> 2 HCl: needs light or a spark, and the pack has no HCl
+--   hydrogen lighting by itself over 847 K, or failing to burn outside its
+--     4-75 % flammability limits: every fire here waits for the ignition
+--     latch, and a reaction has no mixture-fraction gate
+--
 -- ONE ID PER MOLECULE. tg's `hydrogen` REAGENT is a single atom -- its
 -- ammonia recipe takes 3 parts hydrogen to 1 nitrogen, which is H3N
 -- and not 3 H2 + N2 -- and its `/datum/gas/hydrogen` is the diatomic
@@ -8,15 +18,16 @@
 -- stood on the fiction was rewritten to the molecule's own ratio
 -- (reactions/ammonia.luau: 1.5 H2 to 0.5 N2).
 --
--- Physics is tg's own gas datum, verbatim: `specific_heat = 15`,
--- `dangerous = TRUE` (gas_types.dm:229-232). Molar mass is H2's,
--- 2.016 g/mol.
+-- Physics is measured: molar mass 2.016 g/mol (NIST WebBook, C1333740),
+-- and gas cv 20.5 J/(mol·K), the 298.15 K cp of 28.836 (NIST-JANAF,
+-- H-050) less R. That departs from tg's `specific_heat = 15`, too low for
+-- any two-atom gas at room temperature. `dangerous = TRUE` is tg's
+-- (gas_types.dm:229-232).
 --
--- `gas_only`: hydrogen boils at 20.3 K and freezes at 14 K, so a
--- condensation model for it would be a cryogenics system nothing on
--- this station has -- and a curve nothing can reach is a curve that
--- only ever misleads. It is a permanent gas here for the same reason
--- oxygen and nitrogen are (docs/CHEMISTRY.md 2).
+-- `gas_only`: hydrogen boils at 20.28 K and nothing condenses it over its
+-- critical point, 33.19 K. The coldest machine here reaches 73.15 K, so a
+-- curve would be one nothing can reach, and it has no liquid density or
+-- flow to state.
 --
 -- WHERE A CHEMIST GETS IT: not from the dispenser. A permanent gas
 -- comes off a canister through a connector port into a vessel with a
@@ -28,10 +39,10 @@ return {
     id = "hydrogen",
     name = "hydrogen",
     molar_mass = 2.016,
-    cv = 15.0,
+    cv = 20.5,
     phase = "gas_only",
     dangerous = true,
-    -- What it looks like through glass (tg: other_reagents.dm:1031 (COLOR_GRAY)).
+    -- Colorless in reality; what a panel tints it with (tg: other_reagents.dm:1031 (COLOR_GRAY)).
     color = "#808080",
     -- Where this sits in a tool that offers every substance there is
     -- (docs/MAP-PROPERTIES.md, the recipe panel). Reachable as room air, and
@@ -43,8 +54,8 @@ return {
     group = "poison",
     -- What a placard says about this substance alone
     -- (docs/chemistry/substances.md, `hazard`).
-    -- NFPA 704 for hydrogen. No threshold and no symbol: a tenth of a
-    -- room of this is already explosive, so the 4 has to say so at any
+    -- NFPA 704 for hydrogen. No threshold and no symbol: 4 % of a
+    -- room is already flammable, so the 4 has to say so at any
     -- fraction, and an asphyxiant symbol would only be true past the
     -- point where the fire rating had stopped mattering.
     hazard = { health = 0, fire = 4, instability = 0 },
