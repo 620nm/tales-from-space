@@ -9,7 +9,7 @@ export type PyrolyzerSighting = {
     powered: boolean,
     west_joined: boolean,
     east_joined: boolean,
-    -- The color of what the docked vessel holds; nil for nothing to see.
+    -- The tint of what the docked vessel holds; nil for nothing to see.
     contents_color: string?,
 }
 
@@ -42,6 +42,10 @@ local LAMP_BY_STATE: { [string]: string } = {
     errored = LAMP_FAULT,
 }
 table.freeze(LAMP_BY_STATE)
+
+-- Water's own color is gray. This is what the contents layer's body gray
+-- (#C4C4C4) must be multiplied by to show the art's water, #4EA3C4.
+pyrolyzer_look.WATER_TINT = "#65D4FF"
 
 -- Every layer a pyrolyzer may wear, for its prototype to declare.
 function pyrolyzer_look.layers(): { string }

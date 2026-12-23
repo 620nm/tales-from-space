@@ -1,5 +1,6 @@
 local conduit_matter = require("@helpers/conduit_matter")
 local ui_controls = require("@helpers/ui_controls")
+local pyrolyzer_look = t.content_module("process/pyrolyzer_look") :: any
 
 -- The pyrolyzer: what each state shows, building and taking it apart, naphtha
 -- cracked off a pipe into resin and methane, the one-way gas outlet, the bay,
@@ -236,9 +237,9 @@ local PLANT = [==[(
     roof: [".........", ".........", ".........", "........."],
 )]==]
 
-local function plant(powered: boolean, props: string): number
+local function plant(powered: boolean, props: string, pipes: { number }?): number
     local conduits: { string } = {}
-    for _, x in { 2, 4, 5 } do
+    for _, x in pipes or { 2, 4, 5 } do
         conduits[#conduits + 1] =
             `(x: {x}, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15)`
     end
@@ -346,6 +347,13 @@ t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "pyrolyzer")))
 t.run_ticks(3)
 assert(furnace().state == "open_beaker", "the beaker shows in the open bay, got " .. tostring(furnace().state))
 assert(wears() == "contents lamp_idle flange_west flange_east", "bay looks: " .. wears())
+local tint: SpecColor? = nil
+for _, layer in t.seen(q, assert(t.target_at(q, 3, 1, "pyrolyzer"))).layers do
+    if layer.sprite == "pyrolyzer_contents" then
+        tint = layer.color
+    end
+end
+assert(tint == pyrolyzer_look.WATER_TINT, "water reads cyan, not its own gray, got " .. tostring(tint))
 t.use_item(q, assert(t.target_at(q, 3, 1, "pyrolyzer")), "secondary")
 t.run_seconds(1)
 assert(furnace().state == "standby", "the other button shuts the door")
@@ -415,6 +423,20 @@ assert(conduit_matter.heat(5, 1, -OUTLET_HEAT_J), "the outlet run cools")
 t.run_seconds(5)
 assert(furnace().state == "working", "a clear outlet starts it again, got " .. tostring(furnace().state))
 assert(solid("polymer_resin") > 0, "and it cracks its feed")
+
+-- The outlet is whichever side the flow leaves by, so one pipe serves only
+-- one way round.
+local capped = plant(true, "{ \"on\": true }", { 2 })
+assert(furnace().state == "errored", "no outlet pipe is a fault, got " .. tostring(furnace().state))
+assert(wears() == "lamp_fault flange_west", "no outlet looks: " .. wears())
+assert(not assert(t.light_at(3, 1)).emits, "and no fire")
+assert(string.find(examined(capped), "no pipe joins its gas outlet", 1, true) ~= nil, "examine says so")
+t.run_seconds(2)
+assert(assert(t.vessel_at(3, 1, "pyrolyzer")).moles == 0, "nothing is fed or cracked")
+open_panel(capped)
+ui_controls.script_action(capped, "reverse_flow")
+t.run_seconds(1)
+assert(furnace().state == "standby", "reversed, the west pipe is its outlet, got " .. tostring(furnace().state))
 
 local full = plant(true, "{ \"blend\": \"full_drawer\" }")
 open_panel(full)

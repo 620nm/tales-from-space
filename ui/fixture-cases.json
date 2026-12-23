@@ -85,7 +85,7 @@
       "thing": "pyrolyzer",
       "props": { "on": true },
       "gesture": "primary",
-      "note": "a pyrolyzer switched on with nothing to crack"
+      "note": "a pyrolyzer switched on with no outlet pipe"
     },
     "apc": {
       "thing": "apc",
