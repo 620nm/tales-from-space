@@ -21,7 +21,14 @@ return {
             needs = ui_label.pack("lunatic/tfs:entity.airlock_button.hand_full"),
         },
     },
-    link = { device_link_interface = true, role = "endpoint", class = "control_button" },
+    -- It joins the nearest access point or area box by itself, by radio. No
+    -- program answers it until somebody joins it to the program's host.
+    link = {
+        device_link_interface = true,
+        role = "endpoint",
+        auto_join = "nearest",
+        class = "control_button",
+    },
     appearance = {
         mounted = {
             north = "airlock_button_n",
