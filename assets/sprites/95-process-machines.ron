@@ -77,8 +77,8 @@
         // brass arch to its condenser. The shut cabinet is one picture;
         // lib/process/evaporator_look.luau stacks the lamp, the element, the
         // liquid and the beaker's fill on it. The liquid layers are neutral
-        // grays, colored at runtime. `open` and `destroyed` are whole. The
-        // `evaporator` mouth caps draw a flange where a pipe joins.
+        // grays, colored at runtime. `open` and `destroyed` are whole. A
+        // flange shows on each side that has a pipe.
         ("evaporator", AseLayer("@evaporator", "case", 2)),
         ("evaporator_open_empty", AseLayer("@evaporator", "case", 12)),
         ("evaporator_open_beaker", AseLayer("@evaporator", "case", 13)),

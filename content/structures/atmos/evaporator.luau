@@ -126,7 +126,6 @@ return {
         watts = 100.0,
         fixed_body = true,
         joined_stubs = true,
-        mouth_cap = "evaporator",
         holds = {
             volume_l = 5.0,
             -- The pressure the element cuts out at (lib/process/evaporator.luau).
