@@ -42,6 +42,7 @@ Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_r
 | fixture | ceiling `watts` (stock ceiling) |
 |---|---|
 | `electrolyzer` | 20 kW |
+| `pyrolyzer` | 3000 W while its fire is lit, billed by its `light.watts`, beside 100 W for its controls and outlet valve |
 | `volume_pump` / `air_injector` / `thermomachine` | 4500 W (4500 W) / 4000 W (1000 W @ 50 L/s) / 3500 W |
 | `sump_pump` / `pump` / `evaporator`, `steam_generator` | 2000 W (400 W @ 10 L/s) / 1500 W / 1200 W |
 | `liquid_pump` / `filter` / `mixer`, `temperature_pump` | 800 W (160 W @ 10 L/s) / 600 W / 500 W |

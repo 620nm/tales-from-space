@@ -77,7 +77,7 @@ end
 -- 1. Map-placed states, sprites, and examine prose.
 -- ---------------------------------------------------------------
 -- No cable reaches this bench: every shut machine is dark whatever it was
--- placed as, and none has a lamp, a fire or a pipe nut.
+-- placed as, and none has a lamp or a fire.
 local mapped: { { x: number, y: number, state: string, sprite: string } } = {
     { x = 1, y = 1, state = "off", sprite = "pyrolyzer" },
     { x = 2, y = 1, state = "off", sprite = "pyrolyzer" },
@@ -95,7 +95,11 @@ for _, row in mapped do
         unit.sprite == row.sprite,
         "expected sprite " .. row.sprite .. " for state " .. row.state .. ", got " .. tostring(unit.sprite)
     )
-    assert(#unit.overlays == 0, "a dark machine wears nothing: " .. table.concat(unit.overlays, " "))
+    -- Neighbors on this bench join mouth to mouth, which shows a nut.
+    for _, layer in unit.overlays do
+        assert(string.find(layer, "flange", 1, true) ~= nil, row.state .. " is dark, but wears " .. layer)
+        assert(row.state ~= "destroyed", "a wreck wears no nut")
+    end
 
     local target = assert(t.target_at(p, row.x, row.y, "pyrolyzer"), "targetable pyrolyzer")
     local look = assert(t.examine(p, row.x, row.y, target), "pyrolyzer answers examine")
@@ -139,7 +143,8 @@ take(3, 3, "screwdriver")
 t.click(p, SITE_X, SITE_Y, assert(t.target_at(p, SITE_X, SITE_Y, "machine_frame")))
 t.run_seconds(4.5)
 assert(site().id == "pyrolyzer", "the frame becomes a pyrolyzer")
-t.run_seconds(1)
+-- The next electrical pass finds no cable under it.
+t.run_seconds(3)
 assert(site().state == "off", "a new pyrolyzer with no cable is dark, got " .. tostring(site().state))
 assert(site().sprite == "pyrolyzer", "wearing the shut case")
 
@@ -219,7 +224,7 @@ local PLANT = [==[(
                 (1, 1, "connector_port"),
                 (1, 1, "dewar", { "blend": "naphtha_drum" }),
                 (3, 1, "pyrolyzer", %s),
-                (6, 2, "apn"),
+                %s
             ],
             items: [(2, 2, "beaker.water")],
         ),
@@ -229,7 +234,7 @@ local PLANT = [==[(
 
 local function plant(powered: boolean, props: string): number
     local conduits: { string } = {}
-    for _, x in { 1, 2, 4, 5 } do
+    for _, x in { 2, 4, 5 } do
         conduits[#conduits + 1] =
             `(x: {x}, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15)`
     end
@@ -241,7 +246,10 @@ local function plant(powered: boolean, props: string): number
             end
         end
     end
-    t.world(PLANT:format(if powered then "g" else ".", table.concat(conduits, ", "), props), 0)
+    -- The box carries a battery, so a plant without power has none.
+    local generator = if powered then "g" else "."
+    local box = if powered then '(6, 2, "apn"),' else ""
+    t.world(PLANT:format(generator, table.concat(conduits, ", "), props, box), 0)
     local player = t.join()
     t.run_seconds(4)
     return player
@@ -327,7 +335,8 @@ assert(math.abs(solid("polymer_resin") - before) < 1e-9, "naphtha at the outlet 
 
 -- The bay: a vessel opens the door, the switch shuts it.
 ui_controls.toggle(q, "on")
-t.click(q, 2, 2, assert(t.target_at(q, 2, 2, "beaker.water")))
+local glass = assert(t.target_at(q, 2, 2, "beaker.water"))
+t.click(q, 2, 2, glass)
 t.run_ticks(2)
 t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "pyrolyzer")))
 t.run_ticks(3)
@@ -344,14 +353,59 @@ t.run_ticks(3)
 assert(furnace().state == "open_empty", "taking the vessel leaves the bay open and empty")
 assert(t.hands(q).held == "beaker.water", "and hands it over")
 
+-- The beaker as feed: its naphtha is cracked and its iron becomes the bed,
+-- its water stays, and methane at the inlet then makes hydrogen.
+assert(t.charge(glass, "naphtha", 0.1, { phase = "liquid" }), "naphtha poured in")
+assert(t.charge(glass, "iron", 0.2, { phase = "solid" }), "iron poured in")
+local water = assert(t.contents(glass)).water
+t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "pyrolyzer")))
+t.run_ticks(3)
+local drawer = solid("polymer_resin")
+ui_controls.toggle(q, "on")
+t.run_seconds(30)
+assert(math.abs(solid("iron") - 0.2) < 1e-6, "the iron goes to the bed, got " .. solid("iron"))
+assert(math.abs(solid("polymer_resin") - drawer - 0.075) < 1e-4, "0.1 mol of naphtha makes 0.075 of resin")
+assert(math.abs(assert(t.contents(glass)).water - water) < 0.01, "the water stays in the glass")
+assert(solid("ash") == 0, "still no ash")
+assert(gas_in(2, "hydrogen") > 0.01, "hydrogen leaves by the west side, got " .. gas_in(2, "hydrogen"))
+
+-- Raking waits for the switch, then fills the glass with cold solids.
+ui_controls.script_action(q, "rake")
+t.run_ticks(2)
+assert((assert(t.contents(glass)).carbon or 0) == 0, "a running furnace is not raked")
+ui_controls.toggle(q, "on")
+t.run_seconds(3)
+ui_controls.script_action(q, "rake")
+t.run_ticks(2)
+assert((assert(t.contents(glass)).carbon or 0) > 0.01, "the drawer goes in the glass")
+assert(assert(t.holder_k(glass)) < 330, "and is cool enough to hold, got " .. tostring(t.holder_k(glass)))
+assert(#t.script_errors() == 0, "nothing failed on the way")
+
 -- ---------------------------------------------------------------
 -- 4. No power, no heat; too much pressure, no furnace.
 -- ---------------------------------------------------------------
 plant(false, "{ \"on\": true }")
 t.run_seconds(20)
-assert(furnace().state == "off", "dark without power")
+assert(furnace().state == "off", "dark without power, got " .. tostring(furnace().state))
 assert(wears() == "flange_west flange_east", "no lamp and no fire: " .. wears())
 assert(solid("polymer_resin") == 0, "and it cracks nothing")
+
+-- On the box's battery alone, the lit element is what the meter sees.
+local r = plant(true, "{}")
+local generator = assert(t.structure_at(7, 2), "the generator")
+assert(t.destroy(generator.entity) == nil, "the generator is gone")
+t.run_seconds(4)
+local function drained(seconds: number): number
+    local from = assert(t.store_at(6, 2)).charge_j
+    t.run_seconds(seconds)
+    return (from - assert(t.store_at(6, 2)).charge_j) / seconds
+end
+local idle_w = drained(20)
+open_panel(r)
+ui_controls.toggle(r, "on")
+t.run_seconds(4)
+local firing_w = drained(20)
+assert(firing_w - idle_w > 2900 and firing_w - idle_w < 3200, `firing draws the element: {idle_w} -> {firing_w} W`)
 
 plant(true, "{ \"blend\": \"burst_charge\" }")
 t.run_seconds(8)
