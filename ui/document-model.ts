@@ -362,6 +362,24 @@ export interface DockPanelState {
   shelf?: DockShelfEntry[];
   actions?: ModuleScriptAction[];
 }
+/** The pyrolyzer's view (`content/lib/process/pyrolyzer.luau`). */
+export interface PyrolyzerState {
+  kind: "pyrolyzer";
+  status:
+    | "off"
+    | "panel_open"
+    | "destroyed"
+    | "bay_open"
+    | "standby"
+    | "waiting"
+    | "heating"
+    | "cracking"
+    | "outlet_blocked"
+    | "drawer_full";
+  bay_open: boolean;
+  target_k: DockDialState;
+  actions?: ModuleScriptAction[];
+}
 /** The handheld gas/matter analyzer's modal view (`content/items/piping/analyzer.luau`). */
 export interface AnalyzerState {
   kind: "analyzer";

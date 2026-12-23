@@ -161,7 +161,8 @@ function canisterBody(
   ];
 }
 
-function formatPort(kpa: Json | undefined, tempK: Json | undefined): { value: string; tone?: Tone } {
+/** One pipe mouth's line reading, or that no pipe is joined there. */
+export function formatPort(kpa: Json | undefined, tempK: Json | undefined): { value: string; tone?: Tone } {
   if (typeof kpa !== "number") {
     return { value: S.tfs("ui.pipe.line_none"), tone: "off" };
   }

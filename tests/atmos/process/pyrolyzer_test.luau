@@ -1,8 +1,12 @@
--- The pyrolyzer asset structure: its six baked states (`standby`, `off`,
--- `working`, `open_empty`, `open_beaker`, `open`), examine prose, and the full
--- frame construction and deconstruction loop through `machine_board.pyrolyzer`.
+local conduit_matter = require("@helpers/conduit_matter")
+local ui_controls = require("@helpers/ui_controls")
 
-local FLAVOR = "A domed thermal retort drum with a top riser and a lower carbon drawer."
+-- The pyrolyzer: what each state shows, building and taking it apart, naphtha
+-- cracked off a pipe into resin and methane, the one-way gas outlet, the bay,
+-- and what happens with no power or too much pressure. Methane burning is
+-- tests/chemistry/organics/methane_plume_fire_test.luau.
+
+local FLAVOR = "A squat electric furnace piped to a small cabinet, with a drawer under its door."
 
 t.world(
     [==[(
@@ -27,7 +31,7 @@ t.world(
                 (6, 1, "pyrolyzer", "working"),
                 (7, 1, "pyrolyzer", "open"),
                 (1, 3, "pyrolyzer", "open_empty"),
-                (7, 3, "pyrolyzer", "open_beaker"),
+                (7, 3, "pyrolyzer", "destroyed"),
                 (4, 1, "machine_frame"),
                 (4, 2, "player_spawn"),
             ],
@@ -53,7 +57,7 @@ t.world(
 )
 
 local p = t.join()
-t.tick()
+t.run_seconds(1)
 
 local SITE_X, SITE_Y = 4, 1
 
@@ -72,16 +76,18 @@ end
 -- ---------------------------------------------------------------
 -- 1. Map-placed states, sprites, and examine prose.
 -- ---------------------------------------------------------------
+-- No cable reaches this bench: every shut machine is dark whatever it was
+-- placed as, and none has a lamp, a fire or a pipe nut.
 local mapped: { { x: number, y: number, state: string, sprite: string } } = {
-    { x = 1, y = 1, state = "standby", sprite = "pyrolyzer" },
-    { x = 2, y = 1, state = "off", sprite = "pyrolyzer_off" },
-    { x = 6, y = 1, state = "working", sprite = "pyrolyzer_on" },
+    { x = 1, y = 1, state = "off", sprite = "pyrolyzer" },
+    { x = 2, y = 1, state = "off", sprite = "pyrolyzer" },
+    { x = 6, y = 1, state = "off", sprite = "pyrolyzer" },
     { x = 7, y = 1, state = "open", sprite = "pyrolyzer_open" },
     { x = 1, y = 3, state = "open_empty", sprite = "pyrolyzer_open_empty" },
-    { x = 7, y = 3, state = "open_beaker", sprite = "pyrolyzer_open_beaker" },
+    { x = 7, y = 3, state = "destroyed", sprite = "pyrolyzer_destroyed" },
 }
 
-for _, row in ipairs(mapped) do
+for _, row in mapped do
     local unit = assert(t.structure_at(row.x, row.y), "mapped pyrolyzer at " .. row.state)
     assert(unit.id == "pyrolyzer", "expected pyrolyzer id")
     assert(unit.state == row.state, "expected state " .. row.state .. ", got " .. tostring(unit.state))
@@ -89,6 +95,7 @@ for _, row in ipairs(mapped) do
         unit.sprite == row.sprite,
         "expected sprite " .. row.sprite .. " for state " .. row.state .. ", got " .. tostring(unit.sprite)
     )
+    assert(#unit.overlays == 0, "a dark machine wears nothing: " .. table.concat(unit.overlays, " "))
 
     local target = assert(t.target_at(p, row.x, row.y, "pyrolyzer"), "targetable pyrolyzer")
     local look = assert(t.examine(p, row.x, row.y, target), "pyrolyzer answers examine")
@@ -127,15 +134,16 @@ t.click(p, SITE_X, SITE_Y, assert(t.target_at(p, SITE_X, SITE_Y, "machine_frame"
 t.run_ticks(2)
 assert(t.hands(p).held == nil, "one sheet of glass is installed")
 
--- Finish assembly with screwdriver (4s) -> pyrolyzer in standby.
+-- Finish assembly with screwdriver (4s) -> pyrolyzer, dark here.
 take(3, 3, "screwdriver")
 t.click(p, SITE_X, SITE_Y, assert(t.target_at(p, SITE_X, SITE_Y, "machine_frame")))
 t.run_seconds(4.5)
 assert(site().id == "pyrolyzer", "the frame becomes a pyrolyzer")
-assert(site().state == "standby", "freshly assembled pyrolyzer stands in standby")
-assert(site().sprite == "pyrolyzer", "wearing the standby sprite")
+t.run_seconds(1)
+assert(site().state == "off", "a new pyrolyzer with no cable is dark, got " .. tostring(site().state))
+assert(site().sprite == "pyrolyzer", "wearing the shut case")
 
--- Toggle maintenance panel with screwdriver: standby -> open -> standby -> open.
+-- Toggle maintenance panel with screwdriver: shut -> open -> shut -> open.
 local _ = t.messages(p)
 t.click(p, SITE_X, SITE_Y, assert(t.target_at(p, SITE_X, SITE_Y, "pyrolyzer")))
 t.run_ticks(2)
@@ -147,7 +155,7 @@ assert(
 
 t.click(p, SITE_X, SITE_Y, assert(t.target_at(p, SITE_X, SITE_Y, "pyrolyzer")))
 t.run_ticks(2)
-assert(site().state == "standby" and site().sprite == "pyrolyzer", "screwdriver closes the panel")
+assert(site().state == "off" and site().sprite == "pyrolyzer", "screwdriver closes the panel")
 assert(
     table.find(t.messages(p), "You close the pyrolyzer's maintenance panel.") ~= nil,
     "closing the panel reports its message"
@@ -181,3 +189,172 @@ assert(
     t.stack_count(assert(t.target_at(p, SITE_X, SITE_Y, "glass"))) == 1,
     "one glass sheet comes back"
 )
+
+-- ---------------------------------------------------------------
+-- 3. Naphtha off a pipe: resin in the drawer, methane down the outlet.
+-- ---------------------------------------------------------------
+local PLANT = [==[(
+    name: "pyrolyzer plant",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    blends: {
+        "naphtha_drum": (rows: [("naphtha", 20.0)], temperature_k: 293.15, amount: total),
+        "burst_charge": (rows: [("n2", 20.0)], temperature_k: 1100.0, amount: total),
+    },
+    legend: {
+        '.': (composition: (components: [(component: "station_base")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'g': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+    },
+    levels: [
+        (
+            rows: [
+                "#########",
+                "#.......#",
+                "#......%s#",
+                "#########",
+            ],
+            conduits: [%s],
+            structures: [
+                (3, 2, "player_spawn"),
+                (1, 1, "connector_port"),
+                (1, 1, "dewar", { "blend": "naphtha_drum" }),
+                (3, 1, "pyrolyzer", %s),
+                (6, 2, "apn"),
+            ],
+            items: [(2, 2, "beaker.water")],
+        ),
+    ],
+    roof: [".........", ".........", ".........", "........."],
+)]==]
+
+local function plant(powered: boolean, props: string): number
+    local conduits: { string } = {}
+    for _, x in { 1, 2, 4, 5 } do
+        conduits[#conduits + 1] =
+            `(x: {x}, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15)`
+    end
+    for x = 1, 7 do
+        for y = 1, 2 do
+            for _, channel in { "l1", "l2" } do
+                conduits[#conduits + 1] =
+                    `(x: {x}, y: {y}, conduit: "power", channel: "{channel}", kind: "cable", facing: 15)`
+            end
+        end
+    end
+    t.world(PLANT:format(if powered then "g" else ".", table.concat(conduits, ", "), props), 0)
+    local player = t.join()
+    t.run_seconds(4)
+    return player
+end
+
+local function furnace(): SpecStructureAt
+    return assert(t.structure_at(3, 1), "the furnace stands")
+end
+
+local function wears(): string
+    local names: { string } = {}
+    for _, layer in furnace().overlays do
+        names[#names + 1] = (string.gsub(layer, "pyrolyzer_", ""))
+    end
+    return table.concat(names, " ")
+end
+
+local function solid(substance: string): number
+    local held = assert(t.vessel_at(3, 1, "pyrolyzer")).contents[substance]
+    return if held ~= nil then held.solid or 0 else 0
+end
+
+local function gas_in(x: number, substance: string): number
+    return assert(conduit_matter.gas(x, 1))[substance] or 0
+end
+
+local function open_panel(player: number)
+    t.click(player, 3, 1, assert(t.target_at(player, 3, 1, "pyrolyzer")))
+    t.run_ticks(2)
+end
+
+local function examined(player: number): string
+    local look = assert(t.examine(player, 3, 1, assert(t.target_at(player, 3, 1, "pyrolyzer"))))
+    return table.concat(look.lines, " ")
+end
+
+local q = plant(true, "{}")
+assert(furnace().state == "standby", "powered and switched off, got " .. tostring(furnace().state))
+assert(wears() == "lamp_idle flange_west flange_east", "idle looks: " .. wears())
+assert(string.find(examined(q), "inlet is on the west", 1, true) ~= nil, "examine names the inlet side")
+
+open_panel(q)
+ui_controls.toggle(q, "on")
+t.run_seconds(60)
+assert(furnace().state == "working", "it runs on piped naphtha, got " .. tostring(furnace().state))
+assert(wears() == "fire lamp_working flange_west flange_east", "working looks: " .. wears())
+assert(assert(t.light_at(3, 1)).emits, "the fire lights the room")
+
+local resin = solid("polymer_resin")
+assert(resin > 1.0, "a minute makes ten pellets' worth of resin, got " .. resin)
+assert(solid("ash") == 0, "none of it chars to ash")
+local inside = assert(t.vessel_at(3, 1, "pyrolyzer")).contents["methane"]
+local kept = if inside ~= nil then inside.gas or 0 else 0
+local sent = gas_in(5, "methane")
+assert(sent > 0.5, "fuel gas goes down the outlet, got " .. sent)
+assert(gas_in(2, "methane") == 0, "none comes back up the inlet")
+-- 4 C8H16 -> 3 resin + 4 CH4 + 4 C
+assert(math.abs(kept + sent - resin * 4 / 3) < 1e-3, "four methane for three resin")
+assert(math.abs(solid("carbon") - resin * 4 / 3) < 1e-3, "four carbon for three resin")
+
+ui_controls.script_action(q, "take_pellets")
+t.run_ticks(2)
+local pellets = 0
+for _, id in t.items_at(3, 1) do
+    if id == "resin_pellet" then
+        pellets += 1
+    end
+end
+assert(pellets == 10, "a press takes ten pellets, got " .. pellets)
+
+-- Switched off it stops; turned round, the old outlet feeds nothing back.
+ui_controls.toggle(q, "on")
+t.run_seconds(3)
+assert(furnace().state == "standby", "switched off")
+ui_controls.script_action(q, "reverse_flow")
+t.run_ticks(2)
+assert(string.find(examined(q), "inlet is on the east", 1, true) ~= nil, "the sides trade places")
+ui_controls.toggle(q, "on")
+t.run_seconds(2)
+local before = solid("polymer_resin")
+t.run_seconds(10)
+assert(math.abs(solid("polymer_resin") - before) < 1e-9, "naphtha at the outlet is never drawn in")
+
+-- The bay: a vessel opens the door, the switch shuts it.
+ui_controls.toggle(q, "on")
+t.click(q, 2, 2, assert(t.target_at(q, 2, 2, "beaker.water")))
+t.run_ticks(2)
+t.click(q, 3, 1, assert(t.target_at(q, 3, 1, "pyrolyzer")))
+t.run_ticks(3)
+assert(furnace().state == "open_beaker", "the beaker shows in the open bay, got " .. tostring(furnace().state))
+assert(wears() == "contents lamp_idle flange_west flange_east", "bay looks: " .. wears())
+t.use_item(q, assert(t.target_at(q, 3, 1, "pyrolyzer")), "secondary")
+t.run_seconds(1)
+assert(furnace().state == "standby", "the other button shuts the door")
+if t.ui_document(q) == nil then
+    open_panel(q)
+end
+ui_controls.script_action(q, "eject")
+t.run_ticks(3)
+assert(furnace().state == "open_empty", "taking the vessel leaves the bay open and empty")
+assert(t.hands(q).held == "beaker.water", "and hands it over")
+
+-- ---------------------------------------------------------------
+-- 4. No power, no heat; too much pressure, no furnace.
+-- ---------------------------------------------------------------
+plant(false, "{ \"on\": true }")
+t.run_seconds(20)
+assert(furnace().state == "off", "dark without power")
+assert(wears() == "flange_west flange_east", "no lamp and no fire: " .. wears())
+assert(solid("polymer_resin") == 0, "and it cracks nothing")
+
+plant(true, "{ \"blend\": \"burst_charge\" }")
+t.run_seconds(8)
+assert(furnace().state == "destroyed", "past its rating it bursts, got " .. tostring(furnace().state))
+assert(furnace().sprite == "pyrolyzer_destroyed", "the wreck")
+assert(wears() == "", "with no nuts, lamp or fire on it: " .. wears())

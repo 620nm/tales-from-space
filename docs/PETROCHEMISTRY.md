@@ -15,6 +15,7 @@ canisters and the reaction chamber:
 | --- | --- | --- |
 | naphtha | 8 carbon dioxide + 24 hydrogen → 1 naphtha + 16 water | 450–470 K, sealed vessel |
 | polymer resin | naphtha, with polymer catalyst | 360–380 K |
+| polymer resin, methane, carbon | 4 naphtha → 3 resin + 4 methane + 4 carbon, no catalyst | 950–1250 K, the pyrolyzer |
 | wax | naphtha, with sulfuric acid | 370–400 K |
 | toner | 4 polymer resin + carbon + wax | 320–340 K |
 
@@ -48,6 +49,31 @@ is the rounded weighted sum of those inputs. The mixing window stays below resin
 and wax synthesis, so cooling and packaging do not restart either route.
 The printer and fax consume toner as their existing resource, while a
 toner reaction makes the powder from a basic beaker lab.
+
+## The pyrolyzer
+
+The bulk route from a naphtha lake or tank to plastic and fuel
+(`content/lib/process/pyrolyzer.luau`, `content/reactions/naphtha_cracking.luau`).
+Naphtha comes in by the inlet pipe or a vessel in the bay, and a 3 kW element
+warms each dose straight to the setpoint (1000–1150 K, 1100 K as built).
+Dosing is what keeps the feed out of 480–920 K, where naphtha chars to ash:
+the furnace admits only what one pass of the element can heat, about 0.037 mol
+a second. By mass 75 % leaves as resin, 14 % as methane and 11 % as carbon.
+
+- **Outlet:** gas alone, one way. Methane is the pack's burnable fuel gas
+  (`methane_fire`). The inlet is west and the outlet east; the panel or the
+  map's `inverted` swaps them.
+- **Drawer:** the panel presses resin into 0.1 mol pellets, the packager's
+  own. Raking, with the furnace off, cools everything solid into the docked
+  vessel; the carbon is the toner's.
+- **Iron bed:** iron powder in the docked vessel is drawn into the furnace,
+  where `methane_pyrolysis` turns methane, its own or piped in, into carbon
+  and hydrogen. Hydrogen does not burn here.
+- **Stops:** no power, an open bay door, a full drawer (1 L of solids), or
+  600 kPa in the furnace because the outlet is shut or full. An iron bed goes
+  on doubling the methane already inside, and past 1000 kPa the furnace bursts.
+- **Purity:** only naphtha is drawn from a mixed liquid, so the water and
+  catalyst of a gas-route batch stay in the glass.
 
 Acetone uses a separate oxidation step: naphtha + 2 oxygen → 2 acetone +
 2 carbon + 2 water in a sealed bottle at 280–315 K, with at least 0.025 mol
