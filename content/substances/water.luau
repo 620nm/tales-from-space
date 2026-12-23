@@ -9,10 +9,10 @@
 --
 -- Physics:
 --   * molar mass 18.015 g/mol.
---   * cv per phase, three numbers rather than one: ice 38, liquid 75.3,
---     steam 40 J/(mol·K). The gas figure is tg's own `water_vapor`
---     specific heat (gas_types.dm), which is what lets a fire's
---     humidity warm at exactly tg's rate; the other two are water's.
+--   * cv per phase, three measured numbers: ice 38, liquid 75.3, steam
+--     26.9 J/(mol·K). Steam departs from tg's `water_vapor`, 40
+--     (gas_types.dm), which no real steam reaches below 1600 K. They live
+--     in lib/matter/water_energy.luau, which says where each is from.
 --   * melts at 273.15 K, boils at 373.15 K, latent heats 6 010 and
 --     40 660 J/mol. The engine derives the phase reference offsets from
 --     these four numbers so a transition is energy-neutral and
@@ -41,12 +41,14 @@
 -- laid over it, which is the only way a hazard overlay can sit on top
 -- of a corridor without hiding what is in it. Renderers ask per phase,
 -- so a puddle is never mistaken for a cloud.
+local water_energy = require("@lib/matter/water_energy")
+
 return {
     id = "water",
     name = "water",
     molar_mass = 18.015,
-    cv = { solid = 38.0, liquid = 75.3, gas = 40.0 },
-    phase = { melt = 273.15, boil = 373.15, l_fus = 6010.0, l_vap = 40660.0 },
+    cv = water_energy.CV,
+    phase = water_energy.PHASE,
     density = { solid = 0.917, liquid = 1.0 },
     -- How it flows (docs/chemistry/substances.md, `flow`): gravity
     -- spreads a puddle, viscosity sets how fast, and surface tension

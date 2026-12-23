@@ -5,6 +5,7 @@
 -- row lets it out through the outlet mouth and nothing back in. What it wears is
 -- lib/process/electrolyzer_look.luau, its window ui/documents/electrolyzer.ts.
 local dock = require("@lib/dock")
+local water_energy = require("@lib/matter/water_energy")
 local open_outlet = require("@lib/process/open_outlet")
 local pipe_alternate = require("@lib/pipe_alternate")
 local ui_label = require("@lib/ui_label")
@@ -44,8 +45,8 @@ type Supply = {
     foreign: boolean,
 }
 
--- What one dose takes of a supply, mol.
-type Dose = { water_mol: number, ice_mol: number }
+-- What one dose takes of a supply, mol, and how warm its gas is.
+type Dose = { water_mol: number, ice_mol: number, gas_k: number }
 
 -- `sink` is where the gas goes with no pipe on the outlet; nil with one.
 type Survey = {
@@ -59,24 +60,18 @@ type Survey = {
 -- What a window says that no live property does.
 type Panel = { status: Status, bay_open: boolean, draw_w: number }
 
--- Electric power while splitting, W, all of it stored in the gas: at the thermoneutral
+-- Electric power while splitting, W, all of it spent on the gas: at the thermoneutral
 -- voltage (1.48 V) a cell neither warms nor cools. Industrial stacks come
--- close, so no loss is modeled and no heat reaches the room. Billed as the
+-- close, so no heat reaches the room. Billed as the
 -- prototype's `light.watts`, which the look lights only while it works.
 electrolyzer.WATTS = 20000
 -- The controls and the outlet valve while switched on, W: `atmos.watts`, a
 -- ceiling the engine bills by the gas the valve moves.
 electrolyzer.CONTROL_W = 100
--- Heat of formation of liquid water, J/mol (CODATA key values, 1989). Real
--- and unscaled.
-electrolyzer.SPLIT_J_PER_MOL = 285830
--- What ice costs besides, out of the same power: its warming to the melt and
--- its heat of fusion (substances/water.luau).
-local MELT_K = 273.15
-local MELT_J_PER_MOL = 6010
-local ICE_J_PER_MOL_K = 38
--- Water split a second, mol: 0.070, or 1.26 mL.
-electrolyzer.WATER_MOL_PER_S = electrolyzer.WATTS / electrolyzer.SPLIT_J_PER_MOL
+-- Water split a second, mol, at 298.15 K: 0.070, or 1.25 mL. A mole costs
+-- 287.1 kJ there (lib/matter/water_energy.luau) against the real 285.83
+-- (CODATA key values, 1989); colder water and ice cost more, hot water less.
+electrolyzer.WATER_MOL_PER_S = electrolyzer.WATTS / water_energy.split_j_per_mol("liquid", 298.15, 298.15)
 -- How often a machine looks at itself, and how many looks make a dose. A dose
 -- writes four ledger rows, so it comes less often than the lamp is checked.
 electrolyzer.LOOK_SECONDS = 0.25
@@ -92,9 +87,8 @@ electrolyzer.STATUS_FIELD = "lunatic/tfs:electrolyzer_status"
 
 local HYDROGEN_PER_WATER = 1.0
 local OXYGEN_PER_WATER = 0.5
-local DOSE_MOL = electrolyzer.WATER_MOL_PER_S
-    * electrolyzer.LOOK_SECONDS
-    * electrolyzer.LOOKS_PER_DOSE
+local MELT_K = water_energy.PHASE.melt
+local DOSE_J = electrolyzer.WATTS * electrolyzer.LOOK_SECONDS * electrolyzer.LOOKS_PER_DOSE
 -- Less water than this is a wet pipe, not a supply, mol.
 local LEAST_WATER_MOL = 1e-6
 -- Less of anything else than this is dregs, not the wrong input, mol.
@@ -245,12 +239,18 @@ end
 
 -- What one dose's energy splits: water first, then ice with what is left.
 local function dose_of(supply: Supply): Dose
-    local water = math.min(supply.water_mol, DOSE_MOL)
-    local left_j = (DOSE_MOL - water) * electrolyzer.SPLIT_J_PER_MOL
-    local ice_j_per_mol = electrolyzer.SPLIT_J_PER_MOL
-        + MELT_J_PER_MOL
-        + math.max(MELT_K - supply.temp_k, 0) * ICE_J_PER_MOL_K
-    return { water_mol = water, ice_mol = math.min(supply.ice_mol, left_j / ice_j_per_mol) }
+    local temp_k = supply.temp_k
+    -- Ice is warmed to its melting point on the way.
+    local gas_k = if supply.ice_mol > 0 then math.max(temp_k, MELT_K) else temp_k
+    local water_j_per_mol = water_energy.split_j_per_mol("liquid", temp_k, gas_k)
+    local water = math.min(supply.water_mol, DOSE_J / water_j_per_mol)
+    local left_j = DOSE_J - water * water_j_per_mol
+    local ice_j_per_mol = water_energy.split_j_per_mol("solid", temp_k, gas_k)
+    return {
+        water_mol = water,
+        ice_mol = math.min(supply.ice_mol, left_j / ice_j_per_mol),
+        gas_k = gas_k,
+    }
 end
 
 -- The first supply with water in it, beaker before pipe; else whichever holds
@@ -344,7 +344,6 @@ local function split(machine: Handle, supply: Supply): ()
     if water <= 0 then
         return
     end
-    local gas_k = if dose.ice_mol > 0 then math.max(supply.temp_k, MELT_K) else supply.temp_k
     sim.matter.extract({
         owner = machine,
         amount = water,
@@ -355,13 +354,13 @@ local function split(machine: Handle, supply: Supply): ()
         owner = machine,
         substance = "hydrogen",
         moles = water * HYDROGEN_PER_WATER,
-        temp_k = gas_k,
+        temp_k = dose.gas_k,
     })
     sim.matter.deposit({
         owner = machine,
         substance = "o2",
         moles = water * OXYGEN_PER_WATER,
-        temp_k = gas_k,
+        temp_k = dose.gas_k,
     })
 end
 
