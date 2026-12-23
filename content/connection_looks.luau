@@ -66,7 +66,20 @@ local looks: { Look } = {
             { color = IN_RANGE, width = 0.035, length = 0.17, sweep = ARROW, clearance = 0.25 },
         },
     },
-    { id = "unpowered", strokes = { cord(UNPOWERED) }, heads = { arrow(UNPOWERED, 0.055) } },
+    -- A flat end, so it differs from "powered" by more than color.
+    {
+        id = "unpowered",
+        strokes = { cord(UNPOWERED) },
+        heads = {
+            {
+                color = UNPOWERED,
+                width = 0.055,
+                length = 0.16,
+                sweep = math.pi / 2,
+                clearance = 0.25,
+            },
+        },
+    },
     { id = "powered", strokes = { cord(POWERED) }, heads = { arrow(POWERED, 0.055) } },
     {
         id = "networked",

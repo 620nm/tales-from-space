@@ -86,7 +86,7 @@ return {
             .. "blue lamp report the power layer of that color beneath the "
             .. "floor: dark for no cable, dim for connected, bright for active. "
             .. "With the cap off, green arrows show powered connections, "
-            .. "amber arrows show unpowered connections, paired blue lines "
+            .. "flat-ended amber lines show unpowered ones, paired blue lines "
             .. "show network connections, and faint dashed arrows show "
             .. "reachable alternatives.",
     },
