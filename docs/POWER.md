@@ -37,11 +37,11 @@ machine default (`_machinery.dm:118`).
 
 ### Powered atmospheric fixture draws
 
-Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_rate_lps × service` on rate-dialed fixtures, or `watts × service` on non-rate fixtures). Active-transfer fixtures bill their power-window average physical load (compression/flow work for gas, thermal rate for heat, moved-volume share for liquid) down to a `25 W` standby floor (`tuning.power.pipe_device_w`, capped at the fixture's ceiling). Script-driven machines (`evaporator`, `steam_generator`, `electrolyzer`) bill flat `atmos.watts` while on, working or not. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation; `digital_valve` is likewise unpowered (`0 W`) while remaining remote-controllable.
+Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_rate_lps × service` on rate-dialed fixtures, or `watts × service` on non-rate fixtures). Active-transfer fixtures bill their power-window average physical load (compression/flow work for gas, thermal rate for heat, moved-volume share for liquid) down to a `25 W` standby floor (`tuning.power.pipe_device_w`, capped at the fixture's ceiling). Script-driven dock heaters (`evaporator`, `steam_generator`) bill flat `atmos.watts` while on. The `electrolyzer` bills its cell as `light.watts`, only while it splits water, and up to `atmos.watts` for its controls while on. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation; `digital_valve` is likewise unpowered (`0 W`) while remaining remote-controllable.
 
 | fixture | ceiling `watts` (stock ceiling) |
 |---|---|
-| `electrolyzer` | 20 kW |
+| `electrolyzer` | 100 W, and 20 kW while it splits water |
 | `volume_pump` / `air_injector` / `thermomachine` | 4500 W (4500 W) / 4000 W (1000 W @ 50 L/s) / 3500 W |
 | `sump_pump` / `pump` / `evaporator`, `steam_generator` | 2000 W (400 W @ 10 L/s) / 1500 W / 1200 W |
 | `liquid_pump` / `filter` / `mixer`, `temperature_pump` | 800 W (160 W @ 10 L/s) / 600 W / 500 W |

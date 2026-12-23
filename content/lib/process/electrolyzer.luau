@@ -43,10 +43,14 @@ type Survey = { status: Status, mouths: Mouths, beaker: MatterRead?, supply: Sup
 -- What a window says that no live property does.
 type Panel = { status: Status, bay_open: boolean, draw_w: number }
 
--- Electric power, W, all of it stored in the gas: at the thermoneutral
+-- Electric power while splitting, W, all of it stored in the gas: at the thermoneutral
 -- voltage (1.48 V) a cell neither warms nor cools. Industrial stacks come
--- close, so no loss is modeled and no heat reaches the room.
+-- close, so no loss is modeled and no heat reaches the room. Billed as the
+-- prototype's `light.watts`, which the look lights only while it works.
 electrolyzer.WATTS = 20000
+-- The controls and the outlet valve while switched on, W: `atmos.watts`, a
+-- ceiling the engine bills by the gas the valve moves.
+electrolyzer.CONTROL_W = 100
 -- Heat of formation of liquid water, J/mol (CODATA key values, 1989). Real
 -- and unscaled.
 electrolyzer.SPLIT_J_PER_MOL = 285830
@@ -319,13 +323,13 @@ local function wanted_state(found: Survey): string?
     return if FAULTS[status] then "errored" else "standby"
 end
 
--- The electric load: the engine bills a switched-on machine flat.
+-- The controls draw while it is on, the cell only while it splits water.
 local function panel_of(status: Status, mouths: Mouths, open: boolean): Panel
-    return {
-        status = status,
-        bay_open = open,
-        draw_w = if mouths.on and mouths.powered then electrolyzer.WATTS else 0,
-    }
+    local draw_w = if mouths.on and mouths.powered then electrolyzer.CONTROL_W else 0
+    if status == "working" then
+        draw_w += electrolyzer.WATTS
+    end
+    return { status = status, bay_open = open, draw_w = draw_w }
 end
 
 local function view(panel: Panel): JsonObjectInput
@@ -396,12 +400,15 @@ local function watch(machine: Handle): ()
             sim.field.set({ entity = machine, key = electrolyzer.WATCH_FIELD, value = false })
             return
         end
-        looks += 1
-        if looks >= electrolyzer.LOOKS_PER_DOSE then
-            looks = 0
-            if found.status == "working" and found.supply ~= nil then
+        -- A dose follows the whole second of power that pays for it.
+        if found.status == "working" and found.supply ~= nil then
+            if looks >= electrolyzer.LOOKS_PER_DOSE then
                 split(machine, found.supply)
+                looks = 0
             end
+            looks += 1
+        else
+            looks = 0
         end
         sim.sleep(electrolyzer.LOOK_SECONDS)
     end

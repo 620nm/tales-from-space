@@ -112,6 +112,15 @@ return {
         destroyed = "electrolyzer_destroyed",
     },
     appearance = { layers = electrolyzer_look.layers() },
+    -- The cell at work: its glow, in the screen's teal, and its power draw are
+    -- one thing.
+    light = {
+        range = 1.5,
+        power = 0.15,
+        color = "#469085",
+        watts = electrolyzer.WATTS,
+        enabled = false,
+    },
     atmos = {
         conduit = "pipe",
         channel = "l3",
@@ -121,9 +130,10 @@ return {
         fixed_body = true,
         joined_stubs = true,
         powered = true,
-        watts = electrolyzer.WATTS,
+        watts = electrolyzer.CONTROL_W,
         -- The cell the gas is made in. Small, so little stays behind under
-        -- the relief row's 10 kPa of friction.
+        -- the relief row's 10 kPa of friction. Switched off or unpowered the
+        -- outlet valve is shut and the cell keeps what it holds.
         holds = { volume_l = 5.0, rated_kpa = electrolyzer.STOP_KPA },
         transfers = {
             {

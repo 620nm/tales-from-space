@@ -68,8 +68,8 @@ local function main_liquid(beaker: MatterRead): (string?, string)
     return found, color
 end
 
--- Puts on what `reading` shows. A stack already worn writes nothing: the
--- engine drops it.
+-- Puts on what `reading` shows, and lights the cell while it works: that
+-- light is also its power draw. A stack or light already so writes nothing.
 function electrolyzer_look.wear(machine: Handle, reading: ElectrolyzerReading): ()
     local layers: { string } = {}
     local colors: { AppearanceLayerColor } = {}
@@ -103,6 +103,7 @@ function electrolyzer_look.wear(machine: Handle, reading: ElectrolyzerReading): 
         end
     end
     sim.appearance.set_layers({ subject = machine, layers = layers, colors = colors })
+    sim.light.set({ entity = machine, enabled = state == "working" })
 end
 
 return electrolyzer_look
