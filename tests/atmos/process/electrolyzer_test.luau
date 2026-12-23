@@ -143,6 +143,8 @@ click_site("machine_frame")
 t.run_seconds(4.5)
 assert(site().id == "electrolyzer", "the frame finishes into an electrolyzer")
 assert(site().sprite == "electrolyzer", "shut and whole")
+-- A new machine learns whether it is fed at the next electrical pass.
+power.pass()
 t.run_seconds(0.5)
 assert(site().state == "off", "with no power it stands dark")
 
@@ -250,11 +252,13 @@ local function plant(setup: Site): number
 end
 
 local function machine_of(player: number): SpecObservedTarget
-    return assert(t.target_at(player, 4, 1, "electrolyzer"), "the electrolyzer")
+    local machine = assert(t.target_at(player, 4, 1, "electrolyzer"), "the electrolyzer")
+    return machine
 end
 
 local function pick(player: number, x: number, y: number, id: string)
-    t.click(player, x, y, assert(t.target_at(player, x, y, id), "expected " .. id))
+    local item = assert(t.target_at(player, x, y, id), "expected " .. id)
+    t.click(player, x, y, item)
     t.run_ticks(2)
     assert(t.hands(player).held == id, "expected to hold " .. id)
 end
@@ -301,6 +305,16 @@ local function oxygen_made(): number
     return in_pipe(5, "o2") + (if cell ~= nil then cell.gas or 0 else 0)
 end
 
+-- What the area box last fed the machine's cable, W.
+local function billed(): number
+    power.pass()
+    return assert(t.ports_at(2, 3, "power")).channels["l1"].out_w
+end
+
+local function glows(): boolean
+    return assert(t.light_at(4, 1), "the cell has a light").enabled
+end
+
 -- The world's water and the machine's oxygen before it starts.
 type Books = { water: number, o2: number }
 
@@ -321,6 +335,9 @@ end
 do
     local player = plant({ props = `\{"on": true}`, east = true, pools = {} })
     expect("standby", "screen led_standby flange_west flange_east", "on, with nothing to split")
+    local idle = billed()
+    assert(idle > 0 and idle <= 100, `waiting, it bills only its controls: {idle} W`)
+    assert(not glows(), "and the cell is dark")
 
     pick(player, 5, 2, "beaker.ethanol")
     use(player)
@@ -360,9 +377,13 @@ do
     local early = audit(books)
     -- 20 kW at 285.83 kJ/mol is 0.07 mol a second.
     assert(early > 0.2 and early < 0.36, `about four seconds' worth: {early} mol`)
+    local busy = billed()
+    assert(busy > 20000 and busy <= 20100, `splitting, it bills 20 kW more: {busy} W`)
+    assert(glows(), "and the cell glows")
     t.run_seconds(8)
     assert(audit(books) > 0.5, "the beaker is split to the end")
     expect("standby", "screen led_standby flange_west flange_east", "and it waits for more")
+    assert(billed() <= 100, "back on its controls alone")
 
     assert(in_pipe(5, "hydrogen") > 0.2, "hydrogen leaves by the east pipe")
     assert(in_pipe(5, "water") < 1e-9, "with no water in it")
@@ -384,10 +405,17 @@ do
     t.run_seconds(0.5)
     expect("off", "flange_west flange_east", "dead, it shows no light")
     local made = total("hydrogen")
+    local cell = assert(t.vessel_at(4, 1, "electrolyzer"))
+    assert(cell.moles > 0 and cell.pressure_kpa < 4500, `the cell keeps its gas: {cell.pressure_kpa} kPa`)
     t.run_seconds(3)
+    local later = assert(t.vessel_at(4, 1, "electrolyzer"))
+    assert(math.abs(later.moles - cell.moles) < 1e-9, "shut in, it goes nowhere")
     assert(total("hydrogen") == made, "and splits nothing")
-    assert(in_pipe(5, "hydrogen") > 0, "what it made still drains")
+    assert(in_pipe(5, "hydrogen") > 0, "what it made stays in the pipe")
     assert(in_pipe(5, "water") < 1e-9, "without water")
+    assert(t.destroy(assert(t.structure_at(4, 1)).entity) == nil, "the machine is removed")
+    t.run_ticks(2)
+    assert(math.abs(total("hydrogen") - made) < 1e-9, "and the room gets what the cell held")
 end
 
 -- The outlet: nothing comes back through it, and a full one is a fault.
