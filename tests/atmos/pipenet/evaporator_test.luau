@@ -36,9 +36,9 @@ local function room(pipes: { string }, structures: string, items: string, powere
         "outlet_gas": (rows: [("co2:gas", 285.0)], temperature_k: 293.15, amount: per_m3),
     },
     legend: {
-        '.': (composition: (components: [(component: "station_base")])),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
-        'g': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+        'g': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
     },
     levels: [
         (
@@ -100,6 +100,16 @@ local function draws(p: number, x: number, sprite: string): boolean
     return table.find(t.layers(p, target), sprite) ~= nil
 end
 
+-- The color a player sees on one of the layers of the evaporator at `x`.
+local function tint(p: number, x: number, sprite: string): string?
+    for _, layer in t.seen(p, assert(t.target_at(p, x, 1, "evaporator"))).layers do
+        if layer.sprite == sprite then
+            return if layer.color ~= nil then string.upper(layer.color) else nil
+        end
+    end
+    return nil
+end
+
 local function says(p: number, x: number, line: string): boolean
     local target = assert(t.target_at(p, x, 1, "evaporator"))
     local look = assert(t.examine(p, x, 1, target), "an evaporator answers examine")
@@ -126,8 +136,8 @@ local p = t.join()
 t.run_seconds(1.5)
 local machine = assert(t.target_at(p, 3, 1, "evaporator"))
 
-expect(3, "standby", "evaporator", "led_ready", "powered and switched off")
-assert(draws(p, 3, "evaporator_flange_west"), "a flange where the inlet pipe joins")
+expect(3, "standby", "evaporator", "led_ready flange_west flange_east", "powered and switched off")
+assert(draws(p, 3, "evaporator_flange_west"), "a nut over the tiles where the inlet pipe joins")
 assert(draws(p, 3, "evaporator_flange_east"), "and where the outlet pipe does")
 assert(
     says(p, 3, "Its inlet is on the west side and its gas outlet on the east."),
@@ -145,9 +155,11 @@ t.click(p, 3, 1, machine)
 t.run_ticks(3)
 assert(t.hands(p).held == nil, "the beaker is in the machine")
 assert(#dock.rows("beaker") > 0, "and the dock is on the record")
-expect(3, "open_beaker", "evaporator_open_beaker", "beaker_fill led_ready", "the bay with the beaker in it")
+expect(3, "open_beaker", "evaporator_open_beaker", "beaker_fill led_ready flange_west flange_east", "the bay with the beaker in it")
 t.run_seconds(2.5)
-expect(3, "standby", "evaporator", "liquid led_ready", "loaded")
+local spirit = tint(p, 3, "evaporator_liquid")
+assert(spirit ~= nil and spirit ~= "#65D4FF", "ethanol keeps its own color")
+expect(3, "standby", "evaporator", "liquid led_ready flange_west flange_east", "loaded")
 
 -- Switched off, nothing moves in or out.
 t.run_seconds(5)
@@ -172,7 +184,8 @@ near(ui_controls.number(dial.value), 400, 1e-9, "its dial opens above water's bo
 local ethanol_before = assert(t.matter_totals().substances.ethanol)
 ui_controls.toggle(p, "on")
 t.run_seconds(1.5)
-expect(3, "working", "evaporator", "boil bubbles heater led_working", "heating a wet jar")
+expect(3, "working", "evaporator", "boil bubbles heater led_working flange_west flange_east", "heating a wet jar")
+assert(tint(p, 3, "evaporator_boil") == "#65D4FF", "mostly water reads as water")
 local element = assert(t.light_at(3, 1))
 assert(element.emits and element.watts == 1200, "the lit element glows and draws its full load")
 assert(held_in(machine, "water") > 1.0, "the inlet fed the jar")
@@ -211,9 +224,9 @@ t.click(p, 4, 2, assert(t.target_at(p, 4, 2, "screwdriver")))
 t.run_ticks(2)
 t.click(p, 3, 1, machine)
 t.run_ticks(3)
-expect(3, "open", "evaporator_open", "", "the maintenance panel off")
+expect(3, "open", "evaporator_open", "flange_west flange_east", "the maintenance panel off")
 t.run_seconds(1.5)
-expect(3, "open", "evaporator_open", "", "and it stays off")
+expect(3, "open", "evaporator_open", "flange_west flange_east", "and it stays off")
 
 -- ---------------------------------------------------------------
 -- 2. REVERSED, AGAINST A FULL OUTLET, THEN SWAPPED BACK
@@ -239,7 +252,7 @@ for _, x in { 2, 4 } do
     ui_controls.toggle(w, "on")
     t.run_seconds(1.5)
 end
-expect(2, "working", "evaporator", "heater led_working", "heating a dry jar")
+expect(2, "working", "evaporator", "heater led_working flange_west flange_east", "heating a dry jar")
 t.run_seconds(15)
 local outlet = pipe_of(1, 1, "co2")
 assert(outlet > 1.0, "the outlet run holds its gas: " .. outlet)
@@ -285,7 +298,7 @@ for _, x in { 2, 4 } do
     ui_controls.toggle(lone, "on")
     t.run_seconds(1.5)
 end
-expect(4, "working", "evaporator", "led_working", "an empty jar gives the element nothing to do")
+expect(4, "working", "evaporator", "led_working flange_east", "an empty jar gives the element nothing to do")
 assert(not assert(t.light_at(4, 1)).enabled, "so it is not lit and draws nothing")
 assert(draws(lone, 4, "evaporator_flange_east"), "a flange on the joined side")
 assert(not draws(lone, 4, "evaporator_flange_west"), "and none on the bare one")
@@ -294,7 +307,7 @@ assert(says(lone, 2, "Its lamp is red: there is no pipe on its outlet."), "and i
 
 t.world(
     room(
-        {},
+        { pipe(5, 1) },
         '(3, 2, "player_spawn"), (2, 1, "evaporator"), (4, 1, "evaporator", "destroyed"),',
         "",
         false
@@ -304,5 +317,5 @@ t.world(
 local dark = t.join()
 t.run_seconds(1.5)
 expect(2, "off", "evaporator", "", "no power, no lamp")
-expect(4, "destroyed", "evaporator_destroyed", "", "a wreck wears nothing")
+expect(4, "destroyed", "evaporator_destroyed", "", "a wreck wears nothing, not even a nut on its pipe")
 assert(not says(dark, 4, "Its inlet is on the west side and its gas outlet on the east."), "and has no ports")

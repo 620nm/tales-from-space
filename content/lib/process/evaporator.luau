@@ -22,7 +22,13 @@ export type EvaporatorStatus =
 
 type PropertyRow = { value: unknown }
 -- The two mouths by what they do now; nil or false with no pipe there.
-type Mouths = { reversed: boolean, inlet_joined: boolean, outlet_joined: boolean }
+type Mouths = {
+    reversed: boolean,
+    west_joined: boolean,
+    east_joined: boolean,
+    inlet_joined: boolean,
+    outlet_joined: boolean,
+}
 type Condensed = { ml: number, moles: number }
 type MatterPhase = "solid" | "liquid" | "gas" | "suspended"
 
@@ -96,6 +102,8 @@ local function read_mouths(machine: Handle): Mouths
     local east_joined = east ~= nil and type(east.value) == "number"
     return {
         reversed = reversed,
+        west_joined = west_joined,
+        east_joined = east_joined,
         inlet_joined = if reversed then east_joined else west_joined,
         outlet_joined = if reversed then west_joined else east_joined,
     }
@@ -263,6 +271,18 @@ local PANEL: dock_panel.DockOpts = {
 evaporator.PANEL = PANEL
 evaporator.ELEMENT_W = ELEMENT_W
 
+-- A machine with its panel off, or a wreck.
+local function wear_bare(machine: Handle, state: string): ()
+    local mouths = read_mouths(machine)
+    evaporator_look.wear(machine, {
+        state = state,
+        powered = false,
+        heating = false,
+        pipe_west = mouths.west_joined,
+        pipe_east = mouths.east_joined,
+    })
+end
+
 -- One pass over a machine: settles its state, works it, dresses it. Answers
 -- its condition, nil once it can never work again.
 local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
@@ -271,6 +291,7 @@ local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
     end
     local was = machine.state
     if was == "open" then
+        wear_bare(machine, was)
         return "open"
     end
     local jar = sim.matter_read(machine)
@@ -280,6 +301,7 @@ local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
     local vessel = sim.seat.contents(machine, SEAT)[1]
     local held = if vessel ~= nil and vessel.alive then sim.matter_read(vessel) else nil
     local powered = dock_thermostat.is_powered(machine)
+    local mouths = read_mouths(machine)
     local bay_until = sim.field.get(machine, BAY_FIELD)
 
     local status: EvaporatorStatus
@@ -293,7 +315,6 @@ local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
     elseif not dock_thermostat.is_on(machine, THERMOSTAT) then
         status, state = "standby", "standby"
     else
-        local mouths = read_mouths(machine)
         local fault = fault_of(machine, mouths, jar)
         if fault ~= nil then
             status, state = fault, "errored"
@@ -310,6 +331,8 @@ local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
         state = state,
         powered = powered,
         heating = heating,
+        pipe_west = mouths.west_joined,
+        pipe_east = mouths.east_joined,
         jar = evaporator_look.liquid_color(jar),
         vessel = evaporator_look.liquid_color(held),
     })
@@ -358,8 +381,8 @@ function evaporator.on_transfer(ev: EntityTransferDonePayload): ()
     pass(machine, true)
 end
 
--- `structure.changed`: a machine opened up or burst switches off and loses
--- its layers and light with the picture.
+-- `structure.changed`: a machine opened up or burst switches off, and its
+-- lamp, liquid and light go with the picture.
 function evaporator.on_changed(ev: StructureChangedPayload): ()
     local machine = ev.structure
     local state = ev.state
@@ -369,7 +392,7 @@ function evaporator.on_changed(ev: StructureChangedPayload): ()
     if dock_thermostat.is_on(machine, THERMOSTAT) then
         sim.property.set({ subject = machine, values = { on = false } })
     end
-    evaporator_look.wear(machine, { state = state, powered = false, heating = false })
+    wear_bare(machine, state)
 end
 
 -- `examine.lines`: its condition, and which side is which.

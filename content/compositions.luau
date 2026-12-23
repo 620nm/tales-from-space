@@ -129,10 +129,6 @@ local function port_shapes(channels: {string})
                 [4] = "reflection_chamber_flange_east",
                 [8] = "reflection_chamber_flange_west",
             }
-            caps["evaporator"] = {
-                [4] = "evaporator_flange_east",
-                [8] = "evaporator_flange_west",
-            }
         end
         states.caps = caps
         result[channel] = states
