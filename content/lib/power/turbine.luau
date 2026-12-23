@@ -2,56 +2,20 @@ local assembly = require("@lib/assembly")
 local ignition = require("@lib/ignition")
 local ui_label = require("@lib/ui_label")
 
--- The gas turbine's three sections and its console: what each section
--- declares, and the discrete verbs tg's turbine.dm runs at a click. A
--- compressor stands behind the core rotor and the outlet ahead of it,
--- along the rotor's facing; the rotor checks the line. Reaching the
--- console is the device network's business instead of a multitool's
--- (lib/power/gas_turbine_service.luau). Running is
--- lib/power/gas_turbine_run.luau and gas_turbine_turns.luau.
-local gas_turbine = {}
+-- The steam turbine's three sections and its console: what each section
+-- declares, and the discrete verbs tg's turbine.dm runs at a click. An
+-- inlet stands behind the core and the exhaust ahead of it, along the core's
+-- facing; the core checks the line. Reaching the console is the device
+-- network's business instead of a multitool's
+-- (lib/power/turbine_service.luau). Running is
+-- lib/power/turbine_run.luau and steam_turbine_turns.luau.
+local turbine = {}
 
-gas_turbine.COMPRESSOR = "inlet_compressor"
-gas_turbine.CORE = "core_rotor"
-gas_turbine.OUTLET = "turbine_outlet"
-gas_turbine.STEAM_INLET = "steam_inlet"
-gas_turbine.STEAM_CORE = "steam_core"
-gas_turbine.STEAM_OUTLET = "steam_exhaust"
-gas_turbine.CONSOLE = "turbine_computer"
-gas_turbine.SECTIONS = { gas_turbine.COMPRESSOR, gas_turbine.CORE, gas_turbine.OUTLET }
-gas_turbine.STEAM_SECTIONS = {
-    gas_turbine.STEAM_INLET,
-    gas_turbine.STEAM_CORE,
-    gas_turbine.STEAM_OUTLET,
-}
-gas_turbine.ALL_SECTIONS = {
-    gas_turbine.COMPRESSOR,
-    gas_turbine.CORE,
-    gas_turbine.OUTLET,
-    gas_turbine.STEAM_INLET,
-    gas_turbine.STEAM_CORE,
-    gas_turbine.STEAM_OUTLET,
-}
-
-type Family = { read compressor: string, read core: string, read outlet: string }
-local GAS_FAMILY: Family = table.freeze({
-    compressor = gas_turbine.COMPRESSOR,
-    core = gas_turbine.CORE,
-    outlet = gas_turbine.OUTLET,
-})
-local STEAM_FAMILY: Family = table.freeze({
-    compressor = gas_turbine.STEAM_INLET,
-    core = gas_turbine.STEAM_CORE,
-    outlet = gas_turbine.STEAM_OUTLET,
-})
-local FAMILY_BY_PROTO: { read [string]: Family } = table.freeze({
-    [gas_turbine.COMPRESSOR] = GAS_FAMILY,
-    [gas_turbine.CORE] = GAS_FAMILY,
-    [gas_turbine.OUTLET] = GAS_FAMILY,
-    [gas_turbine.STEAM_INLET] = STEAM_FAMILY,
-    [gas_turbine.STEAM_CORE] = STEAM_FAMILY,
-    [gas_turbine.STEAM_OUTLET] = STEAM_FAMILY,
-})
+turbine.INLET = "steam_inlet"
+turbine.CORE = "steam_core"
+turbine.EXHAUST = "steam_exhaust"
+turbine.CONSOLE = "turbine_computer"
+turbine.SECTIONS = { turbine.INLET, turbine.CORE, turbine.EXHAUST }
 
 local CLOSED = "closed"
 local OPEN = "open"
@@ -59,34 +23,35 @@ local RUNNING = "running"
 
 -- Panel shut, panel open (tg's `panel_open`), then shut and turning (tg's
 -- `<prefix>_on` overlay while the rotor is active, turbine.dm:117-128).
-gas_turbine.STATES = { CLOSED, OPEN, RUNNING }
-gas_turbine.CLOSED = CLOSED
-gas_turbine.RUNNING = RUNNING
+turbine.STATES = { CLOSED, OPEN, RUNNING }
+turbine.CLOSED = CLOSED
+turbine.OPEN = OPEN
+turbine.RUNNING = RUNNING
 -- The states the running loop moves a section between; the panel steps
 -- own the rest (the engine's docs/content-schema/structures.md).
-gas_turbine.SCRIPTED_STATES = { CLOSED, RUNNING }
+turbine.SCRIPTED_STATES = { CLOSED, RUNNING }
 -- tg's machines default to SOUTH.
-gas_turbine.FACINGS = { "south", "west", "north", "east" }
+turbine.FACINGS = { "south", "west", "north", "east" }
 
 -- Whether the rotor last found its line whole (tg `all_parts_connected`).
 -- A reader asks `connected`, which checks the line again.
-gas_turbine.LINKED = "lunatic/tfs:turbine_linked"
+turbine.LINKED = "lunatic/tfs:turbine_linked"
 -- The rotor's map knob: a placement that sets it starts the rotor's first
--- run once its line links at stand-up (lib/power/gas_turbine_run.luau).
-gas_turbine.STARTS_RUNNING = "lunatic/tfs:turbine_starts_running"
-gas_turbine.STEAM_STATE = "lunatic/tfs:steam_turbine_state"
+-- run once its line links at stand-up (lib/power/turbine_run.luau).
+turbine.STARTS_RUNNING = "lunatic/tfs:turbine_starts_running"
+turbine.STEAM_STATE = "lunatic/tfs:steam_turbine_state"
 
 -- Every line is the pack's own sentence for one of tg's: the refusals for
 -- the balloons of turbine.dm:519-558, `linked` for :466.
-local MESSAGE = "lunatic/tfs:lib.gas_turbine."
+local MESSAGE = "lunatic/tfs:lib.turbine."
 local REFUSALS = {
     "wrong_way",
-    "missing_compressor",
-    "compressor_misaligned",
-    "compressor_panel_open",
-    "missing_turbine",
-    "turbine_misaligned",
-    "turbine_panel_open",
+    "missing_inlet",
+    "inlet_misaligned",
+    "inlet_panel_open",
+    "missing_exhaust",
+    "exhaust_misaligned",
+    "exhaust_panel_open",
     "not_facing_away",
 }
 -- A running section's panel stays shut (`screwdriver_act`, turbine.dm:169-171).
@@ -95,7 +60,7 @@ local STOP_FIRST = MESSAGE .. "stop_first"
 local UNLINKED = MESSAGE .. "unlinked"
 
 -- Every key this module sends, for the roster file to define.
-function gas_turbine.message_keys(): { string }
+function turbine.message_keys(): { string }
     local keys = {
         MESSAGE .. "linked",
         STOP_FIRST,
@@ -117,15 +82,52 @@ local STEP: { [string]: { number } } = {
 local REVERSE: { [string]: string } =
     { north = "south", south = "north", east = "west", west = "east" }
 
--- `<prototype>_<state>_<n|s|e|w>`, baked in assets/sprites/63-gas-turbine.ron.
-function gas_turbine.facing_sprites(prototype: string): { [string]: { [string]: string } }
+-- The three sections' pictures.
+export type SectionArt = "inlet" | "core" | "exhaust"
+
+-- Which side of the core its terminal stands on, looking along the flow:
+-- "right" or "left". Every core wears this one side.
+local TERMINAL_SIDE: "right" | "left" = "right"
+local RIGHT_OF: { [string]: string } =
+    { north = "east", east = "south", south = "west", west = "north" }
+
+-- The compass side the terminal of a core facing `facing` looks to.
+local function terminal_face(facing: string): string
+    local right = RIGHT_OF[facing]
+    return if TERMINAL_SIDE == "right" then right else REVERSE[right]
+end
+
+-- The letter a section's picture and layers end in. The core's are named by
+-- its terminal's side, the other two by the way the gas flows.
+function turbine.art_suffix(art: SectionArt, facing: string): string
+    return SUFFIX[if art == "core" then terminal_face(facing) else facing]
+end
+
+-- The picture of `art` in `state` (assets/sprites/63-steam-turbine.ron). A
+-- running inlet or core is its shut picture under layers; a running exhaust
+-- has an empty bay for the turning rotor (lib/power/turbine_look.luau).
+local function picture(art: SectionArt, state: string, facing: string): string
+    local drawn = if state == RUNNING and art ~= "exhaust" then CLOSED else state
+    return "turbine_" .. art .. "_" .. drawn .. "_" .. turbine.art_suffix(art, facing)
+end
+
+function turbine.facing_sprites(art: SectionArt): { [string]: { [string]: string } }
     local pictures: { [string]: { [string]: string } } = {}
-    for _, state in gas_turbine.STATES do
+    for _, state in turbine.STATES do
         local row: { [string]: string } = {}
-        for _, facing in gas_turbine.FACINGS do
-            row[facing] = prototype .. "_" .. state .. "_" .. SUFFIX[facing]
+        for _, facing in turbine.FACINGS do
+            row[facing] = picture(art, state, facing)
         end
         pictures[state] = row
+    end
+    return pictures
+end
+
+-- Each state's picture facing south, the way a section stands by default.
+function turbine.state_sprites(art: SectionArt): { [string]: string }
+    local pictures: { [string]: string } = {}
+    for _, state in turbine.STATES do
+        pictures[state] = picture(art, state, "south")
     end
     return pictures
 end
@@ -136,7 +138,7 @@ end
 -- open section apart at no delay (`default_deconstruction_crowbar`,
 -- _machinery.dm:912-923), leaving the frame it came from with the board,
 -- the board's ten units and the frame's five lengths of cable.
-function gas_turbine.section_transitions(prototype: string): { { [string]: any } }
+function turbine.section_transitions(prototype: string): { { [string]: any } }
     local words = "lunatic/tfs:entity." .. prototype .. "."
     return {
         {
@@ -145,7 +147,7 @@ function gas_turbine.section_transitions(prototype: string): { { [string]: any }
             tool = "screwdriver",
             to = OPEN,
             hint = { label = ui_label.pack("lunatic/tfs:ui.affordance.open_panel") },
-            done = "lunatic/tfs:lib.gas_turbine.panel_opened",
+            done = "lunatic/tfs:lib.turbine.panel_opened",
         },
         {
             sound = "smash",
@@ -153,7 +155,7 @@ function gas_turbine.section_transitions(prototype: string): { { [string]: any }
             tool = "screwdriver",
             to = CLOSED,
             hint = { label = ui_label.pack("lunatic/tfs:ui.affordance.close_panel") },
-            done = "lunatic/tfs:lib.gas_turbine.panel_closed",
+            done = "lunatic/tfs:lib.turbine.panel_closed",
         },
         {
             at = RUNNING,
@@ -182,8 +184,8 @@ end
 -- for tg's "Link/Log parts" screentip (turbine.dm:427-432), offered with
 -- the panel shut. tg wants its multitool here; this pack's line is a
 -- physical thing a hand at the rotor can prove, and the console finds
--- the rotor on the device network (lib/power/gas_turbine_service.luau).
-function gas_turbine.check_line_row(): { [string]: any }
+-- the rotor on the device network (lib/power/turbine_service.luau).
+function turbine.check_line_row(): { [string]: any }
     return {
         id = "check_line",
         gesture = "primary",
@@ -202,18 +204,12 @@ local function prototype_of(thing: Handle): string?
     return thing.base or thing.prototype
 end
 
-local function family_of(section: Handle): Family?
-    local kind = prototype_of(section)
-    return if kind ~= nil then FAMILY_BY_PROTO[kind] else nil
+function turbine.is_core(section: Handle): boolean
+    return prototype_of(section) == turbine.CORE
 end
 
-function gas_turbine.is_core(section: Handle): boolean
-    local kind = prototype_of(section)
-    return kind == gas_turbine.CORE or kind == gas_turbine.STEAM_CORE
-end
-
-function gas_turbine.is_steam(section: Handle): boolean
-    return family_of(section) == STEAM_FAMILY
+function turbine.is_inlet(section: Handle): boolean
+    return prototype_of(section) == turbine.INLET
 end
 
 local function beside(tile: TileAddress?, facing: string, sign: number): TileAddress?
@@ -240,7 +236,7 @@ end
 local function facing_of(section: Handle): string
     local facing = section.facing
     if facing == nil then
-        error("gas_turbine: " .. tostring(prototype_of(section)) .. " reads no facing")
+        error("turbine: " .. tostring(prototype_of(section)) .. " reads no facing")
     end
     return facing
 end
@@ -254,98 +250,83 @@ end
 local function along(section: Handle, sign: number): TileAddress?
     return beside(section.tile, facing_of(section), sign)
 end
-gas_turbine.along = along
+turbine.along = along
 
--- The compressor behind a rotor and the outlet ahead of it, either nil
--- where none stands; `inspect` says whether they make a line.
-function gas_turbine.ends(core: Handle): (Handle?, Handle?)
-    local fam = family_of(core)
-    if fam == nil then
-        return nil, nil
-    end
+-- The inlet behind a core and the exhaust ahead of it, either nil where none
+-- stands; `inspect` says whether they make a line.
+function turbine.ends(core: Handle): (Handle?, Handle?)
     local tile = core.tile
     local facing = facing_of(core)
-    return section_at(beside(tile, facing, -1), fam.compressor),
-        section_at(beside(tile, facing, 1), fam.outlet)
+    return section_at(beside(tile, facing, -1), turbine.INLET),
+        section_at(beside(tile, facing, 1), turbine.EXHAUST)
 end
 
--- The rotor a section turns with: itself, the one ahead of a compressor, or
--- the one behind an outlet; nil where none stands.
-function gas_turbine.core_of(section: Handle): Handle?
-    local fam = family_of(section)
-    if fam == nil then
-        return nil
-    end
+-- The core a section turns with: itself, the one ahead of an inlet, or the
+-- one behind an exhaust; nil where none stands.
+function turbine.core_of(section: Handle): Handle?
     local kind = prototype_of(section)
-    if kind == fam.core then
+    if kind == turbine.CORE then
         return section
     end
-    local sign = if kind == fam.compressor
-        then 1
-        elseif kind == fam.outlet then -1
-        else 0
+    local sign = if kind == turbine.INLET then 1 elseif kind == turbine.EXHAUST then -1 else 0
     if sign == 0 then
         return nil
     end
-    return section_at(along(section, sign), fam.core)
+    return section_at(along(section, sign), turbine.CORE)
 end
 
 -- tg's `core_rotor/activate_parts` (turbine.dm:497-572), its checks in its
 -- order: nil when the line is whole, else the refusal it names. The part
 -- checks fall away: a section's socket cannot stand empty here.
 local function inspect(core: Handle): string?
-    local fam = family_of(core)
-    if fam == nil then
-        return "missing_compressor"
-    end
     local tile = core.tile
     local facing = facing_of(core)
     local behind, ahead = beside(tile, facing, -1), beside(tile, facing, 1)
-    local compressor = section_at(behind, fam.compressor)
-    local turbine = section_at(ahead, fam.outlet)
-    if compressor == nil and turbine == nil then
-        local reversed = section_at(ahead, fam.compressor) ~= nil
-            or section_at(behind, fam.outlet) ~= nil
+    local inlet = section_at(behind, turbine.INLET)
+    local exhaust = section_at(ahead, turbine.EXHAUST)
+    if inlet == nil and exhaust == nil then
+        local reversed = section_at(ahead, turbine.INLET) ~= nil
+            or section_at(behind, turbine.EXHAUST) ~= nil
         if reversed then
             return "wrong_way"
         end
     end
-    if compressor == nil then
-        return "missing_compressor"
+    if inlet == nil then
+        return "missing_inlet"
     end
-    local comp_facing = facing_of(compressor)
-    if not aligned_facing(comp_facing, facing) then
-        return "compressor_misaligned"
+    local inlet_facing = facing_of(inlet)
+    if not aligned_facing(inlet_facing, facing) then
+        return "inlet_misaligned"
     end
-    if compressor.state == OPEN then
-        return "compressor_panel_open"
+    if inlet.state == OPEN then
+        return "inlet_panel_open"
     end
-    if turbine == nil then
-        return "missing_turbine"
+    if exhaust == nil then
+        return "missing_exhaust"
     end
-    local turb_facing = facing_of(turbine)
-    if not aligned_facing(turb_facing, facing) then
-        return "turbine_misaligned"
+    local exhaust_facing = facing_of(exhaust)
+    if not aligned_facing(exhaust_facing, facing) then
+        return "exhaust_misaligned"
     end
-    if turbine.state == OPEN then
-        return "turbine_panel_open"
+    if exhaust.state == OPEN then
+        return "exhaust_panel_open"
     end
     -- tg: all three face the same way, which reads as the ends facing apart
     -- (:556-559); two reversed ends are not a valid line either.
-    if comp_facing ~= facing or turb_facing ~= facing then
+    if inlet_facing ~= facing or exhaust_facing ~= facing then
         return "not_facing_away"
     end
     return nil
 end
-gas_turbine.inspect = inspect
+turbine.inspect = inspect
 
 -- Checks the line and remembers the answer; an actor hears a refusal.
 local function link(core: Handle, actor: Handle?): boolean
     local refusal = inspect(core)
     if refusal == nil then
-        sim.field.set({ entity = core, key = gas_turbine.LINKED, value = true })
+        sim.field.set({ entity = core, key = turbine.LINKED, value = true })
     else
-        sim.field.clear({ entity = core, key = gas_turbine.LINKED })
+        sim.field.clear({ entity = core, key = turbine.LINKED })
     end
     if refusal ~= nil and actor ~= nil then
         send(actor, refusal)
@@ -357,17 +338,13 @@ end
 -- pass (turbine.dm:626). A section gone without its panel opening first (a
 -- blast, a staff delete) leaves the flag stale, which this read clears.
 local function connected(core: Handle): boolean
-    return sim.field.get(core, gas_turbine.LINKED) == true and link(core, nil)
+    return sim.field.get(core, turbine.LINKED) == true and link(core, nil)
 end
-gas_turbine.connected = connected
+turbine.connected = connected
 
--- The rotors a section can belong to: itself, or one a step away in its family.
+-- The cores a section can belong to: itself, or one a step away.
 local function cores_around(section: Handle): { Handle }
-    local fam = family_of(section)
-    if fam == nil then
-        return {}
-    end
-    if prototype_of(section) == fam.core then
+    if turbine.is_core(section) then
         return { section }
     end
     local tile = section.tile
@@ -375,8 +352,8 @@ local function cores_around(section: Handle): { Handle }
         return {}
     end
     local cores: { Handle } = {}
-    for _, facing in gas_turbine.FACINGS do
-        local core = section_at(beside(tile, facing, 1), fam.core)
+    for _, facing in turbine.FACINGS do
+        local core = section_at(beside(tile, facing, 1), turbine.CORE)
         if core ~= nil then
             cores[#cores + 1] = core
         end
@@ -387,8 +364,8 @@ end
 -- An opened panel breaks the line (tg `deactivate_parts`, turbine.dm:229-234,
 -- :302-307, :355-360, :575-586): every linked rotor beside a section asks again.
 local function recheck_around(section: Handle): ()
-    if gas_turbine.is_core(section) then
-        sim.field.clear({ entity = section, key = gas_turbine.LINKED })
+    if turbine.is_core(section) then
+        sim.field.clear({ entity = section, key = turbine.LINKED })
         return
     end
     for _, core in cores_around(section) do
@@ -400,7 +377,7 @@ end
 -- silently, as tg's `post_machine_initialize` -> `activate_parts` does
 -- (turbine.dm:39-42). tg runs it from the rotor; here whichever section
 -- stands up last completes the line, so each asks the rotors beside it.
-function gas_turbine.on_section_initialized(ev: EntityInitializeDonePayload): ()
+function turbine.on_section_initialized(ev: EntityInitializeDonePayload): ()
     local section = ev.entity
     if not section.alive then
         return
@@ -413,14 +390,14 @@ end
 -- `structure.changed` on every section. Shutting the rotor's own panel
 -- links the line or says why not (`screwdriver_act` -> `activate_parts`,
 -- turbine.dm:178-181).
-function gas_turbine.on_section_changed(ev: StructureChangedPayload): ()
+function turbine.on_section_changed(ev: StructureChangedPayload): ()
     local section = ev.structure
     if ev.previous == ev.state or not section.alive then
         return
     end
     if ev.state == OPEN then
         recheck_around(section)
-    elseif ev.state == CLOSED and ev.previous == OPEN and gas_turbine.is_core(section) then
+    elseif ev.state == CLOSED and ev.previous == OPEN and turbine.is_core(section) then
         link(section, ev.actor)
     end
 end
@@ -429,7 +406,7 @@ end
 -- answer (tg's `multitool_act` -> `activate_parts`, turbine.dm:456-466,
 -- without its buffer). A held tool keeps its own step here, so anything
 -- in hand declines.
-function gas_turbine.check_line(ev: InteractionUsePayload): boolean | { replaced: boolean }
+function turbine.check_line(ev: InteractionUsePayload): boolean | { replaced: boolean }
     local core, actor = ev.subject, ev.actor
     if ev.implement ~= nil or core.state ~= CLOSED then
         return { replaced = false }
@@ -443,16 +420,16 @@ end
 -- `examine.lines` on the core rotor: the unlinked hint, read from the
 -- remembered flag as tg's `examine` reads `all_parts_connected`. A read,
 -- never an effect.
-function gas_turbine.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
+function turbine.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
     local lines = table.clone(ev.lines)
     local subject = ev.subject
     if subject == nil then
         return { lines = lines }
     end
-    if sim.field.get(subject, gas_turbine.LINKED) ~= true then
+    if sim.field.get(subject, turbine.LINKED) ~= true then
         lines[#lines + 1] = { key = "turbine_unlinked", message = sim.msg(UNLINKED, {}) }
     end
     return { lines = lines }
 end
 
-return gas_turbine
+return turbine

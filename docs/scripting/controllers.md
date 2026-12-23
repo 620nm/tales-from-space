@@ -89,8 +89,8 @@ to replace a deadline with an earlier one without polling.
 
 ## The turbine service
 
-Both `core_rotor` (gas) and `steam_core` (Rankine steam) advertise
-`turbine.control` in `directory`. A `service` command to one carries
+The steam turbine's `steam_core` advertises `turbine.control` in
+`directory`. A `service` command to one carries
 `{ op = "status" }`, `{ op = "start" }`, `{ op = "stop" }`,
 `{ op = "set_intake", intake = <fraction> }`, `{ op = "connect" }`, or
 `{ op = "disconnect_client", client_mac = <mac> }` (with optional client/actor

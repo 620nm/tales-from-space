@@ -1,4 +1,4 @@
--- A wrench turns a gas turbine section only with its panel open: tg's
+-- A wrench turns a steam turbine section only with its panel open: tg's
 -- `default_change_direction_wrench` refuses a shut panel and otherwise sets
 -- `turn(dir, -90)`, a quarter clockwise (_machinery.dm:1069-1077), so a
 -- compressor facing south faces west after one turn.
@@ -23,7 +23,7 @@ t.world([==[(
             ],
             structures: [
                 (2, 2, "player_spawn"),
-                (3, 2, "inlet_compressor", "closed", { "dir": "south" }),
+                (3, 2, "steam_inlet", "closed", { "dir": "south" }),
             ],
             items: [
                 (1, 1, "wrench"),
@@ -57,7 +57,7 @@ end
 
 local function click_section(): { string }
     local _ = t.messages(p)
-    t.click(p, 3, 2, assert(t.target_at(p, 3, 2, "inlet_compressor")))
+    t.click(p, 3, 2, assert(t.target_at(p, 3, 2, "steam_inlet")))
     t.run_ticks(2)
     return t.messages(p)
 end
@@ -74,7 +74,7 @@ swap()
 -- Panel shut: the wrench does nothing.
 local heard = click_section()
 assert(table.find(heard, TURNED) == nil, "a shut section does not turn")
-assert(section().sprite == "inlet_compressor_closed_s", "it still faces south")
+assert(section().sprite == "turbine_inlet_closed_s", "it still faces south")
 assert(#t.ledger_rows("Rotated") == 0, "no turn is recorded")
 
 -- Open the panel, then the wrench turns it a quarter clockwise.
@@ -84,5 +84,5 @@ assert(section().state == "open", "the screwdriver opens the panel")
 swap()
 heard = click_section()
 assert(table.find(heard, TURNED) ~= nil, "the wrench says it turned the section")
-assert(section().sprite == "inlet_compressor_open_w", "south turns clockwise to west")
+assert(section().sprite == "turbine_inlet_open_w", "south turns clockwise to west")
 assert(#t.ledger_rows("Rotated") == 1, "the turn is recorded once")

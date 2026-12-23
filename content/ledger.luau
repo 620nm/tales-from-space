@@ -109,7 +109,7 @@ return {
         audit = { scope = "round", select = { groups = { "all" } } },
         -- The watts scripts set on sources and the leases that lapse
         -- (`source_output_set`): a turbine renews its watts every pass, so
-        -- they roll apart from the record (lib/power/gas_turbine_turns.luau).
+        -- they roll apart from the record (lib/power/steam_turbine_turns.luau).
         telemetry = { scope = "rolling", select = { kinds = { "source_output_set" } } },
     },
 }

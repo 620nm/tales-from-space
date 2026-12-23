@@ -1,5 +1,6 @@
-local gas_turbine = require("@lib/power/gas_turbine")
-local gas_turbine_wrench = require("@lib/power/gas_turbine_wrench")
+local turbine = require("@lib/power/turbine")
+local turbine_wrench = require("@lib/power/turbine_wrench")
+local turbine_layers = require("@lib/power/turbine_layers")
 
 -- The Rankine steam turbine's middle section and generator hub: links the
 -- steam inlet and steam exhaust into one line, advertises `turbine.control`
@@ -16,7 +17,7 @@ return {
     },
     name_label = "lunatic/tfs:entity.steam_core.name",
     name = "steam turbine core",
-    sprite = "steam_core_closed_s",
+    sprite = "turbine_core_closed_w",
     category = "power",
     script = "steam_core",
     examine = {
@@ -24,28 +25,25 @@ return {
             .. "steam turbine. Only hot water vapor expanding into a cool "
             .. "condenser can turn its shaft.",
     },
-    actions = { gas_turbine.check_line_row(), gas_turbine_wrench.turn_row() },
+    actions = { turbine.check_line_row(), turbine_wrench.turn_row() },
     occupancy = { "sealed_machine" },
     volume_ml = 1000000,
-    states = gas_turbine.STATES,
-    state_sprites = {
-        closed = "steam_core_closed_s",
-        open = "steam_core_open_s",
-        running = "steam_core_running_s",
-    },
-    scripted_states = gas_turbine.SCRIPTED_STATES,
-    facings = gas_turbine.FACINGS,
-    facing_sprites = gas_turbine.facing_sprites("steam_core"),
+    states = turbine.STATES,
+    state_sprites = turbine.state_sprites("core"),
+    scripted_states = turbine.SCRIPTED_STATES,
+    facings = turbine.FACINGS,
+    facing_sprites = turbine.facing_sprites("core"),
+    appearance = { layers = turbine_layers.core() },
     seats = { parts = { layout = "list", cap = 1 } },
     parts = { seat = "parts", slots = { "rotor" } },
     link = { device_link_interface = true, role = "endpoint", class = "turbine" },
     placement = {
         running = {
-            field = gas_turbine.STARTS_RUNNING,
+            field = turbine.STARTS_RUNNING,
             kind = "flag",
             default = false,
             label = "lunatic/tfs:editor.steam_core.running",
         },
     },
-    transitions = gas_turbine.section_transitions("steam_core"),
+    transitions = turbine.section_transitions("steam_core"),
 }

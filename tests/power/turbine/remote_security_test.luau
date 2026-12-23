@@ -12,7 +12,7 @@ local ui_files = require("@helpers/ui_files")
 -- 3. M2: an unpowered `turbine_computer` refuses both opening and `.app` download.
 
 local CONSOLE_CHANNEL = "turbine"
-local REMOTE_CHANNEL = "app.gas_turbine_control"
+local REMOTE_CHANNEL = "app.turbine_control"
 
 type LaptopSessionDecision = {
     is_silicon: boolean,
@@ -29,7 +29,7 @@ type SanitizedReply = {
 }
 
 -- Pure boundary checks on `laptop_apps.parse_uid` (H7) and
--- `gas_turbine_service` laptop/silicon session policy (H9).
+-- `turbine_service` laptop/silicon session policy (H9).
 local laptop_apps_mod = t.content_module("laptop_apps")
 local parse_uid = laptop_apps_mod.parse_uid :: (unknown) -> number?
 assert(parse_uid("0") == 0, "uid 0 is admitted")
@@ -44,7 +44,7 @@ assert(parse_uid("nan") == nil, "NaN is refused")
 assert(parse_uid("bad") == nil, "non-numeric string is refused")
 assert(parse_uid(nil) == nil, "nil is refused")
 
-local service_mod = t.content_module("power/gas_turbine_service")
+local service_mod = t.content_module("power/turbine_service")
 local resolve_laptop_session = service_mod.resolve_laptop_session :: (
     string?,
     boolean,
@@ -134,9 +134,9 @@ t.world(
                 (9, 2, "player_spawn", { "jobs": "engineer" }),
                 (2, 1, "apn"),
                 (3, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
-                (2, 3, "inlet_compressor", "closed", { "dir": "east" }),
-                (3, 3, "core_rotor", "closed", { "dir": "east" }),
-                (4, 3, "turbine_outlet", "closed", { "dir": "east" }),
+                (2, 3, "steam_inlet", "closed", { "dir": "east" }),
+                (3, 3, "steam_core", "closed", { "dir": "east" }),
+                (4, 3, "steam_exhaust", "closed", { "dir": "east" }),
             ],
             machines: [
                 (3, 4, "turbine_computer"),
@@ -202,7 +202,7 @@ end
 local function find_app_file(actor: number): ui_controls.Record?
     local desktop = ui_controls.record(assert(t.ui(actor), "laptop desktop is open"))
     for _, file in ui_controls.rows(desktop.files or {}) do
-        if file.store == "host" and file.name == "gas_turbine_control" and file.ext == "app" then
+        if file.store == "host" and file.name == "turbine_control" and file.ext == "app" then
             return file
         end
     end
@@ -236,18 +236,18 @@ assert(find_app_file(u) == nil, "unpowered turbine_computer writes no .app file"
 t.ui_close(u)
 t.run_ticks(2)
 
--- Verify the powered console in Room 1 auto-linked to `core_rotor` so downloads embed `target_mac`.
+-- Verify the powered console in Room 1 auto-linked to `steam_core` so downloads embed `target_mac`.
 t.click(p, 3, 4, assert(t.target_at(p, 3, 4, "turbine_computer")))
 t.run_ticks(2)
 assert(
     data_of(p, CONSOLE_CHANNEL).linked == true,
-    "powered turbine_computer auto-links to core_rotor"
+    "powered turbine_computer auto-links to steam_core"
 )
 assert(
     eventually(function()
         return data_of(p, CONSOLE_CHANNEL).connected == true
     end, 5),
-    "powered turbine_computer connects to core_rotor"
+    "powered turbine_computer connects to steam_core"
 )
 t.ui_close(p, CONSOLE_CHANNEL)
 t.run_ticks(2)

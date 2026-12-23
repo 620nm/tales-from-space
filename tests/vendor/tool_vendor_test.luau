@@ -130,10 +130,7 @@ local parts = {
     -- tg's Engi-Vend sells door circuits (vending/engivend.dm:15).
     "airlock_electronics",
     "machine_board.thermomachine",
-    -- The gas turbine's boards and tier-one parts (machines/tool_vendor.luau).
-    "machine_board.inlet_compressor",
-    "machine_board.core_rotor",
-    "machine_board.turbine_outlet",
+    -- The steam turbine's boards and tier-one parts (machines/tool_vendor.luau).
     "machine_board.steam_inlet",
     "machine_board.steam_core",
     "machine_board.steam_exhaust",

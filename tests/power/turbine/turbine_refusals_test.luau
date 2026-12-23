@@ -25,22 +25,22 @@ t.world([==[(
             ],
             structures: [
                 (2, 2, "player_spawn"),
-                (1, 1, "turbine_outlet", "closed", { "dir": "east" }),
-                (2, 1, "core_rotor", "closed", { "dir": "east" }),
-                (3, 1, "inlet_compressor", "closed", { "dir": "east" }),
-                (6, 1, "core_rotor", "closed", { "dir": "east" }),
-                (7, 1, "turbine_outlet", "closed", { "dir": "east" }),
-                (9, 1, "inlet_compressor", "closed", { "dir": "east" }),
-                (10, 1, "core_rotor", "closed", { "dir": "east" }),
-                (11, 1, "turbine_outlet", "closed", { "dir": "west" }),
-                (13, 1, "inlet_compressor", "closed", { "dir": "north" }),
-                (14, 1, "core_rotor", "closed", { "dir": "east" }),
-                (15, 1, "turbine_outlet", "closed", { "dir": "east" }),
-                (17, 1, "inlet_compressor", "closed", { "dir": "east" }),
-                (18, 1, "core_rotor", "closed", { "dir": "east" }),
-                (20, 1, "inlet_compressor", "closed", { "dir": "west" }),
-                (21, 1, "core_rotor", "closed", { "dir": "east" }),
-                (22, 1, "turbine_outlet", "closed", { "dir": "west" }),
+                (1, 1, "steam_exhaust", "closed", { "dir": "east" }),
+                (2, 1, "steam_core", "closed", { "dir": "east" }),
+                (3, 1, "steam_inlet", "closed", { "dir": "east" }),
+                (6, 1, "steam_core", "closed", { "dir": "east" }),
+                (7, 1, "steam_exhaust", "closed", { "dir": "east" }),
+                (9, 1, "steam_inlet", "closed", { "dir": "east" }),
+                (10, 1, "steam_core", "closed", { "dir": "east" }),
+                (11, 1, "steam_exhaust", "closed", { "dir": "west" }),
+                (13, 1, "steam_inlet", "closed", { "dir": "north" }),
+                (14, 1, "steam_core", "closed", { "dir": "east" }),
+                (15, 1, "steam_exhaust", "closed", { "dir": "east" }),
+                (17, 1, "steam_inlet", "closed", { "dir": "east" }),
+                (18, 1, "steam_core", "closed", { "dir": "east" }),
+                (20, 1, "steam_inlet", "closed", { "dir": "west" }),
+                (21, 1, "steam_core", "closed", { "dir": "east" }),
+                (22, 1, "steam_exhaust", "closed", { "dir": "west" }),
             ],
         ),
     ],
@@ -72,16 +72,16 @@ end
 
 local cases = {
     { x = 2, says = "This rotor is turned the wrong way round for its line." },
-    { x = 6, says = "There is no compressor behind the rotor." },
-    { x = 10, says = "The compressor and the outlet have to face the same way." },
-    { x = 14, says = "The compressor stands across the line, not along it." },
-    { x = 18, says = "There is no outlet ahead of the rotor." },
-    { x = 21, says = "The compressor and the outlet have to face the same way." },
+    { x = 6, says = "There is no inlet behind the rotor." },
+    { x = 10, says = "The inlet and the exhaust have to face the same way." },
+    { x = 14, says = "The inlet stands across the line, not along it." },
+    { x = 18, says = "There is no exhaust ahead of the rotor." },
+    { x = 21, says = "The inlet and the exhaust have to face the same way." },
 }
 for _, case in ipairs(cases) do
     walk_to(case.x)
     local _ = t.messages(p)
-    t.click(p, case.x, 1, assert(t.target_at(p, case.x, 1, "core_rotor")))
+    t.click(p, case.x, 1, assert(t.target_at(p, case.x, 1, "steam_core")))
     t.run_seconds(0.2)
     local heard = t.messages(p)
     assert(
@@ -89,7 +89,7 @@ for _, case in ipairs(cases) do
         "the rotor at x=" .. case.x .. " names its break: " .. table.concat(heard, " | ")
     )
     assert(
-        table.find(heard, "The compressor, rotor and outlet lock into one line.") == nil,
+        table.find(heard, "The inlet, rotor and exhaust lock into one line.") == nil,
         "and links nothing"
     )
     assert(assert(t.structure_at(case.x, 1)).fields[LINKED] == nil, "nor remembers a link")

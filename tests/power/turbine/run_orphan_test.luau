@@ -1,10 +1,10 @@
 local ui_controls = require("@helpers/ui_controls")
 
--- A running gas turbine outlives the body that threw its switch: each
+-- A running steam turbine outlives the body that threw its switch: each
 -- section's turns are a task that body's chain started (the engine's
 -- docs/luau-api/runtime.md), and a gibbed body is no transfer, so the rotor
--- keeps checking in and the heat behind its compressor keeps wearing it
--- (turbine.dm:634-640); a second player's window shows it. Turns canceled
+-- keeps checking in and spins once its exhaust opens; a second player's
+-- window shows it. Turns canceled
 -- outright (a transfer off the map, a quarantine) leave a stalled run that
 -- reads stopped, its watts' lease lapsing unrenewed; the switch restarts it,
 -- and a start it refuses (here, a line missing its outlet) halts it instead.
@@ -14,14 +14,10 @@ local CHANNEL = "turbine"
 -- The generator feeds the APN, whose socket at (6, 4) cords the console
 -- and whose hub the console and rotor are joined to; the main runs on
 -- under the rotor at (3, 1), the bus its watts feed.
--- The intake pocket at (1, 1) is far hotter than tier-one parts are rated
--- for (50000 K, turbine_parts.dm:43-47) and dense enough to stay so: the
--- tile's own floor and walls soak heat (a light 60000 K pocket read 30000 K
--- by the first pass), so it sits on reinforced floor inside reinforced
--- walls, the pack's least-radiant (`content/compositions.luau`), and the
--- sections stop air (turbine.dm:10). The tile ahead of the outlet, (5, 1),
--- starts as wall, sealing off an empty exhaust chamber at (6..7, 1). The
--- player stands in the air beside the rotor and the console.
+-- The intake pocket at (1, 1) is hot dense steam, on reinforced floor inside
+-- reinforced walls, which soak the least heat (`content/compositions.luau`).
+-- The tile ahead of the exhaust, (5, 1), starts as wall, sealing off an empty
+-- chamber at (6..7, 1). The player stands in the air beside the console.
 t.world(
     [==[(
     name: "turbine hall",
@@ -62,14 +58,14 @@ t.world(
             structures: [
                 (3, 2, "player_spawn"),
                 (1, 4, "apn", { "device_link_1": "network_card" }),
-                (2, 1, "inlet_compressor", "closed", { "dir": "east" }),
-                (3, 1, "core_rotor", "closed", { "dir": "east" }),
-                (4, 1, "turbine_outlet", "closed", { "dir": "east" }),
+                (2, 1, "steam_inlet", "closed", { "dir": "east" }),
+                (3, 1, "steam_core", "closed", { "dir": "east" }),
+                (4, 1, "steam_exhaust", "closed", { "dir": "east" }),
             ],
             machines: [(4, 3, "turbine_computer")],
             links: [(1, 4, 3, 1), (1, 4, 4, 3)],
             painted: [
-                (1, 1, "hot_nitrogen"),
+                (1, 1, "hot_steam"),
                 (2, 2, "room_air"), (3, 2, "room_air"), (4, 2, "room_air"), (1, 3, "room_air"),
                 (2, 3, "room_air"), (3, 3, "room_air"), (4, 3, "room_air"), (5, 3, "room_air"),
                 (6, 3, "room_air"), (7, 3, "room_air"), (1, 4, "room_air"), (2, 4, "room_air"),
@@ -87,7 +83,7 @@ t.world(
         ".........",
     ],
     blends: {
-        "hot_nitrogen": (rows: [("n2", 1000.0)], temperature_k: 300000.0, amount: per_m3),
+        "hot_steam": (rows: [("water", 1000.0)], temperature_k: 700.0, amount: per_m3),
         "room_air": (rows: [("n2", 32.9), ("o2", 8.7)], temperature_k: 293.15, amount: per_m3),
     },
 )]==],
@@ -101,10 +97,6 @@ t.tick()
 local function reading(player: number): ui_controls.Record
     local panel = ui_controls.record(assert(t.ui(player, CHANNEL), "the console's window is open"))
     return ui_controls.record(panel.data)
-end
-
-local function integrity(player: number): number
-    return ui_controls.number(reading(player).integrity)
 end
 
 -- Runs until `holds` answers true, at most `seconds`: the window redraws
@@ -149,21 +141,13 @@ assert(
     "the switch starts a linked turbine"
 )
 
--- One pass of wear, then the body goes.
-local intake_k = ui_controls.number(reading(p).intake_k)
-local rating_k = ui_controls.number(reading(p).max_temperature_k)
-local under = string.format("the intake reads %.0f K, under %.0f K", intake_k, rating_k)
-assert(intake_k > rating_k, under)
-assert(eventually(function()
-    return integrity(p) < 100
-end, 5), "heat past the rating wears the rotor")
-local before = integrity(p)
+-- The body goes with the run just begun.
 assert(
     t.staff_action(p, "lunatic/tfs:body_gib", { target = t.body_id(p) }).ok,
     "the body that threw the switch is gone"
 )
 
--- A second player opens the console: the run still turns, still wearing.
+-- A second player opens the console: the run still turns.
 local q = t.join()
 t.run_ticks(2)
 assert(t.hands(q).held == nil, "an empty hand opens the console")
@@ -174,9 +158,6 @@ assert(
     end, 5),
     "the run outlives its starter"
 )
-assert(eventually(function()
-    return integrity(q) < before - 0.3
-end, 8), "and its rotor still takes its turns")
 
 -- The rotor's last watts on the record: rows are written only on a change,
 -- whether a turn set them or their lease lapsed.
@@ -195,13 +176,13 @@ end
 assert(t.set_composition(5, 1, "plating"), "the exhaust opens")
 assert(eventually(function()
     return ui_controls.number(reading(q).rpm) > 0
-end, 6), "hot gas through the stages spins the shaft")
+end, 6), "steam through the stages spins the shaft")
 assert((watts() or 0) > 0, "the spinning rotor feeds the grid")
 
 -- Each section's turns canceled outright, as a quarantine or a transfer
 -- off the map does (the engine's docs/luau-api/runtime.md). The watts were
 -- last leased at most one 2 s pass before, for three passes
--- (lib/power/gas_turbine_turns.luau): they hold for 4 s and are gone by 6.
+-- (lib/power/steam_turbine_turns.luau): they hold for 4 s and are gone by 6.
 local function stall(): ()
     local held = assert(watts(), "the rotor has set its watts")
     assert(held > 0, "and is feeding the grid")

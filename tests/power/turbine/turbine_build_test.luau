@@ -1,6 +1,6 @@
 local ui_controls = require("@helpers/ui_controls")
 
--- One gas turbine section, built the long way and taken back apart: a
+-- One steam turbine section, built the long way and taken back apart: a
 -- machine frame, the section's board, its part and the board's five lengths
 -- of cable and five sheets (machine_circuitboards.dm:323-329), then the
 -- maintenance panel it turns behind (turbine.dm:167-192, _machinery.dm:1069).
@@ -27,7 +27,7 @@ t.world([==[(
                 (2, 1, "metal", { "units": 5 }),
                 (4, 1, "cable_coil", { "units": 5 }),
                 (4, 1, "wrench"),
-                (2, 2, "machine_board.inlet_compressor"),
+                (2, 2, "machine_board.steam_inlet"),
                 (4, 2, "screwdriver"),
                 (2, 3, "compressor_part"),
                 (3, 3, "cable_coil", { "units": 5 }),
@@ -87,7 +87,7 @@ assert(site().id == "machine_frame", "five sheets box up into a frame")
 take(4, 1, "cable_coil")
 use_on_site("machine_frame", 2.5)
 assert(site().state == "wired", "five lengths of cable wire it")
-take(2, 2, "machine_board.inlet_compressor")
+take(2, 2, "machine_board.steam_inlet")
 use_on_site("machine_frame", 0.2)
 assert(site().state == "boarded", "the section's board clicks in")
 
@@ -121,18 +121,18 @@ end
 swap()
 assert(t.hands(p).held == "screwdriver", "the screwdriver in the other hand")
 use_on_site("machine_frame", 4.5)
-assert(site().id == "inlet_compressor", "the frame becomes the section its board names")
+assert(site().id == "steam_inlet", "the frame becomes the section its board names")
 assert(site().state == "closed", "with its panel shut")
-assert(site().sprite == "inlet_compressor_closed_s", "facing south, tg's default")
+assert(site().sprite == "turbine_inlet_closed_s", "facing south, tg's default")
 
 -- Open, Alt+click still does not turn it: a section declares no Alt turn,
 -- only the wrench (_machinery.dm:1069-1077).
 local _ = t.messages(p)
-use_on_site("inlet_compressor", 0.2)
+use_on_site("steam_inlet", 0.2)
 assert(site().state == "open", "the screwdriver opens the panel")
 assert(table.find(heard(), "You open the maintenance panel.") ~= nil, "and says so")
 for _, gesture in ipairs({ "alt_primary", "alt_secondary" }) do
-    local section = assert(t.target_at(p, SITE_X, SITE_Y, "inlet_compressor"))
+    local section = assert(t.target_at(p, SITE_X, SITE_Y, "steam_inlet"))
     local offered, why = pcall(t.use_item, p, section, gesture)
     assert(
         not offered and string.find(tostring(why), "does not offer that gesture", 1, true) ~= nil,
@@ -140,15 +140,15 @@ for _, gesture in ipairs({ "alt_primary", "alt_secondary" }) do
     )
 end
 t.run_ticks(2)
-assert(site().sprite == "inlet_compressor_open_s", "Alt+click leaves an open section put")
+assert(site().sprite == "turbine_inlet_open_s", "Alt+click leaves an open section put")
 assert(#t.ledger_rows("Rotated") == 0, "and records no turn")
 
 -- The wrench turns it clockwise (tg `turn(dir, -90)`, _machinery.dm:1074).
 swap()
 take(4, 1, "wrench")
-use_on_site("inlet_compressor", 0.2)
+use_on_site("steam_inlet", 0.2)
 assert(
-    site().sprite == "inlet_compressor_open_w",
+    site().sprite == "turbine_inlet_open_w",
     "the wrench turns an open section: " .. tostring(site().sprite)
 )
 assert(table.find(heard(), "You turn the section a quarter round.") ~= nil, "and says so")
@@ -164,9 +164,9 @@ local metal_before = t.count_items("metal")
 local coil_before = t.count_items("cable_coil")
 swap()
 take(2, 1, "crowbar")
-use_on_site("inlet_compressor", 0.2)
+use_on_site("steam_inlet", 0.2)
 assert(site().id == "machine_frame", "a frame is left standing")
 assert(t.count_items("compressor_part") == 1, "the part comes back out of its socket")
-assert(t.count_items("machine_board.inlet_compressor") == 1, "and the board")
+assert(t.count_items("machine_board.steam_inlet") == 1, "and the board")
 assert(t.count_items("metal") == metal_before + 1, "and one pile of the board's five sheets")
 assert(t.count_items("cable_coil") == coil_before + 1, "and one pile of its ten lengths of cable")

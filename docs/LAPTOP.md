@@ -164,13 +164,13 @@ word; locked APCs remain gated on `unlocked` and are never auto-joined.
 The laptop is a network endpoint (`class = "terminal"`) able to join access
 points and run downloaded `.app` clients (`content/lib/embedded_system.luau`,
 `content/lib/laptop_apps.luau`). Clicking an open, powered laptop onto an
-embedded-app target (`turbine_computer`, `core_rotor`, or `steam_core`) checks
+embedded-app target (`turbine_computer` or `steam_core`) checks
 the actor's carried access or the laptop's card slot (or silicon status),
-writes `<filename>.app` (e.g. `gas_turbine_control.app`) to the laptop's A:
+writes `<filename>.app` (e.g. `turbine_control.app`) to the laptop's A:
 store, and clears any prior MAC revocation on that target. Installed `.app`
 files on A: appear as launchers on the powered desktop and also launch from
 their Files package card (including UID 0), rechecking access and opening the
-remote app window over the shared device network (`docs/power/gas-turbine.md`).
+remote app window over the shared device network (`docs/power/steam-turbine.md`).
 Closing the lid or switching off closes all open remote app windows.
 
 ## Reference

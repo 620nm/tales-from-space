@@ -5,8 +5,8 @@ local ui_controls = require("@helpers/ui_controls")
 -- round start a console auto-links the first working turbine on its own
 -- hub (while a console on a hub with no turbine stays unlinked), opening
 -- it reads the rotor over the wire, and its power switch and intake valve
--- drive it the same way (lib/power/gas_turbine_console.luau over
--- lib/power/gas_turbine_service.luau).
+-- drive it the same way (lib/power/turbine_console.luau over
+-- lib/power/turbine_service.luau).
 
 local CHANNEL = "turbine"
 
@@ -47,9 +47,9 @@ t.world(
                 (4, 4, "player_spawn"),
                 (1, 2, "apn", { "device_link_1": "network_card" }),
                 (4, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
-                (2, 3, "inlet_compressor", "closed", { "dir": "east" }),
-                (3, 3, "core_rotor", "closed", { "dir": "east" }),
-                (4, 3, "turbine_outlet", "closed", { "dir": "east" }),
+                (2, 3, "steam_inlet", "closed", { "dir": "east" }),
+                (3, 3, "steam_core", "closed", { "dir": "east" }),
+                (4, 3, "steam_exhaust", "closed", { "dir": "east" }),
             ],
             machines: [
                 (3, 4, "turbine_computer"),
@@ -106,7 +106,7 @@ local function open_console(x: number, y: number): ()
     t.run_ticks(2)
 end
 
--- At round start, the console sharing the APN hub with `core_rotor`
+-- At round start, the console sharing the APN hub with `steam_core`
 -- auto-links before anyone opens it; the console on the empty hub stays
 -- unlinked.
 local gas_console = assert(t.target_at(p, 5, 4, "turbine_computer"))
@@ -116,7 +116,7 @@ assert(
         local target = t.field(gas_console, "lunatic/tfs:turbine_target")
         return type(target) == "string" and target ~= ""
     end, 2),
-    "console auto-links core_rotor at round start before opening"
+    "console auto-links steam_core at round start before opening"
 )
 assert(
     t.field(empty_console, "lunatic/tfs:turbine_target") == nil,
@@ -136,7 +136,7 @@ t.run_ticks(2)
 -- The console on the turbine's hub opens already auto-linked and connects
 -- without manual selection.
 open_console(5, 4)
-assert(script_data().linked == true, "console opens auto-linked to core_rotor")
+assert(script_data().linked == true, "console opens auto-linked to steam_core")
 assert(ui_controls.find(p, "/unlinked", scope()) == nil, "no unlinked notice is shown")
 local candidates = ui_controls.rows(script_data().candidates)
 assert(#candidates == 1, "the working turbine is offered")

@@ -3,20 +3,20 @@ local ui_controls = require("@helpers/ui_controls")
 local ui_files = require("@helpers/ui_files")
 
 -- Embedded system, connected clients, audit history, and remote laptop `.app`
--- control for the gas turbine:
+-- control for the steam turbine:
 -- 1. Direct `turbine_computer` control needs no ID, logs as `root`, and shows
 --    connected clients and audit history.
 -- 2. Clicking a powered laptop onto `turbine_computer` requires engineering
---    access and writes `gas_turbine_control.app` into the laptop's FileStore.
--- 3. Clicking an authenticated laptop directly onto `core_rotor` (no console
---    needed) also writes `gas_turbine_control.app` targeting that rotor.
--- 4. Launching `gas_turbine_control.app` on the same hub controls the turbine,
+--    access and writes `turbine_control.app` into the laptop's FileStore.
+-- 3. Clicking an authenticated laptop directly onto `steam_core` (no console
+--    needed) also writes `turbine_control.app` targeting that rotor.
+-- 4. Launching `turbine_control.app` on the same hub controls the turbine,
 --    logs changes under the authenticated user's name, and lists clients/history.
 -- 5. Disconnecting the laptop from a privileged viewer revokes its access;
 --    re-downloading clears revocation; walking off-network prevents remote control.
 
 local CONSOLE_CHANNEL = "turbine"
-local REMOTE_CHANNEL = "app.gas_turbine_control"
+local REMOTE_CHANNEL = "app.turbine_control"
 
 t.world(
     [==[(
@@ -50,9 +50,9 @@ t.world(
                 (4, 4, "player_spawn", { "jobs": "assistant" }),
                 (2, 1, "apn"),
                 (3, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
-                (2, 3, "inlet_compressor", "closed", { "dir": "east" }),
-                (3, 3, "core_rotor", "closed", { "dir": "east" }),
-                (4, 3, "turbine_outlet", "closed", { "dir": "east" }),
+                (2, 3, "steam_inlet", "closed", { "dir": "east" }),
+                (3, 3, "steam_core", "closed", { "dir": "east" }),
+                (4, 3, "steam_exhaust", "closed", { "dir": "east" }),
             ],
             machines: [(3, 4, "turbine_computer")],
             links: [(3, 1, 3, 3), (3, 1, 3, 4)],
@@ -125,7 +125,7 @@ end
 
 local function find_app_file(): ui_controls.Record?
     for _, file in desktop_files() do
-        if file.store == "host" and file.name == "gas_turbine_control" and file.ext == "app" then
+        if file.store == "host" and file.name == "turbine_control" and file.ext == "app" then
             return file
         end
     end
@@ -272,7 +272,7 @@ t.run_ticks(2)
 walk("east", 1)
 laptop.take(p, 5, 2)
 
--- Authenticated laptop clicking `turbine_computer` downloads `gas_turbine_control.app`.
+-- Authenticated laptop clicking `turbine_computer` downloads `turbine_control.app`.
 walk("south", 2)
 walk("west", 1)
 t.click(p, 3, 4, assert(t.target_at(p, 3, 4, "turbine_computer")))
@@ -280,7 +280,7 @@ t.run_ticks(2)
 t.use_self(p)
 t.run_ticks(2)
 local downloaded = find_app_file()
-assert(downloaded ~= nil, "authenticated laptop downloads gas_turbine_control.app")
+assert(downloaded ~= nil, "authenticated laptop downloads turbine_control.app")
 local app_uid = ui_controls.number(downloaded.uid)
 assert(app_uid == 0, "first downloaded .app file receives uid 0")
 local apps_bar_launch = ui_controls.find(p, "/app/" .. tostring(app_uid) .. "/launch", scope_of(nil))
@@ -327,16 +327,16 @@ assert(find_app_file() == nil, "installed .app file can be deleted from Files")
 t.ui_close(p)
 t.run_ticks(2)
 
--- 3. Direct download from `core_rotor` (no `turbine_computer` involved!).
+-- 3. Direct download from `steam_core` (no `turbine_computer` involved!).
 walk("east", 1)
 walk("north", 2)
 walk("west", 2)
-t.click(p, 3, 3, assert(t.target_at(p, 3, 3, "core_rotor")))
+t.click(p, 3, 3, assert(t.target_at(p, 3, 3, "steam_core")))
 t.run_ticks(2)
 t.use_self(p)
 t.run_ticks(2)
 local direct_app = find_app_file()
-assert(direct_app ~= nil, "clicking core_rotor directly downloads gas_turbine_control.app")
+assert(direct_app ~= nil, "clicking steam_core directly downloads turbine_control.app")
 local direct_uid = ui_controls.number(direct_app.uid)
 t.ui_close(p)
 t.run_ticks(2)
@@ -362,7 +362,7 @@ assert(
         local view = t.ui(p, REMOTE_CHANNEL)
         return view ~= nil and ui_controls.record(ui_controls.record(view).data).connected == true
     end, 5),
-    "remote laptop app connects to core_rotor on the same network"
+    "remote laptop app connects to steam_core on the same network"
 )
 
 local remote_view = data_of(REMOTE_CHANNEL)
@@ -484,14 +484,14 @@ assert(
 assert(data_of(REMOTE_CHANNEL).connected == false, "revoked laptop is disconnected")
 assert(assert(t.structure_at(3, 3)).state == "closed", "turbine remains stopped")
 
--- Re-downloading directly from `core_rotor` clears revocation and restores access.
+-- Re-downloading directly from `steam_core` clears revocation and restores access.
 t.ui_close(p, REMOTE_CHANNEL)
 t.ui_close(p)
 t.run_ticks(2)
 walk("east", 1)
 walk("north", 2)
 walk("west", 2)
-t.click(p, 3, 3, assert(t.target_at(p, 3, 3, "core_rotor")))
+t.click(p, 3, 3, assert(t.target_at(p, 3, 3, "steam_core")))
 t.run_ticks(2)
 t.use_self(p)
 t.run_ticks(2)
@@ -501,7 +501,7 @@ assert(
     eventually(function()
         return data_of(REMOTE_CHANNEL).connected == true and data_of(REMOTE_CHANNEL).revoked == false
     end, 5),
-    "re-downloading from core_rotor re-authorizes laptop"
+    "re-downloading from steam_core re-authorizes laptop"
 )
 
 -- Walking outside the AP's 5-tile radius takes the laptop off-network.

@@ -6,7 +6,7 @@
 -- and a bare-hand check at the new rotor says so.
 
 local LINKED = "lunatic/tfs:turbine_linked"
-local LINE_WHOLE = "The compressor, rotor and outlet lock into one line."
+local LINE_WHOLE = "The inlet, rotor and exhaust lock into one line."
 
 t.world([==[(
     name: "turbine rebuild",
@@ -27,15 +27,15 @@ t.world([==[(
             ],
             structures: [
                 (2, 2, "player_spawn"),
-                (3, 1, "inlet_compressor", "closed", { "dir": "south" }),
-                (3, 2, "core_rotor", "closed", { "dir": "south" }),
-                (3, 3, "turbine_outlet", "closed", { "dir": "south" }),
+                (3, 1, "steam_inlet", "closed", { "dir": "south" }),
+                (3, 2, "steam_core", "closed", { "dir": "south" }),
+                (3, 3, "steam_exhaust", "closed", { "dir": "south" }),
             ],
             items: [
                 (1, 2, "screwdriver"),
                 (2, 1, "crowbar"),
                 (5, 4, "cable_coil", { "units": 10 }),
-                (5, 3, "machine_board.core_rotor"),
+                (5, 3, "machine_board.steam_core"),
                 (5, 2, "rotor_part"),
                 (4, 4, "metal", { "units": 5 }),
             ],
@@ -106,16 +106,16 @@ end
 take(1, 2, "screwdriver")
 swap()
 assert(rotor().fields[LINKED] == true, "the mapped line is linked")
-click(3, 2, "core_rotor", 0.2)
+click(3, 2, "steam_core", 0.2)
 assert(said(LINE_WHOLE), "the check finds the first rotor's line whole")
 
 -- Open the rotor and pry it apart; its frame stays on the tile.
 swap()
-click(3, 2, "core_rotor", 0.2)
+click(3, 2, "steam_core", 0.2)
 assert(rotor().state == "open", "the rotor's panel opens")
 swap()
 take(2, 1, "crowbar")
-click(3, 2, "core_rotor", 0.2)
+click(3, 2, "steam_core", 0.2)
 assert(rotor().id == "machine_frame", "the rotor comes apart into its frame")
 
 -- Round to the east side and build it again from fresh supplies.
@@ -127,7 +127,7 @@ click(3, 2, "machine_frame", 2.5)
 assert(rotor().state == "wired", "five lengths wire the frame")
 swap()
 put_down()
-take(5, 3, "machine_board.core_rotor")
+take(5, 3, "machine_board.steam_core")
 click(3, 2, "machine_frame", 0.2)
 assert(rotor().state == "boarded", "the rotor's board goes in")
 take(5, 2, "rotor_part")
@@ -148,10 +148,10 @@ assert(t.hands(p).held == nil, "and five sheets")
 walk({ "north" }, 4, 2)
 take(4, 3, "screwdriver")
 click(3, 2, "machine_frame", 4.5)
-assert(rotor().id == "core_rotor", "the frame becomes a rotor again")
+assert(rotor().id == "steam_core", "the frame becomes a rotor again")
 assert(rotor().fields[LINKED] == true, "a built rotor standing up onto a whole line links it")
 
 -- And the new rotor answers a check as the old one did.
 swap()
-click(3, 2, "core_rotor", 0.2)
+click(3, 2, "steam_core", 0.2)
 assert(said(LINE_WHOLE), "the check finds the rebuilt rotor's line whole")

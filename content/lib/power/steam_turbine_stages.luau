@@ -1,13 +1,13 @@
 -- Pure Rankine steam turbine thermodynamics and matter readings.
 --
--- Unlike the jet gas turbine (which awards work for any high-pressure gas
+-- Unlike tg's gas turbine (which awards work for any high-pressure gas
 -- expansion), the steam turbine converts only superheated or saturated water
 -- vapor (`water:gas` above 373.15 K) expanding from a hot intake into a cooler,
 -- lower-pressure exhaust condenser. Non-condensable gases (N2, O2) contribute
 -- zero work and raise condenser back-pressure, penalizing the expansion ratio.
 -- Extracted electrical work is strictly subtracted from the exhaust steam's
 -- thermal energy so First and Second Law conservation hold unconditionally.
-local progress_lib = require("@lib/power/gas_turbine_progress")
+local progress_lib = require("@lib/power/turbine_progress")
 
 local steam_turbine_stages = {}
 
@@ -155,6 +155,34 @@ function steam_turbine_stages.rankine_work(
         power_w = power_w,
         rpm = rpm,
     }
+end
+
+-- The shaft speed `kpa` of steam at its boiling point could make in one pass,
+-- let out to a vacuum. The gauge's reading (lib/power/turbine_look.luau),
+-- never the run's.
+function steam_turbine_stages.pressure_rpm(
+    kpa: number,
+    eff_inlet: number,
+    eff_core: number,
+    eff_exhaust: number,
+    pass_seconds: number
+): number
+    if kpa <= 0 then
+        return 0
+    end
+    local moles = kpa * 1000.0 / (R * STEAM_BOIL_K)
+    return steam_turbine_stages.rankine_work(
+        moles,
+        kpa,
+        STEAM_BOIL_K,
+        0,
+        0,
+        eff_inlet,
+        eff_core,
+        eff_exhaust,
+        math.huge,
+        pass_seconds
+    ).rpm
 end
 
 -- Apply signed thermal energy change to `owner` in <=1 MJ chunks, keeping the

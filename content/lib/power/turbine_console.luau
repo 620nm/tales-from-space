@@ -1,21 +1,21 @@
--- The gas turbine control window for both local `turbine_computer` consoles
+-- The turbine control window for both local `turbine_computer` consoles
 -- (embedded system, operating as `root` with no ID required) and remote
--- `laptop` `.app` windows (`app.gas_turbine_control`, operating as the
+-- `laptop` `.app` windows (`app.turbine_control`, operating as the
 -- authenticated user or silicon over the device network). Replies are cached
 -- per device and viewer role (regular vs silicon) and pushed per viewer via
 -- `ui.update` every 2 s while a reader stays open and authorized.
 
 local actor_context = require("@lib/closets/actor_context")
 local connected_clients = require("@lib/connected_clients")
-local console_view = require("@lib/power/gas_turbine_console_view")
+local console_view = require("@lib/power/turbine_console_view")
 local device_networking = require("@lib/device_networking")
 local embedded_system = require("@lib/embedded_system")
-local gas_turbine = require("@lib/power/gas_turbine")
-local gas_turbine_service = require("@lib/power/gas_turbine_service")
+local turbine = require("@lib/power/turbine")
+local turbine_service = require("@lib/power/turbine_service")
 local laptop_apps = require("@lib/laptop_apps")
-local record_lib = require("@lib/power/gas_turbine_record")
+local record_lib = require("@lib/power/turbine_record")
 
-local gas_turbine_console = {}
+local turbine_console = {}
 
 export type SourceMode = console_view.SourceMode
 type RequestOptions = console_view.RequestOptions
@@ -23,9 +23,9 @@ type SessionSnapshot = console_view.SessionSnapshot
 type Watch = console_view.Watch
 
 local CHANNEL = "turbine"
-local REMOTE_CHANNEL = "app.gas_turbine_control"
+local REMOTE_CHANNEL = "app.turbine_control"
 local PRESENTATION = "power/turbine"
-local UI_UPDATE_TOKEN = "gas_turbine_console_ui"
+local UI_UPDATE_TOKEN = "turbine_console_ui"
 local ACTIONS: { [string]: number } = {
     toggle_power = 0,
     regulate = 16,
@@ -39,14 +39,14 @@ table.freeze(ACTIONS)
 local REFRESH_SECONDS = 2
 local PENDING_SECONDS = 5
 
-gas_turbine_console.CHANNEL = CHANNEL
-gas_turbine_console.REMOTE_CHANNEL = REMOTE_CHANNEL
-gas_turbine_console.TARGET = "lunatic/tfs:turbine_target"
-gas_turbine_console.WATCH_TAG = "lunatic/tfs:turbine_console_watched"
-gas_turbine_console.REFRESH_SWEEP = "lunatic/tfs:turbine_console_refresh"
-gas_turbine_console.REFRESH_SECONDS = REFRESH_SECONDS
+turbine_console.CHANNEL = CHANNEL
+turbine_console.REMOTE_CHANNEL = REMOTE_CHANNEL
+turbine_console.TARGET = "lunatic/tfs:turbine_target"
+turbine_console.WATCH_TAG = "lunatic/tfs:turbine_console_watched"
+turbine_console.REFRESH_SWEEP = "lunatic/tfs:turbine_console_refresh"
+turbine_console.REFRESH_SECONDS = REFRESH_SECONDS
 
-local MESSAGE = "lunatic/tfs:lib.gas_turbine_console."
+local MESSAGE = "lunatic/tfs:lib.turbine_console."
 
 local REFUSALS: { [string]: boolean } = {
     not_linked = true,
@@ -66,7 +66,7 @@ local function is_remote_device(device: Handle): boolean
 end
 
 local function is_embedded_console(device: Handle): boolean
-    return (device.base or device.prototype) == gas_turbine.CONSOLE
+    return (device.base or device.prototype) == turbine.CONSOLE
 end
 
 local function channel_for(device: Handle): string
@@ -97,7 +97,7 @@ local function slot(console: Handle): Watch
 end
 
 local function selected(console: Handle): string?
-    local target = sim.field.get(console, gas_turbine_console.TARGET)
+    local target = sim.field.get(console, turbine_console.TARGET)
     return if type(target) == "string" and target ~= "" then target else nil
 end
 
@@ -131,7 +131,7 @@ end
 local function link_target(console: Handle, target_mac: string): ()
     sim.field.set({
         entity = console,
-        key = gas_turbine_console.TARGET,
+        key = turbine_console.TARGET,
         value = target_mac,
     })
     local watch = watches[tostring(console)]
@@ -148,7 +148,7 @@ local function auto_link_console(console: Handle): boolean
     if selected(console) ~= nil then
         return false
     end
-    local rows = gas_turbine_service.candidates(console, false)
+    local rows = turbine_service.candidates(console, false)
     local first = rows[1]
     if first == nil then
         return false
@@ -186,7 +186,7 @@ local function drop_watch_if_empty(console: Handle, key: string): ()
     end
     watches[key] = nil
     if console.alive then
-        sim.tag.remove({ entity = console, tag = gas_turbine_console.WATCH_TAG })
+        sim.tag.remove({ entity = console, tag = turbine_console.WATCH_TAG })
     end
 end
 
@@ -304,7 +304,7 @@ local function request(console: Handle, op: string, opts: RequestOptions?): bool
     sim.link.send({
         subject = console,
         to = target,
-        service = gas_turbine_service.SERVICE,
+        service = turbine_service.SERVICE,
         payload = console_view.build_request_payload(console, watch, op, opts, for_silicon),
         request = true,
         token = if for_silicon then "silicon" else "regular",
@@ -370,7 +370,7 @@ local function watch_reader(console: Handle, reader: Handle): Watch
     next_reader_gen += 1
     current.readers[reader_key] = reader
     current.reader_gen[reader_key] = next_reader_gen
-    sim.tag.add({ entity = console, tag = gas_turbine_console.WATCH_TAG })
+    sim.tag.add({ entity = console, tag = turbine_console.WATCH_TAG })
     return current
 end
 
@@ -398,7 +398,7 @@ local function say(actor: Handle?, key: string): ()
 end
 
 -- Every key this module sends, for the roster file to define.
-function gas_turbine_console.message_keys(): { string }
+function turbine_console.message_keys(): { string }
     return {
         MESSAGE .. "unlinked",
         MESSAGE .. "unreachable",
@@ -408,14 +408,14 @@ function gas_turbine_console.message_keys(): { string }
 end
 
 -- Clear cached console watch state on round bootstrap.
-function gas_turbine_console.reset(): ()
+function turbine_console.reset(): ()
     table.clear(watches)
     table.clear(spawned_consoles)
     next_reader_gen = 0
 end
 
 -- Track spawned embedded consoles and auto-link when a turbine is ready.
-function gas_turbine_console.on_initialized(ev: EntityInitializeDonePayload): ()
+function turbine_console.on_initialized(ev: EntityInitializeDonePayload): ()
     local console = ev.entity
     if not console.alive or not is_embedded_console(console) then
         return
@@ -425,7 +425,7 @@ function gas_turbine_console.on_initialized(ev: EntityInitializeDonePayload): ()
 end
 
 -- Prune despawned embedded consoles from auto-link and watch tracking.
-function gas_turbine_console.on_despawn(ev: EntityDespawnDonePayload): ()
+function turbine_console.on_despawn(ev: EntityDespawnDonePayload): ()
     if ev.result ~= "done" then
         return
     end
@@ -439,7 +439,7 @@ function gas_turbine_console.on_despawn(ev: EntityDespawnDonePayload): ()
 end
 
 -- Drop one remote viewer (or every viewer when `viewer` is nil) from a laptop watch.
-function gas_turbine_console.on_remote_close(laptop: Handle, viewer: Handle?): ()
+function turbine_console.on_remote_close(laptop: Handle, viewer: Handle?): ()
     local key = tostring(laptop)
     local watch = watches[key]
     if watch == nil then
@@ -448,7 +448,7 @@ function gas_turbine_console.on_remote_close(laptop: Handle, viewer: Handle?): (
     if viewer == nil then
         watches[key] = nil
         if laptop.alive then
-            sim.tag.remove({ entity = laptop, tag = gas_turbine_console.WATCH_TAG })
+            sim.tag.remove({ entity = laptop, tag = turbine_console.WATCH_TAG })
         end
         return
     end
@@ -457,7 +457,7 @@ function gas_turbine_console.on_remote_close(laptop: Handle, viewer: Handle?): (
 end
 
 -- Re-verify every open remote viewer on `laptop` after card or `.app` changes.
-function gas_turbine_console.sync_remote_sessions(laptop: Handle): ()
+function turbine_console.sync_remote_sessions(laptop: Handle): ()
     local key = tostring(laptop)
     local watch = watches[key]
     if watch == nil then
@@ -469,7 +469,7 @@ end
 
 -- Drop viewers whose window closed (`wrong_provider`, `out_of_reach`, etc.) so
 -- closed remote windows stop triggering 2 s status polls.
-function gas_turbine_console.on_ui_update_done(ev: UiUpdateDonePayload): ()
+function turbine_console.on_ui_update_done(ev: UiUpdateDonePayload): ()
     if ev.result == "done" or ev.reason == "viewer_disabled" then
         return
     end
@@ -504,8 +504,8 @@ function gas_turbine_console.on_ui_update_done(ev: UiUpdateDonePayload): ()
 end
 
 -- Paged 2 s sweep of watched consoles and open remote laptop app windows.
-function gas_turbine_console.on_sweep_page(ev: SweepPagePayload): ()
-    if ev.sweep ~= gas_turbine_console.REFRESH_SWEEP then
+function turbine_console.on_sweep_page(ev: SweepPagePayload): ()
+    if ev.sweep ~= turbine_console.REFRESH_SWEEP then
         return
     end
     for _, console in ev.entities do
@@ -515,7 +515,7 @@ function gas_turbine_console.on_sweep_page(ev: SweepPagePayload): ()
             watches[key] = nil
         elseif current == nil or not prune(current, true) then
             watches[key] = nil
-            sim.tag.remove({ entity = console, tag = gas_turbine_console.WATCH_TAG })
+            sim.tag.remove({ entity = console, tag = turbine_console.WATCH_TAG })
         else
             device_networking.observe_link_drop(console)
             if current.source_mode == "embedded" then
@@ -532,8 +532,8 @@ function gas_turbine_console.on_sweep_page(ev: SweepPagePayload): ()
     end
 end
 
--- Launch the gas turbine remote app on `laptop` from an installed `.app` manifest.
-function gas_turbine_console.open_remote(
+-- Launch the turbine remote app on `laptop` from an installed `.app` manifest.
+function turbine_console.open_remote(
     laptop: Handle,
     actor: Handle,
     manifest: laptop_apps.AppManifest
@@ -562,9 +562,9 @@ function gas_turbine_console.open_remote(
     end
 end
 
--- Target MAC to embed in a downloaded `gas_turbine_control.app` manifest.
-function gas_turbine_console.target_mac_of(target: Handle): string?
-    if gas_turbine.is_core(target) then
+-- Target MAC to embed in a downloaded `turbine_control.app` manifest.
+function turbine_console.target_mac_of(target: Handle): string?
+    if turbine.is_core(target) then
         local link = sim.link_state(target)
         return if link ~= nil then link.mac else nil
     end
@@ -573,14 +573,14 @@ end
 
 -- Clear revocation on the target rotor (directly or via the console's selected
 -- rotor) when a laptop re-downloads the app in person.
-function gas_turbine_console.reauthorize_target(target: Handle, laptop_mac: string): ()
+function turbine_console.reauthorize_target(target: Handle, laptop_mac: string): ()
     local rotor: Handle? = nil
-    if gas_turbine.is_core(target) then
+    if turbine.is_core(target) then
         rotor = target
     else
         local mac = selected(target)
         if mac ~= nil then
-            rotor = gas_turbine_service.find_rotor_on_hub(target, mac)
+            rotor = turbine_service.find_rotor_on_hub(target, mac)
         end
     end
     if rotor == nil or not rotor.alive then
@@ -605,9 +605,9 @@ function gas_turbine_console.reauthorize_target(target: Handle, laptop_mac: stri
 end
 
 -- `link.service.reply` on either `turbine_computer` or `laptop`.
-function gas_turbine_console.on_reply(ev: LinkServiceReplyPayload): ()
+function turbine_console.on_reply(ev: LinkServiceReplyPayload): ()
     local console = ev.self
-    if ev.service ~= gas_turbine_service.SERVICE or not console.alive then
+    if ev.service ~= turbine_service.SERVICE or not console.alive then
         return
     end
     if selected(console) ~= ev.from then
@@ -617,7 +617,7 @@ function gas_turbine_console.on_reply(ev: LinkServiceReplyPayload): ()
     if watch == nil then
         return
     end
-    local reply = gas_turbine_service.sanitize_reply(ev.payload)
+    local reply = turbine_service.sanitize_reply(ev.payload)
     if reply == nil then
         console_view.clear_snapshot_telemetry(watch.regular)
         watch.regular.pending_actor, watch.regular.pending_op = nil, nil
@@ -665,18 +665,18 @@ function gas_turbine_console.on_reply(ev: LinkServiceReplyPayload): ()
 end
 
 -- A request the link never delivered settles here; the window clears its cache.
-function gas_turbine_console.on_send_done(ev: LinkServiceSendDonePayload): ()
+function turbine_console.on_send_done(ev: LinkServiceSendDonePayload): ()
     local console = ev.self
     if
         console == nil
-        or ev.service ~= gas_turbine_service.SERVICE
+        or ev.service ~= turbine_service.SERVICE
         or ev.result == "done"
         or not console.alive
     then
         return
     end
     local proto = console.base or console.prototype
-    if proto ~= gas_turbine.CONSOLE and proto ~= "laptop" then
+    if proto ~= turbine.CONSOLE and proto ~= "laptop" then
         return
     end
     if ev.to ~= selected(console) then
@@ -697,7 +697,7 @@ function gas_turbine_console.on_send_done(ev: LinkServiceSendDonePayload): ()
 end
 
 -- Refresh an open console or remote app window after a network join or release.
-function gas_turbine_console.on_network_refresh(device: Handle): ()
+function turbine_console.on_network_refresh(device: Handle): ()
     if not device.alive then
         return
     end
@@ -720,7 +720,7 @@ function gas_turbine_console.on_network_refresh(device: Handle): ()
 end
 
 -- The candidate list and network online status follow the forest.
-function gas_turbine_console.on_directory_changed(): ()
+function turbine_console.on_directory_changed(): ()
     for _, key in sorted_spawned_console_keys() do
         local console = spawned_consoles[key]
         if console == nil then
@@ -755,7 +755,7 @@ function gas_turbine_console.on_directory_changed(): ()
 end
 
 -- `interaction.use` on `turbine_computer`: an empty hand opens a powered console.
-function gas_turbine_console.use(ev: InteractionUsePayload): boolean | { replaced: boolean }
+function turbine_console.use(ev: InteractionUsePayload): boolean | { replaced: boolean }
     if ev.implement ~= nil then
         return { replaced = false }
     end
@@ -767,8 +767,8 @@ function gas_turbine_console.use(ev: InteractionUsePayload): boolean | { replace
 end
 
 -- `interaction.act` on either the embedded console (`turbine`) or a remote
--- laptop app (`app.gas_turbine_control`).
-function gas_turbine_console.act(ev: InteractionActPayload): boolean | { replaced: boolean }
+-- laptop app (`app.turbine_control`).
+function turbine_console.act(ev: InteractionActPayload): boolean | { replaced: boolean }
     if ev.channel ~= CHANNEL and ev.channel ~= REMOTE_CHANNEL then
         return { replaced = false }
     end
@@ -782,7 +782,7 @@ function gas_turbine_console.act(ev: InteractionActPayload): boolean | { replace
             embedded_system.check_remote_channel(console, actor, REMOTE_CHANNEL)
         if not allowed then
             ui.close_all({ owner = console, viewer = actor, channel = REMOTE_CHANNEL })
-            gas_turbine_console.on_remote_close(console, actor)
+            turbine_console.on_remote_close(console, actor)
             if refusal_key ~= nil then
                 say(actor, refusal_key)
             end
@@ -852,4 +852,4 @@ function gas_turbine_console.act(ev: InteractionActPayload): boolean | { replace
     return true
 end
 
-return gas_turbine_console
+return turbine_console

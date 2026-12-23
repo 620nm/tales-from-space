@@ -85,7 +85,7 @@ const STRUCTURE_SECTIONS = {
     "solar",
     "steam_generator",
     "utility_outlet_port",
-    "core_rotor",
+    "steam_core",
     "access_point",
   ],
   machines: ["cadaver_chamber", "optable", "iv_drip"],

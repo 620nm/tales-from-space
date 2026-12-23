@@ -1,11 +1,11 @@
 -- View model, candidate formatting, history merging, and service request
--- builders for the gas turbine control console and remote laptop app.
+-- builders for the turbine control console and remote laptop app.
 
 local connected_clients = require("@lib/connected_clients")
 local device_networking = require("@lib/device_networking")
-local gas_turbine_service = require("@lib/power/gas_turbine_service")
+local turbine_service = require("@lib/power/turbine_service")
 
-local gas_turbine_console_view = {}
+local turbine_console_view = {}
 
 export type SourceMode = "embedded" | "remote_app"
 
@@ -16,7 +16,7 @@ export type RequestOptions = {
 }
 
 export type SessionSnapshot = {
-    status: gas_turbine_service.Status?,
+    status: turbine_service.Status?,
     status_mac: string?,
     privileged: boolean,
     revoked: boolean,
@@ -38,7 +38,7 @@ export type Watch = {
     silicon: SessionSnapshot,
 }
 
-function gas_turbine_console_view.new_snapshot(): SessionSnapshot
+function turbine_console_view.new_snapshot(): SessionSnapshot
     return {
         status = nil,
         status_mac = nil,
@@ -53,7 +53,7 @@ function gas_turbine_console_view.new_snapshot(): SessionSnapshot
     }
 end
 
-function gas_turbine_console_view.clear_snapshot_telemetry(snap: SessionSnapshot): ()
+function turbine_console_view.clear_snapshot_telemetry(snap: SessionSnapshot): ()
     snap.status = nil
     snap.status_mac = nil
     snap.clients = nil
@@ -61,8 +61,8 @@ function gas_turbine_console_view.clear_snapshot_telemetry(snap: SessionSnapshot
     snap.privileged = false
 end
 
-function gas_turbine_console_view.reset_snapshot(snap: SessionSnapshot): ()
-    gas_turbine_console_view.clear_snapshot_telemetry(snap)
+function turbine_console_view.reset_snapshot(snap: SessionSnapshot): ()
+    turbine_console_view.clear_snapshot_telemetry(snap)
     snap.revoked = false
     snap.pending_op = nil
     snap.pending_actor = nil
@@ -70,26 +70,26 @@ function gas_turbine_console_view.reset_snapshot(snap: SessionSnapshot): ()
     snap.status_pending_since = 0
 end
 
-function gas_turbine_console_view.default_auto_discover(watch: Watch): boolean
+function turbine_console_view.default_auto_discover(watch: Watch): boolean
     return watch.source_mode == "remote_app"
 end
 
-function gas_turbine_console_view.is_silicon_viewer(watch: Watch, viewer: Handle?): boolean
+function turbine_console_view.is_silicon_viewer(watch: Watch, viewer: Handle?): boolean
     return watch.source_mode == "remote_app" and connected_clients.actor_is_silicon(viewer)
 end
 
-function gas_turbine_console_view.snapshot_for(watch: Watch, viewer: Handle?): SessionSnapshot
-    return if gas_turbine_console_view.is_silicon_viewer(watch, viewer)
+function turbine_console_view.snapshot_for(watch: Watch, viewer: Handle?): SessionSnapshot
+    return if turbine_console_view.is_silicon_viewer(watch, viewer)
         then watch.silicon
         else watch.regular
 end
 
 -- The candidates as the window spells them: duplicate names carry their MAC.
-function gas_turbine_console_view.candidates(
+function turbine_console_view.candidates(
     console: Handle,
     network_wide: boolean
-): { gas_turbine_service.Candidate }
-    local rows = gas_turbine_service.candidates(console, network_wide)
+): { turbine_service.Candidate }
+    local rows = turbine_service.candidates(console, network_wide)
     local names: { [string]: number } = {}
     for _, row in rows do
         names[row.name] = (names[row.name] or 0) + 1
@@ -104,7 +104,7 @@ end
 
 -- Merge rotor audit history and local device network logs ascending by tick,
 -- retaining the most recent `MAX_HISTORY` entries deterministically.
-function gas_turbine_console_view.merge_history(
+function turbine_console_view.merge_history(
     rotor_history: { connected_clients.HistoryEntry }?,
     device_history: { connected_clients.HistoryEntry }
 ): { connected_clients.HistoryEntry }
@@ -151,7 +151,7 @@ function gas_turbine_console_view.merge_history(
 end
 
 -- Build the plain-data UI view for one viewer of a console or remote app.
-function gas_turbine_console_view.view(
+function turbine_console_view.view(
     console: Handle,
     watch: Watch,
     target: string?,
@@ -160,14 +160,14 @@ function gas_turbine_console_view.view(
     local network = device_networking.snapshot(
         console,
         viewer,
-        gas_turbine_console_view.default_auto_discover(watch)
+        turbine_console_view.default_auto_discover(watch)
     )
     local network_online = network.online
-    local silicon = gas_turbine_console_view.is_silicon_viewer(watch, viewer)
+    local silicon = turbine_console_view.is_silicon_viewer(watch, viewer)
     local snap = if silicon then watch.silicon else watch.regular
     local rows: { { mac: string, name: string, selected: boolean } } = {}
     local available = false
-    for _, row in gas_turbine_console_view.candidates(console, silicon) do
+    for _, row in turbine_console_view.candidates(console, silicon) do
         local mine = row.mac == target
         available = available or mine
         rows[#rows + 1] = { mac = row.mac, name = row.name, selected = mine }
@@ -209,14 +209,14 @@ function gas_turbine_console_view.view(
         if snap.privileged then
             out.privileged = true
             out.clients = snap.clients or {}
-            out.history = gas_turbine_console_view.merge_history(snap.history, device_history)
+            out.history = turbine_console_view.merge_history(snap.history, device_history)
         end
     end
     return out
 end
 
 -- Build the addressed `turbine.control` service request payload for `op`.
-function gas_turbine_console_view.build_request_payload(
+function turbine_console_view.build_request_payload(
     console: Handle,
     watch: Watch,
     op: string,
@@ -242,4 +242,4 @@ function gas_turbine_console_view.build_request_payload(
     return payload
 end
 
-return gas_turbine_console_view
+return turbine_console_view

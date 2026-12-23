@@ -41,7 +41,6 @@ type PendingDownload = {
 -- the handler-time registry populated by roster files).
 embedded_system.TARGET_PROTOTYPES = table.freeze({
     "turbine_computer",
-    "core_rotor",
     "steam_core",
     "android",
     "android_shell",

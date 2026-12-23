@@ -702,11 +702,6 @@ add_group("structure", "power", "generation", {
     entry("generator", { "generator", "power", "source", "electricity", "engine" }, { "name" }, nil),
     entry("solar", { "solar", "panel", "power", "sun", "array", "generator" }, { "name" }, nil),
     entry("steam_generator", { "steam", "generator", "turbine", "power", "heat", "pipe" }, { "name", "pipe", "channel" }, unary_atmos_properties("l3", nil)),
-    entry("core_rotor", { "turbine", "rotor", "generator", "power", "gas", "engine" }, { "name", "running", "dir", "state" }, {
-        flag_row("running", "lunatic/tfs:editor.core_rotor.running", GROUP_BEHAVIOR, false),
-    }),
-    entry("inlet_compressor", { "turbine", "compressor", "inlet", "power", "gas" }, { "name", "dir", "state" }, nil),
-    entry("turbine_outlet", { "turbine", "outlet", "exhaust", "power", "gas" }, { "name", "dir", "state" }, nil),
     entry("steam_core", { "steam", "turbine", "rankine", "rotor", "generator", "power", "engine" }, { "name", "running", "dir", "state" }, {
         flag_row("running", "lunatic/tfs:editor.steam_core.running", GROUP_BEHAVIOR, false),
     }),

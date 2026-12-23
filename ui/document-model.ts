@@ -97,7 +97,7 @@ export interface DeviceNetworkView {
   hubs?: NetworkHubRow[];
 }
 
-/** The gas turbine console's view (content/lib/power/gas_turbine_console.luau). */
+/** The turbine console's view (content/lib/power/turbine_console.luau). */
 export interface TurbineCandidate {
   mac?: string;
   name?: string;

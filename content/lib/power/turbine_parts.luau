@@ -1,11 +1,11 @@
--- The gas turbine's three installable parts and the ladder each climbs,
+-- The turbine's three installable parts and the ladder each climbs,
 -- tg's `/obj/item/turbine_parts` (code/modules/power/turbine/turbine_parts.dm).
 -- One socket kind per section; four tiers (TURBINE_PART_TIER_ONE..FOUR,
 -- code/__DEFINES/turbine_defines.dm:26-29). `component.efficiency` carries
 -- tg's TURBINE_MAX_EFFICIENCY verbatim rather than this pack's stock-part
 -- ladder (lib/stock_parts.luau). The rated rpm and temperature each tier
 -- carries are said on the part's examine line (`examine`) and are the
--- ratings the running turbine reads (lib/power/gas_turbine_record.luau).
+-- ratings the running turbine reads (lib/power/turbine_record.luau).
 export type PartKind = "compressor" | "rotor" | "stator"
 
 local turbine_parts = {}
