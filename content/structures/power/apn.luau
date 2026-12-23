@@ -2,17 +2,19 @@
 -- (lib/power/area_power.luau) that is also the room's hub. What a battery
 -- and a network card make of an area box (lib/power/area_box.luau).
 --
--- A device drawing power through this box is a device this box feeds, and
--- the engine sews exactly that edge every electrical pass: the fittings on
--- its lighting circuit, the fans on its wire, and anything on a cord into a
--- utility outlet port it stands behind, all of them children of it without
--- an engineer joining a single one (the engine's docs/devices/hardwired.md).
+-- Its network goes wherever its cable does. A machine with no network joins
+-- the nearest one by itself (`auto_join`): a fitting or a fan on this box's
+-- wire, and anything whose cord reaches a utility outlet port the wire runs
+-- under, whichever box powers it. A port is only the box's reach, never a
+-- thing on the network (the engine's docs/devices/hardwired.md).
 --
 -- SEVENTEEN TILES, which is the air alarm's number and its argument
 -- (structures/access/air_alarm.luau): a Chebyshev seventeen covers a
 -- commissioned hull from anywhere near the middle of it. The edges this box
 -- makes are made by the cable and skip the radius outright; what it bounds
--- is the joins an engineer makes BY HAND at the panel.
+-- is the joins an engineer makes BY HAND at the panel. Machines out of its
+-- cable's reach join it by themselves from five tiles, an access point's
+-- reach, so it does not gather up the rooms around it.
 --
 -- NO `accepts`, deliberately: a panel holds whatever is on the far end of
 -- its own wire, and a room contains what a room contains.
@@ -54,5 +56,6 @@ entry.appearance.device = {
 entry.ui = { modules = { "link" }, opens_on_click = false }
 entry.seats = { parts = { layout = "list", cap = 2 } }
 entry.parts = { seat = "parts", slots = { "device_link", "power_cell" } }
-entry.link = { role = "hub", radius = 17, capacity = 64, socket = "device_link", locked = true }
+entry.link =
+    { role = "hub", radius = 17, auto_radius = 5, capacity = 64, socket = "device_link", locked = true }
 return entry

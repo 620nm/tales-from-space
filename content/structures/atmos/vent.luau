@@ -77,6 +77,7 @@ return {
     link = {
         device_link_interface = true,
         role = "endpoint",
+        auto_join = "nearest",
         class = "atmos",
     },
     occupancy = {},

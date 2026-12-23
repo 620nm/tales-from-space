@@ -1,7 +1,7 @@
 -- Wall-mounted security camera: powers off a utility outlet port (20 W in
 -- ../tgstation/code/game/machinery/camera/camera.dm:2,33) and auto-connects
 -- wirelessly to the nearest online access point without APC hardwiring
--- (`hardwire = false`). Maintenance follows camera.dm:220-230 and
+-- (`auto_join = "never"`). Maintenance follows camera.dm:220-230 and
 -- camera_construction.dm (screwdriver panel, wirecutters deactivate, multitool
 -- status/reconnect, crowbar disassembly back to `wall_frame`).
 return {
@@ -62,7 +62,7 @@ return {
         device_link_interface = true,
         role = "endpoint",
         class = "camera",
-        hardwire = false,
+        auto_join = "never",
     },
     actions = {
         {

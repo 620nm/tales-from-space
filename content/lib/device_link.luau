@@ -25,6 +25,19 @@
 -- than having no line at all.
 local device_link = {}
 
+-- The latch a box with no network locks by.
+device_link.LOCK = "locked"
+
+-- Whether `box`'s own lock is shut: its network lock, else its latch.
+function device_link.locked(box: Handle): boolean
+    local link = sim.link_state(box)
+    if link ~= nil and link.locked ~= nil then
+        return link.locked
+    end
+    local latches = sim.latch.of(box)
+    return latches ~= nil and latches[device_link.LOCK] == true
+end
+
 -- Device class declarations live with their prototypes; the link contract
 -- is in the engine's docs/content-schema/link.md.
 

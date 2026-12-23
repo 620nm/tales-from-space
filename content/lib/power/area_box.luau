@@ -12,6 +12,7 @@
 -- Every exchange is one `sim.structure.replace`. Closing names the parts in
 -- `fit`, so the new box holds those very things: the card keeps its
 -- address, the battery its charge.
+local device_link = require("@lib/device_link")
 local media_drive = require("@lib/media_drive")
 
 local area_box = {}
@@ -27,11 +28,13 @@ local OPEN = "area_box"
 local CROWBAR = "crowbar"
 local MESSAGE = "lunatic/tfs:lib.area_box."
 area_box.OPEN = OPEN
+area_box.COVER_LOCKED = MESSAGE .. "cover_locked"
 area_box.CARD_SEAT = "card"
 area_box.CELL_SEAT = "cell"
 -- The box's own words that outlive an opening: its name, its lock's key and
--- how its cable lines were set.
-area_box.KEPT = "lunatic/tfs:area_box_kept"
+-- how its cable lines were set, each a field of its own so that a map can
+-- say them and a saved map keeps them (structures/power/area_box.luau).
+local KEPT = "lunatic/tfs:kept_"
 -- The access word that unlocks a box with no network lock; empty: anyone.
 area_box.LOCK_KEY = "lunatic/tfs:lock_access"
 
@@ -65,6 +68,48 @@ end
 local LINES = table.freeze({ "l1", "l2", "l3" })
 -- A new power box's lines: fed from L2, feeding L1 and L3.
 area_box.LINE_DEFAULTS = table.freeze({ l1 = "output", l2 = "input", l3 = "output" }) :: { [string]: string }
+
+-- The kept words that are text; each line keeps a reserve flag beside them.
+local KEPT_WORDS = table.freeze({ "name", "key", "l1", "l2", "l3" })
+
+-- The open box's `placement` knobs: what it kept, for a map to say.
+function area_box.placement(lock_words: { string }, line_modes: { string }): { [string]: { [string]: any } }
+    local function knob(word: string, kind: string, default: string | boolean, options: { string }?): { [string]: any }
+        return {
+            field = KEPT .. word,
+            kind = kind,
+            default = default,
+            options = options,
+            label = "lunatic/tfs:editor.area_box.kept_" .. word,
+        }
+    end
+    local knobs = {
+        kept_name = knob("name", "text", ""),
+        kept_key = knob("key", "choice", "", lock_words),
+    }
+    for _, line in LINES do
+        knobs["kept_" .. line] = knob(line, "choice", "", line_modes)
+        knobs["kept_" .. line .. "_reserve"] = knob(line .. "_reserve", "flag", false)
+    end
+    return knobs
+end
+
+local function read_kept(box: Handle): Kept
+    local keys: { string } = {}
+    for _, word in KEPT_WORDS do
+        keys[#keys + 1] = KEPT .. word
+    end
+    for _, line in LINES do
+        keys[#keys + 1] = KEPT .. line .. "_reserve"
+    end
+    local kept: Kept = {}
+    for key, value in sim.field.read(box, keys) do
+        if value ~= "" then
+            kept[string.sub(key, #KEPT + 1)] = value
+        end
+    end
+    return kept
+end
 
 local tickets: { [number]: Ticket } = {}
 local next_ticket = 0
@@ -140,7 +185,7 @@ end
 -- The placement bag a closing box stands up with. A power box always says
 -- its lines: a replacement given no bag stands without its entry's defaults.
 local function props_of(box: Handle, product: Product): { [string]: boolean | number | string }?
-    local kept: Kept = sim.field.get(box, area_box.KEPT) or {}
+    local kept = read_kept(box)
     local props: { [string]: boolean | number | string } = {}
     if kept.name ~= nil then
         props.name = kept.name
@@ -160,8 +205,8 @@ local function props_of(box: Handle, product: Product): { [string]: boolean | nu
 end
 
 -- A crowbar on a finished box: the cover comes open and the parts stay in
--- it. `locked` is the box's own lock; `before` runs once it will open.
-function area_box.open(ev: InteractionUsePayload, locked: boolean, before: ((Handle) -> ())?): UseResult
+-- it, unless its own lock is shut.
+function area_box.open(ev: InteractionUsePayload): UseResult
     local box, crowbar = ev.subject, ev.implement
     if crowbar == nil or crowbar.prototype ~= CROWBAR or ev.gesture ~= "primary" then
         return { replaced = false }
@@ -170,8 +215,8 @@ function area_box.open(ev: InteractionUsePayload, locked: boolean, before: ((Han
     if product == nil or at == nil then
         return { replaced = false }
     end
-    if locked then
-        return { refused = MESSAGE .. "cover_locked" }
+    if device_link.locked(box) then
+        return { refused = area_box.COVER_LOCKED }
     end
     local command: StructureReplaceCommand = {
         remove = { box },
@@ -185,9 +230,6 @@ function area_box.open(ev: InteractionUsePayload, locked: boolean, before: ((Han
         parts = sim.seat.contents(box, "parts"),
         kept = kept_of(box, product),
     }
-    if before ~= nil then
-        before(box)
-    end
     -- The parts land on the tile as the box comes down; `replaced` puts
     -- them back in.
     if not queue(command, ticket) then
@@ -300,8 +342,8 @@ function area_box.replaced(ev: StructureReplaceDonePayload): ()
         send(ticket.actor, MESSAGE .. "closed")
         return
     end
-    if ticket.kept ~= nil then
-        sim.field.set({ entity = box, key = area_box.KEPT, value = ticket.kept })
+    for word, value in ticket.kept or {} do
+        sim.field.set({ entity = box, key = KEPT .. word, value = value })
     end
     for _, part in ticket.parts or {} do
         for _, slot in SEATS do
@@ -325,23 +367,15 @@ function area_box.transferred(ev: EntityTransferDonePayload): ()
 end
 
 function area_box.register(): ()
-    local text = { kind = "str", max_bytes = 256, optional = true }
-    sim.define("entity_field", area_box.KEPT, {
-        schema = {
-            kind = "record",
-            fields = {
-                name = text,
-                key = text,
-                l1 = text,
-                l2 = text,
-                l3 = text,
-                l1_reserve = "bool?",
-                l2_reserve = "bool?",
-                l3_reserve = "bool?",
-            },
-        },
-        replicate = "server",
-    })
+    for _, word in KEPT_WORDS do
+        sim.define("entity_field", KEPT .. word, {
+            schema = { kind = "str", max_bytes = 1024 },
+            replicate = "server",
+        })
+    end
+    for _, line in LINES do
+        sim.define("entity_field", KEPT .. line .. "_reserve", { schema = "bool", replicate = "server" })
+    end
 end
 
 -- The hint a finished box adds for its crowbar.

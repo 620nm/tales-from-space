@@ -213,3 +213,52 @@ drop()
 use(3, 1, "apn")
 assert(lines() == before, "its lines stand: " .. lines() .. " for " .. before)
 assert(assert(t.examine(p, 3, 1, t.target_at(p, 3, 1, "apn"))).title == "The Commons", "and its name")
+
+-- ---------------------------------------------------------------
+-- 7. AN OPEN BOX A MAP SAVED closes into the box it was: its parts, what
+--    was left in the cell, and what it kept of its old self.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "saved open box",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: ["####", "#..#", "####"],
+            structures: [
+                (2, 1, "player_spawn"),
+                (1, 1, "area_box", {
+                    "mount": "north",
+                    "card": "network_card",
+                    "cell": "power_cell.tier_2",
+                    "charge.cell": 0.25,
+                    "kept_name": "The Commons",
+                    "kept_key": "station.engineering",
+                    "kept_l1": "input",
+                    "kept_l1_reserve": true,
+                }),
+            ],
+            items: [(2, 1, "crowbar")],
+            conduits: [(x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15)],
+        ),
+    ],
+)]==],
+    0
+)
+p = t.join()
+t.run_ticks(10)
+hold(2, 1, "crowbar")
+use(1, 1, "area_box")
+assert(standing(1) == "apn", "both parts: " .. standing(1))
+assert(math.abs(charge(1) - TIER_2_J / 4) < 1, "a quarter full, as saved: " .. charge(1))
+assert(assert(t.examine(p, 1, 1, t.target_at(p, 1, 1, "apn"))).title == "The Commons", "by its name")
+drop()
+use(1, 1, "apn")
+local line = assert(power_window.ports(p)[1])
+assert(line.mode == "input" and line.reserve, "with its line set: " .. line.mode)
+ui_controls.toggle(p, "link_lock")
+t.tick()
+assert(has(overlays(1), "apcov_locked"), "and keyed as it was")

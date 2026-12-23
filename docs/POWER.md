@@ -61,7 +61,7 @@ after its three lines; the dispenser and RPD dispense the adapter
 
 ## Floor outlet covers and LSPU
 
-Utility outlet ports are flush floor plates with a removable cap (starting closed; empty-hand click toggles it, tools keep priority). Closing hides the three cable-layer lamps without changing delivery. Hovering an open port draws lines to visible devices: a green arrow (powered), an amber line with a flat end (plugged in, no power), a blue double line (networked through this port), green between blue lines (both), or faint dashed gray (in range only). The drawings are `content/connection_looks.luau`; the port's `hover_connections` rules pick one (the engine's `docs/looks/connections.md`).
+Utility outlet ports are flush floor plates with a hinged lid (starting closed; empty-hand click toggles it, tools keep priority). Closing hides the three power lamps, one per cable layer, without changing delivery. Hovering an open port draws lines to visible devices: a green arrow (powered), an amber line with a flat end (plugged in, no power), a blue double line (networked through this port), green between blue lines (both), or faint dashed gray (in range only). The drawings are `content/connection_looks.luau`; the port's `hover_connections` rules pick one (the engine's `docs/looks/connections.md`).
 
 `life_support_power_unit` (LSPU) is an inline manifold bolted onto `station_base` across all five pipe layers without mixing them (`fuse = "per_layer"`). It taps deck cabling on layers 1–3 and holds one `power_cell` behind a screwdriver panel (concealed while closed; cell + charge LED overlaid when open; editor `cell` picker). It delivers fallback power over attached pipenets in priority order (`direct wire -> UOP -> LSPU direct wire -> LSPU battery`), recharges from non-emergency surplus, and drives status LEDs plus dim color-coordinated ambient lights across all states (`powered_*` green, `battery_*` amber, `unpowered*` red/orange, blinking at 0.4 s when active/demanded), including while its panel is open (`tests/power/lspu_test.luau`).
 
@@ -95,9 +95,16 @@ remembers its name, lock key and cable lines. A screwdriver on the open box
 takes the board out. The cell is a real one: any `power_cell` or `battery`
 fits, and a box holds exactly the charge its cell does.
 
-`apc` carries no network. Its room's lights still dim (the box tells the
-lights on its circuit itself, `sim.flow.fed`), but nothing there is joined
-to anything: an air alarm colors no lights, and a laptop finds no hub.
+`apc` carries no network, so nothing in its room is joined to anything: an
+air alarm there colors no lights and a laptop finds no hub. Lights dim under
+either box, because the box tells the lights on its own circuit
+(`sim.flow.fed`), and a light that comes to another box takes that box's word
+in place of the old one (`lib/light_flags.luau`). A box whose lock is shut
+opens for no crowbar and gives no part to the part exchanger.
+
+A saved map keeps each box's parts and the cell's charge
+(`charge.power_cell_1`), and an open box's own parts, name, key and lines
+(its `kept_*` rows).
 
 ## The panel ladder
 

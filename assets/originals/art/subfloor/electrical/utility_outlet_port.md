@@ -1,53 +1,60 @@
 # Utility Outlet Port artwork
 
-`utility_outlet_port.aseprite` is the editable 32×32 RGBA source, drawn
-through the Aseprite MCP. The fitting is a flush rectangular floor plate
-with a hinged stadium cover over a recessed socket, drawn straight from
-above with no cast shadow.
+`utility_outlet_port.aseprite` is the 32×32 RGBA document. A script in the
+sprite workshop builds it, so change the art there and never by hand here. The
+fitting is a flush floor plate with a hinged lid over a recessed socket, drawn
+straight from above with no cast shadow.
 
-The closed plate occupies a 24×17 footprint at `(4, 8)`. Opening it hinges
-the 16×13 stadium cover northward into `y = 4..8` (`24×21` bounds at `(4, 4)`),
-revealing the recessed interior. Both pictures keep the same floor anchor
-and transparent surroundings; no sprite offset is required.
+The closed plate occupies a 24×17 footprint at `(4, 8)`. Opening it stands the
+lid up behind the well (24×22 bounds at `(4, 3)`). Both pictures keep the same
+floor anchor and transparent surroundings; no sprite offset is required.
 
-## Layers and frames
+The plate is meant to be overlooked. Its face, gap and lit edge are the
+station floor's own `#808080`, `#515255` and `#999999`, which are not swatches
+of `tales-from-space.gpl`, and nothing on the closed plate is darker than a
+floor seam.
 
-Layers, bottom to top: `housing`, `led_l1`, `led_l2`, `led_l3`, `cover`.
-Every layer stays visible, because the bake refuses a hidden one. Frames are
-alternatives for atlas baking, not an animation, and each tag covers one
-frame:
+## Tags and layers
 
-| Frame / tag | `housing` | `led_l*` | `cover` |
+Each tag covers one frame. Every layer stays visible, because the bake refuses
+a hidden one:
+
+| Frame / tag | Layer | Holds |
+| --- | --- | --- |
+| 1 / `closed` | `case` | The shut plate |
+| 2 / `open` | `case` | The well with its six dead gray lamps |
+| 3 / `lit` | `net_l1` `net_l2` `net_l3` `pow_l1` `pow_l2` `pow_l3` | One lit lamp each |
+
+## Lamps
+
+Two rows of three 4×2 lamps, one column per cable layer, starting at
+`x = 9`, `14` and `19`: network on rows 12–13, power on rows 15–16. A lit lamp
+is a white row over a `#c4c4c4` one, so a tint colors it and keeps its shading.
+
+| Lamp | Disconnected | Connected | Active |
 | --- | --- | --- | --- |
-| 1 / `disconnected` | Open socket | Blank | empty |
-| 2 / `connected` | Open socket | Dull cable color | empty |
-| 3 / `active` | Open socket | Bright cable color | empty |
-| 4 / `closed` | empty | empty | Closed cover, whole plate |
+| `pow_l1` | `#565a63` | `#8c0522` | `#ff441b` |
+| `pow_l2` | `#565a63` | `#8c7614` | `#ffd60e` |
+| `pow_l3` | `#565a63` | `#1a2f8f` | `#2647e0` |
 
-## LEDs
-
-One 2×1 LED per cable layer on row 13, each on its own layer and in its
-cable's color. Together the layers give the nine LED pictures:
-
-| Layer | Cable | Pixels | `disconnected` | `connected` | `active` |
-| --- | --- | --- | --- | --- | --- |
-| `led_l1` | Red | `(11, 13)` `(12, 13)` | `#2b2b2b` | `#c61326` | `#ff441b` |
-| `led_l2` | Yellow | `(15, 13)` `(16, 13)` | `#2b2b2b` | `#d9c21a` | `#ffff33` |
-| `led_l3` | Blue | `(19, 13)` `(20, 13)` | `#2b2b2b` | `#2667d1` | `#65b4ff` |
+L3 is a deep blue, apart from the network blue `#00ccff`. `#565a63` is the top
+row of the dead lamp already in `open`; the lower row lands a shade darker
+than the drawn one, too little to see.
 
 The prototype folds the engine's five channel states into these three
 pictures: `disconnected` is itself, `inactive` and `starved` are `connected`,
 and `emergency` and `nominal` are `active`. `channels_in_states = { "open" }`
-draws the LEDs only while the cap is off, so the closed plate shows none of
-them.
+draws the lamps only while the lid is open, so the closed plate shows none of
+them. The network lamps are never lit: an open port shows three dead ones.
 
 ## Atlas
 
-`assets/sprites/95-originals.ron` bakes one layer per sprite:
-`utility_outlet_port` reads `cover` frame 4, `utility_outlet_port_open` reads
-`housing` frame 1, and the nine `uop_led_{l1,l2,l3}_{disconnected,connected,active}`
-sprites read each `led_l*` layer's frames 1–3. Runtime composition selects
-each channel's LED independently and stacks it over the open housing.
+`assets/sprites/95-originals.ron` bakes `utility_outlet_port` and
+`utility_outlet_port_open` from the `closed` and `open` tags, nine
+`uop_pow_{l1,l2,l3}_{disconnected,connected,active}` sprites as `Tinted` copies
+of the `pow_*` layers, and `uop_net_{l1,l2,l3}` untinted from the `net_*`
+layers for a script to color. Runtime composition picks each power lamp
+independently and stacks it over the open well.
 
 The prototype is `content/structures/power/utility_outlet_port.luau`. The
 engine's `docs/content-schema/fixture-states.md` defines channel selection.
