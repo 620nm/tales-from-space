@@ -126,12 +126,8 @@ return {
         -- the relief row's 10 kPa of friction.
         holds = { volume_l = 5.0, rated_kpa = electrolyzer.STOP_KPA },
         transfers = {
-            -- `always`: gas already made drains with the power off. It also
-            -- keeps the row out of the power meter, so the machine bills
-            -- `watts` for as long as it is on.
             {
                 stage = 50,
-                always = true,
                 rule = "relief",
                 phase = "gas",
                 from = { holder = "own" },
