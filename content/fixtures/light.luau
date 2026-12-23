@@ -63,9 +63,10 @@ if sim ~= nil then
 
     -- OFF THE GRID AND BACK. The engine decides where a fitting draws
     -- from -- the grid, its own cell, or nothing -- and says so on the
-    -- edge; what it looks like on its cell is this file's.
+    -- edge, and when another box takes it over; what it looks like on its
+    -- cell, and under a box on stored power, is lib/light_flags.luau's.
     script_definition:handle("flow.source.done", { kind = "react" }, function(ev: FlowSourceDonePayload)
-        light_flags.relight(ev.subject, nil, nil, nil, { source = ev.source, level = ev.level })
+        light_flags.refeed(ev.subject, { source = ev.source, level = ev.level })
     end)
 
     -- A REFIT LANDS. The tube or the replacer's charge is spent first and
