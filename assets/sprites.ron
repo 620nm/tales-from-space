@@ -369,9 +369,6 @@
         "uop_pow_l2_active",
         "uop_pow_l3_connected",
         "uop_pow_l3_active",
-        "uop_net_l1",
-        "uop_net_l2",
-        "uop_net_l3",
         // The steam turbine's screen and lamps, worn only while lit
         // (assets/sprites/63-steam-turbine.ron).
         "turbine_core_screen_green_s",
