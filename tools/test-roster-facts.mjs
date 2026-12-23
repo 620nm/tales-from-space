@@ -346,7 +346,15 @@ fact("chem dispenser, reaction chamber, electrolyzer, and pyrolyzer offer only s
     );
   }
   const structures = roster.structures ?? [];
-  for (const id of ["electrolyzer", "pyrolyzer"]) {
+  const electrolyzer = structures.find((row) => row.id === "electrolyzer");
+  assert(electrolyzer, "roster.structures includes electrolyzer");
+  assert.deepEqual(electrolyzer.palette_states, ["standby"], "electrolyzer offers only standby in the palette");
+  assert.deepEqual(
+    electrolyzer.states,
+    ["standby", "off", "working", "errored", "open_empty", "open_beaker", "open", "destroyed"],
+    "electrolyzer keeps all eight runtime states",
+  );
+  for (const id of ["pyrolyzer"]) {
     const entry = structures.find((row) => row.id === id);
     assert(entry, `roster.structures includes ${id}`);
     assert.deepEqual(entry.palette_states, ["standby"], `${id} offers only standby in the palette`);

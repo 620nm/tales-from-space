@@ -31,16 +31,17 @@ machine default (`_machinery.dm:118`).
 
 | class | tg | who draws on it |
 |---|---|---|
-| `equipment` | AREA_USAGE_EQUIP | every corded structure and machine naming none: `content/machines/*.luau`, `access_point`, `cadaver_chamber`, `freezer`, and the Bay-line `evaporator` and `steam_generator` (not tg atmospherics) |
+| `equipment` | AREA_USAGE_EQUIP | every corded structure and machine naming none: `content/machines/*.luau`, `access_point`, `cadaver_chamber`, `freezer`, and the Bay-line `evaporator` and `steam_generator` and the `electrolyzer` (not tg atmospherics) |
 | `lighting` | AREA_USAGE_LIGHT, `light.dm:12` | `light` |
 | `environment` | AREA_USAGE_ENVIRON, `door.dm:16`, `atmosmachinery.dm:18`, `_air_alarm.dm:10` | `airlock`, `airlock_wide`, `windoor`, `windoor_secure`; `vent`, `bidirectional_vent`, `air_scrubber`, `air_injector`, `pump`, `volume_pump`, `liquid_pump`, `sump_pump`, `temperature_gate`, `temperature_pump`, `filter`, `mixer`, `thermomachine`; `air_alarm` |
 
 ### Powered atmospheric fixture draws
 
-Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_rate_lps × service` on rate-dialed fixtures, or `watts × service` on non-rate fixtures). Active-transfer fixtures bill their power-window average physical load (compression/flow work for gas, thermal rate for heat, moved-volume share for liquid) down to a `25 W` standby floor (`tuning.power.pipe_device_w`, capped at the fixture's ceiling). Script-driven dock heaters (`evaporator`, `steam_generator`) bill flat `atmos.watts` while on. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation; `digital_valve` is likewise unpowered (`0 W`) while remaining remote-controllable.
+Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_rate_lps × service` on rate-dialed fixtures, or `watts × service` on non-rate fixtures). Active-transfer fixtures bill their power-window average physical load (compression/flow work for gas, thermal rate for heat, moved-volume share for liquid) down to a `25 W` standby floor (`tuning.power.pipe_device_w`, capped at the fixture's ceiling). Script-driven machines (`evaporator`, `steam_generator`, `electrolyzer`) bill flat `atmos.watts` while on, working or not. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation; `digital_valve` is likewise unpowered (`0 W`) while remaining remote-controllable.
 
 | fixture | ceiling `watts` (stock ceiling) |
 |---|---|
+| `electrolyzer` | 20 kW |
 | `volume_pump` / `air_injector` / `thermomachine` | 4500 W (4500 W) / 4000 W (1000 W @ 50 L/s) / 3500 W |
 | `sump_pump` / `pump` / `evaporator`, `steam_generator` | 2000 W (400 W @ 10 L/s) / 1500 W / 1200 W |
 | `liquid_pump` / `filter` / `mixer`, `temperature_pump` | 800 W (160 W @ 10 L/s) / 600 W / 500 W |

@@ -277,7 +277,7 @@ supplies the component kit and default theme these screens are built from
 | `documents-desktop.ts`, `documents-embedded.ts` | the shared 16:9 computer screen, laptop wallpaper, physical controls, `.app` launchers, and shared embedded Clients/History chrome |
 | `documents-modules.ts`, `documents-controls.ts`, `documents-device.ts` | readouts, switches, label rows and setpoints, grouped by section, plus linked-device workspaces and lock-refusal dialogs |
 | `documents-choices.ts`, `documents-copier.ts`, `documents-fax.ts`, `documents-paper.ts`, `documents-scrubber.ts`, `documents-turbine.ts` | choice grids, writing/printing surfaces, scrubber/sump panels, and gas/steam turbine consoles |
-| `documents/` | modular script panels: `analyzer.ts`, `build.ts`, `dials.ts`, `dock.ts`, `extras.ts`, `pipe-panel.ts`, `power.ts`, `range-dial.ts`, `shelf.ts`, `status-display.ts`, `strip.ts`, `vessel.ts` |
+| `documents/` | modular script panels: `analyzer.ts`, `build.ts`, `dials.ts`, `dock.ts`, `electrolyzer.ts`, `extras.ts`, `pipe-panel.ts`, `power.ts`, `range-dial.ts`, `shelf.ts`, `status-display.ts`, `strip.ts`, `vessel.ts` |
 | `medical/` | `operating-computer.ts` and `surgery.ts` surgical consoles and procedure choosers |
 | `files.ts`, `files-drive.ts`, `files-editor.ts`, `files-buffer.ts`, `files-create.ts`, `files-programs.ts`, `files-reader.ts` | the shared computer frameset, drives, editing controller, create/program dialogs, and bounded readers (`.md`, `.atmo`, `.pem`, `.app`, `.HC`) |
 | `overlay/`, `world-overlays.ts` | hover interaction cards, anchored speech, and progress over the station |

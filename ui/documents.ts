@@ -20,6 +20,7 @@ import type {
   CopierState,
   DialsState,
   DockPanelState,
+  ElectrolyzerState,
   FaxState,
   OperatingComputerState,
   PaperState,
@@ -82,6 +83,7 @@ import { pipePanelBody } from "./documents/pipe-panel";
 import { vesselBody } from "./documents/vessel";
 import { dockBody } from "./documents/dock";
 import { analyzerBody } from "./documents/analyzer";
+import { electrolyzerBody } from "./documents/electrolyzer";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -106,6 +108,7 @@ const WIDTH: Record<string, number> = {
   vessel: 440,
   dock: 460,
   analyzer: 440,
+  electrolyzer: 460,
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
@@ -184,6 +187,10 @@ function dockScript(data: Json | undefined): DockPanelState | undefined {
 function analyzerScript(data: Json | undefined): AnalyzerState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "analyzer" ? data as unknown as AnalyzerState : undefined;
+}
+function electrolyzerScript(data: Json | undefined): ElectrolyzerState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "electrolyzer" ? data as unknown as ElectrolyzerState : undefined;
 }
 
 const REMOTE_WINDOW_KEY_MAX = 64;
@@ -343,6 +350,7 @@ export function documents(
       const vessel = vesselScript(state.data);
       const dock = dockScript(state.data);
       const analyzer = analyzerScript(state.data);
+      const electrolyzer = electrolyzerScript(state.data);
       if (shelf) {
         width = WIDTH.shelf;
         body = shelfBody(id, doc, shelf, active);
@@ -367,6 +375,9 @@ export function documents(
       } else if (analyzer) {
         width = WIDTH.analyzer;
         body = analyzerBody(id, doc, analyzer, (state as Partial<ScriptState>).live);
+      } else if (electrolyzer) {
+        width = WIDTH.electrolyzer;
+        body = electrolyzerBody(id, doc, electrolyzer, (state as Partial<ScriptState>).live, active);
       } else if (dials) {
         width = WIDTH.dials;
         body = dialsBody(id, doc, dials, (state as Partial<ScriptState>).live, active);

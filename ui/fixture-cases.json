@@ -281,6 +281,12 @@
       "thing": "steam_generator",
       "gesture": "primary",
       "note": "a steam generator opened by its primary click"
+    },
+    "electrolyzer": {
+      "thing": "electrolyzer",
+      "props": { "on": true },
+      "gesture": "primary",
+      "note": "an electrolyzer switched on with nothing piped to it"
     }
   }
 }

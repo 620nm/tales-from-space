@@ -362,6 +362,16 @@ export interface DockPanelState {
   shelf?: DockShelfEntry[];
   actions?: ModuleScriptAction[];
 }
+/** The electrolyzer's view (`content/lib/process/electrolyzer.luau`). */
+export interface ElectrolyzerState {
+  kind: "electrolyzer";
+  status: string;
+  fault: boolean;
+  bay_open: boolean;
+  draw_w: number;
+  water_mol_per_s: number;
+  actions: ModuleScriptAction[];
+}
 /** The handheld gas/matter analyzer's modal view (`content/items/piping/analyzer.luau`). */
 export interface AnalyzerState {
   kind: "analyzer";
