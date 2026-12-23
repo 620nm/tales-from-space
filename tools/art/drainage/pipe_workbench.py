@@ -114,6 +114,12 @@ PIPE_MASK_TO_TAG_PREFIX: dict[int, int] = {
 }
 
 
+def intake_hatch_tile() -> Image.Image:
+    """The shut intake hatch: the tile at the foot of its 32x48 source."""
+    tags = extract_all_aseprite_tags("assets/originals/art/machines/drainage/intake_floor.aseprite")
+    return tags["lowered"].crop((0, 16, 32, 48))
+
+
 def make_scupper_riser_sprites() -> dict[str, Image.Image]:
     """Build tales-from-space.gpl subfloor riser sleeves for the scupper across l1..l5.
 
@@ -248,6 +254,7 @@ def collect_pipe_workbench_bundle() -> dict[str, Any]:
             for ch_idx in range(1, 6):
                 caps[f"{fam}_l{ch_idx}_{dbit}"] = uri
 
+    caps["intake_hatch"] = img_to_data_uri(intake_hatch_tile())
     intake_caps = extract_all_aseprite_tags("assets/originals/art/machines/drainage/intake_mouth_caps.aseprite")
     for ch_idx in range(1, 6):
         for dbit in (1, 2, 4, 8):
@@ -325,8 +332,7 @@ def render_pipe_connections_board(out_path: Path) -> None:
     scupper_e = frame("scupper", 13)
     sump_ew = frame("sump_pump", 2)
     sump_ns = frame("sump_pump", 8)
-    intake_lowered = frame("intake_floor", 1)
-    intake_raised = frame("intake_floor", 7)
+    intake_hatch = intake_hatch_tile()
     intake_caps_im = extract_all_aseprite_tags("assets/originals/art/machines/drainage/intake_mouth_caps.aseprite")
 
     puddle = make_water_overlay(full_flood=False)
@@ -519,11 +525,11 @@ def render_pipe_connections_board(out_path: Path) -> None:
         (
             'Intake (mouth_cap = "intake"): full 32×32 curb seats 5×3 collars on l1..l5',
             [
-                ("North l3 (lowered)", compose_intake_case(intake_lowered, [(3, 1, waste_rgb)])),
-                ("Layer l1 (-10px track)", compose_intake_case(intake_lowered, [(1, 1, waste_rgb)])),
-                ("East l5 (raised)", compose_intake_case(intake_raised, [(5, 4, blue_rgb)])),
-                ("All 5 layers (N+E)", compose_intake_case(intake_raised, [(ch, 5, blue_rgb if ch % 2 == 0 else waste_rgb) for ch in range(1, 6)])),
-                ("Covered floor (hides stubs)", compose_intake_case(intake_lowered, [(3, 1, waste_rgb)], covered=True)),
+                ("North l3", compose_intake_case(intake_hatch, [(3, 1, waste_rgb)])),
+                ("Layer l1 (-10px track)", compose_intake_case(intake_hatch, [(1, 1, waste_rgb)])),
+                ("East l5", compose_intake_case(intake_hatch, [(5, 4, blue_rgb)])),
+                ("All 5 layers (N+E)", compose_intake_case(intake_hatch, [(ch, 5, blue_rgb if ch % 2 == 0 else waste_rgb) for ch in range(1, 6)])),
+                ("Covered floor (hides stubs)", compose_intake_case(intake_hatch, [(3, 1, waste_rgb)], covered=True)),
             ],
         ),
     ]

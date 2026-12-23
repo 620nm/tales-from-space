@@ -2,10 +2,10 @@
 // art (docs/art-reference/drainage-asset-guide.md). One family of
 // `tfs/assets/sprites.ron`'s roster; baked in file-name order.
 //
-// The intake is one fixture drawn twice, frame-locked: its floor face on the
-// level it sits in and its ceiling face on the level below. Both name their
-// states by the head's position. Its pipe mouth caps are in
-// 22-atmos-mouth-caps.ron.
+// The intake is one tall column seen through a 48-pixel window per level: the
+// hatch on its own level, `intake_ceiling` on the next one down and
+// `intake_deep` on the rest (lib/process/intake.luau). Its pipe mouth caps are
+// in 22-atmos-mouth-caps.ron.
 (
     sheets: [
         ("scupper", "art/machines/drainage/scupper.aseprite"),
@@ -18,14 +18,31 @@
         ("floor_drain", Ase("art/machines/drainage/floor_drain.aseprite", "idle")),
         ("floor_drain_draining", AseAnim("art/machines/drainage/floor_drain.aseprite", "draining")),
         ("scupper", Ase("art/machines/drainage/scupper.aseprite", "idle-n")),
-        ("intake_floor_lowered", Ase("art/machines/drainage/intake_floor.aseprite", "lowered")),
-        ("intake_floor_raising", AseAnimOnce("art/machines/drainage/intake_floor.aseprite", "raising")),
-        ("intake_floor_raised", Ase("art/machines/drainage/intake_floor.aseprite", "raised")),
-        ("intake_floor_lowering", AseAnimOnce("art/machines/drainage/intake_floor.aseprite", "lowering")),
-        ("intake_ceiling_lowered", Ase("art/machines/drainage/intake_ceiling.aseprite", "lowered")),
-        ("intake_ceiling_raising", AseAnimOnce("art/machines/drainage/intake_ceiling.aseprite", "raising")),
-        ("intake_ceiling_raised", Ase("art/machines/drainage/intake_ceiling.aseprite", "raised")),
-        ("intake_ceiling_lowering", AseAnimOnce("art/machines/drainage/intake_ceiling.aseprite", "lowering")),
+        // The intake (32x48): its hatch, the level under it, and every deeper one.
+        ("intake_floor_lowered", Anchored(Ase("art/machines/drainage/intake_floor.aseprite", "lowered"), Base)),
+        ("intake_floor_raising", Anchored(AseAnimOnce("art/machines/drainage/intake_floor.aseprite", "raising"), Base)),
+        ("intake_floor_raised", Anchored(Ase("art/machines/drainage/intake_floor.aseprite", "raised"), Base)),
+        ("intake_floor_lowering", Anchored(AseAnimOnce("art/machines/drainage/intake_floor.aseprite", "lowering"), Base)),
+        ("intake_ceiling_retracted", Anchored(Ase("art/machines/drainage/intake_ceiling.aseprite", "retracted"), Base)),
+        ("intake_ceiling_hanging", Anchored(Ase("art/machines/drainage/intake_ceiling.aseprite", "hanging"), Base)),
+        ("intake_ceiling_pumping", Anchored(AseAnim("art/machines/drainage/intake_ceiling.aseprite", "pumping"), Base)),
+        ("intake_ceiling_arrive_down", Anchored(AseAnimOnce("art/machines/drainage/intake_ceiling.aseprite", "arrive_down"), Base)),
+        ("intake_ceiling_depart_down", Anchored(AseAnimOnce("art/machines/drainage/intake_ceiling.aseprite", "depart_down"), Base)),
+        ("intake_ceiling_arrive_up", Anchored(AseAnimOnce("art/machines/drainage/intake_ceiling.aseprite", "arrive_up"), Base)),
+        ("intake_ceiling_depart_up", Anchored(AseAnimOnce("art/machines/drainage/intake_ceiling.aseprite", "depart_up"), Base)),
+        ("intake_ceiling_pole", Anchored(Ase("art/machines/drainage/intake_ceiling.aseprite", "pole"), Base)),
+        ("intake_ceiling_pole_down", Anchored(AseAnim("art/machines/drainage/intake_ceiling.aseprite", "pole_down"), Base)),
+        ("intake_ceiling_pole_up", Anchored(AseAnim("art/machines/drainage/intake_ceiling.aseprite", "pole_up"), Base)),
+        ("intake_deep_retracted", Anchored(Ase("art/machines/drainage/intake_deep.aseprite", "retracted"), Base)),
+        ("intake_deep_hanging", Anchored(Ase("art/machines/drainage/intake_deep.aseprite", "hanging"), Base)),
+        ("intake_deep_pumping", Anchored(AseAnim("art/machines/drainage/intake_deep.aseprite", "pumping"), Base)),
+        ("intake_deep_arrive_down", Anchored(AseAnimOnce("art/machines/drainage/intake_deep.aseprite", "arrive_down"), Base)),
+        ("intake_deep_depart_down", Anchored(AseAnimOnce("art/machines/drainage/intake_deep.aseprite", "depart_down"), Base)),
+        ("intake_deep_arrive_up", Anchored(AseAnimOnce("art/machines/drainage/intake_deep.aseprite", "arrive_up"), Base)),
+        ("intake_deep_depart_up", Anchored(AseAnimOnce("art/machines/drainage/intake_deep.aseprite", "depart_up"), Base)),
+        ("intake_deep_pole", Anchored(Ase("art/machines/drainage/intake_deep.aseprite", "pole"), Base)),
+        ("intake_deep_pole_down", Anchored(AseAnim("art/machines/drainage/intake_deep.aseprite", "pole_down"), Base)),
+        ("intake_deep_pole_up", Anchored(AseAnim("art/machines/drainage/intake_deep.aseprite", "pole_up"), Base)),
         ("liquid_pump_loose", Ase("art/machines/drainage/liquid_pump.aseprite", "loose")),
     ],
     groups: [

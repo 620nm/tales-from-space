@@ -746,6 +746,9 @@ add_group("structure", "piping", "drainage", {
     entry("scupper", { "scupper", "drain", "wall", "liquid", "plumbing", "atmos" }, { "name", "mount", "pipe", "channel" }, unary_atmos_properties("l3", true)),
     entry("sump_pump", { "sump", "pump", "drain", "liquid", "water", "atmos" }, { "name", "pipe", "channel", "on" }, scrubber_properties("l3", true, "")),
     entry("liquid_pump", { "pump", "liquid", "water", "brass", "feedwater", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
+    entry("intake_1", { "intake", "pump", "submersible", "hatch", "pole", "liquid", "water", "drain" }, { "name", "state" }, nil),
+    entry("intake_2", { "intake", "pump", "submersible", "hatch", "pole", "liquid", "water", "drain" }, { "name", "state" }, nil),
+    entry("intake_3", { "intake", "pump", "submersible", "hatch", "pole", "liquid", "water", "drain" }, { "name", "state" }, nil),
 })
 
 add_group("structure", "piping", "inline", {

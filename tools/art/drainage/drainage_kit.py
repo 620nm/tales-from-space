@@ -3,7 +3,7 @@
 
 Each `FIXTURES` spec in `specs/` is one source under `assets/originals/art/machines/drainage/`.
 An existing source is exported and validated as it stands; a missing one is drawn from its
-spec, and `--rebuild-sources` redraws them all. `PIXEL_LIBRARIES` specs are validated only. Generated files land in the pack's
+spec, and `--rebuild-sources` redraws them all. Generated files land in the pack's
 gitignored `target/art/drainage/`; the rules are
 docs/art-reference/drainage-asset-guide.md.
 """
@@ -38,14 +38,7 @@ FIXTURES: tuple[str, ...] = (
     "floor_drain",
     "scupper",
     "sump_pump",
-    "intake_floor",
-    "intake_ceiling",
     "intake_mouth_caps",
-)
-# Specs other specs draw from; validated, never exported or shipped.
-PIXEL_LIBRARIES: tuple[str, ...] = (
-    "intake_head",
-    "intake_vault",
 )
 
 
@@ -385,7 +378,7 @@ def validate_spec(spec: dict[str, Any]) -> dict[str, Any]:
         raise AssertionError(f"{name}: facings must own every frame exactly once, got {sorted(covered)}")
 
     if kind in intake_validation.INTAKE_KINDS:
-        return intake_validation.validate_intake_spec(spec, composite_frame, analyze_grid, rec709_luma)
+        return intake_validation.validate_intake_spec(spec, composite_frame, analyze_grid)
 
     per_frame_stats: list[dict[str, Any]] = []
     for f in range(n_frames):
@@ -925,9 +918,9 @@ def main() -> None:
 
     names = FIXTURES if args.fixture == "all" else (args.fixture,)
     specs = [load_spec(name) for name in names]
-    for spec in [*specs, *(load_spec(name) for name in PIXEL_LIBRARIES)]:
+    for spec in specs:
         validate_spec(spec)
-    print(f"specs ok: {', '.join(names)}; libraries ok: {', '.join(PIXEL_LIBRARIES)}")
+    print(f"specs ok: {', '.join(names)}")
     if not args.check_specs:
         asyncio.run(run_all(specs, args.rebuild_sources))
 

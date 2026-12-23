@@ -424,59 +424,6 @@ def render_overview_board(fixtures: list[dict[str, Any]], out_path: Path) -> Non
         )
         draw_wrapped_blurb(cx + 10, cy + 194, c["blurb"])
 
-    # Row 4: the intake's two faces
-    intake_names = ("intake_floor", "intake_ceiling")
-    intake_cards = [next((c for c in fixtures if c["name"] == nm), None) for nm in intake_names]
-    intake_cards = [c for c in intake_cards if c is not None]
-    if intake_cards:
-        draw.text(
-            (24, 1092),
-            "INTAKE (Floor Face z, Ceiling Face z-1)",
-            font=font_h2,
-            fill=(124, 196, 182, 255),
-        )
-        for i, c in enumerate(intake_cards):
-            cx = 24 + i * 330
-            cy = 1118
-            draw.rounded_rectangle([cx, cy, cx + 316, cy + 252], radius=6, fill=(24, 28, 42, 255), outline=(124, 196, 182, 255), width=2)
-            draw.text((cx + 10, cy + 8), c["title"], font=font_b, fill=(245, 224, 74, 255))
-            if c["name"] in ("intake_floor", "intake_ceiling"):
-                bg = ctx["floor"] if c["name"] == "intake_floor" else ctx["plating"]
-                samples = [
-                    (bg, f_img(c, 0), "Lowered"),
-                    (bg, f_img(c, 3), "Raising"),
-                    (bg, f_img(c, 6), "Raised"),
-                ]
-            else:
-                f0 = f_img(c, 0)
-                samples = [
-                    (ctx["floor"], f0, "Floor"),
-                    (ctx["plating"], f0, "Plating"),
-                    (ctx["reinforced_floor"], f0, "Engine"),
-                ]
-
-            composed_chips = []
-            for bi, (bg_tile, fg_im, bl) in enumerate(samples):
-                bt = bg_tile.copy()
-                bt.alpha_composite(fg_im)
-                composed_chips.append(bt)
-                bx = cx + 10 + bi * 98
-                by = cy + 30
-                board.paste(bt.resize((88, 88), Image.NEAREST), (bx, by))
-                draw.rectangle([bx - 1, by - 1, bx + 88, by + 88], outline=(71, 74, 91, 255))
-                draw.text((bx, by + 92), bl, font=font_s, fill=(148, 151, 171, 255))
-
-            for bi, bt in enumerate(composed_chips):
-                board.paste(bt, (cx + 10 + bi * 38, cy + 144))
-            st = c["frame_stats"][0]
-            draw.text(
-                (cx + 128, cy + 148),
-                f"span {st['bbox'][2]}×{st['bbox'][3]} · {st['unique_colors']} cols\nluma {st['luma_top']}>{st['luma_bottom']} · anim {c['animated_px']}px",
-                font=font_s,
-                fill=(197, 199, 212, 255),
-            )
-            draw_wrapped_blurb(cx + 10, cy + 194, c["blurb"])
-
     out_path.parent.mkdir(parents=True, exist_ok=True)
     board.save(out_path)
 

@@ -171,11 +171,6 @@ function pickFixtureFrame(c, dirIdx = 0) {
     }
     return dirIdx;
   }
-  if (c.kind === "intake_floor" || c.kind === "intake_ceiling") {
-    return state.mode === "active"
-      ? (state.tick % c.frames.length)
-      : (state.mode === "fault" ? Math.min(6, c.frames.length - 1) : 0);
-  }
   if (c.kind === "intake_mouth_caps") {
     return state.mode === "active"
       ? (state.tick % c.frames.length)
@@ -285,8 +280,6 @@ function buildGalleryDOM() {
     floor_drain: document.getElementById("grid-floor-drains"),
     scupper: document.getElementById("grid-wall-scuppers"),
     sump_pump: document.getElementById("grid-sump-pumps"),
-    intake_floor: intakeGrid,
-    intake_ceiling: intakeGrid,
     intake_mouth_caps: intakeGrid,
   };
 
@@ -410,11 +403,7 @@ function buildGalleryDOM() {
 
       const pKind = c.kind === "sump_pump"
         ? "supply_ew"
-        : ((c.kind === "intake_floor")
-          ? "intake"
-          : ((c.kind === "intake_ceiling" || c.kind === "intake_mouth_caps")
-            ? "none"
-            : "waste"));
+        : (c.kind === "intake_mouth_caps" ? "none" : "waste");
       const cardDir = c.kind === "sump_pump" ? 2 : 0;
       const refObj = DATA.refs_bundle.refs.find(r => r.id === (c.kind === "sump_pump" ? "ref_scrubber" : "ref_passive_vent"));
       dynamicCanvases.push(() => {

@@ -75,11 +75,7 @@ function renderInspectorAndLayers() {
 
   const pKind = c.kind === "sump_pump"
     ? (fi < 6 ? "supply_ew" : "supply")
-    : ((c.kind === "intake_floor")
-      ? "intake"
-      : ((c.kind === "intake_ceiling" || c.kind === "intake_mouth_caps")
-        ? "none"
-        : "waste"));
+    : (c.kind === "intake_mouth_caps" ? "none" : "waste");
   const im = loadImg(c.frames[fi] || c.frames[0]);
   if (c.kind === "scupper") {
     const wallIm = loadImg(DATA.refs_bundle.walls[state.wall].src);

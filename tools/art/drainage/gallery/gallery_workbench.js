@@ -199,11 +199,8 @@ function buildPipeWorkbenchDOM() {
           }[state.pwDir];
           if (im && im.complete) octx.drawImage(im, wallPos[0], wallPos[1], 32, 32);
         } else if (item.id === "intake_floor") {
-          const intake = DATA.fixtures.find(x => x.kind === "intake_floor");
-          if (intake) {
-            const bodyIm = loadImg(intake.frames[pickFixtureFrame(intake, 0)]);
-            if (bodyIm && bodyIm.complete) octx.drawImage(bodyIm, 32, 32, 32, 32);
-          }
+          const bodyIm = loadImg(DATA.pipes.caps.intake_hatch);
+          if (bodyIm && bodyIm.complete) octx.drawImage(bodyIm, 32, 32, 32, 32);
           if (!isCovered) {
             [1, 2, 4, 8].forEach(db => {
               if (mouths & db) {
