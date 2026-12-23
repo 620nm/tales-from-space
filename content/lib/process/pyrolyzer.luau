@@ -8,6 +8,7 @@
 -- ash. Gas leaves by the structure's one-way relief row; solids stay in the
 -- chamber, behind the drawer.
 local dock = require("@lib/dock")
+local inlet = require("@lib/process/inlet")
 local open_outlet = require("@lib/process/open_outlet")
 local pyrolyzer_look = require("@lib/process/pyrolyzer_look")
 local ui_label = require("@lib/ui_label")
@@ -93,7 +94,6 @@ local FEEDS: { FeedRow } = {
 table.freeze(FEEDS)
 
 local SEAT = "dock"
-local CONDUIT = "pipe"
 local CHANNEL = "l3"
 local PROTOTYPE = "pyrolyzer"
 
@@ -240,22 +240,6 @@ local function look_over(machine: Handle, just_set: JustSet?): FurnaceSighting
     }
 end
 
--- The run at the inlet, or nil for none. A run is named by the tile a length
--- of it lies on, so a mouth joined straight to another machine feeds nothing.
-local function inlet_run(machine: Handle, seen: FurnaceSighting): MatterOwner?
-    local joined = if seen.reversed then seen.east_joined else seen.west_joined
-    local at = machine.tile
-    if not joined or at == nil then
-        return nil
-    end
-    local tile = sim.map_tile(at, at.x + (if seen.reversed then 1 else -1), at.y, at.z)
-    if tile == nil then
-        return nil
-    end
-    local pipe = sim.conduit_at(tile, CONDUIT, CHANNEL)
-    return if pipe ~= nil then tile:conduit(pipe.instance) else nil
-end
-
 local function feed_in(source: MatterOwner | Handle, iron: boolean): FoundFeed?
     local read = sim.matter_read(source)
     if read == nil then
@@ -281,7 +265,7 @@ local function find_feed(machine: Handle, seen: FurnaceSighting, iron: boolean):
             return docked
         end
     end
-    local run = inlet_run(machine, seen)
+    local run = inlet.run(machine, seen.reversed)
     return if run ~= nil then feed_in(run, iron) else nil
 end
 

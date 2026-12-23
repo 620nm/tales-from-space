@@ -6,6 +6,7 @@
 -- lib/process/electrolyzer_look.luau, its window ui/documents/electrolyzer.ts.
 local dock = require("@lib/dock")
 local water_energy = require("@lib/matter/water_energy")
+local inlet = require("@lib/process/inlet")
 local open_outlet = require("@lib/process/open_outlet")
 local pipe_alternate = require("@lib/pipe_alternate")
 local ui_label = require("@lib/ui_label")
@@ -94,7 +95,6 @@ local LEAST_WATER_MOL = 1e-6
 -- Less of anything else than this is dregs, not the wrong input, mol.
 local FOREIGN_MOL = 0.01
 local SEAT = "dock"
-local CONDUIT, CHANNEL = "pipe", "l3"
 local MOUTH_KEYS = { "on", "powered", "inverted", "in_kpa", "out_kpa" }
 
 local FAULTS: { [Status]: boolean } = {
@@ -196,22 +196,6 @@ local function read_mouths(machine: Handle): Mouths
     }
 end
 
--- The run joined at the inlet mouth; nil with none, or where the mouth meets
--- another machine's with no pipe between, which no script can name.
-local function inlet_run(machine: Handle, mouths: Mouths): MatterOwner?
-    local joined = if mouths.inverted then mouths.east_kpa else mouths.west_kpa
-    if joined == nil then
-        return nil
-    end
-    local at = machine.tile
-    if at == nil then
-        return nil
-    end
-    local tile = sim.map_tile(at, at.x + (if mouths.inverted then 1 else -1), at.y, at.z)
-    local pipe = if tile ~= nil then sim.conduit_at(tile, CONDUIT, CHANNEL) else nil
-    return if tile ~= nil and pipe ~= nil then tile:conduit(pipe.instance) else nil
-end
-
 -- Gas is never the wrong input: a beaker holds the room's air, and so does a
 -- pipe nobody has filled yet.
 local function supply_of(owner: MatterOwner | Handle, read: MatterRead): Supply
@@ -264,7 +248,7 @@ local function find_supply(machine: Handle, mouths: Mouths, beaker: Handle?, hel
         end
         wrong = if supply.foreign then supply else nil
     end
-    local run = inlet_run(machine, mouths)
+    local run = inlet.run(machine, mouths.inverted)
     local piped = if run ~= nil then sim.matter_read(run) else nil
     if run ~= nil and piped ~= nil then
         local supply = supply_of(run, piped)

@@ -149,10 +149,10 @@ are not a claim that one map assembles a station-scale department:
   construction/panel gating, and overpressure rupture when its outlet backs up.
   `reflection_chamber_look_test.luau` beside it checks its glow, pips, needle and light.
 - `tests/atmos/pipenet/evaporator_test.luau` checks `evaporator` feeding from a
-  beaker and its inlet, its gas-only outlet, no backflow, swapped ports, faults
+  beaker, a piped inlet and a pump joined straight to it, its gas-only outlet, no backflow, swapped ports, faults
   and the picture of each condition.
 - `tests/atmos/process/electrolyzer_test.luau` checks `electrolyzer` building,
-  its picture in every state, 2:1 gas from the beaker and the inlet pipe, a dry
+  its picture in every state, 2:1 gas from the beaker, the inlet pipe and a pump joined straight to it, a dry
   one-way outlet, its faults, the swap, power loss and a burst cell.
 - `tests/atmos/pipenet/phase_flush_test.luau` checks the four plumbing phase
   tools (`solid_scrubber`, `bilge_siphon`, `gas_bleeder`, `phase_lance`)

@@ -212,10 +212,19 @@ assert(
 -- ---------------------------------------------------------------
 -- 3. AT WORK: A POWERED MACHINE AT (4, 1), PIPES WEST AND EAST
 -- ---------------------------------------------------------------
-type Site = { props: string, structures: string?, east: boolean, pools: { bench.Pool } }
+type Site = {
+    props: string,
+    structures: string?,
+    -- The lengths on the inlet side; two of them unless it says otherwise.
+    west: { bench.Tile }?,
+    east: boolean,
+    pools: { bench.Pool },
+}
 
 local function plant(setup: Site): number
-    local run: { bench.Tile } = { { x = 2, y = 1 }, { x = 3, y = 1 } }
+    local run: { bench.Tile } = if setup.west ~= nil
+        then table.clone(setup.west)
+        else { { x = 2, y = 1 }, { x = 3, y = 1 } }
     if setup.east then
         run[#run + 1] = { x = 5, y = 1 }
         run[#run + 1] = { x = 6, y = 1 }
@@ -241,6 +250,7 @@ local function plant(setup: Site): number
             { x = 1, y = 2, channel = "l1" },
             { x = 1, y = 1, channel = "l1" },
             { x = 3, y = 2, channel = "l1" },
+            { x = 3, y = 1, channel = "l1" },
             { x = 4, y = 2, channel = "l1" },
             { x = 4, y = 1, channel = "l1" },
         },
@@ -453,6 +463,20 @@ do
     assert(t.destroy(assert(t.structure_at(4, 1)).entity) == nil, "the machine is removed")
     t.run_ticks(2)
     assert(math.abs(total("hydrogen") - made) < 1e-9, "and the room gets what the cell held")
+end
+
+-- From a pump joined straight to the inlet, with no pipe between.
+do
+    plant({
+        props = `\{"on": true}`,
+        structures = `, (3, 1, "sump_pump", "pumping", \{"pipe": "east", "rate_lps": 50.0})`,
+        west = {},
+        east = true,
+        pools = { { x = 3, y = 1, liters = 30 } },
+    })
+    t.run_seconds(3)
+    expect("working", "bubbles screen led_working flange_west flange_east", "a pump against the inlet runs it")
+    assert(total("hydrogen") > 0.1, "it splits the pump's water")
 end
 
 -- The outlet: nothing comes back through it, and a full one is a fault.
