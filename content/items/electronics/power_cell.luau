@@ -22,6 +22,9 @@ local content = {
         capacity_j = 10000,
         charge_w = 500,
     },
+    -- What a device off the grid draws, its script takes out
+    -- (items/gear/hea_helmet.luau).
+    properties = { ["cell.charge_j"] = { write = { "script" } } },
     -- One ladder with `battery` at its top: any rung fits an area power box
     -- (structures/power/apc.luau), which runs on whatever the fitted one holds.
     component = { kind = "power_cell", tier = 1, efficiency = 1.0 },

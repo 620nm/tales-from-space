@@ -9,7 +9,7 @@ Tg-cited values follow `../lunatic/docs/PORTING.md`. The pack’s capacity formu
 
 | Roster | Rows |
 |---|---|
-| `equipment` | `id`, `uniform`, `suit`, `eyewear` (label `Eyes`), `belt`, `back` (`quick_store`), `mask` |
+| `equipment` | `id`, `uniform`, `suit`, `eyewear` (label `Eyes`), `belt`, `back` (`quick_store`), `mask`, `headwear` (label `Head`) |
 | `pools` | `brute`/`burn` — attachment storage; `oxy`/`tox` — owner storage (carbon.dm:424-433; _bodyparts.dm:780-803) |
 | `properties` | `health` = `health_fraction`, `damage` = `damage_fraction`, `oxy`/`tox` = `{ pool = … }`, `blood` = `fluid_fraction`, `supply_kpa` (`initial = false`), `core_temperature_k` |
 | `capacity_roles` | `consciousness moving manipulation sight hearing speech breathing blood metabolism`; `moving` binds `movement_scale` and `sight` binds `sight_scale` |
@@ -20,7 +20,8 @@ Tg-cited values follow `../lunatic/docs/PORTING.md`. The pack’s capacity formu
 The ids are ours; the declared `capacity_roles` and telemetry `ports` are the
 only native bindings here. Breathing-mask supply and pressure-suit checks live in
 pack Luau (`content/lib/breathing.luau`), mirroring tg's MASKINTERNALS and
-STOPSPRESSUREDAMAGE split (`__DEFINES/obj_flags.dm:80,84`).
+STOPSPRESSUREDAMAGE split (`__DEFINES/obj_flags.dm:80,84`). The EVA suit seals by
+itself; the HEA suit seals only while its own helmet is on the head.
 
 ## `content/bodies/human.luau` — the plan
 

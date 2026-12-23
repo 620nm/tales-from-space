@@ -52,6 +52,10 @@ return {
     valve = { asset = "valve" },
     hiss = { asset = "hiss" },
     switch_click = { asset = "switch_click" },
+    -- A lamp's switch: tg plays it to those who can hear it at volume 40
+    -- (tgstation/code/game/objects/items/devices/flashlight.dm:40-42,97).
+    flashlight_on = { asset = "flashlight_on", volume = 0.4 },
+    flashlight_off = { asset = "flashlight_off", volume = 0.4 },
     -- The crusher's ram meeting its bed, quieter than one blow for repeating.
     crusher_strike = { asset = "crusher_strike", volume = 0.6 },
     -- Liquids and sprays.

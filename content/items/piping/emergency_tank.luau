@@ -42,6 +42,7 @@ local content = {
     entity_class = "carried",
     visual_layer = "item",
     motion_response = physical_profiles.loose_item1kg,
+    hint_tags = { "gas_tank" },
     name_label = "lunatic/tfs:entity.emergency_tank.name",
     name = "emergency tank",
     sprite = "emergency_tank",

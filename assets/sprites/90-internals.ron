@@ -20,9 +20,11 @@
 // Both are followed here rather than guessed.
 (
     sprites: [
-        // The HEA suit folded on the floor, headlamps off and on.
-        ("hea_suit", Ase("art/items/gear/hea_suit.aseprite", "off")),
-        ("hea_suit_on", Ase("art/items/gear/hea_suit.aseprite", "on")),
+        // The HEA suit and its helmet on the floor or in a slot, the
+        // helmet's headlamps dark and lit.
+        ("hea_suit", Ase("art/items/gear/hea_suit.aseprite", "item")),
+        ("hea_helmet", Ase("art/items/gear/hea_helmet.aseprite", "off")),
+        ("hea_helmet_on", Ase("art/items/gear/hea_helmet.aseprite", "on")),
     ],
     sheets: [
         ("canisters", "obj/canisters.dmi"),
@@ -39,6 +41,7 @@
         ("suits_l", "mob/inhands/clothing/suits_lefthand.dmi"),
         ("suits_r", "mob/inhands/clothing/suits_righthand.dmi"),
         ("hea_suit", "art/items/gear/hea_suit.aseprite"),
+        ("hea_helmet", "art/items/gear/hea_helmet.aseprite"),
     ],
     groups: [
         // The blue bottle: tg's /obj/item/tank/internals/oxygen
@@ -79,22 +82,26 @@
         (sheet: "suits_l", sprites: [Directions("held_eva_suit_l", "s_suit")]),
         (sheet: "suits_r", sprites: [Directions("held_eva_suit_r", "s_suit")]),
 
-        // The HEA suit (Hazardous Environment Activity): a first-party
-        // original, one suit item whose worn art carries its helmet,
-        // visor and twin temple headlamps. A russet and khaki rig for
-        // surface work; the worn pictures come sealed (slit visor) and
-        // glass (translucent faceplate), each with its lamps `off` and
-        // `on`, and the inhands are a hanging suit. Its two floor stills
-        // sit in `sprites` above.
+        // The HEA suit (Hazardous Environment Activity) and its helmet,
+        // first-party originals. The helmet's faceplate is see-through, so
+        // the wearer's own face shows; `on` lights its two headlamps.
         (
             sheet: "hea_suit",
             sprites: [
-                Directions("worn_hea_suit", "worn_off"),
-                Directions("worn_hea_suit_on", "worn_on"),
-                Directions("worn_hea_suit_glass", "worn_glass_off"),
-                Directions("worn_hea_suit_glass_on", "worn_glass_on"),
+                Directions("worn_hea_suit", "worn"),
                 Directions("held_hea_suit_l", "held_l"),
                 Directions("held_hea_suit_r", "held_r"),
+            ],
+        ),
+        (
+            sheet: "hea_helmet",
+            sprites: [
+                Directions("worn_hea_helmet", "worn_off"),
+                Directions("worn_hea_helmet_on", "worn_on"),
+                Directions("held_hea_helmet_l", "held_off_l"),
+                Directions("held_hea_helmet_r", "held_off_r"),
+                Directions("held_hea_helmet_on_l", "held_on_l"),
+                Directions("held_hea_helmet_on_r", "held_on_r"),
             ],
         ),
     ],

@@ -1,18 +1,17 @@
 # Shared library contract
 
 `content/lib/` owns answers reused by rosters: policy tables, constructors and
-handler helpers. Keep one answer here when two roster files need the same gesture.
-Import returned tables explicitly with `require("@lib/name")`, including inside
-libraries; dependencies are never implicit globals. See [README.md](../README.md)
-for loading, authoring and validation, and [AGENTS.md](../AGENTS.md) for decisions.
+handler helpers. Keep one answer here when two roster files need it. Import returned
+tables explicitly with `require("@lib/name")`, inside libraries too. See
+[README.md](../README.md) for loading, authoring and validation, and
+[AGENTS.md](../AGENTS.md) for decisions.
 
 Library initialization must not call `sim.define`: prototype sandboxes have no
 `sim`. Helpers may use native APIs when invoked in the appropriate roster or
 handler context. For example, `vessel.attach(spec)` calls `sim.define` and binds
 handlers when a roster invokes it; `item_actions.attach` and `writing.attach`
-bind handlers to a supplied `Definition`. Exporting such functions is legal.
-Prototype and handler environments have separate caches and capabilities; an
-exported table is not a promise of shared runtime identity or immutability.
+bind handlers to a supplied `Definition`. Prototype and handler environments have
+separate caches; an exported table promises no shared identity or immutability.
 
 ## Ownership and assignment map
 
@@ -157,6 +156,7 @@ Each row is one ownership unit under `content/lib/`; caller paths are relative t
 | `residue_kinds.luau` | Blast residue vocabulary; `shard_kind`/`cloudy_kind` numbers, `pellets_per_volley`/`cloudy_per_blast` counts, per-kind tier ladders, `ash_moles`/`ash_temp_k` matter spec. | `residue_appearances.luau`; `items/weapons/{frag_grenade,shrapnel}.luau`; `lib/blast.luau` |
 | `rpd_shelf.luau` | The pipe dispenser's shelf in tg order (`pipe_recipes.dm`); `Recipe` type `{label, item, icon, group, structure?, conduit_kind?, fixed_layer?, paints?, underfloor?}` and the `recipes` array (no `structure` = laid pipe; `conduit_kind` or `underfloor` marks subfloor recipes requiring exposed pipe access, with `underfloor` fixtures also requiring `station_base` or `catwalk` support). | `items/piping/rpd.luau` |
 | `scrubber_panel.luau` | Script panel handler for `air_scrubber` and `sump_pump` (`ui/documents-scrubber.ts`) streaming declared live properties; `handle(behavior, liquid)`. | `fixtures/{air_scrubber,sump_pump}.luau` |
+| `seat_stock.luau` | What a new holder arrives with in its seats: `fill(holder, seat, definition)` mints onto its tile once the map has settled and seats it with `TOKEN` on the transfer, `on_timer_fire`/`on_spawned`/`reset` are its `TIMER`, `entity.spawn.done` and `round.bootstrap` handlers, `site_of(entity)` is the tile an entity is on through its holders. | `main.luau`; `items/gear/hea_helmet.luau`; `fixtures/suit_storage_unit.luau` |
 | `service.luau` | Fax service names and payload bounds; string/number constants including `max_transit_seconds` and `max_reply_seconds`, `chunks(text)` returning string array, and the `stamp()`/`began(payload)` pair that lets a receiver time a page from its sender's start. | `fixtures/fax.luau` |
 | `shift.luau` | Shift validation, round-scoped warning/end timers and finish request; `Rules` type; `WARNING_TIMER`, `END_TIMER`, `validate`, `announce`, `on_start`, `remaining_seconds`, `cancel`, `on_timer_fire`, `on_end`. | `gamemodes/{free_build,space_station}.luau`; `main.luau` |
 | `stock_parts.luau` | Component efficiency ladder; `efficiency` indexed by tier; `rung(tier)` returns `{tier, efficiency}`. | `items/electronics/{capacitor,encryption_key,matter_bin,micro_laser,network_card,scanning_module,servo}.luau` |

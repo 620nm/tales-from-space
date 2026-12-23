@@ -51,7 +51,10 @@ local INHALE_RULES: { InhaleRule } = {
     { id = "hcn", fraction = 0.9 },
 }
 local MASK_PROTOS: { [string]: boolean } = { breath_mask = true }
+-- What keeps a vacuum off the skin: a suit sealed by itself, or one sealed
+-- only while the headwear slot holds the helmet it names.
 local PRESSURE_PROOF_PROTOS: { [string]: boolean } = { eva_suit = true }
+local PRESSURE_PROOF_WITH_HELMET: { [string]: string } = { hea_suit = "hea_helmet" }
 local TANK_PROTOS: { [string]: boolean } = {
     emergency_tank = true,
     oxygen_tank = true,
@@ -128,17 +131,28 @@ local function wears_mask_in(rows: { InventoryItem }): boolean
     return false
 end
 
-local function wears_pressure_proof_in(rows: { InventoryItem }): boolean
+local function worn_in(rows: { InventoryItem }, slot: string): Handle?
+    -- By index: `sim.inventory` keeps `active_hand` beside its rows.
     for i = 1, #rows do
         local row = rows[i]
-        if row.location.kind == "worn"
-            and row.location.equipment_slot == "suit"
-            and matches_proto(row.item, PRESSURE_PROOF_PROTOS)
-        then
-            return true
+        if row.location.kind == "worn" and row.location.equipment_slot == slot then
+            return row.item
         end
     end
-    return false
+    return nil
+end
+
+local function wears_pressure_proof_in(rows: { InventoryItem }): boolean
+    local suit = worn_in(rows, "suit")
+    if suit == nil then
+        return false
+    end
+    if matches_proto(suit, PRESSURE_PROOF_PROTOS) then
+        return true
+    end
+    local wanted = PRESSURE_PROOF_WITH_HELMET[suit.prototype or ""]
+    local helmet = if wanted ~= nil then worn_in(rows, "headwear") else nil
+    return helmet ~= nil and helmet.prototype == wanted
 end
 
 local function wears_pressure_proof(body: Handle): boolean

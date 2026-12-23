@@ -596,6 +596,11 @@
             "id": "mask",
             "label": "Mask",
             "quick_store": false
+          },
+          {
+            "id": "headwear",
+            "label": "Head",
+            "quick_store": false
           }
         ]
       },
@@ -669,7 +674,9 @@
                 "name": "emergency oxygen tank",
                 "primary_hidden": false,
                 "sprite": "emergency_tank",
-                "tags": []
+                "tags": [
+                  "gas_tank"
+                ]
               },
               {
                 "contents": null,
@@ -704,9 +711,16 @@
               "name": "breath mask",
               "primary_hidden": false,
               "sprite": "breath_mask",
-              "tags": []
+              "tags": [
+                "breathing_mask"
+              ]
             },
             "slot": 6
+          },
+          {
+            "contents": null,
+            "item": null,
+            "slot": 7
           }
         ],
         "generation": 1,
@@ -756,7 +770,8 @@
             "eyewear",
             "belt",
             "back",
-            "mask"
+            "mask",
+            "headwear"
           ]
         }
       },

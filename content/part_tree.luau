@@ -22,6 +22,9 @@ return {
         { id = "belt", label = "Belt" },
         { id = "back", label = "Back", quick_store = true },
         { id = "mask", label = "Mask" },
+        -- Drawn over the mask: tg's HEAD_LAYER sits above FACEMASK_LAYER
+        -- (code/__DEFINES/mobs.dm).
+        { id = "headwear", label = "Head" },
     },
 
     -- TfS names the derived capacities; `port` opts only the two
