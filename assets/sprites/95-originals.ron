@@ -33,7 +33,7 @@
         // every one of them to `[A-Za-z0-9_-]`.
         ("wind_streak", Png("art/fx/wind_streak.png")),
 
-        // The two line-dock machines, four pictures each: a dock is
+        // The steam generator, a line dock with four pictures: a dock is
         // painted by what is standing in it AND by whether it is
         // running, and the engine picks one of the four in one place
         // (`chem.sprite_loaded` / `sprite_running` /
@@ -41,10 +41,6 @@
         // Stills, so a running machine is a lit lamp and a hot element
         // rather than a loop; the animated version is an Aseprite
         // follow-up and needs nothing here but a changed row.
-        ("evaporator", Png("art/bench/evaporator_off.png")),
-        ("evaporator_loaded", Png("art/bench/evaporator_off_loaded.png")),
-        ("evaporator_on", Png("art/bench/evaporator_on.png")),
-        ("evaporator_on_loaded", Png("art/bench/evaporator_on_loaded.png")),
         ("steam_generator", Png("art/bench/steam_generator_off.png")),
         ("steam_generator_loaded", Png("art/bench/steam_generator_off_loaded.png")),
         ("steam_generator_on", Png("art/bench/steam_generator_on.png")),
