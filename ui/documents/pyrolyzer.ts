@@ -9,7 +9,7 @@ import { press, row, text } from "../view";
 import * as S from "../strings";
 import { actionNodes } from "./extras";
 import { formatDialValue, rangeDial } from "./range-dial";
-import { formatPort } from "./vessel";
+import { formatPort, openOutlet } from "./vessel";
 
 type Live = Record<string, LiveProperty>;
 
@@ -21,7 +21,6 @@ const STATUS_TONE: Record<PyrolyzerState["status"], Tone> = {
   bay_open: "idle",
   panel_open: "idle",
   off: "off",
-  no_outlet: "off",
   outlet_blocked: "off",
   drawer_full: "off",
   destroyed: "off",
@@ -112,7 +111,7 @@ export function pyrolyzerBody(
     },
     {
       label: S.tfs(eastward ? "module.pyrolyzer.outlet.east" : "module.pyrolyzer.outlet.west"),
-      ...outlet,
+      ...(typeof reading(live, eastward ? "out_kpa" : "in_kpa") === "number" ? outlet : openOutlet(docked)),
     },
   ];
   const on = switched(live, "on");

@@ -6,6 +6,7 @@ local dock_panel = require("@lib/dock_panel")
 local dock_thermostat = require("@lib/dock_thermostat")
 local evaporator_look = require("@lib/process/evaporator_look")
 local ignition = require("@lib/ignition")
+local open_outlet = require("@lib/process/open_outlet")
 
 local evaporator = {}
 
@@ -14,7 +15,6 @@ export type EvaporatorStatus =
     "off"
     | "standby"
     | "working"
-    | "no_outlet"
     | "pressure"
     | "bay"
     | "open"
@@ -68,7 +68,6 @@ local STATUSES: { EvaporatorStatus } = {
     "off",
     "standby",
     "working",
-    "no_outlet",
     "pressure",
     "bay",
     "open",
@@ -113,7 +112,7 @@ end
 function evaporator.status(machine: Handle): EvaporatorStatus
     local state = machine.state
     if state == "errored" then
-        return if read_mouths(machine).outlet_joined then "pressure" else "no_outlet"
+        return "pressure"
     elseif state == "open_empty" or state == "open_beaker" then
         return "bay"
     elseif state == "off" or state == "working" or state == "open" or state == "destroyed" then
@@ -123,10 +122,7 @@ function evaporator.status(machine: Handle): EvaporatorStatus
 end
 
 -- Why a machine that is switched on may not heat.
-local function fault_of(machine: Handle, mouths: Mouths, jar: MatterRead): EvaporatorStatus?
-    if not mouths.outlet_joined then
-        return "no_outlet"
-    end
+local function fault_of(machine: Handle, jar: MatterRead): EvaporatorStatus?
     local limit = if machine.state == "errored" then CUTOUT_KPA * RESUME_SHARE else CUTOUT_KPA
     return if jar.pressure_kpa >= limit then "pressure" else nil
 end
@@ -306,6 +302,9 @@ local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
     local powered = dock_thermostat.is_powered(machine)
     local mouths = read_mouths(machine)
     local bay_until = sim.field.get(machine, BAY_FIELD)
+    if not mouths.outlet_joined then
+        open_outlet.vent(machine, jar, open_outlet.sink(machine, vessel), CUTOUT_KPA)
+    end
 
     local status: EvaporatorStatus
     local state: string
@@ -318,7 +317,7 @@ local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
     elseif not dock_thermostat.is_on(machine, THERMOSTAT) then
         status, state = "standby", "standby"
     else
-        local fault = fault_of(machine, mouths, jar)
+        local fault = fault_of(machine, jar)
         if fault ~= nil then
             status, state = fault, "errored"
         else

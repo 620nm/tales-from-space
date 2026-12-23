@@ -62,15 +62,16 @@ a second. By mass 75 % leaves as resin, 14 % as methane and 11 % as carbon.
 
 - **Outlet:** gas alone, one way. Methane is the pack's burnable fuel gas
   (`methane_fire`). The inlet is west and the outlet east; the panel or the
-  map's `inverted` swaps them.
+  map's `inverted` swaps them. With no outlet pipe the gas goes back into a
+  sealed docked vessel, cooled, until that is full, or else into the room.
 - **Drawer:** the panel presses resin into 0.1 mol pellets, the packager's
   own. Raking, with the furnace off, cools everything solid into the docked
   vessel; the carbon is the toner's.
 - **Iron bed:** iron powder in the docked vessel is drawn into the furnace,
   where `methane_pyrolysis` turns methane, its own or piped in, into carbon
   and hydrogen. Hydrogen does not burn here.
-- **Stops:** no power, an open bay door, no pipe on the outlet side (the west
-  one when reversed), a full drawer (1 L of solids), or 600 kPa in the furnace because the outlet is shut or full. An iron bed goes
+- **Stops:** no power, an open bay door, a full drawer (1 L of solids), or
+  600 kPa in the furnace because the outlet is shut or full. An iron bed goes
   on doubling the methane already inside, and past 1000 kPa the furnace bursts.
 - **Purity:** only naphtha is drawn from a mixed liquid, so the water and
   catalyst of a gas-route batch stay in the glass.

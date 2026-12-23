@@ -14,6 +14,7 @@ import { kpa, matterBlock, moles } from "../matter-block";
 import { press, row, text } from "../view";
 import * as S from "../strings";
 import { actionNodes } from "./extras";
+import { openOutlet } from "./vessel";
 
 type Live = Record<string, LiveProperty>;
 
@@ -47,6 +48,10 @@ function pipeRow(label: string, pressure: Json | undefined): ListRow {
   return typeof pressure === "number"
     ? { label, value: kpa(pressure), tone: "on" }
     : { label, value: S.tfs("ui.pipe.line_none"), tone: "off" };
+}
+
+function outletRow(label: string, pressure: Json | undefined, docked: LiveMatter | null): ListRow {
+  return typeof pressure === "number" ? pipeRow(label, pressure) : { label, ...openOutlet(docked) };
 }
 
 function statusTone(state: ElectrolyzerState): Tone {
@@ -95,9 +100,10 @@ export function electrolyzerBody(
       S.tfs(reversed ? "module.electrolyzer.inlet.east" : "module.electrolyzer.inlet.west"),
       reading(live, reversed ? "out_kpa" : "in_kpa"),
     ),
-    pipeRow(
+    outletRow(
       S.tfs(reversed ? "module.electrolyzer.outlet.west" : "module.electrolyzer.outlet.east"),
       reading(live, reversed ? "in_kpa" : "out_kpa"),
+      beaker,
     ),
   ];
   const out: UiNode[] = [

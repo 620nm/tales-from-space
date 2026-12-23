@@ -208,7 +208,7 @@
             ],
             "bay_open": false,
             "kind": "pyrolyzer",
-            "status": "no_outlet",
+            "status": "waiting",
             "target_k": {
               "decimals": 0,
               "max": 1150,

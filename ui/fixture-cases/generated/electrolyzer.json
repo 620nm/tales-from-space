@@ -174,9 +174,9 @@
             ],
             "bay_open": false,
             "draw_w": 100,
-            "fault": true,
+            "fault": false,
             "kind": "electrolyzer",
-            "status": "no_outlet",
+            "status": "no_water",
             "water_mol_per_s": 0
           },
           "document": "script",

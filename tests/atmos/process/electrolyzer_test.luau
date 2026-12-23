@@ -231,7 +231,7 @@ local function plant(setup: Site): number
         },
         structures = `(4, 2, "player_spawn"), (2, 3, "apn"), (4, 1, "electrolyzer", {setup.props})`
             .. (setup.structures or ""),
-        items = `(3, 2, "beaker.water"), (5, 2, "beaker.ethanol"), (4, 3, "multitool"), (5, 3, "screwdriver"), (5, 1, "beaker")`,
+        items = `(3, 2, "beaker.water"), (5, 2, "beaker.ethanol"), (4, 3, "multitool"), (5, 3, "screwdriver"), (5, 1, "beaker"), (3, 3, "bottle")`,
         run = run,
         cables = {
             { x = 1, y = 3, channel = "l2" },
@@ -483,10 +483,43 @@ do
     )
 end
 
--- No pipe to let gas into, and the panel stays shut on an open bay.
+-- With no outlet pipe an open beaker's gas goes into the room.
 do
     local player = plant({ props = `\{"on": true}`, east = false, pools = {} })
-    expect("errored", "screen led_errored flange_west", "no outlet pipe")
+    expect("standby", "screen led_standby flange_west", "no outlet pipe is no fault")
+    pick(player, 3, 2, "beaker.water")
+    use(player)
+    work_bay(player)
+    t.run_seconds(12)
+    local cell = assert(t.vessel_at(4, 1, "electrolyzer")).contents.hydrogen
+    local kept = if cell ~= nil then cell.gas or 0 else 0
+    assert(total("hydrogen") > 0.5, "the beaker is split")
+    assert(kept < 0.35 and total("hydrogen") - kept > 0.2, `the room gets the gas; the cell keeps {kept} mol`)
+end
+
+-- A corked bottle takes its own gas back, until it will hold no more.
+do
+    local player = plant({ props = `\{"on": true}`, east = false, pools = {} })
+    local bottle = assert(t.target_at(player, 3, 3, "bottle"), "an empty bottle")
+    assert(t.charge(bottle, "water", 2, { phase = "liquid", temperature = 293.15 }), "36 mL of water")
+    pick(player, 3, 3, "bottle")
+    use(player)
+    work_bay(player)
+    expect("working", "bubbles screen led_working flange_west", "it works with no outlet pipe")
+    t.run_seconds(40)
+    local held = assert(t.vessel(bottle))
+    local cell = assert(t.vessel_at(4, 1, "electrolyzer")).contents.hydrogen
+    local gas = held.contents.hydrogen
+    assert(gas ~= nil and (gas.gas or 0) > 0, "the hydrogen is in the bottle")
+    local inside = (gas.gas or 0) + (if cell ~= nil then cell.gas or 0 else 0)
+    assert(math.abs(inside - total("hydrogen")) < 1e-6, "and the machine, and nowhere else")
+    assert(held.pressure_kpa < 610, `under what a cork holds: {held.pressure_kpa} kPa`)
+    expect("errored", "screen led_errored flange_west", "a full bottle stops it")
+end
+
+-- The panel stays shut on an open bay.
+do
+    local player = plant({ props = `\{"on": true}`, east = false, pools = {} })
     work_bay(player)
     expect("open_empty", "liquid screen led_standby flange_west", "an open bay")
     pick(player, 5, 3, "screwdriver")

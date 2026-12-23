@@ -288,3 +288,12 @@ export function vesselBody(
   if (state.kind === "held_tank") return heldTankBody(id, doc, state.internals === true, live, active);
   return meterBody(id, live);
 }
+
+/** Where a process machine's gas goes with no pipe on its outlet
+ * (`content/lib/process/open_outlet.luau`). */
+export function openOutlet(docked: LiveMatter | null): { value: string; tone: Tone } {
+  return {
+    value: S.tfs(docked?.sealed ? "module.open_outlet.vessel" : "module.open_outlet.room"),
+    tone: "idle",
+  };
+}

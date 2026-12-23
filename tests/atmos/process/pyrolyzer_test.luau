@@ -231,7 +231,7 @@ local PLANT = [==[(
                 (3, 1, "pyrolyzer", %s),
                 %s
             ],
-            items: [(2, 2, "beaker.water")],
+            items: [(2, 2, "beaker.water"), (4, 2, "bottle"), (4, 1, "beaker")],
         ),
     ],
     roof: [".........", ".........", ".........", "........."],
@@ -424,19 +424,37 @@ t.run_seconds(5)
 assert(furnace().state == "working", "a clear outlet starts it again, got " .. tostring(furnace().state))
 assert(solid("polymer_resin") > 0, "and it cracks its feed")
 
--- The outlet is whichever side the flow leaves by, so one pipe serves only
--- one way round.
-local capped = plant(true, "{ \"on\": true }", { 2 })
-assert(furnace().state == "errored", "no outlet pipe is a fault, got " .. tostring(furnace().state))
-assert(wears() == "lamp_fault flange_west", "no outlet looks: " .. wears())
-assert(not assert(t.light_at(3, 1)).emits, "and no fire")
-assert(string.find(examined(capped), "no pipe joins its gas outlet", 1, true) ~= nil, "examine says so")
-t.run_seconds(2)
-assert(assert(t.vessel_at(3, 1, "pyrolyzer")).moles == 0, "nothing is fed or cracked")
-open_panel(capped)
-ui_controls.script_action(capped, "reverse_flow")
-t.run_seconds(1)
-assert(furnace().state == "standby", "reversed, the west pipe is its outlet, got " .. tostring(furnace().state))
+-- With no pipes at all it cracks what is docked. A corked bottle takes the
+-- methane back; an open beaker's goes into the room, once the furnace, which
+-- starts empty, is over room pressure.
+local DOSE_MOL = 0.32
+for y, id in { "beaker", "bottle" } do
+    local alone = plant(true, "{}", {})
+    local docked = assert(t.target_at(alone, 4, y, id), id)
+    assert(t.charge(docked, "naphtha", DOSE_MOL, { phase = "liquid", temperature = 293.15 }), "a dose of naphtha")
+    t.click(alone, 4, y, docked)
+    t.run_ticks(2)
+    t.click(alone, 3, 1, assert(t.target_at(alone, 3, 1, "pyrolyzer")))
+    t.run_ticks(4)
+    open_panel(alone)
+    ui_controls.toggle(alone, "on")
+    t.run_seconds(3)
+    assert(furnace().state == "working", id .. ": it works, got " .. tostring(furnace().state))
+    t.run_seconds(25)
+    assert(math.abs(solid("polymer_resin") - DOSE_MOL * 3 / 4) < 1e-3, id .. ": all of it cracks, got " .. solid("polymer_resin"))
+    assert(solid("ash") == 0, "none of it chars")
+    local held = assert(t.vessel(docked)).contents.methane
+    local back = if held ~= nil then held.gas or 0 else 0
+    local chamber = assert(t.vessel_at(3, 1, "pyrolyzer")).contents.methane
+    local still = if chamber ~= nil then chamber.gas or 0 else 0
+    if id == "bottle" then
+        assert(back > 0, "the bottle takes methane back")
+        assert(math.abs(back + still - DOSE_MOL) < 1e-3, `and none escapes: {back} and {still}`)
+        assert(assert(t.vessel(docked)).temp_k < 480, "cooled on its way in")
+    else
+        assert(back + still < DOSE_MOL - 0.05, `the room gets the rest: {back} and {still}`)
+    end
+end
 
 local full = plant(true, "{ \"blend\": \"full_drawer\" }")
 open_panel(full)

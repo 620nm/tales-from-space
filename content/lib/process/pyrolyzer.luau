@@ -8,6 +8,7 @@
 -- ash. Gas leaves by the structure's one-way relief row; solids stay in the
 -- chamber, behind the drawer.
 local dock = require("@lib/dock")
+local open_outlet = require("@lib/process/open_outlet")
 local pyrolyzer_look = require("@lib/process/pyrolyzer_look")
 local ui_label = require("@lib/ui_label")
 
@@ -23,7 +24,6 @@ export type FurnaceStatus =
     | "waiting"
     | "heating"
     | "cracking"
-    | "no_outlet"
     | "outlet_blocked"
     | "drawer_full"
 
@@ -68,6 +68,9 @@ local FEED_FLOOR_MOL = 1e-4
 -- The pressure switch: feed stops here, and starts again below the share.
 local TRIP_KPA = 600.0
 local TRIP_RESET_SHARE = 0.8
+-- What the brass elbow cools gas to on its way into a docked vessel, K, so it
+-- does not char the naphtha waiting there.
+local ELBOW_K = 320
 -- What the drawer takes before the furnace stops, mL of solids.
 local DRAWER_ML = 1000.0
 -- Raked solids leave at this, K; `sim.matter.add_energy` moves at most 1 MJ
@@ -134,7 +137,6 @@ local STATUS_WORDS: { FurnaceStatus } = {
     "waiting",
     "heating",
     "cracking",
-    "no_outlet",
     "outlet_blocked",
     "drawer_full",
 }
@@ -157,7 +159,6 @@ local STATE_BY_STATUS: { [FurnaceStatus]: string } = {
     waiting = "standby",
     heating = "working",
     cracking = "working",
-    no_outlet = "errored",
     outlet_blocked = "errored",
     drawer_full = "errored",
 }
@@ -382,8 +383,6 @@ local function permitted(
         return "bay_open"
     elseif not seen.on or chamber == nil then
         return "standby"
-    elseif not (if seen.reversed then seen.west_joined else seen.east_joined) then
-        return "no_outlet"
     end
     local tripped = sim.field.get(machine, STATUS_FIELD) == "outlet_blocked"
     if chamber.pressure_kpa >= (if tripped then TRIP_KPA * TRIP_RESET_SHARE else TRIP_KPA) then
@@ -505,6 +504,10 @@ local function step(machine: Handle): boolean
     local seen = look_over(machine)
     local chamber = sim.matter_read(machine)
     local status = permitted(machine, chamber, seen)
+    local piped = if seen.reversed then seen.west_joined else seen.east_joined
+    if chamber ~= nil and not piped and STATE_BY_STATUS[status] ~= nil and seen.on and seen.powered then
+        open_outlet.vent(machine, chamber, open_outlet.sink(machine, seen.vessel), TRIP_KPA, ELBOW_K)
+    end
     if status == "heating" and chamber ~= nil then
         status = fire(machine, chamber, seen)
     end

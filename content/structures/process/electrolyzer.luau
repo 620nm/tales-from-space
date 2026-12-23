@@ -1,7 +1,8 @@
 -- The electrolyzer: a beaker bay beside a Hofmann apparatus, built from a
 -- machine frame and its circuitboard, that splits water into hydrogen and
 -- oxygen with electricity. Water comes from the beaker or the inlet pipe,
--- and the two gases leave together by the outlet pipe, for a filter to part.
+-- and the two gases leave together by the outlet pipe, for a filter to part
+-- (lib/process/open_outlet.luau with no pipe there).
 -- The work is lib/process/electrolyzer.luau; here are its mouths, its cell
 -- and the one row that lets gas out.
 local action_rules = require("@lib/action_rules")

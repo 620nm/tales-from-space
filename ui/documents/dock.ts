@@ -17,6 +17,7 @@ import { bind, press, row, text } from "../view";
 import * as S from "../strings";
 import { actionNodes, partsSection } from "./extras";
 import { formatDialValue, rangeDial } from "./range-dial";
+import { openOutlet } from "./vessel";
 
 type Live = Record<string, LiveProperty>;
 
@@ -140,10 +141,11 @@ function headerReadouts(state: DockPanelState, live: Live): ListRow[] {
       S.tfs(east ? "module.flow_dock.inlet.east" : "module.flow_dock.inlet.west"),
       reading(live, east ? "out_kpa" : "in_kpa"),
     ));
-    rows.push(portRow(
-      S.tfs(east ? "module.flow_dock.outlet.west" : "module.flow_dock.outlet.east"),
-      reading(live, east ? "in_kpa" : "out_kpa"),
-    ));
+    const outletKpa = reading(live, east ? "in_kpa" : "out_kpa");
+    const outletLabel = S.tfs(east ? "module.flow_dock.outlet.west" : "module.flow_dock.outlet.east");
+    rows.push(typeof outletKpa === "number"
+      ? portRow(outletLabel, outletKpa)
+      : { label: outletLabel, ...openOutlet(matterOf(live, "matter.dock")) });
   }
 
   return rows;

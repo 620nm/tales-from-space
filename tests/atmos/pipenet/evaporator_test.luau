@@ -305,7 +305,7 @@ assert(gained_j <= 10000 * 10.5, "ten seconds of 10 kW cannot give more: " .. ga
 assert(gained_j >= 10000 * 9, "and a cold jar takes all of it: " .. gained_j .. " J")
 
 -- ---------------------------------------------------------------
--- 4. NO OUTLET PIPE, NOTHING TO HEAT, NO POWER, AND A WRECK
+-- 4. NOTHING TO HEAT, NO PIPES, NO POWER, AND A WRECK
 -- ---------------------------------------------------------------
 t.world(
     room(
@@ -328,8 +328,53 @@ expect(4, "working", "evaporator", "led_working flange_east", "an empty jar give
 assert(not assert(t.light_at(4, 1)).enabled, "so it is not lit and draws nothing")
 assert(draws(lone, 4, "evaporator_flange_east"), "a flange on the joined side")
 assert(not draws(lone, 4, "evaporator_flange_west"), "and none on the bare one")
-expect(2, "errored", "evaporator", "led_fault", "no pipe to send the gas down")
-assert(says(lone, 2, "Its lamp is red: there is no pipe on its outlet."), "and it says why")
+expect(2, "working", "evaporator", "led_working", "with no pipe at all it is ready to work")
+
+-- Boils half a mole of water out of `vessel` in a machine with no pipe near it,
+-- and answers what the room gained of it, the machine and the vessel.
+local function boil_alone(vessel: string): (number, SpecObservedTarget, SpecObservedTarget)
+    t.world(
+        room({}, '(3, 2, "player_spawn"), (3, 1, "evaporator"),', `(2, 2, "{vessel}"),`, true),
+        7
+    )
+    local alone = t.join()
+    t.run_seconds(1.5)
+    local glass = assert(t.target_at(alone, 2, 2, vessel))
+    if held_in(glass, "water") == 0 then
+        assert(t.charge(glass, "water", 0.5, { phase = "liquid", temperature = 293.15 }), "half a mole")
+    end
+    local stand = assert(t.target_at(alone, 3, 1, "evaporator"))
+    t.click(alone, 2, 2, glass)
+    t.run_ticks(2)
+    t.click(alone, 3, 1, stand)
+    t.run_seconds(2)
+    t.click(alone, 3, 1, stand)
+    t.run_ticks(2)
+    local function in_room(): number
+        local sum = 0
+        for x = 1, 7 do
+            for y = 1, 3 do
+                local gas = t.room_gas(x, y)
+                sum += if gas ~= nil then gas.water or 0 else 0
+            end
+        end
+        return sum
+    end
+    local before = in_room()
+    ui_controls.toggle(alone, "on")
+    t.run_seconds(40)
+    return in_room() - before, stand, glass
+end
+
+local vented = boil_alone("beaker.water")
+assert(vented > 0.3, "an open beaker's steam goes into the room: " .. vented)
+expect(3, "working", "evaporator", "led_working", "and it is no fault")
+
+local leaked, still, bottle = boil_alone("bottle")
+assert(leaked < 0.02, "a corked bottle's does not: " .. leaked)
+near(held_in(still, "water") + held_in(bottle, "water"), 0.5, 1e-6, "it is all in the machine and the bottle")
+local corked = assert(t.vessel(bottle))
+assert(corked.pressure_kpa > 150 and corked.pressure_kpa < 520, "which holds its share: " .. corked.pressure_kpa)
 
 t.world(
     room(

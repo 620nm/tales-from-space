@@ -386,7 +386,6 @@ export interface PyrolyzerState {
     | "waiting"
     | "heating"
     | "cracking"
-    | "no_outlet"
     | "outlet_blocked"
     | "drawer_full";
   bay_open: boolean;

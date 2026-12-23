@@ -5,6 +5,7 @@
 -- row lets it out through the outlet mouth and nothing back in. What it wears is
 -- lib/process/electrolyzer_look.luau, its window ui/documents/electrolyzer.ts.
 local dock = require("@lib/dock")
+local open_outlet = require("@lib/process/open_outlet")
 local pipe_alternate = require("@lib/pipe_alternate")
 local ui_label = require("@lib/ui_label")
 local look = require("@lib/process/electrolyzer_look")
@@ -20,7 +21,6 @@ export type Status =
     | "bay_open"
     | "panel_open"
     | "destroyed"
-    | "no_outlet"
     | "outlet_full"
     | "not_water"
     | "no_water"
@@ -47,7 +47,14 @@ type Supply = {
 -- What one dose takes of a supply, mol.
 type Dose = { water_mol: number, ice_mol: number }
 
-type Survey = { status: Status, mouths: Mouths, beaker: MatterRead?, supply: Supply? }
+-- `sink` is where the gas goes with no pipe on the outlet; nil with one.
+type Survey = {
+    status: Status,
+    mouths: Mouths,
+    beaker: MatterRead?,
+    supply: Supply?,
+    sink: open_outlet.Sink?,
+}
 
 -- What a window says that no live property does.
 type Panel = { status: Status, bay_open: boolean, draw_w: number }
@@ -97,7 +104,6 @@ local CONDUIT, CHANNEL = "pipe", "l3"
 local MOUTH_KEYS = { "on", "powered", "inverted", "in_kpa", "out_kpa" }
 
 local FAULTS: { [Status]: boolean } = {
-    no_outlet = true,
     outlet_full = true,
     not_water = true,
 }
@@ -110,7 +116,6 @@ local STATUSES: { Status } = {
     "bay_open",
     "panel_open",
     "destroyed",
-    "no_outlet",
     "outlet_full",
     "not_water",
     "no_water",
@@ -270,7 +275,11 @@ local function find_supply(machine: Handle, mouths: Mouths, beaker: Handle?, hel
     return wrong
 end
 
-local function judge(machine: Handle, mouths: Mouths, supply: Supply?): Status
+local function outlet_kpa(mouths: Mouths): number?
+    return if mouths.inverted then mouths.west_kpa else mouths.east_kpa
+end
+
+local function judge(machine: Handle, mouths: Mouths, supply: Supply?, sink: open_outlet.Sink?): Status
     if machine.state == "destroyed" then
         return "destroyed"
     elseif machine.state == "open" then
@@ -282,10 +291,11 @@ local function judge(machine: Handle, mouths: Mouths, supply: Supply?): Status
     elseif not mouths.on then
         return "off"
     end
-    local outlet_kpa = if mouths.inverted then mouths.west_kpa else mouths.east_kpa
-    if outlet_kpa == nil then
-        return "no_outlet"
-    elseif outlet_kpa >= electrolyzer.STOP_KPA then
+    local piped_kpa = outlet_kpa(mouths)
+    local full = if piped_kpa ~= nil
+        then piped_kpa >= electrolyzer.STOP_KPA
+        else open_outlet.is_full(sink, electrolyzer.STOP_KPA)
+    if full then
         return "outlet_full"
     elseif supply == nil then
         return "no_water"
@@ -298,11 +308,13 @@ local function survey(machine: Handle): Survey
     local beaker = sim.seat.contents(machine, SEAT)[1]
     local held = if beaker ~= nil then sim.matter_read(beaker) else nil
     local supply = find_supply(machine, mouths, beaker, held)
+    local sink = if outlet_kpa(mouths) == nil then open_outlet.sink(machine, beaker) else nil
     return {
-        status = judge(machine, mouths, supply),
+        status = judge(machine, mouths, supply, sink),
         mouths = mouths,
         beaker = held,
         supply = supply,
+        sink = sink,
     }
 end
 
@@ -444,6 +456,12 @@ local function watch(machine: Handle): ()
         if found.status == "destroyed" then
             sim.field.set({ entity = machine, key = electrolyzer.WATCH_FIELD, value = false })
             return
+        end
+        local cell = if found.sink ~= nil and found.mouths.on and found.mouths.powered and not bay_open(machine)
+            then sim.matter_read(machine)
+            else nil
+        if cell ~= nil then
+            open_outlet.vent(machine, cell, found.sink, electrolyzer.STOP_KPA)
         end
         -- A dose follows the whole second of power that pays for it.
         if found.status == "working" and found.supply ~= nil then
