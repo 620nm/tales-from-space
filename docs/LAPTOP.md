@@ -170,7 +170,7 @@ writes `<filename>.app` (e.g. `gas_turbine_control.app`) to the laptop's A:
 store, and clears any prior MAC revocation on that target. Installed `.app`
 files on A: appear as launchers on the powered desktop and also launch from
 their Files package card (including UID 0), rechecking access and opening the
-remote app window over the shared device network (`docs/power/gas-turbine.md`).
+remote app window over the shared device network (`docs/power/steam-turbine.md`).
 Closing the lid or switching off closes all open remote app windows.
 
 ## Reference

@@ -3,21 +3,21 @@
 -- plays the wrench's sound and sets `turn(dir, -90)`, BYOND's negative angle
 -- being clockwise. With the panel shut tg's `wrench_act` does nothing
 -- (turbine.dm:186-189), so the click goes on down the ladder.
-local gas_turbine_wrench = {}
+local turbine_wrench = {}
 
 local OPEN = "open"
 local WRENCH = "wrench"
 -- The pack's own line for tg's "You rotate [src]." (_machinery.dm:1075).
-local TURNED = "lunatic/tfs:lib.gas_turbine_wrench.turned"
+local TURNED = "lunatic/tfs:lib.turbine_wrench.turned"
 
 -- Every key this module sends, for the roster file to define.
-function gas_turbine_wrench.message_keys(): { string }
+function turbine_wrench.message_keys(): { string }
     return { TURNED }
 end
 
 -- The wrench row every section shares, offered with the panel open
 -- (tg's "Rotate" screentip, turbine.dm:72-74).
-function gas_turbine_wrench.turn_row(): { [string]: any }
+function turbine_wrench.turn_row(): { [string]: any }
     return {
         id = "turn_section",
         gesture = "primary",
@@ -32,7 +32,7 @@ end
 
 -- A wrench on an open section turns it one declared facing clockwise; any
 -- other click, a shut panel or a refused turn declines.
-function gas_turbine_wrench.turn(ev: InteractionUsePayload): boolean | { replaced: boolean }
+function turbine_wrench.turn(ev: InteractionUsePayload): boolean | { replaced: boolean }
     local section, tool = ev.subject, ev.implement
     if tool == nil or not tool.alive or (tool.base or tool.prototype) ~= WRENCH then
         return { replaced = false }
@@ -50,4 +50,4 @@ function gas_turbine_wrench.turn(ev: InteractionUsePayload): boolean | { replace
     return true
 end
 
-return gas_turbine_wrench
+return turbine_wrench

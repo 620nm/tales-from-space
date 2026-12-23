@@ -1,13 +1,13 @@
-local gas_turbine = require("@lib/power/gas_turbine")
-local record_lib = require("@lib/power/gas_turbine_record")
+local turbine = require("@lib/power/turbine")
+local record_lib = require("@lib/power/turbine_record")
 local turns = require("@lib/power/steam_turbine_turns")
 
 -- The turbine's console switch and regulator (`ui_act`,
 -- turbine_computer.dm:85-119; `toggle_power`, turbine.dm:593-617) and the
 -- handler that sets a turning section to its turns of the run
 -- (lib/power/steam_turbine_turns.luau). The record is
--- lib/power/gas_turbine_record.luau (docs/power/gas-turbine.md).
-local gas_turbine_run = {}
+-- lib/power/turbine_record.luau (docs/power/steam-turbine.md).
+local turbine_run = {}
 
 export type Readout = {
     connected: boolean,
@@ -21,8 +21,8 @@ export type Readout = {
     intake: number,
 }
 
-gas_turbine_run.RUN = record_lib.RUN
-gas_turbine_run.PASS = record_lib.PASS
+turbine_run.RUN = record_lib.RUN
+turbine_run.PASS = record_lib.PASS
 
 local MESSAGE = record_lib.MESSAGE
 
@@ -44,7 +44,7 @@ local function row(name: string, placeholders: { string }): MessageRow
 end
 
 -- Every message key, with its placeholders, for the roster file to define.
-function gas_turbine_run.messages(): { MessageRow }
+function turbine_run.messages(): { MessageRow }
     local rows: { MessageRow } = {}
     for _, name in REFUSALS do
         rows[#rows + 1] = row(name, {})
@@ -68,24 +68,24 @@ end
 -- set turning takes its turns in the run; a rotor shut takes its watts off
 -- at once, not at its lease's end;
 -- a turning section the switch shut to restart a stall turns again.
-function gas_turbine_run.on_section_changed(ev: StructureChangedPayload): ()
+function turbine_run.on_section_changed(ev: StructureChangedPayload): ()
     local section = ev.structure
     if ev.previous == ev.state or not section.alive then
         return
     end
-    local rotor = gas_turbine.core_of(section)
+    local rotor = turbine.core_of(section)
     if rotor == nil then
         return
     end
     local record = record_lib.read(rotor)
-    if ev.state == gas_turbine.CLOSED then
-        if gas_turbine.is_core(section) then
+    if ev.state == turbine.CLOSED then
+        if turbine.is_core(section) then
             turns.zero(rotor)
         end
-        if ev.previous == gas_turbine.RUNNING and turning(rotor, record) then
-            sim.appearance.set_state({ entity = section, state = gas_turbine.RUNNING })
+        if ev.previous == turbine.RUNNING and turning(rotor, record) then
+            sim.appearance.set_state({ entity = section, state = turbine.RUNNING })
         end
-    elseif ev.state == gas_turbine.RUNNING and record.active then
+    elseif ev.state == turbine.RUNNING and record.active then
         turns.spawn(section, rotor, record.run, record.epoch)
     end
 end
@@ -106,20 +106,20 @@ end
 -- The power switch on: the line linked and whole, the rotor sound.
 -- A stalled run counts as stopped, so the switch restarts it. Answers
 -- whether it started, else the refusal's key; `actor` hears nothing here.
-function gas_turbine_run.start(rotor: Handle, _actor: Handle?): (boolean, string?)
+function turbine_run.start(rotor: Handle, _actor: Handle?): (boolean, string?)
     local record = record_lib.read(rotor)
     if turning(rotor, record) then
         return refuse("running")
     end
     if not record_lib.linked(rotor) then
-        gas_turbine.connected(rotor)
+        turbine.connected(rotor)
         return refuse_start(rotor, record, "not_linked")
     end
     if record_lib.integrity(record.damage) <= 0 then
         return refuse_start(rotor, record, "wrecked")
     end
-    local compressor, outlet = gas_turbine.ends(rotor)
-    sim.field.clear({ entity = rotor, key = gas_turbine.STEAM_STATE })
+    local compressor, outlet = turbine.ends(rotor)
+    sim.field.clear({ entity = rotor, key = turbine.STEAM_STATE })
     record.active = true
     record.run += 1
     record.epoch = sim.tick()
@@ -138,16 +138,16 @@ function gas_turbine_run.start(rotor: Handle, _actor: Handle?): (boolean, string
     -- shut, and its own change sets it turning afresh (`on_section_changed`).
     for _, section in { compressor, rotor, outlet } do
         local now = if section ~= nil and section.alive then section.state else nil
-        if now == gas_turbine.CLOSED then
-            sim.appearance.set_state({ entity = section :: Handle, state = gas_turbine.RUNNING })
-        elseif now == gas_turbine.RUNNING then
-            sim.appearance.set_state({ entity = section :: Handle, state = gas_turbine.CLOSED })
+        if now == turbine.CLOSED then
+            sim.appearance.set_state({ entity = section :: Handle, state = turbine.RUNNING })
+        elseif now == turbine.RUNNING then
+            sim.appearance.set_state({ entity = section :: Handle, state = turbine.CLOSED })
         end
     end
     return true, nil
 end
 
--- `entity.initialize.done` on every section, after `gas_turbine`'s own
+-- `entity.initialize.done` on every section, after `turbine`'s own
 -- link: a rotor mapped running (`STARTS_RUNNING`) starts its first run off
 -- its own stand-up, once its line links. A map's sections all stand before
 -- any initializes (the engine's docs/luau-api/lifecycle.md), so the rotor's
@@ -158,14 +158,14 @@ end
 -- the line, and a task keeps its spawner's anchor, the rotor's tile, whose
 -- 3x3 reaches both ends.
 local function mapped_start(rotor: Handle): ()
-    if not rotor.alive or sim.field.get(rotor, gas_turbine.STARTS_RUNNING) ~= true then
+    if not rotor.alive or sim.field.get(rotor, turbine.STARTS_RUNNING) ~= true then
         return
     end
     local record = record_lib.read(rotor)
     if record.active or record.run > 0 or not record_lib.linked(rotor) then
         return
     end
-    local started, refusal = gas_turbine_run.start(rotor, nil)
+    local started, refusal = turbine_run.start(rotor, nil)
     local at = rotor.tile
     if not started and refusal ~= nil and at ~= nil then
         sim.message.broadcast({
@@ -176,12 +176,12 @@ local function mapped_start(rotor: Handle): ()
     end
 end
 
-function gas_turbine_run.on_section_initialized(ev: EntityInitializeDonePayload): ()
+function turbine_run.on_section_initialized(ev: EntityInitializeDonePayload): ()
     local rotor = ev.entity
-    if not rotor.alive or not gas_turbine.is_core(rotor) then
+    if not rotor.alive or not turbine.is_core(rotor) then
         return
     end
-    if sim.field.get(rotor, gas_turbine.STARTS_RUNNING) ~= true then
+    if sim.field.get(rotor, turbine.STARTS_RUNNING) ~= true then
         return
     end
     local record = record_lib.read(rotor)
@@ -195,7 +195,7 @@ end
 
 -- The power switch off, refused above 1000 rpm (turbine_computer.dm:94);
 -- a stalled run stops at any speed. The rotor shut takes its watts off.
-function gas_turbine_run.stop(rotor: Handle, _actor: Handle?): (boolean, string?)
+function turbine_run.stop(rotor: Handle, _actor: Handle?): (boolean, string?)
     local record = record_lib.read(rotor)
     if not record.active then
         return refuse("not_running")
@@ -209,9 +209,9 @@ end
 
 -- The regulator: the share of the intake's pressure the compressor draws
 -- to (`regulate`, turbine_computer.dm:107-119). Raises on a non-finite share.
-function gas_turbine_run.set_intake(rotor: Handle, fraction: number): ()
+function turbine_run.set_intake(rotor: Handle, fraction: number): ()
     if fraction ~= fraction or fraction == math.huge or fraction == -math.huge then
-        error("gas_turbine_run.set_intake: fraction must be finite")
+        error("turbine_run.set_intake: fraction must be finite")
     end
     local record = record_lib.read(rotor)
     record.intake = math.clamp(fraction, INTAKE_MIN, INTAKE_MAX)
@@ -221,7 +221,7 @@ end
 -- What the console shows (`ui_data`, turbine_computer.dm:56-78). It only
 -- reads: a stale link reads as not connected without clearing the flag,
 -- and a stalled run as inactive.
-function gas_turbine_run.readout(rotor: Handle): Readout
+function turbine_run.readout(rotor: Handle): Readout
     local record = record_lib.read(rotor)
     local max_rpm, max_k = record_lib.ratings(rotor)
     return {
@@ -232,9 +232,9 @@ function gas_turbine_run.readout(rotor: Handle): Readout
         integrity = record_lib.integrity(record.damage),
         max_rpm = max_rpm,
         max_temperature_k = max_k,
-        intake_k = record_lib.intake_k((gas_turbine.ends(rotor))),
+        intake_k = record_lib.intake_k((turbine.ends(rotor))),
         intake = record.intake,
     }
 end
 
-return gas_turbine_run
+return turbine_run

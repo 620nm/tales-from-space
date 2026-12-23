@@ -7,7 +7,7 @@
 -- zero work and raise condenser back-pressure, penalizing the expansion ratio.
 -- Extracted electrical work is strictly subtracted from the exhaust steam's
 -- thermal energy so First and Second Law conservation hold unconditionally.
-local progress_lib = require("@lib/power/gas_turbine_progress")
+local progress_lib = require("@lib/power/turbine_progress")
 
 local steam_turbine_stages = {}
 

@@ -1,4 +1,4 @@
-// The steam turbine control window (content/lib/power/gas_turbine_console.luau):
+// The steam turbine control window (content/lib/power/turbine_console.luau):
 // shared by local `turbine_computer` consoles and remote laptop `.app` windows.
 // Pins Control | Networking | Logs tabs in the toolbar, keeping the rotor's
 // telemetry and intake valve on Control, network & clients on Networking, and

@@ -177,4 +177,4 @@ classes in class order (`items.multitool.carrying_*` in
 The `generator` feeds 100 kW and the `solar` panel 8 kW. The
 three-section steam turbine (`steam_inlet`, `steam_core`, `steam_exhaust`)
 converts expanding water vapor into grid watts while cooling the exhaust
-condenser; it has its own doc: [The steam turbine](power/gas-turbine.md).
+condenser; it has its own doc: [The steam turbine](power/steam-turbine.md).

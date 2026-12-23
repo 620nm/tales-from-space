@@ -29,7 +29,7 @@ type SanitizedReply = {
 }
 
 -- Pure boundary checks on `laptop_apps.parse_uid` (H7) and
--- `gas_turbine_service` laptop/silicon session policy (H9).
+-- `turbine_service` laptop/silicon session policy (H9).
 local laptop_apps_mod = t.content_module("laptop_apps")
 local parse_uid = laptop_apps_mod.parse_uid :: (unknown) -> number?
 assert(parse_uid("0") == 0, "uid 0 is admitted")
@@ -44,7 +44,7 @@ assert(parse_uid("nan") == nil, "NaN is refused")
 assert(parse_uid("bad") == nil, "non-numeric string is refused")
 assert(parse_uid(nil) == nil, "nil is refused")
 
-local service_mod = t.content_module("power/gas_turbine_service")
+local service_mod = t.content_module("power/turbine_service")
 local resolve_laptop_session = service_mod.resolve_laptop_session :: (
     string?,
     boolean,

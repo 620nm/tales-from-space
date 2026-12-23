@@ -8,24 +8,24 @@ downloadable laptop control app. The rest of the pack's power choices are
 
 The turbine stands in three sections along one line: `steam_inlet` behind
 `steam_core`, `steam_exhaust` ahead (1,000 L each). Each is built on a machine
-frame from its board and one stock part (`lib/power/gas_turbine.luau`); YouTool
+frame from its board and one stock part (`lib/power/turbine.luau`); YouTool
 (`tool_vendor`) sells the boards and tier-one parts. The assembly, panel and
 console rules are tg's gas turbine's (`code/modules/power/turbine/`), which
 this pack does not ship.
 
 A screwdriver opens or shuts a stopped section's panel; open, a wrench turns it a quarter clockwise
-(`lib/power/gas_turbine_wrench.luau`, `_machinery.dm:1069-1077`) and a crowbar
+(`lib/power/turbine_wrench.luau`, `_machinery.dm:1069-1077`) and a crowbar
 takes it apart. A whole line links silently; a bare hand on the shut rotor
 checks it in tg's order (`turbine.dm:497-559`). An open panel unlinks the line.
 
 ## Remote control, embedded app, and audit
 
 `steam_core` and `turbine_computer` are device-network endpoints.
-Each core advertises `turbine.control` (`lib/power/gas_turbine_service.luau`),
+Each core advertises `turbine.control` (`lib/power/turbine_service.luau`),
 which drives consoles, remote laptop apps, and controller guests alike
 ([controllers](../scripting/controllers.md)). An empty hand on
 `turbine_computer` opens the console window listing that hub's working turbines
-to select and drive (`lib/power/gas_turbine_console.luau`).
+to select and drive (`lib/power/turbine_console.luau`).
 
 Clicking a held, open, powered laptop onto `turbine_computer` or
 `steam_core` authenticates `station.engineering` (from the actor's carried
@@ -53,7 +53,7 @@ window toolbar (`ui/documents-turbine.ts`, `ui/documents-embedded.ts`):
 
 ## Lamps, gauge and rotor
 
-The art is `assets/sprites/63-gas-turbine.ron`. Each section looks at its line once a second (`lib/power/turbine_look.luau`) and
+The art is `assets/sprites/63-steam-turbine.ron`. Each section looks at its line once a second (`lib/power/turbine_look.luau`) and
 wears the layers its reading calls for (`lib/power/turbine_layers.luau`).
 A stack already worn writes no ledger row.
 
@@ -83,7 +83,7 @@ network's demand, so lamp 5 cannot blink for output nobody uses.
 
 ## Running and thermodynamics
 
-The switch (`lib/power/gas_turbine_run.luau`) starts a linked, unwrecked rotor
+The switch (`lib/power/turbine_run.luau`) starts a linked, unwrecked rotor
 and refuses a stop above 1000 rpm (`turbine_computer.dm:94`); a rotor mapped
 `running` starts its first run once its line links at boot. Running sections
 step a tick apart in flow order on a 2 s pass (`turbine.dm:625-685`).

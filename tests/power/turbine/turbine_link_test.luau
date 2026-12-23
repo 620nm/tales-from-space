@@ -3,7 +3,7 @@
 -- (turbine.dm:497-559). A line placed whole links at init
 -- (turbine.dm:39-42); an opened panel breaks it. Which console drives it
 -- is the device network's business, covered by console_test.luau and
--- gas_turbine_network_test.luau.
+-- turbine_network_test.luau.
 
 local LINKED = "lunatic/tfs:turbine_linked"
 
@@ -102,9 +102,9 @@ assert(not linked(), "a line mapped with a panel open is not")
 -- The outlet's panel is open: the check names it and links nothing.
 bare()
 click(3, 3, "steam_core", 0.2)
-assert(said("The outlet's panel is open. Shut it first."), "the first break is named")
+assert(said("The exhaust's panel is open. Shut it first."), "the first break is named")
 assert(not linked(), "and the line stays unlinked")
-assert(not said("The compressor, rotor and outlet lock into one line."), "nothing links")
+assert(not said("The inlet, rotor and exhaust lock into one line."), "nothing links")
 
 -- Shut it, and the line is whole.
 tool()
@@ -112,7 +112,7 @@ click(4, 3, "steam_exhaust", 0.2)
 assert(assert(t.structure_at(4, 3)).state == "closed", "the outlet's panel shuts")
 bare()
 click(3, 3, "steam_core", 0.2)
-assert(said("The compressor, rotor and outlet lock into one line."), "a whole line links")
+assert(said("The inlet, rotor and exhaust lock into one line."), "a whole line links")
 assert(linked(), "the rotor remembers it")
 
 -- Opening the compressor breaks the line; shutting it again does not relink

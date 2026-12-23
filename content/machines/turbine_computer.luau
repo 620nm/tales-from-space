@@ -4,9 +4,9 @@
 -- here the console and the rotor are device-network endpoints joined to
 -- the same hub, and the window itself picks which working turbine on
 -- that hub it drives, over the rotor's `turbine.control` service
--- (lib/power/gas_turbine_service.luau). An empty hand opens tg's window
+-- (lib/power/turbine_service.luau). An empty hand opens tg's window
 -- (:50-119): the chosen rotor's speed, output, integrity and limits, the
--- power switch and the intake valve (lib/power/gas_turbine_console.luau,
+-- power switch and the intake valve (lib/power/turbine_console.luau,
 -- ui/documents-turbine.ts).
 --
 -- tg builds consoles on a computer frame finished with two glass panels

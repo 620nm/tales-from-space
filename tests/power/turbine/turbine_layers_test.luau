@@ -3,7 +3,7 @@ local turbine_layers = t.content_module("power/turbine_layers") :: any
 local turbine_parts = t.content_module("power/turbine_parts") :: any
 
 -- What a reading of a turbine line lights, reading by reading
--- (docs/power/gas-turbine.md, "Lamps, gauge and rotor"). The states no world
+-- (docs/power/steam-turbine.md, "Lamps, gauge and rotor"). The states no world
 -- reaches in seconds, a rotor near destruction above all, are here;
 -- turbine_look_test.luau runs real lines.
 

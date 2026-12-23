@@ -5,8 +5,8 @@ local ui_controls = require("@helpers/ui_controls")
 -- round start a console auto-links the first working turbine on its own
 -- hub (while a console on a hub with no turbine stays unlinked), opening
 -- it reads the rotor over the wire, and its power switch and intake valve
--- drive it the same way (lib/power/gas_turbine_console.luau over
--- lib/power/gas_turbine_service.luau).
+-- drive it the same way (lib/power/turbine_console.luau over
+-- lib/power/turbine_service.luau).
 
 local CHANNEL = "turbine"
 

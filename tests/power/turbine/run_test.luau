@@ -200,7 +200,7 @@ assert(eventually(function()
     return number("rpm") > 1000
 end, 36), "steam through the stages spins the shaft past 1000 rpm")
 assert(number("power_w") > 0, "and makes watts")
--- The rotor's watts, leased (docs/power/gas-turbine.md), reach the main.
+-- The rotor's watts, leased (docs/power/steam-turbine.md), reach the main.
 local set = t.ledger_rows("source_output_set")
 local last = assert(set[#set], "the rotor's watts are on the record")
 local at = last.pos

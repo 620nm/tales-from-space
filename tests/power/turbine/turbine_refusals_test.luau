@@ -72,11 +72,11 @@ end
 
 local cases = {
     { x = 2, says = "This rotor is turned the wrong way round for its line." },
-    { x = 6, says = "There is no compressor behind the rotor." },
-    { x = 10, says = "The compressor and the outlet have to face the same way." },
-    { x = 14, says = "The compressor stands across the line, not along it." },
-    { x = 18, says = "There is no outlet ahead of the rotor." },
-    { x = 21, says = "The compressor and the outlet have to face the same way." },
+    { x = 6, says = "There is no inlet behind the rotor." },
+    { x = 10, says = "The inlet and the exhaust have to face the same way." },
+    { x = 14, says = "The inlet stands across the line, not along it." },
+    { x = 18, says = "There is no exhaust ahead of the rotor." },
+    { x = 21, says = "The inlet and the exhaust have to face the same way." },
 }
 for _, case in ipairs(cases) do
     walk_to(case.x)
@@ -89,7 +89,7 @@ for _, case in ipairs(cases) do
         "the rotor at x=" .. case.x .. " names its break: " .. table.concat(heard, " | ")
     )
     assert(
-        table.find(heard, "The compressor, rotor and outlet lock into one line.") == nil,
+        table.find(heard, "The inlet, rotor and exhaust lock into one line.") == nil,
         "and links nothing"
     )
     assert(assert(t.structure_at(case.x, 1)).fields[LINKED] == nil, "nor remembers a link")

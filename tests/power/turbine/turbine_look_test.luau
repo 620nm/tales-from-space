@@ -1,5 +1,5 @@
 -- Turbine lines in the world wear their lamps, gauge and rotor
--- (docs/power/gas-turbine.md, "Lamps, gauge and rotor"). All flow east, so
+-- (docs/power/steam-turbine.md, "Lamps, gauge and rotor"). All flow east, so
 -- every terminal looks south:
 --   Row 1: hot steam into a vacuum, networked and mapped running
 --   Row 3: a line standing still on a live cable, beside the player

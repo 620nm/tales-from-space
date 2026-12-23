@@ -1,6 +1,6 @@
 -- Capability-scoped controller program slot: only joined, reachable members enter the guest.
 local device_queue = require("@lib/device_queue")
-local gas_turbine_service = require("@lib/power/gas_turbine_service")
+local turbine_service = require("@lib/power/turbine_service")
 local program_slot = require("@lib/program_slot")
 
 export type Voice = { at: TileAddress, said: { [string]: boolean } }
@@ -67,7 +67,7 @@ local controller = {}
 local timers: { [string]: { host: Handle, task: Task } } = {}
 local pending_services: { [string]: PendingService } = {}
 
-local DIRECTORY_SERVICES = { "fax.print", "fax.send", gas_turbine_service.SERVICE }
+local DIRECTORY_SERVICES = { "fax.print", "fax.send", turbine_service.SERVICE }
 
 local function members(host: Handle)
     for key, pending in pending_services do
@@ -381,8 +381,8 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
             -- A turbine request is settled here by the service's own
             -- question, so a shape its rotor would refuse never sends.
             if
-                command.service == gas_turbine_service.SERVICE
-                and not gas_turbine_service.valid_request(command.payload)
+                command.service == turbine_service.SERVICE
+                and not turbine_service.valid_request(command.payload)
             then
                 return false
             end
@@ -757,8 +757,8 @@ function controller.message(ev: MessageEvent): ()
             return
         end
         local payload: unknown = nil
-        if active.service == gas_turbine_service.SERVICE then
-            local clean = gas_turbine_service.sanitize_reply(p)
+        if active.service == turbine_service.SERVICE then
+            local clean = turbine_service.sanitize_reply(p)
             if clean == nil then
                 return
             end
@@ -842,8 +842,8 @@ function controller.service_send_done(ev: LinkServiceSendDonePayload): ()
     if ev.result ~= "done" then
         pending.active = nil
         pending_services[key] = nil
-        local payload: unknown = if ev.service == gas_turbine_service.SERVICE
-            then gas_turbine_service.failure_reply(active.payload)
+        local payload: unknown = if ev.service == turbine_service.SERVICE
+            then turbine_service.failure_reply(active.payload)
             else { kind = "fax.failed" }
         run(ev.self, {
             kind = "service",

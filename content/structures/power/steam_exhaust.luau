@@ -1,5 +1,5 @@
-local gas_turbine = require("@lib/power/gas_turbine")
-local gas_turbine_wrench = require("@lib/power/gas_turbine_wrench")
+local turbine = require("@lib/power/turbine")
+local turbine_wrench = require("@lib/power/turbine_wrench")
 local turbine_layers = require("@lib/power/turbine_layers")
 
 -- The Rankine steam turbine's exhaust hood: expels spent steam and condensate
@@ -18,16 +18,16 @@ return {
         flavor = "The finned exhaust hood of a Rankine steam turbine. Spent "
             .. "steam exits cooler and ready to condense back into feedwater.",
     },
-    actions = { gas_turbine_wrench.turn_row() },
+    actions = { turbine_wrench.turn_row() },
     occupancy = { "sealed_machine" },
     volume_ml = 1000000,
-    states = gas_turbine.STATES,
-    state_sprites = gas_turbine.state_sprites("exhaust"),
-    scripted_states = gas_turbine.SCRIPTED_STATES,
-    facings = gas_turbine.FACINGS,
-    facing_sprites = gas_turbine.facing_sprites("exhaust"),
+    states = turbine.STATES,
+    state_sprites = turbine.state_sprites("exhaust"),
+    scripted_states = turbine.SCRIPTED_STATES,
+    facings = turbine.FACINGS,
+    facing_sprites = turbine.facing_sprites("exhaust"),
     appearance = { layers = turbine_layers.exhaust() },
     seats = { parts = { layout = "list", cap = 1 } },
     parts = { seat = "parts", slots = { "stator" } },
-    transitions = gas_turbine.section_transitions("steam_exhaust"),
+    transitions = turbine.section_transitions("steam_exhaust"),
 }

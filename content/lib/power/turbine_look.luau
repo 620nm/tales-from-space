@@ -1,5 +1,5 @@
-local gas_turbine = require("@lib/power/gas_turbine")
-local record_lib = require("@lib/power/gas_turbine_record")
+local turbine = require("@lib/power/turbine")
+local record_lib = require("@lib/power/turbine_record")
 local steam_stages = require("@lib/power/steam_turbine_stages")
 local turbine_layers = require("@lib/power/turbine_layers")
 
@@ -36,7 +36,7 @@ local function read_heat(core: Handle, record: record_lib.RunRecord, running: bo
     if not running then
         return reading
     end
-    local intake_k = record_lib.intake_k((gas_turbine.ends(core)))
+    local intake_k = record_lib.intake_k((turbine.ends(core)))
     local _, max_k = record_lib.ratings(core)
     if intake_k > max_k then
         reading.state = if damage >= NEAR_DESTRUCTION_SHARE then "near_destruction" else "damaging"
@@ -71,7 +71,7 @@ local function inlet_rpm(core: Handle, kpa: number?): number
     if kpa == nil then
         return 0
     end
-    local compressor, outlet = gas_turbine.ends(core)
+    local compressor, outlet = turbine.ends(core)
     local first = record_lib.efficiency(compressor)
     local second = record_lib.efficiency(core)
     local third = record_lib.efficiency(outlet)
@@ -103,8 +103,8 @@ end
 -- The core whose whole line `section` belongs to; nil for a line that is not
 -- linked, or has a panel open.
 local function line_core(section: Handle): Handle?
-    local core = gas_turbine.core_of(section)
-    if core == nil or core.state == gas_turbine.OPEN or not record_lib.linked(core) then
+    local core = turbine.core_of(section)
+    if core == nil or core.state == turbine.OPEN or not record_lib.linked(core) then
         return nil
     end
     return core
@@ -113,9 +113,9 @@ end
 local function read_line(core: Handle): turbine_layers.LineReading
     local record = record_lib.read(core)
     local running = record.active and not record_lib.stalled(core, record)
-    local compressor, outlet = gas_turbine.ends(core)
+    local compressor, outlet = turbine.ends(core)
     local inlet_kpa = if compressor ~= nil
-        then open_kpa(gas_turbine.along(compressor, -1))
+        then open_kpa(turbine.along(compressor, -1))
         else nil
     local link = sim.link_state(core)
     return {
@@ -123,7 +123,7 @@ local function read_line(core: Handle): turbine_layers.LineReading
         -- The code knows no rotor lock: the run switch is what lets it turn.
         unlocked = running,
         inlet_kpa = inlet_kpa,
-        outlet_kpa = if outlet ~= nil then open_kpa(gas_turbine.along(outlet, 1)) else nil,
+        outlet_kpa = if outlet ~= nil then open_kpa(turbine.along(outlet, 1)) else nil,
         inlet_rpm = inlet_rpm(core, inlet_kpa),
         heat = read_heat(core, record, running).state,
         power_w = if running then record.power_w else 0,
@@ -139,7 +139,7 @@ local function inlet_stack(section: Handle, facing: string): turbine_layers.Laye
         return NOTHING
     end
     local max_rpm = record_lib.ratings(core)
-    local rpm = inlet_rpm(core, open_kpa(gas_turbine.along(section, -1)))
+    local rpm = inlet_rpm(core, open_kpa(turbine.along(section, -1)))
     return turbine_layers.inlet_stack(facing, turbine_layers.needle_frame(rpm, max_rpm))
 end
 
@@ -157,7 +157,7 @@ local function rotor_stack(section: Handle, facing: string): turbine_layers.Laye
         damage = read_heat(core, record, running).damage
     end
     local stack = turbine_layers.rotor_stack(facing, speed, damage)
-    if section.state == gas_turbine.CLOSED and speed == "still" and #stack.colors == 0 then
+    if section.state == turbine.CLOSED and speed == "still" and #stack.colors == 0 then
         return NOTHING
     end
     return stack
@@ -169,8 +169,8 @@ local function paint(section: Handle, dead_looks: number): number
     local facing = section.facing
     local stack = NOTHING
     local dead = 0
-    if facing ~= nil and section.state ~= gas_turbine.OPEN then
-        if gas_turbine.is_core(section) then
+    if facing ~= nil and section.state ~= turbine.OPEN then
+        if turbine.is_core(section) then
             local core = line_core(section)
             local line = if core ~= nil then read_line(core) else nil
             if line ~= nil and line.power_w > 0 and line.cable == "dead" then
@@ -180,7 +180,7 @@ local function paint(section: Handle, dead_looks: number): number
                 end
             end
             stack = turbine_layers.core_stack(facing, line)
-        elseif gas_turbine.is_inlet(section) then
+        elseif turbine.is_inlet(section) then
             stack = inlet_stack(section, facing)
         else
             stack = rotor_stack(section, facing)

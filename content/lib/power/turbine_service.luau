@@ -1,21 +1,21 @@
 -- The turbine on the device network: the core rotor advertises one
 -- addressed service, `turbine.control`, and every remote hand rides it --
 -- the control console's window, remote laptop `.app` windows
--- (lib/power/gas_turbine_console.luau), and controller guests
+-- (lib/power/turbine_console.luau), and controller guests
 -- (lib/controller.luau) alike. Connected clients, revocations, and audit
 -- history live directly on the core rotor via `lib/connected_clients.luau`.
 
 local connected_clients = require("@lib/connected_clients")
-local gas_turbine = require("@lib/power/gas_turbine")
-local gas_turbine_run = require("@lib/power/gas_turbine_run")
-local record_lib = require("@lib/power/gas_turbine_record")
+local turbine = require("@lib/power/turbine")
+local turbine_run = require("@lib/power/turbine_run")
+local record_lib = require("@lib/power/turbine_record")
 
-local gas_turbine_service = {}
+local turbine_service = {}
 
-gas_turbine_service.SERVICE = "turbine.control"
-gas_turbine_service.REPLY_KIND = "turbine.status"
+turbine_service.SERVICE = "turbine.control"
+turbine_service.REPLY_KIND = "turbine.status"
 
-export type Status = gas_turbine_run.Readout
+export type Status = turbine_run.Readout
 export type Reply = {
     kind: string,
     op: string,
@@ -110,7 +110,7 @@ end
 
 -- Whether `payload` is a request this service acts on. Both the rotor and
 -- `lib/controller.luau` call this so malformed shapes never spend traffic.
-function gas_turbine_service.valid_request(payload: unknown): boolean
+function turbine_service.valid_request(payload: unknown): boolean
     if type(payload) ~= "table" then
         return false
     end
@@ -257,14 +257,14 @@ end
 -- A reply, re-spelled as fresh plain data, or nil where it is not one a
 -- reader may trust. Consoles, remote laptop apps, and controller guests
 -- accept only this sanitized copy.
-function gas_turbine_service.sanitize_reply(payload: unknown): Reply?
+function turbine_service.sanitize_reply(payload: unknown): Reply?
     if type(payload) ~= "table" then
         return nil
     end
     local fields = payload :: { [string]: unknown }
     local op = fields.op
     if
-        fields.kind ~= gas_turbine_service.REPLY_KIND
+        fields.kind ~= turbine_service.REPLY_KIND
         or type(op) ~= "string"
         or not OPS[op]
         or type(fields.ok) ~= "boolean"
@@ -297,7 +297,7 @@ function gas_turbine_service.sanitize_reply(payload: unknown): Reply?
     local revoked: boolean? = if type(fields.revoked) == "boolean" then fields.revoked else nil
     local silicon: boolean? = if type(fields.silicon) == "boolean" then fields.silicon else nil
     return {
-        kind = gas_turbine_service.REPLY_KIND,
+        kind = turbine_service.REPLY_KIND,
         op = op :: string,
         ok = fields.ok :: boolean,
         reason = reason :: string?,
@@ -347,7 +347,7 @@ end
 
 -- Every functional turbine standing on `subject`'s hub (or full tree when
 -- `network_wide` is true for silicon viewers), ascending by address.
-function gas_turbine_service.candidates(subject: Handle, network_wide: boolean?): { Candidate }
+function turbine_service.candidates(subject: Handle, network_wide: boolean?): { Candidate }
     local out: { Candidate } = {}
     local own = sim.link_state(subject)
     if own == nil or own.suspended then
@@ -358,7 +358,7 @@ function gas_turbine_service.candidates(subject: Handle, network_wide: boolean?)
         return out
     end
     for _, node in sim.query.link_tree(subject) do
-        if node.alive and gas_turbine.is_core(node) then
+        if node.alive and turbine.is_core(node) then
             local state = sim.link_state(node)
             if
                 state ~= nil
@@ -374,7 +374,7 @@ function gas_turbine_service.candidates(subject: Handle, network_wide: boolean?)
 end
 
 -- Find a live core rotor on `subject`'s hub matching `mac`, or nil.
-function gas_turbine_service.find_rotor_on_hub(subject: Handle, mac: string): Handle?
+function turbine_service.find_rotor_on_hub(subject: Handle, mac: string): Handle?
     local own = sim.link_state(subject)
     if own == nil or own.suspended then
         return nil
@@ -384,7 +384,7 @@ function gas_turbine_service.find_rotor_on_hub(subject: Handle, mac: string): Ha
         return nil
     end
     for _, node in sim.query.link_tree(subject) do
-        if node.alive and gas_turbine.is_core(node) then
+        if node.alive and turbine.is_core(node) then
             local state = sim.link_state(node)
             if state ~= nil and state.mac == mac and state.parent == hub then
                 return node
@@ -400,19 +400,19 @@ local function advertise(rotor: Handle): ()
     end
     sim.link.advertise({
         subject = rotor,
-        service = gas_turbine_service.SERVICE,
+        service = turbine_service.SERVICE,
         name = rotor.name or DEFAULT_CORE_NAME,
     })
 end
 
-function gas_turbine_service.reset(): ()
+function turbine_service.reset(): ()
     table.clear(rotors)
 end
 
 -- Resolve access, revocation, and roster behavior for a request arriving from a
 -- physical laptop. A silicon acting through a laptop never changes the laptop's
 -- registered `kind` away from `"laptop"` and never clears its revocation.
-function gas_turbine_service.resolve_laptop_session(
+function turbine_service.resolve_laptop_session(
     actor_kind: connected_clients.ActorKind?,
     on_same_hub: boolean,
     laptop_revoked: boolean
@@ -431,16 +431,16 @@ function gas_turbine_service.resolve_laptop_session(
     }
 end
 
-function gas_turbine_service.on_initialized(ev: EntityInitializeDonePayload): ()
+function turbine_service.on_initialized(ev: EntityInitializeDonePayload): ()
     local rotor = ev.entity
-    if not rotor.alive or not gas_turbine.is_core(rotor) then
+    if not rotor.alive or not turbine.is_core(rotor) then
         return
     end
     rotors[tostring(rotor)] = rotor
     advertise(rotor)
 end
 
-function gas_turbine_service.on_directory_changed(): ()
+function turbine_service.on_directory_changed(): ()
     for key, rotor in rotors do
         if not rotor.alive then
             rotors[key] = nil
@@ -452,7 +452,7 @@ end
 
 -- The reply a refused send stands in for, for bridges that must settle
 -- a request no rotor ever saw (lib/controller.luau).
-function gas_turbine_service.failure_reply(payload: unknown): Reply
+function turbine_service.failure_reply(payload: unknown): Reply
     local op = "status"
     if type(payload) == "table" then
         local asked = (payload :: { [string]: unknown }).op
@@ -461,7 +461,7 @@ function gas_turbine_service.failure_reply(payload: unknown): Reply
         end
     end
     return {
-        kind = gas_turbine_service.REPLY_KIND,
+        kind = turbine_service.REPLY_KIND,
         op = op,
         ok = false,
         reason = "unreachable",
@@ -470,11 +470,11 @@ end
 
 -- `link.service.delivery` on the core rotor. Checks hub/tree reach,
 -- revocation, and privilege; routes turbine operations through
--- `gas_turbine_run`, logs state changes into the rotor's audit history,
+-- `turbine_run`, logs state changes into the rotor's audit history,
 -- and includes connected clients & history for privileged callers.
-function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
+function turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
     local rotor = ev.self
-    if ev.service ~= gas_turbine_service.SERVICE or not rotor.alive then
+    if ev.service ~= turbine_service.SERVICE or not rotor.alive then
         return
     end
     local payload: unknown = ev.payload
@@ -498,11 +498,11 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
             return
         end
         local body: { [string]: unknown } = {
-            kind = gas_turbine_service.REPLY_KIND,
+            kind = turbine_service.REPLY_KIND,
             op = op,
             ok = ok,
             reason = reason,
-            status = if with_status then gas_turbine_run.readout(rotor) else nil,
+            status = if with_status then turbine_run.readout(rotor) else nil,
         }
         if revoked then
             body.revoked = true
@@ -533,7 +533,7 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
     end
     local on_same_hub = own.parent ~= nil
         and (ev.from == own.parent or sender_state.parent == own.parent)
-    if not gas_turbine_service.valid_request(payload) then
+    if not turbine_service.valid_request(payload) then
         if not on_same_hub then
             reply(false, "unreachable", false, false, false, false)
             return
@@ -561,7 +561,7 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
     local source_name = sender.name or ev.from
     local audit_actor_kind: connected_clients.ActorKind = "user"
     local audit_actor_name: string? = sender.name or ev.from
-    if sender_proto == gas_turbine.CONSOLE then
+    if sender_proto == turbine.CONSOLE then
         registered_kind = "embedded" :: connected_clients.ClientKind
         auth_kind = registered_kind
         should_touch = true
@@ -572,7 +572,7 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
     elseif sender_proto == "laptop" then
         local laptop_revoked = connected_clients.is_revoked(rotor, ev.from)
         local decision =
-            gas_turbine_service.resolve_laptop_session(request.actor_kind, on_same_hub, laptop_revoked)
+            turbine_service.resolve_laptop_session(request.actor_kind, on_same_hub, laptop_revoked)
         if not decision.reachable then
             reply(false, "unreachable", false, false, false, decision.is_silicon)
             return
@@ -650,7 +650,7 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
         local self_revoked = registered_kind == "laptop" and not is_silicon and target_mac == ev.from
         reply(true, nil, not self_revoked, privileged and not self_revoked, self_revoked, is_silicon)
     elseif request.op == "start" then
-        local started, refusal = gas_turbine_run.start(rotor, nil)
+        local started, refusal = turbine_run.start(rotor, nil)
         if started then
             connected_clients.record_change(rotor, {
                 actor_kind = audit_actor_kind,
@@ -662,7 +662,7 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
         end
         reply(started, reason_of(refusal), true, privileged, false, is_silicon)
     elseif request.op == "stop" then
-        local stopped, refusal = gas_turbine_run.stop(rotor, nil)
+        local stopped, refusal = turbine_run.stop(rotor, nil)
         if stopped then
             connected_clients.record_change(rotor, {
                 actor_kind = audit_actor_kind,
@@ -675,7 +675,7 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
         reply(stopped, reason_of(refusal), true, privileged, false, is_silicon)
     elseif request.op == "set_intake" then
         local clamped = clamp_intake(request.intake :: number)
-        gas_turbine_run.set_intake(rotor, clamped)
+        turbine_run.set_intake(rotor, clamped)
         connected_clients.record_change(rotor, {
             actor_kind = audit_actor_kind,
             actor_name = audit_actor_name,
@@ -690,4 +690,4 @@ function gas_turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
     end
 end
 
-return gas_turbine_service
+return turbine_service

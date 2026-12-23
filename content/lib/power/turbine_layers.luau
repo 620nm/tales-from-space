@@ -1,7 +1,7 @@
-local gas_turbine = require("@lib/power/gas_turbine")
+local turbine = require("@lib/power/turbine")
 
 -- What a turbine's lamps, screen, gauge and rotor say: which layers each
--- section may wear (assets/sprites/63-gas-turbine.ron) and which it wears for
+-- section may wear (assets/sprites/63-steam-turbine.ron) and which it wears for
 -- a given reading. Nothing here reads the world; lib/power/turbine_look.luau
 -- does, and puts the layers on.
 local turbine_layers = {}
@@ -83,9 +83,9 @@ end
 table.freeze(ROTOR_TINTS)
 
 -- `name` once for each way a section can stand.
-local function add_facings(names: { string }, art: gas_turbine.SectionArt, name: string): ()
-    for _, facing in gas_turbine.FACINGS do
-        names[#names + 1] = name .. "_" .. gas_turbine.art_suffix(art, facing)
+local function add_facings(names: { string }, art: turbine.SectionArt, name: string): ()
+    for _, facing in turbine.FACINGS do
+        names[#names + 1] = name .. "_" .. turbine.art_suffix(art, facing)
     end
 end
 
@@ -149,14 +149,14 @@ end
 
 function turbine_layers.inlet_stack(facing: string, frame: number): LayerStack
     return {
-        layers = { INLET .. frame .. "_" .. gas_turbine.art_suffix("inlet", facing) },
+        layers = { INLET .. frame .. "_" .. turbine.art_suffix("inlet", facing) },
         colors = {},
     }
 end
 
 -- The rotor at `speed`, reddened by `damage`, 0 sound to 1 destroyed.
 function turbine_layers.rotor_stack(facing: string, speed: RotorSpeed, damage: number): LayerStack
-    local layer = ROTOR .. speed .. "_" .. gas_turbine.art_suffix("exhaust", facing)
+    local layer = ROTOR .. speed .. "_" .. turbine.art_suffix("exhaust", facing)
     local step = (damage * TINT_STEPS + 0.5) // 1
     if step <= 0 then
         return { layers = { layer }, colors = {} }
@@ -198,7 +198,7 @@ end
 
 -- The fifth lamp. A cable dead under a rotor that feeds it is a network
 -- asking for more than it gets. Output past demand would blink green, but no
--- script read tells it (docs/power/gas-turbine.md).
+-- script read tells it (docs/power/steam-turbine.md).
 local function power_lamp(line: LineReading): Lamp?
     if line.power_w <= 0 or line.cable == "none" then
         return nil
@@ -219,7 +219,7 @@ function turbine_layers.core_stack(facing: string, line: LineReading?): LayerSta
     if line == nil or not powered(line) then
         return { layers = layers, colors = colors }
     end
-    local suffix = "_" .. gas_turbine.art_suffix("core", facing)
+    local suffix = "_" .. turbine.art_suffix("core", facing)
     local pressure, power = pressure_lamp(line), power_lamp(line)
     local screen = "yellow"
     if line.heat == "damaging" or line.heat == "near_destruction" then

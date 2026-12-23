@@ -6,7 +6,7 @@
 -- and a bare-hand check at the new rotor says so.
 
 local LINKED = "lunatic/tfs:turbine_linked"
-local LINE_WHOLE = "The compressor, rotor and outlet lock into one line."
+local LINE_WHOLE = "The inlet, rotor and exhaust lock into one line."
 
 t.world([==[(
     name: "turbine rebuild",

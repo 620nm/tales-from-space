@@ -1,8 +1,8 @@
 -- The turbine's pass-completion field and the heartbeat that distinguishes
 -- a long, yielding pass from a run whose tasks have stopped.
-local gas_turbine = require("@lib/power/gas_turbine")
+local turbine = require("@lib/power/turbine")
 
-local gas_turbine_progress = {}
+local turbine_progress = {}
 
 export type PassRecord = {
     compressor: number,
@@ -11,11 +11,11 @@ export type PassRecord = {
     progress: number,
 }
 
-gas_turbine_progress.RUN = "lunatic/tfs:turbine_run"
-gas_turbine_progress.PASS = "lunatic/tfs:turbine_pass"
+turbine_progress.RUN = "lunatic/tfs:turbine_run"
+turbine_progress.PASS = "lunatic/tfs:turbine_pass"
 
-function gas_turbine_progress.read(rotor: Handle): PassRecord
-    local stored = sim.field.get(rotor, gas_turbine_progress.PASS)
+function turbine_progress.read(rotor: Handle): PassRecord
+    local stored = sim.field.get(rotor, turbine_progress.PASS)
     if type(stored) ~= "table" then
         stored = {}
     end
@@ -27,22 +27,22 @@ function gas_turbine_progress.read(rotor: Handle): PassRecord
     }
 end
 
-function gas_turbine_progress.save(rotor: Handle, record: PassRecord): ()
-    sim.field.set({ entity = rotor, key = gas_turbine_progress.PASS, value = record })
+function turbine_progress.save(rotor: Handle, record: PassRecord): ()
+    sim.field.set({ entity = rotor, key = turbine_progress.PASS, value = record })
 end
 
-function gas_turbine_progress.touch(rotor: Handle, run: number, hold_s: number): boolean
-    local stored = sim.field.get(rotor, gas_turbine_progress.RUN)
+function turbine_progress.touch(rotor: Handle, run: number, hold_s: number): boolean
+    local stored = sim.field.get(rotor, turbine_progress.RUN)
     if type(stored) ~= "table" or stored.active ~= true or tonumber(stored.run) ~= run then
         return false
     end
-    local compressor, outlet = gas_turbine.ends(rotor)
+    local compressor, outlet = turbine.ends(rotor)
     if compressor == nil or outlet == nil then
         return false
     end
-    local record = gas_turbine_progress.read(rotor)
+    local record = turbine_progress.read(rotor)
     record.progress = sim.tick()
-    gas_turbine_progress.save(rotor, record)
+    turbine_progress.save(rotor, record)
     local watts = tonumber(stored.power_w) or 0
     if watts > 0 then
         sim.property.set({
@@ -54,4 +54,4 @@ function gas_turbine_progress.touch(rotor: Handle, run: number, hold_s: number):
     return true
 end
 
-return gas_turbine_progress
+return turbine_progress
