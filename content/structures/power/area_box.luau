@@ -9,6 +9,7 @@
 -- one pile, and whatever was still fitted comes to hand or falls with them.
 local area_box = require("@lib/power/area_box")
 local assembly = require("@lib/assembly")
+local requirement_words = require("@lib/access/requirement_words")
 local ui_label = require("@lib/ui_label")
 
 local function faces(sprite: string): { [string]: string }
@@ -49,6 +50,7 @@ return {
         powered = faces("area_box_powered"),
     },
     seats = area_box.seats(),
+    placement = area_box.placement(requirement_words.WORDS, { "", "ignore", "input", "output", "bidirectional" }),
     actions = {
         {
             id = "close_cover",
