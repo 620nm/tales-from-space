@@ -44,40 +44,16 @@ return {
             visible = { fact = "held.present", value = "false" },
         },
     },
+    -- First match wins, so a device this port both powers and networks
+    -- comes before either alone. Looks are content/connection_looks.luau.
     hover_connections = {
-        relation = "energy_consumers",
         state = "open",
-        styles = {
-            active = {
-                color = "#76C8AE",
-                width = 0.055,
-                head_length = 0.23,
-                head_sweep = math.pi / 4,
-                source_clearance = 0.20,
-                target_clearance = 0.25,
-                dash_length = 0,
-                gap_length = 0,
-            },
-            inactive = {
-                color = "#CFAB63",
-                width = 0.055,
-                head_length = 0.23,
-                head_sweep = math.pi / 4,
-                source_clearance = 0.20,
-                target_clearance = 0.25,
-                dash_length = 0,
-                gap_length = 0,
-            },
-            candidate = {
-                color = "#9CA5B880",
-                width = 0.035,
-                head_length = 0.17,
-                head_sweep = math.pi / 4,
-                source_clearance = 0.20,
-                target_clearance = 0.25,
-                dash_length = 0.14,
-                gap_length = 0.12,
-            },
+        rules = {
+            { needs = { "energy_served", "link_joined" }, look = "powered_networked" },
+            { needs = { "link_joined" }, look = "networked" },
+            { needs = { "energy_served" }, look = "powered" },
+            { needs = { "energy_selected" }, look = "unpowered" },
+            { needs = { "energy_reach" }, look = "in_range" },
         },
     },
     appearance = {
@@ -121,7 +97,8 @@ return {
             .. "each reports the network on the same layer: gray for none, "
             .. "white for one nothing here is using, blue for one in use. "
             .. "With the lid open, green arrows show powered connections, "
-            .. "amber arrows show unpowered connections, and faint dashed "
-            .. "arrows show reachable alternatives.",
+            .. "flat-ended amber lines show unpowered ones, paired blue lines "
+            .. "show network connections, and faint dashed arrows show "
+            .. "reachable alternatives.",
     },
 }
