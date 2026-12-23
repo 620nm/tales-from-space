@@ -49,3 +49,28 @@ for _, part in ipairs(drifting) do
     assert(part.sprite ~= nil and part.blocks == nil and part.joins == nil, "and its rungs are loose pictures")
 end
 assert_gas_ordinary(floating, "without gravity")
+
+-- Each amount draws two pictures, one drifting and one hanging, by tile.
+local function seen_sprites(ml: number): { [string]: boolean }
+    local spills = {}
+    for x = 1, 9 do
+        spills[#spills + 1] = { x = x, y = 3, rows = matter_look.water(ml) }
+    end
+    local viewer = matter_look.room(spills, 0)
+    local seen: { [string]: boolean } = {}
+    for x = 1, 9 do
+        for _, part in matter_look.parts(viewer, x, 3, "puddle") do
+            seen[assert(part.sprite)] = true
+        end
+    end
+    return seen
+end
+
+local SIZES: { [string]: number } = { small = 50, mixed = 1000 }
+for size, ml in SIZES do
+    local seen = seen_sprites(ml)
+    for _, motion in { "float", "still" } do
+        local sprite = "liquid_zerog_" .. size .. "_" .. motion
+        assert(seen[sprite], sprite .. " is drawn on some tile")
+    end
+end

@@ -56,3 +56,11 @@ sim.define("visual_effect", "lunatic/tfs:crusher_sparks", {
         },
     },
 })
+
+-- Liquid landing from the level above (`content/lib/liquid_splash.luau`):
+-- one turn of the four 100 ms frames, tinted like the puddle it lands in.
+sim.define("visual_effect", "lunatic/tfs:liquid_splash", {
+    layers = {
+        { kind = "sprite", visual_layer = "effects", sprite = "liquid_splash_burst", duration = 0.4, fade = false },
+    },
+})

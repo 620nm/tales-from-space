@@ -51,6 +51,7 @@ native_edges = [
     "matter.rupture",
     "matter.ignition",
     "matter.extinguished",
+    "matter.liquid_fall",
     "flow.segment_split",
     "matter.rider",
     "matter.command",
