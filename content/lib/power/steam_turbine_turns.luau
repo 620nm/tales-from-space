@@ -32,6 +32,8 @@ local ROTOR_PHASE = 2
 local TURBINE_PHASE = 3
 local EXPEL_PHASE = 4
 
+-- code/__DEFINES/turbine_defines.dm:14-18; the damage curve and the alarm
+-- are turbine.dm:634-662, the blast bands :646-659.
 local MAX_DAMAGE_PER_PASS = 10
 local DAMAGE_HEALING = 2
 local ALARM_START = 15
@@ -58,10 +60,6 @@ local BLAST_BANDS: { BlastBand } = table.freeze({
 local GAS_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "gas" }
 local LIQUID_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "liquid" }
 local GAS_LIQUID_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "gas", "liquid" }
-
-local function round_to(x: number, step: number): number
-    return ((x / step + 0.5) // 1) * step
-end
 
 local function read_num(value: unknown): number
     if type(value) == "number" then
@@ -143,7 +141,7 @@ local function wear(rotor: Handle, record: RunRecord, intake_k: number, max_k: n
     local archived = record.damage
     local difference = intake_k - max_k
     local curve = math.log(if difference > 1 then difference else 1, DAMAGE_LOG_BASE)
-    local done = round_to(curve, DAMAGE_ROUNDING)
+    local done = record_lib.round_to(curve, DAMAGE_ROUNDING)
     local raw_damage = archived + done * DAMAGE_SCALE
     local damage = if raw_damage > 0 then raw_damage else 0
     local max_damage = archived + MAX_DAMAGE_PER_PASS
@@ -219,9 +217,8 @@ local function check(rotor: Handle, record: RunRecord): boolean
         record_lib.halt(rotor, record)
         return false
     end
-    local inlet_air = record_lib.intake_air(inlet)
     local _, max_k = record_lib.ratings(rotor)
-    if not wear(rotor, record, if inlet_air ~= nil then inlet_air.temp_k else 0, max_k) then
+    if not wear(rotor, record, record_lib.intake_k(inlet), max_k) then
         return false
     end
     record.beat = sim.tick()
@@ -467,12 +464,17 @@ local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: n
     end
 end
 
+-- Takes the rotor's watts off the grid and ends their lease.
+function steam_turbine_turns.zero(rotor: Handle): ()
+    sim.property.set({ subject = rotor, values = { output_w = 0 } })
+end
+
 function steam_turbine_turns.spawn(section: Handle, rotor: Handle, run: number, epoch: number): ()
     local kind = section.base or section.prototype
     sim.spawn_task(section, function()
-        if kind == gas_turbine.STEAM_CORE then
+        if kind == gas_turbine.CORE then
             core_loop(rotor, run, epoch)
-        elseif kind == gas_turbine.STEAM_INLET then
+        elseif kind == gas_turbine.INLET then
             inlet_loop(section, rotor, run, epoch)
         else
             exhaust_loop(section, rotor, run, epoch)

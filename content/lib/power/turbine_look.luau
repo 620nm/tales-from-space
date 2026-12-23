@@ -1,5 +1,4 @@
 local gas_turbine = require("@lib/power/gas_turbine")
-local gas_stages = require("@lib/power/gas_turbine_stages")
 local record_lib = require("@lib/power/gas_turbine_record")
 local steam_stages = require("@lib/power/steam_turbine_stages")
 local turbine_layers = require("@lib/power/turbine_layers")
@@ -29,16 +28,15 @@ type HeatReading = { state: turbine_layers.HeatState, damage: number }
 
 -- The one answer about heat the lamps and the rotor's color share: what it
 -- is doing, and the damage done, 0 sound to 1 destroyed. It reads the wear
--- the turns keep (`wear`, gas_turbine_turns and steam_turbine_turns), which
--- moves only while the rotor runs.
+-- the turns keep (`wear`, steam_turbine_turns), which moves only while the
+-- rotor runs.
 local function read_heat(core: Handle, record: record_lib.RunRecord, running: boolean): HeatReading
     local damage = 1 - record_lib.integrity(record.damage) / 100
     local reading: HeatReading = { state = "nominal", damage = damage }
     if not running then
         return reading
     end
-    local intake = record_lib.intake_air((gas_turbine.ends(core)))
-    local intake_k = if intake ~= nil then intake.temp_k else 0
+    local intake_k = record_lib.intake_k((gas_turbine.ends(core)))
     local _, max_k = record_lib.ratings(core)
     if intake_k > max_k then
         reading.state = if damage >= NEAR_DESTRUCTION_SHARE then "near_destruction" else "damaging"
@@ -77,10 +75,7 @@ local function inlet_rpm(core: Handle, kpa: number?): number
     local first = record_lib.efficiency(compressor)
     local second = record_lib.efficiency(core)
     local third = record_lib.efficiency(outlet)
-    if gas_turbine.is_steam(core) then
-        return steam_stages.pressure_rpm(kpa, first, second, third, record_lib.PASS_SECONDS)
-    end
-    return gas_stages.pressure_rpm(kpa, first, second, third)
+    return steam_stages.pressure_rpm(kpa, first, second, third, record_lib.PASS_SECONDS)
 end
 
 -- What the core's own cable carries: the first layer laid under it in the

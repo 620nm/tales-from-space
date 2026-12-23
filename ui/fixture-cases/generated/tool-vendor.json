@@ -377,27 +377,6 @@
               },
               {
                 "category": "Parts",
-                "item": "machine_board.inlet_compressor",
-                "label": "Machine Board (Turbine Inlet Compressor)",
-                "sprite": "board",
-                "stock": 2
-              },
-              {
-                "category": "Parts",
-                "item": "machine_board.core_rotor",
-                "label": "Machine Board (Turbine Core Rotor)",
-                "sprite": "board",
-                "stock": 2
-              },
-              {
-                "category": "Parts",
-                "item": "machine_board.turbine_outlet",
-                "label": "Machine Board (Turbine Outlet)",
-                "sprite": "board",
-                "stock": 2
-              },
-              {
-                "category": "Parts",
                 "item": "machine_board.steam_inlet",
                 "label": "Machine Board (Steam Turbine Inlet)",
                 "sprite": "board",

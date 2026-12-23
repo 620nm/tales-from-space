@@ -1,11 +1,11 @@
 local gas_turbine = require("@lib/power/gas_turbine")
 local record_lib = require("@lib/power/gas_turbine_record")
-local turns = require("@lib/power/gas_turbine_turns")
+local turns = require("@lib/power/steam_turbine_turns")
 
--- The gas turbine's console switch and regulator (`ui_act`,
+-- The turbine's console switch and regulator (`ui_act`,
 -- turbine_computer.dm:85-119; `toggle_power`, turbine.dm:593-617) and the
 -- handler that sets a turning section to its turns of the run
--- (lib/power/gas_turbine_turns.luau). The record is
+-- (lib/power/steam_turbine_turns.luau). The record is
 -- lib/power/gas_turbine_record.luau (docs/power/gas-turbine.md).
 local gas_turbine_run = {}
 
@@ -32,7 +32,7 @@ local INTAKE_MAX = 1
 -- The switch refuses a stop above this (turbine_computer.dm:94).
 local STOP_MAX_RPM = 1000
 -- Pack-tuned: how far a mapped rotor's refused start is heard, the alarm's
--- reach (lib/power/gas_turbine_turns.luau).
+-- reach (lib/power/steam_turbine_turns.luau).
 local REFUSAL_RADIUS = 7
 
 local REFUSALS = { "not_linked", "running", "not_running", "wrecked", "too_fast" }
@@ -119,9 +119,7 @@ function gas_turbine_run.start(rotor: Handle, _actor: Handle?): (boolean, string
         return refuse_start(rotor, record, "wrecked")
     end
     local compressor, outlet = gas_turbine.ends(rotor)
-    if gas_turbine.is_steam(rotor) then
-        sim.field.clear({ entity = rotor, key = gas_turbine.STEAM_STATE })
-    end
+    sim.field.clear({ entity = rotor, key = gas_turbine.STEAM_STATE })
     record.active = true
     record.run += 1
     record.epoch = sim.tick()
@@ -226,7 +224,6 @@ end
 function gas_turbine_run.readout(rotor: Handle): Readout
     local record = record_lib.read(rotor)
     local max_rpm, max_k = record_lib.ratings(rotor)
-    local inlet = record_lib.intake_air((gas_turbine.ends(rotor)))
     return {
         connected = record_lib.linked(rotor),
         active = turning(rotor, record),
@@ -235,7 +232,7 @@ function gas_turbine_run.readout(rotor: Handle): Readout
         integrity = record_lib.integrity(record.damage),
         max_rpm = max_rpm,
         max_temperature_k = max_k,
-        intake_k = if inlet ~= nil then inlet.temp_k else 0,
+        intake_k = record_lib.intake_k((gas_turbine.ends(rotor))),
         intake = record.intake,
     }
 end

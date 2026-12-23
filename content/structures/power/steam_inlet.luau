@@ -3,9 +3,9 @@ local gas_turbine_wrench = require("@lib/power/gas_turbine_wrench")
 local turbine_layers = require("@lib/power/turbine_layers")
 
 -- The Rankine steam turbine's intake section: admits superheated or saturated
--- water vapor from the intake tile ahead of the core shaft. Shares the
--- three-section assembly, panel, and wrench rules with the gas turbine, while
--- running pure steam thermodynamics (lib/power/steam_turbine_turns.luau).
+-- water vapor from the intake tile ahead of the core shaft. Its
+-- panel and wrench rules are lib/power/gas_turbine.luau, its thermodynamics
+-- lib/power/steam_turbine_turns.luau.
 return {
     id = "steam_inlet",
     entity_class = "installed",

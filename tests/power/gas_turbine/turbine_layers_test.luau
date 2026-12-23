@@ -1,4 +1,3 @@
-local gas_stages = t.content_module("power/gas_turbine_stages") :: any
 local steam_stages = t.content_module("power/steam_turbine_stages") :: any
 local turbine_layers = t.content_module("power/turbine_layers") :: any
 local turbine_parts = t.content_module("power/turbine_parts") :: any
@@ -137,20 +136,14 @@ for _, case in NEEDLES do
     assert(got == case.want, case.rpm .. " rpm is picture " .. case.want .. ", got " .. got)
 end
 
--- What tier-one parts make of a pressure, ends of the gauge for each family.
-local function gas_rpm(kpa: number): number
-    return gas_stages.pressure_rpm(kpa, 0.25, 0.25, 0.85)
-end
+-- What tier-one parts make of a pressure, from one end of the gauge to the other.
 local function steam_rpm(kpa: number): number
     return steam_stages.pressure_rpm(kpa, 0.25, 0.25, 0.85, 2)
 end
-local GAUGES: { [string]: (kpa: number) -> number } = { gas = gas_rpm, steam = steam_rpm }
-for name, rpm in GAUGES do
-    assert(rpm(0) == 0, name .. ": a vacuum turns nothing")
-    assert(rpm(0.1) < 1, name .. ": a wisp is under one rpm")
-    assert(rpm(101) > 1 and rpm(101) < 2500, name .. ": one atmosphere is mid-scale")
-    assert(rpm(5000) > 2500, name .. ": 5 MPa is off the right end")
-end
+assert(steam_rpm(0) == 0, "a vacuum turns nothing")
+assert(steam_rpm(0.1) < 1, "a wisp is under one rpm")
+assert(steam_rpm(101) > 1 and steam_rpm(101) < 2500, "one atmosphere is mid-scale")
+assert(steam_rpm(5000) > 2500, "5 MPa is off the right end")
 
 -- Heat damage reddens the rotor; a sound one keeps the art's gray.
 assert(#turbine_layers.rotor_stack("east", "still", 0).colors == 0, "a sound rotor is not tinted")

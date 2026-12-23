@@ -1,5 +1,5 @@
-// The turbines' three sections, worn by the gas and the steam family alike,
-// the gas turbine's three installable parts and the console that runs both.
+// The steam turbine's three sections, its three installable parts and the
+// console that runs it.
 //
 // One family of `assets/sprites.ron`'s roster, baked in file-name order.
 //

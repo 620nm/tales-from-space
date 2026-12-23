@@ -1,4 +1,4 @@
--- A wrench on a gas turbine section with its panel open turns it a quarter
+-- A wrench on a turbine section with its panel open turns it a quarter
 -- clockwise: tg's `default_change_direction_wrench` (_machinery.dm:1069-1077)
 -- plays the wrench's sound and sets `turn(dir, -90)`, BYOND's negative angle
 -- being clockwise. With the panel shut tg's `wrench_act` does nothing

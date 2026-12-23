@@ -1,5 +1,5 @@
 -- View model, candidate formatting, history merging, and service request
--- builders for the gas turbine control console and remote laptop app.
+-- builders for the turbine control console and remote laptop app.
 
 local connected_clients = require("@lib/connected_clients")
 local device_networking = require("@lib/device_networking")

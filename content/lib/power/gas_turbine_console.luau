@@ -1,4 +1,4 @@
--- The gas turbine control window for both local `turbine_computer` consoles
+-- The turbine control window for both local `turbine_computer` consoles
 -- (embedded system, operating as `root` with no ID required) and remote
 -- `laptop` `.app` windows (`app.gas_turbine_control`, operating as the
 -- authenticated user or silicon over the device network). Replies are cached
@@ -532,7 +532,7 @@ function gas_turbine_console.on_sweep_page(ev: SweepPagePayload): ()
     end
 end
 
--- Launch the gas turbine remote app on `laptop` from an installed `.app` manifest.
+-- Launch the turbine remote app on `laptop` from an installed `.app` manifest.
 function gas_turbine_console.open_remote(
     laptop: Handle,
     actor: Handle,

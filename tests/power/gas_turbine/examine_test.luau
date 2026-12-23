@@ -1,4 +1,4 @@
--- The core rotor's examine hint (tg `core_rotor/examine`, turbine.dm:438-439):
+-- The core rotor's examine hint (tg `steam_core/examine`, turbine.dm:438-439):
 -- while its line is not linked, a look says so; once a bare-hand check at
 -- the rotor links it, the hint is gone.
 
@@ -22,9 +22,9 @@ t.world([==[(
             ],
             structures: [
                 (3, 2, "player_spawn"),
-                (2, 3, "inlet_compressor", "closed", { "dir": "east" }),
-                (3, 3, "core_rotor", "closed", { "dir": "east" }),
-                (4, 3, "turbine_outlet", "open", { "dir": "east" }),
+                (2, 3, "steam_inlet", "closed", { "dir": "east" }),
+                (3, 3, "steam_core", "closed", { "dir": "east" }),
+                (4, 3, "steam_exhaust", "open", { "dir": "east" }),
             ],
             items: [(3, 1, "screwdriver")],
         ),
@@ -47,7 +47,7 @@ local function click(x: number, y: number, id: string)
 end
 
 local function hinted(): boolean
-    local rotor = t.target_at(p, 3, 3, "core_rotor")
+    local rotor = t.target_at(p, 3, 3, "steam_core")
     local look = assert(t.examine(p, 3, 3, rotor), "the rotor answers a look")
     return table.find(look.lines, HINT) ~= nil
 end
@@ -58,10 +58,10 @@ assert(hinted(), "an unlinked rotor says its line is not linked")
 t.click(p, 3, 1, assert(t.target_at(p, 3, 1, "screwdriver")))
 t.run_ticks(2)
 assert(t.hands(p).held == "screwdriver", "the screwdriver in hand")
-click(4, 3, "turbine_outlet")
+click(4, 3, "steam_exhaust")
 t.swap_hands(p)
 t.run_ticks(1)
 assert(t.hands(p).held == nil, "a bare hand for the check")
-click(3, 3, "core_rotor")
+click(3, 3, "steam_core")
 assert(assert(t.structure_at(3, 3)).fields["lunatic/tfs:turbine_linked"] == true, "the line links")
 assert(not hinted(), "a linked rotor gives no hint")

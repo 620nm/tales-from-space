@@ -2,56 +2,20 @@ local assembly = require("@lib/assembly")
 local ignition = require("@lib/ignition")
 local ui_label = require("@lib/ui_label")
 
--- The gas turbine's three sections and its console: what each section
--- declares, and the discrete verbs tg's turbine.dm runs at a click. A
--- compressor stands behind the core rotor and the outlet ahead of it,
--- along the rotor's facing; the rotor checks the line. Reaching the
--- console is the device network's business instead of a multitool's
+-- The steam turbine's three sections and its console: what each section
+-- declares, and the discrete verbs tg's turbine.dm runs at a click. An
+-- inlet stands behind the core and the exhaust ahead of it, along the core's
+-- facing; the core checks the line. Reaching the console is the device
+-- network's business instead of a multitool's
 -- (lib/power/gas_turbine_service.luau). Running is
--- lib/power/gas_turbine_run.luau and gas_turbine_turns.luau.
+-- lib/power/gas_turbine_run.luau and steam_turbine_turns.luau.
 local gas_turbine = {}
 
-gas_turbine.COMPRESSOR = "inlet_compressor"
-gas_turbine.CORE = "core_rotor"
-gas_turbine.OUTLET = "turbine_outlet"
-gas_turbine.STEAM_INLET = "steam_inlet"
-gas_turbine.STEAM_CORE = "steam_core"
-gas_turbine.STEAM_OUTLET = "steam_exhaust"
+gas_turbine.INLET = "steam_inlet"
+gas_turbine.CORE = "steam_core"
+gas_turbine.EXHAUST = "steam_exhaust"
 gas_turbine.CONSOLE = "turbine_computer"
-gas_turbine.SECTIONS = { gas_turbine.COMPRESSOR, gas_turbine.CORE, gas_turbine.OUTLET }
-gas_turbine.STEAM_SECTIONS = {
-    gas_turbine.STEAM_INLET,
-    gas_turbine.STEAM_CORE,
-    gas_turbine.STEAM_OUTLET,
-}
-gas_turbine.ALL_SECTIONS = {
-    gas_turbine.COMPRESSOR,
-    gas_turbine.CORE,
-    gas_turbine.OUTLET,
-    gas_turbine.STEAM_INLET,
-    gas_turbine.STEAM_CORE,
-    gas_turbine.STEAM_OUTLET,
-}
-
-type Family = { read compressor: string, read core: string, read outlet: string }
-local GAS_FAMILY: Family = table.freeze({
-    compressor = gas_turbine.COMPRESSOR,
-    core = gas_turbine.CORE,
-    outlet = gas_turbine.OUTLET,
-})
-local STEAM_FAMILY: Family = table.freeze({
-    compressor = gas_turbine.STEAM_INLET,
-    core = gas_turbine.STEAM_CORE,
-    outlet = gas_turbine.STEAM_OUTLET,
-})
-local FAMILY_BY_PROTO: { read [string]: Family } = table.freeze({
-    [gas_turbine.COMPRESSOR] = GAS_FAMILY,
-    [gas_turbine.CORE] = GAS_FAMILY,
-    [gas_turbine.OUTLET] = GAS_FAMILY,
-    [gas_turbine.STEAM_INLET] = STEAM_FAMILY,
-    [gas_turbine.STEAM_CORE] = STEAM_FAMILY,
-    [gas_turbine.STEAM_OUTLET] = STEAM_FAMILY,
-})
+gas_turbine.SECTIONS = { gas_turbine.INLET, gas_turbine.CORE, gas_turbine.EXHAUST }
 
 local CLOSED = "closed"
 local OPEN = "open"
@@ -118,7 +82,7 @@ local STEP: { [string]: { number } } = {
 local REVERSE: { [string]: string } =
     { north = "south", south = "north", east = "west", west = "east" }
 
--- The three pictures both families wear, one per section.
+-- The three sections' pictures.
 export type SectionArt = "inlet" | "core" | "exhaust"
 
 -- Which side of the core its terminal stands on, looking along the flow:
@@ -240,23 +204,12 @@ local function prototype_of(thing: Handle): string?
     return thing.base or thing.prototype
 end
 
-local function family_of(section: Handle): Family?
-    local kind = prototype_of(section)
-    return if kind ~= nil then FAMILY_BY_PROTO[kind] else nil
-end
-
 function gas_turbine.is_core(section: Handle): boolean
-    local kind = prototype_of(section)
-    return kind == gas_turbine.CORE or kind == gas_turbine.STEAM_CORE
+    return prototype_of(section) == gas_turbine.CORE
 end
 
 function gas_turbine.is_inlet(section: Handle): boolean
-    local kind = prototype_of(section)
-    return kind == gas_turbine.COMPRESSOR or kind == gas_turbine.STEAM_INLET
-end
-
-function gas_turbine.is_steam(section: Handle): boolean
-    return family_of(section) == STEAM_FAMILY
+    return prototype_of(section) == gas_turbine.INLET
 end
 
 local function beside(tile: TileAddress?, facing: string, sign: number): TileAddress?
@@ -299,56 +252,41 @@ local function along(section: Handle, sign: number): TileAddress?
 end
 gas_turbine.along = along
 
--- The compressor behind a rotor and the outlet ahead of it, either nil
--- where none stands; `inspect` says whether they make a line.
+-- The inlet behind a core and the exhaust ahead of it, either nil where none
+-- stands; `inspect` says whether they make a line.
 function gas_turbine.ends(core: Handle): (Handle?, Handle?)
-    local fam = family_of(core)
-    if fam == nil then
-        return nil, nil
-    end
     local tile = core.tile
     local facing = facing_of(core)
-    return section_at(beside(tile, facing, -1), fam.compressor),
-        section_at(beside(tile, facing, 1), fam.outlet)
+    return section_at(beside(tile, facing, -1), gas_turbine.INLET),
+        section_at(beside(tile, facing, 1), gas_turbine.EXHAUST)
 end
 
--- The rotor a section turns with: itself, the one ahead of a compressor, or
--- the one behind an outlet; nil where none stands.
+-- The core a section turns with: itself, the one ahead of an inlet, or the
+-- one behind an exhaust; nil where none stands.
 function gas_turbine.core_of(section: Handle): Handle?
-    local fam = family_of(section)
-    if fam == nil then
-        return nil
-    end
     local kind = prototype_of(section)
-    if kind == fam.core then
+    if kind == gas_turbine.CORE then
         return section
     end
-    local sign = if kind == fam.compressor
-        then 1
-        elseif kind == fam.outlet then -1
-        else 0
+    local sign = if kind == gas_turbine.INLET then 1 elseif kind == gas_turbine.EXHAUST then -1 else 0
     if sign == 0 then
         return nil
     end
-    return section_at(along(section, sign), fam.core)
+    return section_at(along(section, sign), gas_turbine.CORE)
 end
 
 -- tg's `core_rotor/activate_parts` (turbine.dm:497-572), its checks in its
 -- order: nil when the line is whole, else the refusal it names. The part
 -- checks fall away: a section's socket cannot stand empty here.
 local function inspect(core: Handle): string?
-    local fam = family_of(core)
-    if fam == nil then
-        return "missing_compressor"
-    end
     local tile = core.tile
     local facing = facing_of(core)
     local behind, ahead = beside(tile, facing, -1), beside(tile, facing, 1)
-    local compressor = section_at(behind, fam.compressor)
-    local turbine = section_at(ahead, fam.outlet)
+    local compressor = section_at(behind, gas_turbine.INLET)
+    local turbine = section_at(ahead, gas_turbine.EXHAUST)
     if compressor == nil and turbine == nil then
-        local reversed = section_at(ahead, fam.compressor) ~= nil
-            or section_at(behind, fam.outlet) ~= nil
+        local reversed = section_at(ahead, gas_turbine.INLET) ~= nil
+            or section_at(behind, gas_turbine.EXHAUST) ~= nil
         if reversed then
             return "wrong_way"
         end
@@ -404,13 +342,9 @@ local function connected(core: Handle): boolean
 end
 gas_turbine.connected = connected
 
--- The rotors a section can belong to: itself, or one a step away in its family.
+-- The cores a section can belong to: itself, or one a step away.
 local function cores_around(section: Handle): { Handle }
-    local fam = family_of(section)
-    if fam == nil then
-        return {}
-    end
-    if prototype_of(section) == fam.core then
+    if gas_turbine.is_core(section) then
         return { section }
     end
     local tile = section.tile
@@ -419,7 +353,7 @@ local function cores_around(section: Handle): { Handle }
     end
     local cores: { Handle } = {}
     for _, facing in gas_turbine.FACINGS do
-        local core = section_at(beside(tile, facing, 1), fam.core)
+        local core = section_at(beside(tile, facing, 1), gas_turbine.CORE)
         if core ~= nil then
             cores[#cores + 1] = core
         end

@@ -1,16 +1,14 @@
 local gas_turbine = require("@lib/power/gas_turbine")
-local stages = require("@lib/power/gas_turbine_stages")
 local progress = require("@lib/power/gas_turbine_progress")
 local turbine_parts = require("@lib/power/turbine_parts")
 
--- The gas turbine's run record, kept in the rotor's one `RUN` var, and the
+-- The turbine's run record, kept in the rotor's one `RUN` var, and the
 -- reads both the console's switch (lib/power/gas_turbine_run.luau) and the
--- sections' turns (lib/power/gas_turbine_turns.luau) make of a line: its
+-- sections' turns (lib/power/steam_turbine_turns.luau) make of a line: its
 -- link, its parts' ratings and efficiencies, the intake's air.
 local gas_turbine_record = {}
 
--- The switch, the wear, the pass clock and the works one section's turn
--- hands the next. `beat` is the tick of the rotor's last check.
+-- The switch, the wear and the pass clock. `beat` is the tick of the rotor's last check.
 export type RunRecord = {
     active: boolean,
     run: number,
@@ -21,9 +19,6 @@ export type RunRecord = {
     alarm_tick: number,
     epoch: number,
     beat: number,
-    compressor_work: number,
-    compressor_kpa: number,
-    turbine_work: number,
 }
 
 export type PassRecord = progress.PassRecord
@@ -45,6 +40,12 @@ local INTEGRITY_RATING = 500
 -- lost its turns (docs/power/gas-turbine.md).
 local STALL_PASSES = 2
 
+-- DM's `round(x, step)`: the nearest multiple of `step`.
+local function round_to(x: number, step: number): number
+    return ((x / step + 0.5) // 1) * step
+end
+gas_turbine_record.round_to = round_to
+
 local function read_num(value: unknown, default: number): number
     if type(value) == "number" then
         return value
@@ -65,9 +66,6 @@ local function read(rotor: Handle): RunRecord
             alarm_tick = 0,
             epoch = 0,
             beat = 0,
-            compressor_work = 0,
-            compressor_kpa = 0,
-            turbine_work = 0,
         }
     end
     return {
@@ -80,9 +78,6 @@ local function read(rotor: Handle): RunRecord
         alarm_tick = read_num(stored.alarm_tick, 0),
         epoch = read_num(stored.epoch, 0),
         beat = read_num(stored.beat, 0),
-        compressor_work = read_num(stored.compressor_work, 0),
-        compressor_kpa = read_num(stored.compressor_kpa, 0),
-        turbine_work = read_num(stored.turbine_work, 0),
     }
 end
 gas_turbine_record.read = read
@@ -101,9 +96,6 @@ local function save(rotor: Handle, record: RunRecord): ()
             alarm_tick = record.alarm_tick,
             epoch = record.epoch,
             beat = record.beat,
-            compressor_work = record.compressor_work,
-            compressor_kpa = record.compressor_kpa,
-            turbine_work = record.turbine_work,
         },
     })
 end
@@ -129,7 +121,7 @@ end
 
 -- `get_turbine_integrity`, percent (turbine.dm:620-623).
 function gas_turbine_record.integrity(damage: number): number
-    local pct = stages.round_to(100 - damage / INTEGRITY_RATING * 100, 0.01)
+    local pct = round_to(100 - damage / INTEGRITY_RATING * 100, 0.01)
     return if pct > 0 then pct else 0
 end
 
@@ -168,18 +160,20 @@ function gas_turbine_record.efficiency(section: Handle?): number
     return if part ~= nil then part.efficiency else 0
 end
 
-local function air_at(tile: TileAddress?): stages.GasRead?
+-- How hot the gas behind the inlet is (`compress_gases`, turbine.dm:319);
+-- zero for no gas, whatever condensed matter lies there.
+function gas_turbine_record.intake_k(inlet: Handle?): number
+    local tile = if inlet ~= nil then gas_turbine.along(inlet, -1) else nil
     local reading = if tile ~= nil then sim.matter_read(tile.matter) else nil
-    return if reading ~= nil then stages.gas_read(reading) else nil
-end
-gas_turbine_record.air_at = air_at
-
--- The air behind the compressor (`compress_gases`, turbine.dm:319).
-function gas_turbine_record.intake_air(compressor: Handle?): stages.GasRead?
-    if compressor == nil then
-        return nil
+    if reading == nil then
+        return 0
     end
-    return air_at(gas_turbine.along(compressor, -1))
+    for _, row in reading.contents do
+        if (row.gas or 0) > 0 then
+            return reading.temp_k
+        end
+    end
+    return 0
 end
 
 local function dress_one(section: Handle?, state: string): ()
@@ -204,9 +198,7 @@ function gas_turbine_record.halt(rotor: Handle, record: RunRecord): ()
     record.rpm = 0
     record.power_w = 0
     save(rotor, record)
-    if gas_turbine.is_steam(rotor) then
-        sim.field.clear({ entity = rotor, key = gas_turbine.STEAM_STATE })
-    end
+    sim.field.clear({ entity = rotor, key = gas_turbine.STEAM_STATE })
     local compressor, outlet = gas_turbine.ends(rotor)
     dress_one(compressor, gas_turbine.CLOSED)
     dress_one(rotor, gas_turbine.CLOSED)

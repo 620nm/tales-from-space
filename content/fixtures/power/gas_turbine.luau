@@ -9,10 +9,10 @@ local gas_turbine_wrench = require("@lib/power/gas_turbine_wrench")
 local steam_turbine_turns = require("@lib/power/steam_turbine_turns")
 local turbine_look = require("@lib/power/turbine_look")
 
--- The gas turbine's handlers (lib/power/gas_turbine.luau): every section
+-- The steam turbine's handlers (lib/power/gas_turbine.luau): every section
 -- links the line it completes when it stands up (starting a rotor mapped
 -- running), hears its own panel and turns to a wrench while it is open
--- (lib/power/gas_turbine_wrench.luau), the core rotor checks its line to
+-- (lib/power/gas_turbine_wrench.luau), the core checks its line to
 -- a bare hand and answers its `turbine.control` service on the device
 -- network (lib/power/gas_turbine_service.luau), and the console picks a
 -- rotor on its hub and drives it over that service
@@ -38,7 +38,7 @@ if sim ~= nil then
         title_key = "lunatic/tfs:entity.turbine_computer.name",
         sprite = "turbine_computer",
         channel = gas_turbine_console.REMOTE_CHANNEL,
-        target_prototypes = { gas_turbine.CONSOLE, gas_turbine.CORE, gas_turbine.STEAM_CORE },
+        target_prototypes = { gas_turbine.CONSOLE, gas_turbine.CORE },
         target_mac_of = gas_turbine_console.target_mac_of,
         reauthorize_target = gas_turbine_console.reauthorize_target,
         open_app = gas_turbine_console.open_remote,
@@ -85,9 +85,6 @@ if sim ~= nil then
                 alarm_tick = "int",
                 epoch = "int",
                 beat = "int",
-                compressor_work = "float",
-                compressor_kpa = "float",
-                turbine_work = "float",
             },
         },
         replicate = "server",
@@ -115,7 +112,7 @@ if sim ~= nil then
         },
         replicate = "server",
     })
-    for _, id in gas_turbine.ALL_SECTIONS do
+    for _, id in gas_turbine.SECTIONS do
         local behavior = sim.define("behavior", "lunatic/tfs:" .. id, { prototype = id })
         behavior:handle(
             "entity.initialize.done",
@@ -137,7 +134,7 @@ if sim ~= nil then
             end
         )
         local use = gas_turbine_wrench.turn
-        if id == gas_turbine.CORE or id == gas_turbine.STEAM_CORE then
+        if id == gas_turbine.CORE then
             use = function(ev: InteractionUsePayload): boolean | { replaced: boolean }
                 if gas_turbine_wrench.turn(ev) == true then
                     return true

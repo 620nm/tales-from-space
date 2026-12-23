@@ -1,13 +1,12 @@
 local ui_controls = require("@helpers/ui_controls")
 
--- Rankine steam turbine physics, zero-cheat invariants, family isolation, and
+-- Rankine steam turbine physics, zero-cheat invariants, and
 -- turbine_computer control:
 --   Row 1: hot steam (550 K) -> vacuum condenser (linked via turbine_computer)
 --   Row 3: cold high-pressure N2 (293 K, ~6 MPa) -> 0 W (no N2 pump cheat)
 --   Row 5: hot dry N2 (1500 K, no water) -> 0 W (steam-only Rankine cycle)
 --   Row 7: hot steam -> hotter exhaust (700 K) -> 0 W (Second Law sink gate)
 --   Row 9: hot steam -> N2 back-pressure condenser -> less power than vacuum
---   Row 11: mixed gas inlet_compressor + steam_core + steam_exhaust -> unlinked
 --   Row 13: hot steam -> wall-blocked exhaust -> 0 W (no blocked-exhaust exploit)
 
 local CHANNEL = "turbine"
@@ -38,7 +37,7 @@ t.world(
                 "RRRRRRR...#",
                 "Rr...rR...#",
                 "RRRRRRR...#",
-                "R.....R...#",
+                "RRRRRRR...#",
                 "RRRRRRRRRRR",
                 "Rr...RR...#",
                 "RRRRRRRRRRR",
@@ -75,9 +74,6 @@ t.world(
                 (2, 9, "steam_inlet", "closed", { "dir": "east" }),
                 (3, 9, "steam_core", "closed", { "dir": "east", "running": true }),
                 (4, 9, "steam_exhaust", "closed", { "dir": "east" }),
-                (2, 11, "inlet_compressor", "closed", { "dir": "east" }),
-                (3, 11, "steam_core", "closed", { "dir": "east" }),
-                (4, 11, "steam_exhaust", "closed", { "dir": "east" }),
                 (2, 13, "steam_inlet", "closed", { "dir": "east" }),
                 (3, 13, "steam_core", "closed", { "dir": "east", "running": true }),
                 (4, 13, "steam_exhaust", "closed", { "dir": "east" }),
@@ -156,13 +152,6 @@ local function eventually(holds: () -> boolean, seconds: number): boolean
     end
     return true
 end
-
--- Mixed gas inlet_compressor + steam_core never links.
-local mixed = assert(t.structure_at(3, 11), "mixed core present")
-assert(
-    mixed.fields["lunatic/tfs:turbine_linked"] ~= true,
-    "mixed gas/steam sections must not link"
-)
 
 -- Turbine computer auto-links Row 1 steam_core at round start without manual selection.
 local console_target = assert(t.target_at(p, 8, 6, "turbine_computer"))

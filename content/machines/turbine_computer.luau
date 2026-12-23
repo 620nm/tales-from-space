@@ -1,4 +1,4 @@
--- The gas turbine's control console. tg's `/obj/machinery/computer/
+-- The steam turbine's control console. tg's `/obj/machinery/computer/
 -- turbine_computer` (code/modules/power/turbine/turbine_computer.dm) is
 -- linked by a multitool carrying a core rotor in its buffer (:24-37);
 -- here the console and the rotor are device-network endpoints joined to

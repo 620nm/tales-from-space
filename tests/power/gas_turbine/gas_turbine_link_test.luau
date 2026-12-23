@@ -1,4 +1,4 @@
--- Linking a gas turbine's line: a bare hand on the core rotor checks the
+-- Linking a steam turbine's line: a bare hand on the core rotor checks the
 -- compressor-rotor-outlet line in tg's order and names the first break
 -- (turbine.dm:497-559). A line placed whole links at init
 -- (turbine.dm:39-42); an opened panel breaks it. Which console drives it
@@ -27,12 +27,12 @@ t.world([==[(
             ],
             structures: [
                 (3, 2, "player_spawn"),
-                (2, 3, "inlet_compressor", "closed", { "dir": "east" }),
-                (3, 3, "core_rotor", "closed", { "dir": "east" }),
-                (4, 3, "turbine_outlet", "open", { "dir": "east" }),
-                (2, 5, "inlet_compressor", "closed", { "dir": "east" }),
-                (3, 5, "core_rotor", "closed", { "dir": "east" }),
-                (4, 5, "turbine_outlet", "closed", { "dir": "east" }),
+                (2, 3, "steam_inlet", "closed", { "dir": "east" }),
+                (3, 3, "steam_core", "closed", { "dir": "east" }),
+                (4, 3, "steam_exhaust", "open", { "dir": "east" }),
+                (2, 5, "steam_inlet", "closed", { "dir": "east" }),
+                (3, 5, "steam_core", "closed", { "dir": "east" }),
+                (4, 5, "steam_exhaust", "closed", { "dir": "east" }),
             ],
             items: [(3, 1, "screwdriver")],
         ),
@@ -101,27 +101,27 @@ assert(not linked(), "a line mapped with a panel open is not")
 
 -- The outlet's panel is open: the check names it and links nothing.
 bare()
-click(3, 3, "core_rotor", 0.2)
+click(3, 3, "steam_core", 0.2)
 assert(said("The outlet's panel is open. Shut it first."), "the first break is named")
 assert(not linked(), "and the line stays unlinked")
 assert(not said("The compressor, rotor and outlet lock into one line."), "nothing links")
 
 -- Shut it, and the line is whole.
 tool()
-click(4, 3, "turbine_outlet", 0.2)
+click(4, 3, "steam_exhaust", 0.2)
 assert(assert(t.structure_at(4, 3)).state == "closed", "the outlet's panel shuts")
 bare()
-click(3, 3, "core_rotor", 0.2)
+click(3, 3, "steam_core", 0.2)
 assert(said("The compressor, rotor and outlet lock into one line."), "a whole line links")
 assert(linked(), "the rotor remembers it")
 
 -- Opening the compressor breaks the line; shutting it again does not relink
 -- it, the rotor does (tg `activate_parts`, turbine.dm:216-221 against :497).
 tool()
-click(2, 3, "inlet_compressor", 0.2)
+click(2, 3, "steam_inlet", 0.2)
 assert(not linked(), "an open panel unlinks the rotor")
-click(2, 3, "inlet_compressor", 0.2)
+click(2, 3, "steam_inlet", 0.2)
 assert(not linked(), "a shut compressor waits for the rotor")
-click(3, 3, "core_rotor", 0.2)
-click(3, 3, "core_rotor", 0.2)
+click(3, 3, "steam_core", 0.2)
+click(3, 3, "steam_core", 0.2)
 assert(linked(), "shutting the rotor's own panel links the whole line again")

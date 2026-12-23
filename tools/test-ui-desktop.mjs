@@ -717,7 +717,7 @@ function makeTurbineDoc(id, generation) {
   return {
     id,
     generation,
-    title: "Gas Turbine Console",
+    title: "Turbine Console",
     owner_sprite: "computer",
     state: {
       document: "script",

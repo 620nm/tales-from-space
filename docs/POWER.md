@@ -174,8 +174,7 @@ classes in class order (`items.multitool.carrying_*` in
 
 ## Generators
 
-The `generator` feeds 100 kW and the `solar` panel 8 kW. tg's three-section
-gas turbine has its own doc: [The gas turbine](power/gas-turbine.md); the
-Rankine steam counterpart (`steam_inlet`, `steam_core`, `steam_exhaust`) shares
-its console and converts expanding water vapor into grid watts while cooling
-the exhaust condenser.
+The `generator` feeds 100 kW and the `solar` panel 8 kW. The
+three-section steam turbine (`steam_inlet`, `steam_core`, `steam_exhaust`)
+converts expanding water vapor into grid watts while cooling the exhaust
+condenser; it has its own doc: [The steam turbine](power/gas-turbine.md).

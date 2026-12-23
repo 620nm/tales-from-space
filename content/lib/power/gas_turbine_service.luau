@@ -1,4 +1,4 @@
--- The gas turbine on the device network: the core rotor advertises one
+-- The turbine on the device network: the core rotor advertises one
 -- addressed service, `turbine.control`, and every remote hand rides it --
 -- the control console's window, remote laptop `.app` windows
 -- (lib/power/gas_turbine_console.luau), and controller guests
@@ -325,9 +325,7 @@ local function reason_of(key: string?): string?
     return "bad_request"
 end
 
-local function default_core_name(rotor: Handle): string
-    return if gas_turbine.is_steam(rotor) then "steam turbine core" else "core rotor"
-end
+local DEFAULT_CORE_NAME = "steam turbine core"
 
 -- The hub a node answers to: its parent, or itself where it is one.
 local function hub_of(state: LinkState): string?
@@ -368,7 +366,7 @@ function gas_turbine_service.candidates(subject: Handle, network_wide: boolean?)
                 and (network_wide == true or state.parent == hub)
                 and record_lib.linked(node)
             then
-                out[#out + 1] = { mac = state.mac, name = node.name or default_core_name(node) }
+                out[#out + 1] = { mac = state.mac, name = node.name or DEFAULT_CORE_NAME }
             end
         end
     end
@@ -403,7 +401,7 @@ local function advertise(rotor: Handle): ()
     sim.link.advertise({
         subject = rotor,
         service = gas_turbine_service.SERVICE,
-        name = rotor.name or default_core_name(rotor),
+        name = rotor.name or DEFAULT_CORE_NAME,
     })
 end
 

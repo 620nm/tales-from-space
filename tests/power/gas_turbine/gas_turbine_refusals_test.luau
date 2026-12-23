@@ -25,22 +25,22 @@ t.world([==[(
             ],
             structures: [
                 (2, 2, "player_spawn"),
-                (1, 1, "turbine_outlet", "closed", { "dir": "east" }),
-                (2, 1, "core_rotor", "closed", { "dir": "east" }),
-                (3, 1, "inlet_compressor", "closed", { "dir": "east" }),
-                (6, 1, "core_rotor", "closed", { "dir": "east" }),
-                (7, 1, "turbine_outlet", "closed", { "dir": "east" }),
-                (9, 1, "inlet_compressor", "closed", { "dir": "east" }),
-                (10, 1, "core_rotor", "closed", { "dir": "east" }),
-                (11, 1, "turbine_outlet", "closed", { "dir": "west" }),
-                (13, 1, "inlet_compressor", "closed", { "dir": "north" }),
-                (14, 1, "core_rotor", "closed", { "dir": "east" }),
-                (15, 1, "turbine_outlet", "closed", { "dir": "east" }),
-                (17, 1, "inlet_compressor", "closed", { "dir": "east" }),
-                (18, 1, "core_rotor", "closed", { "dir": "east" }),
-                (20, 1, "inlet_compressor", "closed", { "dir": "west" }),
-                (21, 1, "core_rotor", "closed", { "dir": "east" }),
-                (22, 1, "turbine_outlet", "closed", { "dir": "west" }),
+                (1, 1, "steam_exhaust", "closed", { "dir": "east" }),
+                (2, 1, "steam_core", "closed", { "dir": "east" }),
+                (3, 1, "steam_inlet", "closed", { "dir": "east" }),
+                (6, 1, "steam_core", "closed", { "dir": "east" }),
+                (7, 1, "steam_exhaust", "closed", { "dir": "east" }),
+                (9, 1, "steam_inlet", "closed", { "dir": "east" }),
+                (10, 1, "steam_core", "closed", { "dir": "east" }),
+                (11, 1, "steam_exhaust", "closed", { "dir": "west" }),
+                (13, 1, "steam_inlet", "closed", { "dir": "north" }),
+                (14, 1, "steam_core", "closed", { "dir": "east" }),
+                (15, 1, "steam_exhaust", "closed", { "dir": "east" }),
+                (17, 1, "steam_inlet", "closed", { "dir": "east" }),
+                (18, 1, "steam_core", "closed", { "dir": "east" }),
+                (20, 1, "steam_inlet", "closed", { "dir": "west" }),
+                (21, 1, "steam_core", "closed", { "dir": "east" }),
+                (22, 1, "steam_exhaust", "closed", { "dir": "west" }),
             ],
         ),
     ],
@@ -81,7 +81,7 @@ local cases = {
 for _, case in ipairs(cases) do
     walk_to(case.x)
     local _ = t.messages(p)
-    t.click(p, case.x, 1, assert(t.target_at(p, case.x, 1, "core_rotor")))
+    t.click(p, case.x, 1, assert(t.target_at(p, case.x, 1, "steam_core")))
     t.run_seconds(0.2)
     local heard = t.messages(p)
     assert(

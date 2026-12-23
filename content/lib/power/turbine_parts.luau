@@ -1,4 +1,4 @@
--- The gas turbine's three installable parts and the ladder each climbs,
+-- The turbine's three installable parts and the ladder each climbs,
 -- tg's `/obj/item/turbine_parts` (code/modules/power/turbine/turbine_parts.dm).
 -- One socket kind per section; four tiers (TURBINE_PART_TIER_ONE..FOUR,
 -- code/__DEFINES/turbine_defines.dm:26-29). `component.efficiency` carries

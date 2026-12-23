@@ -1,37 +1,33 @@
-# Turbines (gas and Rankine steam)
+# The steam turbine
 
-*This pack's three-section gas and Rankine steam turbines, their shared
-console, and their downloadable laptop control app. The rest of the pack's
-power choices are [the station's power](../POWER.md).*
+*This pack's three-section Rankine steam turbine, its console, and its
+downloadable laptop control app. The rest of the pack's power choices are
+[the station's power](../POWER.md).*
 
-## Construction and families
+## Construction
 
-Both turbine families stand in three sections along one line — inlet behind
-the core rotor, exhaust ahead — each built on a machine frame from its board
-and one stock part (`lib/power/gas_turbine.luau`); YouTool (`tool_vendor`)
-sells boards for both families and tier-one parts:
+The turbine stands in three sections along one line: `steam_inlet` behind
+`steam_core`, `steam_exhaust` ahead (1,000 L each). Each is built on a machine
+frame from its board and one stock part (`lib/power/gas_turbine.luau`); YouTool
+(`tool_vendor`) sells the boards and tier-one parts. The assembly, panel and
+console rules are tg's gas turbine's (`code/modules/power/turbine/`), which
+this pack does not ship.
 
-- **Gas turbine** (tg `code/modules/power/turbine/`): `inlet_compressor`
-  (1,000 L), `core_rotor` (3,000 L), `turbine_outlet` (6,000 L).
-- **Rankine steam turbine**: `steam_inlet`, `steam_core`, `steam_exhaust`
-  (1,000 L each; `lib/power/steam_turbine_{stages,turns}.luau`).
-
-Families stay strictly isolated when linking. A screwdriver opens or shuts a
-stopped section's panel; open, a wrench turns it a quarter clockwise
+A screwdriver opens or shuts a stopped section's panel; open, a wrench turns it a quarter clockwise
 (`lib/power/gas_turbine_wrench.luau`, `_machinery.dm:1069-1077`) and a crowbar
 takes it apart. A whole line links silently; a bare hand on the shut rotor
 checks it in tg's order (`turbine.dm:497-559`). An open panel unlinks the line.
 
 ## Remote control, embedded app, and audit
 
-`core_rotor`, `steam_core`, and `turbine_computer` are device-network endpoints.
-Each core rotor advertises `turbine.control` (`lib/power/gas_turbine_service.luau`),
+`steam_core` and `turbine_computer` are device-network endpoints.
+Each core advertises `turbine.control` (`lib/power/gas_turbine_service.luau`),
 which drives consoles, remote laptop apps, and controller guests alike
 ([controllers](../scripting/controllers.md)). An empty hand on
 `turbine_computer` opens the console window listing that hub's working turbines
 to select and drive (`lib/power/gas_turbine_console.luau`).
 
-Clicking a held, open, powered laptop onto `turbine_computer`, `core_rotor`, or
+Clicking a held, open, powered laptop onto `turbine_computer` or
 `steam_core` authenticates `station.engineering` (from the actor's carried
 access, the laptop's card slot, or silicon status), writes
 `gas_turbine_control.app` to the laptop's A: store (`lib/embedded_system.luau`,
@@ -57,8 +53,7 @@ window toolbar (`ui/documents-turbine.ts`, `ui/documents-embedded.ts`):
 
 ## Lamps, gauge and rotor
 
-Both families wear one set of art (`assets/sprites/63-gas-turbine.ron`). Each
-section looks at its line once a second (`lib/power/turbine_look.luau`) and
+The art is `assets/sprites/63-gas-turbine.ron`. Each section looks at its line once a second (`lib/power/turbine_look.luau`) and
 wears the layers its reading calls for (`lib/power/turbine_layers.luau`).
 A stack already worn writes no ledger row.
 
@@ -100,15 +95,11 @@ after two passes without progress). Heat wears the rotor (`:634-662`) to an
 engineering-channel alarm (30-tile alert) and a shaft-speed-scaled blast
 (`:646-659`). A shut rotor feeds 0 W.
 
-- **Gas turbine (`lib/power/gas_turbine_turns.luau`)**: pumps gas from the
-  intake tile through compressor → rotor → outlet, setting `output_w` to
-  `rpm × 4.5` W. Condensed matter reduces physical gas headspace; zero
-  headspace moves no gas and does no expansion work.
-- **Rankine steam turbine (`lib/power/steam_turbine_turns.luau`)**: meters gas
-  downhill by pressure, forwards gas and condensate through the three 1,000 L
-  stages, and converts only superheated or saturated `water:gas` (> 373.15 K)
-  expanding into a cooler, lower-pressure open condenser. Non-condensable gases
-  yield zero work and raise condenser back-pressure; a wall or liquid-full
-  exhaust tile blocks work; extracted electrical work is subtracted directly
-  from exhaust matter energy (First Law) and `output_w` scales by actual
-  elapsed pass duration (`tests/power/steam_turbine_test.luau`).
+The pass (`lib/power/steam_turbine_turns.luau`) meters gas
+downhill by pressure, forwards gas and condensate through the three 1,000 L
+stages, and converts only superheated or saturated `water:gas` (> 373.15 K)
+expanding into a cooler, lower-pressure open condenser. Non-condensable gases
+yield zero work and raise condenser back-pressure; a wall or liquid-full
+exhaust tile blocks work; extracted electrical work is subtracted directly
+from exhaust matter energy (First Law) and `output_w` scales by actual
+elapsed pass duration (`tests/power/steam_turbine_test.luau`).

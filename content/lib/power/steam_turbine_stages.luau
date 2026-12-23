@@ -1,6 +1,6 @@
 -- Pure Rankine steam turbine thermodynamics and matter readings.
 --
--- Unlike the jet gas turbine (which awards work for any high-pressure gas
+-- Unlike tg's gas turbine (which awards work for any high-pressure gas
 -- expansion), the steam turbine converts only superheated or saturated water
 -- vapor (`water:gas` above 373.15 K) expanding from a hot intake into a cooler,
 -- lower-pressure exhaust condenser. Non-condensable gases (N2, O2) contribute

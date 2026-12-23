@@ -1,4 +1,4 @@
--- A wrench turns a gas turbine section only with its panel open: tg's
+-- A wrench turns a steam turbine section only with its panel open: tg's
 -- `default_change_direction_wrench` refuses a shut panel and otherwise sets
 -- `turn(dir, -90)`, a quarter clockwise (_machinery.dm:1069-1077), so a
 -- compressor facing south faces west after one turn.
@@ -23,7 +23,7 @@ t.world([==[(
             ],
             structures: [
                 (2, 2, "player_spawn"),
-                (3, 2, "inlet_compressor", "closed", { "dir": "south" }),
+                (3, 2, "steam_inlet", "closed", { "dir": "south" }),
             ],
             items: [
                 (1, 1, "wrench"),
@@ -57,7 +57,7 @@ end
 
 local function click_section(): { string }
     local _ = t.messages(p)
-    t.click(p, 3, 2, assert(t.target_at(p, 3, 2, "inlet_compressor")))
+    t.click(p, 3, 2, assert(t.target_at(p, 3, 2, "steam_inlet")))
     t.run_ticks(2)
     return t.messages(p)
 end

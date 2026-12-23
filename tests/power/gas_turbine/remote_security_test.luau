@@ -134,9 +134,9 @@ t.world(
                 (9, 2, "player_spawn", { "jobs": "engineer" }),
                 (2, 1, "apn"),
                 (3, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
-                (2, 3, "inlet_compressor", "closed", { "dir": "east" }),
-                (3, 3, "core_rotor", "closed", { "dir": "east" }),
-                (4, 3, "turbine_outlet", "closed", { "dir": "east" }),
+                (2, 3, "steam_inlet", "closed", { "dir": "east" }),
+                (3, 3, "steam_core", "closed", { "dir": "east" }),
+                (4, 3, "steam_exhaust", "closed", { "dir": "east" }),
             ],
             machines: [
                 (3, 4, "turbine_computer"),
@@ -236,18 +236,18 @@ assert(find_app_file(u) == nil, "unpowered turbine_computer writes no .app file"
 t.ui_close(u)
 t.run_ticks(2)
 
--- Verify the powered console in Room 1 auto-linked to `core_rotor` so downloads embed `target_mac`.
+-- Verify the powered console in Room 1 auto-linked to `steam_core` so downloads embed `target_mac`.
 t.click(p, 3, 4, assert(t.target_at(p, 3, 4, "turbine_computer")))
 t.run_ticks(2)
 assert(
     data_of(p, CONSOLE_CHANNEL).linked == true,
-    "powered turbine_computer auto-links to core_rotor"
+    "powered turbine_computer auto-links to steam_core"
 )
 assert(
     eventually(function()
         return data_of(p, CONSOLE_CHANNEL).connected == true
     end, 5),
-    "powered turbine_computer connects to core_rotor"
+    "powered turbine_computer connects to steam_core"
 )
 t.ui_close(p, CONSOLE_CHANNEL)
 t.run_ticks(2)
