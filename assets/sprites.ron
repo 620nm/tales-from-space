@@ -263,6 +263,14 @@
         ("light_burned_s", 14),
     ],
     emissive: [
+        // The outlet port's network lamps are lit
+        // (assets/sprites/95-originals.ron).
+        "uop_net_l1_available",
+        "uop_net_l1_linked",
+        "uop_net_l2_available",
+        "uop_net_l2_linked",
+        "uop_net_l3_available",
+        "uop_net_l3_linked",
         // tg couples the time overlays to its blue-light appearance
         // (`code/game/machinery/digital_clock.dm:87-105`). Here these
         // cells only join the generic emissive compositor so the blue

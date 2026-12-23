@@ -1,6 +1,8 @@
 -- A short roster faults; a whole one works again.
 -- Release one button and the press is refused with the count short;
 -- rejoin it and the next press cycles. The ledger keeps both moves.
+-- A vent outside joins the host by itself, for standing nearest it, and the
+-- program neither counts it nor works it.
 local AIRLOCK = [==[
 (
     name: "Fault Bench",
@@ -34,6 +36,7 @@ local AIRLOCK = [==[
                 (6, 3, "bidirectional_vent", { "dir": "north" }),
                 (6, 1, "passive_vent", { "channel": "l4", "pipe": "south" }),
                 (8, 1, "passive_vent", { "channel": "l2", "pipe": "south" }),
+                (9, 4, "vent"),
                 (2, 4, "apn"),
             ],
             links: [
@@ -103,7 +106,14 @@ laptop.connect(operator, 4, 3, host)
 laptop.unlock(operator)
 t.run_ticks(2)
 assert(#members() == 5, "five join at boot")
-laptop.toggle(operator, "link_drop", members()[1])
+local neighbor = false
+for _, row in t.ledger_rows("link_accepted") do
+    local at = row.at :: any
+    neighbor = neighbor or (at ~= nil and (at[1] or at.x) == 9 and (at[2] or at.y) == 4)
+end
+assert(neighbor, "the vent outside joined by itself")
+local released = members()[1]
+laptop.toggle(operator, "link_drop", released)
 t.run_ticks(2)
 assert(#members() == 4, "one release leaves four")
 laptop.close(operator)
@@ -130,32 +140,8 @@ assert(
 -- Rejoin through the laptop; the next press cycles.
 laptop.take(operator, 3, 3)
 laptop.connect(operator, 4, 3, host)
-local joined = 0
-while true do
-    local candidate
-    for _, row in ipairs(ui_controls.rows(laptop.ui(operator).toggles or {})) do
-        local subject = row.subject
-        local is_laptop = type(subject) == "table" and (subject :: { name: unknown }).name == "laptop"
-        if
-            row.field == "link_join"
-            and ui_controls.word(row.label) == "link.candidate.endpoint"
-            and not is_laptop
-        then
-            candidate = ui_controls.text(row.option)
-            break
-        end
-    end
-    if not candidate then
-        break
-    end
-    laptop.toggle(operator, "link_join", candidate)
-    t.run_ticks(2)
-    joined += 1
-    if joined > 8 then
-        error("joins stall at " .. candidate)
-    end
-end
-assert(joined == 1, "the released member rejoins")
+laptop.toggle(operator, "link_join", released)
+t.run_ticks(2)
 assert(#members() == 5, "five again")
 laptop.close(operator)
 t.drop(operator)

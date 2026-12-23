@@ -68,6 +68,9 @@
 -- The meters and the passive vent are the same argument as the tank:
 -- gauges, and a hole in a wall.
 --
+-- IT GATHERS NOBODY BY ITSELF. It has no `auto_radius`: what an alarm runs is
+-- what somebody gave it.
+--
 -- WHERE ITS ADDRESS COMES FROM, and what its lock is keyed to, are the
 -- access point's answers exactly (structures/access/access_point.luau): a card
 -- in the network socket, and the placement's own `access` word. Neither
@@ -155,6 +158,7 @@ return {
     parts = { seat = "parts", slots = { "device_link" } },
     link = {
         role = "hub",
+        auto_join = "wire",
         -- Joins are made by hand; this only refuses or suspends past 17.
         radius = 17,
         capacity = 64,

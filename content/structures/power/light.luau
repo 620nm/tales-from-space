@@ -43,18 +43,19 @@ return {
     -- ON THE ROOM'S NETWORK, and never by anybody's hand. A fitting is
     -- a device with nothing to set and no panel to open: what it is
     -- FOR on a network is HEARING -- the room's alarm saying the air
-    -- has gone, the panel saying the mains have. So it is an endpoint,
-    -- and `hardwired_only` says the only edge it will ever wear is the
-    -- one the electrical pass makes to the panel feeding it
-    -- (docs/content-schema/link.md). No engineer joins a light to
-    -- anything, no hub offers one as a candidate, and a tube is on a
-    -- room's network because it is screwed into that room's ceiling.
-    --
+    -- has gone. So it is an endpoint, and `hardwired_only` says the only
+    -- edge it will ever wear is one along the wire, to the nearest box it
+    -- leads to (the engine's docs/content-schema/link.md). No engineer
+    -- joins a light to anything, no hub offers one as a candidate, and a
+    -- tube is on a room's network because it is screwed into that room's
+    -- ceiling. That its mains have gone it hears from the box feeding it
+    -- (lib/power/area_power_panel.luau).
     link = {
         device_link_interface = true,
         role = "endpoint",
         class = "light",
         hardwired_only = true,
+        auto_join = "wire",
     },
     -- A lit fitting keeps its whole lit picture, `light_on`, so an
     -- examine icon or a replay still shows it lit. The `light_layer` is

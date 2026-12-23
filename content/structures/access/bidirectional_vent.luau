@@ -34,7 +34,7 @@ return {
         controller = { read = { "panel", "script" } },
     },
     sounds = { toggle = "click" },
-    link = { device_link_interface = true, role = "endpoint", class = "atmos" },
+    link = { device_link_interface = true, role = "endpoint", auto_join = "nearest", class = "atmos" },
     occupancy = {},
     states = { "off", "blowing", "siphoning" },
     state_sprites = { blowing = "bidirectional_vent_blowing", siphoning = "bidirectional_vent_siphoning" },
