@@ -1,5 +1,5 @@
 {
-  "note": "a pyrolyzer switched on with nothing to crack",
+  "note": "a pyrolyzer switched on with no outlet pipe",
   "request": {
     "at": {
       "x": 4,
@@ -208,7 +208,7 @@
             ],
             "bay_open": false,
             "kind": "pyrolyzer",
-            "status": "waiting",
+            "status": "no_outlet",
             "target_k": {
               "decimals": 0,
               "max": 1150,
