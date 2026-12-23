@@ -3,7 +3,7 @@
 -- interactions we use:
 --   4 HCN + 5 O2 -> 4 CO2 + 2 H2O + 2 N2 (hcn_fire)
 --
--- This is the fire a spark lights, on a tile; past 811 K the gas lights
+-- This is the fire a spark lights, on a tile; past 813 K the gas lights
 -- itself (reactions/autoignition/hcn_autoignition.luau). Frost tracked
 -- indoors warms, boils off as poison gas, and a spark burns that gas away.
 --
