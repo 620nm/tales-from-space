@@ -707,6 +707,30 @@
       "w": 40,
       "h": 40
     },
+    "lunatic/tfs/equipment/headwear/pick": {
+      "x": 1097.59375,
+      "y": 860,
+      "w": 40,
+      "h": 40
+    },
+    "lunatic/tfs/equipment/headwear/pick/box": {
+      "x": 1097.59375,
+      "y": 860,
+      "w": 40,
+      "h": 40
+    },
+    "lunatic/tfs/equipment/headwear/pick/cell": {
+      "x": 1097.59375,
+      "y": 860,
+      "w": 40,
+      "h": 40
+    },
+    "lunatic/tfs/equipment/headwear/pick/frame": {
+      "x": 1097.59375,
+      "y": 860,
+      "w": 40,
+      "h": 40
+    },
     "lunatic/tfs/equipment/id/pick": {
       "x": 1141.59375,
       "y": 948,
