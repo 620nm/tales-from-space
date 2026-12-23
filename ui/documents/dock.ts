@@ -134,14 +134,15 @@ function headerReadouts(state: DockPanelState, live: Live): ListRow[] {
   }
 
   if (mode === "flow_dock") {
-    const east = state.inlet === "east";
+    // It always faces east: `in` is its west mouth, whichever way it flows.
+    const east = switched(live, "inverted") === true;
     rows.push(portRow(
       S.tfs(east ? "module.flow_dock.inlet.east" : "module.flow_dock.inlet.west"),
-      reading(live, "in_kpa"),
+      reading(live, east ? "out_kpa" : "in_kpa"),
     ));
     rows.push(portRow(
       S.tfs(east ? "module.flow_dock.outlet.west" : "module.flow_dock.outlet.east"),
-      reading(live, "out_kpa"),
+      reading(live, east ? "in_kpa" : "out_kpa"),
     ));
   }
 

@@ -37,16 +37,17 @@ machine default (`_machinery.dm:118`).
 
 ### Powered atmospheric fixture draws
 
-Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_rate_lps × service` on rate-dialed fixtures, or `watts × service` on non-rate fixtures). Active-transfer fixtures bill their power-window average physical load (compression/flow work for gas, thermal rate for heat, moved-volume share for liquid) down to a `25 W` standby floor (`tuning.power.pipe_device_w`, capped at the fixture's ceiling). Script-driven dock heaters (`evaporator`, `steam_generator`) bill flat `atmos.watts` while on. The `electrolyzer` bills its cell as `light.watts`, only while it splits water, and up to `atmos.watts` for its controls while on. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation; `digital_valve` is likewise unpowered (`0 W`) while remaining remote-controllable.
+Each `atmos.watts` value is a **full-load ceiling** (scaled by `rate_lps / max_rate_lps × service` on rate-dialed fixtures, or `watts × service` on non-rate fixtures). Active-transfer fixtures bill their power-window average physical load (compression/flow work for gas, thermal rate for heat, moved-volume share for liquid) down to a `25 W` standby floor (`tuning.power.pipe_device_w`, capped at the fixture's ceiling). The script-driven `steam_generator` bills flat `atmos.watts` while on. `evaporator`, `electrolyzer` and `pyrolyzer` bill up to `atmos.watts` for their controls while on, and their element or cell as `light.watts`, only while it works. Unpowered fixtures (`manual_valve`, `passive_gate`, `pressure_valve`, `passive_vent`, `heat_exchanger`, `floor_drain`, `scupper`) draw 0 W and stay immune to power loss and silicon manipulation; `digital_valve` is likewise unpowered (`0 W`) while remaining remote-controllable.
 
 | fixture | ceiling `watts` (stock ceiling) |
 |---|---|
 | `electrolyzer` | 100 W, and 20 kW while it splits water |
 | `pyrolyzer` | 3000 W while its fire is lit, billed by its `light.watts`, beside 100 W for its controls and outlet valve |
 | `volume_pump` / `air_injector` / `thermomachine` | 4500 W (4500 W) / 4000 W (1000 W @ 50 L/s) / 3500 W |
-| `sump_pump` / `pump` / `evaporator`, `steam_generator` | 2000 W (400 W @ 10 L/s) / 1500 W / 1200 W |
+| `sump_pump` / `pump` / `steam_generator` | 2000 W (400 W @ 10 L/s) / 1500 W / 1200 W |
 | `liquid_pump` / `filter` / `mixer`, `temperature_pump` | 800 W (160 W @ 10 L/s) / 600 W / 500 W |
 | `air_scrubber` / `vent`, `bidirectional_vent` / `temperature_gate` | 400 W (10 W @ 5 L/s) / 150 W / 100 W |
+| `evaporator` | 100 W controls, 1200 W element |
 
 `utility_outlet_port` and `life_support_power_unit` draw on no load class: they pass whatever their cable carries. tg's high-volume vent is EQUIP (`vent_pump.dm:362-364`) and is not shipped. `air_sensor` declares no network and draws nothing.
 

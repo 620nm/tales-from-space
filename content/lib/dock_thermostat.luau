@@ -30,6 +30,8 @@ export type ThermostatOpts = {
     own_loop: boolean?,
     -- An element that cannot cool what stands above its setpoint.
     heat_only: boolean?,
+    -- How far under its setpoint the matter may stand before `heat` acts.
+    slack_k: number?,
 }
 
 local tasks: { [string]: Task } = {}
@@ -180,11 +182,11 @@ function dock_thermostat.dial_view(
 end
 
 -- One `CADENCE_SECS` step of `machine`'s thermostat on the matter in `body`,
--- with no power check.
-local function heat(machine: Handle, body: Handle, opts: ThermostatOpts): ()
+-- with no power check. Answers whether it put energy in or took it out.
+local function heat(machine: Handle, body: Handle, opts: ThermostatOpts): boolean
     local read = sim.matter_read(body)
     if read == nil or read.moles <= MOLAR_EPSILON or read.heat_capacity_j_per_k <= 0 then
-        return
+        return false
     end
     local scales = read_scales(machine, opts.has_parts)
     local coeff = scale_knob(scales, "coeff", opts.coeff)
@@ -195,12 +197,17 @@ local function heat(machine: Handle, body: Handle, opts: ThermostatOpts): ()
         then TCMB_K
         elseif raw_target > max_k then max_k
         else raw_target
+    local slack_k = opts.slack_k
+    if slack_k ~= nil and target - read.temp_k < slack_k and read.temp_k - target < slack_k then
+        return false
+    end
     local raw_fraction = coeff * CADENCE_SECS
     local fraction = if raw_fraction < 0 then 0 elseif raw_fraction > 1 then 1 else raw_fraction
     local energy = (target - read.temp_k) * read.heat_capacity_j_per_k * fraction
     if energy > MOLAR_EPSILON or (energy < -MOLAR_EPSILON and opts.heat_only ~= true) then
-        sim.matter.add_energy({ owner = body, joules = energy })
+        return sim.matter.add_energy({ owner = body, joules = energy }) == nil
     end
+    return false
 end
 dock_thermostat.heat = heat
 

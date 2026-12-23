@@ -8,6 +8,8 @@ local evaporator_look = {}
 export type EvaporatorReading = {
     state: string,
     powered: boolean,
+    -- Whether the element is putting heat in, not only switched on.
+    heating: boolean,
     jar: string?,
     vessel: string?,
 }
@@ -83,13 +85,14 @@ function evaporator_look.stack(reading: EvaporatorReading): LayerStack
         return { layers = layers, colors = colors }
     end
     local working = state == "working"
+    local heating = working and reading.heating
     local bay_open = state == "open_empty" or state == "open_beaker"
     local jar = if bay_open then reading.jar else reading.jar or reading.vessel
     if jar ~= nil then
-        local liquid = if working then BOIL else LIQUID
+        local liquid = if heating then BOIL else LIQUID
         layers[#layers + 1] = liquid
         colors[#colors + 1] = { layer = liquid, color = jar }
-        if working then
+        if heating then
             layers[#layers + 1] = BUBBLES
             colors[#colors + 1] = { layer = BUBBLES, color = jar }
         end
@@ -99,7 +102,9 @@ function evaporator_look.stack(reading: EvaporatorReading): LayerStack
         colors[#colors + 1] = { layer = BEAKER, color = reading.vessel }
     end
     if working then
-        layers[#layers + 1] = HEATER
+        if heating then
+            layers[#layers + 1] = HEATER
+        end
         layers[#layers + 1] = LED_WORKING
     elseif state == "errored" then
         layers[#layers + 1] = LED_FAULT
@@ -109,11 +114,11 @@ function evaporator_look.stack(reading: EvaporatorReading): LayerStack
     return { layers = layers, colors = colors }
 end
 
--- Puts a look on a machine. The engine drops an unchanged stack and light.
+-- Puts a look on a machine. The light is the element's power draw too. The engine drops an unchanged stack and light.
 function evaporator_look.wear(machine: Handle, reading: EvaporatorReading): ()
     local stack = evaporator_look.stack(reading)
     sim.appearance.set_layers({ subject = machine, layers = stack.layers, colors = stack.colors })
-    if reading.state == "working" then
+    if reading.state == "working" and reading.heating then
         sim.light.set({
             entity = machine,
             enabled = true,
