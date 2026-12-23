@@ -1,7 +1,9 @@
 -- Nonlinear UF6 neutron reflection heating loop, thermal-siphon direction
 -- control, and examine status for the Layer-3 East/West reflection chamber
--- (structures/process/reflection_chamber.luau).
+-- (structures/process/reflection_chamber.luau). What the chamber wears is
+-- lib/process/reflection_chamber_look.luau.
 local phase_flush_policy = require("@lib/matter/phase_flush_policy")
+local chamber_look = require("@lib/process/reflection_chamber_look")
 
 local reflection_chamber = {}
 
@@ -38,6 +40,12 @@ local WATCH_VAR = "lunatic/tfs:reflection_watching"
 -- writes this same var, so a map can place a chamber already running
 -- without making a thermal band a placed variant.
 local ENABLED_VAR = "lunatic/tfs:reflection_enabled"
+-- The states whose picture is whole: no layers and no light.
+local BARE_STATES: { [string]: boolean } = {
+    open = true,
+    broken = true,
+    destroyed = true,
+}
 local OPERATIONAL_STATES: { [string]: boolean } = {
     subcritical = true,
     critical = true,
@@ -203,7 +211,10 @@ function reflection_chamber.on_act(ev: InteractionActPayload): boolean | { repla
     return { replaced = false }
 end
 
-local function step_chamber(chamber: Handle, add_heat: boolean): boolean
+-- What a task's chamber wears; nil until dressed and while its panel is off.
+type Dressed = { look: chamber_look.ChamberLook? }
+
+local function step_chamber(chamber: Handle, add_heat: boolean, dressed: Dressed): boolean
     if not chamber.alive then
         return false
     end
@@ -213,15 +224,17 @@ local function step_chamber(chamber: Handle, add_heat: boolean): boolean
         return false
     end
     if state == "open" then
+        dressed.look = nil
         return true
     end
     local reading = sim.matter_read(chamber)
     local next_state = "standby"
+    local watts = 0
     if reading ~= nil and reflection_chamber.enabled(chamber) then
         local n_uf6 = uf6_moles(reading)
         if n_uf6 >= MIN_UF6_MOL then
+            watts = QUAD_W_PER_MOL2 * n_uf6 * n_uf6 + LINEAR_W_PER_MOL * n_uf6
             if add_heat then
-                local watts = QUAD_W_PER_MOL2 * n_uf6 * n_uf6 + LINEAR_W_PER_MOL * n_uf6
                 sim.matter.add_energy({ owner = chamber, joules = watts * PASS_SECONDS })
             end
             next_state = state_for_temperature(reading.temp_k)
@@ -230,6 +243,13 @@ local function step_chamber(chamber: Handle, add_heat: boolean): boolean
     if chamber.state ~= next_state then
         sim.appearance.set_state({ entity = chamber, state = next_state })
     end
+    local look = chamber_look.of({
+        state = next_state,
+        watts = watts,
+        pressure_kpa = if reading ~= nil then reading.pressure_kpa else 0,
+    }, dressed.look)
+    chamber_look.wear(chamber, look)
+    dressed.look = look
     return true
 end
 
@@ -243,14 +263,15 @@ function reflection_chamber.ensure_watch(chamber: Handle): ()
     end
     sim.field.set({ entity = chamber, key = WATCH_VAR, value = true })
     sim.spawn_task(chamber, function()
+        local dressed: Dressed = {}
         sim.sleep(sim.seconds(1))
-        if not step_chamber(chamber, false) then
+        if not step_chamber(chamber, false, dressed) then
             return
         end
         local pass_ticks = math.max(1, sim.ticks(PASS_SECONDS))
         while chamber.alive do
             sim.sleep(sim.seconds(pass_ticks))
-            if not step_chamber(chamber, true) then
+            if not step_chamber(chamber, true, dressed) then
                 return
             end
         end
@@ -261,8 +282,14 @@ function reflection_chamber.on_initialize(ev: EntityInitializeDonePayload): ()
     reflection_chamber.ensure_watch(ev.entity)
 end
 
+-- A chamber opened, broken or destroyed loses its layers and light with the
+-- picture; the loop dresses a shut one on its next pass.
 function reflection_chamber.on_changed(ev: StructureChangedPayload): ()
-    reflection_chamber.ensure_watch(ev.structure)
+    local chamber = ev.structure
+    if chamber.alive and BARE_STATES[ev.state or ""] then
+        chamber_look.strip(chamber)
+    end
+    reflection_chamber.ensure_watch(chamber)
 end
 
 function reflection_chamber.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }

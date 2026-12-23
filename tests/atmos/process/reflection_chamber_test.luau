@@ -271,7 +271,7 @@ assert(not has_layer(p2, 1, 1, "pipe_intact_l3_4"), "unconnected east port omits
 assert(not has_layer(p2, 1, 1, "reflection_chamber_flange_west"), "unconnected west port omits west flange cap")
 assert(not has_layer(p2, 1, 1, "reflection_chamber_flange_east"), "unconnected east port omits east flange cap")
 assert(assert(t.structure_at(7, 1)).state == "subcritical", "350 K UF6 chamber enters subcritical")
-assert(has_layer(p2, 7, 1, "reflection_chamber_core_subcritical"), "subcritical core drawn")
+assert(has_layer(p2, 7, 1, "reflection_chamber_heat_1"), "subcritical lights one pip")
 
 local ex_standby = assert(t.examine(p2, 1, 1, assert(t.target_at(p2, 1, 1, "reflection_chamber"))))
 assert(table.concat(ex_standby.lines, " "):find("standby", 1, true) ~= nil, "examine reports standby")
@@ -296,15 +296,15 @@ assert(
         .. tostring(ladder_v1.temp_k)
         .. " K"
 )
-assert(has_layer(p2, 7, 1, "reflection_chamber_core_critical"), "critical core drawn")
+assert(has_layer(p2, 7, 1, "reflection_chamber_heat_2"), "critical lights two pips")
 
 t.run_seconds(3.0)
 assert(assert(t.structure_at(7, 1)).state == "overheated", "200 mol UF6 reaches overheated (>= 1100 K)")
-assert(has_layer(p2, 7, 1, "reflection_chamber_pipe_overheated"), "overheated piping drawn")
+assert(has_layer(p2, 7, 1, "reflection_chamber_heat_3"), "overheated lights three pips")
 
 t.run_seconds(4.5)
 assert(assert(t.structure_at(7, 1)).state == "supercritical", "200 mol UF6 reaches supercritical (>= 1800 K)")
-assert(has_layer(p2, 7, 1, "reflection_chamber_core_supercritical"), "supercritical core drawn")
+assert(has_layer(p2, 7, 1, "reflection_chamber_heat_4"), "supercritical lights four pips")
 
 -- ---------------------------------------------------------------------------
 -- 3. Frame assembly, panel gating & crowbar teardown
@@ -390,12 +390,11 @@ assert(built.state == "standby", "newly built chamber starts on standby")
 
 click_structure(p3, 1, 1, "reflection_chamber")
 assert(assert(t.structure_at(1, 1)).state == "open", "screwdriver opens standby panel")
-assert(assert(t.structure_at(1, 1)).sprite == "reflection_chamber", "open panel keeps the housing")
-assert(has_layer(p3, 1, 1, "reflection_chamber_panel_open"), "open panel draws its stripes")
+assert(assert(t.structure_at(1, 1)).sprite == "reflection_chamber_open", "open panel sprite")
 
 click_structure(p3, 1, 1, "reflection_chamber")
 assert(assert(t.structure_at(1, 1)).state == "standby", "screwdriver closes panel back to standby")
-assert(not has_layer(p3, 1, 1, "reflection_chamber_panel_open"), "closed panel hides its stripes")
+assert(assert(t.structure_at(1, 1)).sprite == "reflection_chamber", "closed panel shows the housing again")
 
 assert(assert(t.structure_at(3, 1)).state == "subcritical", "charged chamber is active")
 click_structure(p3, 3, 1, "reflection_chamber")
@@ -561,7 +560,7 @@ t.run_ticks(2)
 assert(assert(t.structure_at(1, 1)).state == "standby", "placed supercritical band syncs to inert standby")
 assert(assert(t.structure_at(1, 1)).sprite == "reflection_chamber", "synced standby sprite")
 assert(assert(t.structure_at(3, 1)).state == "supercritical", "placed standby syncs to its 2000 K charge")
-assert(has_layer(p5, 3, 1, "reflection_chamber_core_supercritical"), "synced supercritical core drawn")
+assert(has_layer(p5, 3, 1, "reflection_chamber_heat_4"), "synced supercritical lights four pips")
 assert(assert(t.structure_at(5, 1)).state == "open", "open panel is the operator's state and persists")
 assert(assert(t.structure_at(7, 1)).state == "destroyed", "destroyed state persists")
 assert(assert(t.structure_at(7, 1)).sprite == "reflection_chamber_destroyed", "destroyed sprite")
