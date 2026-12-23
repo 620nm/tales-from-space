@@ -1,0 +1,139 @@
+{
+ "note": "The Programs page of an area power control whose program stopped.",
+ "viewport": {
+  "width": 1366,
+  "height": 768,
+  "dpr": 1
+ },
+ "locale": "en",
+ "view": {
+  "version": 14,
+  "revision": 1,
+  "body": false,
+  "state": {},
+  "log": [],
+  "documents": {
+   "1": {
+    "id": 1,
+    "generation": 1,
+    "title": "area power control",
+    "owner_sprite": "apc",
+    "state": {
+     "document": "modules",
+     "status": 2,
+     "name": "area power control",
+     "owner_sprite": "apc",
+     "link": {
+      "address": "02-4a-1f-00-3c-02",
+      "state": {
+       "keyed": {
+        "reference": {
+         "structural": "link.state.online"
+        },
+        "args": []
+       }
+      },
+      "online": true
+     },
+     "readouts": [],
+     "toggles": [],
+     "program_slots": [
+      {
+       "id": "power",
+       "file": "area_power.disl",
+       "uid": 1,
+       "runs": 41,
+       "faults": 0,
+       "state": {
+        "keyed": {
+         "reference": {
+          "structural": "program_slots.state.loaded"
+         },
+         "args": []
+        }
+       },
+       "stock": "area_power.disl",
+       "altered": false
+      }
+     ],
+     "stores": [
+      {
+       "key": "host",
+       "owner": "target",
+       "drive": "host",
+       "binding": "host-1",
+       "label": {
+        "plain": "area power control"
+       },
+       "used": 820,
+       "capacity": 65536,
+       "count": 1,
+       "count_cap": 16
+      },
+      {
+       "key": "tool_host",
+       "owner": "tool",
+       "drive": "host",
+       "binding": "tool-host-1",
+       "label": {
+        "plain": "laptop"
+       },
+       "used": 0,
+       "capacity": 65536,
+       "count": 0,
+       "count_cap": 16
+      }
+     ],
+     "media_slot": null,
+     "files": [
+      {
+       "store": "host",
+       "binding": "host-1",
+       "uid": 1,
+       "name": "area_power",
+       "ext": "disl",
+       "size": 820
+      }
+     ],
+     "create": {
+      "host": [
+       "disl"
+      ],
+      "tool_host": [
+       "md",
+       "disl"
+      ]
+     },
+     "open": null,
+     "editor": null,
+     "include_native": true,
+     "script": {
+      "data": {
+       "kind": "programming",
+       "wallpaper": "wallpaper_moonlake",
+       "tool": {
+        "name": "laptop",
+        "sprite": "laptop_on"
+       },
+       "fault": "box"
+      },
+      "actions": [],
+      "channel": "programming"
+     }
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "type": "click",
+   "id": "doc/1/1/workspace/programs",
+   "expect": {
+    "visible": [
+     "doc/1/1/programs/failed"
+    ],
+    "actions": []
+   }
+  }
+ ]
+}

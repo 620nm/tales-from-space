@@ -17,7 +17,7 @@ Sources: `content/compositions.luau`, `content/lib/load_classes.luau`,
 `content/structures/power/{apc,apn,area_box,smes,grav_smes,light,life_support_power_unit}.luau`,
 `content/fixtures/{apc,light,life_support_power_unit}.luau`,
 `content/fixtures/power/{apn,area_box}.luau`,
-`content/lib/power/{area_box,area_power,area_power_panel}.luau`,
+`content/lib/power/{area_box,area_power,area_power_panel,area_power_program}.luau`,
 `content/items/electronics/{battery,power_cell}.luau`, `content/lib/netmsg.luau`,
 `content/items/tools/multitool.luau`, `tests/power/`.
 
@@ -79,96 +79,52 @@ Four choices differ from tg on purpose: a mapped area power box fits the plain 1
 
 ## The area boxes
 
-An area control board makes an open `area_box` of a wall frame, and closing
-its cover with a crowbar decides which box it is by what is fitted then
-(`lib/power/area_box.luau`, tg's cover and cell steps):
-
-| network card | battery | box |
-|---|---|---|
-| yes | no | `access_point` |
-| no | yes | `apc`, area power control |
-| yes | yes | `apn`, area power and network |
-| no | no | does not close |
-
-A crowbar opens an unlocked box again with its parts still in it, and it
-remembers its name, lock key and cable lines. A screwdriver on the open box
-takes the board out. The cell is a real one: any `power_cell` or `battery`
-fits, and a box holds exactly the charge its cell does.
-
-`apc` carries no network, so nothing in its room is joined to anything: an
-air alarm there colors no lights and a laptop finds no hub. Lights dim under
-either box, because the box tells the lights on its own circuit
-(`sim.flow.fed`), and a light that comes to another box takes that box's word
-in place of the old one (`lib/light_flags.luau`). A box whose lock is shut
-opens for no crowbar and gives no part to the part exchanger.
-
-A saved map keeps each box's parts and the cell's charge
-(`charge.power_cell_1`), and an open box's own parts, name, key and lines
-(its `kept_*` rows).
-
-## The panel ladder
-
-`lib/power/area_power_panel.luau` answers `flow.store.done`, which the engine raises
-for a `report` store on a real pass whose report changed (charge, feed,
-reserve or trip): at most every two seconds and never at equilibrium,
-so a full or empty cell is heard once. The boot pass is quiet, so a
-panel booting low sheds on the first. It runs tg's autoset (`apc_main.dm:637-664`, thresholds
-`:11`, `:13`) and throws each class gate that disagrees, in class
-order, with `sim.property.set` (`gates.<class>`). The ladder is one rung per class of
-`lib/load_classes.luau`, and the file refuses to load when a class has
-no rung or a rung names no class:
-
-| cell | `equipment` | `lighting` | `environment` |
-|---|---|---|---|
-| 30% and over | on | on | on |
-| under 30% | off | on | on |
-| under 15% | off | off | on |
-| empty | off | off | off |
-
-So doors, vents, scrubbers, pumps and the air alarm keep running until
-the cell is empty, which is tg's intent (`apc_main.dm:645-650`), while
-machines drop at 30% and lights at 15%. Each write is a `DeliveryGateSet`
-row under the script. The ladder never throws the master: that switch is
-the player's, in the panel's window, where the class rows are read-only.
-
-Not yet ported: tg's charge-mode toggle (`apc_main.dm:61`, `:499-503`),
-its manual per-channel override (`apc_power_proc.dm:118-123`), and its
-emergency-lighting toggle, which keeps a room's fittings off their
-cells (`apc_main.dm:537-543`, `light.dm:517`). With no override, a
-quarantined area power fixture (the engine's
-`docs/luau-api/runtime.md`) leaves every panel's class gates where they
-stand for the rest of the shift.
-
-## The power alarm
-
-The same handler keeps `lunatic/tfs:power_alarm` on the panel, replicated
-to `sight`: raised when the network is tripped or the cell is under
-30%, cleared only when the breaker is back and the cell is over 75%
-(`apc_main.dm:15`, `:672-673`). Every raise and clear is an `EntityFieldSet` row
-in the round record, and a spec reads it through `t.structure_at`'s
-`vars`. The panel's window does not show it yet.
+What an area control board makes of a wall frame, how a box keeps its parts and
+its program through its cover, the ladder it sheds its room by and the alarm it
+raises: [The area boxes](power/area-boxes.md).
 
 ## Running on reserve and lighting modes
 
 `flow.store.done` drives both the box's dim state-colored ambient light
 (disabled/black empty, `#E05A5A` idle with charge, `#5A96FA` charging,
 `#5AC878` full — matching its emissive charge screen) and the room's
-`low_power` flag whenever the panel is untripped and on reserve,
-discharging, or supplied/charging from discharging finite storage
-(`store.fed_from_storage`). Ceiling-tube priority (`fixtures/light.luau`):
+"circuit is low" word, which `light_flags.set_low` gives each light it feeds,
+whenever the panel is untripped and on reserve, discharging, or
+supplied/charging from discharging finite storage (`store.fed_from_storage`).
 
-| priority | condition | visual | grid draw |
-|---|---|---|---|
-| 1a | Air alarm `deadly` | softly pulsing red (`#FF2828`, 1.8 s, 0.25 floor), full reach | 5 W (2 W cell) |
-| 1b | Air alarm `unbreathable` | steady blue (`#3060FF`, power 0.9), full reach | 5 W (2 W cell) |
-| 2 | APC powered, generation-backed full or charging | tube color, full reach, power 1.0 | 40 W |
-| 3 | APC powered, discharging or upstream storage (`low_power`) | tube color, full reach, power 0.45 | 18 W |
-| 4 | Internal backup cell only (`source == "store"`) | dull amber (`#C87A28`), 0.25× reach, `max(0.5, 0.75×level)` | 0 W (2 W cell) |
+What a ceiling light burns is its program's, in slot `look`: stock is
+`reference/scripts/light.luau`, whose header lists the inputs and the answer. It
+runs when an input or the program changes, or on a beat it asked for, and
+lights with the same program and inputs share one run a tick
+(`lib/light_program.luau`). Stock answers, first match first:
 
-Traditional fluorescent wattages (40 W / 18 W / 5 W) are set explicitly
-via `light.watts`, decoupled from rendered falloff. Off-grid without a
-hazard flag, a tube runs ten minutes off its 1.2 kJ cell at 2 W and
-recharges at 2 W on `lighting` once fed (42 W total at full brightness).
+| condition | visual |
+|---|---|
+| Air hazard `toxic` or `temperature` | red (`#FF2828`), pulsing softly (1.8 s, 0.25 floor), brightness 1 |
+| Air hazard `pressure` or `oxygen` | steady blue (`#3060FF`), brightness 0.9 |
+| On its own cell | dull amber (`#C87A28`), as bright as the cell drives |
+| Its box runs on stored power | its set color, 0.45 of its set brightness |
+| Otherwise | its set color and brightness |
+
+An air warning below hazard reaches the program, and stock ignores it. The
+light, never the program, says the price: 40 W times the brightness from the
+grid, so 36 W for blue and 18 W dimmed. Its own cell gives a fixed 2 W, so there
+anything it burns reaches a quarter as far and is held to
+`max(0.5, 0.75 × level)`, the level in tenths. A slot that is empty, faults or
+answers wrongly gets the stock look. A pulse is never quicker than a third of a
+second, a beat never quicker than half a second, and one program may not ask
+for both. Whatever asks, a light's look changes at most once in a third of a
+second and settles on the last look wanted.
+
+A handler relights only what its fuel reaches. A box going low marks its lights,
+and one drain relights them from the next tick on, some 190 alike or 19 all
+different in a tick.
+
+A light heeds warnings only from the box above it and that box's own members.
+It holds one row per alarm and cause, and drops a row 12 s after it was last
+said (`lib/light_flags.luau`). Off-grid a tube runs ten minutes off its 1.2 kJ
+cell and recharges at 2 W on `lighting` once fed (42 W total at full
+brightness). A laptop held to a light sets its color and brightness.
 The grayscale `light_layer` tints in linear light and pulses in phase
 with the cast field when `pulse_period_s` is set.
 

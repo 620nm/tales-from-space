@@ -2,7 +2,9 @@
 -- its close until it opens or goes: the lamp (`morgue.dm:391-410`), the alarm
 -- (`:241,281-283`) and the corpses' held organs (`:278-298`, modeled as the
 -- preservation rather than the temperature). The chamber runs on its cord, so
--- power loss drops all three.
+-- power loss drops all three. The program in its `chamber` slot chooses the lamp
+-- and the alarm (`reference/scripts/cadaver_chamber.luau`); how often the alarm
+-- sounds, what is preserved and the rule below are not its to change.
 --
 -- A lamp is a scripted state, and the engine treats only the exact `closed`
 -- state as holding an occupant: resist, room air, speech and the occupant's
@@ -10,17 +12,23 @@
 -- `closed`, and no lamp shows for them.
 
 local data = require("@lib/closets/data")
+local guest_plan = require("@lib/guest_plan")
 local preserved_organ = require("@lib/medical/preserved_organ")
+local program_advice = require("@lib/program_advice")
 
 local chamber_watch = {}
 chamber_watch.WATCH_TIMER = "lunatic/tfs:cadaver_chamber_watch"
 chamber_watch.PRUNE_TIMER = "lunatic/tfs:cadaver_chamber_prune"
+chamber_watch.SLOT = "chamber"
+chamber_watch.FAULT = "lunatic/tfs:chamber_program_faulted"
 
 local ALERT_SOUND = "cadaver_alert"
 -- tg's once a minute (`morgue.dm:241,281-283`).
 local ALARM_SECONDS = 60.0
 local PASS_SECONDS = 1.0
 local PRUNE_SECONDS = 5.0
+
+type ChamberAnswer = { lamp: string, alert: boolean }
 
 type ChamberWatch = {
 	key: string,
@@ -29,6 +37,8 @@ type ChamberWatch = {
 	held: { Handle },
 	-- Survives the door, as tg's `next_beep` does: a cycled door beeps no faster.
 	next_alarm_tick: number,
+	-- What the program last said of the contents.
+	advice: program_advice.Advice<ChamberAnswer>?,
 }
 
 type ChamberContents = {
@@ -36,6 +46,16 @@ type ChamberContents = {
 	living: boolean,
 	dead: { Handle },
 }
+
+local ANSWER_FIELDS: { [string]: boolean } = { lamp = true, alert = true }
+table.freeze(ANSWER_FIELDS)
+-- The lamps a program may name, by the state that draws each.
+local LAMPS: { [string]: string } = {
+	none = data.closed_state,
+	items = data.chamber_items_state,
+	bodies = data.chamber_bodies_state,
+}
+table.freeze(LAMPS)
 
 local watches: { [string]: ChamberWatch } = {}
 
@@ -104,17 +124,44 @@ local function hold_exactly(watch: ChamberWatch, wanted: { Handle }): ()
 	end
 end
 
-local function lamp_for(reading: ChamberContents, powered: boolean): string
-	if not powered or reading.living then
+-- The stock answer, for a chamber whose program gave none.
+local function stock_answer(reading: ChamberContents): ChamberAnswer
+	local lamp = if #reading.dead > 0 then "bodies" elseif reading.items then "items" else "none"
+	return { lamp = lamp, alert = reading.living }
+end
+
+local function check_answer(value: unknown): ChamberAnswer?
+	if not guest_plan.fields(value, ANSWER_FIELDS) then
+		return nil
+	end
+	local answer = value :: { [string]: unknown }
+	local lamp, alert = answer.lamp, answer.alert
+	if type(lamp) ~= "string" or LAMPS[lamp] == nil or type(alert) ~= "boolean" then
+		return nil
+	end
+	return { lamp = lamp, alert = alert }
+end
+
+local function answer_for(watch: ChamberWatch, reading: ChamberContents): ChamberAnswer
+	local advice = program_advice.ask(watch.advice, {
+		machine = watch.chamber,
+		slot = chamber_watch.SLOT,
+		name = "contents",
+		reading = { items = reading.items, living = reading.living, dead = #reading.dead },
+		check = check_answer,
+		fault_field = chamber_watch.FAULT,
+	})
+	watch.advice = advice
+	return advice.answer or stock_answer(reading)
+end
+
+-- Dark for anyone animate and dark for nothing at all, whatever the program
+-- says, so a dark chamber never tells the two apart.
+local function lamp_state(answer: ChamberAnswer, reading: ChamberContents): string
+	if reading.living or not (reading.items or #reading.dead > 0) then
 		return data.closed_state
 	end
-	if #reading.dead > 0 then
-		return data.chamber_bodies_state
-	end
-	if reading.items then
-		return data.chamber_items_state
-	end
-	return data.closed_state
+	return LAMPS[answer.lamp]
 end
 
 local function forget(watch: ChamberWatch): ()
@@ -141,12 +188,16 @@ local function pass(watch: ChamberWatch): boolean
 	local powered = sim.is_powered(chamber)
 	local corpses: { Handle } = if powered then reading.dead else {}
 	hold_exactly(watch, corpses)
-	local lamp = lamp_for(reading, powered)
+	local lamp, alert = data.closed_state, false
+	if powered then
+		local answer = answer_for(watch, reading)
+		lamp, alert = lamp_state(answer, reading), answer.alert
+	end
 	if chamber.state ~= lamp then
 		sim.appearance.set_state({ entity = chamber, state = lamp })
 	end
 	local at = chamber.tile
-	if powered and reading.living and at ~= nil and sim.tick() >= watch.next_alarm_tick then
+	if alert and at ~= nil and sim.tick() >= watch.next_alarm_tick then
 		sim.sound.play({ sound = ALERT_SOUND, at = at })
 		watch.next_alarm_tick = sim.tick() + sim.ticks(ALARM_SECONDS)
 	end
@@ -182,11 +233,30 @@ local function schedule_prune(): ()
 	end
 end
 
+-- An empty, open or dark chamber asks its program nothing, so one that was no use
+-- and has since been changed is let off here: the new one has not failed yet.
+local function drop_old_fault(watch: ChamberWatch): ()
+	local advice = watch.advice
+	if advice == nil or advice.answer ~= nil then
+		return
+	end
+	local chamber = watch.chamber
+	if advice.program == sim.disl.slot_program(chamber, chamber_watch.SLOT) then
+		return
+	end
+	watch.advice = nil
+	if sim.field.get(chamber, chamber_watch.FAULT) == true then
+		sim.field.clear({ entity = chamber, key = chamber_watch.FAULT })
+	end
+end
+
 local function prune_dead(): ()
 	local dead: { string } = {}
 	for key, watch in pairs(watches) do
 		if watch.chamber.alive ~= true then
 			table.insert(dead, key)
+		else
+			drop_old_fault(watch)
 		end
 	end
 	table.sort(dead)
@@ -211,7 +281,8 @@ end
 -- (once buffered close/body facts commit), then every PASS_SECONDS while shut
 -- and occupied. Re-closing atomically replaces any pending timer. A separate
 -- round-scoped PRUNE_TIMER releases preserved organs and forgets watches for
--- natively destroyed chambers (where `entity.despawn.done` never fires).
+-- natively destroyed chambers (where `entity.despawn.done` never fires), and
+-- drops the fault of a program changed since.
 function chamber_watch.start(chamber: Handle): ()
 	if chamber.alive ~= true then
 		return

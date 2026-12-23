@@ -34,7 +34,7 @@ export const deviceWorkspaceStyles: UiStyleRule[] = [
     backgroundColor: alpha(surface, 0.9), borderBottom: edge(line),
   }),
   rule("workspace-program-summary", {
-    minWidth: 0, flexGrow: 1, color: dim, fontFamily: "mono", fontSize: 11,
+    alignItems: "center", gap: 8, minWidth: 0, flexGrow: 1, color: dim, fontFamily: "mono", fontSize: 11,
     whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
   }),
   rule("workspace-controls-body", {

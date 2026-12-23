@@ -11,8 +11,11 @@ import {
   alpha, amber, amberLine, bright, dim, faceLine, faint, field, ink, line, redLine, ruleLine, teal,
 } from "./tokens";
 
+const kit = kitTheme(roles);
+const isTone = (seen: UiStyleRule): boolean => seen.class.startsWith("tone-");
+
 export const kitRules: UiStyleRule[] = [
-  ...kitTheme(roles),
+  ...kit.filter((seen) => !isTone(seen)),
 
   // A floating surface: one flat fill, one hairline, one soft drop. It
   // clips; what must scroll is a `Screen`'s body (ui/view.ts `screen`).
@@ -27,6 +30,8 @@ export const kitRules: UiStyleRule[] = [
   rule("list-label", { fontSize: 13 }),
   rule("list-value", { fontSize: 13, fontWeight: 700 }),
   rule("notice", { color: teal, fontStyle: "normal" }),
+  // A reading's tone outranks the ink of whatever wears it, a notice included.
+  ...kit.filter(isTone),
   rule("cell", { paddingTop: 2, paddingBottom: 2 }),
   // Presses: a flat face, a hairline, a 2px corner; the accented ones
   // keep a darker edge than their ink.
@@ -76,6 +81,10 @@ export const kitRules: UiStyleRule[] = [
     ...press,
   }),
   rule("area", { outline: edge(teal), outlineOffset: -1 }, "focus"),
+
+  // A check's box: a well with the control's edge, filled while it is on.
+  rule("check-box", { backgroundColor: field, border: edge(line) }),
+  rule("check-box", { backgroundColor: teal, outline: edge(ink) }, "checked"),
 
   // Words and pictures in a row.
   rule("hint", { color: dim, fontFamily: "sans", fontSize: 11, fontStyle: "italic" }),

@@ -11,7 +11,10 @@
 --
 -- Every exchange is one `sim.structure.replace`. Closing names the parts in
 -- `fit`, so the new box holds those very things: the card keeps its
--- address, the battery its charge.
+-- address, the battery its charge. The files go with `store_from`, and so does
+-- each program both forms have a slot for. Every form shares `area_box.files`,
+-- and an access point declares the `power` slot it never runs: closed on a card
+-- alone, it still holds the program it will run when a battery goes back in.
 local device_link = require("@lib/device_link")
 local media_drive = require("@lib/media_drive")
 
@@ -29,6 +32,7 @@ local CROWBAR = "crowbar"
 local MESSAGE = "lunatic/tfs:lib.area_box."
 area_box.OPEN = OPEN
 area_box.COVER_LOCKED = MESSAGE .. "cover_locked"
+area_box.DISK_BLOCKED = MESSAGE .. "disk_blocked"
 area_box.CARD_SEAT = "card"
 area_box.CELL_SEAT = "cell"
 -- The box's own words that outlive an opening: its name, its lock's key and
@@ -51,6 +55,19 @@ local PRODUCTS: { Product } = table.freeze({
     { card = false, cell = true, box = "apc", name = "area power control" },
     { card = true, cell = true, box = "apn", name = "area power and network" },
 })
+
+-- What can stop a store from taking the stock program of a slot new to it.
+local DISK_REFUSALS: { [string]: boolean } = {
+    ["engine.structure.replace.store_full"] = true,
+    ["engine.structure.replace.store_clash"] = true,
+}
+table.freeze(DISK_REFUSALS)
+
+-- The `files` block of every form of the box, so that whatever one form holds
+-- the next one takes.
+function area_box.files(seed: { { reference: string } }?): { [string]: any }
+    return { capacity = 65536, files = 16, seed = seed }
+end
 
 -- The open box's `seats` block.
 function area_box.seats(): { [string]: { [string]: any } }
@@ -220,7 +237,7 @@ function area_box.open(ev: InteractionUsePayload): UseResult
     end
     local command: StructureReplaceCommand = {
         remove = { box },
-        spawn = { definition = OPEN, at = at },
+        spawn = { definition = OPEN, at = at, store_from = box },
     }
     if not sim.structure.can_replace(command).ok then
         return { refused = MESSAGE .. "stuck" }
@@ -258,9 +275,19 @@ local function close(ev: InteractionUsePayload): UseResult
     end
     local command: StructureReplaceCommand = {
         remove = { box },
-        spawn = { definition = product.box, at = at, props = props_of(box, product), fit = parts },
+        spawn = {
+            definition = product.box,
+            at = at,
+            props = props_of(box, product),
+            fit = parts,
+            store_from = box,
+        },
     }
-    if not sim.structure.can_replace(command).ok or not queue(command, { actor = ev.actor }) then
+    local verdict = sim.structure.can_replace(command)
+    if not verdict.ok and DISK_REFUSALS[verdict.reason or ""] then
+        return { refused = area_box.DISK_BLOCKED }
+    end
+    if not verdict.ok or not queue(command, { actor = ev.actor }) then
         return { refused = MESSAGE .. "stuck" }
     end
     sim.sound.play({ sound = "crowbar", at = at })

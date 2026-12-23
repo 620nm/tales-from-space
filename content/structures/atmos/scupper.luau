@@ -26,6 +26,13 @@ return {
     name = "scupper",
     sprite = "scupper",
     mount = true,
+    -- On the room's network, for the floor drain's reason (floor_drain.luau).
+    link = {
+        device_link_interface = true,
+        role = "endpoint",
+        auto_join = "nearest",
+        class = "drain",
+    },
     examine = {
         flavor = "An outlet in the wall with a flap over it. Water comes out. Nothing goes back in.",
     },

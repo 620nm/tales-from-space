@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "lines": {
+    "lunatic/tfs/chat-history": [
+      {
+        "start": 0,
+        "x": 355.59375,
+        "y": 518.8125,
+        "w": 59.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/all": [
+      {
+        "start": 0,
+        "x": 29,
+        "y": 518.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/local": [
+      {
+        "start": 0,
+        "x": 68.796875,
+        "y": 518.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/ooc": [
+      {
+        "start": 0,
+        "x": 174.796875,
+        "y": 518.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/radio": [
+      {
+        "start": 0,
+        "x": 121.796875,
+        "y": 518.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/system": [
+      {
+        "start": 0,
+        "x": 214.59375,
+        "y": 518.3125,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/composer-label": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 731.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/link/address": [
+      {
+        "start": 0,
+        "x": 437,
+        "y": 97.3125,
+        "w": 112.203125,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/link/state": [
+      {
+        "start": 0,
+        "x": 555.203125,
+        "y": 97.3125,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/machine-name": [
+      {
+        "start": 0,
+        "x": 269,
+        "y": 94.5,
+        "w": 162,
+        "h": 18,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/machine-status": [
+      {
+        "start": 0,
+        "x": 1264.90625,
+        "y": 97.3125,
+        "w": 52.09375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/program-summary/0/open": [
+      {
+        "start": 0,
+        "x": 240,
+        "y": 184.609375,
+        "w": 36,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/program-summary/0/state": [
+      {
+        "start": 0,
+        "x": 293,
+        "y": 185.3125,
+        "w": 77.890625,
+        "h": 13,
+        "slack": 819.3125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/program-summary/0/stats": [
+      {
+        "start": 0,
+        "x": 1198.203125,
+        "y": 185.3125,
+        "w": 118.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/program/0/file": [
+      {
+        "start": 0,
+        "x": 656.21875,
+        "y": 303.703125,
+        "w": 117,
+        "h": 15,
+        "slack": 328.78125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/program/0/id": [
+      {
+        "start": 0,
+        "x": 238,
+        "y": 303.703125,
+        "w": 39,
+        "h": 15,
+        "slack": 328.78125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/program/0/load/0": [
+      {
+        "start": 0,
+        "x": 247,
+        "y": 371.40625,
+        "w": 144,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/program/0/reset": [
+      {
+        "start": 0,
+        "x": 1195.40625,
+        "y": 339.40625,
+        "w": 93.59375,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/program/0/state": [
+      {
+        "start": 0,
+        "x": 613.78125,
+        "y": 305.109375,
+        "w": 34.4375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/program/0/stats": [
+      {
+        "start": 0,
+        "x": 1110,
+        "y": 305.109375,
+        "w": 118.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/program/0/stock/state": [
+      {
+        "start": 0,
+        "x": 238,
+        "y": 338.703125,
+        "w": 101.40625,
+        "h": 15,
+        "slack": 839,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/program/0/unload": [
+      {
+        "start": 0,
+        "x": 1245.796875,
+        "y": 304.40625,
+        "w": 43.203125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/programs/failed": [
+      {
+        "start": 0,
+        "x": 238,
+        "y": 271,
+        "w": 568.796875,
+        "h": 14,
+        "slack": 491.203125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/programs/title": [
+      {
+        "start": 0,
+        "x": 238,
+        "y": 239,
+        "w": 70,
+        "h": 18,
+        "slack": 990,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/workspace/files": [
+      {
+        "start": 0,
+        "x": 341.40625,
+        "y": 143.109375,
+        "w": 64.796875,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/programming/workspace/programs": [
+      {
+        "start": 0,
+        "x": 233,
+        "y": 142.109375,
+        "w": 86.40625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/log-empty": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 545,
+        "w": 92.078125,
+        "h": 13,
+        "slack": 299.921875,
+        "need": null
+      }
+    ]
+  }
+}

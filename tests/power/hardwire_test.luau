@@ -1,3 +1,4 @@
+local laptop = require("@helpers/laptop")
 local ui_controls = require("@helpers/ui_controls")
 
 -- The network a station gets for free, and the one gesture that
@@ -78,8 +79,9 @@ end
 -- The bench: a panel on the backbone opening one room circuit, a port
 -- on it, and four things drawing through the panel by four different
 -- routes -- a fitting on a cord, a fan on a cord, a fan standing on
--- the cable itself, and an air alarm with a card of its own. Nobody
--- joins anything; the wire does all of it.
+-- the cable itself, and an access point with a card of its own. Nobody
+-- joins anything; the wire does all of it. Both fans are nearer the wire
+-- than the access point, so neither goes to that by itself.
 t.world(
     [==[(
     name: "hardwire",
@@ -103,7 +105,7 @@ t.world(
                 (9, 2, "player_spawn"),
                 (3, 2, "vent"),
                 (5, 1, "vent"),
-                (7, 1, "air_alarm", { "device_link_1": "network_card" }),
+                (7, 1, "access_point", { "device_link_1": "network_card" }),
                 (9, 1, "apn"),
             ],
             conduits: [
@@ -118,6 +120,7 @@ t.world(
                 (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
+            items: [(8, 2, "laptop")],
             labels: [(9, 1, "Engineering")],
         ),
     ],
@@ -139,8 +142,8 @@ t.run_seconds(3)
 -- ---------------------------------------------------------------
 -- 1. THE PANEL HOLDS THE ROOM, and nobody put it there. The fitting
 --    on a cord, the fan on a cord, the fan on bare cable and the
---    alarm with its own card are all under it, each drawn as wired
---    in rather than as something to let go of.
+--    access point with its own card are all under it, each drawn as
+--    wired in rather than as something to let go of.
 -- ---------------------------------------------------------------
 t.click(p, 9, 1, assert(t.target_at(p, 9, 1)))
 t.tick()
@@ -174,55 +177,54 @@ t.ui_close(p)
 t.tick()
 
 -- ---------------------------------------------------------------
--- 3. A CONSOLE MAY STILL TAKE ONE. The alarm is a hub two tiles from
---    the fan on the cable, and that fan is on its candidate list
+-- 3. A HUB MAY STILL TAKE ONE. The access point is a hub two tiles
+--    from the fan on the cable, and that fan is on its candidate list
 --    despite already being bound: what the wire sewed is exactly what
 --    an engineer is allowed to move (../lunatic/docs/devices/joining.md).
---    The FITTING is not, and never will be.
+--    The FITTING is not, and never will be. An access point answers a
+--    held laptop and nothing else.
 -- ---------------------------------------------------------------
 t.move(p, "west")
 t.run_ticks(5)
 t.move(p, "west")
 t.run_ticks(5)
-t.click(p, 7, 1, assert(t.target_at(p, 7, 1)))
-t.tick()
-local alarm = ui_controls.record(assert(t.ui(p), "the alarm opens too"))
-ui_controls.toggle(p, "link_lock")
-t.tick()
-alarm = ui_controls.state(p)
+laptop.ready(p, 8, 2)
+laptop.connect(p, 7, 1, "access_point")
+laptop.unlock(p)
+t.run_ticks(2)
+local hub = laptop.ui(p)
+local hub_mac = ui_controls.text(ui_controls.record(hub.link).address)
+assert(holds(members, hub_mac), "the access point is one of the four")
 
-local offers = rows(alarm, "link_join")
-assert(#offers > 0, "the alarm has something to take")
--- AND EVERY ROW IS A CONTROL. The panel above this alarm is the one
--- thing in the room a press could never take -- it is already the
--- alarm's parent -- and it is not drawn grayed here, it is not drawn
--- at all: `accepts = { "atmos", ... }` refuses a panel by CLASS
--- (content/structures/atmos/air_alarm.luau), and a class refusal hides
--- the row where the forest's shape only grays it
--- (../lunatic/docs/devices/joining.md). What a grayed feeder looks
--- like on a box that takes anything is access_point_test.luau's.
-assert(row_for(alarm, "link_join", panel_mac) == nil, "the panel above it is on no list")
+-- The panel above it is a row with no press: it is already the access point's
+-- parent, and a hub with no `accepts` hides nothing by class.
+local above = row_for(hub, "link_join", panel_mac)
 assert(
-    #ui_controls.pressable(alarm, "link_join") == #offers,
-    "and every row it does list is one a press takes: " .. #offers
+    above == nil or ui_controls.unavailable(above) ~= nil,
+    "the panel above it is nothing a press takes"
 )
-local fitting = nil
-for _, held in ipairs(members) do
-    if row_for(alarm, "link_join", held) == nil then
+local fitting: string? = nil
+local fan: string? = nil
+for _, held in members do
+    local offer = row_for(hub, "link_join", held)
+    if offer ~= nil then
+        assert(ui_controls.unavailable(offer) == nil, "a fan on the wire is there to be taken")
+        fan = fan or held
+    elseif held ~= hub_mac then
+        assert(fitting == nil, "only the fitting is on nobody's list")
         fitting = held
     end
 end
 assert(fitting ~= nil, "one member is on nobody's list")
-
-local fan = offers[1].option
-assert(type(fan) == "string", "the offered fan has an address")
-ui_controls.toggle(p, "link_join", fan)
+local taken = assert(fan, "the access point has something to take")
+laptop.toggle(p, "link_join", taken)
 t.tick()
-alarm = ui_controls.state(p)
-assert(row_for(alarm, "link_drop", fan) ~= nil, "the alarm holds it now")
-assert(row_for(alarm, "link_join", fan) == nil, "and no longer offers it")
-t.ui_close(p)
-t.tick()
+hub = laptop.ui(p)
+assert(row_for(hub, "link_drop", taken) ~= nil, "the access point holds it now")
+assert(row_for(hub, "link_join", taken) == nil, "and no longer offers it")
+laptop.close(p)
+t.drop(p)
+t.run_ticks(2)
 t.run_seconds(3)
 t.run_seconds(3)
 
@@ -235,29 +237,30 @@ t.run_ticks(5)
 t.click(p, 9, 1, assert(t.target_at(p, 9, 1)))
 t.tick()
 panel = ui_controls.state(p)
-assert(not holds(hardwired(panel), fan), "the panel let the fan go")
+assert(not holds(hardwired(panel), taken), "the panel let the fan go")
 assert(#hardwired(panel) == 3, "and holds the other three: " .. #hardwired(panel))
 t.ui_close(p)
 t.tick()
 
 -- ---------------------------------------------------------------
--- 4. AND HANDS IT BACK. Release the fan at the console and the wire
+-- 4. AND HANDS IT BACK. Release the fan at the access point and the wire
 --    takes it again on the next pass -- nobody re-wired anything, and
 --    the panel never stopped feeding it. A device released from a
---    console falls to the panel behind it rather than off the network
+--    hub falls to the panel behind it rather than off the network
 --    altogether.
 -- ---------------------------------------------------------------
 t.move(p, "west")
 t.run_ticks(5)
 t.move(p, "west")
 t.run_ticks(5)
-t.click(p, 7, 1, assert(t.target_at(p, 7, 1)))
+laptop.take(p, 7, 2)
+laptop.connect(p, 7, 1, "access_point")
+laptop.toggle(p, "link_drop", taken)
 t.tick()
-ui_controls.toggle(p, "link_drop", fan)
-t.tick()
-assert(row_for(ui_controls.state(p), "link_drop", fan) == nil, "the console let it go")
-t.ui_close(p)
-t.tick()
+assert(row_for(laptop.ui(p), "link_drop", taken) == nil, "the access point let it go")
+laptop.close(p)
+t.drop(p)
+t.run_ticks(2)
 t.run_seconds(3)
 t.run_seconds(3)
 
@@ -268,5 +271,5 @@ t.run_ticks(5)
 t.click(p, 9, 1, assert(t.target_at(p, 9, 1)))
 t.tick()
 panel = ui_controls.state(p)
-assert(holds(hardwired(panel), fan), "and the wire has it back")
+assert(holds(hardwired(panel), taken), "and the wire has it back")
 assert(#hardwired(panel) == 4, "the room is whole again: " .. #hardwired(panel))

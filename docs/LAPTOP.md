@@ -101,44 +101,51 @@ lost media and closed documents cancel pending continuations.
 ## Contact programming
 
 Use an open, powered laptop on a reachable device with a configured programming
-interface to open its workspace over the laptop's wallpaper. The window's
-title shows the laptop it is worked through; the workspace's bar names the
-device with its address and link state, and says Connected. Devices declaring
-reachable controls open on Controls; other contacts open on Files. Programs
-opens the native slot controls, while a compact slot summary stays under the
-workspace tabs. Lock/Unlock stays in the device bar with its lock-state icon.
-Details, the first workspace tab, holds the device's roster, join candidates
-and fitted parts; members and candidates read as cards naming each device,
-its address (a candidate's with its kind of node) and its link state, a
-wired-in member saying so. In Files, the device's side
-stands on the left and the laptop's on the right, each switching between its
-own drives: the device's A: and, where it has a disk slot, B:, and the
-laptop's A: (its storage) and B: (its disk slot). Each file has one Copy
-press, into the drive the other side shows; only files on the device's A: run
-in its program slots.
+interface to open its workspace over the laptop's wallpaper; the device needs
+power and no network (`content/lib/laptop_contact.luau`). The window's title
+shows the laptop it is worked through; the workspace's bar names the device with
+its address and link state, and says Connected. Devices declaring reachable
+controls open on Controls; other contacts open on Files. Programs opens the slot
+controls; a compact summary stays under the tabs. Lock/Unlock stays in the
+device bar with its lock-state icon. Details, the first workspace tab, holds the
+device's roster, join candidates and fitted parts; members and candidates read
+as cards naming each device, its address (a candidate's with its kind of node)
+and its link state, a wired-in member saying so. In Files, the device's side
+stands on the left and the laptop's on the right, each switching between its own
+drives: the device's A: and, where it has a disk slot, B:, and the laptop's A:
+(its storage) and B: (its disk slot). Each file has one Copy press, into the
+drive the other side shows; only files on the device's A: run in its program
+slots.
 
 A closed laptop says its lid needs opening and an open, unpowered one says to
-turn it on; neither connects. A target whose lock is shut opens on a lock
+turn it on; neither connects. An air alarm and an area power control lock by a
+latch, thrown by a right-click: shut, they refuse the laptop in their own words,
+and their open windows close. A hub whose network lock is shut opens on a lock
 screen. Unlock checks the access the user's body carries: what either hand
 holds, the item in its id slot, and the card in the card slot of any of those
-items (the access its derive handler maintains,
-`content/lib/access/actor_access.luau`). A refusal is recorded and shows that
-user an Access denied dialog until OK, and success opens the same workspace.
-Shutting the lock from the workspace returns it to the lock screen.
+items (`content/lib/access/actor_access.luau`). A refusal is recorded and shows
+that user an Access denied dialog until OK, and success opens the same
+workspace. Shutting the lock from the workspace returns it to the lock screen.
+
+Controls also holds a ceiling light's page (`ui/documents/light-page.ts`: color,
+brightness, watts, power source and tube) and an air alarm's
+(`ui/documents/air-alarm.ts`, the same page a bare hand gets: readings, bad air
+by fixture, mode, preset and limits, one metric's sliders open at a time). An
+alarm's files and programs are a laptop's alone. Programs shows how each slot
+differs from its stock program and offers a factory reset. A failed program is
+said there for a power box or a chamber, else on the light's or alarm's page.
 
 An access point has no panel of its own and no disk slot. A bare hand or any
 other tool hovering it reads Connect with a laptop, and clicking it says a
 laptop is needed. Switching hands, dropping, closing or switching off the
 laptop, losing reach, or the target losing power closes the contact workspace.
-The laptop has no battery to lose; its power button is the one way it goes dark.
 
 [Preset disks](scripting/reference-files.md) carry reference files ready to
 copy. The [airlock example](scripting/airlocks.md) includes a controller and
 instructions; insert its disk into the laptop, copy its source to the laptop's
 A: on the desktop, then copy it from the laptop's A: to the device's A: and load
-it into the program slot — or connect with the disk still in and copy from the laptop's B:.
-Network connectivity alone offers no laptop connection, and using the laptop on
-a device does not play a dummy typing sound.
+it into the program slot — or connect with the disk still in and copy from the
+laptop's B:.
 
 ## Wireless networking and logs
 

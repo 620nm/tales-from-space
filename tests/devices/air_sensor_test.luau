@@ -1,7 +1,5 @@
--- A wall sensor joins an access point and reads its own tile.
--- The hub takes the sensor class; the standing answer is calm here.
--- (Vacuum reads deadly cold through the same instrument: the lock's
--- own leaves prove it every round, hazard none against deadly.)
+-- A wall sensor joins an access point and reads its own tile, and the air
+-- alarm beside it on that hub reads that tile too.
 local MAP = [==[
 (
     name: "Sensor Shelf",
@@ -19,13 +17,12 @@ local MAP = [==[
             painted: [],
             structures: [
                 (1, 1, "player_spawn", { "jobs": "assistant" }),
-                (1, 3, "player_spawn", { "jobs": "engineer" }),
                 (2, 1, "access_point", { "device_link_1": "network_card", "file.airlock_controller": true, "program.controller": "airlock_controller", "mount": "north" }),
-                (2, 3, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card", "mount": "south" }),
+                (2, 3, "air_alarm", { "lock_access": "station.engineering", "device_link_1": "network_card", "mount": "south" }),
                 (1, 1, "air_sensor", { "mount": "north" }),
                 (2, 2, "apn"),
             ],
-            links: [(2, 1, 1, 1)],
+            links: [(2, 1, 1, 1), (2, 1, 2, 3)],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -52,7 +49,6 @@ local ui_controls = require("@helpers/ui_controls")
 t.set_round_flag("lunatic/tfs:breathing", false)
 t.world(MAP, 0)
 local operator = t.join("assistant")
-local engineer = t.join("engineer")
 t.run_seconds(1.0)
 
 -- The hub takes the instrument: at least one acceptance, no refusal.
@@ -66,45 +62,30 @@ assert(#t.ledger_rows("link_denied") == 0, "no refusal")
 assert(t.hazard_level(1, 1) == "none", "the room reads calm")
 assert((t.room_pressure(1, 1) or 0) >= 85, "the room holds pressure")
 
--- The alarm refuses it: a refused class is never offered, so the
--- sensor's address is what the rest of this file needs. Read it off
--- the hub's own roster through the laptop.
+-- The hub holds two things, the instrument and the alarm: an alarm is one more
+-- endpoint on it and holds nobody itself.
 laptop.ready(operator, 1, 1)
 laptop.connect(operator, 2, 1, "access_point")
 laptop.unlock(operator)
 t.run_ticks(2)
-local held = {}
+local held = 0
 for _, row in ipairs(ui_controls.rows(laptop.ui(operator).toggles or {})) do
     local subject = row.subject
     local is_laptop = type(subject) == "table" and (subject :: { name: unknown }).name == "laptop"
     if row.field == "link_drop" and not is_laptop then
-        table.insert(held, ui_controls.text(row.option))
+        held += 1
     end
 end
-assert(#held == 1, "the hub holds only the sensor: " .. #held)
+assert(held == 2, "the hub holds the sensor and the alarm: " .. held)
 laptop.close(operator)
-t.drop(operator)
-t.run_ticks(2)
 
--- The engineer opens the alarm and finds no such candidate.
-t.click(engineer, 2, 3, assert(t.target_at(engineer, 2, 3, "air_alarm")))
-t.run_ticks(2)
-ui_controls.toggle(engineer, "link_lock")
-t.run_ticks(2)
-local panel = ui_controls.state(engineer)
-local locks: { ui_controls.Record } = {}
-for _, row in ipairs(ui_controls.rows(panel.toggles or {})) do
-    if row.field == "link_lock" then
-        table.insert(locks, row)
-    end
+-- A leak on the sensor's tile, two away from the alarm, is the alarm's news.
+local function danger(): string
+    local alarm = assert(t.structure_at(2, 3), "the alarm hangs there")
+    local status = ui_controls.record(alarm.fields["lunatic/tfs:air_alarm_status"])
+    return ui_controls.text(status.danger)
 end
-assert(#locks >= 1 and locks[1].on, "the engineering access opens it")
-for _, row in ipairs(ui_controls.rows(panel.toggles or {})) do
-    if row.field == "link_join" then
-        assert(
-            ui_controls.text(row.option) ~= held[1],
-            "the sensor class is not on offer"
-        )
-    end
-    assert(row.field ~= "link_drop", "the alarm holds nobody")
-end
+assert(danger() == "none", "the alarm reads well: " .. danger())
+assert(t.foul_room(1, 1, "plasma", 1.0), "a leak by the sensor")
+t.run_seconds(2.5)
+assert(danger() == "hazard", "the alarm reads the sensor's tile: " .. danger())

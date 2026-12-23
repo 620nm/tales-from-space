@@ -3,8 +3,8 @@
 -- An APN and a power storage unit both draw `ui/documents/power.ts` over
 -- declared native power properties (`content/lib/power/power_panel.luau`):
 -- battery readings, channels/throttles, and one block per wired cable
--- layer under the machine. The APN also composes its native `link` and
--- `parts` modules (`include_native = true`).
+-- layer under the machine. The APN also composes its native `link` module and
+-- nothing else: its files are a laptop's.
 local power_window = require("@helpers/power_window")
 local ui_controls = require("@helpers/ui_controls")
 
@@ -66,14 +66,18 @@ local function walk(dir: "east")
 end
 
 -- ---------------------------------------------------------------
--- THE AREA PANEL. Battery readings, class channels, wired ports, and
--- native link/parts modules (`include_native = true`).
+-- THE AREA PANEL. Battery readings, class channels, wired ports, and the
+-- native link module.
 -- ---------------------------------------------------------------
 t.click(p, 1, 2, assert(t.target_at(p, 1, 2)))
 t.tick()
 local apc = ui_controls.state(p)
 assert(apc, "clicking the panel opens its window")
-assert(apc.document == "modules", "APN composes native link/parts beside its power view")
+assert(apc.document == "modules", "APN composes its native link beside its power view")
+assert(
+    apc.stores == nil and apc.program_slots == nil and apc.editor == nil,
+    "and shows a bare hand no file and no program"
+)
 
 assert(power_window.value(p, "store.capacity_j") == 1000000, "tg's 1 MJ cell")
 assert(power_window.value(p, "store.level") > 0.0, "and the level reads it")

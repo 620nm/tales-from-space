@@ -4,9 +4,9 @@ local connected_clients = require("@lib/connected_clients")
 local device_networking = require("@lib/device_networking")
 local embedded_system = require("@lib/embedded_system")
 local laptop_apps = require("@lib/laptop_apps")
+local laptop_contact = require("@lib/laptop_contact")
 local media_drive = require("@lib/media_drive")
 local physical_profiles = require("@lib/physical_profiles")
-local pipe_panel = require("@lib/pipe_panel")
 
 -- Lid, power and cartridge gestures: tg laptop.dm:68-105 (a closed lid
 -- answers self-use with the lid alone), computer.dm:564 (the power
@@ -233,6 +233,7 @@ local NET_SWEEP = "lunatic/tfs:laptop_network_sweep"
 
 if sim ~= nil then
     device_networking.register()
+    laptop_contact.register()
     sim.define("entity_field", WALLPAPER_FIELD, {
         schema = { kind = "enum", values = WALLPAPERS },
         replicate = "server",
@@ -748,17 +749,18 @@ if sim ~= nil then
         return { replaced = false }
     end)
 
-    -- A shut lock is the engine's to show: the same session opens on the lock
-    -- screen and widens once it opens (the engine's docs/pack-ui/server.md).
+    -- A shut network lock is the engine's to show: the same session opens on the
+    -- lock screen and widens once it opens (the engine's docs/pack-ui/server.md).
+    -- A box locked by a latch is refused in its own words.
     behavior:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
         local self = ev.subject
         local target = (ev.claim and ev.claim.entity) or ev.target
         if embedded_system.try_download_app(self, target, ev.actor) then
             return true
         end
-        -- The `connect` row's own fact: anything else keeps its ordinary click.
-        local link = target and sim.link_state(target)
-        if not link or not link.programming then
+        -- The `connect` row's own gesture and fact: anything else keeps its
+        -- ordinary click, a right-click on a box's lock included.
+        if ev.gesture ~= "primary" or target == nil or not laptop_contact.accepts(target) then
             return { replaced = false }
         end
         local missing = unready(self)
@@ -775,33 +777,15 @@ if sim ~= nil then
             })
             return true
         end
-        local props = sim.property.read(target)
-        local is_alarm = target.prototype == "air_alarm"
-        local live: { [string]: any }? = nil
-        if (props ~= nil and props.parts ~= nil) or is_alarm then
-            live = {}
-            if props ~= nil and props.parts ~= nil then
-                live.keys = { "parts" }
-            end
-            if is_alarm then
-                live.linked = { keys = pipe_panel.LINKED_KEYS }
-            end
+        local locked = laptop_contact.refusal(target)
+        if locked ~= nil then
+            return { refused = locked }
         end
-        ui.open({
-            viewer = ev.actor,
-            owner = target,
-            contact = self,
-            contact_state = "on",
-            channel = "programming",
+        laptop_contact.open(self, "on", target, ev.actor, {
+            kind = "programming",
+            wallpaper = sim.field.get(self, WALLPAPER_FIELD),
             -- The laptop titles the window; the workspace bar names the target.
-            view = {
-                kind = "programming",
-                wallpaper = sim.field.get(self, WALLPAPER_FIELD),
-                tool = { name = self.name, sprite = content.state_sprites[self.state] },
-            },
-            actions = if is_alarm then pipe_panel.REMOTE_ACTIONS else {},
-            live = live,
-            include_native = true,
+            tool = { name = self.name, sprite = content.state_sprites[self.state] },
         })
         return true
     end)
@@ -847,6 +831,7 @@ if sim ~= nil then
     end
 
     local function on_ui_update_done(ev: UiUpdateDonePayload): ()
+        laptop_contact.on_update_done(ev)
         if ev.result == "done" or ev.reason == "viewer_disabled" or type(ev.token) ~= "table" then
             return
         end
@@ -895,6 +880,9 @@ if sim ~= nil then
         if ev.sweep ~= NET_SWEEP then
             return
         end
+        if ev.page_index == 0 then
+            laptop_contact.refresh()
+        end
         for _, laptop in ev.entities do
             poll_powered_laptop(laptop, tostring(laptop))
         end
@@ -921,6 +909,7 @@ if sim ~= nil then
         table.clear(reader_gen)
         table.clear(last_net_sig)
         table.clear(last_hand)
+        laptop_contact.reset()
         next_reader_gen = 0
     end
 
@@ -930,6 +919,7 @@ if sim ~= nil then
     network_sweep:handle("sweep.page", { kind = "react" }, on_network_sweep_page)
     sim.handle("link.directory.changed", { kind = "react" }, on_directory_changed)
     sim.handle("round.bootstrap", { kind = "react" }, on_round_bootstrap)
+    sim.handle("latch.changed", { kind = "react" }, laptop_contact.on_latch)
 
     behavior:handle("interaction.act", { kind = "replace", route = "act" }, function(ev)
         local self = ev.subject

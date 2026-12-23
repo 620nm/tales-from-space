@@ -267,9 +267,13 @@ function controls.details(p: number, scope: Scope?): ()
 end
 
 -- Child rows are visible only on the workspace's Controls tab. Selecting the
--- tab also folds an open Details body (ui/files.ts).
+-- tab also folds an open Details body (ui/files.ts). A window with no file
+-- store draws the same rows without tabs, so there is nothing to select.
 function controls.controls_page(p: number, scope: Scope?): ()
-    if not controls.find(p, "/controls-body", scope) then
+    if controls.find(p, "/controls-body", scope) then
+        return
+    end
+    if controls.find(p, "/workspace/controls", scope) then
         controls.press(p, "/workspace/controls", nil, scope)
     end
 end

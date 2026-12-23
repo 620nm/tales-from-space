@@ -1,315 +1,614 @@
+-- What a ceiling light remembers, and when its program is asked again.
+--
+-- A light keeps its settings, what is in its socket and the warnings standing
+-- over it. Where it draws from and whether its box is low it reads when it
+-- needs them. Its program (lib/light_program.luau) is run when one of those
+-- changes, when the program itself does, and on the beats it asked for.
+--
+-- One light can cost a handler 4,600 fuel (its own run and the stock one), and a
+-- handler that runs dry is stopped for the round. So whoever has several lights
+-- to relight goes through `settle_page`, which marks what it has no fuel for,
+-- and a power box only marks. One timer drains the marked lights. The same marks
+-- hold a light back whose look moved a moment ago: no light changes faster than
+-- `LOOK_SECONDS`, whoever asks, and what it burns then is the last thing wanted.
+--
+-- A room's alarms reach a light over its device network. That its circuit runs
+-- on stored power it hears from the box feeding it, on a network or not
+-- (lib/power/area_power_panel.luau).
+local light_program = require("@lib/light_program")
 local netmsg = require("@lib/netmsg")
 
--- What a ceiling light burns, and why: its own tube, the conditions raised
--- over it and the store it falls back on (fixtures/light.luau). A room's air
--- reaches a fitting over its device network; that its circuit is low reaches
--- it from the box feeding it, on a network or not
--- (lib/power/area_power_panel.luau).
 local light_flags = {}
+
+export type LightSocketState = "ok" | "empty" | "broken" | "burned"
+-- Each field is absent while it is what the light was made with.
+export type LightMemory = {
+    read color: string?, -- the tube's own, or the one set
+    read brightness: number?, -- as set, 0 to 1; full when absent
+    read socket: LightSocketState?, -- absent for a good tube
+}
+-- Called when anything a light's laptop page shows moved. `watts` is what it now
+-- draws off the grid, nil when that did not move.
+export type LightWatcher = (light: Handle, watts: number?) -> ()
 
 light_flags.PROTOTYPE = "light"
 -- On an area power box while the circuit it feeds runs on stored power.
 light_flags.LOW = "lunatic/tfs:circuit_low"
--- Who holds a light's `low_power`: the one box feeding it, whichever it is.
-local CIRCUIT = "circuit"
+-- On a light while its program's last run gave no usable answer.
+light_flags.FAULTED = "lunatic/tfs:light_faulted"
+-- Every light, from its prototype.
+light_flags.TAG = "lunatic/tfs:light_fitting"
+local MEMORY = "lunatic/tfs:light_memory"
+local WARNINGS = "lunatic/tfs:light_warnings"
+-- Half seconds between the beats its program asked for.
+local AGAIN = "lunatic/tfs:light_again"
+local FIELDS = table.freeze({ MEMORY, WARNINGS, light_flags.FAULTED, AGAIN })
 
--- What a fitting burns off its own emergency cell: dull amber at a
--- quarter of the tube's reach and three quarters of the cell's fraction,
--- never under half (2 W off its internal 1.2 kJ cell). Distinct from
--- softly pulsing red deadly alarms.
-local ON_STORE = table.freeze({
-    color = "#C87A28",
-    range_mul = 0.25,
-    power_mul = 0.75,
-    power_min = 0.5,
-})
+local WARNED_TAG = "lunatic/tfs:light_warned"
+local BEAT_TAG = "lunatic/tfs:light_beat"
+-- A light owed a run.
+local DUE_TAG = "lunatic/tfs:light_due"
+local DUE_TIMER = "lunatic/tfs:light_due_drain"
+local BEAT_TIMER = "lunatic/tfs:light_beats"
 
-light_flags.FIELD = "lunatic/tfs:light_flags"
+-- Three flashes a second at most, by any route.
+local LOOK_SECONDS = 1 / 3
+-- The share of a handler's fuel that must be left to relight one more light:
+-- 8,000 of 50,000, over the dearest light and the marking of the rest.
+local SPARE_FUEL = 0.16
+local PAGE = 64
 
-export type LightFlags = {
-    deadly: { string }?,
-    unbreathable: { string }?,
-    low_power: { string }?,
+-- What one light holds at once: every cause from four alarms. Past it a new
+-- row is refused, so a crowd of alarms cannot flicker a room.
+local MAX_WARNINGS = 16
+local EXPIRY_SWEEP_SECONDS = 2
+-- Nothing announces that a program slot changed, so the lights are asked.
+local PROGRAM_SWEEP_SECONDS = 2
+
+local NO_MEMORY: LightMemory = {}
+table.freeze(NO_MEMORY)
+
+-- How a light last stood, by `tostring` of it. Losing an entry costs one run or
+-- lets one change come early; a light taken down leaves its own until the round
+-- ends.
+type LitRecord = {
+    program: (DislProgram | false)?, -- it was last lit by; false, an empty slot
+    level: number?, -- of its cell, in tenths, as its program was last told
+    moved_at: number?, -- the tick its look last changed
 }
--- Where the fitting last heard it is drawing from (`flow.source.done`:
--- "grid", "store" or "none") and its cell's level at that edge.
-export type LightFeed = { source: string, level: number }
-export type LightSocketState = "ok" | "empty" | "broken" | "burned"
-export type LightState = {
-    base: string?,
-    base_power: number?,
-    base_range: number?,
-    base_watts: number?,
-    flags: LightFlags?,
-    source: string?,
-    level: number?,
-    socket: LightSocketState?,
-}
+local lit: { [string]: LitRecord } = {}
+-- Where the drain stopped short: spawn order, nil for the start.
+local due_after: number? = nil
+-- The half second beats were last counted in.
+local last_beat = 0
+local watcher: LightWatcher? = nil
 
--- THE FLAG STACK, and why it is a stack rather than a color.
---
--- A fitting is told about CONDITIONS, one at a time and by name -- the
--- air is deadly, the air cannot be breathed, the panel is down to its
--- cell -- and any number of them can stand at once. What it burns is
--- the worst of them (lib/netmsg.luau), and what it goes back to when
--- the last one clears is the color of the tube somebody screwed in.
---
--- So a fitting remembers three things and none of them is a picture:
--- `base`, `base_power` and `base_range`, which are the tube it has in
--- it; `flags`, one row per condition holding the set of ADDRESSES that
--- raised it (`circuit` for the box feeding it); and `source` and
--- `level`, where it last heard it draws from. Colors and brightnesses
--- are looked up fresh every time, which is what makes a retune in `lib/netmsg.luau` reach every
--- fitting already burning one -- and what stops a light that has been
--- red since before somebody's edit from staying a shade nothing names
--- any more.
---
--- THE ROWS ARE KEYED BY EMITTER because a room can have two alarms on
--- it, and one of them finding its own patch of air breathable must not
--- take the other's word off the ceiling. It also bounds what a hostile
--- sibling can do to exactly the row it holds.
---
--- `base_power` and `base_range` are captured rather than assumed: a
--- fitting's own power and reach are what its prototype declares, a
--- mapper may one day vary them, and a flag clearing back to a literal
--- 1.0 would quietly re-tune every fitting that was not 1.0 to begin
--- with.
---
--- ON ITS OWN CELL the fitting burns dull amber unless an air alarm
--- hazard flag (`deadly` or `unbreathable`) outranks it; non-hazard
--- dimming (`low_power`) stays below the backup cell. The record is
--- written whole every time, each field nobody handed in carried over,
--- so a flag arriving, a tube being fitted and a source edge never drop
--- one another's state.
-function light_flags.socket_of(self: Handle): LightSocketState
-    local v: LightState? = sim.field.get(self, light_flags.FIELD)
-    return (v and v.socket) or "ok"
+local function record_of(light: Handle): LitRecord
+    local key = tostring(light)
+    local known = lit[key]
+    if known then
+        return known
+    end
+    local record: LitRecord = {}
+    lit[key] = record
+    return record
 end
 
-function light_flags.sync_picture(self: Handle, socket: LightSocketState, lit: boolean)
-    local state = if socket == "ok" then (if lit then "on" else "off") else socket
-    sim.appearance.set_state({ entity = self, state = state })
+local function half_seconds(): number
+    return sim.tick() // (sim.tick_hz() * light_program.BEAT_SECONDS)
 end
 
-local function has_any_flags(flags: LightFlags): boolean
-    return flags.deadly ~= nil or flags.unbreathable ~= nil or flags.low_power ~= nil
+local function memory_of(light: Handle): LightMemory
+    return sim.field.get(light, MEMORY) or NO_MEMORY
 end
 
-local function flag_holders(flags: LightFlags, name: string): { string }?
-    if name == "deadly" then
-        return flags.deadly
-    elseif name == "unbreathable" then
-        return flags.unbreathable
-    elseif name == "low_power" then
-        return flags.low_power
-    end
-    return nil
+function light_flags.socket_of(light: Handle): LightSocketState
+    return memory_of(light).socket or "ok"
 end
 
-local function set_flag_holders(flags: LightFlags, name: string, held: { string }?)
-    if name == "deadly" then
-        flags.deadly = held
-    elseif name == "unbreathable" then
-        flags.unbreathable = held
-    elseif name == "low_power" then
-        flags.low_power = held
-    end
-end
-
-function light_flags.relight(
-    self: Handle,
-    base: string?,
-    flags: LightFlags?,
-    base_power: number?,
-    feed: LightFeed?,
-    socket: LightSocketState?,
-    existing: LightState?
-)
-    local v: LightState = existing or sim.field.get(self, light_flags.FIELD) or {}
-    base = base or v.base
-    base_power = base_power or v.base_power
-    local base_range = v.base_range
-    local base_watts = v.base_watts
-    local current_flags: LightFlags = flags or v.flags or ({} :: LightFlags)
-    local source = if feed then feed.source else v.source
-    local level = if feed then feed.level else v.level
-    local next_socket: LightSocketState? = socket or v.socket
-    if base == nil or base_power == nil or base_range == nil then
-        -- The first word to a fitting nobody has spoken to yet: what it
-        -- is burning NOW is the tube, because nothing has replaced it.
-        local l = sim.light.read(self)
-        base = base or (l and l.color)
-        base_power = base_power or (l and l.power)
-        base_range = base_range or (l and l.range)
-        if base_watts == nil then
-            base_watts = l and l.watts
-        end
-    end
-    local stored_flags: LightFlags? = if has_any_flags(current_flags) then current_flags else nil
-    sim.field.set({
-        entity = self,
-        key = light_flags.FIELD,
-        value = {
-            base = base,
-            base_power = base_power,
-            base_range = base_range,
-            base_watts = base_watts,
-            flags = stored_flags,
-            source = source,
-            level = level,
-            socket = next_socket,
-        },
-    })
-    if feed ~= nil and (next_socket or "ok") == "ok" then
-        light_flags.sync_picture(self, "ok", feed.source ~= "none")
-    end
-    -- Priority order (highest to lowest):
-    -- 1. Air alarm hazard (deadly pulsing red, unbreathable blue) — outranks
-    --    everything, including the internal emergency cell.
-    -- 2. Area box powered, full or charging from live generation — full brightness.
-    -- 3. Area box powered, discharging or fed from discharging storage — dimmed.
-    -- 4. Internal small battery only (`source == "store"`) — dull amber.
-    -- `enabled` is deliberately absent: a shattered tube stays dark.
-    local worst = netmsg.winner(current_flags)
-    if worst ~= nil and worst.hazard then
-        sim.light.set({
-            entity = self,
-            color = worst.color or base,
-            range = base_range,
-            power = worst.power,
-            watts = if base_watts ~= nil then worst.watts else nil,
-            pulse_period_s = worst.pulse_period_s or 0,
-            pulse_min = worst.pulse_min,
-        })
-        return
-    end
-    if source == "store" then
-        local scaled_power = ON_STORE.power_mul * (level or 1)
-        sim.light.set({
-            entity = self,
-            color = ON_STORE.color,
-            range = if base_range ~= nil then base_range * ON_STORE.range_mul else nil,
-            power = if ON_STORE.power_min > scaled_power then ON_STORE.power_min else scaled_power,
-            watts = if base_watts ~= nil then 0 else nil,
-            pulse_period_s = 0,
-        })
-        return
-    end
-    local target_watts: number? = nil
-    if base_watts ~= nil then
-        target_watts = if worst ~= nil and worst.watts ~= nil then worst.watts else base_watts
-    end
-    sim.light.set({
-        entity = self,
-        color = if worst ~= nil and worst.color ~= nil then worst.color else base,
-        range = base_range,
-        power = if worst ~= nil then worst.power else base_power,
-        watts = target_watts,
-        pulse_period_s = if worst ~= nil then (worst.pulse_period_s or 0) else 0,
-        pulse_min = if worst ~= nil then worst.pulse_min else nil,
-    })
-end
-
--- The flags with `holder`'s word on `name` raised (`on`) or dropped; nil when
--- that is how they stand already.
-local function with_word(raw: LightFlags?, name: string, holder: string, on: boolean): LightFlags?
-    local raw_held: { string }? = if raw ~= nil then flag_holders(raw, name) else nil
-    local idx = if raw_held ~= nil then table.find(raw_held, holder) else nil
-    if (idx ~= nil) == on then
+-- The color and brightness a light is set to.
+function light_flags.settings_of(light: Handle): { color: string, brightness: number }?
+    local memory, emission = memory_of(light), sim.light.read(light)
+    if emission == nil then
         return nil
     end
-    local flags: LightFlags = {
-        deadly = if raw ~= nil and raw.deadly then table.clone(raw.deadly) else nil,
-        unbreathable = if raw ~= nil and raw.unbreathable then table.clone(raw.unbreathable) else nil,
-        low_power = if raw ~= nil and raw.low_power then table.clone(raw.low_power) else nil,
-    }
-    local held: { string } = flag_holders(flags, name) or {}
-    if on then
-        held[#held + 1] = holder
-    elseif idx ~= nil then
-        table.remove(held, idx)
-    end
-    set_flag_holders(flags, name, if #held > 0 then held else nil)
-    return flags
+    -- A color never remembered is the one it burns: it is written down before
+    -- anything else is burned over it.
+    return { color = memory.color or emission.color, brightness = memory.brightness or 1 }
 end
 
--- Raises (`on`) or drops `holder`'s word that `name` stands over a fitting.
--- A repeat relights nothing and writes nothing.
-function light_flags.hold(self: Handle, name: string, holder: string, on: boolean): ()
-    local v: LightState = sim.field.get(self, light_flags.FIELD) or {}
-    local flags = with_word(v.flags, name, holder, on)
-    if flags ~= nil then
-        light_flags.relight(self, v.base, flags, v.base_power, nil, nil, v)
+function light_flags.sync_picture(light: Handle, socket: LightSocketState, lit: boolean): ()
+    local state = if socket == "ok" then (if lit then "on" else "off") else socket
+    sim.appearance.set_state({ entity = light, state = state })
+end
+
+local function box_is_low(box: Handle?): boolean
+    return box ~= nil and box.alive and sim.field.get(box, light_flags.LOW) == true
+end
+
+-- Fires the drain in `ticks`, or sooner if it already will.
+local function arm_drain(ticks: number): ()
+    local seconds = sim.seconds(ticks)
+    local left = sim.timer.remaining({ scope = "round", id = DUE_TIMER })
+    if left == nil or left > seconds then
+        sim.timer.schedule({ id = DUE_TIMER, scope = "round", delay_seconds = seconds })
     end
 end
 
--- `flow.source.done`: where the fitting draws from now, and the box behind
--- it. A fitting is as low as the box feeding it and no other, so one moved to
--- another circuit, or left by a box taken down, drops the old box's word.
-function light_flags.refeed(self: Handle, feed: LightFeed): ()
-    local v: LightState = sim.field.get(self, light_flags.FIELD) or {}
-    local store = sim.flow.store(self)
-    local box = if store ~= nil then store.bridge else nil
-    local low = box ~= nil and box.alive and sim.field.get(box, light_flags.LOW) == true
-    local flags = with_word(v.flags, "low_power", CIRCUIT, low)
-    light_flags.relight(self, v.base, flags, v.base_power, feed, nil, v)
+local function arm_beats(): ()
+    if sim.timer.remaining({ scope = "round", id = BEAT_TIMER }) == nil then
+        sim.timer.schedule({
+            id = BEAT_TIMER,
+            scope = "round",
+            delay_seconds = light_program.BEAT_SECONDS,
+        })
+    end
+end
+
+-- Keeps the light on the beat while its program asks for one.
+local function keep_beat(light: Handle, was: number?, again: number?): ()
+    if again == was then
+        return
+    elseif again == nil then
+        sim.field.clear({ entity = light, key = AGAIN })
+        sim.tag.remove({ entity = light, tag = BEAT_TAG })
+        return
+    end
+    sim.field.set({ entity = light, key = AGAIN, value = again })
+    if was == nil then
+        sim.tag.add({ entity = light, tag = BEAT_TAG })
+        arm_beats()
+    end
+end
+
+-- Ticks before the light's look may change again. One more than the span: a
+-- player's act is handled before the tick is counted and shows after it, so its
+-- change is a tick younger than it says.
+local function rest_ticks(light: Handle): number
+    local moved_at = record_of(light).moved_at
+    if moved_at == nil then
+        return 0
+    end
+    local rest = moved_at + sim.ticks(LOOK_SECONDS) + 1 - sim.tick()
+    return if rest > 0 then rest else 0
+end
+
+local function apart(a: number, b: number): boolean
+    return a - b > 0.003 or b - a > 0.003
+end
+
+-- Whether `look` is not what the light burns. The engine keeps single
+-- precision, whole milliseconds and a trough in 255ths.
+local function differs(emission: LightRead, look: light_program.LightLook): boolean
+    return emission.color ~= look.color
+        or apart(emission.power, look.power)
+        or apart(emission.range, look.range)
+        or apart(emission.watts or 0, look.watts)
+        or apart(emission.pulse_period_s or 0, look.pulse_s)
+        or (look.pulse_min ~= nil and apart(emission.pulse_min or 0, look.pulse_min))
+end
+
+-- Asks the light's program what to burn now and burns it. A light with no
+-- power or no good tube is dark whatever its program says, so it asks nothing.
+-- Answers whether it burned an answer, and whether the tick's runs were spent and
+-- it is marked to ask again. The caller has seen to its rest and its fuel.
+local function relight(light: Handle): (boolean, boolean)
+    local fields = sim.field.read(light, FIELDS)
+    local memory: LightMemory = fields[MEMORY] or NO_MEMORY
+    local store, emission = sim.flow.store(light), sim.light.read(light)
+    if memory.socket ~= nil or store == nil or emission == nil then
+        return false, false
+    end
+    local source = store.source
+    if source ~= "grid" and source ~= "store" then
+        return false, false
+    end
+
+    local on_cell = source == "store"
+    local color = memory.color or emission.color
+    local level = light_program.tenths(store.level)
+    local again: number? = fields[AGAIN]
+    local record = record_of(light)
+    record.level = level
+    local verdict = light_program.ask(light, {
+        feed = {
+            source = source,
+            level = level,
+            low = not on_cell and box_is_low(store.bridge),
+        },
+        warnings = light_program.standing(fields[WARNINGS]),
+        settings = {
+            color = color,
+            brightness = if on_cell
+                then light_program.cell_brightness(level)
+                else memory.brightness or 1,
+        },
+        beat = if again ~= nil then half_seconds() // again else nil,
+    })
+
+    if verdict.later then
+        sim.tag.add({ entity = light, tag = DUE_TAG })
+        arm_drain(1)
+    end
+    local faulted = verdict.faulted
+    if faulted ~= nil and faulted ~= (fields[light_flags.FAULTED] == true) then
+        if faulted then
+            sim.field.set({ entity = light, key = light_flags.FAULTED, value = true })
+        else
+            sim.field.clear({ entity = light, key = light_flags.FAULTED })
+        end
+    end
+    local look = verdict.look
+    if look == nil then
+        if watcher ~= nil then
+            watcher(light)
+        end
+        return false, verdict.later
+    end
+    if memory.color == nil and look.color ~= color then
+        sim.field.patch({ entity = light, key = MEMORY, fields = { color = color } })
+    end
+    if differs(emission, look) then
+        record.moved_at = sim.tick()
+        sim.light.set({
+            entity = light,
+            color = look.color,
+            range = look.range,
+            power = look.power,
+            watts = look.watts,
+            pulse_period_s = look.pulse_s,
+            pulse_min = look.pulse_min,
+        })
+    end
+    keep_beat(light, again, look.again)
+    if watcher ~= nil then
+        watcher(light, look.watts)
+    end
+    return true, verdict.later
+end
+
+-- Relights one light now, or marks it: while its last change is fresh, and when
+-- this tick's lights have asked many different questions already.
+local function settle(light: Handle): boolean
+    local rest = rest_ticks(light)
+    if rest == 0 and light_program.busy() then
+        rest = 1
+    end
+    if rest == 0 then
+        local burned = relight(light)
+        return burned
+    end
+    sim.tag.add({ entity = light, tag = DUE_TAG })
+    arm_drain(rest)
+    return false
+end
+
+-- Settles as many of `lights` as this handler's fuel reaches and marks the rest.
+local function settle_page(lights: { Handle }): ()
+    local short = false
+    for _, light in lights do
+        short = short or sim.headroom() < SPARE_FUEL
+        if short then
+            sim.tag.add({ entity = light, tag = DUE_TAG })
+        else
+            settle(light)
+        end
+    end
+    if short then
+        arm_drain(1)
+    end
+end
+
+-- Relights the marked lights, in spawn order from where it last stopped, until
+-- they are done or the fuel is. A light still at rest keeps its mark.
+local function on_due(): ()
+    local started = due_after
+    local after = started
+    local soonest: number? = nil
+    repeat
+        local page = sim.query.entities({ tag = DUE_TAG, after = after, limit = PAGE })
+        for _, light in page.entities do
+            if sim.headroom() < SPARE_FUEL then
+                due_after = after
+                arm_drain(1)
+                return
+            end
+            local rest = rest_ticks(light)
+            if rest == 0 then
+                local _, later = relight(light)
+                if not later then
+                    sim.tag.remove({ entity = light, tag = DUE_TAG })
+                end
+            elseif soonest == nil or rest < soonest then
+                soonest = rest
+            end
+        end
+        after = page.next_cursor
+    until after == nil
+    due_after = nil
+    if started ~= nil then
+        arm_drain(1) -- the lights before it have not been seen
+    elseif soonest ~= nil then
+        arm_drain(soonest)
+    end
+end
+
+-- `flow.source.done`: where the light draws from moved, or the box behind it
+-- did.
+function light_flags.refeed(light: Handle, source: string, previous: string): ()
+    if (source == "none") ~= (previous == "none") and light_flags.socket_of(light) == "ok" then
+        light_flags.sync_picture(light, "ok", source ~= "none")
+    end
+    if source ~= "none" then
+        settle(light)
+    end
 end
 
 -- A box feeding lights says its circuit runs on stored power, or no longer
--- does: on the box, for a light that comes to it later, and to each it feeds.
+-- does. The word is on the box, where each light reads it. The lights it feeds
+-- now are only marked, about 5 fuel each: this is the box's handler, and what
+-- their programs cost must not stop it. They follow a tick later.
 function light_flags.set_low(box: Handle, on: boolean): ()
     if on then
         sim.field.set({ entity = box, key = light_flags.LOW, value = true })
     else
         sim.field.clear({ entity = box, key = light_flags.LOW })
     end
+    local marked = false
     for _, consumer in sim.flow.fed(box) do
         if consumer.prototype == light_flags.PROTOTYPE then
-            light_flags.hold(consumer, "low_power", CIRCUIT, on)
+            local store = sim.flow.store(consumer)
+            -- Nothing to a light on its own cell.
+            if store ~= nil and store.source == "grid" then
+                sim.tag.add({ entity = consumer, tag = DUE_TAG })
+                marked = true
+            end
         end
     end
+    if marked then
+        arm_drain(1)
+    end
+end
+
+-- Whether two sets of rows tell a program different things.
+local function tells_differently(
+    a: { light_program.WarningRow },
+    b: { light_program.WarningRow }
+): boolean
+    local before, after = light_program.standing(a), light_program.standing(b)
+    if #before ~= #after then
+        return true
+    end
+    for i, warning in before do
+        if warning.cause ~= after[i].cause or warning.level ~= after[i].level then
+            return true
+        end
+    end
+    return false
+end
+
+-- Stores `rows` in place of `old`. True when that changes what the light's
+-- program is told.
+local function keep_warnings(
+    light: Handle,
+    old: { light_program.WarningRow },
+    rows: { light_program.WarningRow }
+): boolean
+    if #rows == 0 then
+        sim.field.clear({ entity = light, key = WARNINGS })
+        sim.tag.remove({ entity = light, tag = WARNED_TAG })
+    else
+        sim.field.set({ entity = light, key = WARNINGS, value = rows })
+        if #old == 0 then
+            sim.tag.add({ entity = light, tag = WARNED_TAG })
+        end
+    end
+    return tells_differently(old, rows)
+end
+
+-- `link.message.done`. Only the box above the light and what else that box
+-- holds are heeded: that is its own room, and another room's alarm has no say.
+-- The engine names the sender and its relation; the payload cannot. A sender
+-- moves its own row for its own cause and no other.
+function light_flags.heed(ev: LinkMessageDonePayload): ()
+    if ev.relation ~= "parent" and ev.relation ~= "sibling" then
+        return
+    end
+    local warning = netmsg.read_air_warning(ev.payload)
+    if warning == nil then
+        return
+    end
+    local light, from = ev.self, ev.from
+    local old: { light_program.WarningRow } = sim.field.get(light, WARNINGS) or {}
+    local rows: { light_program.WarningRow } = {}
+    for _, row in old do
+        if row.from ~= from or row.cause ~= warning.cause then
+            rows[#rows + 1] = row
+        end
+    end
+    if warning.level == "clear" then
+        if #rows == #old then
+            return
+        end
+    elseif #rows == MAX_WARNINGS then
+        return
+    else
+        rows[#rows + 1] =
+            { from = from, cause = warning.cause, level = warning.level, heard = sim.tick() }
+    end
+    if keep_warnings(light, old, rows) then
+        settle(light)
+    end
+end
+
+-- Drops the warnings whose repeats stopped.
+local function on_expiry_page(ev: SweepPagePayload): ()
+    local oldest = sim.tick() - sim.ticks(netmsg.WARNING_EXPIRY_SECONDS)
+    local changed: { Handle } = {}
+    for _, light in ev.entities do
+        local old: { light_program.WarningRow } = sim.field.get(light, WARNINGS) or {}
+        local rows: { light_program.WarningRow } = {}
+        for _, row in old do
+            if row.heard >= oldest then
+                rows[#rows + 1] = row
+            end
+        end
+        if #rows ~= #old and keep_warnings(light, old, rows) then
+            changed[#changed + 1] = light
+        end
+    end
+    settle_page(changed)
+end
+
+-- Relights the lights whose beat came round since the last count.
+local function on_beat(): ()
+    local beat = half_seconds()
+    local due: { Handle } = {}
+    local after: number? = nil
+    local beating = false
+    repeat
+        local page = sim.query.entities({ tag = BEAT_TAG, after = after, limit = PAGE })
+        for _, light in page.entities do
+            beating = true
+            local again: number? = sim.field.get(light, AGAIN)
+            if again ~= nil and beat // again ~= last_beat // again then
+                due[#due + 1] = light
+            end
+        end
+        after = page.next_cursor
+    until after == nil
+    last_beat = beat
+    if beating then
+        arm_beats()
+    end
+    settle_page(due)
+end
+
+-- Relights the lights whose slot runs another program than it did, or whose
+-- cell has moved a tenth: nothing announces either.
+local function on_program_page(ev: SweepPagePayload): ()
+    if ev.page_index == 0 then
+        -- A handler that raised lost the timer it had set.
+        if sim.query.any({ tag = DUE_TAG }) then
+            arm_drain(1)
+        end
+        if sim.query.any({ tag = BEAT_TAG }) then
+            arm_beats()
+        end
+    end
+    local changed: { Handle } = {}
+    for _, light in ev.entities do
+        local record = record_of(light)
+        local program = sim.disl.slot_program(light, light_program.SLOT) or false
+        local store = sim.flow.store(light)
+        local level = if store ~= nil and store.source ~= "none"
+            then light_program.tenths(store.level)
+            else record.level
+        if record.program ~= program or record.level ~= level then
+            record.program = program
+            changed[#changed + 1] = light
+        end
+    end
+    settle_page(changed)
+end
+
+-- Sets a light's color, its brightness, or both, both checked by the caller.
+function light_flags.adjust(light: Handle, change: { color: string?, brightness: number? }): ()
+    sim.field.patch({
+        entity = light,
+        key = MEMORY,
+        fields = { color = change.color, brightness = change.brightness },
+    })
+    if not settle(light) and watcher ~= nil then
+        watcher(light)
+    end
+end
+
+-- A new tube of `color` in the socket. The color is the tube's; how bright the
+-- light is set stays, and so do the warnings over it.
+function light_flags.fit_tube(light: Handle, color: string): ()
+    local emission = sim.light.read(light)
+    sim.field.patch({
+        entity = light,
+        key = MEMORY,
+        fields = { color = color },
+        clear = { "socket" },
+    })
+    sim.light.set({ entity = light, enabled = true })
+    light_flags.sync_picture(light, "ok", emission ~= nil and emission.lit)
+    settle(light)
+end
+
+-- The tube shatters: the light is dark until another is fitted.
+function light_flags.shatter(light: Handle, lit: boolean): ()
+    sim.field.patch({ entity = light, key = MEMORY, fields = { socket = "broken" } })
+    sim.light.set({ entity = light, enabled = false })
+    light_flags.sync_picture(light, "broken", lit)
+end
+
+-- Names the one listener, the laptop page's. It is called for every light
+-- relit, so it answers at once for a light nobody is looking at.
+function light_flags.watch(listener: LightWatcher): ()
+    watcher = listener
 end
 
 function light_flags.register(): ()
     sim.define("entity_field", light_flags.LOW, { schema = "bool", replicate = "server" })
-    -- The stack, on the fitting itself. `server` rather than `sight`:
-    -- nothing draws it, the color it comes to is already on the wire
-    -- as light, and the round record is where somebody asking why
-    -- Medical was red goes looking.
-    local emitter_list = {
-        kind = "list",
-        optional = true,
-        item = { kind = "str", max_bytes = 64 },
-        max_len = 64,
-    }
-    sim.define("entity_field", light_flags.FIELD, {
+    sim.define("entity_field", light_flags.FAULTED, { schema = "bool", replicate = "server" })
+    sim.define("entity_field", AGAIN, { schema = "int", replicate = "server" })
+    sim.define("entity_field", MEMORY, {
         schema = {
             kind = "record",
             fields = {
-                base = { kind = "str", optional = true, max_bytes = 32 },
-                base_power = "float?",
-                base_range = "float?",
-                base_watts = "float?",
-                flags = {
-                    kind = "record",
-                    optional = true,
-                    fields = {
-                        deadly = emitter_list,
-                        unbreathable = emitter_list,
-                        low_power = emitter_list,
-                    },
-                },
-                source = { kind = "enum", optional = true, values = { "grid", "store", "none" } },
-                level = "float?",
+                color = { kind = "str", optional = true, max_bytes = 32 },
+                brightness = "float?",
                 socket = {
                     kind = "enum",
                     optional = true,
-                    values = { "ok", "empty", "broken", "burned" },
+                    values = { "empty", "broken", "burned" },
                 },
             },
         },
         replicate = "server",
     })
+    sim.define("entity_field", WARNINGS, {
+        schema = {
+            kind = "list",
+            max_len = MAX_WARNINGS,
+            item = {
+                kind = "record",
+                fields = {
+                    from = { kind = "str", max_bytes = 64 },
+                    cause = { kind = "enum", values = light_program.CAUSES },
+                    level = { kind = "enum", values = light_program.LEVELS },
+                    heard = "int",
+                },
+            },
+        },
+        replicate = "server",
+    })
+    sim.define("tag", light_flags.TAG, {})
+    sim.define("tag", WARNED_TAG, {})
+    sim.define("tag", BEAT_TAG, {})
+    sim.define("tag", DUE_TAG, {})
+    local drain = sim.define("timer", DUE_TIMER, { scope = "round" })
+    drain:handle("timer.fire", { kind = "react" }, on_due)
+    local beats = sim.define("timer", BEAT_TIMER, { scope = "round" })
+    beats:handle("timer.fire", { kind = "react" }, on_beat)
+    local expiry = sim.define("sweep", "lunatic/tfs:light_warning_expiry", {
+        tag = WARNED_TAG,
+        period_seconds = EXPIRY_SWEEP_SECONDS,
+        page_size = 32,
+        max_pages_per_tick = 2,
+    })
+    expiry:handle("sweep.page", { kind = "react" }, on_expiry_page)
+    local programs = sim.define("sweep", "lunatic/tfs:light_programs", {
+        tag = light_flags.TAG,
+        period_seconds = PROGRAM_SWEEP_SECONDS,
+        page_size = 32,
+        max_pages_per_tick = 1,
+    })
+    programs:handle("sweep.page", { kind = "react" }, on_program_page)
 end
 
 return light_flags

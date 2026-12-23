@@ -99,6 +99,10 @@ return {
                 reset = "bool?",
             },
         },
+        -- Somebody setting a ceiling light from a laptop (lib/light_page.luau).
+        ["lunatic/tfs:light_set"] = {
+            fields = { light = "entity", by = "entity", color = "text?", brightness = "real?" },
+        },
         -- Victim forensics recorded against a deck blood decal instance
         -- (lib/bloodshed.luau).
         ["lunatic/tfs:deck_blood_forensics"] = {

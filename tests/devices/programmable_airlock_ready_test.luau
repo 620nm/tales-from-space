@@ -1,6 +1,7 @@
 -- The authored fixture bench: joined and programmed at boot, cycled from its buttons.
 -- Nobody breathes here: the visitor arrives through vacuum without internals.
 local airlock_cycle = require("@helpers/airlock_cycle")
+local slot_rows = require("@helpers/slot_rows")
 
 t.set_round_flag("lunatic/tfs:breathing", false)
 t.world_file("programmable_airlock.ron", 0)
@@ -16,9 +17,9 @@ for _, row in ipairs(t.ledger_rows("link_accepted")) do
     end
 end
 assert(wired == 5, "two doors, two buttons and the vent open joined: " .. wired)
-local loaded = t.ledger_rows("disl_program_loaded")
+local loaded = slot_rows.of("disl_program_loaded", "controller")
 assert(
-    #loaded == 1 and loaded[1].slot == "controller" and by_map(loaded[1]),
+    #loaded == 1 and by_map(loaded[1]),
     "the controller slot opens loaded by the map"
 )
 

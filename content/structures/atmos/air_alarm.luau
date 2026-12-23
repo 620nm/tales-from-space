@@ -1,82 +1,40 @@
--- The air alarm: the box on the wall that a room's plumbing answers to.
+-- The air alarm: the box on the wall that minds a room's air.
 --
--- tg's `/obj/machinery/airalarm` is the console every vent and scrubber
--- on a station is actually set from: a vent pump carries a direction, a
--- pressure check and two bounds, and an area's alarm writes all four
--- (`vent_pump.dm:24-30`). It finds the machines it drives by AREA and by
--- nothing else -- `my_area.air_vents` and `my_area.air_scrubbers`
--- (code/modules/atmospherics/machinery/air_alarm/_air_alarm.dm:119,
--- 315, 332) -- so there is no distance in tg to copy here.
+-- tg's `/obj/machinery/airalarm` is the console every vent and scrubber on a
+-- station is set from (`vent_pump.dm:24-30`), and it finds them by AREA
+-- (`_air_alarm.dm:119, 315, 332`). This engine has no areas. It has a device
+-- forest, and a room's plant hangs under the room's hub, so an alarm is one
+-- more ENDPOINT there and the room is its SIBLINGS: whatever else that same hub
+-- holds. By itself it joins the box its cord leads to and no other, since that
+-- is the box the room's lights are on: the fixtures around it may take an access
+-- point that stands nearer, but an alarm that did would watch the wrong room.
 --
--- This engine has no areas. What it has is a device forest, so an alarm
--- is a HUB: the vents and scrubbers of the room JOIN it, and the `reach`
--- module draws the settings of everything it holds (the engine's
--- `docs/TGUI.md`). A machine paired to one goes read-only at its own
--- casing, which is the same fact tg states by giving a vent no window of
--- its own at all.
+-- WHAT IT READS is its own tile and the tile of every vent, scrubber, air
+-- sensor, drain and scupper beside it; `lib/atmos/air_alarm_network.luau` has
+-- the list. A chamber whose air is meant to be foul gets a hub of its own
+-- (structures/access/access_point.luau) and an alarm of its own if it wants
+-- one, joined to that hub on the map or by hand: the fixtures under it are not
+-- this room's.
 --
--- SEVENTEEN TILES, and the number is this pack's own rather than a
--- port, because the thing being replaced is an area. A Chebyshev
--- seventeen is a thirty-five by thirty-five square. It is a pack-wide
--- ceiling for a commissioned hull, so an alarm near its middle reaches
--- every ordinary room and one near an outer wall still reaches most of
--- the far side.
+-- WHAT IT DRIVES is the vents and scrubbers of the same set. Two alarms on one
+-- hub share them, and the last press wins.
 --
--- That is deliberate, and it says what the radius IS: a ceiling and
--- nothing more, never a room measurement, and WHICH machines an alarm
--- holds is decided by the two things below it -- `accepts = { "atmos",
--- "control_button" }`, which admits plumbing and airlock buttons and
--- refuses everything else, and the join gesture itself, which an
--- engineer makes one machine at a time. A room's alarm is the
--- one somebody joined its vents to, not the one that happens to be
--- within reach of them.
+-- WHAT IT SAYS to its network is its program's (reference/scripts/air_alarm.luau).
+-- Its lamp and its voice are its own.
 --
--- The access point's five is a different claim and stays five: a comms
--- box covers the room it is in and the doorway out, where an alarm has
--- to reach a whole room's plant.
+-- ITS LOCK is a latch, shut on every fresh box, and not a network lock: an
+-- endpoint has none. A map keys it with `lock_access`; one built by hand opens
+-- for whoever stands at it, as an area power control does
+-- (structures/power/apc.luau). The latch holds nothing: it is the check the
+-- window and every act make.
 --
--- WHAT IT WILL TAKE, and the word it takes it by. `accepts` is the one
--- thing that makes this box different from an access point standing in
--- the same bracket: it holds atmospherics and airlock buttons
--- (`control_button`) and refuses everything else, so an alarm bolted up
--- next to a transceiver never adopts it and never lists it. Both are
--- this pack's words and the engine knows nothing about them -- it
--- compares opaque strings, which is what keeps a class from becoming a
--- permission (the engine's `docs/content-schema/link.md`).
---
--- WHAT DOES NOT WEAR IT, and why, since three machines in the kit have
--- a window and are still not on any alarm:
---
---   * the MANUAL VALVE has no window at all and is meant not to. It is
---     the one component nobody operates from a chair -- somebody walks
---     to it and puts a hand on the wheel -- and the digital valve
---     beside it exists precisely to be the remote one
---     (structures/atmos/manual_valve.luau, structures/atmos/digital_valve.luau).
---   * the CANISTER has a window, and it is a bottle on wheels: it is
---     unanchored until a wrench fastens it to a port, and a crewman
---     rolls it out of the room mid-shift. A radius join would bind a
---     moving target and suspend itself the moment it left, and tg's
---     alarm never drove a portable device either
---     (structures/atmos/canister.luau).
---   * the STATIONARY TANK has a window with nothing in it to turn. It
---     is a holder table -- what is inside and what it is rated to --
---     and its valves are its ports, worked with a wrench and a pipe
---     (the engine's `crates/lunatic-server/src/sim/ui/settings/tank_panel.rs`).
---     Proxying it would put a page of readouts on the console and hand
---     a crewman nothing to press.
---
--- The meters and the passive vent are the same argument as the tank:
--- gauges, and a hole in a wall.
---
--- IT GATHERS NOBODY BY ITSELF. It has no `auto_radius`: what an alarm runs is
--- what somebody gave it.
---
--- WHERE ITS ADDRESS COMES FROM, and what its lock is keyed to, are the
--- access point's answers exactly (structures/access/access_point.luau): a card
--- in the network socket, and the placement's own `access` word. Neither
--- is written here and neither can be.
+-- Its address is the card's in its network socket
+-- (structures/access/access_point.luau). With no card or no hub it still reads
+-- its own tile, lights its lamp and speaks.
+local area_box = require("@lib/power/area_box")
 local media_drive = require("@lib/media_drive")
 local native_panel = require("@lib/native_panel")
+local requirement_words = require("@lib/access/requirement_words")
 
 return {
     id = "air_alarm",
@@ -101,15 +59,36 @@ return {
             tags = { "floppy" },
         }),
     },
-    -- `link` is the network half -- the address, the lock, the roster,
-    -- what it could take. Linked pipe-machine controls stream through
-    -- `live.linked` in `fixtures/air_alarm.luau`; `parts` is the card socket.
+    -- tg's right-click on the box throws its lock (air_alarm_interact.dm:61-67).
+    gestures = { "secondary" },
+    interaction_labels = {
+        secondary = { label = "lunatic/tfs:ui.affordance.toggle_lock" },
+    },
+    latches = { { id = "locked" } },
+    default_props = { locked = true },
+    placement = {
+        lock_access = {
+            field = area_box.LOCK_KEY,
+            kind = "choice",
+            default = "",
+            options = requirement_words.WORDS,
+            label = "lunatic/tfs:editor.prop.access",
+        },
+    },
+    -- `link` is the alarm's own place on the network. The settings of the
+    -- fixtures beside it stream through `live.linked`
+    -- (`lib/atmos/air_alarm_control.luau`); `parts` is the card socket. A hand
+    -- gets `link` of these three; `files` and `editor` are for a held laptop.
     ui = { modules = { "link", "files", "editor" }, opens_on_click = false },
     properties = native_panel.parts_properties(),
-    files = { capacity = 65536, files = 16 },
+    files = {
+        capacity = 65536,
+        files = 16,
+        seed = { { reference = "air_alarm_program" } },
+    },
     seats = { drive = { accepts = { tags = { "floppy" } } }, parts = { layout = "list", cap = 1 } },
     drive = { seat = "drive", reads = { "disl" } },
-    program_slots = { "controller" },
+    program_slots = { { id = "alarm", file = "air_alarm.disl" } },
     -- WHAT IT LOOKS LIKE IS WHAT IT IS DOING. tg draws this box shut
     -- (`alarmp`) with a lamp overlay chosen by `danger_level` (`alarm0` teal,
     -- `alarm2` yellow warning, `alarm1` red hazard) and draws no lamp while
@@ -157,18 +136,15 @@ return {
     category = "atmospherics",
     parts = { seat = "parts", slots = { "device_link" } },
     link = {
-        role = "hub",
+        role = "endpoint",
         auto_join = "wire",
-        -- Joins are made by hand; this only refuses or suspends past 17.
-        radius = 17,
-        capacity = 64,
+        reads_siblings = true,
         socket = "device_link",
-        locked = true,
-        accepts = { "atmos", "control_button" },
+        class = "atmos_alarm",
     },
     examine = {
         flavor = "A flat panel with a lamp on it, wired into the room's "
-            .. "plumbing. Every fan in here is set from this box.",
+            .. "plumbing. Every fan in here can be set from this box.",
     },
     transitions = {
         -- The crowbar, and the assembly with it: the board's one length
@@ -179,8 +155,7 @@ return {
         -- The network card is NOT listed. A `yields` list cannot know
         -- which card this box was built around, and the roster in front
         -- of it can (docs/CONTENT-SCHEMA.md §1.10b), so the card that
-        -- comes back out is the card that went in -- address, joins and
-        -- every vent in the room still bound to it.
+        -- comes back out is the card that went in, address and all.
         {
             sound = "smash",
             tool = "crowbar",

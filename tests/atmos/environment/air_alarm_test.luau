@@ -1,59 +1,26 @@
-local laptop = require("@helpers/laptop")
 local power = require("@helpers/power")
 local ui_controls = require("@helpers/ui_controls")
 
--- THE AIR ALARM: one wall box that a room's plumbing answers to.
+-- THE AIR ALARM: one wall box that minds a room's air.
 --
--- tg gives a vent pump no window at all. Its direction, its pressure
--- check and its two bounds are written by the AREA's air alarm
--- (`vent_pump.dm:24-30`), and the alarm finds what it drives by area
--- and nothing else (`my_area.air_vents`, `my_area.air_scrubbers`,
--- code/modules/atmospherics/machinery/air_alarm/_air_alarm.dm:315,332).
+-- It is an endpoint on the room's hub, and the room is its siblings: it reads
+-- the air under them, and sets the vents and scrubbers among them. Asserted
+-- here:
 --
--- This engine has no areas, so the alarm is a HUB on the device forest
--- and the room's machines JOIN it. What that buys is asserted here and
--- nowhere else:
+--   * shut, its window shows its own reading and nobody's controls; only the
+--     word it is keyed with opens it;
+--   * open, every machine beside it has its settings there, and a dial turned
+--     on the alarm is the machine's dial;
+--   * its modes, limits, lamp and voice.
 --
---   * an alarm holding nothing proxies nothing;
---   * a joined machine's whole settings pane appears under the alarm,
---     in an explicit control panel named for the machine and its address;
---   * a dial turned on the ALARM is the machine's dial;
---   * the machine's own casing goes read-only and says who has it;
---   * a lock over the alarm takes every one of those away again;
---   * and the class word keeps the comms boxes out of all of it.
---
--- What a vent DOES with a setpoint is vent_panel_test.luau's; who may
--- join what is network_test.luau's. This file is the seam between them.
+-- Whose air counts and what the network hears are air_alarm_network_test.luau's;
+-- what a vent does with a setpoint is vent_panel_test.luau's.
 
 local ONE_ATM = 101.325
 local TUNED = 150.0
 
--- UI labels are tagged: `plain` carries display text; `keyed` carries a
--- namespaced reference and args. Assertions keep those shapes distinct.
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. tostring(a) .. " vs " .. tostring(b))
-end
-
--- The document's own node on its network: `address` or `state`.
-local function link(ui: ui_controls.Record, key: string): string?
-    if ui.link == nil then
-        return nil
-    end
-    local value = ui_controls.record(ui.link)[key]
-    if key == "state" then
-        return ui_controls.label_reference(value, "structural")
-    end
-    return ui_controls.text(value)
-end
-
-local function rows(ui: ui_controls.Record, field)
-    local out: { ui_controls.Record } = {}
-    for _, row in ipairs(ui_controls.rows(ui.toggles or {})) do
-        if row.field == field then
-            out[#out + 1] = row
-        end
-    end
-    return out
 end
 
 local function dial(ui: ui_controls.Record, field: string): ui_controls.Record?
@@ -72,30 +39,50 @@ local function dial(ui: ui_controls.Record, field: string): ui_controls.Record?
     return nil
 end
 
--- The explicit identity of a named machine's linked control panel.
-local function proxied(ui: ui_controls.Record, name: string): (string?, string?)
+-- The address of the machine called `name` among those the alarm shows.
+local function beside(ui: ui_controls.Record, name: string): string?
     for _, panel in ipairs(ui_controls.linked(ui)) do
-        local panel_name = ui_controls.text(panel.name)
-        if panel_name == name then
-            return panel_name, ui_controls.text(panel.address)
+        if ui_controls.text(panel.name) == name then
+            return ui_controls.text(panel.address)
         end
     end
-    return nil, nil
+    return nil
 end
 
--- Every linked endpoint disclosed on the alarm's `live.linked` feed.
-local function scoped(ui: ui_controls.Record): { ui_controls.Record }
-    return ui_controls.linked(ui)
+-- What the alarm's own script put in its window, whichever document holds it.
+local function shown(ui: ui_controls.Record): ui_controls.Record
+    local data = ui.data
+    if type(ui.script) == "table" then
+        data = ui_controls.record(ui.script).data
+    end
+    return ui_controls.record(data)
+end
+
+local function heard(player: number, needle: string): boolean
+    for _, line in t.messages(player) do
+        if string.find(line, needle, 1, true) ~= nil then
+            return true
+        end
+    end
+    return false
+end
+
+-- Right-click the alarm: its lock.
+local function throw_lock(player: number, x: number, y: number): ()
+    t.use_item(player, assert(t.target_at(player, x, y, "air_alarm")), "secondary")
+    t.run_ticks(3)
+end
+
+local function open_alarm(player: number, x: number, y: number): ui_controls.Record
+    t.click(player, x, y, assert(t.target_at(player, x, y, "air_alarm")))
+    t.run_ticks(2)
+    return ui_controls.state(player)
 end
 
 -- ---------------------------------------------------------------
 -- THE BENCH. A plated room with the plumbing on show: a vent fed by a
--- pump off a canister, a scrubber on a waste main, and along the same
--- wall the two boxes that are NOT atmospherics -- an access point and
--- a transceiver, both live, both unjoined, both well inside the
--- alarm's reach. They are the class test, and they are here
--- rather than in a second bench because "in range and refused anyway"
--- is the only thing worth asserting about them.
+-- pump off a canister, a scrubber on a waste main and the alarm, all on
+-- the one box that feeds them. Nobody joined anything.
 -- ---------------------------------------------------------------
 t.world(
     [==[(
@@ -122,7 +109,7 @@ t.world(
                 "#............ag#",
                 "################",
             ],
-            items: [(7, 2, "id_engineering"), (9, 2, "laptop")],
+            items: [(7, 2, "id_engineering")],
             // The waste main runs out under the west wall, so the scrubber has
             // somewhere to put what it takes (tests/room_devices_test.luau).
             conduits: [
@@ -168,11 +155,9 @@ t.world(
                 // default, because this box is nothing at all without one and a
                 // bench should say so (docs/map-properties/placements.md,
                 // "Sockets").
-                (6, 1, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
-                (9, 1, "access_point", { "mount": "north" }),
+                (6, 1, "air_alarm", { "lock_access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
                 (13, 3, "apn"),
             ],
-            machines: [(11, 1, "transceiver")],
         ),
     ],
     roof: [
@@ -195,153 +180,52 @@ local p = t.join()
 t.tick()
 t.run_seconds(1)
 
--- Every machine on this bench stands on the north row and every walk
--- is along the south one, so the crewman is always a step away from
--- whatever they are about to touch. Reach is real here: a panel is
--- something you open by standing at the box.
-local function walk_to(x)
-    for _ = 1, 24 do
-        local at = t.pos(p)
-        if at == x then
-            return
-        end
-        local direction: "east" | "west" = if at < x then "east" else "west"
-        t.move(p, direction)
-        t.run_ticks(4)
-    end
-    error("could not walk to x=" .. x .. ", stuck at " .. t.pos(p))
-end
+-- ---------------------------------------------------------------
+-- 1. SHUT. The window opens for anybody and shows the air, and nobody's
+--    controls: the alarm has no network lock to hide them for it.
+-- ---------------------------------------------------------------
+local panel = open_alarm(p, 6, 1)
+assert(shown(panel).locked == true, "a fresh alarm is shut")
+assert(#ui_controls.rows(shown(panel).readouts) >= 4, "it shows what it reads all the same")
+assert(#ui_controls.linked(panel) == 0, "and nothing of the machines beside it")
+assert(shown(panel).actions == nil and shown(panel).limits == nil, "nor a thing to press")
+throw_lock(p, 6, 1)
+assert(heard(p, "Access denied."), "a bare hand does not open it")
 
-local function open(x, y, id)
-    t.ui_close(p)
-    t.tick()
-    walk_to(x)
-    t.click(p, x, y, assert(t.target_at(p, x, y, id)))
-    t.tick()
-    local panel = ui_controls.state(p)
-    assert(
-        panel ~= nil,
-        tostring(id or "the machine") .. " at " .. x .. "," .. y .. " wears a panel"
-    )
-    return panel
-end
-
--- ---------------------------------------------------------------
--- 1. THE TWO BOXES THAT ARE NOT ATMOSPHERICS, first, because their
---    addresses are what the rest of the file needs to prove a
---    NEGATIVE. Both draw the `link` module, so both print their own
---    address to anybody standing at them -- an identifier and never a
---    credential (docs/devices/addresses.md).
--- ---------------------------------------------------------------
--- The access point answers only a held laptop; its lock screen still
--- prints the address.
-walk_to(9)
-laptop.ready(p, 9, 2)
-local point =
-    link(assert(laptop.connect(p, 9, 1, "access_point"), "the laptop connects"), "address")
-laptop.close(p)
-t.drop(p)
-t.run_ticks(2)
-assert(point ~= nil and #point == 17, "the access point has an address: " .. tostring(point))
--- A machine rather than a structure, so the hit-test names the tile and
--- not an id (tests/network_test.luau's router).
-local relay = link(open(11, 1, nil), "address")
-assert(relay ~= nil and #relay == 17, "and so does the transceiver: " .. tostring(relay))
-assert(relay ~= point, "two boxes, two addresses")
-
--- ---------------------------------------------------------------
--- 2. A SHUT ALARM PROXIES NOTHING.
---
--- It is a hub with a card in it, so it has an address and a state; it
--- holds nobody, so there is nothing to draw. The reach pane is not
--- "empty rows": it is NO SECTION AT ALL, which is the difference
--- between a console reporting an empty room and a console that has not
--- been given one.
--- ---------------------------------------------------------------
-local panel = open(6, 1, "air_alarm")
-local alarm = link(panel, "address")
-assert(alarm ~= nil and #alarm == 17, "the alarm's own address is on it: " .. tostring(alarm))
-assert(link(panel, "state") == "link.state.online", "a hub tops its own tree")
-assert(not rows(panel, "link_lock")[1].on, "and a fresh boot finds every lock shut")
-assert(proxied(panel, "air vent") == nil, "and no machine is drawn under it")
-assert(#scoped(panel) == 0, "not one row on it belongs to something else")
-
--- ---------------------------------------------------------------
--- 3. THE CLAIM OPENS IT, AND WHAT IT OFFERS IS ATMOSPHERICS ONLY.
---
--- Three machines stand inside the alarm's reach with a setting worth turning
--- -- the vent, the pump feeding it and the scrubber -- and so do two
--- network boxes. `accepts = { "atmos" }` is the whole difference: a
--- refused class is not a refused PRESS, it is never offered, so a
--- crewman reading this panel is not told what they may not have
--- (docs/content-schema/link.md).
--- ---------------------------------------------------------------
 t.ui_close(p)
 t.tick()
-walk_to(7)
 t.click(p, 7, 2, assert(t.target_at(p, 7, 2, "id_engineering")))
 t.run_ticks(2)
 assert(t.hands(p).held == "id_engineering", "the engineering ID is in hand")
-
-panel = open(6, 1, "air_alarm")
-ui_controls.toggle(p, "link_lock")
-t.tick()
-panel = ui_controls.state(p)
-assert(rows(panel, "link_lock")[1].on, "the engineering access opens it")
-
-local candidates: { string } = {}
-for _, row in ipairs(rows(panel, "link_join")) do
-    candidates[#candidates + 1] = ui_controls.text(row.option)
-    assert(row.option ~= point, "the access point is not on offer: wrong class")
-    assert(row.option ~= relay, "and neither is the transceiver")
-end
-assert(#candidates == 3, "the vent, the pump and the scrubber, and nothing else: " .. #candidates)
-
--- Undisclosed rows cannot generate a player gesture.
-local before = #t.ledger_rows("link_denied")
-assert(not pcall(function()
-    ui_controls.toggle(p, "link_join", point)
-end), "access point has no rendered join control")
-t.tick()
-assert(not pcall(function()
-    ui_controls.toggle(p, "link_join", relay)
-end), "transceiver has no rendered join control")
-t.tick()
-panel = ui_controls.state(p)
-assert(#rows(panel, "link_drop") == 0, "neither box is on the alarm")
-for _, row in ipairs(rows(panel, "link_join")) do
-    assert(row.option ~= point and row.option ~= relay, "and neither is on offer after the press")
-end
-assert(
-    #t.ledger_rows("link_denied") == before,
-    "a press no row owns is not a gesture, so there was nothing to refuse"
-)
+throw_lock(p, 6, 1)
 
 -- ---------------------------------------------------------------
--- 4. THE JOIN, AND THE ROOM APPEARS ON THE CONSOLE.
---
--- One explicit control panel per machine, carrying the machine name AND
--- its address, because two vents in one room are told apart by that pair
--- and a round log names only the address.
+-- 2. OPEN. The room is on it: one control panel a machine, by name and
+--    address, because two vents in one room are told apart by that pair.
 -- ---------------------------------------------------------------
-for _, mac in ipairs(candidates) do
-    ui_controls.toggle(p, "link_join", mac)
-    t.tick()
+panel = open_alarm(p, 6, 1)
+assert(shown(panel).locked == false, "the engineering access opens it")
+assert(panel.program_slots == nil and panel.files == nil, "its program is a laptop's business")
+local vent = assert(beside(panel, "air vent"), "the vent is on it")
+assert(#vent == 17, "by its address: " .. vent)
+local scrubber = beside(panel, "air scrubber")
+assert(scrubber ~= nil, "and the scrubber")
+assert(beside(panel, "pump") ~= nil, "and the pump")
+
+-- Four sliders a metric, from the low hazard to the high one.
+local limit_rows = ui_controls.rows(shown(panel).limits)
+local pressure = limit_rows[1]
+assert(pressure.metric == "pressure" and pressure.unit == "kpa", "pressure comes first")
+local bounds = ui_controls.rows(pressure.bounds)
+assert(#bounds == 4, "four bounds")
+for index, want in { 20, 50, 325, 550 } do
+    assert(bounds[index].on == true and bounds[index].stock == nil, "each on, at stock")
+    near(ui_controls.number(bounds[index].value), want, 1e-6, "in order")
 end
-panel = ui_controls.state(p)
-assert(#rows(panel, "link_drop") == 3, "the alarm holds all three")
-
-local vent_name, vent = proxied(panel, "air vent")
-assert(vent_name == "air vent" and vent ~= nil, "the vent carries its explicit identity")
-assert(#vent == 17, "the control panel carries its address: " .. vent)
-local scrubber_name, scrubber = proxied(panel, "air scrubber")
-assert(scrubber_name == "air scrubber" and scrubber ~= nil, "and the scrubber carries its explicit identity")
-local pump_name = proxied(panel, "pump")
-assert(pump_name == "pump", "and the pump carries its explicit identity")
-assert(proxied(panel, "radio transceiver") == nil, "the transceiver is in nobody's reach")
+assert(#ui_controls.rows(pressure.bookmarks) == 2, "with its bookmarks")
 
 -- ---------------------------------------------------------------
--- 5. A DIAL ON THE ALARM IS THE VENT'S DIAL.
+-- 3. A DIAL ON THE ALARM IS THE VENT'S DIAL.
 --
 -- The whole point of the box, in one press. The row key is the
 -- machine's address and the machine's own field name, so the alarm
@@ -382,7 +266,7 @@ assert(
 )
 
 -- ---------------------------------------------------------------
--- 5b. REMOTE FILTER CAP (16) AND FORGED REMOTE PAYLOAD HARDENING.
+-- 3b. REMOTE FILTER CAP (16) AND FORGED REMOTE PAYLOAD HARDENING.
 -- ---------------------------------------------------------------
 local errs_before = #t.script_errors()
 local refused_before = #t.ledger_rows("script_effect_refused")
@@ -471,222 +355,261 @@ for _, bad_num in ipairs({ "nan", "inf", "-inf", "1e400", "abc" }) do
 end
 
 -- ---------------------------------------------------------------
--- 6. AND THE VENT'S OWN CASING IS READ-ONLY.
---
--- This is the half that makes the console mean something. A machine
--- somebody else is driving must not also be a machine a passer-by
--- reaches down and re-sets, and it must SAY who has it -- an address
--- being the only thing anybody can act on afterwards.
+-- 4. SHUT IT AGAIN and every window on it closes, so no reader keeps the
+--    controls it was opened with.
 -- ---------------------------------------------------------------
-local casing = open(2, 1, "vent")
-local controller = ui_controls.record(assert(ui_controls.live(casing).controller, "it names who controls it"))
-assert(
-    controller.value == alarm,
-    "and names the box that has it: " .. tostring(controller.value)
-)
-assert(ui_controls.node(p, "/controlled") ~= nil, "the casing draws the remote-control notice")
-assert(ui_controls.node(p, "/toggle/on/switch").disabled == true, "a paired vent disables its local switch")
-assert(ui_controls.node(p, "/set/target_kpa/value").disabled == true, "and its local dials too")
-
--- ---------------------------------------------------------------
--- 7. LOCK IT AGAIN AND THE ROOM GOES AWAY WITH THE ROSTER.
---
--- A shut lock hides the alarm's members, and the proxied machines ARE
--- its members: hiding one and drawing the other would be a lock that
--- protects a list and hands over the controls it names
--- (docs/tgui/modules.md).
--- ---------------------------------------------------------------
-panel = open(6, 1, "air_alarm")
-ui_controls.toggle(p, "link_lock")
-t.tick()
-panel = ui_controls.state(p)
-assert(not rows(panel, "link_lock")[1].on, "the alarm is shut again")
-assert(proxied(panel, "air vent") == nil, "and the room is off the console")
-assert(dial(panel, key) == nil, "with no dial left to turn")
-assert(link(panel, "address") == alarm, "the address stays: it was never the secret")
-
--- ---------------------------------------------------------------
--- 8. AND THE BOX SAYS ALL OF THIS FROM ACROSS THE ROOM.
---
--- tg draws this panel shut with a teal lamp over it and draws NO lamp
--- at all while it is unpowered, broken or shorted
--- (_air_alarm.dm:557, :526-527). The engine derives two states off
--- the cord and the forest and they land on exactly those two pictures,
--- so a crewman walking past reads "this room's console is dead" without
--- opening anything (`appearance.device`,
--- docs/content-schema/appearance.md).
---
--- The face is a MOUNT face throughout: the box is hung north and stays
--- hung north through every swap, which is the half a flat picture would
--- silently break.
--- ---------------------------------------------------------------
+throw_lock(p, 6, 1)
+assert(t.ui(p) == nil, "the window closes with the lock")
+panel = open_alarm(p, 6, 1)
+assert(shown(panel).locked == true and #ui_controls.linked(panel) == 0, "and opens shut")
 t.ui_close(p)
 t.tick()
+
+-- ---------------------------------------------------------------
+-- 5. AND THE BOX SAYS SO FROM ACROSS THE ROOM. tg draws this panel with a
+--    teal lamp and draws no lamp at all while it is unpowered
+--    (_air_alarm.dm:557, :526-527).
+-- ---------------------------------------------------------------
 assert(
     assert(t.structure_at(6, 1)).sprite == "air_alarm_lit_n",
-    "fed and on the air, so the lamp is on: " .. tostring(assert(t.structure_at(6, 1)).sprite)
+    "fed, so the lamp is on: " .. tostring(assert(t.structure_at(6, 1)).sprite)
 )
-assert(
-    assert(t.structure_at(9, 1)).sprite == "access_point_n",
-    "and the comms box beside it draws standby: " .. tostring(assert(t.structure_at(9, 1)).sprite)
-)
-
--- Drop the supply. Both boxes hang on cords off the one socket in the
--- middle of the room, so both go dark together -- and they go dark by
--- two different pictures, because each names its own art.
 power.cut({ { 14, 3 } }, { { 13, 3 } })
 t.run_seconds(2)
 assert(
     assert(t.structure_at(6, 1)).sprite == "air_alarm_n",
     "a dead cord is tg's no-lamp face: " .. tostring(assert(t.structure_at(6, 1)).sprite)
 )
-assert(
-    assert(t.structure_at(9, 1)).sprite == "access_point_off_n",
-    "and the comms box wears its own: " .. tostring(assert(t.structure_at(9, 1)).sprite)
-)
 
 -- ---------------------------------------------------------------
--- 9. PURE AIR ALARM POLICY: TG TLV TABLES, PRESETS, PARSERS, AND
---    MODE WRITES (`content/lib/atmos/air_alarm_policy.luau`).
+-- 6. THE LIMITS: presets, edits and what a tile earns
+--    (content/lib/atmos/air_alarm_{limits,readings}.luau).
 -- ---------------------------------------------------------------
-local alarm_policy = t.content_module("atmos/air_alarm_policy") :: any
+local limits = t.content_module("atmos/air_alarm_limits") :: any
+local readings = t.content_module("atmos/air_alarm_readings") :: any
+local OFF = limits.NO_LIMIT
 
--- Default TLV rows and presets (`air_alarm_thresholds.dm:66-117`).
-local p_std = alarm_policy.default_tlv("pressure", "standard")
-near(p_std.hazard_min, 20, 1e-6, "standard pressure hazard_min")
-near(p_std.warning_min, 50, 1e-6, "standard pressure warning_min")
-near(p_std.warning_max, 325, 1e-6, "standard pressure warning_max")
-near(p_std.hazard_max, 550, 1e-6, "standard pressure hazard_max")
-
-local t_std = alarm_policy.default_tlv("temperature", "standard")
-near(t_std.hazard_min, 270.15, 1e-6, "standard temp hazard_min")
-near(t_std.warning_min, 280.15, 1e-6, "standard temp warning_min")
-near(t_std.warning_max, 313.15, 1e-6, "standard temp warning_max")
-near(t_std.hazard_max, 340.15, 1e-6, "standard temp hazard_max")
-
-local o2_std = alarm_policy.default_tlv("o2", "standard")
-near(o2_std.hazard_min, 16, 1e-6, "o2 hazard_min")
-near(o2_std.warning_min, 19, 1e-6, "o2 warning_min")
-assert(o2_std.warning_max == -1 and o2_std.hazard_max == -1, "o2 has no upper bound")
-
-local co2_std = alarm_policy.default_tlv("co2", "standard")
-assert(co2_std.warning_min == -1 and co2_std.hazard_min == -1, "co2 has no lower bound")
-near(co2_std.warning_max, 5, 1e-6, "co2 warning_max")
-near(co2_std.hazard_max, 10, 1e-6, "co2 hazard_max")
-
-for _, poison in alarm_policy.DANGEROUS_GASES do
-    local row = alarm_policy.default_tlv(poison, "standard")
-    near(row.warning_max, 0.2, 1e-6, poison .. " dangerous warning_max")
-    near(row.hazard_max, 0.5, 1e-6, poison .. " dangerous hazard_max")
+local function limit_is(metric: string, preset: string, want: { number }): ()
+    local row = limits.stock(metric, preset)
+    for index, bound in limits.BOUNDS do
+        near(limits.bound_of(row, bound), want[index], 1e-3, `{preset} {metric} {bound}`)
+    end
 end
-for _, ignored_gas in { "n2", "water", "iodine" } do
-    local row = alarm_policy.default_tlv(ignored_gas, "standard")
-    assert(
-        row.warning_min == -1
-            and row.hazard_min == -1
-            and row.warning_max == -1
-            and row.hazard_max == -1,
-        ignored_gas .. " defaults to no_checks"
+-- tg's rows (`air_alarm_thresholds.dm:66-117`), and the gases that hurt a body
+-- of this pack sooner than tg would say so.
+limit_is("pressure", "standard", { 20, 50, 325, 550 })
+limit_is("temperature", "standard", { 270.15, 280.15, 313.15, 340.15 })
+limit_is("o2", "standard", { 16, 19, OFF, OFF })
+limit_is("co2", "standard", { OFF, OFF, 5, 10 })
+limit_is("ammonia", "standard", { OFF, OFF, 0.2, 0.5 })
+limit_is("plasma", "standard", { OFF, OFF, 0.025, 0.05 })
+limit_is("chlorine", "standard", { OFF, OFF, 0.2, 0.4 })
+limit_is("hcn", "standard", { OFF, OFF, 0.005, 0.01 })
+limit_is("water", "standard", { OFF, OFF, OFF, OFF })
+limit_is("temperature", "cold_room", { 219.15, 239.15, 279.15, 299.15 })
+limit_is("pressure", "cold_room", { ONE_ATM * 0.8, ONE_ATM * 0.9, ONE_ATM * 1.1, ONE_ATM * 1.2 })
+limit_is("temperature", "kitchen", { 219.15, 239.15, 313.15, 340.15 })
+limit_is("pressure", "no_checks", { OFF, OFF, OFF, OFF })
+-- Every stock row is in the order an edit is held to.
+for _, metric in limits.metrics({}) do
+    assert(limits.ordered(limits.stock(metric, "standard")), metric .. " is in order")
+end
+
+-- Bounds are inclusive (`air_alarm_thresholds.dm:22-32`).
+local std = limits.stock("pressure", "standard")
+for _, case in {
+    { 20.0, "hazard" },
+    { 20.1, "warning" },
+    { 50.0, "warning" },
+    { 50.1, "none" },
+    { 325.0, "warning" },
+    { 550.0, "hazard" },
+} do
+    local value, want = case[1] :: number, case[2] :: string
+    assert(limits.check(std, value) == want, `{value} kPa is {want}`)
+end
+assert(limits.check(limits.stock("pressure", "no_checks"), 0) == "none", "no limit, no word")
+
+-- What one tile's air earns, a cause at a time.
+local STANDARD = limits.set_of({}, "standard")
+local function judged(gases: { [string]: number }, pressure_kpa: number, temp_k: number): any
+    local contents = {}
+    for key, moles in gases do
+        contents[key] = { gas = moles }
+    end
+    contents.lube = { liquid = 4900 }
+    return readings.judge(
+        STANDARD,
+        { pressure_kpa = pressure_kpa, temp_k = temp_k, moles = 5000, contents = contents }
     )
 end
+local function causes_are(judgment: any, want: { [string]: string }, what: string): ()
+    for _, cause in readings.CAUSES do
+        assert(
+            judgment.causes[cause] == want[cause],
+            `{what}: {cause} is {judgment.causes[cause]}, not {want[cause]}`
+        )
+    end
+end
+causes_are(judged({ o2 = 21, n2 = 79 }, ONE_ATM, 293.15), {}, "air over a puddle")
+causes_are(judged({ n2 = 100 }, ONE_ATM, 293.15), { oxygen = "hazard" }, "nitrogen")
+causes_are(judged({ o2 = 22, n2 = 72, co2 = 6 }, 100, 293.15), { toxic = "warning" }, "stale air")
+causes_are(judged({ o2 = 22, n2 = 77.96, plasma = 0.04 }, 100, 293.15), { toxic = "warning" }, "a trace")
+causes_are(judged({ o2 = 22, n2 = 77.4, plasma = 0.6 }, 100, 293.15), { toxic = "hazard" }, "plasma")
+causes_are(judged({ o2 = 22, n2 = 78 }, 100, 400), { temperature = "hazard" }, "an oven")
+causes_are(judged({}, 0, 2.7), { pressure = "hazard", oxygen = "hazard" }, "nothing at all")
 
-local t_cold = alarm_policy.default_tlv("temperature", "cold_room")
-near(t_cold.hazard_min, 219.15, 1e-6, "cold_room temp hazard_min")
-near(t_cold.warning_min, 239.15, 1e-6, "cold_room temp warning_min")
-near(t_cold.warning_max, 279.15, 1e-6, "cold_room temp warning_max")
-near(t_cold.hazard_max, 299.15, 1e-6, "cold_room temp hazard_max")
-local p_cold = alarm_policy.default_tlv("pressure", "cold_room")
-near(p_cold.hazard_min, ONE_ATM * 0.8, 1e-4, "cold_room pressure hazard_min")
-near(p_cold.hazard_max, ONE_ATM * 1.2, 1e-4, "cold_room pressure hazard_max")
-local t_kitchen = alarm_policy.default_tlv("temperature", "kitchen")
-near(t_kitchen.warning_min, 239.15, 1e-6, "kitchen temp warning_min")
-near(t_kitchen.hazard_max, 340.15, 1e-6, "kitchen temp hazard_max")
-local p_nocheck = alarm_policy.default_tlv("pressure", "no_checks")
-assert(p_nocheck.hazard_min == -1 and p_nocheck.hazard_max == -1, "no_checks ignores pressure")
+-- The line it speaks (`_air_alarm.dm:602-624`), and this pack's two for gas.
+local speech = readings.WARNING_KEYS
+local BREATHABLE = { o2 = 21, n2 = 79 }
+for _, case in {
+    { 10, 250, "low_pressure_low_temp" },
+    { 10, 360, "low_pressure_high_temp" },
+    { 600, 360, "high_pressure_high_temp" },
+    { 600, 250, "high_pressure_low_temp" },
+    { 10, 293, "low_pressure" },
+    { 600, 293, "high_pressure" },
+    { ONE_ATM, 250, "low_temp" },
+    { ONE_ATM, 360, "high_temp" },
+} do
+    local judgment = judged(BREATHABLE, case[1] :: number, case[2] :: number)
+    assert(readings.warning_key(judgment) == speech[case[3]], tostring(case[3]))
+end
+assert(readings.warning_key(judged({ n2 = 100 }, ONE_ATM, 293)) == speech.oxygen, "no oxygen")
+assert(
+    readings.warning_key(judged({ o2 = 60, n2 = 39, plasma = 1 }, 10, 293)) == speech.toxic,
+    "gas before pressure"
+)
+assert(readings.warning_key(judged(BREATHABLE, ONE_ATM, 293)) == nil, "good air, no word")
 
--- Inclusive TLV boundary checks (`air_alarm_thresholds.dm:22-32`).
-assert(alarm_policy.check_value(p_std, 20.0) == "hazard", "inclusive hazard_min")
-assert(alarm_policy.check_value(p_std, 20.1) == "warning", "above hazard_min is warning")
-assert(alarm_policy.check_value(p_std, 50.0) == "warning", "inclusive warning_min")
-assert(alarm_policy.check_value(p_std, 50.1) == "none", "inside nominal band")
-assert(alarm_policy.check_value(p_std, 325.0) == "warning", "inclusive warning_max")
-assert(alarm_policy.check_value(p_std, 550.0) == "hazard", "inclusive hazard_max")
-assert(alarm_policy.check_value(p_nocheck, 0.0) == "none", "TLV_VALUE_IGNORE disables checks")
+-- A crowded room is cut short, but its program can still find every cause at
+-- its worst in the first row that names it: the stock answer.
+local crowd, truth = {}, readings.calm()
+for index = 1, 60 do
+    local judgment = if index == 60
+        then judged({ o2 = 22, n2 = 78 }, 100, 320)
+        elseif index > 40 then judged({ n2 = 100 }, ONE_ATM, 293)
+        else judged({ o2 = 60, n2 = 39, plasma = 1 }, 100, 293)
+    readings.merge(truth, judgment)
+    crowd[index] =
+        { mac = tostring(index), class = "atmos", pressure_kpa = 100, temp_k = 293, judgment = judgment }
+end
+local rows = readings.rows(crowd)
+assert(#rows == readings.MAX_READINGS, "the list is bounded: " .. #rows)
+local say = {}
+for _, reading in rows do
+    if reading.cause ~= nil and say[reading.cause] == nil then
+        say[reading.cause] = reading.level
+    end
+end
+causes_are({ causes = say }, truth.causes, "what the program finds")
+assert(say.temperature == "warning" and say.oxygen == "hazard", "the rare ones included")
 
--- Matter evaluation: gas-only denominator, absent O2 detection, and warnings.
-local eval_ok = alarm_policy.evaluate_matter({
-    pressure_kpa = 101.325,
-    temp_k = 293.15,
-    moles = 100.0,
-    contents = { o2 = { gas = 21.0 }, n2 = { gas = 79.0 } },
-}, nil, "standard")
-assert(eval_ok.danger == "none" and eval_ok.warning_key == nil, "normal air is calm")
+-- What a program may answer.
+assert(next(readings.read_answer(nil)) == nil, "nothing is nothing to say")
+assert(readings.read_answer({ toxic = "hazard" }).toxic == "hazard", "a cause at a level")
+for _, bad in { "toxic", { toxic = "clear" }, { fire = "hazard" }, { "toxic" } } :: { any } do
+    assert(readings.read_answer(bad) == nil, "anything else is no answer")
+end
 
-local eval_liquid = alarm_policy.evaluate_matter({
-    pressure_kpa = 101.325,
-    temp_k = 293.15,
-    moles = 5000.0,
-    contents = { o2 = { gas = 21.0 }, n2 = { gas = 79.0 }, water = { liquid = 4900.0 } },
-}, nil, "standard")
-assert(eval_liquid.danger == "none", "condensed liquid moles do not dilute gas partial pressures")
+-- Edits, in the words the panel sends.
+local set = assert(limits.parse_set("pressure warning_min 80"))
+assert(set.metric == "pressure" and set.bound == "warning_min" and set.value == 80, "set parses")
+assert(assert(limits.parse_set("o2 hazard_min off")).value == OFF, "off is no limit")
+for _, bad in {
+    "pressure warning_min -99",
+    "pressure warning_min -1",
+    "pressure warning_min 1001",
+    "pressure warning_min nan",
+    "pressure bogus 10",
+    "vibes warning_min 10",
+} do
+    assert(limits.parse_set(bad) == nil, "refused: " .. bad)
+end
+local edited = assert(limits.apply({}, set, "standard"))
+near(edited.pressure.warning_min, 80, 1e-6, "the change is kept")
+local back = assert(limits.parse_reset("pressure warning_min"))
+assert(assert(limits.apply(edited, back, "standard")).pressure == nil, "and dropped at stock")
+assert(next(limits.apply(edited, assert(limits.parse_reset("all")), "standard")) == nil, "all of them")
+for _, crossed in { "pressure hazard_min 60", "pressure warning_max 560", "pressure warning_min 400" } do
+    local made, why = limits.apply({}, assert(limits.parse_set(crossed)), "standard")
+    assert(made == nil and why == "order", "out of order: " .. crossed)
+end
 
-local eval_n2_only = alarm_policy.evaluate_matter({
-    pressure_kpa = 101.325,
-    temp_k = 293.15,
-    moles = 100.0,
-    contents = { n2 = { gas = 100.0 } },
-}, nil, "standard")
-assert(eval_n2_only.danger == "hazard", "absent O2 in pressurized room triggers hazard")
+-- THE FULLEST WINDOW. `ui.open` takes a view of 1024 values at most, each table
+-- and each scalar one, and a window over it never opens. Everything at once:
+-- open and emagged, every metric changed, more gases than there is room for,
+-- none of them with a name, and more bad fixtures than it lists.
+local function values(value: unknown): number
+    local count = 1
+    if type(value) == "table" then
+        for _, child in value :: { [unknown]: unknown } do
+            count += values(child)
+        end
+    end
+    return count
+end
+local METRICS = { "pressure", "temperature", "o2", "n2", "co2", "ammonia", "bromine", "chlorine",
+    "ethane", "ethanol", "fluorine", "hcn", "hydrogen", "iodine", "methane", "n2o", "plasma",
+    "tritium", "uf6", "water" }
+local VALUE_BUDGET = 900
+local alarm_panel = t.content_module("atmos/air_alarm_panel") :: any
+local everything: any = {}
+for _, metric in METRICS do
+    everything = assert(
+        limits.apply(everything, assert(limits.parse_set(metric .. " all 0")), "standard")
+    )
+end
+assert(#limits.metrics(everything) == #METRICS, "every metric has its row")
+local stray = { key = "vibes", hazard_min = 1, warning_min = 1, warning_max = 1, hazard_max = 1 }
+assert(next(limits.from_entries({ stray })) == nil, "and nothing else ever has")
+local air, bad = {}, {}
+for index = 1, 30 do
+    air[index] = { key = "unnamed_" .. index, partial_kpa = index, share = index / 465, alert = "none" }
+    bad[index] = {
+        entity = { name = "air sensor" },
+        mac = tostring(index),
+        class = "sensor",
+        pressure_kpa = 0,
+        temp_k = 400,
+        judgment = {
+            causes = { toxic = "hazard", temperature = "hazard", pressure = "hazard", oxygen = "hazard" },
+        },
+    }
+end
+air[1].alert, air[2].alert = "warning", "hazard"
+local fullest, fullest_acts = alarm_panel.build({
+    locked = false,
+    online = true,
+    mode = "vent_siphon",
+    danger = "hazard",
+    preset = "standard",
+    manual_alarm = true,
+    emagged = true,
+    program_faulted = true,
+    overrides = everything,
+    detail = {
+        pressure_kpa = 0,
+        temp_k = 400,
+        pressure_alert = "hazard",
+        temp_alert = "hazard",
+        gases = air,
+    },
+    samples = bad,
+})
+assert(values(fullest) <= VALUE_BUDGET, "the fullest window fits: " .. values(fullest))
+local act_count = 0
+for _ in fullest_acts do
+    act_count += 1
+end
+assert(act_count <= 32, "with no more acts than a window may have: " .. act_count)
+assert(#fullest.sources == 8 and #fullest.gases == 8 and fullest.more_gases == 22, "lists are cut")
+assert(
+    fullest.gases[1].kpa == 2 and fullest.gases[2].kpa == 1 and fullest.gases[3].kpa == 30,
+    "a hazard, a warning, then the most of it"
+)
 
-local eval_co2_warn = alarm_policy.evaluate_matter({
-    pressure_kpa = 100.0,
-    temp_k = 293.15,
-    moles = 100.0,
-    contents = { o2 = { gas = 22.0 }, n2 = { gas = 72.0 }, co2 = { gas = 6.0 } },
-}, nil, "standard")
-assert(eval_co2_warn.danger == "warning", "6 kPa CO2 triggers minor warning")
-
-local eval_plasma_warn = alarm_policy.evaluate_matter({
-    pressure_kpa = 100.0,
-    temp_k = 293.15,
-    moles = 100.0,
-    contents = { o2 = { gas = 22.0 }, n2 = { gas = 77.7 }, plasma = { gas = 0.3 } },
-}, nil, "standard")
-assert(eval_plasma_warn.danger == "warning", "0.3 kPa plasma triggers minor warning")
-
-local eval_plasma_haz = alarm_policy.evaluate_matter({
-    pressure_kpa = 100.0,
-    temp_k = 293.15,
-    moles = 100.0,
-    contents = { o2 = { gas = 22.0 }, n2 = { gas = 77.4 }, plasma = { gas = 0.6 } },
-}, nil, "standard")
-assert(eval_plasma_haz.danger == "hazard", "0.6 kPa plasma triggers major hazard")
-
--- All eight tg pressure/temperature hazard warnings (`_air_alarm.dm:602-624`).
-local wk = alarm_policy.WARNING_KEYS
-assert(alarm_policy.warning_key_for(p_std, t_std, 10, 250) == wk.low_pressure_low_temp, "low P + low T")
-assert(alarm_policy.warning_key_for(p_std, t_std, 10, 360) == wk.low_pressure_high_temp, "low P + high T")
-assert(alarm_policy.warning_key_for(p_std, t_std, 600, 360) == wk.high_pressure_high_temp, "high P + high T")
-assert(alarm_policy.warning_key_for(p_std, t_std, 600, 250) == wk.high_pressure_low_temp, "high P + low T")
-assert(alarm_policy.warning_key_for(p_std, t_std, 10, 293) == wk.low_pressure, "low P only")
-assert(alarm_policy.warning_key_for(p_std, t_std, 600, 293) == wk.high_pressure, "high P only")
-assert(alarm_policy.warning_key_for(p_std, t_std, 101, 250) == wk.low_temp, "low T only")
-assert(alarm_policy.warning_key_for(p_std, t_std, 101, 360) == wk.high_temp, "high T only")
-
--- Threshold command parsing & mutation.
-local parsed_set = assert(alarm_policy.parse_threshold_set("pressure warning_min 80"))
-assert(parsed_set.metric == "pressure" and parsed_set.bound == "warning_min" and parsed_set.value == 80, "set parses")
-local parsed_off = assert(alarm_policy.parse_threshold_set("o2 hazard_min off"))
-assert(parsed_off.value == -1, "off maps to TLV_VALUE_IGNORE")
-assert(alarm_policy.parse_threshold_set("pressure warning_min -99") == nil, "negative value rejected")
-assert(alarm_policy.parse_threshold_set("pressure bogus 10") == nil, "unknown bound rejected")
-assert(alarm_policy.parse_threshold_set("pressure warning_min nan") == nil, "NaN rejected")
-local ov = alarm_policy.apply_threshold_edit({}, parsed_set, "standard")
-near(ov.pressure.warning_min, 80, 1e-6, "override stored")
-local parsed_rst = assert(alarm_policy.parse_threshold_reset("pressure warning_min"))
-ov = alarm_policy.apply_threshold_edit(ov, parsed_rst, "standard")
-assert(ov.pressure == nil, "reset back to default prunes override row")
-
+local alarm_modes = t.content_module("atmos/air_alarm_modes") :: any
 -- Vent & scrubber mode property mapping, including unclipped rank-2 max_kpa
 -- and skipping liquid-only sumps (`floor_kpa == nil`).
 local vent_now_clipped = {
@@ -695,18 +618,18 @@ local vent_now_clipped = {
     target_kpa = { value = ONE_ATM, min = ONE_ATM, max = 109.431 },
     siphon_above_kpa = { value = 109.431, min = ONE_ATM, max = 4500.0 },
 }
-local vent_draft = assert(alarm_policy.vent_values_for_mode("draft", vent_now_clipped))
+local vent_draft = assert(alarm_modes.vent_values_for_mode("draft", vent_now_clipped))
 near(vent_draft.target_kpa, ONE_ATM * 2, 1e-4, "draft uses unclipped rank-2 ceiling")
 near(vent_draft.release_below_kpa, ONE_ATM * 2, 1e-4, "draft release_below_kpa = 2 atm")
 near(vent_draft.siphon_above_kpa, ONE_ATM * 2 * 1.08, 1e-3, "draft dead band scales")
-local vent_refill = assert(alarm_policy.vent_values_for_mode("refill", vent_now_clipped))
+local vent_refill = assert(alarm_modes.vent_values_for_mode("refill", vent_now_clipped))
 near(vent_refill.target_kpa, ONE_ATM * 3, 1e-4, "refill targets 3 atm")
-local vent_flood = assert(alarm_policy.vent_values_for_mode("flood", vent_now_clipped))
+local vent_flood = assert(alarm_modes.vent_values_for_mode("flood", vent_now_clipped))
 near(vent_flood.target_kpa, 4500.0, 1e-4, "flood opens to full ceiling")
-local vent_vsiphon = assert(alarm_policy.vent_values_for_mode("vent_siphon", vent_now_clipped))
+local vent_vsiphon = assert(alarm_modes.vent_values_for_mode("vent_siphon", vent_now_clipped))
 assert(vent_vsiphon.on == true and vent_vsiphon.siphon_above_kpa == 0.0, "vent_siphon empties via vent")
 for _, off_mode in { "cycle", "siphon", "panic_siphon", "off" } do
-    local vw = assert(alarm_policy.vent_values_for_mode(off_mode, vent_now_clipped))
+    local vw = assert(alarm_modes.vent_values_for_mode(off_mode, vent_now_clipped))
     assert(vw.on == false, off_mode .. " shuts vents off")
 end
 
@@ -723,20 +646,20 @@ local scrub_now = {
     service = { value = "1", options = { "1", "5", "9" } },
     filter = { value = { "co2" }, options = all_gases },
 }
-local sc_contam = assert(alarm_policy.scrubber_values_for_mode("contaminated", scrub_now))
+local sc_contam = assert(alarm_modes.scrubber_values_for_mode("contaminated", scrub_now))
 assert(sc_contam.whole_air == false and sc_contam.service == "9", "contaminated widens sieve")
 assert(#sc_contam.filter == 16, "contaminated caps filter at MAX_FILTER_SUBSTANCES (16)")
 assert(table.find(sc_contam.filter, "o2") == nil and table.find(sc_contam.filter, "n2") == nil, "contaminated spares o2/n2")
 assert(table.find(sc_contam.filter, "co2") ~= nil and table.find(sc_contam.filter, "plasma") ~= nil, "contaminated prioritizes co2 & poisons")
 local sump_now = { on = { value = true }, whole_air = { value = true }, rate_lps = { value = 5.0, min = 0, max = 50.0 } }
-assert(alarm_policy.scrubber_values_for_mode("panic_siphon", sump_now) == nil, "liquid sump pump skipped")
-assert(alarm_policy.should_cycle_replace("cycle", 5.066) == true, "cycle auto-replaces below 0.05 atm")
-assert(alarm_policy.should_cycle_replace("cycle", 5.067) == false, "cycle waits at or above 0.05 atm")
-assert(alarm_policy.should_cycle_replace("siphon", 0.5) == false, "siphon does not auto-refill")
+assert(alarm_modes.scrubber_values_for_mode("panic_siphon", sump_now) == nil, "liquid sump pump skipped")
+assert(alarm_modes.should_cycle_replace("cycle", 5.066) == true, "cycle auto-replaces below 0.05 atm")
+assert(alarm_modes.should_cycle_replace("cycle", 5.067) == false, "cycle waits at or above 0.05 atm")
+assert(alarm_modes.should_cycle_replace("siphon", 0.5) == false, "siphon does not auto-refill")
 
 -- ---------------------------------------------------------------
--- 10. LIVE AIR ALARM MODES, REACH-PROXY ISOLATION, LOCK GATING,
---     AND CYCLE AUTO-REFILL.
+-- 7. MODES drive the vents and scrubbers beside the alarm and no others,
+--    behind its lock; and Cycle turns to Filtering by itself.
 -- ---------------------------------------------------------------
 local function status_of(player: number, x: number, y: number): ui_controls.Record
     local target = assert(t.target_at(player, x, y, "air_alarm"), "air_alarm target visible")
@@ -801,7 +724,7 @@ t.world(
                 (x: 4, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
                 (x: 5, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
                 (x: 6, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
-                // Supply main (l4) from canister in utility room into joined vent at (3, 1).
+                // Supply main (l4) from canister in utility room into the vent at (3, 1).
                 (x: 4, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
                 (x: 5, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 15),
                 // Power backbone (l2) and room circuit (l1).
@@ -820,17 +743,18 @@ t.world(
             ],
             structures: [
                 (1, 2, "player_spawn"),
-                (1, 1, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
+                (1, 1, "air_alarm", { "lock_access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
                 (2, 1, "air_scrubber", "scrubbing"),
                 (3, 1, "vent"),
-                // Unjoined sibling vent on the same APN; unpiped on l3 so it never
-                // moves air during Cycle while remaining inspectable in-room.
+                // On a hub of its own under the same box: a niece, not a sibling.
+                // Unpiped on l3, so it moves no air during Cycle.
+                (2, 2, "access_point", { "mount": "south" }),
                 (3, 2, "vent", { "channel": "l3" }),
                 (6, 1, "connector_port", { "channel": "l4", "pipe": "west" }),
                 (6, 1, "canister", { "blend": "canister_air", "open": true }),
                 (7, 2, "apn"),
             ],
-            links: [(1, 1, 2, 1), (1, 1, 3, 1)],
+            links: [(7, 2, 1, 1), (7, 2, 2, 1), (7, 2, 3, 1), (2, 2, 3, 2)],
         ),
     ],
     roof: [
@@ -859,19 +783,12 @@ assert(boot_light.lit and boot_light.color == "#00FFCC", "boot glow is normal te
 local boot_status = status_of(mp, 1, 1)
 assert(boot_status.mode == "filtering" and boot_status.danger == "none" and boot_status.preset == "standard", "boot status defaults")
 
--- Locked alarm refuses mode switches.
+-- Shut, the alarm offers no mode at all; its ID opens it.
 t.click(mp, 1, 2, assert(t.target_at(mp, 1, 2, "id_engineering")))
 t.run_ticks(2)
-t.click(mp, 1, 1, assert(t.target_at(mp, 1, 1, "air_alarm")))
-t.run_ticks(2)
-ui_controls.details(mp)
-ui_controls.script_action(mp, "mode_off")
-t.run_ticks(2)
-assert(status_of(mp, 1, 1).mode == "filtering", "locked alarm refuses mode_off")
-
--- Unlock and drive every standard mode across the two joined machines.
-ui_controls.toggle(mp, "link_lock")
-t.run_ticks(2)
+assert(shown(open_alarm(mp, 1, 1)).actions == nil, "a shut alarm offers no mode")
+throw_lock(mp, 1, 1)
+open_alarm(mp, 1, 1)
 ui_controls.details(mp)
 
 local function ledger_int(raw: unknown): number?
@@ -889,12 +806,12 @@ ui_controls.script_action(mp, "mode_off")
 t.run_ticks(2)
 local mstate = ui_controls.state(mp)
 assert(status_of(mp, 1, 1).mode == "off", "mode switched to off")
-assert(live_val(linked_live(mstate, "air vent"), "on") == false, "off shuts joined vent")
-assert(live_val(linked_live(mstate, "air scrubber"), "on") == false, "off shuts joined scrubber")
+assert(live_val(linked_live(mstate, "air vent"), "on") == false, "off shuts the vent beside it")
+assert(live_val(linked_live(mstate, "air scrubber"), "on") == false, "off shuts the scrubber beside it")
 local mode_rows = t.ledger_rows("lunatic/tfs:air_alarm_mode")
 assert(#mode_rows == mode_ledger_before + 1, "mode switch recorded on ledger")
 local last_mode_fields = ui_controls.record(mode_rows[#mode_rows].fields)
-assert(last_mode_fields.mode == "off" and ledger_int(last_mode_fields.members) == 2, "ledger records mode and 2 joined members")
+assert(last_mode_fields.mode == "off" and ledger_int(last_mode_fields.members) == 2, "ledger records mode and 2 machines")
 
 ui_controls.script_action(mp, "mode_draft")
 t.run_ticks(2)
@@ -960,32 +877,27 @@ assert(live_val(sl, "whole_air") == false and live_val(sl, "service") == "1", "f
 local filt_list = live_val(sl, "filter") :: { string }
 assert(#filt_list == 1 and filt_list[1] == "co2", "filtering scrubs co2 only")
 
--- Unjoined sibling vent on the same APN was never mutated by any mode switch.
+-- The vent on the other hub took no mode from it.
 t.ui_close(mp)
 t.tick()
 step_x(mp, 2)
 t.click(mp, 3, 2, assert(t.target_at(mp, 3, 2, "vent")))
 t.run_ticks(2)
-local sib_live = ui_controls.live(ui_controls.state(mp))
-assert(live_val(sib_live, "on") == true, "unjoined sibling vent stayed on")
-near(ui_controls.number(live_val(sib_live, "target_kpa")), ONE_ATM, 0.01, "unjoined sibling vent stayed at 1 atm")
-assert(live_val(sib_live, "controller") == nil, "unjoined sibling vent has no controller")
+local niece_live = ui_controls.live(ui_controls.state(mp))
+assert(live_val(niece_live, "on") == true, "the niece vent stayed on")
+near(ui_controls.number(live_val(niece_live, "target_kpa")), ONE_ATM, 0.01, "the niece vent stayed at 1 atm")
 
 -- Cycle mode: depressurize below 0.05 atm while locked and closed, then verify
 -- automatic switch back to Filtering and room refill.
 t.ui_close(mp)
 t.tick()
 step_x(mp, 1)
-t.click(mp, 1, 1, assert(t.target_at(mp, 1, 1, "air_alarm")))
-t.run_ticks(2)
+open_alarm(mp, 1, 1)
 ui_controls.details(mp)
 ui_controls.script_action(mp, "mode_cycle")
 t.run_ticks(2)
 assert(status_of(mp, 1, 1).mode == "cycle", "mode entered cycle")
-ui_controls.toggle(mp, "link_lock")
-t.run_ticks(2)
-t.ui_close(mp)
-t.tick()
+throw_lock(mp, 1, 1)
 
 local cycled = false
 local min_pressure = 999.0
@@ -1012,28 +924,17 @@ assert(
     refilled_pressure > 60.0 and refilled_pressure > min_pressure + 30.0,
     "vent resumed refilling room after cycle: " .. tostring(min_pressure) .. " -> " .. tostring(refilled_pressure)
 )
-t.click(mp, 1, 1, assert(t.target_at(mp, 1, 1, "air_alarm")))
-t.run_ticks(2)
-ui_controls.toggle(mp, "link_lock")
-t.run_ticks(2)
-mstate = ui_controls.state(mp)
+throw_lock(mp, 1, 1)
+mstate = open_alarm(mp, 1, 1)
 assert(live_val(linked_live(mstate, "air vent"), "on") == true, "cycle auto-refill re-enabled vent")
 assert(live_val(linked_live(mstate, "air scrubber"), "whole_air") == false, "cycle auto-refill returned scrubber to filtering")
 assert(live_val(linked_live(mstate, "air scrubber"), "service") == "1", "cycle auto-refill cleared widenet")
 assert(#t.script_errors() == 0, "zero script errors during mode bench")
 
 -- ---------------------------------------------------------------
--- 11. LIVE THRESHOLD TRIGGERS, SPOKEN WARNINGS, AND PRESETS.
+-- 8. LIVE LIMITS, SPOKEN WARNINGS AND PRESETS, on no network at all: the
+--    box feeding these rooms has no card, and none of this needs one.
 -- ---------------------------------------------------------------
-local function has_message(player: number, needle: string): boolean
-    for _, line in t.messages(player) do
-        if string.find(line, needle, 1, true) ~= nil then
-            return true
-        end
-    end
-    return false
-end
-
 t.world(
     [==[(
     name: "air alarm thresholds bench",
@@ -1063,8 +964,8 @@ t.world(
             ],
             structures: [
                 (1, 2, "player_spawn"),
-                (1, 1, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
-                (3, 2, "apn"),
+                (1, 1, "air_alarm", { "lock_access": "station.engineering", "mount": "north" }),
+                (3, 2, "apc"),
             ],
         ),
     ],
@@ -1089,10 +990,8 @@ assert(assert(t.structure_at(1, 1)).sprite == "air_alarm_lit_n", "starts teal li
 
 t.click(tp, 1, 2, assert(t.target_at(tp, 1, 2, "id_engineering")))
 t.run_ticks(2)
-t.click(tp, 1, 1, assert(t.target_at(tp, 1, 1, "air_alarm")))
-t.run_ticks(2)
-ui_controls.toggle(tp, "link_lock")
-t.run_ticks(2)
+throw_lock(tp, 1, 1)
+open_alarm(tp, 1, 1)
 ui_controls.details(tp)
 
 -- Manual alarm trigger and reset.
@@ -1107,8 +1006,8 @@ t.run_ticks(2)
 assert(status_of(tp, 1, 1).danger == "none", "manual reset clears hazard")
 assert(assert(t.structure_at(1, 1)).sprite == "air_alarm_lit_n", "normal lamp restored")
 
--- Custom TLV edits: minor warning, major hazard + spoken broadcast, reset, and invalid refusal.
-local tlv_rows_before = #t.ledger_rows("lunatic/tfs:air_alarm_threshold")
+-- Changed limits: a warning, a hazard spoken aloud, two refusals and a reset.
+local limit_rows_before = #t.ledger_rows("lunatic/tfs:air_alarm_threshold")
 ui_controls.script_input(tp, "set_threshold", "pressure warning_min 110")
 t.run_ticks(2)
 assert(status_of(tp, 1, 1).danger == "warning", "pressure <= 110 custom warning_min triggers minor warning")
@@ -1120,20 +1019,25 @@ ui_controls.script_input(tp, "set_threshold", "pressure hazard_min 105")
 t.run_ticks(2)
 assert(status_of(tp, 1, 1).danger == "hazard", "pressure <= 105 custom hazard_min triggers major hazard")
 assert(assert(t.structure_at(1, 1)).sprite == "air_alarm_hazard_n", "major hazard lamp face")
-assert(#t.ledger_rows("lunatic/tfs:air_alarm_threshold") == tlv_rows_before + 2, "both TLV edits recorded")
+assert(#t.ledger_rows("lunatic/tfs:air_alarm_threshold") == limit_rows_before + 2, "both edits recorded")
+t.run_seconds(0.6)
+ui_controls.script_input(tp, "set_threshold", "pressure hazard_min 200")
+t.run_ticks(2)
+assert(#t.ledger_rows("lunatic/tfs:air_alarm_threshold") == limit_rows_before + 2, "a hazard past its warning is refused")
+assert(heard(tp, "must stay in order"), "and says why")
 
-t.run_seconds(1.5)
-assert(has_message(tp, "Danger! Low pressure detected."), "sweep broadcasts spoken low-pressure hazard")
+t.run_seconds(2.5)
+assert(heard(tp, "Danger! Low pressure detected."), "sweep broadcasts spoken low-pressure hazard")
 
 ui_controls.script_input(tp, "reset_threshold", "pressure")
 t.run_ticks(2)
-assert(status_of(tp, 1, 1).danger == "none", "resetting pressure TLV restores calm")
-assert(assert(t.structure_at(1, 1)).sprite == "air_alarm_lit_n", "normal lamp after TLV reset")
+assert(status_of(tp, 1, 1).danger == "none", "resetting the pressure limits restores calm")
+assert(assert(t.structure_at(1, 1)).sprite == "air_alarm_lit_n", "normal lamp after the reset")
 
 t.run_seconds(0.6)
 ui_controls.script_input(tp, "set_threshold", "pressure warning_min -99")
 t.run_ticks(2)
-assert(status_of(tp, 1, 1).danger == "none", "invalid negative TLV input refused cleanly")
+assert(status_of(tp, 1, 1).danger == "none", "a negative limit is refused")
 
 -- Gas threshold escalation (CO2 minor -> major) and presets (`no_checks` / `standard`).
 for _, tile_xy in { { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 }, { 1, 2 }, { 2, 2 }, { 3, 2 } } do
@@ -1193,8 +1097,8 @@ t.world(
             ],
             structures: [
                 (1, 2, "player_spawn"),
-                (1, 1, "air_alarm", { "access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
-                (3, 2, "apn"),
+                (1, 1, "air_alarm", { "lock_access": "station.engineering", "mount": "north" }),
+                (3, 2, "apc"),
             ],
         ),
     ],
@@ -1215,22 +1119,101 @@ t.set_round_flag("lunatic/tfs:breathing", false)
 t.set_environment({ sink_k = 259.15, insolation = 0 })
 local cp = t.join()
 t.tick()
-t.run_seconds(1.5)
+t.run_seconds(2.5)
 
 assert(status_of(cp, 1, 1).danger == "hazard", "259.15 K cold room trips standard temperature hazard")
 assert(assert(t.structure_at(1, 1)).sprite == "air_alarm_hazard_n", "cold room starts on hazard face")
-assert(has_message(cp, "Danger! Low temperature detected."), "cold room broadcasts low-temperature warning")
+assert(heard(cp, "Danger! Low temperature detected."), "cold room broadcasts low-temperature warning")
 
 t.click(cp, 1, 2, assert(t.target_at(cp, 1, 2, "id_engineering")))
 t.run_ticks(2)
-t.click(cp, 1, 1, assert(t.target_at(cp, 1, 1, "air_alarm")))
-t.run_ticks(2)
-ui_controls.toggle(cp, "link_lock")
-t.run_ticks(2)
+throw_lock(cp, 1, 1)
+open_alarm(cp, 1, 1)
 ui_controls.details(cp)
 ui_controls.script_action(cp, "preset_cold_room")
 t.run_ticks(2)
 assert(status_of(cp, 1, 1).preset == "cold_room" and status_of(cp, 1, 1).danger == "none", "cold_room preset clears 259.15 K alarm")
 assert(assert(t.structure_at(1, 1)).sprite == "air_alarm_lit_n", "cold_room preset restores teal lamp")
 assert(assert(t.light_at(1, 1)).color == "#00FFCC", "cold_room preset restores teal glow")
+
+-- ---------------------------------------------------------------
+-- 9. A FULL WINDOW OPENS. Limits of nothing put every cause at fault on
+--    every tile and every gas there is on the list; eight sensors beside the
+--    alarm make more bad fixtures than the window has rows for.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "air alarm full window bench",
+    legend: {
+        '.': (composition: (components: [(component: "station_base")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'g': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+        'o': (composition: (components: [(component: "station_base")]), fixture: Some(Outlet)),
+    },
+    levels: [
+        (
+            rows: [
+                "############",
+                "#..........#",
+                "#.o.......g#",
+                "############",
+            ],
+            structures: [
+                (1, 2, "player_spawn"),
+                (1, 1, "air_alarm", { "device_link_1": "network_card", "mount": "north" }),
+                (2, 1, "air_sensor", { "mount": "north" }),
+                (3, 1, "air_sensor", { "mount": "north" }),
+                (4, 1, "air_sensor", { "mount": "north" }),
+                (5, 1, "air_sensor", { "mount": "north" }),
+                (6, 1, "air_sensor", { "mount": "north" }),
+                (7, 1, "air_sensor", { "mount": "north" }),
+                (8, 1, "air_sensor", { "mount": "north" }),
+                (9, 1, "air_sensor", { "mount": "north" }),
+                (9, 2, "apn"),
+            ],
+            links: [(9, 2, 1, 1), (9, 2, 2, 1), (9, 2, 3, 1), (9, 2, 4, 1), (9, 2, 5, 1), (9, 2, 6, 1), (9, 2, 7, 1), (9, 2, 8, 1), (9, 2, 9, 1)],
+            conduits: [
+                (x: 10, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 9, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 9, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            ],
+        ),
+    ],
+    roof: [
+        "............",
+        "............",
+        "............",
+        "............",
+    ],
+)]==],
+    7
+)
+
+t.set_round_flag("lunatic/tfs:breathing", false)
+t.set_environment({ sink_k = 293.15, insolation = 0 })
+local fp = t.join()
+t.run_seconds(2)
+throw_lock(fp, 1, 1)
+local full = open_alarm(fp, 1, 1)
+assert(shown(full).limits ~= nil, "it opens on ordinary air")
+ui_controls.details(fp)
+for _, metric in METRICS do
+    ui_controls.script_input(fp, "set_threshold", metric .. " all 0")
+    t.run_seconds(0.6)
+end
+t.ui_close(fp)
+t.tick()
+full = open_alarm(fp, 1, 1)
+local seen = shown(full)
+assert(#ui_controls.rows(seen.limits) == #METRICS, "the full window opens, with every metric")
+assert(#ui_controls.rows(seen.sources) == 8, "eight fixtures")
+assert(#ui_controls.rows(seen.gases) == 8 and seen.more_gases == 10, "eight gases and ten more")
+assert(values(seen) <= VALUE_BUDGET, "inside its budget: " .. values(seen))
 assert(#t.script_errors() == 0, "zero script errors across all air alarm tests")

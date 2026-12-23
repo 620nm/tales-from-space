@@ -80,12 +80,13 @@ end
 function radio_relay.carry(
     ev: RadioCarryPayload
 ): { canceled: boolean } | { text: string, channel: string }
-    local answer = program_slot.run(ev.self, "carry", {
+    local result = program_slot.run(ev.self, "carry", {
         content = ev.text,
         channel = ev.channel,
         source = ev.speaker.name,
         pass = ev.hop,
-    })
+    }, { memory = true })
+    local answer = if result.outcome == "ran" then result.value else nil
     if type(answer) ~= "table" then
         return { text = ev.text, channel = ev.channel }
     end

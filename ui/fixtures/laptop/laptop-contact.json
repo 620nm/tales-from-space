@@ -53,7 +53,7 @@
             }
           ],
           "program_slots": [
-            { "id": "relay", "file": "relay.disl", "uid": 1, "runs": 12, "faults": 0, "state": {"keyed": {"reference": {"structural": "program_slots.state.loaded"}, "args": []}} }
+            { "id": "relay", "file": "relay.disl", "uid": 1, "runs": 12, "faults": 0, "state": {"keyed": {"reference": {"structural": "program_slots.state.loaded"}, "args": []}}, "stock": null, "altered": false }
           ],
           "stores": [
             {

@@ -1,4 +1,8 @@
 {
     "languageMode": "nonstrict",
-    "globals": ["event", "devices", "mem"]
+    "globals": [
+        "event", "devices", "mem",
+        "feed", "warnings", "settings", "beat",
+        "readings", "limits", "power", "contents"
+    ]
 }

@@ -7,8 +7,8 @@ local conduit_channels = require("@helpers/conduit_channels")
 -- recharged at 2 W (content/structures/power/light.luau; cell.dm:237,
 -- lights.dm:2). The engine decides where a fitting draws from -- the
 -- grid, its own cell, or nothing -- and says so on the edge; what it
--- looks like on its cell is content/fixtures/light.luau: tg's vivid red
--- at a quarter of its reach and three quarters of its power
+-- looks like on its cell is its program's (reference/scripts/light.luau):
+-- dull amber at a quarter of its reach and three quarters of its power
 -- (light.dm:67-73, :536-538).
 --
 -- The room here is one its panel does NOT keep on reserve: the panel

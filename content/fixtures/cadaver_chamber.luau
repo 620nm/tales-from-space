@@ -15,6 +15,7 @@ local tray = require("@lib/closets/tray")
 local content = { id = "cadaver_chamber" }
 
 if sim ~= nil then
+    sim.define("entity_field", chamber_watch.FAULT, { schema = "bool", replicate = "server" })
     local watch_timer = sim.define("timer", chamber_watch.WATCH_TIMER, { scope = "entity" })
     watch_timer:handle("timer.fire", { kind = "react" }, chamber_watch.on_timer_fire)
     local prune_timer = sim.define("timer", chamber_watch.PRUNE_TIMER, { scope = "round" })

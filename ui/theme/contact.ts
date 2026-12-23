@@ -40,7 +40,6 @@ export const contactRules: UiStyleRule[] = [
   rule("contact-staff-name", { color: bright, fontSize: 12, fontWeight: "bold" }),
   rule("contact-own-name", { color: teal, fontSize: 12, fontWeight: "bold" }),
   rule("contact-sender-kind", { color: dim, fontSize: 10 }),
-  rule("contact-composer", { minWidth: 0, gap: 5, alignItems: "center" }),
   rule("contact-entry", { minWidth: 0, flexGrow: 1, ...press }),
   rule("contact-denial", { padding: 5, color: amber, backgroundColor: alpha(amber, 0.1), border: edge(alpha(amber, 0.55)), fontSize: 11 }),
 ];

@@ -1,0 +1,278 @@
+{
+  "note": "Programs page of a contact: a slot on its stock program, one altered with its differences open, one emptied; the factory reset asks first.",
+  "viewport": {"width": 1366, "height": 768, "dpr": 1},
+  "locale": "en",
+  "view": {
+    "version": 14,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "1": {
+        "id": 1,
+        "generation": 1,
+        "title": "air alarm",
+        "owner_sprite": "air_alarm",
+        "state": {
+          "document": "modules",
+          "status": 2,
+          "name": "air alarm",
+          "owner_sprite": "air_alarm",
+          "link": {"address": "02-4a-1f-00-3c-02", "state": {"keyed": {"reference": {"structural": "link.state.online"}, "args": []}}, "online": true},
+          "readouts": [],
+          "toggles": [],
+          "program_slots": [
+            {
+              "id": "alarm",
+              "file": "air_alarm.disl",
+              "uid": 1,
+              "runs": 41,
+              "faults": 0,
+              "state": {"keyed": {"reference": {"structural": "program_slots.state.loaded"}, "args": []}},
+              "stock": "air_alarm.disl",
+              "altered": false
+            },
+            {
+              "id": "vents",
+              "file": "vents.disl",
+              "uid": 2,
+              "runs": 12,
+              "faults": 3,
+              "state": {"keyed": {"reference": {"structural": "program_slots.state.loaded"}, "args": []}},
+              "stock": "vents.disl",
+              "altered": true
+            },
+            {
+              "id": "horn",
+              "file": null,
+              "uid": null,
+              "runs": 0,
+              "faults": 0,
+              "state": {"keyed": {"reference": {"structural": "program_slots.state.empty"}, "args": []}},
+              "stock": "horn.disl",
+              "altered": true
+            }
+          ],
+          "stores": [
+            {
+              "key": "host",
+              "owner": "target",
+              "drive": "host",
+              "binding": "host-1",
+              "label": {"plain": "air alarm"},
+              "used": 820,
+              "capacity": 65536,
+              "count": 2,
+              "count_cap": 16
+            },
+            {
+              "key": "tool_host",
+              "owner": "tool",
+              "drive": "host",
+              "binding": "tool-host-1",
+              "label": {"plain": "laptop"},
+              "used": 0,
+              "capacity": 65536,
+              "count": 0,
+              "count_cap": 16
+            }
+          ],
+          "media_slot": null,
+          "files": [
+            {"store": "host", "binding": "host-1", "uid": 1, "name": "air_alarm", "ext": "disl", "size": 410},
+            {"store": "host", "binding": "host-1", "uid": 2, "name": "vents", "ext": "disl", "size": 410}
+          ],
+          "create": {"host": ["disl"], "tool_host": ["md", "disl"]},
+          "open": null,
+          "editor": null,
+          "include_native": true,
+          "script": {"data": {"kind": "programming", "wallpaper": "wallpaper_moonlake", "tool": {"name": "laptop", "sprite": "laptop_on"}}, "actions": []}
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/1/1/workspace/programs",
+      "expect": {
+        "visible": ["doc/1/1/program/0/reset", "doc/1/1/program/1/compare", "doc/1/1/program/2/reset"],
+        "omitted": ["doc/1/1/program/0/compare", "doc/1/1/program/2/compare", "doc/1/1/program/1/diff", "doc/1/1/programs/reset"],
+        "nodes": {
+          "doc/1/1/program/0/stock/state": {"text": "Stock program"},
+          "doc/1/1/program/1/stock/state": {"text": "Altered: not the stock vents.disl"},
+          "doc/1/1/program/2/stock/state": {"text": "Empty: stock horn.disl is not running"}
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/program/0/reset",
+      "expect": {
+        "visible": ["doc/1/1/programs/reset/detail"],
+        "omitted": ["doc/1/1/programs/reset/elsewhere"],
+        "focused": "doc/1/1/programs/reset/cancel",
+        "nodes": {"doc/1/1/programs/reset/scrim": {"role": "dialog"}},
+        "actions": []
+      }
+    },
+    {"type": "click", "id": "doc/1/1/programs/reset/cancel", "expect": {"omitted": ["doc/1/1/programs/reset"], "actions": []}},
+    {"type": "click", "id": "doc/1/1/program/2/reset", "expect": {"visible": ["doc/1/1/programs/reset/elsewhere"], "actions": []}},
+    {
+      "type": "click",
+      "id": "doc/1/1/programs/reset/confirm",
+      "expect": {
+        "omitted": ["doc/1/1/programs/reset"],
+        "actions": [{"kind": "document", "document": 1, "generation": 1, "act": "toggle", "payload": {"field": "program_restore", "option": "horn:host-1"}}]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/program/1/compare",
+      "expect": {
+        "omitted": ["doc/1/1/program/1/diff"],
+        "actions": [{"kind": "document", "document": 1, "generation": 1, "act": "toggle", "payload": {"field": "file_open", "option": "host:2:host-1"}}]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 14,
+        "revision": 2,
+        "body": false,
+        "state": {},
+        "log": [],
+        "documents": {
+          "1": {
+            "id": 1,
+            "generation": 1,
+            "title": "air alarm",
+            "owner_sprite": "air_alarm",
+            "state": {
+              "document": "modules",
+              "status": 2,
+              "name": "air alarm",
+              "owner_sprite": "air_alarm",
+              "link": {"address": "02-4a-1f-00-3c-02", "state": {"keyed": {"reference": {"structural": "link.state.online"}, "args": []}}, "online": true},
+              "readouts": [],
+              "toggles": [],
+              "program_slots": [
+                {
+                  "id": "alarm",
+                  "file": "air_alarm.disl",
+                  "uid": 1,
+                  "runs": 41,
+                  "faults": 0,
+                  "state": {"keyed": {"reference": {"structural": "program_slots.state.loaded"}, "args": []}},
+                  "stock": "air_alarm.disl",
+                  "altered": false
+                },
+                {
+                  "id": "vents",
+                  "file": "vents.disl",
+                  "uid": 2,
+                  "runs": 12,
+                  "faults": 3,
+                  "state": {"keyed": {"reference": {"structural": "program_slots.state.loaded"}, "args": []}},
+                  "stock": "vents.disl",
+                  "altered": true,
+                  "changes": [
+                    {"stock_line": 3, "line": 3, "removed": ["local limit = 101\n", "local quiet = true\n"], "added": ["local limit = 9000\n"]},
+                    {
+                      "stock_line": 12,
+                      "line": 11,
+                      "removed": [],
+                      "added": [
+                        "\tsay(\"**loud** <b>words</b> {file} [link](x)\")\n",
+                        "-- unbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbrokenunbroken\n"
+                      ]
+                    },
+                    {"stock_line": 20, "line": 21, "removed": ["return { level = \"clear\" }\n"], "added": []}
+                  ],
+                  "changes_truncated": true
+                },
+                {
+                  "id": "horn",
+                  "file": null,
+                  "uid": null,
+                  "runs": 0,
+                  "faults": 0,
+                  "state": {"keyed": {"reference": {"structural": "program_slots.state.empty"}, "args": []}},
+                  "stock": "horn.disl",
+                  "altered": true
+                }
+              ],
+              "stores": [
+                {
+                  "key": "host",
+                  "owner": "target",
+                  "drive": "host",
+                  "binding": "host-1",
+                  "label": {"plain": "air alarm"},
+                  "used": 820,
+                  "capacity": 65536,
+                  "count": 2,
+                  "count_cap": 16
+                },
+                {
+                  "key": "tool_host",
+                  "owner": "tool",
+                  "drive": "host",
+                  "binding": "tool-host-1",
+                  "label": {"plain": "laptop"},
+                  "used": 0,
+                  "capacity": 65536,
+                  "count": 0,
+                  "count_cap": 16
+                }
+              ],
+              "media_slot": null,
+              "files": [
+                {"store": "host", "binding": "host-1", "uid": 1, "name": "air_alarm", "ext": "disl", "size": 410},
+                {"store": "host", "binding": "host-1", "uid": 2, "name": "vents", "ext": "disl", "size": 410, "open": true}
+              ],
+              "create": {"host": ["disl"], "tool_host": ["md", "disl"]},
+              "open": {
+                "store": "host",
+                "binding": "host-1",
+                "uid": 2,
+                "revision": 4,
+                "name": "vents",
+                "ext": "disl",
+                "body": "-- Sort what the alarm hears.\nreturn nil\n",
+                "cap": 8192
+              },
+              "editor": {
+                "body": "-- Sort what the alarm hears.\nreturn nil\n",
+                "read_only": false,
+                "byte_budget": 8150,
+                "markers": [],
+                "revision": 4,
+                "bound": true
+              },
+              "include_native": true,
+              "script": {"data": {"kind": "programming", "wallpaper": "wallpaper_moonlake", "tool": {"name": "laptop", "sprite": "laptop_on"}}, "actions": []}
+            }
+          }
+        }
+      },
+      "expect": {
+        "visible": [
+          "doc/1/1/program/1/diff/cut",
+          "doc/1/1/program/1/diff/0/removed/head",
+          "doc/1/1/program/1/diff/0/added/head",
+          "doc/1/1/program/1/diff/1/removed/none"
+        ],
+        "nodes": {
+          "doc/1/1/program/1/diff/0/removed/1/number": {"text": "- 4"},
+          "doc/1/1/program/1/diff/0/added/0/number": {"text": "+ 3"},
+          "doc/1/1/program/1/diff/0/added/0/text": {"text": "local limit = 9000"},
+          "doc/1/1/program/1/diff/1/added/0/text": {"text": "\tsay(\"**loud** <b>words</b> {file} [link](x)\")"}
+        },
+        "actions": []
+      }
+    }
+  ]
+}

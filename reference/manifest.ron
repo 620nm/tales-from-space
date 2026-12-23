@@ -23,4 +23,28 @@
         ext: "md",
         path: "text/blood-type-compatibility.md",
     ),
+    (
+        id: "light_program",
+        name: "light",
+        ext: "disl",
+        path: "scripts/light.luau",
+    ),
+    (
+        id: "air_alarm_program",
+        name: "air_alarm",
+        ext: "disl",
+        path: "scripts/air_alarm.luau",
+    ),
+    (
+        id: "area_power_program",
+        name: "area_power",
+        ext: "disl",
+        path: "scripts/area_power.luau",
+    ),
+    (
+        id: "cadaver_chamber_program",
+        name: "cadaver_chamber",
+        ext: "disl",
+        path: "scripts/cadaver_chamber.luau",
+    ),
 ]

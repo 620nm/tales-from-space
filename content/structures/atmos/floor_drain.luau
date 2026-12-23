@@ -28,6 +28,14 @@ return {
     name = "floor drain",
     sprite = "floor_drain",
     occupancy = {},
+    -- On the room's network, so an air alarm can read the tile it drains. Its
+    -- own class keeps it out of an airlock program's hands (lib/controller.luau).
+    link = {
+        device_link_interface = true,
+        role = "endpoint",
+        auto_join = "nearest",
+        class = "drain",
+    },
     examine = {
         flavor = "A grated hole in the deck. Whatever is spilled goes down it, eventually.",
     },

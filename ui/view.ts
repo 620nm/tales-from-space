@@ -227,6 +227,11 @@ export const withItem = (node: UiNode, token: string): UiNode => ({
   item: token,
 });
 
+/** Nodes a document may spend: the protocol's per-tree budget of 2048
+ *  (docs/pack-ui/components.md) less a share for an editor's own rows (~32),
+ *  the screen wrappers and slack. One over faults the whole interface. */
+export const TREE_ROOM = 2048 - 128;
+
 /** Nodes in a subtree, against the protocol's per-tree budget. */
 export const nodeCount = (nodes: UiNode[]): number =>
   nodes.reduce((sum, node) => sum + 1 + nodeCount(node.children ?? []), 0);

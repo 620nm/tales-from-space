@@ -362,7 +362,7 @@ gateway; running a game server alone does not host its executable bootstrap.
   back through `t.conduit_law` rather than spelling twice;
   `lib/netmsg.luau` owns every word one device says to another over the
   station's own network — the two payload kinds a station sends, and
-  what each named light flag does to a tube.
+  how a warning of each cause looks on a light.
 
 ### Luau formatting
 

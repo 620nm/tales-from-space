@@ -11,7 +11,8 @@ The guest receives `event`, `devices`, `directory` and persistent `mem`.
 class, coordinates, native door or vent readouts, and directional `air`
 sense samples. Kind is `door`, `vent`, `button` or `sensor`: doors and vents
 self-sense through `air` and need no sensing fittings, while a bare
-air-sensor endpoint arrives as `sensor`. `directory` is a separate,
+air-sensor endpoint arrives as `sensor`. A floor drain or scupper (class
+`drain`) is never listed. `directory` is a separate,
 bounded whole-tree list of advertised `{ mac, service, name }` rows, so a
 service behind another member remains discoverable without becoming a guest
 handle. An address identifies a member; the host does not resolve arbitrary

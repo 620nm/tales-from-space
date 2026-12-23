@@ -723,7 +723,9 @@ add_group("machine", "power", "links", {
 
 -- Piping: air controls, room fixtures, drainage, inline pipe hardware, and storage vessels.
 add_group("structure", "piping", "controls", {
-    entry("air_alarm", { "alarm", "air", "atmos", "controller", "hub", "monitor", "disl" }, { "name", "mount", "access" }, { access_row("") }),
+    entry("air_alarm", { "alarm", "air", "atmos", "monitor", "disl" }, { "name", "mount", "lock_access" }, {
+        choice_row("lock_access", PROP_ACCESS, GROUP_ACCESS, ACCESS_REQUIREMENT_WORDS, ""),
+    }),
     entry("air_sensor", { "sensor", "air", "atmos", "pressure", "temperature", "detector" }, { "name", "mount" }, nil),
     entry("meter", { "meter", "gauge", "pipe", "pressure", "flow", "atmos" }, { "name", "channel", "state" }, { channel_row("l3") }),
 })

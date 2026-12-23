@@ -127,6 +127,28 @@ return {
     -- Failed attempts a walk-to route survives without gaining a tile.
     navigation_max_failures = 3,
 
+    -- How big the station's device networks may get. MetaStation places 616
+    -- lights, 503 vents and scrubbers, 193 air alarms and 154 power boxes
+    -- (tgstation/_maps/map_files/MetaStation/MetaStation.dmm), and every one
+    -- of them is a node. Deliveries stay near what a tick's script fuel can
+    -- answer: past it a message is lost rather than late. A box reaches its
+    -- own 64 members and what stands beside it.
+    device_network = {
+        max_nodes = 4096,
+        deliveries_per_tick = 1024,
+        recipients_per_emission = 128,
+        emissions_per_second = 4,
+    },
+
+    -- How many guest programs a round runs, remembers and keeps. Machines
+    -- running stock share one compiled program, so the last is how many
+    -- different edits a round can hold.
+    programs = {
+        runs_per_tick = 192,
+        memory_stores = 1024,
+        cached_programs = 1024,
+    },
+
     -- How far a viewpoint with no arm -- the round camera -- keeps an
     -- object window: interactive within 1 tile, updating but inert
     -- within 2, open within 5, closed past that. tg's tgui distance

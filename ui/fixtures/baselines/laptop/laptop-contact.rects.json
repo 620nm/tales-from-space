@@ -528,16 +528,16 @@
       "h": 28
     },
     "lunatic/tfs/doc/modules/program-summary/0/state": {
-      "x": 71,
-      "y": 178,
-      "w": 817.203125,
-      "h": 28
+      "x": 79,
+      "y": 184.3125,
+      "w": 801.203125,
+      "h": 15.390625
     },
     "lunatic/tfs/doc/modules/program-summary/0/stats": {
       "x": 888.203125,
-      "y": 178,
+      "y": 184.3125,
       "w": 118.796875,
-      "h": 28
+      "h": 15.390625
     },
     "lunatic/tfs/doc/modules/side/target": {
       "x": 8,

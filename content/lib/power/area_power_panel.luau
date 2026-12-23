@@ -1,17 +1,19 @@
 local area_box = require("@lib/power/area_box")
+local area_power_program = require("@lib/power/area_power_program")
 local device_link = require("@lib/device_link")
 local light_flags = require("@lib/light_flags")
 local load_classes = require("@lib/load_classes")
 local power_panel = require("@lib/power/power_panel")
+local program_advice = require("@lib/program_advice")
 
 -- What an area power box does that is not mechanism, for both of them
--- (fixtures/apc.luau, fixtures/power/apn.luau): its panel, a LADDER, an
--- ALARM and a FLAG.
+-- (fixtures/apc.luau, fixtures/power/apn.luau): its panel, its GATES, an
+-- ALARM, a REPORT and a FLAG.
 --
--- The ladder is tg's autoset (docs/POWER.md): the engine hands this file the
--- cell's charge whenever it moves, and this file alone throws the box's
--- load-class gates. The window shows them and never throws one, so the
--- ladder is the only answer to which classes a room gets.
+-- The engine hands this file the cell's charge whenever it moves, the box's
+-- program says what to do about it (lib/power/area_power_program.luau,
+-- docs/power/area-boxes.md), and this file alone throws the box's load-class gates. The
+-- window shows them and never throws one.
 --
 -- The flag and ambient light follow `flow.store.done`: the box knows whether
 -- its room is running off its own cell, discharging, or fed from discharging
@@ -33,19 +35,36 @@ local NOUN = "area power and network"
 -- "Fitting" rather than "device": what hangs off a box is what it feeds.
 local MEMBER = "fitting"
 local LOCK_REQUEST = "area_power_lock"
+-- What a bare hand sees of a networked box beside its power: its network and lock.
+local HAND_MODULES: { string } = { "link" }
 
--- tg's autoset, one rung per load class in percent of the cell: a
--- class keeps delivering while the cell is at or over its rung and
--- holds anything at all -- equipment to 30, lighting to 15, the room's
--- air until it is empty (apc_main.dm:11, :13, :637-664).
-local RUNGS: { [string]: number } = { equipment = 30, lighting = 15, environment = 0 }
--- The power alarm goes up with the first shed and clears only above 75
--- (:15, :672-673).
-local ALARM_CLEAR_ABOVE = 75
 -- On the panel, in the round record: `sight` so what a crewman at the
 -- box could be shown is what a spec can read (t.structure_at).
 local ALARM = "lunatic/tfs:power_alarm"
+local TRIPPED = "gates.tripped"
+-- The box that carries the room's network; the other has none.
+local NETWORKED = "apn"
 local FIELDS = { light_flags.LOW, ALARM }
+
+-- Charge moving is heard from the engine. An edited program, a run the tick could
+-- not afford and every report wait for the sweep.
+local WATCH_TAG = "lunatic/tfs:area_power_box"
+local WATCH_SWEEP = "lunatic/tfs:area_power_watch"
+local WATCH_SECONDS = 2
+-- How many boxes may report in a tick. One reaches 128 devices at most
+-- (`recipients_per_emission`, tuning.luau), so two spend a quarter of the
+-- tick's 1,024 deliveries. A hundred and fifty boxes take 75 ticks.
+local WATCH_PAGE = 2
+local WATCH_PAGES_PER_TICK = 1
+
+-- What each box was last told and last said. A lost row costs one more run and
+-- one more report.
+type BoxMemory = {
+    box: Handle,
+    advice: area_power_program.PowerAdvice?,
+    voice: area_power_program.PowerVoice?, -- nil on a box with no network
+}
+local memories: { [string]: BoxMemory } = {}
 
 type LampFace = "black" | "red" | "blue" | "green"
 type LampSpec = { enabled: boolean, color: string?, range: number?, power: number? }
@@ -107,64 +126,111 @@ local function sync_lamp(subject: Handle, face: LampFace)
     end
 end
 
--- The rungs against lib/load_classes.luau, once at load: a class with
--- no rung would never be thrown and a rung naming no class is a line
--- nothing reads, so either refuses the file. Returns the first shed.
-local function checked_first_shed(): number
-    local first = 0
-    for _, class in load_classes.power do
-        local rung = RUNGS[class]
-        if rung == nil then
-            error("lib/power/area_power_panel.luau: load class " .. class .. " has no ladder rung")
-        end
-        first = math.max(first, rung)
+local function memory_of(box: Handle, network: boolean): BoxMemory
+    local name = tostring(box)
+    local known = memories[name]
+    if known ~= nil then
+        return known
     end
-    for class in RUNGS do
-        if table.find(load_classes.power, class) == nil then
-            error("lib/power/area_power_panel.luau: ladder rung " .. class .. " names no load class")
-        end
-    end
-    return first
+    local memory: BoxMemory = {
+        box = box,
+        voice = if network then { say = false } else nil,
+    }
+    memories[name] = memory
+    return memory
 end
-local FIRST_SHED = checked_first_shed()
 
-local function on_store_done(ev: FlowStoreDonePayload)
-    local subject = ev.subject
-    local store = sim.flow.store(subject)
+-- Everything a box does about how it stands now: its lamp, its circuit's lights,
+-- its gates, its alarm and what it has to report. Each is written only on a change.
+local function settle(box: Handle, tripped: boolean, network: boolean): ()
+    local store = sim.flow.store(box)
     if store == nil then
         return
     end
-    sync_lamp(subject, lamp_face(ev.charge_j, ev.charging))
+    sync_lamp(box, lamp_face(store.charge_j, store.charging))
 
-    local fields = sim.field.read(subject, FIELDS)
-    local low = not ev.tripped and (ev.on_reserve or store.gave or store.fed_from_storage)
+    local fields = sim.field.read(box, FIELDS)
+    local low = not tripped and (store.on_reserve or store.gave or store.fed_from_storage)
     if low ~= (fields[light_flags.LOW] == true) then
-        light_flags.set_low(subject, low)
+        light_flags.set_low(box, low)
     end
 
     local gates = store.gates
     if gates == nil then
         return
     end
-    local percent = 100 * ev.level
-    local has_charge = ev.charge_j > 0
+    local memory = memory_of(box, network)
+    local alarmed = fields[ALARM] == true
+    local facts: area_power_program.PowerFacts = {
+        percent = math.clamp(100 * store.level // 1, 0, 100),
+        charging = store.charging == "charging",
+        tripped = tripped,
+        low = low,
+        alarm = alarmed,
+        gates = gates,
+    }
+    local answer, advice = area_power_program.ask(memory.advice, box, facts)
+    memory.advice = advice
+
+    -- An empty cell feeds nothing and a tripped breaker delivers nothing,
+    -- whatever the program says, and the box calls both.
+    local empty = store.charge_j <= 0
     for _, class in load_classes.power do
-        local want = has_charge and percent >= RUNGS[class]
+        local want = answer.gates[class] and not empty
         if gates[class] ~= want then
             sim.property.set({
-                subject = subject,
+                subject = box,
                 values = { ["gates." .. class] = want },
             })
         end
     end
-    -- A tripped network delivers nothing whatever the cell holds,
-    -- so the panel calls that too, and keeps calling it until the
-    -- breaker is back and the cell is above the clear line.
-    local alarmed = fields[ALARM] == true
-    if not alarmed and (ev.tripped or percent < FIRST_SHED) then
-        sim.field.set({ entity = subject, key = ALARM, value = true })
-    elseif alarmed and not ev.tripped and percent > ALARM_CLEAR_ABOVE then
-        sim.field.clear({ entity = subject, key = ALARM })
+    local alarm = answer.alarm or tripped or empty
+    if alarm and not alarmed then
+        sim.field.set({ entity = box, key = ALARM, value = true })
+    elseif alarmed and not alarm then
+        sim.field.clear({ entity = box, key = ALARM })
+    end
+
+    local voice = memory.voice
+    if voice ~= nil then
+        area_power_program.note(voice, box, facts, answer.say)
+    end
+end
+
+-- `sweep.page` over both boxes: settles the ones owed a run and lets the networked
+-- ones report. A box seen for the first time is settled too, so a program
+-- speaks for a full cell the engine has nothing to say about.
+local function on_watch_page(ev: SweepPagePayload): ()
+    if ev.finished then
+        for name, memory in memories do
+            if not memory.box.alive then
+                memories[name] = nil
+            end
+        end
+    end
+    for _, box in ev.entities do
+        local name = tostring(box)
+        local known = memories[name]
+        if known == nil or program_advice.stale(known.advice, box, area_power_program.SLOT) then
+            local rows = sim.property.read(box, { TRIPPED })
+            local row = if rows ~= nil then rows[TRIPPED] else nil
+            settle(box, row ~= nil and row.value == true, box.prototype == NETWORKED)
+        end
+        local memory = memories[name]
+        local voice = if memory ~= nil then memory.voice else nil
+        if voice ~= nil then
+            area_power_program.speak(voice, box)
+        end
+    end
+end
+
+-- `link.emit.done`: a report the network carried to nobody was not said, and the
+-- box makes its latest one again on the next sweep.
+local function on_emit_done(ev: LinkEmitDonePayload): ()
+    local memory = memories[tostring(ev.self)]
+    local voice = if memory ~= nil then memory.voice else nil
+    if voice ~= nil and (ev.result ~= "done" or ev.recipients == 0) then
+        voice.said = nil
     end
 end
 
@@ -203,13 +269,22 @@ function area_power_panel.register(): ()
         schema = { kind = "str", max_bytes = 256 },
         replicate = "server",
     })
+    area_power_program.register()
+    sim.define("tag", WATCH_TAG, {})
+    local watch = sim.define("sweep", WATCH_SWEEP, {
+        tag = WATCH_TAG,
+        period_seconds = WATCH_SECONDS,
+        page_size = WATCH_PAGE,
+        max_pages_per_tick = WATCH_PAGES_PER_TICK,
+    })
+    watch:handle("sweep.page", { kind = "react" }, on_watch_page)
 end
 
 function area_power_panel.attach(definition: Definition, spec: Spec): ()
     power_panel.handle(definition, {
         gates = true,
         parts = true,
-        include_native = spec.network,
+        include_native = if spec.network then HAND_MODULES else nil,
         empty_hand_only = true,
         on_use = function(ev: InteractionUsePayload): area_box.UseResult?
             if ev.gesture == "secondary" and not spec.network then
@@ -231,16 +306,20 @@ function area_power_panel.attach(definition: Definition, spec: Spec): ()
         "entity.initialize.done",
         { kind = "react" },
         function(ev: EntityInitializeDonePayload)
+            sim.tag.add({ entity = ev.entity, tag = WATCH_TAG })
             local store = sim.flow.store(ev.entity)
             if store ~= nil then
                 sync_lamp(ev.entity, lamp_face(store.charge_j, store.charging))
             end
         end
     )
-    -- The ladder, the ambient light and the dimming flag, per box on each
-    -- pass its report changed. Each is written only on a transition, so a
-    -- steady cell stays quiet.
-    definition:handle("flow.store.done", { kind = "react" }, on_store_done)
+    -- Raised on a pass the store's report changed, so a steady cell is quiet.
+    definition:handle("flow.store.done", { kind = "react" }, function(ev: FlowStoreDonePayload)
+        settle(ev.subject, ev.tripped, spec.network)
+    end)
+    if spec.network then
+        definition:handle("link.emit.done", { kind = "react" }, on_emit_done)
+    end
     definition:handle("structure.replace.done", { kind = "react" }, area_box.replaced)
 end
 

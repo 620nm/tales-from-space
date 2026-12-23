@@ -1,72 +1,179 @@
 {
-  "note": "Native provider capture from tools/review-device-workspace.mjs; document identity rebased for fixture interactions.",
-  "viewport": {
-    "width": 1366,
-    "height": 768,
-    "dpr": 1
-  },
-  "locale": "en",
-  "view": {
-    "version": 6,
-    "revision": 1,
-    "body": false,
-    "state": {},
-    "log": [],
-    "documents": {
-      "1": {
-        "generation": 1,
-        "id": 1,
-        "state": {
-          "script": {
-            "data": {},
-            "actions": [],
-            "linked": [],
-            "live": {
-              "parts": {
-                "kind": "reading",
-                "value": [
-                  {
-                    "efficiency": 1.0,
-                    "item": "network_card",
-                    "name": "network card",
-                    "tier": 1
-                  }
-                ]
-              }
+ "note": "A locked air alarm opened by hand: its readings in words and color, and nothing to press.",
+ "viewport": {
+  "width": 1366,
+  "height": 768,
+  "dpr": 1
+ },
+ "locale": "en",
+ "view": {
+  "version": 14,
+  "revision": 1,
+  "body": false,
+  "state": {},
+  "log": [],
+  "documents": {
+   "1": {
+    "id": 1,
+    "generation": 1,
+    "title": "air alarm",
+    "owner_sprite": "air_alarm_hazard_n",
+    "state": {
+     "document": "script",
+     "status": 2,
+     "data": {
+      "kind": "air_alarm",
+      "locked": true,
+      "online": true,
+      "mode": "filtering",
+      "danger": "hazard",
+      "preset": "standard",
+      "preset_label": "lunatic/tfs:ui.air_alarm.preset.standard",
+      "manual_alarm": false,
+      "program_faulted": false,
+      "readouts": [
+       {
+        "label": "lunatic/tfs:ui.air_alarm.label.alert",
+        "value": "lunatic/tfs:ui.air_alarm.alert.hazard",
+        "tone": "off"
+       },
+       {
+        "label": "lunatic/tfs:ui.air_alarm.label.mode",
+        "value": "lunatic/tfs:ui.air_alarm.mode.filtering",
+        "tone": "on"
+       },
+       {
+        "label": "lunatic/tfs:ui.air_alarm.metric.pressure",
+        "value": {
+         "keyed": {
+          "reference": {
+           "pack": "lunatic/tfs:ui.air_alarm.value.kpa"
+          },
+          "args": [
+           {
+            "name": "value",
+            "value": {
+             "quantity": {
+              "value": 101325,
+              "dimension": {
+               "pressure_pa": {
+                "policy": "kpa_anchored"
+               }
+              },
+              "precision": {
+               "fixed": 1
+              },
+              "sign": "ascii",
+              "grouping": "never"
+             }
             }
-          },
-          "create": {
-            "host": [
-              "disl"
-            ]
-          },
-          "document": "modules",
-          "files": [],
-          "link": {
-            "address": "7a-36-bf-a2-af-60",
-            "online": true,
-            "state": {"keyed": {"reference": {"structural": "link.state.online"}, "args": []}}
-          },
-          "media_slot": {"keyed": {"reference": {"structural": "files.media.empty"}, "args": []}},
-          "name": "air alarm",
-          "open": null,
-          "owner_sprite": "air_alarm_lit_n",
-          "presentation": "panes",
-          "program_slots": [
-            {"faults": 0, "file": null, "id": "controller", "runs": 0, "state": {"keyed": {"reference": {"structural": "program_slots.state.empty"}, "args": []}}, "uid": null}
-          ],
-          "readouts": [],
-          "save_ack": null,
-          "status": 2,
-          "stores": [
-            {"append_only": false, "binding": "Kc5mRWjih2mepHVS0dJogB", "capacity": 65536, "count": 0, "count_cap": 16, "drive": "host", "key": "host", "label": {"plain": "air alarm"}, "owner": "target", "used": 0}
-          ],
-          "toggles": [
-            {"color": null, "field": "link_lock", "group": null, "icon": null, "label": {"keyed": {"reference": {"structural": "link.lock"}, "args": []}}, "off_text": {"keyed": {"reference": {"structural": "link.lock.locked"}, "args": []}}, "on": false, "on_text": {"keyed": {"reference": {"structural": "link.lock.unlocked"}, "args": []}}, "option": null, "section": null}
+           }
           ]
+         }
         },
-        "title": "air alarm"
-      }
+        "tone": "on"
+       },
+       {
+        "label": "lunatic/tfs:ui.air_alarm.metric.temperature",
+        "value": {
+         "keyed": {
+          "reference": {
+           "pack": "lunatic/tfs:ui.air_alarm.value.temp"
+          },
+          "args": [
+           {
+            "name": "kelvin",
+            "value": {
+             "quantity": {
+              "value": 345,
+              "dimension": {
+               "temperature_k": {
+                "mode": "kelvin"
+               }
+              },
+              "precision": {
+               "fixed": 1
+              },
+              "sign": "ascii",
+              "grouping": "never"
+             }
+            }
+           },
+           {
+            "name": "celsius",
+            "value": {
+             "quantity": {
+              "value": 345,
+              "dimension": {
+               "temperature_k": {
+                "mode": "celsius"
+               }
+              },
+              "precision": {
+               "fixed": 1
+              },
+              "sign": "ascii",
+              "grouping": "never"
+             }
+            }
+           }
+          ]
+         }
+        },
+        "tone": "off"
+       }
+      ],
+      "gases": [
+       {
+        "label": "lunatic/tfs:ui.air_alarm.gas.o2",
+        "kpa": 21.13,
+        "share": 0.2072,
+        "tone": "on"
+       },
+       {
+        "label": "lunatic/tfs:ui.air_alarm.gas.n2",
+        "kpa": 80.62,
+        "share": 0.7905,
+        "tone": "on"
+       },
+       {
+        "label": "lunatic/tfs:ui.air_alarm.gas.plasma",
+        "kpa": 0.231,
+        "share": 0.0023,
+        "tone": "off"
+       }
+      ],
+      "sources": [
+       {
+        "address": "02-4a-1f-00-3c-11",
+        "name": "air vent",
+        "level": "hazard",
+        "tone": "off",
+        "causes": [
+         "lunatic/tfs:ui.air_alarm.cause.toxic",
+         "lunatic/tfs:ui.air_alarm.cause.temperature"
+        ],
+        "kpa": 101.98,
+        "kelvin": 345
+       },
+       {
+        "address": "02-4a-1f-00-3c-12",
+        "name": "air sensor",
+        "level": "warning",
+        "tone": "idle",
+        "causes": [
+         "lunatic/tfs:ui.air_alarm.cause.oxygen"
+        ],
+        "kpa": 96.4,
+        "kelvin": 293.2
+       }
+      ]
+     },
+     "actions": [],
+     "channel": null,
+     "include_native": false
     }
+   }
   }
+ }
 }
