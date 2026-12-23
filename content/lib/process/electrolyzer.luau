@@ -1,0 +1,520 @@
+-- The electrolyzer's work: a switched-on, powered machine with its bay shut
+-- splits one dose a second of liquid water, 2 H2O -> 2 H2 + O2, from the docked
+-- beaker or else from the pipe on its inlet side. The gas is made in the
+-- machine's own cell, which holds nothing else, and the prototype's one `relief`
+-- row lets it out through the outlet mouth and nothing back in. What it wears is
+-- lib/process/electrolyzer_look.luau, its window ui/documents/electrolyzer.ts.
+local dock = require("@lib/dock")
+local pipe_alternate = require("@lib/pipe_alternate")
+local ui_label = require("@lib/ui_label")
+local look = require("@lib/process/electrolyzer_look")
+
+local electrolyzer = {}
+
+-- Why the machine is or is not splitting water: a catalog key's last word
+-- under `lib.electrolyzer.status_` and `module.electrolyzer.status.`.
+export type Status =
+    "working"
+    | "off"
+    | "unpowered"
+    | "bay_open"
+    | "panel_open"
+    | "destroyed"
+    | "no_outlet"
+    | "outlet_full"
+    | "not_water"
+    | "no_water"
+
+-- The live switch and mouths. A mouth's pressure is nil with nothing joined.
+type Mouths = {
+    on: boolean,
+    powered: boolean,
+    inverted: boolean,
+    west_kpa: number?,
+    east_kpa: number?,
+}
+
+-- One place water comes from: what it holds that can be split, at what
+-- temperature, and whether something other than water is in it.
+type Supply = { owner: MatterOwner | Handle, water_mol: number, temp_k: number, foreign: boolean }
+
+type Survey = { status: Status, mouths: Mouths, beaker: MatterRead?, supply: Supply? }
+
+-- What a window says that no live property does.
+type Panel = { status: Status, bay_open: boolean, draw_w: number }
+
+-- Electric power, W, all of it stored in the gas: at the thermoneutral
+-- voltage (1.48 V) a cell neither warms nor cools. Industrial stacks come
+-- close, so no loss is modeled and no heat reaches the room.
+electrolyzer.WATTS = 20000
+-- Heat of formation of liquid water, J/mol (CODATA key values, 1989). Real
+-- and unscaled.
+electrolyzer.SPLIT_J_PER_MOL = 285830
+-- Water split a second, mol: 0.070, or 1.26 mL.
+electrolyzer.WATER_MOL_PER_S = electrolyzer.WATTS / electrolyzer.SPLIT_J_PER_MOL
+-- How often a machine looks at itself, and how many looks make a dose. A dose
+-- writes four ledger rows, so it comes less often than the lamp is checked.
+electrolyzer.LOOK_SECONDS = 0.25
+electrolyzer.LOOKS_PER_DOSE = 4
+-- It stops making gas with the outlet pipe at this pressure, kPa: the ceiling
+-- the pack's pumps and filters share, and the relief row's `target_kpa`.
+electrolyzer.STOP_KPA = 4500
+electrolyzer.BAY_FIELD = "lunatic/tfs:electrolyzer_bay_open"
+electrolyzer.WATCH_FIELD = "lunatic/tfs:electrolyzer_watching"
+-- The last status its task found. A handler with a player reads this rather
+-- than surveying: the engine shows that player no pipe under a floor.
+electrolyzer.STATUS_FIELD = "lunatic/tfs:electrolyzer_status"
+
+local HYDROGEN_PER_WATER = 1.0
+local OXYGEN_PER_WATER = 0.5
+local DOSE_MOL = electrolyzer.WATER_MOL_PER_S
+    * electrolyzer.LOOK_SECONDS
+    * electrolyzer.LOOKS_PER_DOSE
+-- Less water than this is a wet pipe, not a supply, mol.
+local LEAST_WATER_MOL = 1e-6
+-- Less of anything else than this is dregs, not the wrong input, mol.
+local FOREIGN_MOL = 0.01
+local SEAT = "dock"
+local CONDUIT, CHANNEL = "pipe", "l3"
+local MOUTH_KEYS = { "on", "powered", "inverted", "in_kpa", "out_kpa" }
+
+local FAULTS: { [Status]: boolean } = {
+    no_outlet = true,
+    outlet_full = true,
+    not_water = true,
+}
+table.freeze(FAULTS)
+
+local STATUSES: { Status } = {
+    "working",
+    "off",
+    "unpowered",
+    "bay_open",
+    "panel_open",
+    "destroyed",
+    "no_outlet",
+    "outlet_full",
+    "not_water",
+    "no_water",
+}
+table.freeze(STATUSES)
+
+local STATUS_LINE = "lunatic/tfs:lib.electrolyzer.status_"
+local WEST_TO_EAST = "lunatic/tfs:lib.electrolyzer.flow_west_to_east"
+local EAST_TO_WEST = "lunatic/tfs:lib.electrolyzer.flow_east_to_west"
+
+local PANEL_LIVE = {
+    "on",
+    "powered",
+    "inverted",
+    "in_kpa",
+    "out_kpa",
+    "dock.vessel",
+    "matter.dock",
+    "matter.port.back",
+    "matter.port.front",
+}
+local PANEL_ACTIONS: { [string]: number } = { on = 0, eject = 0, bay = 0, reverse_flow = 0 }
+
+local REVERSE: pipe_alternate.Spec = {
+    property = "inverted",
+    on_message = "lunatic/tfs:structures.electrolyzer.flow_reversed",
+    off_message = "lunatic/tfs:structures.electrolyzer.flow_normal",
+    fallback_name = "electrolyzer",
+}
+electrolyzer.REVERSE = REVERSE
+electrolyzer.STATUSES = STATUSES
+
+-- The examine lines, for the fixture to define.
+function electrolyzer.message_keys(): { string }
+    local keys = { WEST_TO_EAST, EAST_TO_WEST }
+    for _, status in STATUSES do
+        keys[#keys + 1] = STATUS_LINE .. status
+    end
+    return keys
+end
+
+local function bay_open(machine: Handle): boolean
+    return sim.field.get(machine, electrolyzer.BAY_FIELD) == true
+end
+
+-- Shut away from hands: the panel is off, or there is only wreckage.
+local function out_of_service(machine: Handle): boolean
+    local state = machine.state
+    return state == "open" or state == "destroyed"
+end
+
+-- A tool or a burst changes the state between two looks, so those two
+-- statuses come from it.
+local function last_status(machine: Handle): Status
+    if machine.state == "destroyed" then
+        return "destroyed"
+    elseif machine.state == "open" then
+        return "panel_open"
+    end
+    local stored = sim.field.get(machine, electrolyzer.STATUS_FIELD)
+    return if stored ~= nil then stored else "off"
+end
+
+local function flag(rows: { [string]: any }, key: string): boolean
+    local row = rows[key]
+    return row ~= nil and row.value == true
+end
+
+local function pressure(rows: { [string]: any }, key: string): number?
+    local row = rows[key]
+    local value = if row ~= nil then row.value else nil
+    return if type(value) == "number" then value else nil
+end
+
+-- The prototype has one facing, east: its back mouth is always the west one.
+local function read_mouths(machine: Handle): Mouths
+    local rows: { [string]: any } = sim.property.read(machine, MOUTH_KEYS) or {}
+    return {
+        on = flag(rows, "on"),
+        powered = flag(rows, "powered"),
+        inverted = flag(rows, "inverted"),
+        west_kpa = pressure(rows, "in_kpa"),
+        east_kpa = pressure(rows, "out_kpa"),
+    }
+end
+
+-- The run joined at the inlet mouth; nil with none, or where the mouth meets
+-- another machine's with no pipe between, which no script can name.
+local function inlet_run(machine: Handle, mouths: Mouths): MatterOwner?
+    local joined = if mouths.inverted then mouths.east_kpa else mouths.west_kpa
+    if joined == nil then
+        return nil
+    end
+    local at = machine.tile
+    if at == nil then
+        return nil
+    end
+    local tile = sim.map_tile(at, at.x + (if mouths.inverted then 1 else -1), at.y, at.z)
+    local pipe = if tile ~= nil then sim.conduit_at(tile, CONDUIT, CHANNEL) else nil
+    return if tile ~= nil and pipe ~= nil then tile:conduit(pipe.instance) else nil
+end
+
+-- Gas is never the wrong input: a beaker holds the room's air, and so does a
+-- pipe nobody has filled yet.
+local function supply_of(owner: MatterOwner | Handle, read: MatterRead): Supply
+    local water, foreign = 0, 0
+    for key, entry in read.contents do
+        if key == "water" then
+            water = entry.liquid or 0
+        else
+            foreign += (entry.solid or 0) + (entry.liquid or 0)
+        end
+    end
+    return { owner = owner, water_mol = water, temp_k = read.temp_k, foreign = foreign >= FOREIGN_MOL }
+end
+
+-- The first supply with water in it, beaker before pipe; else whichever holds
+-- something that is not water, so the machine can say so.
+local function find_supply(machine: Handle, mouths: Mouths, beaker: Handle?, held: MatterRead?): Supply?
+    local wrong: Supply? = nil
+    if beaker ~= nil and held ~= nil then
+        local supply = supply_of(beaker, held)
+        if supply.water_mol > LEAST_WATER_MOL then
+            return supply
+        end
+        wrong = if supply.foreign then supply else nil
+    end
+    local run = inlet_run(machine, mouths)
+    local piped = if run ~= nil then sim.matter_read(run) else nil
+    if run ~= nil and piped ~= nil then
+        local supply = supply_of(run, piped)
+        if supply.water_mol > LEAST_WATER_MOL or (wrong == nil and supply.foreign) then
+            return supply
+        end
+    end
+    return wrong
+end
+
+local function judge(machine: Handle, mouths: Mouths, supply: Supply?): Status
+    if machine.state == "destroyed" then
+        return "destroyed"
+    elseif machine.state == "open" then
+        return "panel_open"
+    elseif bay_open(machine) then
+        return "bay_open"
+    elseif not mouths.powered then
+        return "unpowered"
+    elseif not mouths.on then
+        return "off"
+    end
+    local outlet_kpa = if mouths.inverted then mouths.west_kpa else mouths.east_kpa
+    if outlet_kpa == nil then
+        return "no_outlet"
+    elseif outlet_kpa >= electrolyzer.STOP_KPA then
+        return "outlet_full"
+    elseif supply == nil then
+        return "no_water"
+    end
+    return if supply.water_mol > LEAST_WATER_MOL then "working" else "not_water"
+end
+
+local function survey(machine: Handle): Survey
+    local mouths = read_mouths(machine)
+    local beaker = sim.seat.contents(machine, SEAT)[1]
+    local held = if beaker ~= nil then sim.matter_read(beaker) else nil
+    local supply = find_supply(machine, mouths, beaker, held)
+    return {
+        status = judge(machine, mouths, supply),
+        mouths = mouths,
+        beaker = held,
+        supply = supply,
+    }
+end
+
+-- Splits up to one dose. The water passes through the cell only within this
+-- one transaction, so none is ever there to leave with the gas, and the dose
+-- is what the supply was just read to hold, so the gas matches it.
+local function split(machine: Handle, supply: Supply): ()
+    local water = if supply.water_mol < DOSE_MOL then supply.water_mol else DOSE_MOL
+    if
+        sim.matter.transfer({
+            from = supply.owner,
+            to = machine,
+            amount = water,
+            phases = { "liquid" },
+            substance = "water",
+            reason = "electrolysis",
+        }) ~= nil
+    then
+        return
+    end
+    sim.matter.extract({
+        owner = machine,
+        amount = water,
+        phases = { "solid", "liquid", "gas" },
+        substance = "water",
+    })
+    sim.matter.deposit({
+        owner = machine,
+        substance = "hydrogen",
+        moles = water * HYDROGEN_PER_WATER,
+        temp_k = supply.temp_k,
+    })
+    sim.matter.deposit({
+        owner = machine,
+        substance = "o2",
+        moles = water * OXYGEN_PER_WATER,
+        temp_k = supply.temp_k,
+    })
+end
+
+-- The state a survey puts the machine in; nil where a tool or a rupture did.
+local function wanted_state(found: Survey): string?
+    local status = found.status
+    if status == "destroyed" or status == "panel_open" then
+        return nil
+    elseif status == "bay_open" then
+        return if found.beaker ~= nil then "open_beaker" else "open_empty"
+    elseif status == "unpowered" then
+        return "off"
+    elseif status == "working" then
+        return "working"
+    end
+    return if FAULTS[status] then "errored" else "standby"
+end
+
+-- The electric load: the engine bills a switched-on machine flat.
+local function panel_of(status: Status, mouths: Mouths, open: boolean): Panel
+    return {
+        status = status,
+        bay_open = open,
+        draw_w = if mouths.on and mouths.powered then electrolyzer.WATTS else 0,
+    }
+end
+
+local function view(panel: Panel): JsonObjectInput
+    return {
+        kind = "electrolyzer",
+        status = panel.status,
+        fault = FAULTS[panel.status] == true,
+        bay_open = panel.bay_open,
+        draw_w = panel.draw_w,
+        water_mol_per_s = if panel.status == "working" then electrolyzer.WATER_MOL_PER_S else 0,
+        actions = {
+            {
+                key = "bay",
+                label = ui_label.pack(
+                    if panel.bay_open
+                        then "lunatic/tfs:action.electrolyzer.close_bay"
+                        else "lunatic/tfs:action.electrolyzer.open_bay"
+                ),
+            },
+            {
+                key = "reverse_flow",
+                label = ui_label.pack("lunatic/tfs:action.electrolyzer.reverse_flow"),
+            },
+        },
+    }
+end
+
+local function wear(machine: Handle, state: string, mouths: Mouths, beaker: MatterRead?): ()
+    look.wear(machine, {
+        state = state,
+        powered = mouths.powered,
+        pipe_west = mouths.west_kpa ~= nil,
+        pipe_east = mouths.east_kpa ~= nil,
+        beaker = beaker,
+    })
+end
+
+-- Brings the machine's state, layers and open windows up to date; returns
+-- what its windows now say.
+local function show(machine: Handle, found: Survey, shown: Panel?): Panel
+    local state = machine.state or "standby"
+    local wanted = wanted_state(found) or state
+    if wanted ~= state then
+        sim.appearance.set_state({ entity = machine, state = wanted })
+    end
+    wear(machine, wanted, found.mouths, found.beaker)
+    local panel = panel_of(found.status, found.mouths, bay_open(machine))
+    if
+        shown ~= nil
+        and shown.status == panel.status
+        and shown.bay_open == panel.bay_open
+        and shown.draw_w == panel.draw_w
+    then
+        return shown
+    end
+    sim.field.set({ entity = machine, key = electrolyzer.STATUS_FIELD, value = panel.status })
+    ui.update_all({ owner = machine, view = view(panel), actions = PANEL_ACTIONS })
+    return panel
+end
+
+local function watch(machine: Handle): ()
+    local shown: Panel? = nil
+    local looks = 0
+    while machine.alive do
+        local found = survey(machine)
+        shown = show(machine, found, shown)
+        if found.status == "destroyed" then
+            sim.field.set({ entity = machine, key = electrolyzer.WATCH_FIELD, value = false })
+            return
+        end
+        looks += 1
+        if looks >= electrolyzer.LOOKS_PER_DOSE then
+            looks = 0
+            if found.status == "working" and found.supply ~= nil then
+                split(machine, found.supply)
+            end
+        end
+        sim.sleep(electrolyzer.LOOK_SECONDS)
+    end
+end
+
+-- A map may place one with its bay open.
+function electrolyzer.on_initialize(ev: EntityInitializeDonePayload): ()
+    local machine = ev.entity
+    if machine.state == "open_empty" or machine.state == "open_beaker" then
+        sim.field.set({ entity = machine, key = electrolyzer.BAY_FIELD, value = true })
+    end
+    if sim.field.get(machine, electrolyzer.WATCH_FIELD) ~= true then
+        sim.field.set({ entity = machine, key = electrolyzer.WATCH_FIELD, value = true })
+        sim.spawn_task(machine, function()
+            watch(machine)
+        end)
+    end
+end
+
+-- A machine taken apart or burst sheds its lamps with the picture; the task
+-- shows every other change at its next look.
+function electrolyzer.on_changed(ev: StructureChangedPayload): ()
+    local machine, state = ev.structure, ev.state
+    if machine.alive and (state == "open" or state == "destroyed") then
+        wear(machine, state, read_mouths(machine), nil)
+    end
+end
+
+local function set_bay(machine: Handle, open: boolean, at: TileAddress): ()
+    sim.field.set({ entity = machine, key = electrolyzer.BAY_FIELD, value = open })
+    sim.sound.play({ sound = "click", at = at })
+end
+
+-- A vessel goes in the bay, opening it; it stays open until it is shut.
+local function load_bay(ev: InteractionUsePayload): boolean
+    local machine = ev.subject
+    if out_of_service(machine) then
+        return false
+    end
+    local vacant = #sim.seat.contents(machine, SEAT) == 0
+    if not dock.insert(ev) then
+        return false
+    end
+    if vacant and not bay_open(machine) then
+        set_bay(machine, true, ev.at)
+    end
+    return true
+end
+
+-- A secondary click works the bay door. On a primary one a multitool swaps
+-- the pipes, a vessel goes in and a bare hand opens the window.
+function electrolyzer.on_use(ev: InteractionUsePayload): boolean | { replaced: boolean }
+    local machine = ev.subject
+    if ev.gesture == "secondary" then
+        if out_of_service(machine) then
+            return { replaced = false }
+        end
+        set_bay(machine, not bay_open(machine), ev.at)
+        return true
+    elseif ev.gesture ~= "primary" or machine.state == "destroyed" then
+        return { replaced = false }
+    elseif pipe_alternate.toggle(ev, REVERSE) then
+        return true
+    elseif ev.implement ~= nil then
+        return if load_bay(ev) then true else { replaced = false }
+    end
+    ui.open({
+        viewer = ev.actor,
+        owner = machine,
+        view = view(panel_of(last_status(machine), read_mouths(machine), bay_open(machine))),
+        actions = PANEL_ACTIONS,
+        live = { keys = PANEL_LIVE },
+    })
+    return true
+end
+
+function electrolyzer.on_act(ev: InteractionActPayload): boolean | { replaced: boolean }
+    local machine, action = ev.subject, ev.action
+    if PANEL_ACTIONS[action] == nil then
+        return { replaced = false }
+    elseif out_of_service(machine) then
+        return true
+    end
+    if action == "bay" then
+        set_bay(machine, not bay_open(machine), ev.at)
+    elseif action == "eject" then
+        if dock.eject(machine, ev.actor) and not bay_open(machine) then
+            set_bay(machine, true, ev.at)
+        end
+    else
+        local mouths = read_mouths(machine)
+        local values = if action == "on" then { on = not mouths.on } else { inverted = not mouths.inverted }
+        if sim.property.set({ subject = machine, values = values }) == nil then
+            sim.sound.play({ sound = "click", at = ev.at })
+        end
+    end
+    return true
+end
+
+function electrolyzer.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
+    local lines = table.clone(ev.lines)
+    local machine = ev.subject
+    if machine == nil then
+        return { lines = lines }
+    end
+    local status = last_status(machine)
+    local line = STATUS_LINE .. status
+    lines[#lines + 1] = { key = line, message = sim.msg(line, {}) }
+    if status ~= "destroyed" then
+        local flow = if read_mouths(machine).inverted then EAST_TO_WEST else WEST_TO_EAST
+        lines[#lines + 1] = { key = flow, message = sim.msg(flow, {}) }
+    end
+    return { lines = lines }
+end
+
+return electrolyzer

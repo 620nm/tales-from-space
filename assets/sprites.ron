@@ -263,6 +263,12 @@
         ("light_burned_s", 14),
     ],
     emissive: [
+        // The electrolyzer's screen and status lamps
+        // (assets/sprites/95-process-machines.ron).
+        "electrolyzer_screen",
+        "electrolyzer_led_standby",
+        "electrolyzer_led_working",
+        "electrolyzer_led_errored",
         // The outlet port's network lamps are lit
         // (assets/sprites/95-originals.ron).
         "uop_net_l1_available",

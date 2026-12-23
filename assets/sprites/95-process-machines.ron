@@ -12,6 +12,7 @@
         ("reflection_chamber", "art/machines/reflection_chamber.aseprite"),
         ("crusher", "art/machines/crusher.aseprite"),
         ("evaporator", "art/machines/evaporator.aseprite"),
+        ("electrolyzer", "art/machines/electrolyzer.aseprite"),
     ],
     sprites: [
         // The crusher: a hydraulic press, 32x64 and standing on its tile, with
@@ -33,18 +34,33 @@
         ("pyrolyzer_open_beaker", Ase("art/machines/pyrolyzer.aseprite", "open_beaker")),
         ("pyrolyzer_open", Ase("art/machines/pyrolyzer.aseprite", "maintenance")),
 
-        // The electrolyzer (water to H2 and O2): a shrouded 3/4ths steel
-        // cabinet with a left half-height beaker bay and paired Hofmann glass
-        // columns with fitted brass collars, six tags (`off`, `standby`,
-        // `working`, `open_empty`, `open_beaker`, `maintenance`). `fluid_body`
-        // and `fluid_bubbles` are their own layers so the liquid can be
-        // recolored and clipped to its level.
-        ("electrolyzer_off", Ase("art/machines/electrolyzer.aseprite", "off")),
-        ("electrolyzer", Ase("art/machines/electrolyzer.aseprite", "standby")),
-        ("electrolyzer_on", AseAnim("art/machines/electrolyzer.aseprite", "working")),
-        ("electrolyzer_open_empty", Ase("art/machines/electrolyzer.aseprite", "open_empty")),
-        ("electrolyzer_open_beaker", Ase("art/machines/electrolyzer.aseprite", "open_beaker")),
-        ("electrolyzer_open", Ase("art/machines/electrolyzer.aseprite", "maintenance")),
+        // The electrolyzer (water to H2 and O2): a cabinet with a beaker bay
+        // beside two Hofmann tubes, hydrogen on the left. `electrolyzer` is
+        // the shut body, dark and still; `open_empty` and `open_beaker` are
+        // the cabinet with its bay open and the tubes drained, so the look
+        // (lib/process/electrolyzer_look.luau) stacks `liquid` on them.
+        // `open` and `destroyed` are whole pictures. The document's `tint`
+        // tag, for tubes that hold something other than water, is not baked.
+        ("electrolyzer", Ase("@electrolyzer", "off")),
+        ("electrolyzer_open_empty", AseLayer("@electrolyzer", "case", 12)),
+        ("electrolyzer_open_beaker", AseLayer("@electrolyzer", "case", 13)),
+        ("electrolyzer_open", Ase("@electrolyzer", "maintenance")),
+        ("electrolyzer_destroyed", Ase("@electrolyzer", "destroyed")),
+        // Its layers. The screen and the lamps are emissive
+        // (assets/sprites.ron).
+        ("electrolyzer_liquid", AseLayer("@electrolyzer", "liquid", 1)),
+        ("electrolyzer_bubbles", AseLayerAnim("@electrolyzer", "bubbles", "working")),
+        ("electrolyzer_screen", AseLayer("@electrolyzer", "screen", 2)),
+        ("electrolyzer_led_standby", AseLayer("@electrolyzer", "led", 2)),
+        ("electrolyzer_led_working", AseLayer("@electrolyzer", "led", 3)),
+        ("electrolyzer_led_errored", AseLayer("@electrolyzer", "led", 11)),
+        // What stands in the docked beaker: water as painted, and a gray one
+        // the look colors by any other liquid.
+        ("electrolyzer_beaker_water", AseLayer("@electrolyzer", "contents", 13)),
+        ("electrolyzer_beaker_liquid", AseLayer("@electrolyzer", "contents", 24)),
+        // The pipe nuts, one on each side that has a pipe.
+        ("electrolyzer_flange_west", Ase("@electrolyzer", "flange_west")),
+        ("electrolyzer_flange_east", Ase("@electrolyzer", "flange_east")),
 
         // The evaporator: a glass jar over an electric element, joined by a
         // brass arch to its condenser. The shut cabinet is one picture;
