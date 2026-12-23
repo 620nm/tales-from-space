@@ -7,16 +7,16 @@ local ui_files = require("@helpers/ui_files")
 -- 1. Direct `turbine_computer` control needs no ID, logs as `root`, and shows
 --    connected clients and audit history.
 -- 2. Clicking a powered laptop onto `turbine_computer` requires engineering
---    access and writes `gas_turbine_control.app` into the laptop's FileStore.
+--    access and writes `turbine_control.app` into the laptop's FileStore.
 -- 3. Clicking an authenticated laptop directly onto `steam_core` (no console
---    needed) also writes `gas_turbine_control.app` targeting that rotor.
--- 4. Launching `gas_turbine_control.app` on the same hub controls the turbine,
+--    needed) also writes `turbine_control.app` targeting that rotor.
+-- 4. Launching `turbine_control.app` on the same hub controls the turbine,
 --    logs changes under the authenticated user's name, and lists clients/history.
 -- 5. Disconnecting the laptop from a privileged viewer revokes its access;
 --    re-downloading clears revocation; walking off-network prevents remote control.
 
 local CONSOLE_CHANNEL = "turbine"
-local REMOTE_CHANNEL = "app.gas_turbine_control"
+local REMOTE_CHANNEL = "app.turbine_control"
 
 t.world(
     [==[(
@@ -125,7 +125,7 @@ end
 
 local function find_app_file(): ui_controls.Record?
     for _, file in desktop_files() do
-        if file.store == "host" and file.name == "gas_turbine_control" and file.ext == "app" then
+        if file.store == "host" and file.name == "turbine_control" and file.ext == "app" then
             return file
         end
     end
@@ -272,7 +272,7 @@ t.run_ticks(2)
 walk("east", 1)
 laptop.take(p, 5, 2)
 
--- Authenticated laptop clicking `turbine_computer` downloads `gas_turbine_control.app`.
+-- Authenticated laptop clicking `turbine_computer` downloads `turbine_control.app`.
 walk("south", 2)
 walk("west", 1)
 t.click(p, 3, 4, assert(t.target_at(p, 3, 4, "turbine_computer")))
@@ -280,7 +280,7 @@ t.run_ticks(2)
 t.use_self(p)
 t.run_ticks(2)
 local downloaded = find_app_file()
-assert(downloaded ~= nil, "authenticated laptop downloads gas_turbine_control.app")
+assert(downloaded ~= nil, "authenticated laptop downloads turbine_control.app")
 local app_uid = ui_controls.number(downloaded.uid)
 assert(app_uid == 0, "first downloaded .app file receives uid 0")
 local apps_bar_launch = ui_controls.find(p, "/app/" .. tostring(app_uid) .. "/launch", scope_of(nil))
@@ -336,7 +336,7 @@ t.run_ticks(2)
 t.use_self(p)
 t.run_ticks(2)
 local direct_app = find_app_file()
-assert(direct_app ~= nil, "clicking steam_core directly downloads gas_turbine_control.app")
+assert(direct_app ~= nil, "clicking steam_core directly downloads turbine_control.app")
 local direct_uid = ui_controls.number(direct_app.uid)
 t.ui_close(p)
 t.run_ticks(2)

@@ -30,14 +30,14 @@ to select and drive (`lib/power/turbine_console.luau`).
 Clicking a held, open, powered laptop onto `turbine_computer` or
 `steam_core` authenticates `station.engineering` (from the actor's carried
 access, the laptop's card slot, or silicon status), writes
-`gas_turbine_control.app` to the laptop's A: store (`lib/embedded_system.luau`,
+`turbine_control.app` to the laptop's A: store (`lib/embedded_system.luau`,
 `lib/laptop_apps.luau`), and clears any prior revocation for that laptop's MAC.
 Consoles, same-hub laptops, and network-wide silicon laptops support
 many-to-many remote control; the rotor stores up to 16 connected clients, 32
 revoked MACs, and 32 audit entries (`lib/connected_clients.luau`), distinguishing
 `root` console access from authenticated `user` and `silicon` actors.
 
-Both `turbine_computer` and `app.gas_turbine_control` pin three tabs in the
+Both `turbine_computer` and `app.turbine_control` pin three tabs in the
 window toolbar (`ui/documents-turbine.ts`, `ui/documents-embedded.ts`):
 
 - **Control**: rotor telemetry, power switch, intake valve slider, and hub

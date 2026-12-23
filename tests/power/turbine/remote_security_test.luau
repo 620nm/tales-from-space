@@ -12,7 +12,7 @@ local ui_files = require("@helpers/ui_files")
 -- 3. M2: an unpowered `turbine_computer` refuses both opening and `.app` download.
 
 local CONSOLE_CHANNEL = "turbine"
-local REMOTE_CHANNEL = "app.gas_turbine_control"
+local REMOTE_CHANNEL = "app.turbine_control"
 
 type LaptopSessionDecision = {
     is_silicon: boolean,
@@ -202,7 +202,7 @@ end
 local function find_app_file(actor: number): ui_controls.Record?
     local desktop = ui_controls.record(assert(t.ui(actor), "laptop desktop is open"))
     for _, file in ui_controls.rows(desktop.files or {}) do
-        if file.store == "host" and file.name == "gas_turbine_control" and file.ext == "app" then
+        if file.store == "host" and file.name == "turbine_control" and file.ext == "app" then
             return file
         end
     end

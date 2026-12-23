@@ -1,6 +1,6 @@
 -- The turbine control window for both local `turbine_computer` consoles
 -- (embedded system, operating as `root` with no ID required) and remote
--- `laptop` `.app` windows (`app.gas_turbine_control`, operating as the
+-- `laptop` `.app` windows (`app.turbine_control`, operating as the
 -- authenticated user or silicon over the device network). Replies are cached
 -- per device and viewer role (regular vs silicon) and pushed per viewer via
 -- `ui.update` every 2 s while a reader stays open and authorized.
@@ -23,7 +23,7 @@ type SessionSnapshot = console_view.SessionSnapshot
 type Watch = console_view.Watch
 
 local CHANNEL = "turbine"
-local REMOTE_CHANNEL = "app.gas_turbine_control"
+local REMOTE_CHANNEL = "app.turbine_control"
 local PRESENTATION = "power/turbine"
 local UI_UPDATE_TOKEN = "turbine_console_ui"
 local ACTIONS: { [string]: number } = {
@@ -562,7 +562,7 @@ function turbine_console.open_remote(
     end
 end
 
--- Target MAC to embed in a downloaded `gas_turbine_control.app` manifest.
+-- Target MAC to embed in a downloaded `turbine_control.app` manifest.
 function turbine_console.target_mac_of(target: Handle): string?
     if turbine.is_core(target) then
         local link = sim.link_state(target)
@@ -767,7 +767,7 @@ function turbine_console.use(ev: InteractionUsePayload): boolean | { replaced: b
 end
 
 -- `interaction.act` on either the embedded console (`turbine`) or a remote
--- laptop app (`app.gas_turbine_control`).
+-- laptop app (`app.turbine_control`).
 function turbine_console.act(ev: InteractionActPayload): boolean | { replaced: boolean }
     if ev.channel ~= CHANNEL and ev.channel ~= REMOTE_CHANNEL then
         return { replaced = false }

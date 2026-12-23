@@ -30,8 +30,8 @@ if sim ~= nil then
     device_networking.on_refresh("laptop", turbine_console.on_network_refresh)
     embedded_system.register_messages()
     embedded_system.register_app({
-        app_id = "gas_turbine_control",
-        filename = "gas_turbine_control",
+        app_id = "turbine_control",
+        filename = "turbine_control",
         service = turbine_service.SERVICE,
         access_realm = "station",
         access_permission = "engineering",
