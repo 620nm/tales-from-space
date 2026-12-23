@@ -93,6 +93,26 @@
         ("lspu_led_unpowered_ew", Ase("@life_support_power_unit", "led_unpowered_ew")),
         ("lspu_led_unpowered_demand_ns", AseAnim("@life_support_power_unit", "led_unpowered_demand_ns")),
         ("lspu_led_unpowered_demand_ew", AseAnim("@life_support_power_unit", "led_unpowered_demand_ew")),
+        // Floor outlet: the shut plate, the open well with its six dead
+        // lamps, and one lamp per sprite stacked over the well at runtime;
+        // no offsets. The lamps are one white drawing each: a power lamp
+        // is baked once per color its cable shows, a network lamp once
+        // and untinted, for a script to color. Nothing draws `uop_net_*`.
+        // Contract: originals/art/subfloor/electrical/utility_outlet_port.md.
+        ("utility_outlet_port", Ase("@utility_outlet_port", "closed")),
+        ("utility_outlet_port_open", Ase("@utility_outlet_port", "open")),
+        ("uop_pow_l1_disconnected", Tinted(AseLayer("@utility_outlet_port", "pow_l1", 3), (86, 90, 99))),
+        ("uop_pow_l1_connected", Tinted(AseLayer("@utility_outlet_port", "pow_l1", 3), (140, 5, 34))),
+        ("uop_pow_l1_active", Tinted(AseLayer("@utility_outlet_port", "pow_l1", 3), (255, 68, 27))),
+        ("uop_pow_l2_disconnected", Tinted(AseLayer("@utility_outlet_port", "pow_l2", 3), (86, 90, 99))),
+        ("uop_pow_l2_connected", Tinted(AseLayer("@utility_outlet_port", "pow_l2", 3), (140, 118, 20))),
+        ("uop_pow_l2_active", Tinted(AseLayer("@utility_outlet_port", "pow_l2", 3), (255, 214, 14))),
+        ("uop_pow_l3_disconnected", Tinted(AseLayer("@utility_outlet_port", "pow_l3", 3), (86, 90, 99))),
+        ("uop_pow_l3_connected", Tinted(AseLayer("@utility_outlet_port", "pow_l3", 3), (26, 47, 143))),
+        ("uop_pow_l3_active", Tinted(AseLayer("@utility_outlet_port", "pow_l3", 3), (38, 71, 224))),
+        ("uop_net_l1", AseLayer("@utility_outlet_port", "net_l1", 3)),
+        ("uop_net_l2", AseLayer("@utility_outlet_port", "net_l2", 3)),
+        ("uop_net_l3", AseLayer("@utility_outlet_port", "net_l3", 3)),
         // The devils' deaths, drawn upright. The client turns a lying body a
         // quarter turn clockwise about its anchor, so each is baked three turns
         // round and centered to come out upright; `offsets` in
@@ -114,20 +134,6 @@
         ("arch_devil", "art/mobs/arch_devil.aseprite"),
     ],
     groups: [
-        // Floor outlet: the cover, the open housing and one lamp per
-        // cable layer, stacked at runtime; no offsets. Each `led_l*`
-        // layer's frames 1..3 are disconnected, connected, active.
-        // Contract: originals/art/subfloor/electrical/utility_outlet_port.md.
-        (
-            sheet: "utility_outlet_port",
-            sprites: [
-                Layer("utility_outlet_port", "cover", 4),
-                Layer("utility_outlet_port_open", "housing", 1),
-                LayerFrames("led_l1", ["uop_led_l1_disconnected", "uop_led_l1_connected", "uop_led_l1_active"]),
-                LayerFrames("led_l2", ["uop_led_l2_disconnected", "uop_led_l2_connected", "uop_led_l2_active"]),
-                LayerFrames("led_l3", ["uop_led_l3_disconnected", "uop_led_l3_connected", "uop_led_l3_active"]),
-            ],
-        ),
         // The hazard placard, drawn as one document whose LAYERS are the
         // stack a consumer builds at runtime: the diamond, a digit in
         // each of three quadrants, and one optional symbol in the
