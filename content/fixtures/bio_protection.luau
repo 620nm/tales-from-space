@@ -24,7 +24,7 @@ if sim ~= nil then
         local synthetic_inventory: { airborne.AirborneInventoryRow<{ bio: number }> } = {
             {
                 item = { bio = 40 },
-                location = { kind = "worn", equipment_slot = "head" },
+                location = { kind = "worn", equipment_slot = "headwear" },
             },
             {
                 item = { bio = 50 },

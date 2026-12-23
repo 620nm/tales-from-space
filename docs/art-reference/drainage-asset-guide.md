@@ -69,8 +69,9 @@ Colors come only from `docs/art-reference/palettes/tales-from-space.gpl`.
 - **Flat like a vent (`floor_drain`, `scupper`, `sump_pump`).** Housing mean luma stays in
   `68..118`, maximum `148`, with 5 to 14 colors on a still frame and up to 18 on an animated
   one. Their outer perimeter uses step-2 or step-3 swatches, never black or a `*-1-outline`.
-- **The intake** pairs warm ceramic concrete (`CE1..CE3`), brushed khaki brass (`CK1..CK3`,
-  `EY1`) and structural steel; a mouth cap uses 5 colors (`S2..S6`).
+- **The intake** pairs warm ceramic concrete (`CE1..CE3`) with structural steel. The hatch
+  has no brass; the head's knob, its cage bars and the pole's joints use the gold ramp
+  (`gold-1-outline`..`gold-4`), as `liquid_pump` does. A mouth cap uses 5 colors (`S2..S6`).
 - **North-top light.** The top of a body reads brighter than its bottom: a scupper by 2 to 42
   luma, a floor drain or sump pump by 2.5 to 38, and each
   `intake_mouth_caps` collar by at least 15.

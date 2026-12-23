@@ -830,6 +830,8 @@ add_group("structure", "furniture", "storage", {
     entry("crate.secure", { "crate", "secure", "locked", "command", "cargo", "storage" }, { "name", "access", "locked", "state" }, crate_properties("station.command", true)),
     entry("freezer", { "freezer", "cold", "cryo", "storage", "medical" }, { "name", "access", "state" }, closet_properties()),
     entry("freezer.blood", { "freezer", "blood", "medical", "cold", "storage" }, { "name", "access", "state" }, closet_properties()),
+    entry("suit_storage_unit", { "suit", "storage", "eva", "space", "locker", "cabinet", "empty" }, { "name", "state" }, nil),
+    entry("suit_storage_unit.hea", { "suit", "storage", "hea", "hazard", "eva", "space", "helmet", "locker" }, { "name", "state" }, nil),
 })
 
 -- Machines: medical fixtures, process plants, computers, vendors, and comms.
@@ -898,6 +900,9 @@ add_group("item", "equipment", nil, {
     entry("emergency_tank", { "tank", "emergency", "internals", "air", "breath", "gas" }, { "name", "blend", "unlimited" }, nil),
     entry("emergency_tank.oxygen", { "tank", "emergency", "oxygen", "o2", "internals", "breath" }, { "name", "blend", "unlimited" }, nil),
     entry("oxygen_tank", { "tank", "oxygen", "o2", "internals", "breath", "gas" }, { "name", "blend", "unlimited" }, nil),
+    entry("eva_suit", { "suit", "eva", "space", "vacuum", "clothing" }, { "name" }, nil),
+    entry("hea_suit", { "suit", "hea", "hazard", "space", "vacuum", "clothing" }, { "name" }, nil),
+    entry("hea_helmet", { "helmet", "hea", "hazard", "headlamp", "light", "clothing" }, { "name" }, nil),
     entry("battery", { "battery", "megacell", "cell", "power", "charge", "electronics" }, { "name" }, nil),
     entry("power_cell", { "cell", "battery", "power", "charge", "electronics" }, { "name" }, nil),
     entry("power_cell.tier_2", { "cell", "battery", "power", "high", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),

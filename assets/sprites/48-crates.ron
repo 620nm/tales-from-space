@@ -3,6 +3,7 @@
 (
     sheets: [
         ("crates", "obj/storage/crates.dmi"),
+        ("suit_storage", "obj/machines/suit_storage.dmi"),
     ],
     sprites: [
         // crates.dm:83-111 swaps the full body picture; no locker door overlay.
@@ -33,5 +34,18 @@
         // crates.dm:254-260.
         ("freezer", DmiWindow([("@crates", "freezer")], 0, 0, 16)),
         ("freezer_open", DmiWindow([("@crates", "freezeropen")], 0, 0, 16)),
+        // The suit storage unit and what shows inside it open
+        // (code/game/machinery/suit_storage_unit.dm:6-8,220-238), and the HEA
+        // suit's own pair, tg's overlays recolored.
+        ("suit_storage_unit", DmiWindow([("@suit_storage", "classic")], 0, 0, 0)),
+        ("suit_storage_unit_open", DmiWindow([
+            ("@suit_storage", "classic"),
+            ("@suit_storage", "classic_open"),
+        ], 0, 0, 0)),
+        ("suit_storage_unit_suit", DmiWindow([("@suit_storage", "classic_suit")], 0, 0, 0)),
+        ("suit_storage_unit_helmet", DmiWindow([("@suit_storage", "classic_helm")], 0, 0, 0)),
+        ("suit_storage_unit_storage", DmiWindow([("@suit_storage", "classic_storage")], 0, 0, 0)),
+        ("suit_storage_unit_suit_hea", Ase("art/machines/hea_storage.aseprite", "suit")),
+        ("suit_storage_unit_helmet_hea", Ase("art/machines/hea_storage.aseprite", "helmet")),
     ],
 )

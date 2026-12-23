@@ -64,7 +64,7 @@ local function bio_protection_from_inventory<T>(
         local inventory_item = inventory[i]
         local location = inventory_item.location
         if location.kind == "worn"
-            and (location.equipment_slot == "head" or location.equipment_slot == "mask")
+            and (location.equipment_slot == "headwear" or location.equipment_slot == "mask")
         then
             local item_protection = read_bio(inventory_item.item)
             if type(item_protection) == "number" then

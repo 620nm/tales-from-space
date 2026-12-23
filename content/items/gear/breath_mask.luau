@@ -30,6 +30,7 @@ local content = {
     inhand_sprite = { "held_breath_mask_l", "held_breath_mask_r" },
     slot = "mask",
     worn_sprite = "worn_breath_mask",
+    hint_tags = { "breathing_mask" },
 }
 
 if sim ~= nil then

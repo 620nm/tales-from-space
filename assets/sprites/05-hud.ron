@@ -17,8 +17,9 @@
         ("hud_gloves", Dmi("@hud", "gloves", 0)),
         ("hud_shoes", Dmi("@hud", "shoes", 0)),
         ("hud_ears", Dmi("@hud", "ears", 0)),
-        ("hud_head", Dmi("@hud", "head", 0)),
         // The eyewear slot wears tg's "glasses" silhouette (human.dm:161-167).
         ("hud_eyewear", Dmi("@hud", "glasses", 0)),
+        // "head" is a body part here, so the slot is `headwear` (human.dm:177-184).
+        ("hud_headwear", Dmi("@hud", "head", 0)),
     ],
 )

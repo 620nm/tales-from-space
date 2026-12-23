@@ -10,9 +10,11 @@ local strip = {}
 local DEFAULT_STRIP_SECS = 4.0
 local DEFAULT_EQUIP_OTHER_SECS = 4.0
 
--- Per-prototype cross-body strip delays in seconds (`_spacesuits.dm:105`).
+-- Per-prototype cross-body strip delays in seconds (`_spacesuits.dm:22,106`).
 local STRIP_SECS: { [string]: number } = {
     eva_suit = 8.0,
+    hea_suit = 8.0,
+    hea_helmet = 5.0,
 }
 
 -- Per-prototype cross-body equip delays in seconds (defaults to 4.0s).
@@ -27,6 +29,7 @@ local SLOT_LABELS: { [string]: string } = {
     belt = "Belt",
     back = "Back",
     mask = "Mask",
+    headwear = "Head",
 }
 
 -- Wearable item prototype -> equipment slot id (matches `slot = ...` in `content/items/`).
@@ -43,6 +46,8 @@ local WEARABLE_SLOTS: { [string]: string } = {
     uniform_cap = "uniform",
     uniform_chemist = "uniform",
     eva_suit = "suit",
+    hea_suit = "suit",
+    hea_helmet = "headwear",
     health_hud = "eyewear",
     toolbelt = "belt",
     chemistry_bag = "belt",
