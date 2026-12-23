@@ -12,6 +12,12 @@ local GREEN, YELLOW, RED, NETWORK = "#50ff31", "#ffd60e", "#ff441b", "#00ccff"
 type Reading = { [string]: any }
 local MAX_RPM = turbine_parts.max_rpm(1)
 
+-- A live network: watts made, asked for, and left once batteries charged.
+local function bus(supply_w: number, demand_w: number, spare_w: number): Reading
+    return { live = true, supply_w = supply_w, demand_w = demand_w, spare_w = spare_w }
+end
+local DEAD = { live = false, supply_w = 0, demand_w = 0, spare_w = 0 }
+
 -- A sound, powered line standing still with nothing wrong.
 local function line(changes: { [string]: any }): Reading
     local reading: Reading = {
@@ -22,10 +28,11 @@ local function line(changes: { [string]: any }): Reading
         inlet_rpm = 600,
         heat = "nominal",
         power_w = 0,
-        cable = "live",
+        bus = bus(40000, 10000, 0),
+        short = false,
     }
     for key, value in changes do
-        reading[key] = if value == "blocked" then nil else value
+        reading[key] = if value == "none" then nil else value
     end
     return reading
 end
@@ -54,14 +61,13 @@ end
 
 local CASES: { { name: string, reading: Reading?, want: string } } = {
     { name = "no whole line", reading = nil, want = "" },
-    { name = "no cable", reading = line({ cable = "none", networked = true }), want = "" },
+    { name = "no cable", reading = line({ bus = "none", networked = true }), want = "" },
     {
-        name = "a dead cable",
-        reading = line({ cable = "dead", networked = true, inlet_kpa = "blocked" }),
+        name = "a dead network",
+        reading = line({ bus = DEAD, networked = true, inlet_kpa = "none" }),
         want = "",
     },
     { name = "standing still", reading = line({}), want = "yellow" },
-    { name = "a covered cable", reading = line({ cable = "hidden" }), want = "yellow" },
     { name = "networked", reading = line({ networked = true }), want = "yellow 1" .. NETWORK },
     { name = "unlocked", reading = line({ unlocked = true }), want = "yellow 2" .. GREEN },
     { name = "thin inlet", reading = line({ inlet_rpm = 0.9 }), want = "yellow 3" .. YELLOW },
@@ -72,12 +78,12 @@ local CASES: { { name: string, reading: Reading?, want: string } } = {
     },
     {
         name = "blocked inlet",
-        reading = line({ inlet_kpa = "blocked", inlet_rpm = 0 }),
+        reading = line({ inlet_kpa = "none", inlet_rpm = 0 }),
         want = "yellow 3blink" .. RED,
     },
     {
         name = "blocked outlet",
-        reading = line({ outlet_kpa = "blocked" }),
+        reading = line({ outlet_kpa = "none" }),
         want = "yellow 3blink" .. RED,
     },
     { name = "recovering", reading = line({ heat = "recovering" }), want = "yellow 4" .. GREEN },
@@ -85,8 +91,28 @@ local CASES: { { name: string, reading: Reading?, want: string } } = {
     { name = "generating", reading = line({ power_w = 9 }), want = "green 5" .. GREEN },
     {
         name = "generating too little",
-        reading = line({ power_w = 9, cable = "dead" }),
+        reading = line({ power_w = 9, short = true }),
         want = "yellow 5" .. YELLOW,
+    },
+    {
+        name = "generating with a battery taking the rest",
+        reading = line({ power_w = 9, bus = bus(40000, 0, 0) }),
+        want = "green 5" .. GREEN,
+    },
+    {
+        name = "generating more than anything takes",
+        reading = line({ power_w = 9, bus = bus(40000, 10000, 30000) }),
+        want = "green 5blink" .. GREEN,
+    },
+    {
+        name = "a surplus inside the margin",
+        reading = line({ power_w = 9, bus = bus(40000, 39300, 700) }),
+        want = "green 5" .. GREEN,
+    },
+    {
+        name = "generating for nobody",
+        reading = line({ power_w = 9, bus = bus(40000, 0, 40000) }),
+        want = "yellow",
     },
     {
         name = "damaging beats generating",
@@ -103,6 +129,9 @@ for _, case in CASES do
     local got = look(case.reading)
     assert(got == case.want, case.name .. ": wanted [" .. case.want .. "], got [" .. got .. "]")
 end
+
+assert(turbine_layers.falls_short(bus(1000, 1100, 0)), "demand past generation falls short")
+assert(not turbine_layers.falls_short(bus(1000, 1010, 0)), "a hair past it does not")
 
 -- The rotor: still at rest, slow under 5%, medium under half, then fast.
 local SPEEDS: { { rpm: number, want: string } } = {

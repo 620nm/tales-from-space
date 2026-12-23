@@ -64,7 +64,7 @@
         ("turbine_core_led_5_n", AseLayer("@steam_core", "led_5", 58)),
         ("turbine_core_led_5_e", AseLayer("@steam_core", "led_5", 18)),
         ("turbine_core_led_5_w", AseLayer("@steam_core", "led_5", 10)),
-        // The two lamps that also blink: half a second lit, half a second clear.
+        // The three lamps that also blink: half a second lit, half a second clear.
         ("turbine_core_led_3_blink_s", AseLayerAnim("@steam_core", "led_3", "blink_right-e")),
         ("turbine_core_led_3_blink_n", AseLayerAnim("@steam_core", "led_3", "blink_right-w")),
         ("turbine_core_led_3_blink_e", AseLayerAnim("@steam_core", "led_3", "blink_right-n")),
@@ -73,6 +73,10 @@
         ("turbine_core_led_4_blink_n", AseLayerAnim("@steam_core", "led_4", "blink_right-w")),
         ("turbine_core_led_4_blink_e", AseLayerAnim("@steam_core", "led_4", "blink_right-n")),
         ("turbine_core_led_4_blink_w", AseLayerAnim("@steam_core", "led_4", "blink_right-s")),
+        ("turbine_core_led_5_blink_s", AseLayerAnim("@steam_core", "led_5", "blink_right-e")),
+        ("turbine_core_led_5_blink_n", AseLayerAnim("@steam_core", "led_5", "blink_right-w")),
+        ("turbine_core_led_5_blink_e", AseLayerAnim("@steam_core", "led_5", "blink_right-n")),
+        ("turbine_core_led_5_blink_w", AseLayerAnim("@steam_core", "led_5", "blink_right-s")),
         // The gauge's needle, 1 far left to 7 far right.
         ("turbine_inlet_needle_1_s", AseLayer("@steam_inlet", "needle", 2)),
         ("turbine_inlet_needle_1_n", AseLayer("@steam_inlet", "needle", 12)),

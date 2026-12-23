@@ -3,7 +3,7 @@
 -- every terminal looks south:
 --   Row 1: hot steam into a vacuum, networked and mapped running
 --   Row 3: a line standing still on a live cable, beside the player
---   Row 5: the same on a cable nothing feeds
+--   Row 5: the same on a cable nothing feeds, under a floor tile
 --   Row 7: a wall behind the inlet
 --   Row 9: more pressure ahead of the outlet than behind the inlet, and a
 --   floor tile over the core's cable
@@ -30,7 +30,7 @@ t.world(
                 "RRRRRRR..R",
                 "R........R",
                 "RRRRRRR..R",
-                "R.....R..R",
+                "R..t..R..R",
                 "RRRRRRR..R",
                 "RR....R..R",
                 "RRRRRRR..R",
@@ -180,7 +180,7 @@ t.run_seconds(4)
 
 local YELLOW_SCREEN = "turbine_core_screen_yellow_s"
 expect(3, 3, YELLOW_SCREEN, "a sound line standing still")
-expect(3, 5, "", "a core on a dead cable is blank")
+expect(3, 5, "", "a core on a dead cable is blank, though a floor covers it")
 assert(string.find(worn(2, 5), "^turbine_inlet_needle_[2-7]_e$") ~= nil, "but its gauge reads")
 expect(3, 7, YELLOW_SCREEN .. " turbine_core_led_3_blink_s", "a blocked inlet blinks")
 expect(2, 7, "turbine_inlet_needle_1_e", "and its gauge sits far left")
@@ -205,11 +205,12 @@ assert(before > 0, "a line's looks are on the record")
 t.run_seconds(6)
 assert(rows_at(3) == before, "a still line adds no rows")
 
--- The steam line runs: its shaft turns, its cable is live, its hub is up.
+-- The steam line runs: its shaft turns, its hub is up, and it and
+-- the generator beside it make more than the room takes.
 expect(
     3,
     1,
-    "turbine_core_screen_green_s turbine_core_led_1_s turbine_core_led_2_s turbine_core_led_5_s",
+    "turbine_core_screen_green_s turbine_core_led_1_s turbine_core_led_2_s turbine_core_led_5_blink_s",
     "a running line on a network"
 )
 assert(string.find(worn(4, 1), "^turbine_exhaust_rotor_%a+_e$") ~= nil, "its rotor is drawn")

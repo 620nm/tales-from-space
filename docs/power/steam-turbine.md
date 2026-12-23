@@ -58,8 +58,8 @@ wears the layers its reading calls for (`lib/power/turbine_layers.luau`).
 A stack already worn writes no ledger row.
 
 The core's screen and lamps are all blank while the line is not linked, a
-panel is open, or the core has no power: no cable, or a dead one it is not
-feeding itself. Lamps run from the player's left:
+panel is open, or the core has no power: no cable or a dead one, and no
+output of its own. Lamps run from the player's left:
 
 | Lamp | Shows |
 |---|---|
@@ -67,7 +67,7 @@ feeding itself. Lamps run from the player's left:
 | 2 | green while the run switch is on |
 | 3 | blinking red for a blocked inlet or outlet tile, red for more pressure at the outlet, yellow for too little at the inlet |
 | 4 | yellow from 90% of the rated temperature, red while heat does damage, blinking red then past 80% damage, green while damage heals |
-| 5 | green while feeding the cable, yellow when the cable stays dead all the same |
+| 5 | green while something takes the output, blinking green while some is left over, yellow while loads want more than is made |
 
 The screen is red while heat does damage, green while the line feeds power
 with lamp 3 dark, else yellow. The gauge works on any linked line, power or
@@ -77,9 +77,13 @@ the parts count, the gas's kind and heat, the valve and the outlet do not.
 The rotor turns slow under 5% of the rated speed, medium under half, fast
 above, and reddens with its damage.
 
-Two facts have no script read. A cable under a finished floor cannot be
-asked whether it is live, so the core counts it as live. No read gives a
-network's demand, so lamp 5 cannot blink for output nobody uses.
+Lamp 5 compares everything the network's generators make with what its loads
+want (`sim.flow.bus`, the engine's `docs/power/pass.md`), with a 2% margin.
+A battery is not a load and not a generator. One that is charging uses up a
+surplus, so the lamp is steady green until batteries are full. One that is
+discharging does not hide a shortage, so the lamp is yellow though the lights
+stay on. An overloaded network reads short and idle by turns, so a shortage
+stays on the lamp for four seconds.
 
 ## Running and thermodynamics
 

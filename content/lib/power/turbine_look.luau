@@ -13,16 +13,14 @@ local turbine_look = {}
 -- the round record: the engine drops a stack already worn
 -- (its docs/construction/signs.md).
 local LOOK_SECONDS = 1
--- Looks the cable must stay dead under a feeding rotor before the fifth
--- lamp says so: the grid answers new output up to 2 s late
--- (the engine's docs/power/pass.md).
-local DEAD_LOOKS = 3
+-- Looks a shortage stays on the fifth lamp. An overloaded network drops its
+-- loads for a pass and counts none of them (the engine's docs/power/pass.md),
+-- so it reads short and idle by turns, 2 s each.
+local SHORT_LOOKS = 4
 -- Yellow from this share of the rated temperature up to the whole of it.
 local NEAR_LIMIT_SHARE = 0.9
 -- Blinking red from this share of the damage that destroys the rotor.
 local NEAR_DESTRUCTION_SHARE = 0.8
--- `channel_preferences` of the power conduit (content/compositions.luau).
-local POWER_CHANNELS = table.freeze({ "l2", "l1", "l3" })
 
 type HeatReading = { state: turbine_layers.HeatState, damage: number }
 
@@ -78,28 +76,6 @@ local function inlet_rpm(core: Handle, kpa: number?): number
     return steam_stages.pressure_rpm(kpa, first, second, third, record_lib.PASS_SECONDS)
 end
 
--- What the core's own cable carries: the first layer laid under it in the
--- network's order, which is the one a source feeds. A task has no viewer, so
--- a covered cable is still found, but `sim.segment_live` answers only for one
--- in reach.
-local function read_cable(core: Handle): turbine_layers.CableState
-    local tile = core.tile
-    if tile == nil then
-        return "none"
-    end
-    for _, channel in POWER_CHANNELS do
-        local cable = sim.conduit_at(tile, "power", channel)
-        if cable ~= nil then
-            local live = sim.segment_live(tile, cable.instance)
-            if live == nil then
-                return "hidden"
-            end
-            return if live.carrying then "live" else "dead"
-        end
-    end
-    return "none"
-end
-
 -- The core whose whole line `section` belongs to; nil for a line that is not
 -- linked, or has a panel open.
 local function line_core(section: Handle): Handle?
@@ -111,6 +87,7 @@ local function line_core(section: Handle): Handle?
 end
 
 local function read_line(core: Handle): turbine_layers.LineReading
+    local bus = sim.flow.bus(core)
     local record = record_lib.read(core)
     local running = record.active and not record_lib.stalled(core, record)
     local compressor, outlet = turbine.ends(core)
@@ -127,7 +104,8 @@ local function read_line(core: Handle): turbine_layers.LineReading
         inlet_rpm = inlet_rpm(core, inlet_kpa),
         heat = read_heat(core, record, running).state,
         power_w = if running then record.power_w else 0,
-        cable = read_cable(core),
+        bus = bus,
+        short = turbine_layers.falls_short(bus),
     }
 end
 
@@ -163,21 +141,19 @@ local function rotor_stack(section: Handle, facing: string): turbine_layers.Laye
     return stack
 end
 
--- Dresses one section for what it reads now; answers the looks in a row its
--- cable has been dead under a feeding rotor.
-local function paint(section: Handle, dead_looks: number): number
+-- Dresses one section for what it reads now; answers the looks a core's
+-- shortage still has to show.
+local function paint(section: Handle, short_looks: number): number
     local facing = section.facing
     local stack = NOTHING
-    local dead = 0
+    local left = 0
     if facing ~= nil and section.state ~= turbine.OPEN then
         if turbine.is_core(section) then
             local core = line_core(section)
             local line = if core ~= nil then read_line(core) else nil
-            if line ~= nil and line.power_w > 0 and line.cable == "dead" then
-                dead = dead_looks + 1
-                if dead < DEAD_LOOKS then
-                    line.cable = "live"
-                end
+            if line ~= nil and line.power_w > 0 then
+                left = if line.short then SHORT_LOOKS else short_looks - 1
+                line.short = left > 0
             end
             stack = turbine_layers.core_stack(facing, line)
         elseif turbine.is_inlet(section) then
@@ -187,7 +163,7 @@ local function paint(section: Handle, dead_looks: number): number
         end
     end
     sim.appearance.set_layers({ subject = section, layers = stack.layers, colors = stack.colors })
-    return dead
+    return left
 end
 
 -- `entity.initialize.done` on every section: it looks for as long as it
@@ -198,9 +174,9 @@ function turbine_look.on_section_initialized(ev: EntityInitializeDonePayload): (
         return
     end
     sim.spawn_task(section, function()
-        local dead_looks = 0
+        local short_looks = 0
         while section.alive do
-            dead_looks = paint(section, dead_looks)
+            short_looks = paint(section, short_looks)
             sim.sleep(LOOK_SECONDS)
         end
     end)

@@ -14,10 +14,6 @@ export type RotorSpeed = "still" | "slow" | "medium" | "fast"
 -- What heat is doing to the rotor.
 export type HeatState = "nominal" | "recovering" | "near_limit" | "damaging" | "near_destruction"
 
--- What the cable under the core carries. "hidden" is one under a finished
--- floor, which a script cannot ask.
-export type CableState = "none" | "dead" | "live" | "hidden"
-
 -- One look at a whole line. A pressure is nil where the tile is blocked.
 export type LineReading = {
     networked: boolean,
@@ -28,7 +24,10 @@ export type LineReading = {
     inlet_rpm: number,
     heat: HeatState,
     power_w: number,
-    cable: CableState,
+    -- The network the core feeds; nil with no cable under it.
+    bus: FlowBus?,
+    -- Its generation has fallen short of demand within the last looks.
+    short: boolean,
 }
 
 type LampColor = "green" | "yellow" | "red" | "network"
@@ -46,6 +45,11 @@ local NEEDLE_FRAMES = 7
 -- How far the outlet's pressure must pass the inlet's to count as higher,
 -- kPa, so two tiles of one room do not flicker the lamp.
 local HIGHER_KPA = 1
+-- How far generation and demand must part to count as unequal, a share of
+-- the generation, so the lamp does not flicker where they meet.
+local BALANCE_SHARE = 0.02
+-- Watts taken from the network that count as feeding somebody.
+local FEEDING_W = 1
 -- Seven reddening steps, so a rotor slowly wearing is not painted each pass.
 local TINT_STEPS = 7
 -- The rotor's color at full damage; white leaves the art its cold gray.
@@ -59,8 +63,8 @@ local LAMP_COLORS: { [LampColor]: string } = {
     network = "#00ccff",
 }
 local LAMPS = 5
--- The lamps with a blinking picture: pressure and heat.
-local BLINKING_LAMPS = table.freeze({ 3, 4 })
+-- The lamps with a blinking picture: pressure, heat and power.
+local BLINKING_LAMPS = table.freeze({ 3, 4, 5 })
 local SCREEN_COLORS = table.freeze({ "green", "yellow", "red" })
 local ROTOR_SPEEDS: { RotorSpeed } = { "still", "slow", "medium", "fast" }
 
@@ -196,20 +200,30 @@ local function heat_lamp(heat: HeatState): Lamp?
     return nil
 end
 
--- The fifth lamp. A cable dead under a rotor that feeds it is a network
--- asking for more than it gets. Output past demand would blink green, but no
--- script read tells it (docs/power/steam-turbine.md).
-local function power_lamp(line: LineReading): Lamp?
-    if line.power_w <= 0 or line.cable == "none" then
-        return nil
-    end
-    return lamp(if line.cable == "dead" then "yellow" else "green", false)
+-- Whether a network's loads want more than its generators make. A battery
+-- making up the difference does not count: the generation still falls short.
+function turbine_layers.falls_short(bus: FlowBus?): boolean
+    return bus ~= nil and bus.demand_w > bus.supply_w * (1 + BALANCE_SHARE) + FEEDING_W
 end
 
--- Whether the core's lamps have anything to run on: its own output, or a
--- cable not known to be dead.
+-- The fifth lamp. A battery taking charge uses what the loads leave, so the
+-- lamp is steady until the batteries are full too, and only then blinks.
+local function power_lamp(line: LineReading): Lamp?
+    local bus = line.bus
+    if line.power_w <= 0 or bus == nil then
+        return nil
+    elseif line.short then
+        return lamp("yellow", false)
+    elseif bus.demand_w <= FEEDING_W and bus.supply_w - bus.spare_w <= FEEDING_W then
+        return nil
+    end
+    return lamp("green", bus.spare_w > bus.supply_w * BALANCE_SHARE)
+end
+
+-- Whether the core's lamps have anything to run on: its own output or a live
+-- network.
 local function powered(line: LineReading): boolean
-    return line.power_w > 0 or line.cable == "live" or line.cable == "hidden"
+    return line.power_w > 0 or (line.bus ~= nil and line.bus.live)
 end
 
 -- The core's screen and lamps; nothing at all for no line or no power.
