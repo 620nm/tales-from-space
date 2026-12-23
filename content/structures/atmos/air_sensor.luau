@@ -13,7 +13,8 @@
 --
 -- ENDPOINT, CLASS `sensor`. It carries its own address and joins one
 -- hub. An access point takes it (its open roster takes anything the
--- roles allow); an air alarm refuses it (its roster is plumbing and
+-- roles allow), and the nearest one, or an area box as near, takes it with
+-- nobody asking; an air alarm refuses it (its roster is plumbing and
 -- buttons, structures/atmos/air_alarm.luau), because a room's plumbing
 -- console has no page for a bare instrument.
 --
@@ -30,7 +31,7 @@ return {
     sprite = "airlock_button",
     mount = true,
     script = "air_sensor",
-    link = { device_link_interface = true, role = "endpoint", class = "sensor" },
+    link = { device_link_interface = true, role = "endpoint", auto_join = "nearest", class = "sensor" },
     sense = { sides = { "north", "south", "east", "west" } },
     appearance = {
         mounted = {

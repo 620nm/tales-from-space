@@ -904,9 +904,10 @@ function controller.button(ev: InteractionUsePayload): ()
     local button = ev.subject
     local sequence = ((sim.field.get(button, BUTTON_SEQUENCE_FIELD) :: number?) or 0) + 1
     sim.field.set({ entity = button, key = BUTTON_SEQUENCE_FIELD, value = sequence })
-    -- Nothing joined above, or cut off: no host will ever hear this press.
+    -- Nothing joined above, joined only by itself, or cut off: no program
+    -- will ever answer this press.
     local state = sim.link_state(ev.subject)
-    if state == nil or state.suspended or state.parent == nil then
+    if state == nil or state.suspended or state.parent == nil or state.hardwired then
         sim.message.send({
             recipient = ev.actor,
             message = sim.msg("lunatic/tfs:lib.controller.unanswered", {}),
