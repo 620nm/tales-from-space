@@ -26,6 +26,10 @@ export type ThermostatOpts = {
     sprite_field: string?,
     loaded_sprite: string?,
     state_driven: boolean?,
+    -- The machine's own pass calls `heat`; the switch starts no loop here.
+    own_loop: boolean?,
+    -- An element that cannot cool what stands above its setpoint.
+    heat_only: boolean?,
 }
 
 local tasks: { [string]: Task } = {}
@@ -175,16 +179,10 @@ function dock_thermostat.dial_view(
     }
 end
 
-local function heat_step(machine: Handle, opts: ThermostatOpts)
-    local powered = is_powered(machine)
-    local vessel = sim.seat.contents(machine, SEAT)[1]
-    if opts.state_driven then
-        sync_appearance_with(machine, opts, true, vessel ~= nil, powered)
-    end
-    if not powered or vessel == nil or not vessel.alive then
-        return
-    end
-    local read = sim.matter_read(vessel)
+-- One `CADENCE_SECS` step of `machine`'s thermostat on the matter in `body`,
+-- with no power check.
+local function heat(machine: Handle, body: Handle, opts: ThermostatOpts): ()
+    local read = sim.matter_read(body)
     if read == nil or read.moles <= MOLAR_EPSILON or read.heat_capacity_j_per_k <= 0 then
         return
     end
@@ -200,8 +198,20 @@ local function heat_step(machine: Handle, opts: ThermostatOpts)
     local raw_fraction = coeff * CADENCE_SECS
     local fraction = if raw_fraction < 0 then 0 elseif raw_fraction > 1 then 1 else raw_fraction
     local energy = (target - read.temp_k) * read.heat_capacity_j_per_k * fraction
-    if energy > MOLAR_EPSILON or energy < -MOLAR_EPSILON then
-        sim.matter.add_energy({ owner = vessel, joules = energy })
+    if energy > MOLAR_EPSILON or (energy < -MOLAR_EPSILON and opts.heat_only ~= true) then
+        sim.matter.add_energy({ owner = body, joules = energy })
+    end
+end
+dock_thermostat.heat = heat
+
+local function heat_step(machine: Handle, opts: ThermostatOpts)
+    local powered = is_powered(machine)
+    local vessel = sim.seat.contents(machine, SEAT)[1]
+    if opts.state_driven then
+        sync_appearance_with(machine, opts, true, vessel ~= nil, powered)
+    end
+    if powered and vessel ~= nil and vessel.alive then
+        heat(machine, vessel, opts)
     end
 end
 
@@ -255,10 +265,12 @@ function dock_thermostat.toggle(
     else
         sim.field.set({ entity = machine, key = ON_FIELD, value = next_on })
     end
-    if next_on then
-        start_loop(machine, opts)
-    else
-        stop_loop(machine)
+    if not opts.own_loop then
+        if next_on then
+            start_loop(machine, opts)
+        else
+            stop_loop(machine)
+        end
     end
     sync_appearance(machine, opts, next_on, nil)
     if at ~= nil then

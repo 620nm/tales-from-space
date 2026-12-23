@@ -1,6 +1,7 @@
 -- Pack-owned dock machine panels (`ui/documents/dock.ts`): plain vessel dock
 -- (`slot`), thermostat dock (`thermostat`), pipe-backed thermostat dock
--- (`line_dock`), and substance dispenser (`mint`).
+-- (`line_dock`), thermostat over the machine's own contents between an inlet
+-- and an outlet pipe (`flow_dock`), and substance dispenser (`mint`).
 local dock = require("@lib/dock")
 local dock_thermostat = require("@lib/dock_thermostat")
 local native_panel = require("@lib/native_panel")
@@ -8,7 +9,7 @@ local ui_label = require("@lib/ui_label")
 
 local dock_panel = {}
 
-export type Mode = "slot" | "thermostat" | "line_dock" | "mint"
+export type Mode = "slot" | "thermostat" | "line_dock" | "flow_dock" | "mint"
 
 export type PropertyOpts = {
     parts: boolean?,
@@ -36,12 +37,19 @@ export type DockOpts = {
     thermostat: dock_thermostat.ThermostatOpts?,
     mint: MintOpts?,
     on_parts_refresh: ((ev: PartsRefreshDonePayload) -> ())?,
+    -- False makes the machine decline its dock clicks and ignore its panel.
+    intact: ((machine: Handle) -> boolean)?,
+    -- Runs before the eject button hands the vessel out.
+    on_eject: ((machine: Handle) -> ())?,
+    -- The condition word a `flow_dock` panel shows (`module.flow_dock.status.*`).
+    status: ((machine: Handle) -> string)?,
 }
 
 type ViewOverrides = {
     on: boolean?,
     target_k: number?,
     amount: number?,
+    status: string?,
 }
 
 local SEAT = "dock"
@@ -69,6 +77,10 @@ local function consume_sound_at(token: any): TileAddress?
     local at = pending_sound_at[token]
     pending_sound_at[token] = nil
     return at
+end
+
+local function has_thermostat(mode: Mode): boolean
+    return mode == "thermostat" or mode == "line_dock" or mode == "flow_dock"
 end
 
 local function mint_bounds(
@@ -103,7 +115,7 @@ local function build_action_specs(
     opts: DockOpts
 ): ({ [string]: number }, { { [string]: any } }?)
     local base_actions: { [string]: number } = { eject = 0 }
-    if opts.mode == "thermostat" or opts.mode == "line_dock" then
+    if has_thermostat(opts.mode) then
         base_actions.on = 0
         base_actions.temperature = 16
     elseif opts.mode == "mint" then
@@ -150,7 +162,7 @@ local function build_view(
     if actions_view ~= nil then
         view.actions = actions_view
     end
-    if (opts.mode == "thermostat" or opts.mode == "line_dock") and opts.thermostat ~= nil then
+    if has_thermostat(opts.mode) and opts.thermostat ~= nil then
         local on = if overrides ~= nil and overrides.on ~= nil
             then overrides.on
             else dock_thermostat.is_on(machine, opts.thermostat)
@@ -173,6 +185,15 @@ local function build_view(
             decimals = 3,
         }
         view.shelf = opts.mint.shelf
+    end
+    if opts.mode == "flow_dock" then
+        -- The inlet is the mouth behind the facing (the engine's
+        -- docs/atmos/ports-geometry.md).
+        view.inlet = if machine.facing == "west" then "east" else "west"
+        view.status = if overrides ~= nil and overrides.status ~= nil
+            then overrides.status
+            elseif opts.status ~= nil then opts.status(machine)
+            else nil
     end
     return view
 end
@@ -201,6 +222,11 @@ function dock_panel.properties(mode: Mode, opts: PropertyOpts?): { [string]: any
         props["matter.port.back"] = { read = { "panel" } }
         props.line_kpa = { read = { "panel" } }
         props.line_limit_kpa = { read = { "panel" } }
+    elseif mode == "flow_dock" then
+        props.on = { read = { "panel", "script" }, write = { "script" } }
+        props["matter.holder"] = { read = { "panel" } }
+        props.in_kpa = { read = { "panel" } }
+        props.out_kpa = { read = { "panel", "script" } }
     end
     if opts ~= nil and opts.parts == true then
         props.parts = { read = { "panel", "script" } }
@@ -216,6 +242,11 @@ local function live_keys_for(mode: Mode, has_parts: boolean): { string }
         keys[#keys + 1] = "matter.port.back"
         keys[#keys + 1] = "line_kpa"
         keys[#keys + 1] = "line_limit_kpa"
+    elseif mode == "flow_dock" then
+        keys[#keys + 1] = "on"
+        keys[#keys + 1] = "matter.holder"
+        keys[#keys + 1] = "in_kpa"
+        keys[#keys + 1] = "out_kpa"
     end
     if has_parts then
         keys[#keys + 1] = "parts"
@@ -252,7 +283,13 @@ function dock_panel.act(
     opts: DockOpts?
 ): boolean | { replaced: boolean }
     local action = ev.action
+    if opts ~= nil and opts.intact ~= nil and not opts.intact(ev.subject) then
+        return true
+    end
     if action == "eject" then
+        if opts ~= nil and opts.on_eject ~= nil then
+            opts.on_eject(ev.subject)
+        end
         dock.eject(ev.subject, ev.actor)
         return true
     end
@@ -380,11 +417,22 @@ function dock_panel.act(
     return { replaced = false }
 end
 
+-- Redraws every open panel of `machine`, with a condition its state does not
+-- show yet.
+function dock_panel.refresh(machine: Handle, opts: DockOpts, status: string?): ()
+    local base_actions, actions_view = build_action_specs(opts)
+    ui.update_all({
+        owner = machine,
+        view = build_view(machine, opts, actions_view, { status = status }),
+        actions = base_actions,
+    })
+end
+
 -- Attach dock click insertion, panel opening, built-in dock acts, appearance
 -- syncing, part-refresh panel updates, and mint completion sounds to `definition`.
 function dock_panel.attach(definition: Definition, opts: DockOpts)
     local base_actions, actions_view = build_action_specs(opts)
-    dock.attach(definition, dock_panel.opener(opts))
+    dock.attach(definition, dock_panel.opener(opts), opts.intact)
     definition:handle("interaction.act", { kind = "replace", route = "act" }, function(ev)
         return dock_panel.act(ev, opts)
     end)

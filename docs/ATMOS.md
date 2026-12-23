@@ -62,6 +62,7 @@ changing their identity:
 | `manual_valve` | An unpowered `l3` topology switch. Open joins the two runs; shut separates them. |
 | `layer_adapter` | The deliberate bridge between pipe layers. It has no pump, direction or power draw; joining it joins the connected layers. |
 | `reflection_chamber` | A 1,000 L, 4,500 kPa rated (`5,000 kPa` rupture limit) non-rotatable East/West thermal-siphon reservoir on `l3` (`facings = { "east" }`) that convects denser gas one-way from its inlet port (`convect`, capped by `stop_kpa`, default 4,500 kPa) and relieves pressurized gas strictly downhill to its outlet port (`relief`, gated by `target_kpa`, default 0 kPa), reversible (`West -> East` / `East -> West`) via its panel or a multitool (`inverted`). Its panel displays live inlet line, internal chamber, and outlet line readings alongside both pressure dials. Once engaged (panel or `engaged = true`), it steps at 5 Hz (`0.2 s`), heating held `uf6` nonlinearly (`100·n² + 600·n` W) and advancing through `standby` / `subcritical` / `critical` / `overheated` / `supercritical` while its panel is shut. Shut, its peephole and room light show the heating power, its pips the thermal band and its needle the chamber's pressure; open, broken or destroyed it shows none of them (`content/lib/process/reflection_chamber_look.luau` holds the levels). |
+| `evaporator` | A powered (`1,200 W`) 5 L jar on `l3` between an inlet behind its facing and a gas outlet ahead of it (`facings = { "east", "west" }`). While switched on it takes a docked vessel's contents and the inlet's liquid and gas, heats them to its setpoint (400 K stock) and relieves gas alone to the outlet; nothing returns by either port. The element cuts out at 500 kPa or with no outlet pipe, and the jar bursts past 1,000 kPa. |
 | `stationary_tank` | A 2,500 L, 46,000 kPa reservoir on `l3` with four open mouths. The placement supplies its contents and starting pressure instead of a gas-specific prototype. |
 | `canister` | A portable 2,000 L vessel. It arrives empty and shut; a placement may charge it with a blend and open it, and an unfastened open vessel releases into its room. |
 | `dewar` | A portable 1,000 L liquid vessel rated to 2,500 kPa with a 1,200 kPa boil-off relief valve. Fastened to a connector port it equalizes liquid with the pipe run; loose and open it drains liquid at 0–50 L/s onto its tile, and open vessels can draw from or pour into it. |
@@ -146,6 +147,9 @@ are not a claim that one map assembles a station-scale department:
   external pumps, nonlinear `uf6` self-heating and thermal states, frame
   construction/panel gating, and overpressure rupture when its outlet backs up.
   `reflection_chamber_look_test.luau` beside it checks its glow, pips, needle and light.
+- `tests/atmos/pipenet/evaporator_test.luau` checks `evaporator` feeding from a
+  beaker and its inlet, its gas-only outlet, no backflow, swapped ports, faults
+  and the picture of each condition.
 - `tests/atmos/pipenet/phase_flush_test.luau` checks the four plumbing phase
   tools (`solid_scrubber`, `bilge_siphon`, `gas_bleeder`, `phase_lance`)
   flushing exposed pipenets and opted-in reservoirs (`canister`, `dewar`,

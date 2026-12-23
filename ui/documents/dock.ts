@@ -1,5 +1,6 @@
 // Dock machine panels (`content/lib/dock_panel.luau`): plain vessel docks,
-// thermostat docks, pipe-backed line docks, and substance dispensers.
+// thermostat docks, pipe-backed line docks, flow docks that heat their own
+// contents between two pipes, and substance dispensers.
 import type { Json, ListRow, SliderScale, Tone, UiNode } from "@lunatic/ui";
 import { Choice, ChoiceGrid, LabeledList, Section, Stack } from "@lunatic/ui";
 import type {
@@ -69,41 +70,79 @@ function temperatureTone(kelvin: number, targetK: number): Tone {
   return kelvin > targetK ? "on" : "off";
 }
 
+const hasThermostat = (mode: DockPanelState["mode"]): boolean =>
+  mode === "thermostat" || mode === "line_dock" || mode === "flow_dock";
+
+function portRow(label: string, kpa: Json | undefined): ListRow {
+  const joined = typeof kpa === "number";
+  return {
+    label,
+    value: joined ? `${kpa.toFixed(1)} kPa` : S.tfs("module.room.line.none"),
+    tone: joined ? "on" : "off",
+  };
+}
+
+function statusTone(status: string): Tone {
+  if (status === "working") return "on";
+  return status === "standby" || status === "bay" ? "idle" : "off";
+}
+
 function headerReadouts(state: DockPanelState, live: Live): ListRow[] {
   const mode = state.mode;
   const rows: ListRow[] = [];
   const vesselName = reading(live, "dock.vessel");
-  const dockedMatter = matterOf(live, "matter.dock");
+  const heated = matterOf(live, mode === "flow_dock" ? "matter.holder" : "matter.dock");
+  if (mode === "flow_dock" && state.status) {
+    rows.push({
+      label: S.tfs("module.flow_dock.status"),
+      value: S.tfs(`module.flow_dock.status.${state.status}`),
+      tone: statusTone(state.status),
+    });
+  }
   rows.push({
     label: S.tfs("module.dock.vessel"),
     value: typeof vesselName === "string" ? vesselName : S.tfs("module.dock.vessel.empty"),
     tone: typeof vesselName === "string" ? "on" : "idle",
   });
 
-  if (mode === "thermostat" || mode === "line_dock") {
+  if (hasThermostat(mode)) {
     const target = state.target_k;
-    if (dockedMatter && target && typeof target.value === "number") {
+    // A jar with nothing in it has no temperature worth reading.
+    if (heated && (mode !== "flow_dock" || heated.states.length > 0) && target && typeof target.value === "number") {
       rows.push({
         label: S.tfs("module.dock.temperature"),
-        value: `${dockedMatter.temperature_k.toFixed(1)} K`,
-        tone: temperatureTone(dockedMatter.temperature_k, target.value),
+        value: `${heated.temperature_k.toFixed(1)} K`,
+        tone: temperatureTone(heated.temperature_k, target.value),
       });
     }
   }
 
-  if (mode === "thermostat" || mode === "line_dock" || mode === "mint") {
+  if (hasThermostat(mode) || mode === "mint") {
+    const piped = mode === "line_dock" || mode === "flow_dock";
     const powered = reading(live, "dock.powered");
     if (typeof powered === "boolean") {
       rows.push({
-        label: S.tfs(mode === "line_dock" ? "module.room.supply" : "module.dock.supply"),
+        label: S.tfs(piped ? "module.room.supply" : "module.dock.supply"),
         value: S.tfs(
-          mode === "line_dock"
+          piped
             ? (powered ? "module.room.supply.fed" : "module.room.supply.dead")
             : (powered ? "module.dock.supply.fed" : "module.dock.supply.dead"),
         ),
         tone: powered ? "on" : "off",
       });
     }
+  }
+
+  if (mode === "flow_dock") {
+    const east = state.inlet === "east";
+    rows.push(portRow(
+      S.tfs(east ? "module.flow_dock.inlet.east" : "module.flow_dock.inlet.west"),
+      reading(live, "in_kpa"),
+    ));
+    rows.push(portRow(
+      S.tfs(east ? "module.flow_dock.outlet.west" : "module.flow_dock.outlet.east"),
+      reading(live, "out_kpa"),
+    ));
   }
 
   if (mode === "line_dock") {
@@ -132,7 +171,7 @@ export function dockBody(
   if (!live) return [text(`${id}/unavailable`, S.tfs("ui.document.unavailable"), ["notice"])];
   const out: UiNode[] = [LabeledList(`${id}/readouts`, headerReadouts(state, live))];
 
-  if (state.mode === "thermostat" || state.mode === "line_dock") {
+  if (hasThermostat(state.mode)) {
     const on = switched(live, "on") ?? state.on === true;
     out.push(row(`${id}/toggle/on`, [
       text(`${id}/toggle/on/label`, S.tfs("module.dock.power"), ["grow", "list-label"]),
@@ -193,6 +232,15 @@ export function dockBody(
           }),
           {},
         ),
+      ]));
+    }
+  }
+
+  if (state.mode === "flow_dock") {
+    const jar = matterOf(live, "matter.holder");
+    if (jar) {
+      out.push(Section(`${id}/matter/jar`, S.tfs("module.flow_dock.contents"), [
+        matterBlock(`${id}/matter/jar/body`, { ...jar, section: null }),
       ]));
     }
   }

@@ -83,12 +83,20 @@ function dock.eject(machine: Handle, actor: Handle?): boolean
 end
 
 -- Declares the dock's click on `definition`: a vessel goes in, an optional
--- bare-hand opener handles an empty hand, and anything else declines.
-function dock.attach(definition: Definition, on_open: ((InteractionUsePayload) -> boolean)?)
+-- bare-hand opener handles an empty hand, and anything else declines. A
+-- machine `ready` answers false for declines every click.
+function dock.attach(
+    definition: Definition,
+    on_open: ((InteractionUsePayload) -> boolean)?,
+    ready: ((Handle) -> boolean)?
+)
     definition:handle(
         "interaction.use",
         { kind = "replace", route = "interact" },
         function(ev: InteractionUsePayload)
+            if ready ~= nil and not ready(ev.subject) then
+                return { replaced = false }
+            end
             if dock.insert(ev) then
                 return true
             end

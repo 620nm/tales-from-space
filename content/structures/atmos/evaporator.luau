@@ -1,101 +1,167 @@
--- The evaporator: a vessel slot bolted to a pipe run, so what boils in
--- the glass goes down the line instead of into the room.
+-- The evaporator: a heated jar between two pipe ports. Liquid comes in from
+-- the inlet or a docked vessel, an electric element boils it, and the gas
+-- leaves by the outlet.
 --
--- Ported from Baystation12
--- (`Baystation12/code/modules/reagents/Chemistry-Sublimator.dm:34-48`)
--- -- Bay: "an advanced machine that converts liquid or solid reagents
--- into gasses". tgstation has no such machine at all: its chemistry and
--- its atmospherics never touch, and this is the one fixture that makes
--- them one system here.
+-- Ported from Baystation12's sublimator
+-- (`Baystation12/code/modules/reagents/Chemistry-Sublimator.dm:34-48`),
+-- "an advanced machine that converts liquid or solid reagents into gasses".
+-- Three of its numbers are not here: Bay boils a flat twenty units a tick
+-- (`:45`), turns them into moles by a fixed factor (`:150`) and writes the
+-- gas's temperature (`:155`). Here one Mixture boils on its own phase curve
+-- (../lunatic/docs/MATTER.md), so the rate, the moles and the temperature
+-- are the jar's own.
 --
--- THREE OF BAY'S NUMBERS ARE MISSING, AND THAT IS THE PORT. Bay boils a
--- flat twenty units a tick (`sublimated_units_per_tick = 20`, `:45`).
--- Bay divides them by a hardcoded `REAGENT_GAS_EXCHANGE_FACTOR` to get
--- moles (`:150`), and writes the result's temperature from an
--- `output_temperature` var (`:48`, `:155`). Bay needs those three
--- constants because Bay keeps reagents and gases in two registries,
--- and Bay must invent a gas for each reagent as it goes (`:1-32`).
--- There is one registry here and one Mixture (../lunatic/docs/MATTER.md):
--- water in a beaker and water in a pipe are the same substance on the
--- same phase curve. So the rate is the vessel's own boil, the moles are
--- the moles, and the gas leaves at the temperature it boiled at.
--- What is left of Bay is the SHAPE -- a docked vessel, a mouth on a
--- run, a heater under it -- and the mechanism is the stationary tank's:
--- the vessel and the net it reaches pool every atmos pass, split by
--- volume, both ways (../lunatic/docs/ATMOS.md §9).
+-- ONE WAY, as Bay's is, which merges into its line and never draws from it
+-- (`:156`). The two transfer rows are the whole of it: `convect` lets inlet
+-- gas into the jar and `relief` lets jar gas out of the outlet, and neither
+-- runs backward or carries liquid. No gas rule moves liquid from a port into
+-- a holder, so lib/process/evaporator.luau tops the jar up off the inlet run.
 --
--- BOTH WAYS is the part Bay cannot do. Its machine merges into
--- `air_contents` and never draws from it (`:156`). Here a cold line
--- with condensate standing in it hands some of that back up into the
--- bottle, which is not a second feature -- it is the same sentence read
--- from the other end.
+-- The inlet is behind the machine's facing and the outlet ahead of it: west
+-- and east as it is drawn first, swapped by placing it facing west.
 --
--- IT DRAWS POWER while its thermostat is on. Bay's is
--- `POWER_USE_IDLE` on the type and climbs to `POWER_USE_ACTIVE` while
--- it works (`:40`, `:98`), stopping dead when `inoperable()`
--- (`:127-131`); this is the same pair, billed off the equipment channel
--- like every other machine standing in a run.
---
--- NOT A FITTING. Like the temperature control unit beside it, this is a
--- frame, a board and three stock parts -- Bay's board asks for a
--- micro-laser, a capacitor and a matter bin
--- (`items/weapons/circuitboards/machinery/chemistry.dm:21-25`), which
--- are this pack's `laser`, `capacitor` and `bin` sockets. The laser is
--- the one that moves a number, exactly as it does on the reaction
--- chamber: how hard the element drives.
+-- It bills the equipment channel its full wattage while switched on, as Bay's
+-- is `POWER_USE_ACTIVE` while it works (`:98`), and heats nothing without
+-- power (`:127-131`). Its board asks for a micro-laser, a capacitor and a
+-- matter bin (`items/weapons/circuitboards/machinery/chemistry.dm:21-25`),
+-- this pack's `laser`, `capacitor` and `bin` sockets; the laser says how
+-- hard the element drives.
+local action_rules = require("@lib/action_rules")
+local assembly = require("@lib/assembly")
 local dock = require("@lib/dock")
 local dock_panel = require("@lib/dock_panel")
+local evaporator_look = require("@lib/process/evaporator_look")
+local ui_label = require("@lib/ui_label")
+
+local OPEN_PANEL = { label = ui_label.pack("lunatic/tfs:ui.affordance.open_panel") }
+local SHUT_CLAUSES: { action_rules.Selector } = {
+    { ["not"] = action_rules.fact("target.state", "open") },
+    { ["not"] = action_rules.fact("target.state", "destroyed") },
+}
+local SHUT: action_rules.Selector = { all = SHUT_CLAUSES }
+
+local dock_action = dock.action()
+dock_action.target = SHUT
+local open_action = dock_panel.open_action()
+open_action.target = SHUT
+
+local function open_from(state: string): { [string]: any }
+    return {
+        sound = "smash",
+        at = state,
+        to = "open",
+        tool = "screwdriver",
+        hint = OPEN_PANEL,
+        done = "lunatic/tfs:structures.evaporator.panel_opened",
+    }
+end
 
 return {
     id = "evaporator",
     entity_class = "installed",
-    actions = { dock.action(), dock_panel.open_action() },
+    actions = { dock_action, open_action },
     script = "evaporator",
     visual_layer = "fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.evaporator.name",
     name = "evaporator",
     sprite = "evaporator",
-    properties = dock_panel.properties("line_dock", { parts = true }),
+    properties = dock_panel.properties("flow_dock", { parts = true }),
     occupancy = { "machine" },
+    state_occupancy = { destroyed = {} },
+    facings = { "east", "west" },
     examine = {
-        flavor = "A boxed element with a cradle for one vessel and a "
-            .. "pipe stub out of its back. Whatever boils in the glass "
-            .. "leaves down the line.",
+        flavor = "A glass jar over an electric element, with a bay for one "
+            .. "vessel and a pipe port on each side. Whatever boils in the "
+            .. "jar leaves as gas; an ejected vessel takes the rest with it.",
     },
     seats = { dock = { shows = true, accepts = { tags = { "vessel" } } }, parts = { layout = "list", cap = 3 } },
     dock = { seat = "dock" },
-    states = { "empty", "loaded", "running", "running_loaded" },
-    state_sprites = {
-        empty = "evaporator",
-        loaded = "evaporator_loaded",
-        running = "evaporator_on",
-        running_loaded = "evaporator_on_loaded",
+    states = {
+        "standby",
+        "off",
+        "working",
+        "errored",
+        "open_empty",
+        "open_beaker",
+        "open",
+        "destroyed",
     },
-    scripted_states = { "empty", "loaded", "running", "running_loaded" },
+    scripted_states = {
+        "standby",
+        "off",
+        "working",
+        "errored",
+        "open_empty",
+        "open_beaker",
+    },
+    -- The four shut states share one picture; layers tell them apart.
+    state_sprites = {
+        standby = "evaporator",
+        off = "evaporator",
+        working = "evaporator",
+        errored = "evaporator",
+        open_empty = "evaporator_open_empty",
+        open_beaker = "evaporator_open_beaker",
+        open = "evaporator_open",
+        destroyed = "evaporator_destroyed",
+    },
+    appearance = { layers = evaporator_look.layers() },
+    -- Dark until the element is lit; the working pass sets it.
+    light = {
+        range = evaporator_look.HEATER_LIGHT.range,
+        power = evaporator_look.HEATER_LIGHT.power,
+        color = evaporator_look.HEATER_LIGHT.color,
+        enabled = false,
+    },
     atmos = {
         conduit = "pipe",
-        ports = "unary",
+        channel = "l3",
+        port_channels = { "l3", "l3" },
+        ports = "binary",
         port_volume_l = 200,
         powered = true,
         watts = 1200.0,
         fixed_body = true,
-        -- The distribution main, because what comes out of this machine
-        -- is meant to be delivered somewhere. A mapper who wants it on
-        -- the waste line says so on the placement.
-        channel = "l3",
+        joined_stubs = true,
+        mouth_cap = "evaporator",
+        holds = {
+            volume_l = 5.0,
+            -- The pressure the element cuts out at (lib/process/evaporator.luau).
+            rated_kpa = 500.0,
+        },
         transfers = {
             {
-                stage = 51,
+                stage = 49,
+                rule = "convect",
+                phase = "gas",
+                from = { port = "back" },
+                to = { holder = "own" },
+                stop_kpa = 500.0,
+                when = { intact_or_leaking = true },
+            },
+            {
+                stage = 50,
                 always = true,
-                rule = "equalize",
-                a = { holder = "docked" },
-                b = { port = "back" },
-                pool = true,
-                a_gives = "dispersed",
-                b_gives = "all",
+                rule = "relief",
+                phase = "gas",
+                from = { holder = "own" },
+                to = { port = "front" },
+                when = { intact_or_leaking = true },
             },
         },
+    },
+    failure = {
+        integrity = 200,
+        break_at = 0.4,
+        limit_kpa = 1000,
+        jitter = 0.0,
+        damage_min = 15,
+        damage_max = 100,
+        on_break = "dump",
+        broken_state = "destroyed",
+        sound = "smash",
+        message = "lunatic/tfs:structures.evaporator.rupture",
     },
     parts = {
         seat = "parts",
@@ -105,32 +171,64 @@ return {
             -- pair of tg bookends: 0.05 is an unassembled chamber
             -- (`chem_heater.dm:17`) and 0.4 is what tg's own debug unit
             -- calls upgraded (`:390`). The capacitor and the bin are
-            -- build requirements with nothing to move -- Bay's machine
-            -- reads neither, and inventing a number for them would be
-            -- this file making a mechanism up.
+            -- build requirements with nothing to move.
             coeff = { by = "laser", law = "multiply", clamp = { 0.05, 0.4 } },
         },
     },
     transitions = {
+        open_from("standby"),
+        open_from("off"),
+        open_from("errored"),
+        open_from("open_empty"),
+        open_from("open_beaker"),
+        {
+            at = "working",
+            tool = "screwdriver",
+            hint = OPEN_PANEL,
+            refuse = {
+                {
+                    when = true,
+                    label = ui_label.pack("lunatic/tfs:structures.evaporator.working_refusal"),
+                },
+            },
+        },
         {
             sound = "smash",
+            at = "open",
+            to = "standby",
+            tool = "screwdriver",
+            hint = { label = ui_label.pack("lunatic/tfs:ui.affordance.close_panel") },
+            done = "lunatic/tfs:structures.evaporator.panel_closed",
+        },
+        {
+            sound = "crowbar",
+            at = "open",
             tool = "crowbar",
+            hint = assembly.back(ui_label.pack("lunatic/tfs:ui.affordance.deconstruct")),
             secs = 4.0,
             gone = true,
             leaves = "machine_frame",
-            -- The frame stands back up bare, so the five coils its
-            -- wiring cost come back in the pile with the board's one --
-            -- the temperature control unit's books, kept
-            -- (`thermomachine.luau`). The three sockets say what else
-            -- comes out, at the tiers actually fitted, so no component
-            -- is named here.
+            -- The frame stands back up bare, so the five coils its wiring
+            -- cost come back with the board's one. The sockets hand back
+            -- the parts actually fitted.
             yields = {
                 ["machine_board.evaporator"] = 1,
                 cable_coil = 6,
                 glass = 1,
             },
-            start = "You start prying the evaporator apart.",
-            done = "The evaporator comes apart, leaving its frame standing.",
+            start = "lunatic/tfs:structures.evaporator.pry_start",
+            done = "lunatic/tfs:structures.evaporator.pry_done",
+        },
+        {
+            sound = "crowbar",
+            at = "destroyed",
+            tool = "crowbar",
+            hint = assembly.back(ui_label.pack("lunatic/tfs:ui.affordance.deconstruct")),
+            secs = 4.0,
+            gone = true,
+            yields = { metal = 5 },
+            start = "lunatic/tfs:structures.evaporator.pry_start",
+            done = "lunatic/tfs:structures.evaporator.wreck_done",
         },
     },
 }

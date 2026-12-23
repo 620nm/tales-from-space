@@ -1,19 +1,18 @@
--- The steam generator: an evaporator that accepts water and nothing
--- else, so what leaves it down the line is steam.
+-- The steam generator: a vessel dock on a pipe run that passes water and
+-- nothing else, so what leaves it down the line is steam.
 --
 -- Ported from Baystation12's water-only subtype
 -- (`Baystation12/code/modules/reagents/Chemistry-Sublimator.dm:184-192`)
 -- -- "a top of the line electric heater - it accepts water, and
--- produces steam. Wow!" (`:186`). Three lines of its own in Bay and
--- four fields of its own here, which is the point: the mechanism is
--- the evaporator's entirely and this file adds a sieve to it.
+-- produces steam. Wow!" (`:186`). It is a line dock
+-- (../lunatic/docs/atmos/vessels-and-meter.md): the vessel and the run
+-- pool both ways through one mouth, and a sieve stands on that mouth.
 --
 -- A FILE rather than a `variants` row, and Bay draws the same line: it
 -- is a subtype with an `icon_set` of its own (`:188`) and a circuit
 -- board of its own, and a variant may change neither what a thing is
 -- made of nor the mechanism block that decides what it does
--- (../lunatic/docs/CONTENT-SCHEMA.md 1.1a). Two entries, four
--- pictures each, one board apiece.
+-- (../lunatic/docs/CONTENT-SCHEMA.md 1.1a).
 --
 -- ITS ALLOW-LIST IS A SIEVE RATHER THAN A SHUTDOWN.
 -- Bay's `reagent_whitelist` is enforced by refusing to run at all.
