@@ -135,12 +135,12 @@
           "include_native": true,
           "link": {
             "address": "7a-73-da-c6-6b-68",
-            "online": false,
+            "online": true,
             "state": {
               "keyed": {
                 "args": [],
                 "reference": {
-                  "structural": "link.state.unbound"
+                  "structural": "link.state.online"
                 }
               }
             }
@@ -232,7 +232,7 @@
       {
         "kind": "system",
         "second": 0,
-        "text": "The transceiver is on the air, carrying Lifeline."
+        "text": "The transceiver is on the air, carrying Lifeline, relayed through its network."
       }
     ],
     "revision": 265,

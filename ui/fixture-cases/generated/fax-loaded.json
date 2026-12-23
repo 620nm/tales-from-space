@@ -168,6 +168,7 @@
             "advertised": true,
             "busy": false,
             "confirming": false,
+            "device_link": "5a-a9-28-1c-1d-84",
             "directory": {},
             "directory_more": false,
             "directory_page": 0,
