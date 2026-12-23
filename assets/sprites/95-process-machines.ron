@@ -13,6 +13,7 @@
         ("crusher", "art/machines/crusher.aseprite"),
         ("evaporator", "art/machines/evaporator.aseprite"),
         ("electrolyzer", "art/machines/electrolyzer.aseprite"),
+        ("pyrolyzer", "art/machines/pyrolyzer.aseprite"),
     ],
     sprites: [
         // The crusher: a hydraulic press, 32x64 and standing on its tile, with
@@ -23,16 +24,26 @@
         ("crusher_idle", Anchored(Ase("@crusher", "idle"), Base)),
         ("crusher_strike", Anchored(AseAnimOnce("@crusher", "strike"), Base)),
 
-        // The pyrolyzer (methane cracker): a stepped twin-block retort and
-        // condenser column with a right half-height beaker bay and lower ash
-        // cleanout hatch, six tags (`off`, `standby`, `working`, `open_empty`,
-        // `open_beaker`, `maintenance`).
-        ("pyrolyzer_off", Ase("art/machines/pyrolyzer.aseprite", "off")),
-        ("pyrolyzer", Ase("art/machines/pyrolyzer.aseprite", "standby")),
-        ("pyrolyzer_on", AseAnim("art/machines/pyrolyzer.aseprite", "working")),
-        ("pyrolyzer_open_empty", Ase("art/machines/pyrolyzer.aseprite", "open_empty")),
-        ("pyrolyzer_open_beaker", Ase("art/machines/pyrolyzer.aseprite", "open_beaker")),
-        ("pyrolyzer_open", Ase("art/machines/pyrolyzer.aseprite", "maintenance")),
+        // The pyrolyzer: a furnace and its cabinet, 32x32. The first five
+        // rows are its unlit case, one for every shut state; the rest are
+        // layers lib/process/pyrolyzer_look.luau stacks on it. Frames of
+        // the document: 1 off, 2 standby, 3-10 working, 11 errored,
+        // 12 open_empty, 13 open_beaker, 14 maintenance, 15 destroyed,
+        // 24 tint_beaker, 25 flange_west, 26 flange_east. The fire and the
+        // lamps are in assets/sprites.ron's `emissive`.
+        ("pyrolyzer", AseLayer("@pyrolyzer", "case", 1)),
+        ("pyrolyzer_open_empty", AseLayer("@pyrolyzer", "case", 12)),
+        ("pyrolyzer_open_beaker", AseLayer("@pyrolyzer", "case", 13)),
+        ("pyrolyzer_open", AseLayer("@pyrolyzer", "case", 14)),
+        ("pyrolyzer_destroyed", AseLayer("@pyrolyzer", "case", 15)),
+        ("pyrolyzer_fire", AseLayerAnim("@pyrolyzer", "fire", "working")),
+        ("pyrolyzer_lamp_idle", AseLayer("@pyrolyzer", "led", 2)),
+        ("pyrolyzer_lamp_working", AseLayer("@pyrolyzer", "led", 3)),
+        ("pyrolyzer_lamp_fault", AseLayer("@pyrolyzer", "led", 11)),
+        // Gray: the script multiplies it by what the beaker holds.
+        ("pyrolyzer_contents", AseLayer("@pyrolyzer", "contents", 24)),
+        ("pyrolyzer_flange_west", AseLayer("@pyrolyzer", "flange_west", 25)),
+        ("pyrolyzer_flange_east", AseLayer("@pyrolyzer", "flange_east", 26)),
 
         // The electrolyzer (water to H2 and O2): a cabinet with a beaker bay
         // beside two Hofmann tubes, hydrogen on the left. `electrolyzer` is

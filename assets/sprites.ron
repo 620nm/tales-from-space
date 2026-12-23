@@ -277,6 +277,12 @@
         "uop_net_l2_linked",
         "uop_net_l3_available",
         "uop_net_l3_linked",
+        // The pyrolyzer's fire and lamp
+        // (assets/sprites/95-process-machines.ron).
+        "pyrolyzer_fire",
+        "pyrolyzer_lamp_idle",
+        "pyrolyzer_lamp_working",
+        "pyrolyzer_lamp_fault",
         // tg couples the time overlays to its blue-light appearance
         // (`code/game/machinery/digital_clock.dm:87-105`). Here these
         // cells only join the generic emissive compositor so the blue

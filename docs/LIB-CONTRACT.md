@@ -16,9 +16,7 @@ exported table is not a promise of shared runtime identity or immutability.
 
 ## Ownership and assignment map
 
-Each row is one module ownership unit under `content/lib/`; caller paths are
-relative to `content/`. Caller groups locate files, not write grants: expand them
-into filenames in task prompts. The source owns signatures; this table, the shape.
+Each row is one ownership unit under `content/lib/`; caller paths are relative to `content/` and locate files, not write grants. The source owns signatures; this table, the shape.
 
 | Module file | Responsibility and public surface shape | Caller files or groups to resolve |
 | --- | --- | --- |
@@ -149,6 +147,7 @@ into filenames in task prompts. The source owns signatures; this table, the shap
 | `process/electrolyzer.luau`; `process/electrolyzer_look.luau` | The electrolyzer: its numbers (`WATTS`, `SPLIT_J_PER_MOL`, `WATER_MOL_PER_S`, `STOP_KPA`, look and dose cadence), field keys, `Status` words, and the `on_initialize`/`on_changed`/`on_use`/`on_act`/`examine_lines` handlers; initialization starts the one task that surveys the machine, splits water and shows its state. The look module: `layers()` for the prototype to declare and `wear(machine, reading)`. | `fixtures/process/electrolyzer.luau`; `structures/process/electrolyzer.luau` |
 | `process/intake.luau` | The multi-level intake: `IDS`, `prototype(levels)` building the hatch-and-pole footprint with a picture and occupancy per level and state, and the `on_initialize`/`on_timer_fire`/`on_use` handlers that move the head one level per `CLIP_SECONDS`. | `structures/process/intake_{1,2,3}.luau`; `fixtures/process/intake.luau` |
 | `process/evaporator.luau`; `process/evaporator_look.luau` | The evaporator's 0.5 s pass: jar filling from the docked vessel and the inlet run, element, cut-out, bay door, examine lines; `BAY_FIELD`, `PANEL`, `message_keys()`, `status(machine)`, `on_initialize`, `on_transfer`, `on_changed`, `examine_lines`. The look module: `EvaporatorReading`/`LayerStack` types, `HEATER_LIGHT`, `layers()` for the prototype to declare, pure `liquid_color(reading?)` and `stack(reading)`, and `wear(machine, reading)`. | `fixtures/evaporator.luau`; `structures/atmos/evaporator.luau` |
+| `process/pyrolyzer.luau`; `process/pyrolyzer_look.luau` | The naphtha furnace: `FurnaceStatus` type, `PROTOTYPE`, `ELEMENT_W`, `CHANNEL` and the entity-field keys, `message_keys()`, `is_shut(machine)`, and the `on_initialize`/`on_changed`/`on_use`/`on_transfer`/`on_act`/`examine_lines` handlers; the look exports `layers()`, `stack(sighting)` and `wear(machine, sighting)`. | `structures/process/pyrolyzer.luau`; `fixtures/process/pyrolyzer.luau` |
 | `process/reflection_chamber.luau`; `process/reflection_chamber_look.luau` | Nonlinear `UF6` neutron reflection heating loop, tank-window process, flow-direction, and exchange-limit dial (`stop_kpa`/`target_kpa`) acts, examine status, and `FLUSH_POLICY`; numeric `PASS_SECONDS`, `MIN_UF6_MOL`, `LINEAR_W_PER_MOL`, `QUAD_W_PER_MOL2`, `CRITICAL_K`, `OVERHEATED_K`, `SUPERCRITICAL_K`, string `WATCH_VAR`/`ENABLED_VAR`, `message_keys(): {string}`, `enabled(chamber)`, `is_intact(chamber)`, `reversed(chamber)`, `on_act(ev: InteractionActPayload)`, `ensure_watch(chamber: Handle): ()`, `on_initialize(ev: EntityInitializeDonePayload): ()`, `on_changed(ev: StructureChangedPayload): ()`, and `examine_lines(ev: ExamineLinesPayload)` appending keyed thermal/panel, power, and siphon flow-direction lines. A chamber starts disengaged unless its `engaged` placement flag is set; only an engaged chamber adds heat or leaves standby. The look module: what a shut reflection chamber shows; types `ChamberReading`/`ChamberLook`, `RATED_KPA`, `layers()` for the prototype to declare, pure `of(reading, worn?)` and `stack(look)`, and `wear(chamber, look)`/`strip(chamber)` writing the layers and room light only on a change. The glow thresholds and light strengths are its `GLOW_LEVELS` table. | `fixtures/reflection_chamber.luau`; `structures/process/reflection_chamber.luau` |
 | `program_slot.luau` | Live guest binding, persistence and attribution; `run(machine, id, env)` returns unknown result or nil and adds `env.mem`. | `lib/{controller,radio_relay}.luau` |
 | `pulse_queue.luau` | One short animation per event, at most one queued behind it; `PulseSpec`/`PulseQueue`/`PulsePush` types, `define(spec)` declares a queue's field and timer and calls `on_start`/`on_idle`, `push(queue, entity, pulse)` answers `started`/`queued`/`dropped`, `playing`, `clear(queue, entity)` stops and forgets without a callback. A queued play needs power. | `fixtures/transceiver.luau` |
@@ -188,13 +187,11 @@ Consumers treat exported keys, exported types and function signatures as frozen
 for their wave. Do not change a key's shape in the same parallel wave as its callers:
 a function cannot become a table, nor may parameters, result fields, optionality
 or array/record structure drift while consumers are being written.
-One serial owner changes the module and migrates existing callers atomically,
-then validates and publishes the exact surface before the next consumer wave.
+One serial owner changes the module, migrates its callers atomically and publishes the exact surface before the next wave.
 Coordinate new exports with the module owner to avoid key collisions; add the
 agreed surface before dependent work starts. Existing callers stay valid.
 
 Keep exports narrow and typed; describe record fields, units, nil/false outcomes
 and mutation where they affect callers. Put new shared behavior in its owning
-module, or assign a new module explicitly when no row owns it, and update this
-map. Keep roster declarations at the call site and player-visible wording in
-catalog keys. Run the README's strict checks and applicable specs for code edits.
+module, or assign a new module when no row owns it, and update this map. Keep
+roster declarations at the call site and player-visible wording in catalog keys.

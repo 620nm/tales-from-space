@@ -26,6 +26,7 @@ import type {
   PaperState,
   PipePanelState,
   PowerState,
+  PyrolyzerState,
   ScrubberState,
   StatusDisplayState,
   StripState,
@@ -82,6 +83,7 @@ import { stripBody } from "./documents/strip";
 import { pipePanelBody } from "./documents/pipe-panel";
 import { vesselBody } from "./documents/vessel";
 import { dockBody } from "./documents/dock";
+import { pyrolyzerBody } from "./documents/pyrolyzer";
 import { analyzerBody } from "./documents/analyzer";
 import { electrolyzerBody } from "./documents/electrolyzer";
 
@@ -107,6 +109,7 @@ const WIDTH: Record<string, number> = {
   pipe: 460,
   vessel: 440,
   dock: 460,
+  pyrolyzer: 460,
   analyzer: 440,
   electrolyzer: 460,
 };
@@ -183,6 +186,10 @@ function vesselScript(data: Json | undefined): VesselPanelState | undefined {
 function dockScript(data: Json | undefined): DockPanelState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "dock" ? data as unknown as DockPanelState : undefined;
+}
+function pyrolyzerScript(data: Json | undefined): PyrolyzerState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "pyrolyzer" ? data as unknown as PyrolyzerState : undefined;
 }
 function analyzerScript(data: Json | undefined): AnalyzerState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
@@ -349,6 +356,7 @@ export function documents(
       const pipe = pipePanelScript(state.data);
       const vessel = vesselScript(state.data);
       const dock = dockScript(state.data);
+      const pyrolyzer = pyrolyzerScript(state.data);
       const analyzer = analyzerScript(state.data);
       const electrolyzer = electrolyzerScript(state.data);
       if (shelf) {
@@ -372,6 +380,9 @@ export function documents(
       } else if (dock) {
         width = WIDTH.dock;
         body = dockBody(id, doc, dock, (state as Partial<ScriptState>).live, active);
+      } else if (pyrolyzer) {
+        width = WIDTH.pyrolyzer;
+        body = pyrolyzerBody(id, doc, pyrolyzer, (state as Partial<ScriptState>).live, active);
       } else if (analyzer) {
         width = WIDTH.analyzer;
         body = analyzerBody(id, doc, analyzer, (state as Partial<ScriptState>).live);
@@ -484,7 +495,7 @@ export function documents(
       && !writingScript(script.data) && !turbineScript(script.data) && !cameraMonitorScript(script.data) && !scrubberScript(script.data)
       && !dialsScript(script.data) && !statusDisplayScript(script.data)
       && !powerScript(script.data) && !pipePanelScript(script.data)
-      && !vesselScript(script.data) && !dockScript(script.data) && !analyzerScript(script.data)
+      && !vesselScript(script.data) && !dockScript(script.data) && !pyrolyzerScript(script.data) && !analyzerScript(script.data)
       && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
       && !stripScript(script.data) && !isDesktop(script.data);
     const computerScreen = node.class?.includes("computer-screen") === true;

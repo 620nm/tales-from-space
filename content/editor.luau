@@ -842,7 +842,10 @@ add_group("structure", "machines", "process", {
         flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
         flag_row("inverted", "lunatic/tfs:editor.electrolyzer.inverted", GROUP_BEHAVIOR, false),
     }),
-    entry("pyrolyzer", { "pyrolyzer", "furnace", "thermal", "burner", "process" }, { "name", "state" }, nil),
+    entry("pyrolyzer", { "pyrolyzer", "furnace", "naphtha", "plastic", "fuel", "pipe", "process" }, { "name", "on", "inverted", "state" }, {
+        flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
+        flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),
+    }),
     entry("reflection_chamber", { "reflection", "chamber", "optics", "process", "atmos" }, { "name", "engaged", "inverted", "state" }, {
         flag_row("engaged", "lunatic/tfs:editor.reflection_chamber.engaged", GROUP_BEHAVIOR, false),
         flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),

@@ -81,6 +81,12 @@
       "gesture": "primary",
       "note": "an engaged reflection chamber holding a cold gas charge"
     },
+    "pyrolyzer-on": {
+      "thing": "pyrolyzer",
+      "props": { "on": true },
+      "gesture": "primary",
+      "note": "a pyrolyzer switched on with nothing to crack"
+    },
     "apc": {
       "thing": "apc",
       "gesture": "primary",
