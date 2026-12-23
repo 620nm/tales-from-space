@@ -21,6 +21,7 @@ const STATUS_TONE: Record<PyrolyzerState["status"], Tone> = {
   bay_open: "idle",
   panel_open: "idle",
   off: "off",
+  no_outlet: "off",
   outlet_blocked: "off",
   drawer_full: "off",
   destroyed: "off",

@@ -23,6 +23,7 @@ export type FurnaceStatus =
     | "waiting"
     | "heating"
     | "cracking"
+    | "no_outlet"
     | "outlet_blocked"
     | "drawer_full"
 
@@ -133,6 +134,7 @@ local STATUS_WORDS: { FurnaceStatus } = {
     "waiting",
     "heating",
     "cracking",
+    "no_outlet",
     "outlet_blocked",
     "drawer_full",
 }
@@ -155,6 +157,7 @@ local STATE_BY_STATUS: { [FurnaceStatus]: string } = {
     waiting = "standby",
     heating = "working",
     cracking = "working",
+    no_outlet = "errored",
     outlet_blocked = "errored",
     drawer_full = "errored",
 }
@@ -379,6 +382,8 @@ local function permitted(
         return "bay_open"
     elseif not seen.on or chamber == nil then
         return "standby"
+    elseif not (if seen.reversed then seen.west_joined else seen.east_joined) then
+        return "no_outlet"
     end
     local tripped = sim.field.get(machine, STATUS_FIELD) == "outlet_blocked"
     if chamber.pressure_kpa >= (if tripped then TRIP_KPA * TRIP_RESET_SHARE else TRIP_KPA) then
@@ -389,7 +394,7 @@ local function permitted(
     return "heating"
 end
 
--- The color of the most plentiful thing in the docked vessel, nil if empty.
+-- The tint of the most plentiful thing in the docked vessel, nil if empty.
 local function contents_color(vessel: Handle): string?
     local read = sim.matter_read(vessel)
     if read == nil then
@@ -397,11 +402,11 @@ local function contents_color(vessel: Handle): string?
     end
     local most = DREGS_MOL
     local color: string? = nil
-    for _, entry in read.contents do
+    for id, entry in read.contents do
         local moles = (entry.liquid or 0) + (entry.solid or 0)
         if entry.color ~= nil and moles > most then
             most = moles
-            color = entry.color
+            color = if id == "water" then pyrolyzer_look.WATER_TINT else entry.color
         end
     end
     return color
