@@ -54,7 +54,7 @@
         ("liquid_spill_2", Ase("art/matter/liquids/liquid_spill_2.aseprite", "idle")),
         ("liquid_splash_1", Ase("art/matter/liquids/liquid_splash_1.aseprite", "idle")),
         ("liquid_splash_2", Ase("art/matter/liquids/liquid_splash_2.aseprite", "idle")),
-        ("liquid_splash_burst", AseAnim("art/matter/liquids/liquid_splash_burst.aseprite", "idle")),
+        ("liquid_splash_burst", AseAnimOnce("art/matter/liquids/liquid_splash_burst.aseprite", "idle")),
         ("liquid_splatter_1", Ase("art/matter/liquids/liquid_splatter_1.aseprite", "idle")),
         ("liquid_splatter_2", Ase("art/matter/liquids/liquid_splatter_2.aseprite", "idle")),
         ("liquid_zerog_large_float", AseAnim("art/matter/liquids/liquid_zerog_large_float.aseprite", "idle")),

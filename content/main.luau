@@ -8,6 +8,7 @@ local disinfection = require("@lib/medical/disinfection")
 local fall = require("@lib/fall")
 local ignition = require("@lib/ignition")
 local impact = require("@lib/impact")
+local liquid_splash = require("@lib/liquid_splash")
 local matter_examine = require("@lib/matter_examine")
 local mind_resume = require("@lib/crew/mind_resume")
 local shift = require("@lib/shift")
@@ -155,6 +156,9 @@ end
 
 sim.handle("matter.ignition.done", { kind = "react" }, tally("fires_lit"))
 sim.handle("matter.extinguished.done", { kind = "react" }, tally("fires_out"))
+
+-- What liquid landing from the level above throws up.
+sim.handle("matter.liquid_fall.done", { kind = "react" }, liquid_splash.on_landed)
 
 -- A dead devil goes when its death picture ends (`lib/devil.luau`).
 local devil_death_timer = sim.define("timer", devil.DEATH_TIMER, { scope = "entity" })

@@ -149,6 +149,11 @@ return {
         cached_programs = 1024,
     },
 
+    -- When liquid landing from the level above throws a splash
+    -- (`content/lib/liquid_splash.luau`): a beaker's worth, and in a steady
+    -- pour once every second and a half on each tile it lands on.
+    liquid_fall = { min_ml = 50, interval_secs = 1.5 },
+
     -- How far a viewpoint with no arm -- the round camera -- keeps an
     -- object window: interactive within 1 tile, updating but inert
     -- within 2, open within 5, closed past that. tg's tgui distance

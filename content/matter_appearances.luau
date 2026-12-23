@@ -82,9 +82,10 @@ return {
                 },
             },
             weightless = {
+                -- Beads that drift beside beads that hang, picked per tile.
                 rungs = {
-                    { at_ml = 5, sprites = { "liquid_zerog_small_float" } },
-                    { at_ml = 250, sprites = { "liquid_zerog_mixed_float" } },
+                    { at_ml = 5, sprites = { "liquid_zerog_small_float", "liquid_zerog_small_still" } },
+                    { at_ml = 250, sprites = { "liquid_zerog_mixed_float", "liquid_zerog_mixed_still" } },
                     { at_ml = 2000, sprites = { "liquid_zerog_large_float" } },
                 },
             },
