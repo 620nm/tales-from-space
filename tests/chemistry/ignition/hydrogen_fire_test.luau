@@ -3,7 +3,8 @@ local ignition_room = require("@helpers/ignition_room")
 -- HYDROGEN BURNS IN A ROOM ONCE LIT, TO STEAM, AND NEVER FOR A PROFIT.
 --
 -- 1. Two parts hydrogen to one of oxygen, over a room of air, sit unlit.
--- 2. A shut canister of the same mix does not burn at 1000 K: a vessel takes no latch.
+-- 2. Neither does a shut canister of the same mix at 800 K, short of the 847 K
+--    where hydrogen lights itself (autoignition_test.luau).
 -- 3. A struck burner lights the room, and 2 H2 + O2 -> 2 H2O.
 -- 4. Splitting liquid water and burning the gases back to liquid water at the
 --    same temperature gives back a little less than the electrolyzer spends.
@@ -37,7 +38,7 @@ local p = ignition_room.build({
 -- 1 and 2. Unlit, and sealed.
 -- ---------------------------------------------------------------
 local CANISTER: { x: number, y: number, level: number? } = { x = 3, y = 1 }
-local HOT: SpecChargeOptions = { temperature = 1000 }
+local HOT: SpecChargeOptions = { temperature = 800 }
 assert(t.charge(CANISTER, "hydrogen", 20, HOT), "hot hydrogen in the canister")
 assert(t.charge(CANISTER, "o2", 10, HOT), "and oxygen for it")
 local function canister(): SpecMatterVessel
@@ -45,7 +46,6 @@ local function canister(): SpecMatterVessel
 end
 local unlit = total("hydrogen")
 t.run_seconds(1)
-assert(canister().temp_k > 847, "the canister is past hydrogen's autoignition point")
 t.run_seconds(60)
 assert(math.abs(total("hydrogen") - unlit) < 1e-6, "with no spark neither mix reacts")
 assert(#t.ledger_rows("IgnitionAt") == 0, "and no fire is recorded")

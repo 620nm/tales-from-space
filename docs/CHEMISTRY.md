@@ -60,7 +60,7 @@ plus a bottle and the reaction chamber:
 | nitrous oxide | ammonia + an oxygen share | 525–575 K, o2 ≥ 100 kPa, in a bottle |
 | diethylamine | ammonia + ethanol | under a lid |
 | phenol | water + chlorine + naphtha | under a lid |
-| steam | hydrogen + oxygen | a fire: a lit tile, never a vessel ([fuel gases](PETROCHEMISTRY.md#the-fuel-gases)) |
+| steam | hydrogen + oxygen | a fire: a lit tile, or anywhere past 847 K ([fuel gases](PETROCHEMISTRY.md#the-fuel-gases)) |
 
 The naphtha-to-resin, wax and toner recipes, catalyst selectors, quantities,
 and lab equipment are specified in [PETROCHEMISTRY.md](PETROCHEMISTRY.md).

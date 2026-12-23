@@ -1,4 +1,5 @@
 -- Ethanol vapor burning in air: C2H5OH + 3 O2 -> 2 CO2 + 3 H2O.
+-- Vapor past 636 K lights itself (reactions/autoignition/ethanol_autoignition.luau).
 --
 -- Only the gas burns; a puddle burns through its vapor, so the flame
 -- follows the fuel as the pool boils off. The `alight` column is the
@@ -8,6 +9,7 @@
 --
 -- Atmos resin keeps new fires from starting, as it does for plasma
 -- fire (reactions/plasma_fire.luau): its column must be under 0.1.
+local fuel_burns = require("@lib/fuel_burns")
 local ignition = require("@lib/ignition")
 local WINDOW = ignition.WINDOWS.ethanol_fire
 
@@ -33,5 +35,5 @@ return {
             base_rate = 0.09,
         },
     },
-    energy = 2.4e5,
+    energy = fuel_burns.ethanol.energy,
 }

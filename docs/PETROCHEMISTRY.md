@@ -69,10 +69,11 @@ a second. By mass 75 % leaves as resin, 14 % as methane and 11 % as carbon.
   vessel; the carbon is the toner's.
 - **Iron bed:** iron powder in the docked vessel is drawn into the furnace,
   where `methane_pyrolysis` turns methane, its own or piped in, into carbon
-  and hydrogen, which burns too once lit in a room (`hydrogen_fire`).
+  and hydrogen, which burns too (`hydrogen_fire`).
 - **Stops:** no power, an open bay door, a full drawer (1 L of solids), or
   600 kPa in the furnace because the outlet is shut or full. An iron bed goes
   on doubling the methane already inside, and past 1000 kPa the furnace bursts.
+  Air in it would burn, but no inlet, bay or outlet lets any in.
 - **Purity:** only naphtha is drawn from a mixed liquid, so the water and
   catalyst of a gas-route batch stay in the glass.
 
@@ -86,10 +87,30 @@ select acetone on their own.
 
 Hydrogen, methane, ethane and HCN burn to steam (and carbon dioxide or
 nitrogen) at their lower heating values, and ethanol burns over its pool.
-Each needs a spark, the `alight` latch of `content/lib/ignition.luau`, and
-the latch is only ever set on a tile: these gases burn in a room, never
-inside a pipe, a machine or a sealed vessel, however hot. Plasma fire asks
-for no latch. The reaction files hold the numbers.
+`content/lib/fuel_burns.luau` holds the numbers. Each fuel has two rules:
+
+- **Lit** (`*_fire`): a spark, the `alight` latch of
+  `content/lib/ignition.luau`, starts it at any temperature its window
+  allows. Only a tile takes the latch.
+- **Self-lit** (`content/reactions/autoignition/`): at its autoignition
+  temperature it burns with no spark, in a tile, a pipe, a machine or a
+  sealed vessel, wherever the fuel and the oxygen each stand at 0.4 kPa.
+
+| fuel | lights itself at |
+| --- | --- |
+| ethanol vapor | 636 K |
+| ethane | 745 K |
+| methane | 810 K |
+| hydrogen cyanide | 811 K |
+| hydrogen | 847 K |
+
+A mix that is both lit and hot burns once: the self-lit rule yields to the
+latch, and a self-lit flame sets the latch on its own tile. A burning vessel
+strains or bursts by its own `failure` rating; a corked bottle has none and
+holds. The temperature is the mixed gas's, so 1100 K methane vented into a
+cold room does not light. Grass and moss only take a flame: a solid's
+autoignition point depends on how it is piled and for how long it is heated,
+so there is no one figure to port. Plasma fire asks for no latch.
 
 `hydrogen_fire` is 2 H2 + O2 → 2 H2O, 241.83 kJ per mole of hydrogen. Burning
 an electrolyzer's gas and condensing the steam returns less than the

@@ -2,6 +2,7 @@
 --
 -- interactions we use:
 --   2 C2H6 + 7 O2 -> 4 CO2 + 6 H2O (ethane_fire)
+--   2 C2H6 + 7 O2 -> 4 CO2 + 6 H2O (ethane_autoignition)
 -- interactions which require catalysts:
 --   4 C2H6 -> C8H16 + 4 H2, catalyst synthesis_catalyst (ethane_to_naphtha)
 -- interactions we know exist but don't need:

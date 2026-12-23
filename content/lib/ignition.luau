@@ -4,6 +4,10 @@
 -- to its neighbors. Tending clears spent latches and those that never
 -- catch, and keeps established fires latched through temperature pauses.
 -- Tending rows are transient (the engine's docs/scripting/execution-model.md §1.4).
+--
+-- A fuel gas also lights itself at its autoignition temperature. `spark_rule`
+-- and `self_lit_rule` write a fuel's two burn rules from one record
+-- (lib/fuel_burns.luau), and no mix ever satisfies both.
 local ignition = {}
 
 type TemperatureWindow = { read lo: number, read hi: number }
@@ -16,6 +20,36 @@ type Fuel = {
     phase: "gas" | "liquid" | "solid",
     min_mol: number,
     temp_window: TemperatureWindow,
+}
+
+-- How a fuel gas burns, per mole of it (lib/fuel_burns.luau).
+export type FuelBurn = {
+    fuel: string,
+    oxygen: number,
+    products: { [string]: number },
+    energy: number,
+    divisor: number,
+    -- Where a spark lights it, and what it needs to light by itself.
+    window: TemperatureWindow,
+    autoignition_k: number,
+}
+type BurnGate = {
+    min: { string | number }?,
+    column: { string | number }?,
+    column_below: { string | number }?,
+    partial_pressure_at_least: { substance: string, kpa: number }?,
+}
+-- A reaction file (the engine's docs/chemistry/reactions.md).
+export type BurnRule = {
+    id: string,
+    priority: "fire",
+    requires: { BurnGate },
+    temp_window: TemperatureWindow,
+    reactants: { [string]: number },
+    products: { [string]: number },
+    rate: { burn: { limiting: string, divisor: number, ramp: { floor_k: number, ceiling_k: number } } },
+    energy: number,
+    volatile: boolean?,
 }
 
 -- Source heat floor in kelvin (tg __DEFINES/atmospherics/atmos_core.dm:130).
@@ -31,6 +65,10 @@ local MIN_FUEL_MOL = 0.01
 -- A plant coat thinner than this carries no flame (reactions/grass_fire.luau).
 local MIN_PLANT_MOL = 0.1
 local RESIN_FLOOR = 0.1
+-- What a self-lit burn needs of fuel and of oxygen: `MIN_O2_MOL` as the
+-- pressure it has in a 3 m3 tile at room temperature. A pressure asks the
+-- same of a 50 mL bottle, where half a mole would be 240 atmospheres.
+local MIN_SELF_LIT_KPA = 0.4
 
 -- Inclusive cell temperature windows in kelvin, shared with the rules
 -- in `reactions/` that explain their tuning.
@@ -80,6 +118,15 @@ local FIRES = {
     ["lunatic/reaction:hydrogen_fire"] = true,
     ["lunatic/reaction:lox_detonation"] = true,
 }
+-- Rules that light with no spark (reactions/autoignition/). Their cell takes
+-- the latch, so the flame outlives the heat that began it.
+local SELF_LIT = {
+    ["lunatic/reaction:hydrogen_autoignition"] = true,
+    ["lunatic/reaction:methane_autoignition"] = true,
+    ["lunatic/reaction:ethane_autoignition"] = true,
+    ["lunatic/reaction:hcn_autoignition"] = true,
+    ["lunatic/reaction:ethanol_autoignition"] = true,
+}
 -- Rules whose onset is a blast as well as a fire (content/main.luau).
 local DETONATIONS = {
     ["lunatic/reaction:lox_detonation"] = true,
@@ -113,6 +160,59 @@ ignition.FUELS = table.freeze(FUELS)
 ignition.WINDOWS = WINDOWS
 ignition.SPREAD_SECONDS = SPREAD_SECONDS
 ignition.TEND_SECONDS = TEND_SECONDS
+
+-- What a fuel's two rules share, so a lit mix and a hot one burn alike.
+local function burn_rule(
+    id: string,
+    burn: FuelBurn,
+    window: TemperatureWindow,
+    requires: { BurnGate },
+    volatile: boolean?
+): BurnRule
+    local limiting = burn.fuel .. ":gas"
+    requires[#requires + 1] = { column_below = { "atmos_resin", RESIN_FLOOR } }
+    return {
+        id = id,
+        priority = "fire",
+        requires = requires,
+        temp_window = window,
+        reactants = { [limiting] = 1.0, ["o2:gas"] = burn.oxygen },
+        products = table.clone(burn.products),
+        rate = {
+            burn = {
+                limiting = limiting,
+                divisor = burn.divisor,
+                ramp = { floor_k = burn.window.lo, ceiling_k = burn.autoignition_k },
+            },
+        },
+        energy = burn.energy,
+        volatile = volatile,
+    }
+end
+
+-- The fire a spark starts: only a tile holds the latch.
+function ignition.spark_rule(id: string, burn: FuelBurn): BurnRule
+    return burn_rule(id, burn, burn.window, {
+        { min = { burn.fuel .. ":gas", MIN_FUEL_MOL } },
+        { min = { "o2:gas", MIN_FUEL_MOL } },
+        { column = { LATCH_COLUMN, LATCH_ON } },
+    })
+end
+
+-- The fire heat alone starts, in a tile, a pipe or a vessel. Where the spark
+-- rule reaches this hot, the latch says which of the two burns. A holder
+-- that is no tile carries no latch and passes. `volatile` puts a vessel's
+-- first firing on the record, since it raises no ignition edge.
+function ignition.self_lit_rule(id: string, burn: FuelBurn): BurnRule
+    local requires: { BurnGate } = {
+        { partial_pressure_at_least = { substance = burn.fuel, kpa = MIN_SELF_LIT_KPA } },
+        { partial_pressure_at_least = { substance = "o2", kpa = MIN_SELF_LIT_KPA } },
+    }
+    if burn.window.hi >= burn.autoignition_k then
+        requires[#requires + 1] = { column_below = { LATCH_COLUMN, LATCH_ON } }
+    end
+    return burn_rule(id, burn, { lo = burn.autoignition_k, hi = math.huge }, requires, true)
+end
 
 type Tending = {
     at: TileAddress,
@@ -337,10 +437,14 @@ end
 -- `matter.ignition.done`: a fire keeps its cell tended and spreads at once.
 -- A ceiling flap re-fires the edge; the row absorbs it.
 function ignition.on_ignited(ev: MatterIgnitionDonePayload): ()
-    if not FIRES[ev.rule] then
+    local self_lit = SELF_LIT[ev.rule] == true
+    if not self_lit and not FIRES[ev.rule] then
         return
     end
     local row = ensure_tending(ev.at, true)
+    if self_lit then
+        expose(ev.at, SPARK_K)
+    end
     if not row.lit then
         row.lit = true
         spread(ev.at)

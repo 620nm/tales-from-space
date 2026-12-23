@@ -2,6 +2,7 @@
 --
 -- interactions we use:
 --   CH4 + 2 O2 -> CO2 + 2 H2O (methane_fire)
+--   CH4 + 2 O2 -> CO2 + 2 H2O (methane_autoignition)
 -- interactions which require catalysts:
 --   CH4 -> C + 2 H2, catalyst iron (methane_pyrolysis)
 -- interactions we know exist but don't need:

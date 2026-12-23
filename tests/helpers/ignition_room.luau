@@ -35,6 +35,8 @@ export type Room = {
     structures: string?,
     items: string?,
     conduits: string?,
+    -- Extra named blends for placed vessels, RON, each ending in a comma.
+    blends: string?,
     spawn: { x: number, y: number },
     spills: { Spill },
     -- Oxygen on every floor tile; Earth air when absent.
@@ -63,7 +65,7 @@ local WORLD = [==[(
         ),
     ],
     roof: [%s],
-    blends: {%s},
+    blends: {%s %s},
 )]==]
 
 local function key(x: number, y: number): string
@@ -124,6 +126,7 @@ function ignition_room.build(room: Room): number
             room.conduits or "",
             table.concat(painted, ", "),
             table.concat(roof_rows, ", "),
+            room.blends or "",
             table.concat(blends, ", ")
         ),
         room.seed or 0

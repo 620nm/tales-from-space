@@ -2,13 +2,13 @@
 --
 -- interactions we use:
 --   2 H2 + O2 -> 2 H2O (hydrogen_fire)
+--   2 H2 + O2 -> 2 H2O (hydrogen_autoignition)
 -- interactions we know exist but don't need:
 --   H2 + F2 -> 2 HF: violent with no spark in reality; no HF substance,
 --     so fluorine and hydrogen are inert together
 --   H2 + Cl2 -> 2 HCl: needs light or a spark, and the pack has no HCl
---   hydrogen lighting by itself over 847 K, or failing to burn outside its
---     4-75 % flammability limits: every fire here waits for the ignition
---     latch, and a reaction has no mixture-fraction gate
+--   hydrogen failing to burn outside its 4-75 % flammability limits: a
+--     reaction has no mixture-fraction gate
 --
 -- ONE ID PER MOLECULE. tg's `hydrogen` REAGENT is a single atom -- its
 -- ammonia recipe takes 3 parts hydrogen to 1 nitrogen, which is H3N

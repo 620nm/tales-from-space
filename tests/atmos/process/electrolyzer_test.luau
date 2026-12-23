@@ -530,7 +530,8 @@ do
     expect("open", "flange_west", "a shut one gives up its panels")
 end
 
--- Both gases leave together, 2:1, and nothing in a pipe can light them.
+-- Both gases leave together, 2:1. No spark reaches a pipe, so they are safe in
+-- one until it is hot enough to light them, at 847 K.
 do
     local player = plant({ props = `\{"on": true}`, east = true, pools = {} })
     pick(player, 3, 2, "beaker.water")
@@ -539,9 +540,20 @@ do
     t.run_seconds(12)
     local made = total("hydrogen")
     assert(in_pipe(5, "hydrogen") > 0.2 and in_pipe(5, "o2") > 0.1, "a flammable mix is in the pipe")
-    local need_j = conduit_matter.capacity(6, 1) * (1000 - assert(conduit_matter.temperature(6, 1)))
-    assert(conduit_matter.heat(6, 1, need_j), "heat the pipe")
-    assert(assert(conduit_matter.temperature(6, 1)) > 900, "past hydrogen's autoignition point")
-    t.run_seconds(5)
-    assert(math.abs(total("hydrogen") - made) < 1e-6, "with no latch in a pipe, none of it burns")
+    local function heat_to(kelvin: number)
+        local need_j = conduit_matter.capacity(6, 1) * (kelvin - assert(conduit_matter.temperature(6, 1)))
+        assert(conduit_matter.heat(6, 1, need_j), "heat the pipe")
+    end
+    heat_to(820)
+    t.run_seconds(2)
+    assert(math.abs(total("hydrogen") - made) < 1e-6, "short of 847 K none of it burns")
+    heat_to(900)
+    local before_kpa = assert(conduit_matter.pressure(6, 1))
+    local oxygen, water = total("o2"), total("water")
+    t.run_seconds(1)
+    local burned = made - total("hydrogen")
+    assert(burned > 0.1, `past it the pipe burns: {burned} mol`)
+    assert(math.abs(oxygen - total("o2") - burned / 2) < 1e-6, "each mole takes half a mole of oxygen")
+    assert(math.abs(total("water") - water - burned) < 1e-6, "and makes a mole of water")
+    assert(assert(conduit_matter.pressure(6, 1)) > before_kpa, "and the pressure climbs")
 end

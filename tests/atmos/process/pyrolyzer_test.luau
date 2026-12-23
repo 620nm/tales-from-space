@@ -208,6 +208,8 @@ local PLANT = [==[(
         "held_gas": (rows: [("methane", 1.53)], temperature_k: 1100.0, amount: total),
         // 1026 mL, over the drawer's 1000.
         "full_drawer": (rows: [("polymer_resin", 9.6)], temperature_k: 1100.0, amount: total),
+        // Air in the furnace, which nothing in the machine lets in.
+        "air_leak": (rows: [("methane", 0.5), ("o2", 0.2), ("n2", 0.752)], temperature_k: 1100.0, amount: total),
         "burst_charge": (rows: [("n2", 20.0)], temperature_k: 1100.0, amount: total),
     },
     legend: {
@@ -453,6 +455,8 @@ for y, id in { "beaker", "bottle" } do
         assert(assert(t.vessel(docked)).temp_k < 480, "cooled on its way in")
     else
         assert(back + still < DOSE_MOL - 0.05, `the room gets the rest: {back} and {still}`)
+        -- 1100 K methane in a tile of cold air is a warm tile, far under 810 K.
+        assert(#t.ledger_rows("IgnitionAt") == 0, "and does not light in it")
     end
 end
 
@@ -500,3 +504,9 @@ t.run_seconds(8)
 assert(furnace().state == "destroyed", "past its rating it bursts, got " .. tostring(furnace().state))
 assert(furnace().sprite == "pyrolyzer_destroyed", "the wreck")
 assert(wears() == "", "with no nuts, lamp or fire on it: " .. wears())
+
+-- Methane lights itself at 810 K, so air in a hot furnace burns, and the burn
+-- takes it past its rating.
+plant(true, "{ \"blend\": \"air_leak\" }")
+t.run_seconds(8)
+assert(furnace().state == "destroyed", "air in a hot furnace bursts it, got " .. tostring(furnace().state))
