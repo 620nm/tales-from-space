@@ -787,7 +787,9 @@ add_group("structure", "piping", "inline", {
     entry("connector_port", { "connector", "port", "canister", "dock", "pipe", "atmos" }, { "name", "pipe", "channel" }, unary_atmos_properties("l3", nil)),
     entry("thermomachine", { "thermomachine", "freezer", "heater", "cooling", "thermal", "atmos" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
     entry("thermomachine.fullupgrade", { "thermomachine", "upgraded", "freezer", "heater", "thermal", "atmos" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
-    entry("evaporator", { "evaporator", "condenser", "boil", "distill", "pipe", "atmos" }, { "name", "dir" }, { dir_row({ "", "east", "west" }) }),
+    entry("evaporator", { "evaporator", "condenser", "boil", "distill", "pipe", "atmos" }, { "name", "inverted" }, {
+        flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),
+    }),
 })
 
 add_group("structure", "piping", "storage", {

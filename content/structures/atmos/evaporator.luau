@@ -17,12 +17,11 @@
 -- runs backward or carries liquid. No gas rule moves liquid from a port into
 -- a holder, so lib/process/evaporator.luau tops the jar up off the inlet run.
 --
--- The inlet is behind the machine's facing and the outlet ahead of it: west
--- and east as it is drawn first, swapped by placing it facing west.
+-- The inlet is west and the outlet east; `inverted` swaps them.
 --
--- It bills the equipment channel its full wattage while switched on, as Bay's
--- is `POWER_USE_ACTIVE` while it works (`:98`), and heats nothing without
--- power (`:127-131`). Its board asks for a micro-laser, a capacitor and a
+-- The element draws its full wattage only while it heats, billed through
+-- `light`, as Bay's is `POWER_USE_ACTIVE` while it works (`:98`), and heats
+-- nothing without power (`:127-131`). Its board asks for a micro-laser, a capacitor and a
 -- matter bin (`items/weapons/circuitboards/machinery/chemistry.dm:21-25`),
 -- this pack's `laser`, `capacitor` and `bin` sockets; the laser says how
 -- hard the element drives.
@@ -30,6 +29,7 @@ local action_rules = require("@lib/action_rules")
 local assembly = require("@lib/assembly")
 local dock = require("@lib/dock")
 local dock_panel = require("@lib/dock_panel")
+local evaporator = require("@lib/process/evaporator")
 local evaporator_look = require("@lib/process/evaporator_look")
 local ui_label = require("@lib/ui_label")
 
@@ -69,7 +69,7 @@ return {
     properties = dock_panel.properties("flow_dock", { parts = true }),
     occupancy = { "machine" },
     state_occupancy = { destroyed = {} },
-    facings = { "east", "west" },
+    facings = { "east" },
     examine = {
         flavor = "A glass jar over an electric element, with a bay for one "
             .. "vessel and a pipe port on each side. Whatever boils in the "
@@ -107,11 +107,12 @@ return {
         destroyed = "evaporator_destroyed",
     },
     appearance = { layers = evaporator_look.layers() },
-    -- Dark until the element is lit; the working pass sets it.
+    -- The heating element: its glow and its power draw are one thing.
     light = {
         range = evaporator_look.HEATER_LIGHT.range,
         power = evaporator_look.HEATER_LIGHT.power,
         color = evaporator_look.HEATER_LIGHT.color,
+        watts = evaporator.ELEMENT_W,
         enabled = false,
     },
     atmos = {
@@ -121,7 +122,8 @@ return {
         ports = "binary",
         port_volume_l = 200,
         powered = true,
-        watts = 1200.0,
+        -- The controls and the valves; the element is `light`.
+        watts = 100.0,
         fixed_body = true,
         joined_stubs = true,
         mouth_cap = "evaporator",
@@ -138,6 +140,7 @@ return {
                 from = { port = "back" },
                 to = { holder = "own" },
                 stop_kpa = 500.0,
+                swap_ports = "inverted",
                 when = { intact_or_leaking = true },
             },
             {
@@ -147,6 +150,7 @@ return {
                 phase = "gas",
                 from = { holder = "own" },
                 to = { port = "front" },
+                swap_ports = "inverted",
                 when = { intact_or_leaking = true },
             },
         },

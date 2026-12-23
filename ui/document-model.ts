@@ -356,8 +356,6 @@ export interface DockShelfEntry {
 export interface DockPanelState {
   kind: "dock";
   mode: "slot" | "thermostat" | "line_dock" | "flow_dock" | "mint";
-  /** A flow dock's inlet side; its outlet is the other one. */
-  inlet?: "west" | "east";
   /** A flow dock's condition: `module.flow_dock.status.<word>`. */
   status?: string;
   on?: boolean;

@@ -32,8 +32,8 @@ local function room(pipes: { string }, structures: string, items: string, powere
     return [==[(
     name: "evaporator bench",
     blends: {
-        "feed": (rows: [("water:liquid", 5.0)], temperature_k: 293.15, amount: total),
-        "outlet_gas": (rows: [("co2:gas", 20.0)], temperature_k: 293.15, amount: total),
+        "feed": (rows: [("water:liquid", 75.0)], temperature_k: 293.15, amount: per_m3),
+        "outlet_gas": (rows: [("co2:gas", 285.0)], temperature_k: 293.15, amount: per_m3),
     },
     legend: {
         '.': (composition: (components: [(component: "station_base")])),
@@ -72,10 +72,11 @@ local function pipe_of(x: number, y: number, which: string): number
     return held and held[which] or 0.0
 end
 
+-- Moles of `key` in a vessel or in a machine's jar, every phase.
 local function held_in(handle: SpecObservedTarget, key: string): number
-    local contents = t.contents(handle)
-    assert(contents ~= nil, "that is a vessel")
-    return contents[key] or 0.0
+    local reading = assert(t.vessel(handle), "that holds matter")
+    local entry = reading.contents[key]
+    return if entry ~= nil then (entry.solid or 0) + (entry.liquid or 0) + (entry.gas or 0) else 0
 end
 
 -- The layers the evaporator at `x` wears, without the family name.
@@ -164,7 +165,7 @@ assert(
 assert(type(ui_controls.live_value(ui, "in_kpa")) == "number", "reads the inlet")
 assert(type(ui_controls.live_value(ui, "out_kpa")) == "number", "and the outlet")
 local data = ui_controls.record(assert(ui.data, "missing script data"))
-assert(data.inlet == "west" and data.status == "standby", "and says which is which")
+assert(ui_controls.live_value(ui, "inverted") == false and data.status == "standby", "and which is which")
 local dial = ui_controls.record(assert(data.target_k, "missing target_k dial"))
 near(ui_controls.number(dial.value), 400, 1e-9, "its dial opens above water's boil")
 
@@ -172,7 +173,8 @@ local ethanol_before = assert(t.matter_totals().substances.ethanol)
 ui_controls.toggle(p, "on")
 t.run_seconds(1.5)
 expect(3, "working", "evaporator", "boil bubbles heater led_working", "heating a wet jar")
-assert(assert(t.light_at(3, 1)).enabled, "the element lights the room")
+local element = assert(t.light_at(3, 1))
+assert(element.emits and element.watts == 1200, "the lit element glows and draws its full load")
 assert(held_in(machine, "water") > 1.0, "the inlet fed the jar")
 assert(held_in(machine, "ethanol") > 0.4, "and so did the beaker")
 
@@ -214,12 +216,12 @@ t.run_seconds(1.5)
 expect(3, "open", "evaporator_open", "", "and it stays off")
 
 -- ---------------------------------------------------------------
--- 2. TURNED ROUND, AGAINST A FULL OUTLET, AND WITH NO OUTLET AT ALL
+-- 2. REVERSED, AGAINST A FULL OUTLET, THEN SWAPPED BACK
 -- ---------------------------------------------------------------
 t.world(
     room(
-        { pipe(1, 1, "outlet_gas"), pipe(3, 1) },
-        '(3, 2, "player_spawn"), (2, 1, "evaporator", { "dir": "west" }), (4, 1, "evaporator", { "dir": "west" }),',
+        { pipe(1, 1, "outlet_gas"), pipe(3, 1), pipe(5, 1, "feed") },
+        '(3, 2, "player_spawn"), (2, 1, "evaporator", { "inverted": true }), (4, 1, "evaporator", { "inverted": true }),',
         "",
         true
     ),
@@ -229,7 +231,7 @@ local w = t.join()
 t.run_seconds(1.5)
 assert(
     says(w, 2, "Its inlet is on the east side and its gas outlet on the west."),
-    "a machine placed facing west swaps its ports"
+    "a machine placed reversed swaps its ports"
 )
 for _, x in { 2, 4 } do
     t.click(w, x, 1, assert(t.target_at(w, x, 1, "evaporator")))
@@ -244,23 +246,51 @@ assert(outlet > 1.0, "the outlet run holds its gas: " .. outlet)
 assert(held_in(assert(t.target_at(w, 2, 1, "evaporator")), "co2") == 0, "none of it enters the jar")
 assert(pipe_of(3, 1, "co2") == 0, "or the inlet")
 
--- The second machine faces the same way, so the shared run is its outlet.
--- Its inlet stands bare and shows no flange.
-assert(draws(w, 4, "evaporator_flange_west"), "a flange on the joined side")
-assert(not draws(w, 4, "evaporator_flange_east"), "and none on the bare one")
+-- The second machine is reversed too: it feeds from the east.
+assert(held_in(assert(t.target_at(w, 4, 1, "evaporator")), "water") > 1.0, "a reversed inlet feeds the jar")
+
+-- Swapped from its panel, the first machine takes the gas it held back.
+t.click(w, 2, 1, assert(t.target_at(w, 2, 1, "evaporator")))
+t.run_ticks(2)
+ui_controls.script_action(w, "reverse_flow")
+t.run_ticks(2)
+assert(
+    ui_controls.live_value(ui_controls.record(assert(t.ui(w))), "inverted") == false,
+    "the panel shows the swap"
+)
+assert(
+    says(w, 2, "Its inlet is on the west side and its gas outlet on the east."),
+    "and so does an examine"
+)
+t.run_seconds(15)
+assert(pipe_of(3, 1, "co2") > 1e-2, "gas now crosses west to east")
 
 -- ---------------------------------------------------------------
--- 3. NO OUTLET PIPE, NO POWER, AND A WRECK
+-- 3. NO OUTLET PIPE, NOTHING TO HEAT, NO POWER, AND A WRECK
 -- ---------------------------------------------------------------
-t.world(room({}, '(3, 2, "player_spawn"), (3, 1, "evaporator"),', "", true), 7)
+t.world(
+    room(
+        { pipe(5, 1) },
+        '(3, 2, "player_spawn"), (2, 1, "evaporator"), (4, 1, "evaporator"),',
+        "",
+        true
+    ),
+    7
+)
 local lone = t.join()
 t.run_seconds(1.5)
-t.click(lone, 3, 1, assert(t.target_at(lone, 3, 1, "evaporator")))
-t.run_ticks(2)
-ui_controls.toggle(lone, "on")
-t.run_seconds(1.5)
-expect(3, "errored", "evaporator", "led_fault", "no pipe to send the gas down")
-assert(says(lone, 3, "Its lamp is red: there is no pipe on its outlet."), "and it says why")
+for _, x in { 2, 4 } do
+    t.click(lone, x, 1, assert(t.target_at(lone, x, 1, "evaporator")))
+    t.run_ticks(2)
+    ui_controls.toggle(lone, "on")
+    t.run_seconds(1.5)
+end
+expect(4, "working", "evaporator", "led_working", "an empty jar gives the element nothing to do")
+assert(not assert(t.light_at(4, 1)).enabled, "so it is not lit and draws nothing")
+assert(draws(lone, 4, "evaporator_flange_east"), "a flange on the joined side")
+assert(not draws(lone, 4, "evaporator_flange_west"), "and none on the bare one")
+expect(2, "errored", "evaporator", "led_fault", "no pipe to send the gas down")
+assert(says(lone, 2, "Its lamp is red: there is no pipe on its outlet."), "and it says why")
 
 t.world(
     room(

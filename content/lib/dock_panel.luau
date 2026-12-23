@@ -41,6 +41,8 @@ export type DockOpts = {
     intact: ((machine: Handle) -> boolean)?,
     -- Runs before the eject button hands the vessel out.
     on_eject: ((machine: Handle) -> ())?,
+    -- Answers one of `actions`; whether the press is spent.
+    on_action: ((ev: InteractionActPayload) -> boolean)?,
     -- The condition word a `flow_dock` panel shows (`module.flow_dock.status.*`).
     status: ((machine: Handle) -> string)?,
 }
@@ -187,9 +189,6 @@ local function build_view(
         view.shelf = opts.mint.shelf
     end
     if opts.mode == "flow_dock" then
-        -- The inlet is the mouth behind the facing (the engine's
-        -- docs/atmos/ports-geometry.md).
-        view.inlet = if machine.facing == "west" then "east" else "west"
         view.status = if overrides ~= nil and overrides.status ~= nil
             then overrides.status
             elseif opts.status ~= nil then opts.status(machine)
@@ -225,7 +224,8 @@ function dock_panel.properties(mode: Mode, opts: PropertyOpts?): { [string]: any
     elseif mode == "flow_dock" then
         props.on = { read = { "panel", "script" }, write = { "script" } }
         props["matter.holder"] = { read = { "panel" } }
-        props.in_kpa = { read = { "panel" } }
+        props.inverted = { read = { "panel", "script" }, write = { "script" } }
+        props.in_kpa = { read = { "panel", "script" } }
         props.out_kpa = { read = { "panel", "script" } }
     end
     if opts ~= nil and opts.parts == true then
@@ -245,6 +245,7 @@ local function live_keys_for(mode: Mode, has_parts: boolean): { string }
     elseif mode == "flow_dock" then
         keys[#keys + 1] = "on"
         keys[#keys + 1] = "matter.holder"
+        keys[#keys + 1] = "inverted"
         keys[#keys + 1] = "in_kpa"
         keys[#keys + 1] = "out_kpa"
     end
@@ -414,6 +415,9 @@ function dock_panel.act(
         end
     end
 
+    if opts.on_action ~= nil and opts.on_action(ev) then
+        return true
+    end
     return { replaced = false }
 end
 

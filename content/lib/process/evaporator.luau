@@ -20,7 +20,9 @@ export type EvaporatorStatus =
     | "open"
     | "destroyed"
 
-type NumberReading = { value: unknown }
+type PropertyRow = { value: unknown }
+-- The two mouths by what they do now; nil or false with no pipe there.
+type Mouths = { reversed: boolean, inlet_joined: boolean, outlet_joined: boolean }
 type Condensed = { ml: number, moles: number }
 type MatterPhase = "solid" | "liquid" | "gas" | "suspended"
 
@@ -46,7 +48,11 @@ local CONDUIT = "pipe"
 local CHANNEL = "l3"
 local CONDENSED: { MatterPhase } = { "solid", "liquid" }
 local LIQUID: { MatterPhase } = { "liquid" }
-local PORT_KEYS = { "out_kpa" }
+local PORT_KEYS = { "inverted", "in_kpa", "out_kpa" }
+local REVERSE_FLOW = "reverse_flow"
+
+-- The element's draw, W. The structure's `light` block bills it while lit.
+local ELEMENT_W = 1200
 
 evaporator.BAY_FIELD = BAY_FIELD
 
@@ -78,16 +84,27 @@ local function intact(machine: Handle): boolean
     return state ~= "open" and state ~= "destroyed"
 end
 
-local function outlet_joined(machine: Handle): boolean
-    local read = sim.property.read(machine, PORT_KEYS)
-    local row = if read ~= nil then read.out_kpa :: NumberReading? else nil
-    return row ~= nil and type(row.value) == "number"
+-- The machine always faces east, so `in` is the west mouth; `inverted` makes
+-- that one the outlet.
+local function read_mouths(machine: Handle): Mouths
+    local read: { [string]: any } = sim.property.read(machine, PORT_KEYS) or {}
+    local inverted = read.inverted :: PropertyRow?
+    local west = read.in_kpa :: PropertyRow?
+    local east = read.out_kpa :: PropertyRow?
+    local reversed = inverted ~= nil and inverted.value == true
+    local west_joined = west ~= nil and type(west.value) == "number"
+    local east_joined = east ~= nil and type(east.value) == "number"
+    return {
+        reversed = reversed,
+        inlet_joined = if reversed then east_joined else west_joined,
+        outlet_joined = if reversed then west_joined else east_joined,
+    }
 end
 
 function evaporator.status(machine: Handle): EvaporatorStatus
     local state = machine.state
     if state == "errored" then
-        return if outlet_joined(machine) then "pressure" else "no_outlet"
+        return if read_mouths(machine).outlet_joined then "pressure" else "no_outlet"
     elseif state == "open_empty" or state == "open_beaker" then
         return "bay"
     elseif state == "off" or state == "working" or state == "open" or state == "destroyed" then
@@ -97,8 +114,8 @@ function evaporator.status(machine: Handle): EvaporatorStatus
 end
 
 -- Why a machine that is switched on may not heat.
-local function fault_of(machine: Handle, jar: MatterRead): EvaporatorStatus?
-    if not outlet_joined(machine) then
+local function fault_of(machine: Handle, mouths: Mouths, jar: MatterRead): EvaporatorStatus?
+    if not mouths.outlet_joined then
         return "no_outlet"
     end
     local limit = if machine.state == "errored" then CUTOUT_KPA * RESUME_SHARE else CUTOUT_KPA
@@ -124,12 +141,12 @@ local function liquid(reading: MatterRead): Condensed
 end
 
 -- The pipe run the inlet opens into; nil with no length of pipe there.
-local function inlet_run(machine: Handle): MatterOwner?
+local function inlet_run(machine: Handle, mouths: Mouths): MatterOwner?
     local tile = machine.tile
-    if tile == nil then
+    if tile == nil or not mouths.inlet_joined then
         return nil
     end
-    local at = ignition.tile_beside(tile, if machine.facing == "west" then 1 else -1, 0)
+    local at = ignition.tile_beside(tile, if mouths.reversed then 1 else -1, 0)
     if at == nil then
         return nil
     end
@@ -139,7 +156,13 @@ end
 
 -- Fills the jar: the docked vessel first, then liquid off the inlet run.
 -- Nothing is ever handed back to either here.
-local function fill_jar(machine: Handle, jar: MatterRead, vessel: Handle?, held: MatterRead?): ()
+local function fill_jar(
+    machine: Handle,
+    mouths: Mouths,
+    jar: MatterRead,
+    vessel: Handle?,
+    held: MatterRead?
+): ()
     local jar_ml = condensed(jar).ml
     if vessel ~= nil and held ~= nil then
         local offered = condensed(held)
@@ -159,7 +182,7 @@ local function fill_jar(machine: Handle, jar: MatterRead, vessel: Handle?, held:
     if jar_ml >= FEED_BELOW_ML then
         return
     end
-    local run = inlet_run(machine)
+    local run = inlet_run(machine, mouths)
     local reading = if run ~= nil then sim.matter_read(run) else nil
     if run == nil or reading == nil then
         return
@@ -199,6 +222,19 @@ local function drain_into_vessel(machine: Handle): ()
     })
 end
 
+-- The one panel control the dock does not know: swaps the inlet and the outlet.
+local function reverse_flow(ev: InteractionActPayload): boolean
+    if ev.action ~= REVERSE_FLOW then
+        return false
+    end
+    local machine = ev.subject
+    local reversed = not read_mouths(machine).reversed
+    if sim.property.set({ subject = machine, values = { inverted = reversed } }) == nil then
+        sim.sound.play({ sound = "click", at = ev.at })
+    end
+    return true
+end
+
 local THERMOSTAT: dock_thermostat.ThermostatOpts = {
     -- Above water's boil at one atmosphere, so steam can enter a line that
     -- already stands at room pressure.
@@ -209,17 +245,23 @@ local THERMOSTAT: dock_thermostat.ThermostatOpts = {
     pipe_switch = true,
     own_loop = true,
     heat_only = true,
+    slack_k = 0.5,
 }
 
 local PANEL: dock_panel.DockOpts = {
     mode = "flow_dock",
     parts = true,
+    actions = {
+        { key = REVERSE_FLOW, label = "lunatic/tfs:action.reflection_chamber.reverse_flow" },
+    },
     thermostat = THERMOSTAT,
     intact = intact,
     on_eject = drain_into_vessel,
+    on_action = reverse_flow,
     status = evaporator.status,
 }
 evaporator.PANEL = PANEL
+evaporator.ELEMENT_W = ELEMENT_W
 
 -- One pass over a machine: settles its state, works it, dresses it. Answers
 -- its condition, nil once it can never work again.
@@ -242,6 +284,7 @@ local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
 
     local status: EvaporatorStatus
     local state: string
+    local heating = false
     if bay_moved or (type(bay_until) == "number" and sim.tick() < bay_until) then
         status = "bay"
         state = if vessel ~= nil then "open_beaker" else "open_empty"
@@ -250,13 +293,14 @@ local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
     elseif not dock_thermostat.is_on(machine, THERMOSTAT) then
         status, state = "standby", "standby"
     else
-        local fault = fault_of(machine, jar)
+        local mouths = read_mouths(machine)
+        local fault = fault_of(machine, mouths, jar)
         if fault ~= nil then
             status, state = fault, "errored"
         else
             status, state = "working", "working"
-            fill_jar(machine, jar, vessel, held)
-            dock_thermostat.heat(machine, machine, THERMOSTAT)
+            fill_jar(machine, mouths, jar, vessel, held)
+            heating = dock_thermostat.heat(machine, machine, THERMOSTAT)
         end
     end
     if was ~= state then
@@ -265,6 +309,7 @@ local function pass(machine: Handle, bay_moved: boolean): EvaporatorStatus?
     evaporator_look.wear(machine, {
         state = state,
         powered = powered,
+        heating = heating,
         jar = evaporator_look.liquid_color(jar),
         vessel = evaporator_look.liquid_color(held),
     })
@@ -324,7 +369,7 @@ function evaporator.on_changed(ev: StructureChangedPayload): ()
     if dock_thermostat.is_on(machine, THERMOSTAT) then
         sim.property.set({ subject = machine, values = { on = false } })
     end
-    evaporator_look.wear(machine, { state = state, powered = false })
+    evaporator_look.wear(machine, { state = state, powered = false, heating = false })
 end
 
 -- `examine.lines`: its condition, and which side is which.
@@ -337,7 +382,7 @@ function evaporator.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLi
     local status = STATUS_KEY .. evaporator.status(machine)
     lines[#lines + 1] = { key = status, message = sim.msg(status, {}) }
     if machine.state ~= "destroyed" then
-        local ports = if machine.facing == "west" then PORTS_EAST_TO_WEST else PORTS_WEST_TO_EAST
+        local ports = if read_mouths(machine).reversed then PORTS_EAST_TO_WEST else PORTS_WEST_TO_EAST
         lines[#lines + 1] = { key = ports, message = sim.msg(ports, {}) }
     end
     return { lines = lines }
