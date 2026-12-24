@@ -1,13 +1,25 @@
--- Shared body operations callable from staff actions and gameplay verbs.
+-- Shared body operations callable from staff actions and world events.
 --
 -- A player verb passes `opts.operator` so `tfs_staff.gib` is checked through
 -- `sim.access.account`; a `staff.action` handler has already passed the
 -- dispatcher's grant check (`content/access/tfs_staff.luau`).
+local bloodshed = require("@lib/bloodshed")
+
 local body_ops = {}
 
 export type GibOptions = {
+    -- Written on every transfer the gib makes.
+    cause: string,
+    -- A player to check for `tfs_staff.gib`; nil when the world did it.
     operator: Player?,
-    reason: string?,
+    -- Where everything lands; the body's own site when nil.
+    site: TileAddress?,
+    -- Spill the body's blood on the site. A body without blood spills none.
+    -- Never from a `staff.action` handler: the mark arms a timer, which
+    -- faults that frame.
+    blood: boolean?,
+    -- A sound id played at the site; silent when nil.
+    sound: string?,
 }
 
 export type GibOutcome = {
@@ -15,22 +27,28 @@ export type GibOutcome = {
     refused: string?,
 }
 
--- Extra items minted onto the body's site beyond its own seated organs and
--- parts (the 7 limbs and 9 organs already live in body seats and leave via
--- `sim.entity.transfer`).
-body_ops.EXTRA_REMAINS_BY_PLAN = {
-    human = { "staff_remains" },
-} :: { [string]: { string } }
+-- What a gib mints beyond the organs and parts seated in the body, which
+-- leave via `sim.entity.transfer`. A plan with no row leaves the default.
+local DEFAULT_REMAINS = { "staff_remains" }
+local REMAINS_BY_PLAN: { [string]: { string } } = {
+    -- An observer has no flesh to leave.
+    observer = {},
+    room_observer = {},
+}
+
+-- NOT PORTED: 50 u, half a liter at 1 u = 0.025 mol, enough to read as a pool
+-- without flooding the tiles around it (a human holds 560 u).
+local SPILL_MOLES = 50 * 0.025
 
 function body_ops.can_gib(operator: Player): boolean
     return sim.access.account(operator, "tfs_staff"):has("gib")
 end
 
 -- Strip held and worn gear, sever every seated organ then part onto the body's
--- world site, mint plan-specific extra remains, unseat any Mind, and remove
--- the body in one effect batch.
-function body_ops.gib(body: Handle, opts: GibOptions?): GibOutcome
-    if opts ~= nil and opts.operator ~= nil and not body_ops.can_gib(opts.operator) then
+-- site, mint the plan's remains, unseat any Mind, and remove the body in one
+-- effect batch.
+function body_ops.gib(body: Handle, opts: GibOptions): GibOutcome
+    if opts.operator ~= nil and not body_ops.can_gib(opts.operator) then
         return { ok = false, refused = "lunatic/tfs:staff.not_authorized" }
     end
     if not body.alive then
@@ -40,18 +58,18 @@ function body_ops.gib(body: Handle, opts: GibOptions?): GibOutcome
     if snap == nil then
         return { ok = false, refused = "lunatic/tfs:staff.not_a_body" }
     end
-    local site = body.site
+    local site = opts.site or body.site
     if site == nil then
         return { ok = false, refused = "lunatic/tfs:staff.no_site" }
     end
-    local drop_reason = if opts ~= nil and opts.reason ~= nil then opts.reason else "gib"
+    local cause = opts.cause
 
     -- Drop direct held and worn items first; nested storage rides with its carrier.
     local rows = sim.inventory(body, { nested = false })
     for i = 1, #rows do
         local row = rows[i]
         if row.location.kind == "hand" or row.location.kind == "worn" then
-            sim.entity.transfer({ entity = row.item, to = site, reason = drop_reason })
+            sim.entity.transfer({ entity = row.item, to = site, reason = cause })
         end
     end
 
@@ -67,7 +85,7 @@ function body_ops.gib(body: Handle, opts: GibOptions?): GibOutcome
         for _, id in socket_ids do
             local seated = sockets[id].seated
             if seated ~= false then
-                sim.entity.transfer({ entity = seated, to = site, reason = drop_reason })
+                sim.entity.transfer({ entity = seated, to = site, reason = cause })
             end
         end
     end
@@ -81,16 +99,21 @@ function body_ops.gib(body: Handle, opts: GibOptions?): GibOutcome
         table.sort(zones)
         for _, zone in zones do
             for _, item in sim.seat.contents(body, zone) do
-                sim.entity.transfer({ entity = item, to = site, reason = drop_reason })
+                sim.entity.transfer({ entity = item, to = site, reason = cause })
             end
         end
     end
 
-    local extra = body_ops.EXTRA_REMAINS_BY_PLAN[snap.plan]
-    if extra ~= nil then
-        for _, proto in extra do
-            sim.entity.spawn({ definition = proto, at = site })
-        end
+    for _, proto in REMAINS_BY_PLAN[snap.plan] or DEFAULT_REMAINS do
+        sim.entity.spawn({ definition = proto, at = site })
+    end
+
+    local blood_left = snap.fluid
+    if opts.blood and blood_left ~= nil and blood_left > 0 then
+        bloodshed.spill(body, site, if blood_left < SPILL_MOLES then blood_left else SPILL_MOLES)
+    end
+    if opts.sound ~= nil then
+        sim.sound.play({ sound = opts.sound, at = site })
     end
 
     if body.mind ~= nil then

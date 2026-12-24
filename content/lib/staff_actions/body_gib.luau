@@ -9,7 +9,7 @@ local function gib(ev: StaffActionPayload): boolean | { refused: string }
     if body == nil or sim.body.read(body) == nil then
         return { refused = "lunatic/tfs:staff.not_a_body" }
     end
-    local outcome = body_ops.gib(body, { reason = "staff_gib" })
+    local outcome = body_ops.gib(body, { cause = "staff_gib" })
     if not outcome.ok then
         return { refused = outcome.refused or "lunatic/tfs:staff.not_a_body" }
     end

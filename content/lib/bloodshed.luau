@@ -342,33 +342,13 @@ local function wound_zone(target: Handle): string?
     return best
 end
 
--- The whole wound: bleed, thump, pool, mark, and deck forensics.
--- `brute` is the applied brute pool off the receipt, already gated
--- positive by the caller. `audible` is whether a live actor stands
--- behind the receipt, and `animate` whether the victim is still alive
--- on it. The thump and the pool ERROR with no live actor to scope to
--- (`sim.sound.play`, `sim.matter.deposit`), so an actorless wound
--- returns before them; the mark, which would admit without one, goes
--- with them, and the wound leaves no trace. The bleed itself needs a
--- living body: the dead don't bleed (tests/bodies/bloodshed_test.luau).
-function bloodshed.shed(target: Handle, brute: number, audible: boolean, animate: boolean): ()
-    local zone = wound_zone(target)
-    if animate and zone ~= nil then
-        local stacks = math.max(1, math.floor(brute / BRUTE_PER_STACK + 0.5))
-        sim.body.leak({ entity = target, zone = zone, reservoir = "blood", stacks = stacks })
-    end
-    if not audible then
-        return
-    end
-    local at = target.tile
-    if at == nil then
-        return
-    end
-    sim.sound.play({ sound = "punch", at = at, seen_subject = target })
+-- Blood out of `target` onto `at`: the matter, the mark over it, and whose it
+-- was. The mark's forensics may arm a round timer.
+function bloodshed.spill(target: Handle, at: TileAddress, moles: number): ()
     sim.matter.deposit({
         owner = at.matter,
         substance = "blood",
-        moles = brute * SPLATTER_UNITS_PER_BRUTE * U,
+        moles = moles,
         temp_k = SPILL_TEMP_K,
     })
     local victim = victim_name(target)
@@ -406,6 +386,32 @@ function bloodshed.shed(target: Handle, brute: number, audible: boolean, animate
         dna,
         blood_type
     )
+end
+
+-- The whole wound: bleed, thump, pool, mark, and deck forensics.
+-- `brute` is the applied brute pool off the receipt, already gated
+-- positive by the caller. `audible` is whether a live actor stands
+-- behind the receipt, and `animate` whether the victim is still alive
+-- on it. The thump and the pool ERROR with no live actor to scope to
+-- (`sim.sound.play`, `sim.matter.deposit`), so an actorless wound
+-- returns before them; the mark, which would admit without one, goes
+-- with them, and the wound leaves no trace. The bleed itself needs a
+-- living body: the dead don't bleed (tests/bodies/bloodshed_test.luau).
+function bloodshed.shed(target: Handle, brute: number, audible: boolean, animate: boolean): ()
+    local zone = wound_zone(target)
+    if animate and zone ~= nil then
+        local stacks = math.max(1, math.floor(brute / BRUTE_PER_STACK + 0.5))
+        sim.body.leak({ entity = target, zone = zone, reservoir = "blood", stacks = stacks })
+    end
+    if not audible then
+        return
+    end
+    local at = target.tile
+    if at == nil then
+        return
+    end
+    sim.sound.play({ sound = "punch", at = at, seen_subject = target })
+    bloodshed.spill(target, at, brute * SPLATTER_UNITS_PER_BRUTE * U)
 end
 
 -- The receipt subscriber. `applied` is the whole-body pool map the

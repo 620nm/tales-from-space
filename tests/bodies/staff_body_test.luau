@@ -169,6 +169,45 @@ for _, row in ipairs(t.ledger_rows("staff_pack_action")) do
 end
 assert(found_gib_audit, "gib action is audited on StaffPackAction as done")
 
+-- Every kind of body leaves remains, and an android its own parts too.
+local SHELL_ARENA = [==[(
+    name: "staff gib plans",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "######",
+                "#....#",
+                "######",
+            ],
+            structures: [(1, 1, "player_spawn")],
+            mobs: [(2, 1, "android_shell"), (3, 1, "devil"), (4, 1, "arch_devil")],
+        ),
+    ],
+    roof: [
+        "......",
+        "......",
+        "......",
+    ],
+)]==]
+
+t.world(SHELL_ARENA, 0)
+local operator = t.join()
+t.run_ticks(3)
+for x, plan in { [2] = "android_shell", [3] = "devil", [4] = "arch_devil" } do
+    local shell = assert(t.bodies_at(x, 1)[1], plan .. " stands on its tile")
+    assert(shell.plan == plan, "the body's plan is " .. shell.plan)
+    assert(t.staff_action(operator, "lunatic/tfs:body_gib", { target = shell.id }).ok, "staff gib " .. plan)
+    assert(t.bodies_at(x, 1)[1] == nil, plan .. " is gone")
+    assert(t.item_at(x, 1, "staff_remains") ~= nil, plan .. " leaves remains")
+end
+assert(t.item_at(2, 1, "android_chest") ~= nil, "the android's parts lie with its remains")
+assert(#t.ledger_rows("script_effect_refused") == 0, "no gib was refused an effect")
+
 -- Restore also replaces missing default organs (async spawn -> seat transfer),
 -- clears surgical part flags, clears lying posture, and restores viability.
 local SURGERY_ARENA = [==[(
