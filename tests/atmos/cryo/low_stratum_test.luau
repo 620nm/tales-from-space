@@ -3,11 +3,11 @@
 -- methane-rich `lowland` basins (level -1 and below,
 -- content/environments/cryo_hydrocarbon.luau).
 --
--- Sight: the snow's extinction is 0.87 per m, so Koschmieder's 3.912 / 0.87
--- = 4.50 m caps an unroofed viewer at four tiles (the engine's
--- docs/sim/sight-extinction.md). Indoors under a roof cap both crowbars
--- (three and six tiles off) are seen; outdoors on level 0 or down in a basin
--- under open sky, only the nearer one is seen.
+-- Sight: the snow's extinction is 0.41 per m, so Koschmieder's 3.912 / 0.41
+-- = 9.54 m caps an unroofed viewer at nine tiles (the engine's
+-- docs/sim/sight-extinction.md). A crewman sees seven (`[view] radius` in
+-- mod.toml), so the snow takes nothing from that: a crowbar seven tiles off is
+-- in sight under a roof, on level 0 and down in a basin alike.
 --
 -- Fallout: 0.01 kg/m2/s in 10 s batches is 0.1 kg a tile a batch. The cap is
 -- 1 cm of condensed matter, 0.01 m3 of HCN frost at 0.9 g/mL (the `hcn`
@@ -22,7 +22,7 @@ local tile = assert(t.tile())
 local FLOOR_M2 = tile.width_m * tile.depth_m
 local BATCH_KG = KG_PER_M2_S * INTERVAL_S * FLOOR_M2
 local CAP_KG = CAP_M * FLOOR_M2 * HCN_SOLID_KG_PER_M3
-local BASIN_TILES = 27 -- the 9 x 3 level -1 below
+local BASIN_TILES = 39 -- the 13 x 3 level -1 below
 
 local function seen(viewer: number, x: number): boolean
     for _, name in t.drawn_at(viewer, x, 1) do
@@ -45,12 +45,12 @@ t.world(
     },
     levels: [
         (
-            rows: ["###########", "#.........#", "###########"],
+            rows: ["#############", "#...........#", "#############"],
             structures: [(1, 1, "player_spawn")],
-            items: [(4, 1, "crowbar"), (7, 1, "crowbar")],
+            items: [(8, 1, "crowbar")],
         ),
     ],
-    roof: ["...........", "...........", "..........."],
+    roof: [".............", ".............", "............."],
 )]==],
     0,
     "free_build"
@@ -58,9 +58,9 @@ t.world(
 assert(t.environment().id == "cryo_hydrocarbon", "a 94 K map rolls the cryo-hydrocarbon world")
 local indoors = t.join()
 t.run_ticks(4)
-assert(seen(indoors, 4) and seen(indoors, 7), "under a roof cap both crowbars stay in sight")
+assert(seen(indoors, 8), "under a roof cap the crowbar stays in sight")
 
--- Unroofed level 0 receives base HCN snowfall directly, capping sight at 4 tiles.
+-- Unroofed level 0 receives base HCN snowfall directly.
 t.world(
     [==[(
     name: "cryo upland",
@@ -69,9 +69,9 @@ t.world(
     legend: { 'o': (composition: ()) },
     levels: [
         (
-            rows: ["ooooooooo", "ooooooooo", "ooooooooo"],
+            rows: ["ooooooooooooo", "ooooooooooooo", "ooooooooooooo"],
             structures: [(1, 1, "player_spawn")],
-            items: [(4, 1, "crowbar"), (7, 1, "crowbar")],
+            items: [(8, 1, "crowbar")],
         ),
     ],
 )]==],
@@ -80,8 +80,7 @@ t.world(
 )
 local upland = t.join()
 t.run_ticks(4)
-assert(seen(upland, 4), "on unroofed level 0 a crowbar three tiles off is in sight")
-assert(not seen(upland, 7), "and one six tiles off is lost in the snow")
+assert(seen(upland, 8), "and in the snow on unroofed level 0")
 
 -- The low country: every column is carved one level down (`height: -1`), so
 -- level -1 is blank outdoor ground on the sheet ice with level 0 open above.
@@ -93,14 +92,14 @@ t.world(
     levels_below_ground: 1,
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(94.0)),
     legend: { 'o': (composition: ()) },
-    ground: (legend: { 'v': (height: -1) }, rows: ["vvvvvvvvv", "vvvvvvvvv", "vvvvvvvvv"]),
+    ground: (legend: { 'v': (height: -1) }, rows: ["vvvvvvvvvvvvv", "vvvvvvvvvvvvv", "vvvvvvvvvvvvv"]),
     levels: [
         (
-            rows: ["ooooooooo", "ooooooooo", "ooooooooo"],
+            rows: ["ooooooooooooo", "ooooooooooooo", "ooooooooooooo"],
             structures: [(1, 1, "player_spawn")],
-            items: [(4, 1, "crowbar"), (7, 1, "crowbar")],
+            items: [(8, 1, "crowbar")],
         ),
-        (rows: ["ooooooooo", "ooooooooo", "ooooooooo"]),
+        (rows: ["ooooooooooooo", "ooooooooooooo", "ooooooooooooo"]),
     ],
 )]==],
     0,
@@ -108,8 +107,7 @@ t.world(
 )
 local lowland = t.join()
 t.run_ticks(4)
-assert(seen(lowland, 4), "in cascaded basin snow a crowbar three tiles off is in sight")
-assert(not seen(lowland, 7), "and one six tiles off is lost in it")
+assert(seen(lowland, 8), "and in the snow that cascades into a basin")
 
 local function deposits(): { SpecLedgerRow }
     return t.ledger_rows("fallout_deposited")

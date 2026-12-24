@@ -14,9 +14,11 @@
 --
 -- The snow's `extinction_per_m` is chosen from the sight it leaves.
 -- Koschmieder: visibility V = 3.912 / sigma meters, and a tile is 1 m, so
--- about 4.5 tiles wants sigma = 3.912 / 4.5 = 0.87 per m. The engine caps
--- sight at floor(V) tiles: V = 3.912 / 0.87 = 4.50 m, four tiles at full
--- intensity (the engine's docs/sim/sight-extinction.md).
+-- about 9.5 tiles wants sigma = 3.912 / 9.5 = 0.41 per m. The engine caps
+-- sight at floor(V) tiles: V = 3.912 / 0.41 = 9.54 m, nine tiles at full
+-- intensity (the engine's docs/sim/sight-extinction.md). That is past the
+-- seven tiles a crewman sees at all (`[view] radius` in mod.toml), so the
+-- snow hides no part of a ship from someone near it.
 --
 -- The snow falls 0.01 kg/m2/s (a chosen figure: 4 cm of solid frost an
 -- hour at 0.9 g/mL) in 10 s batches, 0.1 kg a tile each, until a tile holds
@@ -26,7 +28,7 @@ local SNOW = {
     kg_per_m2_s = 0.01,
     interval_s = 10,
     cap_m = 0.01,
-    extinction_per_m = 0.87,
+    extinction_per_m = 0.41,
     -- Pale blue HCN frost flakes; 2 cm, falling at 1 m/s.
     look = { tint = "#A8D4EA", particle_m = 0.02, fall_m_s = 1.0, particles_per_m2 = 40 },
 }
