@@ -1,5 +1,7 @@
 -- The shipped shuttle yard, as a player finds it with nothing to edit: a lit
 -- hall between two pads in the snow, and a courier that lands by itself.
+local ui_controls = require("@helpers/ui_controls")
+
 t.world_file("shuttle_yard.ron", 0, "free_build")
 assert(t.environment().id == "cryo_hydrocarbon")
 local player = t.join()
@@ -70,3 +72,37 @@ assert(#t.ledger_rows("region_move_refused") == 0, "with nothing in either ship'
 assert(t.door_at(10, 30), "its hatch stands at the gangway")
 lit()
 assert(#t.script_errors() == 0, "no handler failed")
+
+-- An observer is told no lamp and so sees everything lit: none where they
+-- drift to, and none left over from the body they stepped out of. Back in it
+-- they are told the lamps around it again.
+local OBSERVER = string.format("%064x", 4101)
+local observer = t.connect(OBSERVER)
+t.tick()
+assert(t.staff_grant(observer, "control"))
+t.disconnect(observer)
+observer = t.connect(OBSERVER)
+t.staff_edit({ Move = { target = t.body_id(observer), pos = { x = 12, y = 43, z = 0 } } })
+t.run_seconds(1)
+local function told_mast(): boolean
+    for _, source in t.light_sources(observer) do
+        if source[1] == 10 and source[2] == 44 then
+            return true
+        end
+    end
+    return false
+end
+assert(told_mast(), "a body beside the stern mast is told it")
+ui_controls.press(observer, "/action/0")
+t.run_ticks(4)
+assert(assert(t.body(observer)).plan == "observer")
+assert(#t.light_sources(observer) == 0, "stepping out takes every lamp back")
+for _ = 1, 14 do
+    t.move(observer, "north")
+    t.run_ticks(4)
+end
+local _, drifted = t.pos(observer)
+assert(drifted <= 32 and #t.light_sources(observer) == 0, "and the hall tells the observer none")
+ui_controls.press(observer, "/action/0")
+t.run_ticks(4)
+assert(assert(t.body(observer)).plan == "human" and told_mast(), "back in the body the mast is lit")
