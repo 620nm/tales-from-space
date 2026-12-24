@@ -68,6 +68,8 @@ return {
             footprint_above = 5,
             cutaway = 2,
             shadow = { low = 0.5, high = 0.4, fade = 6 },
+            -- Solid up to three levels, nothing at 4.5, where it is first told.
+            fade = { whole = 3, over = 1.5 },
             turn_seconds = 1,
         },
     },
