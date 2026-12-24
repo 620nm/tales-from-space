@@ -32,6 +32,10 @@ type Setup = {
     outdoors: boolean?,
     -- More structure rows for the ground level, each ending in a comma.
     ground: string?,
+    -- A floored strip of three tiles west of the pad on this row, and more
+    -- cable rows for the ground level, each ending in a comma.
+    shore: number?,
+    cables: string?,
 }
 
 local function apron(letter: string, y: number, level: number, setup: Setup): string
@@ -47,8 +51,8 @@ local function apron(letter: string, y: number, level: number, setup: Setup): st
     end
     local power = if letter == "c" then "" else string.format(
         'conduits:[(x:6,y:%d,conduit:"power",channel:"l1",kind:"cable",facing:15),'
-            .. '(x:7,y:%d,conduit:"power",channel:"l1",kind:"cable",facing:15)],',
-        y - 2, y - 2
+            .. '(x:7,y:%d,conduit:"power",channel:"l1",kind:"cable",facing:15),%s],',
+        y - 2, y - 2, if level == 0 then setup.cables or "" else ""
     )
     local spawn = if level == 0 then '(8,19,"player_spawn",{"fallback":true}),' else ""
     if setup.outdoors then
@@ -108,6 +112,11 @@ function bench.world(letter: string, width: number, height: number, options: Set
     site("apron", APRON, 0)
     site("transit", TRANSIT, 1)
     site("terminal", TERMINAL, 2)
+
+    if setup.shore then
+        local row = levels[0][setup.shore + 1]
+        levels[0][setup.shore + 1] = "---" .. string.sub(row, 4)
+    end
 
     local decks: { string } = {}
     for z = -1, 3 do

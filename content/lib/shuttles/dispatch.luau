@@ -266,6 +266,8 @@ local function move(route: Route, flight: Flight, level: number): ()
         -- (crush.luau): it is not announced to whoever is up there.
         occupants = crush.OCCUPANTS,
         built = crush.BUILT,
+        -- Nothing plugged in or linked across the hull holds it at either end.
+        connections = "cut",
         track = if landing then nil else berths.track(route, flight.target),
     })
     receipts.expect_move(route, flight, request)
@@ -396,6 +398,7 @@ function dispatch.rescue(ev: TimerFirePayload): ()
             target = { site = site },
             occupants = crush.OCCUPANTS,
             built = crush.BUILT,
+            connections = "cut",
         })
     end
     wake(panel, ev.payload.serial, timings.RETRY_SECONDS, dispatch.RESCUE)
