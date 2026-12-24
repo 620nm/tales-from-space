@@ -187,19 +187,44 @@ for _, missing in { "flight_panel", "berth_console", "airlock", "upper_console" 
     end
 end
 
--- A berth that will never take the ship is given up after a few tries
+-- Nothing built across the edge of the hull ties it down, and nothing built on
+-- a pad keeps it off: a door half aboard, laid in flight, and stairs below.
+local builder = bench.world("b", 9, 13)
+local function put(prototype: string, x: number, y: number, z: number): ()
+    local made: any = t.staff_edit({ Spawn = { kind = "structure", prototype = prototype, pos = { x = x, y = y, z = z } } })
+    assert(made.entity, prototype)
+end
+bench.use(builder, 8, 20, "berth_console")
+until_moved(1, 8)
+for x = 11, 12 do
+    assert(t.set_composition(x, 41, "floor", 1))
+end
+assert(t.set_composition(9, 10, "floor", 2))
+put("airlock_wide", 11, 41, 1)
+put("stairs", 9, 10, 2)
+until_moved(2, bench.FLIGHT_SECONDS + 1)
+bench.clean()
+assert(on_time(1) and moves()[2].target_site == "terminal_b")
+local down: { [string]: boolean } = {}
+for _, gone in t.ledger_rows("structure_step") :: any do
+    down[gone.structure] = down[gone.structure] or gone.to == "gone"
+end
+assert(down.airlock_wide and down.stairs, "both were taken down, on the record")
+
+-- A berth heaped with more than one landing can push is given up after a few tries
 -- for the other one. An operator need not wait for that. The consoles say so.
 for _, ordered in { false, true } do
     local stranded = bench.world("b", 9, 13)
     bench.use(stranded, 8, 20, "berth_console")
     until_moved(1, 8)
-    -- Stairs make way for nothing, though the pad is cleared for a landing.
-    assert(t.set_composition(11, 10, "floor", 2))
-    t.staff_edit({ Spawn = { kind = "structure", prototype = "stairs", pos = { x = 11, y = 10, z = 2 } } })
+    assert(t.set_composition(7, 10, "floor", 2))
+    for _ = 1, 4100 do
+        t.staff_edit({ Spawn = { kind = "item", prototype = "wrench", pos = { x = 7, y = 10, z = 2 } } })
+    end
     t.run_seconds(bench.FLIGHT_SECONDS + 1)
     assert(#t.ledger_rows("region_move_refused") == 1)
     local told = bench.read(stranded)
-    assert(string.find(told, "keeps the ship out", 1, true) and string.find(told, "fly to the other berth", 1, true), told)
+    assert(string.find(told, "than the ship can push", 1, true) and string.find(told, "fly to the other berth", 1, true), told)
     if ordered then
         bench.use(stranded, 8, 20, "berth_console")
         assert(string.find(bench.read(stranded), "on its way to the other one", 1, true), bench.read(stranded))

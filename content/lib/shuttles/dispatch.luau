@@ -35,15 +35,14 @@ local BROKEN: { [string]: boolean } = {
     volume = true,
 }
 table.freeze(BROKEN)
--- Refusals that end by themselves. `occupied` is not one: people, loose things
--- and buildings make way (crush.luau), so what is left stays.
+-- Refusals that end by themselves. `occupied` and `limit` are not:
+-- people, loose things and buildings make way (crush.luau), so what is left stays.
 local PASSING: { [string]: boolean } = {
     not_ready = true,
     stale_placement = true,
     stale_plan = true,
     reserved = true,
     active_work = true,
-    limit = true,
     command_depth = true,
 }
 table.freeze(PASSING)

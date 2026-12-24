@@ -19,7 +19,7 @@ controls.LABELS = table.freeze({
     "flying_up", "flying_down", "surface", "terminal", "blocked", "loading", "unloading",
     "waiting", "stalled", "unsafe", "power", "loaded", "returning",
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
-    "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "turn_back", "diverted",
+    "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back", "diverted",
 })
 
 -- Why the engine refuses a move, in the words of whoever reads a console.
@@ -40,6 +40,7 @@ local WHY: { [string]: string } = {
     matter = "ship",
     unsupported = "ship",
     occupied = "site",
+    limit = "heap",
     reserved = "busy",
     active_work = "busy",
 }
