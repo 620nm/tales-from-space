@@ -20,6 +20,16 @@ and lets nearby viewers know when boarding or loading can begin.
 | B · Departures | A larger liner waits at the surface. | Use the same controls from either terminal or aboard. |
 | C · Crude oil | An empty tanker takes off after 19 seconds. | Start loading. The loaded trip, discharge and empty return are automatic. |
 
+## The shuttle yard
+
+[shuttle_yard.ron](../maps/shuttle_yard.ron) is ready to play in Free Build.
+You start in the ground hall, facing both pads through its glass wall. The
+courier leaves the upper terminal by itself and lands on A within twenty
+seconds. The liner waits at B for its console or cabin panel.
+To stand outside, take an EVA suit and an oxygen tank from the racks at
+the east end, open the tank's valve and use the glass lock beside them.
+Edit `tools/maps/shuttle-yard.mjs` and run it with node to change the map.
+
 ## Riding a shuttle
 
 Walk through the glass gangway door and the double titanium hatch. Step
@@ -99,6 +109,13 @@ through +3. Match the empty ground and support at every site. Keep
 fixed wiring, pipes, labels and furnishings outside the movable volume.
 The engine's `docs/mapping/region-library.md` and
 `docs/mapping/region-moves.md` describe admission.
+
+Lay grille and reinforced glass under a pad that should gather snow. A
+solid wall there leaves the flakes no cell to land in. A site's own cells
+take no painted matter, so a pad opens bare and the first ten-second batch
+covers it. Light the berth's levels with `floodlight` structures. A wall
+`light` anywhere on those levels can make the engine refuse the move
+(`external_dependency`).
 
 The reference is the center tile of the northernmost row. The deck
 extends south. Both passenger routes try the 9 × 13 liner first and the

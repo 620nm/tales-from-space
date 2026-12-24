@@ -472,6 +472,7 @@
             ("@lighting", "tube"),
             ("@lighting_overlay", "tube"),
         ], 0)),
+        ("floodlight", Dmi("@lighting", "floodlight", 0)),
         ("light_off", Dmi("@lighting", "tube", 0)),
         ("light_on_s", DmiLayers([
             ("@lighting", "tube"),

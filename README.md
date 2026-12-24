@@ -16,7 +16,7 @@ This standalone repository is loaded by the lunatic engine through
 | `ui/`           | Restricted TypeScript/TSX gameplay presentation and semantic bindings, delivered separately from client wasm. |
 | `designs/`       | Portable editor regions for embedding in a host map. |
 | `content/regions/` | [Pack-selected shuttles](docs/SHUTTLES.md), flight paths and berth choices. |
-| `maps/`          | Shipped RON maps include `cargo_box.ron`, `closet_cut_test.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
+| `maps/`          | Shipped RON maps include `cargo_box.ron`, `closet_cut_test.ron`, `shuttle_yard.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
 | `reference/`     | ID catalog and raw preset file bodies; guest programs in `scripts/` are standalone Luau sources, separate from trusted content. |
 | `assets/`        | Sprite, sound and whole-picture source manifests plus the tracked `tg-revision` (verified by `cargo run -p xtask -- bake-atlas`) and `lunatic-revision` (verified by `engine-revision`). |
 | `tests/`         | Luau specs (`tests/**/*_test.luau`) run by the engine's spec runner, with focused RON fixtures in `tests/maps/` or embedded inline where needed. |
@@ -79,6 +79,8 @@ for both modes.
 
 ### Passenger and tanker routes
 
+Open [shuttle_yard.ron](maps/shuttle_yard.ron) in Free Build to watch and
+ride passenger services A and B from a lit hall beside two snowy pads.
 On a map with the three berths, watch A for the inbound courier and
 board B for a flight to the upper terminal. Use C with an empty hand
 to fill and dispatch the oil tanker. [Shuttles](docs/SHUTTLES.md)

@@ -27,6 +27,21 @@ return {
             west = "status_display_w",
         },
     },
+    -- What a map prints on the board; a hand can change it from the panel.
+    placement = {
+        line1 = {
+            field = "lunatic/tfs:display_line1",
+            kind = "text",
+            default = "",
+            label = "lunatic/tfs:editor.status_display.line1",
+        },
+        line2 = {
+            field = "lunatic/tfs:display_line2",
+            kind = "text",
+            default = "",
+            label = "lunatic/tfs:editor.status_display.line2",
+        },
+    },
     actions = { native_panel.action() },
     script = "status_display",
     examine = {

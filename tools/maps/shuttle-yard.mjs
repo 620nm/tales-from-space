@@ -1,0 +1,223 @@
+// Edit this file and run `node tools/maps/shuttle-yard.mjs` to regenerate
+// maps/shuttle_yard.ron. A run overwrites any editor save of the map.
+import { writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const WIDTH = 32;
+const HEIGHT = 62;
+const LOWEST = -1;
+const TOP = 3;
+
+const GROUND = "_";
+const OPEN = "o";
+const WALL = "#";
+const GLASS = "|";
+const FLOOR = "f";
+const PLATING = "=";
+const deck = (...components) =>
+  `(composition: (components: [${["station_base", ...components].map((c) => `(component: "${c}")`).join(", ")}]))`;
+const legend = {
+  [GROUND]: `(composition: ())`,
+  [OPEN]: `(composition: (substrate: Open))`,
+  [WALL]: deck("wall"),
+  [GLASS]: deck("grille", "reinforced_window_pane"),
+  [FLOOR]: deck("floor_tiles"),
+  [PLATING]: deck(),
+};
+
+// One berth's hull footprint: `x` is the aisle, and the bow touches the
+// concourse. The courier fits A and the liner fits B (docs/SHUTTLES.md).
+const BERTHS = [
+  { letter: "a", x: 10, width: 7, height: 11, line1: "BERTH A" },
+  { letter: "b", x: 20, width: 9, height: 13, line1: "BERTH B" },
+];
+// The bow row of each deck. Their columns never overlap, so the approach
+// over the surface pads stays open to the sky.
+const DECKS = [
+  { site: "terminal", y: 9, z: 2 },
+  { site: "apron", y: 30, z: 0 },
+  { site: "transit", y: 48, z: 1 },
+];
+const HALL = { x0: 5, x1: 26 };
+// The snowfield the round opens with around the two surface pads.
+const FIELD = { x0: 1, x1: 30, y0: 24, y1: 45 };
+
+const levels = new Map();
+for (let z = LOWEST; z <= TOP; z++) {
+  levels.set(z, {
+    rows: Array.from({ length: HEIGHT }, () => Array(WIDTH).fill(GROUND)),
+    structures: [], items: [], painted: [], conduits: [], cycle: [],
+  });
+}
+const at = (z) => levels.get(z);
+const fill = (z, x0, y0, x1, y1, glyph) => {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) at(z).rows[y][x] = glyph;
+};
+const place = (z, x, y, id, props = "", state = "") =>
+  at(z).structures.push(`(${x}, ${y}, "${id}"${state ? `, "${state}"` : ""}${props ? `, { ${props} }` : ""})`);
+const cable = (z, x, y) => at(z).conduits.push([x, y].join());
+const cableRow = (z, x0, x1, y) => { for (let x = x0; x <= x1; x++) cable(z, x, y); };
+const cableColumn = (z, x, y0, y1) => { for (let y = y0; y <= y1; y++) cable(z, x, y); };
+
+// Every site rests on a glazed foundation one level down. Snow falling on an
+// open pad settles over glass; a wall there would leave it nothing to lie on.
+const sites = [];
+for (const berth of BERTHS) {
+  const x0 = berth.x - (berth.width - 1) / 2;
+  const x1 = x0 + berth.width - 1;
+  for (const { site, y, z } of DECKS) {
+    const volume = [];
+    fill(z - 1, x0, y, x1, y + berth.height - 1, GLASS);
+    for (const layer of [z, z + 1]) {
+      fill(layer, x0, y, x1, y + berth.height - 1, OPEN);
+      for (let row = y; row < y + berth.height; row++) {
+        const cells = [];
+        for (let x = x0; x <= x1; x++) cells.push(`(x: ${x}, y: ${row}, z: ${layer})`);
+        volume.push(`${cells.join(", ")},`);
+      }
+    }
+    sites.push([`${site}_${berth.letter}`, `(x: ${berth.x}, y: ${y}, z: ${z})`, volume, `(x: ${berth.x}, y: ${y}, z: ${z - 1})`]);
+  }
+}
+
+// A lit glass hall north of the two bows, on the ground and at the top.
+const breathable = (z, x, y) => at(z).painted.push(`(${x}, ${y}, "hall_air")`);
+function concourse(z, bow, title) {
+  const top = bow - 6;
+  fill(z, HALL.x0, top, HALL.x1, bow - 1, WALL);
+  fill(z, HALL.x0 + 1, top + 1, HALL.x1 - 1, bow - 2, FLOOR);
+  fill(z, HALL.x0 + 1, bow - 1, HALL.x1 - 1, bow - 1, GLASS);
+  fill(z, HALL.x0, top + 2, HALL.x0, bow - 3, GLASS);
+  fill(z, HALL.x1, top + 2, HALL.x1, bow - 3, GLASS);
+  fill(z + 1, HALL.x0, top, HALL.x1, bow - 1, PLATING);
+  for (let y = top + 1; y <= bow - 2; y++) for (let x = HALL.x0 + 1; x < HALL.x1; x++) breathable(z, x, y);
+  // Not wall lights: one on a deck's level can refuse the move as an
+  // `external_dependency` (docs/SHUTTLES.md, "Mapping a route").
+  for (const x of [7, 15, 23]) place(z, x, top + 1, "floodlight");
+  place(z, 16, top + 1, "digital_clock", `"mount": "north"`);
+  for (const berth of BERTHS) {
+    const sill = bow - 1;
+    place(z, berth.x - 1, bow - 2, "generator");
+    cableRow(z, berth.x - 1, berth.x, bow - 2);
+    fill(z, berth.x, sill, berth.x + 1, sill, PLATING);
+    place(z, berth.x, sill, "airlock", `"paint": "public_glass", "bolted": true`);
+    place(z, berth.x + 1, sill, "berth_console", "", berth.letter);
+    place(z, berth.x + 1, sill, "window_reinforced", `"dir": "south"`);
+    breathable(z, berth.x, sill);
+    breathable(z, berth.x + 1, sill);
+    place(z, berth.x, top + 1, "status_display",
+      `"mount": "north", "line1": "${berth.line1}", "line2": "${title[berth.letter]}"`);
+  }
+  for (const x of [13, 14, 17, 18]) place(z, x, bow - 3, "shuttle_seat");
+}
+concourse(2, 9, { a: "TO THE SURFACE", b: "TO THE SURFACE" });
+concourse(0, 30, { a: "ARRIVALS", b: "DEPARTURES" });
+
+// The way outside: a two-door lock in the east wall, with the gear for the
+// cold beside it.
+const LOCK = { y: 27, inner: 26, outer: 29 };
+fill(0, LOCK.inner, LOCK.y - 1, LOCK.outer, LOCK.y + 1, WALL);
+fill(1, LOCK.inner, LOCK.y - 1, LOCK.outer, LOCK.y + 1, PLATING);
+fill(0, LOCK.inner, LOCK.y, LOCK.outer, LOCK.y, FLOOR);
+place(0, LOCK.inner, LOCK.y, "airlock.glass");
+place(0, LOCK.outer, LOCK.y, "airlock.glass");
+at(0).cycle.push(`(${LOCK.inner}, ${LOCK.y}, East)`, `(${LOCK.outer}, ${LOCK.y}, West)`);
+for (let x = LOCK.inner; x <= LOCK.outer; x++) breathable(0, x, LOCK.y);
+place(0, LOCK.inner - 1, 25, "generator");
+cableColumn(0, LOCK.inner - 1, 25, LOCK.y);
+cableRow(0, LOCK.inner, LOCK.outer, LOCK.y);
+place(0, LOCK.inner - 1, 26, "status_display", `"mount": "east", "line1": "OUTSIDE 94 K", "line2": "SUIT, MASK, OXYGEN"`);
+place(0, LOCK.inner - 1, 28, "hazard_diamond", `"mount": "east", "blend": "snowfield"`);
+for (const x of [21, 22, 24]) {
+  place(0, x, 25, "rack");
+  for (const id of ["eva_suit", "oxygen_tank"]) at(0).items.push(`(${x}, 25, "${id}")`);
+}
+place(0, 15, 27, "player_spawn", `"fallback": true`);
+place(0, 15, 28, "player_spawn");
+place(0, 16, 28, "player_spawn");
+
+// One floodlight to each side of the pads and one beyond each stern.
+for (const [x, y] of [[4, 35], [27, 35], ...BERTHS.map((berth) => [berth.x, 44])]) place(0, x, y, "floodlight");
+
+// Snow lies on every bare ground tile of the field. A site's own cells admit
+// no painted matter, so the pads collect theirs from the sky: the first
+// batch falls within ten seconds of the start.
+for (let y = FIELD.y0; y <= FIELD.y1; y++) {
+  for (let x = FIELD.x0; x <= FIELD.x1; x++) {
+    if (at(0).rows[y][x] === GROUND) at(0).painted.push(`(${x}, ${y}, "snowfield")`);
+  }
+}
+
+const q = (s) => JSON.stringify(s);
+const wrap = (entries, indent, per) => {
+  const lines = [];
+  for (let i = 0; i < entries.length; i += per) lines.push(`${indent}${entries.slice(i, i + per).join(", ")},`);
+  return lines;
+};
+const block = (name, entries, per) =>
+  entries.length === 0 ? [] : [`            ${name}: [`, ...wrap(entries, "                ", per), "            ],"];
+const conduits = (keys) => [...new Set(keys)].map((key) => {
+  const [x, y] = key.split(",");
+  return `(x: ${x}, y: ${y}, conduit: "power", channel: "l1", kind: "cable", facing: 15)`;
+});
+
+const out = [
+  "// Shuttle yard. Generated by tools/maps/shuttle-yard.mjs.",
+  "// Play it in Free Build. You start in the ground concourse at (15, 27), facing",
+  "// two pads in the snow: A at (10, 30) and B at (20, 30). The courier leaves the",
+  "// upper terminal for A by itself nine seconds in; the liner waits at B. Work the",
+  "// consoles with an empty hand. The lock at (26, 27) leads outside: wear the EVA",
+  "// suit and mask from the racks beside it and open the oxygen tank first.",
+  "(",
+  `    name: "shuttle yard",`,
+  `    needs: ["gravity"],`,
+  "    environment: (",
+  "        kind: Exact(terrestrial),",
+  "        surface_temperature_k: Exact(94.0),",
+  "    ),",
+  "    legend: {",
+  ...Object.entries(legend).map(([glyph, value]) => `        '${glyph}': ${value},`),
+  "    },",
+  "    blends: {",
+  "        // content/blends/breathable_air.luau",
+  `        "hall_air": (rows: [("o2", 8.730437114532117), ("n2", 32.84307295466844)], temperature_k: 293.15, amount: per_m3),`,
+  "        // content/blends/cryo_air.luau over 5 L of frost a tile (166.5 mol in 3 m3).",
+  `        "snowfield": (rows: [("n2", 182.33791758582038), ("methane:gas", 9.596732504516863), ("hcn:solid", 55.5)], temperature_k: 94.0, amount: per_m3),`,
+  "    },",
+  `    levels_below_ground: ${-LOWEST},`,
+  "    levels: [",
+  ...[...levels.values()].flatMap((level) => [
+    "        (",
+    "            rows: [",
+    ...level.rows.map((r) => `                ${q(r.join(""))},`),
+    "            ],",
+    ...block("structures", level.structures, 1),
+    ...block("items", level.items, 3),
+    ...block("conduits", conduits(level.conduits), 2),
+    ...block("painted", level.painted, 6),
+    ...block("cycle_links", level.cycle, 1),
+    "        ),",
+  ]),
+  "    ],",
+  "    regions: (",
+  "        sites: {",
+  ...sites.flatMap(([key, reference, volume, support]) => [
+    `            "${key}": (`,
+    `                reference: ${reference},`,
+    "                facing: North,",
+    "                volume: [",
+    ...volume.map((row) => `                    ${row}`),
+    "                ],",
+    `                supports: [${support}],`,
+    "            ),",
+  ]),
+  "        },",
+  "    ),",
+  ")",
+  "",
+];
+
+const target = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "maps", "shuttle_yard.ron");
+writeFileSync(target, out.join("\n"));
+console.log(`wrote ${target}`);

@@ -655,6 +655,7 @@ add_group("structure", "markers", "spawns", {
 
 -- Decor: signs, displays, and lighting.
 add_group("structure", "decor", "lighting", {
+    entry("floodlight", { "light", "lamp", "mast", "yard", "outdoor", "illumination" }, { "name" }, nil),
     entry("light", { "light", "lamp", "tube", "fixture", "illumination", "power" }, { "name", "mount", "color", "state" }, {
         color_row("color", PROP_COLOR, GROUP_APPEARANCE, nil),
     }),
