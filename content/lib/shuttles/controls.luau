@@ -8,7 +8,7 @@ controls.PREFIX = STATUS
 controls.LABELS = table.freeze({
     "a", "b", "c", "free_hand", "offline", "boarding_up", "boarding_down", "hatches",
     "flying_up", "flying_down", "surface", "terminal", "blocked", "loading", "unloading",
-    "waiting", "stalled", "unsafe", "power", "loaded", "returning",
+    "waiting", "stalled", "unsafe", "power", "turnaround", "loaded", "returning",
     "approach_a", "approach_b", "approach_c", "landed_a", "landed_b", "landed_c",
 })
 

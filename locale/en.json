@@ -1135,6 +1135,7 @@
   "lunatic/tfs:lib.shuttle.stalled": "Transfer stopped. Check the supply and receiving tanks, then use the controls to retry.",
   "lunatic/tfs:lib.shuttle.surface": "Docked at the surface. Use the controls to launch in five seconds.",
   "lunatic/tfs:lib.shuttle.terminal": "Docked at the upper terminal. Use the controls to call the return flight.",
+  "lunatic/tfs:lib.shuttle.turnaround": "Doors locked. The shuttle will touch down and return to the powered gate.",
   "lunatic/tfs:lib.shuttle.unloading": "Unloading at the refinery. The tanker returns when empty.",
   "lunatic/tfs:lib.shuttle.unsafe": "Manifold interlock engaged. Check for damage, an open valve or contaminated cargo.",
   "lunatic/tfs:lib.shuttle.waiting": "Tanker docked. Use the controls to load crude oil.",

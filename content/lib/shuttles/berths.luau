@@ -4,6 +4,8 @@ local berths = {}
 
 export type Flight = {
     phase: string,
+    turnaround: boolean,
+    move_from: number?,
     target: number,
     serial: number,
     panel: EntityRef,
@@ -20,7 +22,7 @@ export type Route = {
     placement: string,
 }
 
-type Interlock = "clear" | "switching" | "blocked" | "missing" | "power"
+type Interlock = "clear" | "switching" | "blocked" | "missing" | "power" | "stay"
 
 berths.FIELD = "lunatic/tfs:berth_flight"
 local BOLT_REQUEST = "lunatic/tfs:berth/bolt"
@@ -165,6 +167,7 @@ function berths.commission(route: Route): Flight?
     local flying = not low and not high
     return {
         phase = if flying then "flying" else "ready",
+        turnaround = false,
         target = if low or (flying and panel.state == berths.destination(route, 0)) then 0 else 2,
         serial = 0,
         panel = panel:ref(),
@@ -248,6 +251,17 @@ function berths.interlock(route: Route, flight: Flight, level: number): Interloc
     end
     if not vacant.latches.bolted then
         return if vacant.powered and order(vacant, true) then "switching" else "blocked"
+    end
+    if flight.turnaround then
+        if not vacant.powered and glass.powered and hatch.powered then
+            return "stay"
+        end
+        if not vacant.powered or not hatch.powered then
+            return "power"
+        end
+        return if shut(glass) and shut(hatch) and glass.latches.bolted and hatch.latches.bolted
+            then "clear"
+            else "blocked"
     end
     local lock = level ~= flight.target
     if lock and (not glass.powered or not hatch.powered or (level ~= 1 and not vacant.powered)) then

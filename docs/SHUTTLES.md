@@ -24,8 +24,11 @@ allows five seconds for boarding. A moving or open hatch holds the ship.
 The empty gangway stays bolted. The controller checks the power and
 locks on both gangways and the cabin before launch, then releases the
 docked pair after landing. A refused launch releases the boarding doors
-for a retry. If the destination loses power in flight, use a panel to
-turn back. A second click during normal flight reports progress.
+for a retry. If the destination loses power in flight, use a panel
+when the ship holds over the gate. It touches down with the doors
+locked and takes off again for the powered gate after three seconds.
+If power switches to the local gate during the stop, the doors open there.
+A second click during normal flight reports progress.
 
 The deck, its ceiling, the people aboard, their equipment and the cabin
 air travel together. The middle deck is a separate, physical location.

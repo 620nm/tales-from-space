@@ -21,7 +21,7 @@ local HOST = [==[(
     regions: (sites: {%s}),
 )]==]
 
-type Setup = { finite_moles: number?, intake_moles: number?, dark_terminal: boolean? }
+type Setup = { finite_moles: number?, intake_moles: number?, dark_terminal: boolean?, electricians: boolean? }
 
 local function apron(letter: string, y: number, level: number, setup: Setup): string
     local blend = if level == 0 then "supply" else "intake"
@@ -40,6 +40,11 @@ local function apron(letter: string, y: number, level: number, setup: Setup): st
         y - 2, y - 2
     )
     local spawn = if level == 0 then '(8,19,"player_spawn",{"fallback":true}),' else ""
+    local tools = ""
+    if setup.electricians then
+        spawn = string.format('(8,%d,"player_spawn"),', y - 2)
+        tools = if level == 0 then 'items:[(8,19,"wirecutters"),(8,18,"cable_coil")],' else 'items:[(8,4,"wirecutters")],'
+    end
     local air: { string } = {}
     for dy = 1, 3 do
         for x = 5, 9 do
@@ -48,7 +53,7 @@ local function apron(letter: string, y: number, level: number, setup: Setup): st
             end
         end
     end
-    return power .. string.format(
+    return power .. tools .. string.format(
         'structures:[%s%s(8,%d,"berth_console","%s"),(8,%d,"window_reinforced",{"dir":"south"})], painted:[%s],',
         spawn, dock, y - 1, letter, y - 1, table.concat(air, ",")
     )

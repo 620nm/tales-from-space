@@ -46,6 +46,56 @@ assert(not assert(t.door_at(7, 20)).latches.bolted)
 assert(not assert(t.door_at(7, 21)).latches.bolted)
 assert(string.find(bench.read(waiting), "gangway power", 1, true), bench.read(waiting))
 
+-- Cut power after launch. A return request must finish the approach sealed,
+-- then start a second flight through the middle deck with its own full clock.
+local function emergency_stop(): (number, number)
+    local operator = bench.world("a", 7, 11, { electricians = true })
+    local other = t.join()
+    local _, row = t.pos(operator)
+    if row == 4 then
+        operator, other = other, operator
+    end
+    t.run_seconds(11)
+    assert(#t.ledger_rows("region_moved") == 1)
+    bench.use(operator, 8, 19, "wirecutters")
+    t.click_conduit(operator, 7, 19, assert(t.conduit_instance(7, 19, "power", "l1", 0)))
+    t.run_seconds(2)
+    t.drop(operator)
+    t.run_seconds(6)
+    assert(not assert(t.door_at(7, 20)).powered)
+    assert(string.find(bench.read(operator), "gangway power", 1, true), bench.read(operator))
+    bench.use(operator, 8, 20, "berth_console")
+    t.run_seconds(0.5)
+    assert(assert(t.door_at(7, 20)).latches.bolted and assert(t.door_at(7, 21)).latches.bolted)
+    return operator, other
+end
+
+local operator = emergency_stop()
+t.run_seconds(4)
+assert(not t.door_at(7, 21))
+t.run_seconds(9)
+bench.clean()
+local emergency = t.ledger_rows("region_moved")
+assert(#emergency == 4 and emergency[2].target_site == "apron_a", bench.read(operator))
+assert(emergency[3].target_site == "transit_a" and emergency[4].target_site == "terminal_a")
+assert(emergency[4].tick - emergency[3].tick == 180)
+
+-- If the other gate fails during the stop, release at the repaired gate.
+local below, above = emergency_stop()
+bench.use(above, 8, 4, "wirecutters")
+t.click_conduit(above, 7, 4, assert(t.conduit_instance(7, 4, "power", "l1", 2)))
+bench.use(below, 8, 18, "cable_coil")
+for _ = 1, 2 do
+    t.use_self(below)
+    t.run_ticks(2)
+end
+t.click_tile(below, 7, 19, -14, 14)
+t.run_seconds(5)
+bench.clean()
+assert(assert(t.door_at(7, 20)).powered and not t.conduit_instance(7, 4, "power", "l1", 2))
+assert(#t.ledger_rows("region_moved") == 2, bench.read(below))
+assert(not assert(t.door_at(7, 20)).latches.bolted and not assert(t.door_at(7, 21)).latches.bolted)
+
 -- A wider route starts on the planet. Take a passenger through both pressure
 -- doors, use the panel aboard, then take the same cabin back.
 local passenger = bench.world("b", 9, 13)

@@ -16,19 +16,14 @@ type Attempt = {
 local attempts: { Attempt } = {}
 local MAX_ATTEMPTS = 32
 
-function receipts.clear(ground: Handle, serial: number): boolean
+function receipts.clear(ground: Handle): ()
     local ref = ground:ref()
-    local unanswered = false
     for index = #attempts, 1, -1 do
         local entry = attempts[index]
-        if entry.ground == ref and entry.serial == serial and entry.request then
-            unanswered = true
-        end
         if entry.ground == ref or not sim.resolve(entry.ground) then
             table.remove(attempts, index)
         end
     end
-    return unanswered
 end
 
 function receipts.full(): boolean

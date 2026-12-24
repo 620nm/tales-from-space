@@ -57,7 +57,7 @@ local function depart(route: Route, flight: Flight, level: number, delay: number
         advance(route, flight, "offline", nil, nil)
         return
     end
-    advance(route, flight, "boarding", delay, nil)
+    advance(route, flight, if flight.turnaround then "turnaround" else "boarding", delay, nil)
 end
 
 local function interlocked(route: Route, flight: Flight, level: number): boolean
@@ -68,6 +68,12 @@ local function interlocked(route: Route, flight: Flight, level: number): boolean
     local delay = if result == "switching" then BOLT_SECONDS else 1
     if result == "missing" then
         advance(route, flight, "offline", nil, flight.reason)
+    elseif result == "stay" then
+        flight.turnaround = false
+        if level ~= 1 then
+            flight.target = level
+        end
+        advance(route, flight, "hatches", BOLT_SECONDS, nil)
     elseif flight.serial == 0 then
         wake(route.ground, 0, delay)
     else
@@ -120,8 +126,9 @@ function dispatch.initialize(ev: EntityInitializeDonePayload): ()
 end
 
 function dispatch.operate(route: Route, flight: Flight): ()
-    if flight.phase == "power" and berths.level(route, flight) == 1 then
-        depart(route, flight, flight.target, RETRY_SECONDS)
+    if flight.phase == "power" and not flight.turnaround and berths.level(route, flight) == 1 then
+        flight.turnaround = true
+        advance(route, flight, "turnaround", BOLT_SECONDS, nil)
         return
     end
     if flight.phase ~= "ready" and flight.phase ~= "stalled" then
@@ -197,6 +204,16 @@ end
 -- A refused launch leaves the ship at its origin. Release the passengers
 -- there before taking the service offline or scheduling a fresh attempt.
 local function park(route: Route, flight: Flight, level: number, reason: string?): ()
+    -- Complete the existing approach with the doors locked. A fresh
+    -- launch starts the return track only after the deck actually moves.
+    if flight.turnaround then
+        if reason then
+            refused(route, flight, reason)
+        else
+            depart(route, flight, level, RETRY_SECONDS)
+        end
+        return
+    end
     flight.target = level
     flight.reason = reason
     if not interlocked(route, flight, level) then
@@ -205,6 +222,16 @@ local function park(route: Route, flight: Flight, level: number, reason: string?
     if reason then
         flight.target = 2 - level
         refused(route, flight, reason)
+    else
+        advance(route, flight, "ready", nil, nil)
+    end
+end
+
+local function docked(route: Route, flight: Flight, level: number): ()
+    if not flight.hold then
+        park(route, flight, level, nil)
+    elseif level == 2 then
+        advance(route, flight, "unloading", BATCH_SECONDS, nil)
     else
         advance(route, flight, "ready", nil, nil)
     end
@@ -229,31 +256,44 @@ function dispatch.fire(ev: TimerFirePayload): ()
     if flight.serial ~= ev.payload.serial then
         return
     end
-    local unanswered = receipts.clear(ground, flight.serial)
+    receipts.clear(ground)
+    local move_from = flight.move_from
+    flight.move_from = nil
     local level = berths.level(route, flight)
     local hold = if flight.hold then sim.resolve(flight.hold) else nil
     if not level or (flight.hold and not hold) then
         advance(route, flight, "offline", nil, nil)
         return
     end
+    -- An unanswered request can still have moved the deck. The backup
+    -- timer for a launch spans the entire flight before allowing landing.
+    if move_from and level ~= move_from then
+        if level == flight.target then
+            docked(route, flight, level)
+            return
+        end
+        flight.turnaround = false
+    end
     if not hold then
         if level == flight.target then
             park(route, flight, level, flight.reason)
             return
-        elseif level ~= 1 and (unanswered or receipts.full()) then
+        elseif level ~= 1 and (move_from or receipts.full()) then
             -- A rejected launch can exhaust the reply budget.
-            park(route, flight, level, if unanswered then "unanswered" else "limit")
+            park(route, flight, level, if move_from then "unanswered" else "limit")
             return
         elseif not interlocked(route, flight, level) then
             return
         end
     end
-    -- If a receipt cannot be published, the next wake rechecks the live deck.
-    if receipts.full() or not advance(route, flight, flight.phase, RETRY_SECONDS, nil) then
+    local pumping = flight.phase == "loading" or flight.phase == "unloading"
+    flight.move_from = if pumping then nil else level
+    local delay = if not pumping and level ~= 1 then FLIGHT_SECONDS else RETRY_SECONDS
+    if receipts.full() or not advance(route, flight, flight.phase, delay, nil) then
         advance(route, flight, "offline", nil, nil)
         return
     end
-    if hold and (flight.phase == "loading" or flight.phase == "unloading") then
+    if hold and pumping then
         transfer(route, flight, hold, level)
     else
         move(route, flight, level, hold)
@@ -265,6 +305,7 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
     if not route or not flight then
         return
     end
+    flight.move_from = nil
     local level = berths.level(route, flight)
     if ev.result ~= "done" then
         if not flight.hold and level and level ~= 1 and level ~= flight.target then
@@ -273,15 +314,12 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
             refused(route, flight, ev.reason)
         end
     elseif level == 1 then
+        flight.turnaround = false
         advance(route, flight, "flying", FLIGHT_SECONDS, nil)
     elseif not level or level ~= flight.target then
         advance(route, flight, "offline", nil, nil)
-    elseif not flight.hold then
-        park(route, flight, level, nil)
-    elseif level == 2 then
-        advance(route, flight, "unloading", BATCH_SECONDS, nil)
     else
-        advance(route, flight, "ready", nil, nil)
+        docked(route, flight, level)
     end
 end
 
