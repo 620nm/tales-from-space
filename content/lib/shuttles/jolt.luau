@@ -10,6 +10,9 @@ jolt.KEY = "jolt"
 jolt.EFFECT = "lunatic/tfs:shuttle_jolt"
 local SEAT = "shuttle_seat"
 local FLOORED = "knockdown"
+-- The plans that declare that hold. Asking it of another, such as a ghost or a
+-- devil, is an error that ends the jolt for everyone.
+local FALLS: { [string]: boolean } = { human = true, android = true, android_shell = true }
 local ROW = 65536 -- Wider than any map, so a tile is one number.
 
 -- Runs at the cabin panel, a tick after the deck has moved.
@@ -39,7 +42,10 @@ function jolt.fire(ev: TimerFirePayload): ()
     for _, body in sim.query.range(center, reach, { kind = "body" }) do
         local tile = body.tile
         if body.alive and tile and berths.under(hull, bow, tile) and not seats[tile.y * ROW + tile.x] then
-            body:hold_posture(FLOORED, timings.JOLT_SECONDS)
+            local snapshot = sim.body.read(body)
+            if snapshot and FALLS[snapshot.plan] then
+                body:hold_posture(FLOORED, timings.JOLT_SECONDS)
+            end
         end
     end
 end

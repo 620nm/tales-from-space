@@ -20,6 +20,10 @@ export type GibOptions = {
     blood: boolean?,
     -- A sound id played at the site; silent when nil.
     sound: string?,
+    -- Leave only the body's own parts, organs and gear. Set it in an event no
+    -- body caused: there the engine refuses to mint an item
+    -- (its docs/luau-api/gaps.md).
+    parts_only: boolean?,
 }
 
 export type GibOutcome = {
@@ -107,8 +111,10 @@ function body_ops.gib(body: Handle, opts: GibOptions): GibOutcome
         end
     end
 
-    for _, proto in REMAINS_BY_PLAN[snap.plan] or DEFAULT_REMAINS do
-        sim.entity.spawn({ definition = proto, at = site })
+    if not opts.parts_only then
+        for _, proto in REMAINS_BY_PLAN[snap.plan] or DEFAULT_REMAINS do
+            sim.entity.spawn({ definition = proto, at = site })
+        end
     end
 
     local blood_left = snap.fluid

@@ -44,6 +44,20 @@ return {
         ["lunatic/tfs:landing_warned"] = {
             fields = { console = "entity", placement = "text", on_pad = "int" },
         },
+        -- Someone a ship came down on: who, which ship, which service and pad,
+        -- and who ordered the trip. A scheduled trip names nobody
+        -- (lib/shuttles/crush.luau).
+        ["lunatic/tfs:crushed"] = {
+            fields = {
+                body = "body",
+                mind = "mind?",
+                ship = "text",
+                placement = "text",
+                site = "text",
+                sent_by = "mind?",
+                sender_name = "text?",
+            },
+        },
         -- A crewman admitted to a job: body, mind, and job id
         -- (lib/crew/admission_record.luau).
         ["lunatic/tfs:joined_job"] = {

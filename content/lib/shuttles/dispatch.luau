@@ -159,13 +159,20 @@ function dispatch.initialize(ev: EntityInitializeDonePayload): ()
     end
 end
 
-function dispatch.operate(route: Route, flight: Flight): ()
+function dispatch.operate(route: Route, flight: Flight, actor: Handle): ()
+    local ready = flight.phase == "ready" or flight.phase == "stalled"
+    local mind = actor.mind
+    local player = if mind then mind.player else nil
+    if mind and (ready or flight.phase == "power") then
+        flight.sender = if player then player.key else nil
+        flight.sender_name = mind.name
+    end
     if flight.phase == "power" and not flight.turnaround and berths.level(route, flight) == 1 then
         flight.turnaround = true
         advance(route, flight, "turnaround", timings.BOLT_SECONDS, nil)
         return
     end
-    if flight.phase ~= "ready" and flight.phase ~= "stalled" then
+    if not ready then
         return
     end
     local level = berths.level(route, flight)

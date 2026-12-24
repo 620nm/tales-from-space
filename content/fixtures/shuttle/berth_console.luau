@@ -1,5 +1,6 @@
 local berths = require("@lib/shuttles/berths")
 local controls = require("@lib/shuttles/controls")
+local crush = require("@lib/shuttles/crush")
 local dispatch = require("@lib/shuttles/dispatch")
 local warning = require("@lib/shuttles/warning")
 
@@ -11,6 +12,9 @@ if sim ~= nil then
     end
     for _, letter in { "a", "b", "c" } do
         sim.define("message", warning.MESSAGES .. letter, { placeholders = { "time" } })
+    end
+    for _, ship in crush.SHIPS do
+        sim.define("message", crush.MESSAGES .. ship, { placeholders = { "name" } })
     end
     sim.define("message", controls.PREFIX .. "gauge", { placeholders = { "volume", "capacity", "delivered" } })
     sim.define("entity_field", berths.FIELD, {
@@ -27,6 +31,8 @@ if sim ~= nil then
                 delivered = "float",
                 remaining = "float",
                 reason = "str?",
+                sender = "str?",
+                sender_name = "str?",
             },
         },
         replicate = "server",
@@ -39,6 +45,9 @@ if sim ~= nil then
     timer:handle("timer.fire", { kind = "react" }, controls.timer)
     timer:handle("maps.move_region.done", { kind = "react" }, dispatch.moved)
     timer:handle("matter.transfer.done", { kind = "react", issued_by_me = true }, dispatch.transferred)
+    local shut_in = sim.define("timer", crush.TIMER, { scope = "entity", keyed = true })
+    shut_in:handle("timer.fire", { kind = "react" }, crush.fire)
+    sim.handle("maps.region.displaced", { kind = "react" }, crush.displaced)
     local behavior = sim.define("behavior", "lunatic/tfs:berth_console", { prototype = content.id })
     behavior:handle("entity.initialize.done", { kind = "react" }, dispatch.initialize)
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, controls.use)

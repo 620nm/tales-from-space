@@ -86,7 +86,7 @@ function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
         sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "offline", {}) })
         return true
     end
-    dispatch.operate(route, flight)
+    dispatch.operate(route, flight, ev.actor)
     sim.message.send({ recipient = ev.actor, message = status(flight) })
     if flight.hold then
         sim.message.send({ recipient = ev.actor, message = gauge(flight, flight.hold) })

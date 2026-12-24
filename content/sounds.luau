@@ -136,6 +136,7 @@ return {
     -- Violence.
     grenade_arm = { asset = "grenade_arm" },
     punch = { asset = "punch" },
+    gib = { asset = "gib" },
     smg_shot = { asset = "smg_shot" },
     smg_rack = { asset = "smg_rack" },
     -- A blast is heard across the deck and through the decks beside it. tg

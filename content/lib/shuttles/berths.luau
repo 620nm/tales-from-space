@@ -13,6 +13,10 @@ export type Flight = {
     delivered: number,
     remaining: number,
     reason: string?,
+    -- The account key and name of whoever ordered the trip; neither when it
+    -- was scheduled.
+    sender: string?,
+    sender_name: string?,
 }
 
 export type Route = {
@@ -27,6 +31,7 @@ export type Hull = {
     read half_width: number,
     read length: number,
     read marking: string,
+    read ship: string,
 }
 
 type Interlock = "clear" | "switching" | "blocked" | "missing" | "power" | "stay"
@@ -37,8 +42,11 @@ local BOLT_REQUEST = "lunatic/tfs:berth/bolt"
 local PLACEMENTS: { [string]: string } = { a = "arrivals", b = "departures", c = "tanker" }
 table.freeze(PLACEMENTS)
 -- content/regions/{arrival_courier,oil_tanker,departure_liner}.region
-local NARROW: Hull = table.freeze({ half_width = 3, length = 11, marking = "lunatic/tfs:landing_marking_narrow" })
-local WIDE: Hull = table.freeze({ half_width = 4, length = 13, marking = "lunatic/tfs:landing_marking_wide" })
+local NARROW_MARKING = "lunatic/tfs:landing_marking_narrow"
+local WIDE_MARKING = "lunatic/tfs:landing_marking_wide"
+local COURIER: Hull = table.freeze({ half_width = 3, length = 11, marking = NARROW_MARKING, ship = "courier" })
+local TANKER: Hull = table.freeze({ half_width = 3, length = 11, marking = NARROW_MARKING, ship = "tanker" })
+local LINER: Hull = table.freeze({ half_width = 4, length = 13, marking = WIDE_MARKING, ship = "liner" })
 
 function berths.flight(route: Route): Flight?
     local value: Flight? = sim.field.get(route.ground, berths.FIELD)
@@ -102,6 +110,18 @@ function berths.route(subject: Handle): Route?
     return { ground = ground, upper = upper, letter = service, placement = placement }
 end
 
+-- The service a placement flies on the map of `at`.
+function berths.service(at: TileAddress, placement: string): Route?
+    local controls = sim.query.entities({ prototype = "berth_console", instance = at.instance, limit = 12 })
+    for _, control in controls.entities do
+        local letter = control.state
+        if letter and PLACEMENTS[letter] == placement then
+            return berths.route(control)
+        end
+    end
+    return nil
+end
+
 local function relative(anchor: Handle, dx: number, dy: number): TileAddress?
     local at = anchor.tile
     return if at then sim.map_tile(at, at.x + dx, at.y + dy, at.z) else nil
@@ -132,17 +152,18 @@ function berths.bow(panel: Handle): TileAddress?
     return relative(panel, 1, -3)
 end
 
--- Only the liner has deck four tiles to port of its center line.
+-- Two tiles to port of the panel the courier has its side wall and the liner
+-- still has cabin. Both are the ship's own tiles, whatever stands beside it.
 function berths.hull(route: Route, flight: Flight): Hull?
     if route.letter == "c" then
-        return NARROW
+        return TANKER
     end
     local panel = sim.resolve(flight.panel)
-    local side = if panel then relative(panel, -3, 0) else nil
+    local side = if panel then relative(panel, -2, 0) else nil
     if not side then
         return nil
     end
-    return if sim.has_component(side, "station_base") then WIDE else NARROW
+    return if sim.has_component(side, "titanium_wall") then COURIER else LINER
 end
 
 -- A search of `reach` tiles round the middle covers the whole outline.

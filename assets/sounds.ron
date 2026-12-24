@@ -251,6 +251,8 @@
     // an unarmed hit landing. The wound handler plays it for every
     // wounding blow, under whatever the weapon itself played.
     ("punch", "items/weapons/punch1.ogg"),
+    // A body coming apart (code/game/objects/effects/spawners/gibspawner.dm:5).
+    ("gib", "effects/blob/blobattack.ogg"),
     // The C-20r's voice: tg's SMG fire and rack clips
     // (code/modules/projectiles/guns/ballistic/automatic.dm:9-11) and
     // its pickup/drop handling (:14-15). The shot rides the ranged
