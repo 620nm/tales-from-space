@@ -186,6 +186,45 @@ function bench.clean(): ()
     assert(not refusal, if refusal then tostring(refusal.placement) .. " " .. tostring(refusal.refusal) else "")
 end
 
+-- Spawns one thing on the deck of a ship at the apron.
+function bench.aboard(kind: string, prototype: string, x: number, y: number): number
+    local made: any = t.staff_edit({ Spawn = { kind = kind, prototype = prototype, pos = { x = x, y = y, z = 0 } } })
+    t.run_ticks(2)
+    return assert(tonumber(made.entity), prototype)
+end
+
+-- Stands a player on a tile of the ground level.
+function bench.stand(player: number, x: number, y: number): ()
+    t.staff_edit({ Move = { target = t.body_id(player), pos = { x = x, y = y, z = 0 } } })
+    t.run_ticks(2)
+end
+
+-- Runs until the doors at the apron are bolted for a launch, which is then a
+-- quarter of a second away.
+function bench.last_call(): ()
+    for _ = 1, 20 * t.tick_hz() do
+        if assert(t.door_at(X, APRON - 1)).latches.bolted and assert(t.door_at(X, APRON)).latches.bolted then
+            return
+        end
+        t.run_ticks(1)
+    end
+    error("the doors are never shut for a launch")
+end
+
+-- Runs until the ship leaves, and asserts that it left for a map of its own.
+function bench.crossing(limit_seconds: number): SpecLedgerRow
+    for _ = 1, limit_seconds * t.tick_hz() do
+        if t.ledger_rows("region_moved")[1] then
+            break
+        end
+        t.run_ticks(1)
+    end
+    bench.clean()
+    local launch = assert(t.ledger_rows("region_moved")[1], "the ship leaves")
+    assert((launch :: any).arrival, "the ship flies on a map of its own")
+    return launch
+end
+
 function bench.use(player: number, x: number, y: number, prototype: string): ()
     local target = assert(t.target_at(player, x, y, prototype), prototype)
     t.click(player, x, y, target)
