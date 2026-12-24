@@ -3,6 +3,7 @@
 local berths = require("@lib/shuttles/berths")
 local cargo = require("@lib/shuttles/cargo")
 local receipts = require("@lib/shuttles/receipts")
+local timings = require("@lib/shuttles/timings")
 
 type Route = berths.Route
 type Flight = berths.Flight
@@ -10,11 +11,6 @@ type Flight = berths.Flight
 local dispatch = {}
 dispatch.TIMER = "lunatic/tfs:berth_wake"
 dispatch.NOTICE = "notice"
-local FLIGHT_SECONDS = 9 -- Six over the apron, three at the terminal (regions/motions.ron).
-local BOARDING_SECONDS = 5
-local BATCH_SECONDS = 1.5
-local RETRY_SECONDS = 3
-local BOLT_SECONDS = 0.25
 
 local function wake(console: Handle, serial: number, delay: number, key: string?): boolean
     return sim.timer.schedule({
@@ -65,7 +61,7 @@ local function interlocked(route: Route, flight: Flight, level: number): boolean
     if result == "clear" then
         return true
     end
-    local delay = if result == "switching" then BOLT_SECONDS else 1
+    local delay = if result == "switching" then timings.BOLT_SECONDS else 1
     if result == "missing" then
         advance(route, flight, "offline", nil, flight.reason)
     elseif result == "stay" then
@@ -73,7 +69,7 @@ local function interlocked(route: Route, flight: Flight, level: number): boolean
         if level ~= 1 then
             flight.target = level
         end
-        advance(route, flight, "hatches", BOLT_SECONDS, nil)
+        advance(route, flight, "hatches", timings.BOLT_SECONDS, nil)
     elseif flight.serial == 0 then
         wake(route.ground, 0, delay)
     else
@@ -97,21 +93,21 @@ local function commission(route: Route): ()
         -- A live map export restores authored tank contents. An outbound
         -- deck that reopens empty can return without a delivery.
         if liters == 0 and flight.phase == "flying" then
-            depart(route, flight, 2, RETRY_SECONDS)
+            depart(route, flight, 2, timings.RETRY_SECONDS)
             return
         end
     end
     if flight.phase == "flying" then
-        advance(route, flight, "flying", RETRY_SECONDS, nil)
+        advance(route, flight, "flying", timings.RETRY_SECONDS, nil)
         return
     elseif not flight.hold and not interlocked(route, flight, flight.target) then
         return
     end
     if flight.target == 2 and route.letter ~= "b" then
         if flight.remaining > 0 then
-            advance(route, flight, "unloading", BATCH_SECONDS, nil)
+            advance(route, flight, "unloading", timings.STROKE_SECONDS, nil)
         else
-            depart(route, flight, 2, if route.letter == "a" then 9 else 19)
+            depart(route, flight, 2, timings.FIRST_DEPARTURE_SECONDS[route.letter])
         end
     else
         advance(route, flight, "ready", nil, nil)
@@ -128,7 +124,7 @@ end
 function dispatch.operate(route: Route, flight: Flight): ()
     if flight.phase == "power" and not flight.turnaround and berths.level(route, flight) == 1 then
         flight.turnaround = true
-        advance(route, flight, "turnaround", BOLT_SECONDS, nil)
+        advance(route, flight, "turnaround", timings.BOLT_SECONDS, nil)
         return
     end
     if flight.phase ~= "ready" and flight.phase ~= "stalled" then
@@ -140,7 +136,7 @@ function dispatch.operate(route: Route, flight: Flight): ()
     elseif flight.hold then
         advance(route, flight, if level == 0 then "loading" else "unloading", 0.5, nil)
     else
-        depart(route, flight, level, BOARDING_SECONDS)
+        depart(route, flight, level, timings.IGNITION_SECONDS)
     end
 end
 
@@ -152,11 +148,11 @@ local function transfer(route: Route, flight: Flight, hold: Handle, level: numbe
     end
     if loading and cargo.full(hold) then
         flight.remaining = cargo.CAPACITY_L
-        depart(route, flight, level, RETRY_SECONDS)
+        depart(route, flight, level, timings.IGNITION_SECONDS)
         return
     end
     if not loading and cargo.empty(hold) and flight.remaining <= cargo.EPSILON_L then
-        depart(route, flight, level, RETRY_SECONDS)
+        depart(route, flight, level, timings.IGNITION_SECONDS)
         return
     end
     local tank = berths.tank(route, level)
@@ -197,7 +193,7 @@ local function refused(route: Route, flight: Flight, reason: string?): ()
     then
         advance(route, flight, "offline", nil, reason)
     else
-        advance(route, flight, "blocked", RETRY_SECONDS, reason)
+        advance(route, flight, "blocked", timings.RETRY_SECONDS, reason)
     end
 end
 
@@ -210,7 +206,7 @@ local function park(route: Route, flight: Flight, level: number, reason: string?
         if reason then
             refused(route, flight, reason)
         else
-            depart(route, flight, level, RETRY_SECONDS)
+            depart(route, flight, level, timings.RETRY_SECONDS)
         end
         return
     end
@@ -231,7 +227,7 @@ local function docked(route: Route, flight: Flight, level: number): ()
     if not flight.hold then
         park(route, flight, level, nil)
     elseif level == 2 then
-        advance(route, flight, "unloading", BATCH_SECONDS, nil)
+        advance(route, flight, "unloading", timings.STROKE_SECONDS, nil)
     else
         advance(route, flight, "ready", nil, nil)
     end
@@ -288,7 +284,7 @@ function dispatch.fire(ev: TimerFirePayload): ()
     end
     local pumping = flight.phase == "loading" or flight.phase == "unloading"
     flight.move_from = if pumping then nil else level
-    local delay = if not pumping and level ~= 1 then FLIGHT_SECONDS else RETRY_SECONDS
+    local delay = if not pumping and level ~= 1 then timings.FLIGHT_SECONDS else timings.RETRY_SECONDS
     if receipts.full() or not advance(route, flight, flight.phase, delay, nil) then
         advance(route, flight, "offline", nil, nil)
         return
@@ -315,7 +311,7 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
         end
     elseif level == 1 then
         flight.turnaround = false
-        advance(route, flight, "flying", FLIGHT_SECONDS, nil)
+        advance(route, flight, "flying", timings.FLIGHT_SECONDS, nil)
     elseif not level or level ~= flight.target then
         advance(route, flight, "offline", nil, nil)
     else
@@ -335,7 +331,7 @@ function dispatch.transferred(ev: MatterTransferDonePayload): ()
             flight.remaining -= liters
             flight.delivered += liters
         end
-        advance(route, flight, flight.phase, BATCH_SECONDS, nil)
+        advance(route, flight, flight.phase, timings.STROKE_SECONDS, nil)
     end
 end
 

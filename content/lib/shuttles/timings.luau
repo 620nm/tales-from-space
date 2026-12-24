@@ -1,0 +1,29 @@
+-- Every duration of a shuttle trip, in seconds.
+-- tg cites: tgstation/code/modules/shuttle/mobile_port/mobile_port.dm and
+-- tgstation/code/__DEFINES/shuttles.dm.
+local timings = {}
+
+-- Engines start this long before a scheduled launch (mobile_port.dm:28).
+timings.IGNITION_SECONDS = 5.5
+-- Launch to landing (mobile_port.dm:26). The flight sections of
+-- content/regions/motions.ron add up to the same time.
+timings.FLIGHT_SECONDS = 10
+-- Notice given at the pad before a landing (SHUTTLE_RIPPLE_TIME, shuttles.dm:49).
+timings.LANDING_WARNING_SECONDS = 10
+-- Between attempts at a refused move. tg waits 2 s (mobile_port.dm:465-466).
+-- Ours matches one turn of the holding sections in motions.ron.
+timings.RETRY_SECONDS = 3
+-- A gangway or hatch bolt answers within this time.
+timings.BOLT_SECONDS = 0.25
+-- One pump stroke of the tanker.
+timings.STROKE_SECONDS = 1.5
+-- First departure of each scheduled service after the round starts.
+local FIRST_DEPARTURE_SECONDS: { [string]: number } = { a = 9, c = 19 }
+timings.FIRST_DEPARTURE_SECONDS = table.freeze(FIRST_DEPARTURE_SECONDS)
+
+-- The warning starts in flight, so a shorter flight could not give all of it.
+if timings.FLIGHT_SECONDS < timings.LANDING_WARNING_SECONDS then
+    error("shuttles/timings: FLIGHT_SECONDS is shorter than LANDING_WARNING_SECONDS")
+end
+
+return table.freeze(timings)

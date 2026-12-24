@@ -20,8 +20,8 @@ and lets nearby viewers know when boarding or loading can begin.
 
 Walk through the glass gangway door and the double titanium hatch. Step
 into the cabin and clear the thresholds. A manual passenger dispatch
-allows five seconds for boarding. A moving or open hatch holds the ship.
-The empty gangway stays bolted. The controller checks the power and
+starts the engines and allows 5.5 seconds for boarding. A moving or
+open hatch holds the ship. The empty gangway stays bolted. The controller checks the power and
 locks on both gangways and the cabin before launch, then releases the
 docked pair after landing. A refused launch releases the boarding doors
 for a retry. If the destination loses power in flight, use a panel
@@ -34,8 +34,9 @@ The deck, its ceiling, the people aboard, their equipment and the cabin
 air travel together. The middle deck is a separate, physical location.
 A blocked destination keeps the deck in transit. The hull hovers over
 the berth while the controller retries every three seconds.
-Watch from the windows at either end. Each nine-second flight spends
-six seconds over the surface and three at the upper terminal. The hull
+Watch from the windows at either end. Each ten-second flight spends
+six seconds over the surface and four at the upper terminal. Every trip
+duration is in `content/lib/shuttles/timings.luau`. The hull
 banks and changes apparent size as it climbs.
 The air pushes loose frost on exposed ground into a swirl. A sealed
 concourse shelters its occupants. The cold world's HCN snow accumulates

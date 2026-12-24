@@ -1,4 +1,5 @@
 local bench = require("@helpers/shuttle_bench")
+local timings = t.content_module("shuttles/timings") :: any
 
 -- The narrow route admits the courier. An arriving cabin displaces the outside air,
 -- banks over the surface in midflight and waits for another request after touchdown.
@@ -25,7 +26,7 @@ assert(blowing, "the approach drives the two sides of the snowfield in opposite 
 -- Someone lays a tile on the landing site after launch. The controller waits
 -- in transit and retries once the site is clear, without moving the obstruction.
 assert(t.set_composition(7, 21, "floor", 0, "open"))
-t.run_seconds(2)
+t.run_seconds(3)
 assert(#t.ledger_rows("region_moved") == 1 and #t.ledger_rows("region_move_refused") == 1, bench.read(observer))
 assert(not t.door_at(7, 21) and not t.script_errors()[1])
 assert(t.set_composition(7, 21, "bare", 0, "open"))
@@ -61,7 +62,7 @@ local function emergency_stop(): (number, number)
     t.click_conduit(operator, 7, 19, assert(t.conduit_instance(7, 19, "power", "l1", 0)))
     t.run_seconds(2)
     t.drop(operator)
-    t.run_seconds(6)
+    t.run_seconds(7)
     assert(not assert(t.door_at(7, 20)).powered)
     assert(string.find(bench.read(operator), "gangway power", 1, true), bench.read(operator))
     bench.use(operator, 8, 20, "berth_console")
@@ -78,7 +79,7 @@ bench.clean()
 local emergency = t.ledger_rows("region_moved")
 assert(#emergency == 4 and emergency[2].target_site == "apron_a", bench.read(operator))
 assert(emergency[3].target_site == "transit_a" and emergency[4].target_site == "terminal_a")
-assert(emergency[4].tick - emergency[3].tick == 180)
+assert(emergency[4].tick - emergency[3].tick == timings.FLIGHT_SECONDS * t.tick_hz())
 
 -- If the other gate fails during the stop, release at the repaired gate.
 local below, above = emergency_stop()
@@ -125,12 +126,12 @@ bench.clean()
 aboard(39)
 local moves = t.ledger_rows("region_moved")
 assert(#moves == 1 and moves[1].placement == "departures" and moves[1].target_site == "transit_b")
-t.run_seconds(9)
+t.run_seconds(10)
 bench.clean()
 aboard(9)
 assert(t.same_target(panel, assert(t.target_at(passenger, 6, 9, "flight_panel"))))
 bench.use(passenger, 6, 9, "flight_panel")
-t.run_seconds(15)
+t.run_seconds(17)
 bench.clean()
 aboard(24)
 assert(t.body_id(passenger) == body)
