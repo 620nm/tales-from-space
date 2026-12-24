@@ -25,9 +25,9 @@ function jolt.fire(ev: TimerFirePayload): ()
         return
     end
     local bow = berths.bow(panel)
-    local hull = berths.hull(route, flight)
-    local center = if bow and hull then berths.middle(hull, bow) else nil
-    if not bow or not hull or not center then
+    local hull = berths.hull(flight)
+    local center = if bow then berths.middle(hull, bow) else nil
+    if not bow or not center then
         return
     end
     sim.visual.emit({ effect = jolt.EFFECT, at = at })

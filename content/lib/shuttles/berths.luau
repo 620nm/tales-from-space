@@ -4,15 +4,22 @@ local berths = {}
 
 export type Flight = {
     phase: string,
-    turnaround: boolean,
     move_from: number?,
     target: number,
+    -- Where the ship was last known to be, for when its panel is gone.
+    at: number,
     serial: number,
     panel: EntityRef,
     hold: EntityRef?,
+    -- Which ship this is (HULLS), settled once when the service starts.
+    ship: string,
     delivered: number,
-    remaining: number,
+    -- Why the engine last refused a move, and how often in a row.
     reason: string?,
+    tries: number,
+    -- What is left of the doors' time to shut. `swept` once it has run out.
+    grace_seconds: number,
+    swept: boolean,
     -- The account key and name of whoever ordered the trip; neither when it
     -- was scheduled.
     sender: string?,
@@ -21,7 +28,7 @@ export type Flight = {
 
 export type Route = {
     ground: Handle,
-    upper: Handle,
+    upper: Handle?,
     letter: string,
     placement: string,
 }
@@ -36,11 +43,8 @@ export type Hull = {
     read ship: string,
 }
 
-type Interlock = "clear" | "switching" | "blocked" | "missing" | "power" | "stay"
-
 berths.FIELD = "lunatic/tfs:berth_flight"
 berths.TIMER = "lunatic/tfs:berth_wake"
-local BOLT_REQUEST = "lunatic/tfs:berth/bolt"
 local PLACEMENTS: { [string]: string } = { a = "arrivals", b = "departures", c = "tanker" }
 table.freeze(PLACEMENTS)
 -- content/regions/{arrival_courier,oil_tanker,departure_liner}.region
@@ -67,6 +71,8 @@ local LINER: Hull = table.freeze({
     blast = "wide",
     ship = "liner",
 })
+local HULLS: { [string]: Hull } = { courier = COURIER, tanker = TANKER, liner = LINER }
+table.freeze(HULLS)
 
 function berths.flight(route: Route): Flight?
     local value: Flight? = sim.field.get(route.ground, berths.FIELD)
@@ -124,31 +130,39 @@ function berths.route(subject: Handle): Route?
     if ground == nil then
         return nil
     end
-    if upper == nil then
-        return nil
-    end
     return { ground = ground, upper = upper, letter = service, placement = placement }
 end
 
--- The service a placement flies on the map of `at`.
-function berths.service(at: TileAddress, placement: string): Route?
+-- The service whose ship came down on `site`, and the console it stands at.
+function berths.landed(at: TileAddress, site: string): (Route?, Handle?)
+    local letter = string.sub(site, -1)
     local controls = sim.query.entities({ prototype = "berth_console", instance = at.instance, limit = 12 })
     for _, control in controls.entities do
-        local letter = control.state
-        if letter and PLACEMENTS[letter] == placement then
-            return berths.route(control)
+        if control.state == letter then
+            local route = berths.route(control)
+            for _, level in { 0, 2 } do
+                if route and berths.destination(route, level) == site then
+                    return route, berths.dock(route, level)
+                end
+            end
+            return nil, nil
         end
     end
-    return nil
+    return nil, nil
 end
 
-local function relative(anchor: Handle, dx: number, dy: number): TileAddress?
+-- The placement that flies to a site such as "apron_a".
+function berths.placement(site: string): string?
+    return PLACEMENTS[string.sub(site, -1)]
+end
+
+function berths.relative(anchor: Handle, dx: number, dy: number): TileAddress?
     local at = anchor.tile
     return if at then sim.map_tile(at, at.x + dx, at.y + dy, at.z) else nil
 end
 
 local function fixture(anchor: Handle, dx: number, dy: number, prototype: string): Handle?
-    local tile = relative(anchor, dx, dy)
+    local tile = berths.relative(anchor, dx, dy)
     if tile then
         local matches = sim.query.range(tile, 0, { prototype = prototype })
         if #matches == 1 and matches[1].tile == tile then
@@ -158,32 +172,32 @@ local function fixture(anchor: Handle, dx: number, dy: number, prototype: string
     return nil
 end
 
-function berths.dock(route: Route, level: number): Handle
+function berths.dock(route: Route, level: number): Handle?
     return if level == 0 then route.ground else route.upper
 end
 
 -- The northernmost center tile of the hull docked at this console.
 function berths.gate(console: Handle): TileAddress?
-    return relative(console, -1, 1)
+    return berths.relative(console, -1, 1)
 end
 
 -- The same tile of a hull, found from its own panel.
 function berths.bow(panel: Handle): TileAddress?
-    return relative(panel, 1, -3)
+    return berths.relative(panel, 1, -3)
+end
+
+function berths.hull(flight: Flight): Hull
+    return HULLS[flight.ship] or LINER
 end
 
 -- Two tiles to port of the panel the courier has its side wall and the liner
 -- still has cabin. Both are the ship's own tiles, whatever stands beside it.
-function berths.hull(route: Route, flight: Flight): Hull?
+local function name(route: Route, panel: Handle): string
     if route.letter == "c" then
-        return TANKER
+        return TANKER.ship
     end
-    local panel = sim.resolve(flight.panel)
-    local side = if panel then relative(panel, -2, 0) else nil
-    if not side then
-        return nil
-    end
-    return if sim.has_component(side, "titanium_wall") then COURIER else LINER
+    local side = berths.relative(panel, -2, 0)
+    return if side and sim.has_component(side, "titanium_wall") then COURIER.ship else LINER.ship
 end
 
 -- A search of `reach` tiles round the middle covers the whole outline.
@@ -201,7 +215,8 @@ function berths.under(hull: Hull, gate: TileAddress, at: TileAddress): boolean
 end
 
 function berths.tank(route: Route, level: number): Handle?
-    return fixture(berths.dock(route, level), -1, 0, "stationary_tank")
+    local dock = berths.dock(route, level)
+    return if dock then fixture(dock, -1, 0, "stationary_tank") else nil
 end
 
 local function cabin(control: Handle): Handle?
@@ -245,7 +260,7 @@ end
 -- Read actual placement, including a map saved after a previous trip.
 function berths.commission(route: Route): Flight?
     local low = cabin(route.ground)
-    local high = cabin(route.upper)
+    local high = if route.upper then cabin(route.upper) else nil
     local panel = low or high or in_transit(route)
     if not panel or (low and high) then
         return nil
@@ -259,124 +274,31 @@ function berths.commission(route: Route): Flight?
         hold = flange:ref()
     end
     local flying = not low and not high
+    local target = if low or (flying and panel.state == berths.destination(route, 0)) then 0 else 2
     return {
         phase = if flying then "flying" else "ready",
-        turnaround = false,
-        target = if low or (flying and panel.state == berths.destination(route, 0)) then 0 else 2,
+        target = target,
+        at = if flying then 1 else target,
         serial = 0,
         panel = panel:ref(),
         hold = hold,
+        ship = name(route, panel),
         delivered = 0,
-        remaining = 0,
+        tries = 0,
+        grace_seconds = 0,
+        swept = false,
     }
 end
 
-function berths.level(route: Route, flight: Flight): number?
+-- 0 at the surface, 1 in the air, 2 at the upper terminal.
+function berths.level(route: Route, flight: Flight): number
     local panel = sim.resolve(flight.panel)
     local tile = if panel then panel.tile else nil
     local at = route.ground.tile
-    if not panel or not tile or not at or tile.instance ~= at.instance then
-        return nil
-    end
-    if flight.hold then
-        local hold = sim.resolve(flight.hold)
-        if not hold or not hold.tile or hold.tile ~= relative(panel, 1, -3) then
-            return nil
-        end
-    end
-    if tile.z == 1 then
-        return 1
-    end
-    if (tile.z == 0 or tile.z == 2) and relative(berths.dock(route, tile.z), -2, 4) == tile then
+    if tile and at and tile.instance == at.instance and tile.z >= 0 and tile.z <= 2 then
         return tile.z
     end
-    return nil
-end
-
-local function gangway(control: Handle): DoorState?
-    local tile = relative(control, -1, 0)
-    local door = if tile then sim.door.at(tile) else nil
-    if door and door.subject.prototype == "airlock" and door.subject.paint == "public_glass" then
-        return door
-    end
-    return nil
-end
-
-local function sleeve(panel: Handle): DoorState?
-    local outer = relative(panel, 1, -3)
-    local inner = relative(panel, 1, -2)
-    local hatch = if outer then sim.door.at(outer) else nil
-    local next_cell = if inner then sim.door.at(inner) else nil
-    if hatch and next_cell and hatch.subject == next_cell.subject and hatch.subject.prototype == "shuttle_hatch" then
-        return hatch
-    end
-    return nil
-end
-
-local function shut(door: DoorState): boolean
-    return not door.open and not door.moving
-end
-
-local function order(door: DoorState, on: boolean): boolean
-    return door.latches.bolted == on or sim.latch.set({
-        subject = door.subject,
-        request_id = BOLT_REQUEST,
-        latch = "bolted",
-        on = on,
-    }) == nil
-end
-
--- Only a parked panel at its target can release its own two doors. While
--- flying, the cabin and both fixed gangways must stay shut and bolted.
-function berths.interlock(route: Route, flight: Flight, level: number): Interlock
-    if route.letter ~= "a" and route.letter ~= "b" then
-        return "missing"
-    end
-    local panel = sim.resolve(flight.panel)
-    local hatch = if panel then sleeve(panel) else nil
-    local endpoint = if level == 1 then flight.target else level
-    local glass = gangway(berths.dock(route, endpoint))
-    local vacant = gangway(berths.dock(route, 2 - endpoint))
-    if not hatch or not glass or not vacant then
-        return "missing"
-    end
-    if not shut(vacant) then
-        return "blocked"
-    end
-    if not vacant.latches.bolted then
-        return if vacant.powered and order(vacant, true) then "switching" else "blocked"
-    end
-    if flight.turnaround then
-        if not vacant.powered and glass.powered and hatch.powered then
-            return "stay"
-        end
-        if not vacant.powered or not hatch.powered then
-            return "power"
-        end
-        return if shut(glass) and shut(hatch) and glass.latches.bolted and hatch.latches.bolted
-            then "clear"
-            else "blocked"
-    end
-    local lock = level ~= flight.target
-    if lock and (not glass.powered or not hatch.powered or (level ~= 1 and not vacant.powered)) then
-        -- Loss during the bolt check must not strand the crew at the origin.
-        if level ~= 1 and glass.powered and hatch.powered then
-            order(glass, false)
-            order(hatch, false)
-        end
-        return "power"
-    end
-    if lock and (not shut(hatch) or not shut(glass)) then
-        return "blocked"
-    end
-    if hatch.latches.bolted == lock and glass.latches.bolted == lock then
-        return "clear"
-    end
-    if not glass.powered or not hatch.powered or glass.moving or hatch.moving then
-        return "blocked"
-    end
-    -- Orders commit after this handler. Only a new reading can clear the trip.
-    return if order(glass, lock) and order(hatch, lock) then "switching" else "blocked"
+    return flight.at
 end
 
 return table.freeze(berths)

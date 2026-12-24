@@ -95,3 +95,22 @@ t.run_seconds(12)
 bench.clean()
 assert(string.find(bench.read(player), "Manifold interlock", 1, true), bench.read(player))
 assert(#t.ledger_rows("region_moved") == 14 and assert(t.vessel(hull)).moles == 2)
+
+-- What is aboard is looked at on the ground. A load that goes bad in flight
+-- lands on time and stops at the refinery.
+local spoiled = bench.world("c", 7, 11)
+t.run_seconds(37)
+local vat = docked(spoiled)
+bench.use(spoiled, 8, 20, "berth_console")
+for _ = 1, 30 * t.tick_hz() do
+    if #t.ledger_rows("region_moved") == 3 then
+        break
+    end
+    t.run_ticks(1)
+end
+assert(t.charge(vat, "water", 2, { phase = "liquid", temperature = 293.15 }))
+t.run_seconds(17)
+bench.clean()
+local flights = t.ledger_rows("region_moved")
+assert(#flights == 4 and flights[4].target_site == "terminal_c", bench.read(spoiled))
+assert(string.find(bench.read(spoiled), "Manifold interlock", 1, true), bench.read(spoiled))

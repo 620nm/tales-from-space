@@ -24,6 +24,15 @@ timings.CUE_SECONDS = 0.05
 -- Between attempts at a refused move. tg waits 2 s (mobile_port.dm:465-466).
 -- Ours matches one turn of the hover in motions.ron.
 timings.RETRY_SECONDS = 3
+-- How long a launch waits for its doors to shut. Then whoever stands in one is
+-- put to the nearer side and the ship leaves.
+timings.DOOR_GRACE_SECONDS = 3
+-- A door that would not shut is ordered again this often.
+timings.DOOR_RETRY_SECONDS = 1
+-- A refused landing is tried this often before the ship goes to its other
+-- berth: for a reason that cannot pass by itself, and for one that can.
+timings.LANDING_TRIES = 3
+timings.PATIENT_LANDING_TRIES = 10
 -- A gangway or hatch bolt answers within this time.
 timings.BOLT_SECONDS = 0.25
 -- One pump stroke of the tanker.

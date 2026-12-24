@@ -38,72 +38,172 @@ assert(descent[2].tick - descent[1].tick == (timings.CUE_SECONDS + bench.FLIGHT_
 assert(t.door_at(7, 21), "the courier has docked at the gangway")
 assert(not assert(t.door_at(7, 20)).latches.bolted, "the gangway opens only after docking")
 
--- A bolted door at the destination still needs a working motor to receive passengers.
+local function moves(): { SpecLedgerRow }
+    return t.ledger_rows("region_moved")
+end
+
+-- Runs until the ships have moved `count` times, and answers how long it took.
+local function until_moved(count: number, limit_seconds: number): number
+    local waited = 0
+    while #moves() < count and waited < limit_seconds * t.tick_hz() do
+        t.run_ticks(1)
+        waited += 1
+    end
+    assert(#moves() == count, `{#moves()} moves after {limit_seconds} s, not {count}`)
+    return waited / t.tick_hz()
+end
+
+local function on_time(launch: number): boolean
+    local rows = moves()
+    return rows[launch + 1].tick - rows[launch].tick == (timings.CUE_SECONDS + bench.FLIGHT_SECONDS) * t.tick_hz()
+end
+
+-- A gate without power holds nothing. The ship lands on time, its doors stay
+-- bolted, and it can leave again.
 local waiting = bench.world("b", 9, 13, { dark_terminal = true })
 bench.use(waiting, 8, 20, "berth_console")
-t.run_seconds(7)
+until_moved(2, 25)
+assert(on_time(1) and moves()[2].target_site == "terminal_b")
+t.run_seconds(2)
+assert(string.find(bench.read(waiting), "gate has no power", 1, true), bench.read(waiting))
+bench.use(waiting, 8, 20, "berth_console")
+until_moved(4, 25)
+assert(moves()[4].target_site == "apron_b")
 bench.clean()
-assert(#t.ledger_rows("region_moved") == 0, bench.read(waiting))
-assert(not assert(t.door_at(7, 20)).latches.bolted)
-assert(not assert(t.door_at(7, 21)).latches.bolted)
-assert(string.find(bench.read(waiting), "gangway power", 1, true), bench.read(waiting))
 
--- Cut power after launch. A return request must finish the approach sealed,
--- then start a second flight through the middle deck with its own full clock.
-local function emergency_stop(): (number, number)
-    local operator = bench.world("a", 7, 11, { electricians = true })
-    local other = t.join()
-    local _, row = t.pos(operator)
-    if row == 4 then
-        operator, other = other, operator
-    end
-    t.run_seconds(11)
-    assert(#t.ledger_rows("region_moved") == 1)
-    bench.use(operator, 8, 19, "wirecutters")
-    t.click_conduit(operator, 7, 19, assert(t.conduit_instance(7, 19, "power", "l1", 0)))
-    t.run_seconds(2)
-    t.drop(operator)
-    t.run_seconds(12)
-    assert(not assert(t.door_at(7, 20)).powered)
-    assert(string.find(bench.read(operator), "gangway power", 1, true), bench.read(operator))
-    t.received(operator)
-    t.run_seconds(timings.MARKING_PULSE_SECONDS)
-    local marked = false
-    for _, frame in t.received(operator) do
-        marked = marked or (frame :: any).kind == "VisualEmitEvent"
-    end
-    assert(marked, "a holding ship keeps its outline on the pad")
-    bench.use(operator, 8, 20, "berth_console")
-    t.run_seconds(0.5)
-    assert(assert(t.door_at(7, 20)).latches.bolted and assert(t.door_at(7, 21)).latches.bolted)
-    return operator, other
+-- Cutting the cable under a ship in flight does not keep it up. The doors open
+-- once the cable is mended.
+local operator = bench.world("a", 7, 11, { electricians = true })
+local other = t.join()
+local _, operator_y = t.pos(operator)
+if operator_y == 4 then
+    operator, other = other, operator
 end
-
-local operator = emergency_stop()
-t.run_seconds(4)
-assert(not t.door_at(7, 21))
-t.run_seconds(14)
-bench.clean()
-local emergency = t.ledger_rows("region_moved")
-assert(#emergency == 4 and emergency[2].target_site == "apron_a", bench.read(operator))
-assert(emergency[3].target_site == "transit_a" and emergency[4].target_site == "terminal_a")
-assert(emergency[4].tick - emergency[3].tick == (timings.CUE_SECONDS + bench.FLIGHT_SECONDS) * t.tick_hz())
-
--- If the other gate fails during the stop, release at the repaired gate.
-local below, above = emergency_stop()
-bench.use(above, 8, 4, "wirecutters")
-t.click_conduit(above, 7, 4, assert(t.conduit_instance(7, 4, "power", "l1", 2)))
-bench.use(below, 8, 18, "cable_coil")
+until_moved(1, 12)
+bench.use(operator, 8, 19, "wirecutters")
+t.click_conduit(operator, 7, 19, assert(t.conduit_instance(7, 19, "power", "l1", 0)))
+t.run_seconds(2)
+t.drop(operator)
+t.run_seconds(3)
+assert(not assert(t.door_at(7, 20)).powered)
+until_moved(2, 20)
+assert(on_time(1) and moves()[2].target_site == "apron_a")
+t.run_seconds(3)
+assert(assert(t.door_at(7, 20)).latches.bolted and assert(t.door_at(7, 21)).latches.bolted, "no way out yet")
+bench.use(operator, 8, 18, "cable_coil")
 for _ = 1, 2 do
-    t.use_self(below)
+    t.use_self(operator)
     t.run_ticks(2)
 end
-t.click_tile(below, 7, 19, -14, 14)
-t.run_seconds(5)
-bench.clean()
-assert(assert(t.door_at(7, 20)).powered and not t.conduit_instance(7, 4, "power", "l1", 2))
-assert(#t.ledger_rows("region_moved") == 2, bench.read(below))
+t.click_tile(operator, 7, 19, -14, 14)
+t.run_seconds(4)
+assert(assert(t.door_at(7, 20)).powered)
 assert(not assert(t.door_at(7, 20)).latches.bolted and not assert(t.door_at(7, 21)).latches.bolted)
+bench.clean()
+
+local function place(player: number, x: number, y: number, z: number?): ()
+    t.staff_edit({ Move = { target = t.body_id(player), pos = { x = x, y = y, z = z or 0 } } })
+    t.run_ticks(2)
+end
+
+-- Standing in the doors holds a launch for the grace and no longer. Whoever is
+-- in the hatch goes along, whoever is in the gangway stays, and nobody is hurt.
+-- A third keeps opening the gangway, which does not start the grace over.
+local caller = bench.world("b", 9, 13)
+local aboard_by_force, left_behind = t.join(), t.join()
+place(caller, 8, 19)
+bench.use(caller, 7, 20, "airlock")
+t.run_seconds(0.75)
+place(caller, 7, 20)
+bench.use(caller, 7, 21, "shuttle_hatch")
+t.run_seconds(0.75)
+place(aboard_by_force, 7, 21)
+place(caller, 8, 19)
+place(left_behind, 7, 20)
+assert(assert(t.door_at(7, 20)).open and assert(t.door_at(7, 21)).open, "both doors stand open")
+local dropped: any = t.staff_edit({
+    Spawn = { kind = "structure", prototype = "crate", pos = { x = 7, y = 22, z = 0 } },
+})
+bench.use(caller, 8, 20, "berth_console")
+local held = 0
+while #moves() == 0 and held < 20 * t.tick_hz() do
+    if held % 10 == 0 and not assert(t.door_at(7, 20)).open then
+        t.click(caller, 7, 20, assert(t.target_at(caller, 7, 20, "airlock")))
+    end
+    t.run_ticks(1)
+    held += 1
+end
+bench.clean()
+local latest = timings.IGNITION_SECONDS + timings.DOOR_GRACE_SECONDS + 2 * timings.DOOR_RETRY_SECONDS
+assert(held <= latest * t.tick_hz(), `the ship left after {held / t.tick_hz()} s`)
+assert(held > (timings.IGNITION_SECONDS + 1) * t.tick_hz(), "but gave them time")
+local rider_x, rider_y = t.pos(aboard_by_force)
+assert(rider_x == 7 and rider_y == 38, `whoever stood in the hatch is in the cabin, not at {rider_x},{rider_y}`)
+local crate_at: any = t.inspect(assert(tonumber(dropped.entity)), "Position") :: any
+assert(crate_at.x == 7 and crate_at.y >= 38, `the crate is out of the hatch too, not at {crate_at.x},{crate_at.y}`)
+local left_x, left_y = t.pos(left_behind)
+assert(left_x == 7 and left_y == 19, `whoever stood in the gangway is in the hall, not at {left_x},{left_y}`)
+t.run_seconds(3)
+local gangway = assert(t.door_at(7, 20))
+assert(not gangway.open and gangway.latches.bolted, "the gangway is shut behind the ship")
+assert(assert(t.body(aboard_by_force)).animate and assert(t.body(left_behind)).animate)
+until_moved(2, 20)
+assert(on_time(1))
+
+-- What meets a ship on its way up is pushed aside, unharmed.
+local climber = bench.world("b", 9, 13)
+local perched = t.join()
+assert(t.set_composition(7, 40, "floor", 1))
+place(perched, 7, 40, 1)
+bench.use(climber, 8, 20, "berth_console")
+until_moved(1, 8)
+t.run_seconds(1)
+bench.clean()
+assert(assert(t.body(perched)).animate and #t.ledger_rows("lunatic/tfs:crushed") == 0)
+
+-- A ship lands whatever has gone missing while it was in the air.
+for _, missing in { "flight_panel", "berth_console", "airlock", "upper_console" } do
+    local viewer = bench.world("a", 7, 11)
+    local upstairs, pilot = t.join(), t.join()
+    place(upstairs, 8, 4, 2)
+    place(pilot, 7, 10, 2)
+    local gone: { [string]: SpecObservedTarget } = {
+        berth_console = assert(t.target_at(viewer, 8, 20, "berth_console")),
+        airlock = assert(t.target_at(viewer, 7, 20, "airlock")),
+        upper_console = assert(t.target_at(upstairs, 8, 5, "berth_console")),
+        flight_panel = assert(t.target_at(pilot, 6, 9, "flight_panel")),
+    }
+    until_moved(1, 12)
+    t.run_seconds(1)
+    assert(t.destroy(gone[missing]) == nil, missing)
+    local latest_landing = bench.FLIGHT_SECONDS + timings.RETRY_SECONDS + 1
+    until_moved(2, latest_landing)
+    assert(moves()[2].target_site == "apron_a", missing)
+    -- Only without the console that keeps the trip does the panel take over.
+    assert(on_time(1) or missing == "berth_console", missing)
+end
+
+-- A berth that will never take the ship is given up after a few tries
+-- for the other one. An operator need not wait for that. The consoles say so.
+for _, ordered in { false, true } do
+    local stranded = bench.world("b", 9, 13)
+    bench.use(stranded, 8, 20, "berth_console")
+    until_moved(1, 8)
+    -- Stairs make way for nothing, though the pad is cleared for a landing.
+    assert(t.set_composition(11, 10, "floor", 2))
+    t.staff_edit({ Spawn = { kind = "structure", prototype = "stairs", pos = { x = 11, y = 10, z = 2 } } })
+    t.run_seconds(bench.FLIGHT_SECONDS + 1)
+    assert(#t.ledger_rows("region_move_refused") == 1)
+    local told = bench.read(stranded)
+    assert(string.find(told, "keeps the ship out", 1, true) and string.find(told, "fly to the other berth", 1, true), told)
+    if ordered then
+        bench.use(stranded, 8, 20, "berth_console")
+        assert(string.find(bench.read(stranded), "on its way to the other one", 1, true), bench.read(stranded))
+    end
+    until_moved(2, (timings.LANDING_TRIES - 1) * timings.RETRY_SECONDS + bench.FLIGHT_SECONDS)
+    assert(moves()[2].target_site == "apron_b")
+    assert(#t.ledger_rows("region_move_refused") == (if ordered then 1 else timings.LANDING_TRIES))
+end
 
 -- A wider route starts on the planet. Take a passenger through both pressure
 -- doors, use the panel aboard, then take the same cabin back.
@@ -127,14 +227,14 @@ for row = 20, 24 do
     step("south", row)
 end
 -- A rider's posture just after the deck has moved for the nth time.
-local function jolted(moves: number): string
+local function jolted(count: number): string
     for _ = 1, (bench.FLIGHT_SECONDS + 5) * t.tick_hz() do
-        if #t.ledger_rows("region_moved") == moves then
+        if #moves() == count then
             break
         end
         t.run_ticks(1)
     end
-    assert(#t.ledger_rows("region_moved") == moves)
+    assert(#moves() == count)
     t.run_ticks(2)
     local posture = assert(t.body(passenger)).posture
     -- The hold lasts 0.3 s, but a body gets up on its next life pass.
@@ -148,8 +248,8 @@ bench.use(passenger, 6, 24, "flight_panel")
 assert(jolted(1) == "lying", "a standing rider goes down at takeoff")
 bench.clean()
 aboard(39)
-local moves = t.ledger_rows("region_moved")
-assert(#moves == 1 and moves[1].placement == "departures" and moves[1].target_site == "transit_b")
+local trip = moves()
+assert(#trip == 1 and trip[1].placement == "departures" and trip[1].target_site == "transit_b")
 assert(jolted(2) == "lying", "a standing rider goes down at the landing")
 bench.clean()
 aboard(9)

@@ -26,16 +26,20 @@ function receipts.clear(ground: Handle): ()
     end
 end
 
-function receipts.full(): boolean
-    return #attempts >= MAX_ATTEMPTS
+-- The oldest answer is given up for a new one. Its trip goes on by its timer.
+local function expect(entry: Attempt): ()
+    if #attempts >= MAX_ATTEMPTS then
+        table.remove(attempts, 1)
+    end
+    attempts[#attempts + 1] = entry
 end
 
 function receipts.expect_move(route: Route, flight: Flight, request: RequestId): ()
-    attempts[#attempts + 1] = { ground = route.ground:ref(), serial = flight.serial, request = request }
+    expect({ ground = route.ground:ref(), serial = flight.serial, request = request })
 end
 
 function receipts.expect_stroke(route: Route, flight: Flight, tank: Handle): ()
-    attempts[#attempts + 1] = { ground = route.ground:ref(), serial = flight.serial, tank = tank:ref() }
+    expect({ ground = route.ground:ref(), serial = flight.serial, tank = tank:ref() })
 end
 
 local function resume(entry: Attempt): (Route?, Flight?)

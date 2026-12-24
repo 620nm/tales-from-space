@@ -35,15 +35,15 @@ Edit `tools/maps/shuttle-yard.mjs` and run it with node to change the map.
 
 Walk through the glass gangway door and the double titanium hatch. Step
 into the cabin and clear the thresholds. A manual passenger dispatch
-starts the engines and allows 5.5 seconds for boarding. A moving or
-open hatch holds the ship. The empty gangway stays bolted. The controller checks the power and
-locks on both gangways and the cabin before launch, then releases the
-docked pair after landing. A refused launch releases the boarding doors
-for a retry. If the destination loses power in flight, use a panel
-when the ship holds over the gate. It touches down with the doors
-locked and takes off again for the powered gate after three seconds.
-If power switches to the local gate during the stop, the doors open there.
-A second click during normal flight reports progress.
+starts the engines and allows 5.5 seconds for boarding. At launch time the
+gangway door and the hatch are ordered shut and bolted. A ship waits for
+them once, for three seconds, however often they are opened again. Then it
+leaves: whoever stands in the hatch is put into the cabin, whoever stands in
+the gangway is put back into the hall, and neither is hurt. People and things
+in the air above a berth are pushed aside, unharmed.
+A gate without power holds nothing. The ship leaves and lands on time, and
+its doors stay bolted until the power returns. The panel can still send it
+on. A second click during normal flight reports progress.
 
 Sit on a jump seat for the ride. Takeoff and landing shake the cabin and
 knock down anyone standing in it.
@@ -53,9 +53,12 @@ and on arrival, loud by the berth and muffled up to 32 tiles away.
 
 The deck, its ceiling, the people aboard, their equipment and the cabin
 air travel together. The middle deck is a separate, physical location.
-A berth that cannot take the ship, for example while its power is out, keeps
-the deck in transit. The hull hovers over it while the controller retries
-every three seconds. Nothing standing or built on the pad delays a landing.
+In the air there is one outcome, to land: on time, whatever stands or is
+built on the pad, and whatever has broken aboard or at the gate. Should the
+engine itself refuse the landing, the hull hovers and tries again every three
+seconds. After three refusals that cannot pass by themselves, or ten that
+can, it flies to its other berth. The controls say why and send it there at
+once (`content/lib/shuttles/dispatch.luau`; the numbers are in `timings.luau`).
 Ten seconds before a landing the destination console announces the ship,
 and anyone standing under it is told to move. A striped outline of the
 hull and a tone repeat at the pad until the ship is down. Each warning is
@@ -90,10 +93,12 @@ the console for the exact contents and delivered total.
 A partial load stays aboard. If the supply runs out, loading can resume
 once the source has more oil. Use the console again to retry.
 
-The tanker leaves only with a full, sealed, uncontaminated load. At the
-refinery, each successful discharge credits the actual delivered volume.
-The return flight requires an empty hold and receipts for the entire load.
-The next load waits for a new order. A permanent supplier and refinery
+The tanker leaves the surface only with a full, sealed, uncontaminated load,
+and the refinery only once its hold is empty. The hold is looked at on the
+ground, before a launch and after a landing, never in the air: a load that
+leaks or spoils in flight still lands, and the transfer stops there. Each
+discharge credits the delivered volume. The next load waits for a new order.
+A permanent supplier and refinery
 can use `unlimited` stationary tanks with explicit `total` blends.
 An empty blend makes the refinery draw off delivered cargo each
 atmosphere pass. A finite supplier or receiver can run dry or fill up.

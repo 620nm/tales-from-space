@@ -40,8 +40,8 @@ function warning.fire(ev: TimerFirePayload): ()
         return
     end
     local gate = berths.gate(console)
-    local hull = berths.hull(route, flight)
-    if not gate or not hull or berths.level(route, flight) ~= 1 then
+    local hull = berths.hull(flight)
+    if not gate or berths.level(route, flight) ~= 1 then
         return
     end
     if ev.key == warning.START then

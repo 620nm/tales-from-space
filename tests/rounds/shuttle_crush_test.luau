@@ -291,3 +291,21 @@ assert(tostring(rows[1].fields.body) == tostring(dies) and rows[1].fields.ship =
 assert(t.body_id(leaves) == lives and assert(t.body(leaves)).animate, "whoever walked off lives")
 pad_x, pad_y = t.pos(leaves)
 assert(pad_x == 15 and pad_y == 38, string.format("and is left where they stood, not %d,%d", pad_x, pad_y))
+
+-- Somebody on a floor one level above the pad is under the ship's roof. The row
+-- names the pad it landed on, and the ship it is, whatever has become of the
+-- cabin wall that tells a courier from a liner.
+local below = bench.world("a", 7, 11)
+local lookout = t.join()
+assert(t.set_composition(4, 9, "floor", 2))
+for x = 7, 13 do
+    assert(t.set_composition(x, 25, "floor", 1))
+end
+t.staff_edit({ Move = { target = t.body_id(lookout), pos = { x = 7, y = 25, z = 1 } } })
+until_moved(2)
+t.run_seconds(1)
+nothing_refused()
+rows = crushed()
+assert(#rows == 1 and assert(t.body(below)).animate, "the lookout alone, not " .. #rows)
+assert(rows[1].fields.site == "apron_a", tostring(rows[1].fields.site))
+assert(rows[1].fields.ship == "courier", tostring(rows[1].fields.ship))

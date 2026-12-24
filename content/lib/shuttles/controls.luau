@@ -17,9 +17,33 @@ local LAUNCH_ACCESS: AccessRequirementSpec = {
 controls.LABELS = table.freeze({
     "a", "b", "c", "free_hand", "offline", "boarding_up", "boarding_down", "hatches",
     "flying_up", "flying_down", "surface", "terminal", "blocked", "loading", "unloading",
-    "waiting", "stalled", "unsafe", "power", "turnaround", "loaded", "returning",
+    "waiting", "stalled", "unsafe", "power", "loaded", "returning",
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
+    "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "turn_back", "diverted",
 })
+
+-- Why the engine refuses a move, in the words of whoever reads a console.
+local WHY: { [string]: string } = {
+    site_taken = "site",
+    placement_taken = "site",
+    overlap = "site",
+    bounds = "site",
+    volume = "site",
+    facing = "site",
+    unknown_site = "site",
+    support = "ground",
+    cavity = "ground",
+    clearance = "ground",
+    straddler = "ship",
+    external_dependency = "ship",
+    network = "ship",
+    matter = "ship",
+    unsupported = "ship",
+    occupied = "site",
+    reserved = "busy",
+    active_work = "busy",
+}
+table.freeze(WHY)
 
 -- A notice runs at the receiving console. Only nearby viewers see the line.
 function controls.timer(ev: TimerFirePayload): ()
@@ -34,6 +58,12 @@ function controls.timer(ev: TimerFirePayload): ()
         return
     elseif ev.key == jolt.KEY then
         jolt.fire(ev)
+        return
+    elseif ev.key == dispatch.DOORS then
+        dispatch.doors(ev)
+        return
+    elseif ev.key == dispatch.RESCUE then
+        dispatch.rescue(ev)
         return
     elseif ev.key ~= dispatch.NOTICE then
         dispatch.fire(ev)
@@ -51,7 +81,12 @@ end
 
 local function status(flight: berths.Flight): Message
     local phase = flight.phase
-    if phase == "boarding" and flight.hold then
+    if phase == "blocked" then
+        local why = if flight.reason then WHY[flight.reason] else nil
+        phase = if why then "blocked_" .. why else phase
+    elseif phase == "flying" and flight.reason == "diverted" then
+        phase = "diverted"
+    elseif phase == "boarding" and flight.hold then
         phase = if flight.target == 2 then "loaded" else "returning"
     elseif phase == "boarding" or phase == "flying" then
         return sim.msg(STATUS .. phase .. (if flight.target == 0 then "_down" else "_up"), {})
@@ -108,6 +143,9 @@ function controls.examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } 
     end
     lines[#lines + 1] = { key = STATUS .. "route", message = sim.msg(STATUS .. route.letter, {}) }
     lines[#lines + 1] = { key = STATUS .. "schedule", message = status(flight) }
+    if flight.phase == "blocked" and flight.at == 1 then
+        lines[#lines + 1] = { key = STATUS .. "turn_back", message = sim.msg(STATUS .. "turn_back", {}) }
+    end
     if flight.hold then
         lines[#lines + 1] = { key = STATUS .. "gauge", message = gauge(flight, flight.hold) }
     end

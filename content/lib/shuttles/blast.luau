@@ -11,18 +11,18 @@ local function pad_key(pad: TileAddress): string
     return "shuttle_blast:" .. pad.absolute_x .. "," .. pad.absolute_y .. "," .. pad.z
 end
 
-local function start(console: Handle, route: berths.Route, flight: berths.Flight, stage: "takeoff" | "landing"): ()
+local function start(console: Handle, flight: berths.Flight, stage: "takeoff" | "landing"): ()
     local gate = berths.gate(console)
-    local hull = berths.hull(route, flight)
-    local middle = if gate and hull then berths.middle(hull, gate) else nil
-    if gate and hull and middle then
+    local hull = berths.hull(flight)
+    local middle = if gate then berths.middle(hull, gate) else nil
+    if gate and middle then
         sim.wind.start({ key = pad_key(gate), source = stage .. "_" .. hull.blast, tile = middle })
     end
 end
 
 -- The ship has just left this console's pad.
-function blast.takeoff(console: Handle, route: berths.Route, flight: berths.Flight): ()
-    start(console, route, flight, "takeoff")
+function blast.takeoff(console: Handle, flight: berths.Flight): ()
+    start(console, flight, "takeoff")
 end
 
 -- Runs at the console a ship is coming down to, and blows until it is down.
@@ -35,11 +35,11 @@ function blast.fire(ev: TimerFirePayload): ()
         return
     end
     if berths.level(route, flight) == 1 then
-        start(console, route, flight, "landing")
+        start(console, flight, "landing")
     end
 end
 
-function blast.landed(console: Handle): ()
+function blast.stop(console: Handle): ()
     local gate = berths.gate(console)
     if gate then
         sim.wind.stop({ key = pad_key(gate) })
