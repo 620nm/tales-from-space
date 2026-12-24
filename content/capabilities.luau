@@ -60,6 +60,15 @@ return {
     levels = {
         view = { depth = 3, tint = 0.9, scale = 0.965, offset = { x = 0, y = 0 } },
         light = { level_distance = 1 },
+        -- A ship overhead (docs/SHUTTLES.md): higher than five levels it is only
+        -- its shadow, which reaches the pad before the hull shows. The hull is cut
+        -- away within two tiles of the viewer's body, so whoever stands under it
+        -- can see where to run. Seen from below, people inside never show.
+        exterior = {
+            footprint_above = 5,
+            cutaway = 2,
+            shadow = { low = 0.5, high = 0.15, fade = 6 },
+        },
     },
     -- A sound reaches 15 tiles (`SOUND_RANGE`, tgstation/code/__DEFINES/sound.dm:36),
     -- Euclidean (tgstation/code/game/sound/sound.dm:75), unless content/sounds.luau
