@@ -68,6 +68,7 @@ return {
             footprint_above = 5,
             cutaway = 2,
             shadow = { low = 0.5, high = 0.15, fade = 6 },
+            turn_seconds = 1,
         },
     },
     -- A sound reaches 15 tiles (`SOUND_RANGE`, tgstation/code/__DEFINES/sound.dm:36),
