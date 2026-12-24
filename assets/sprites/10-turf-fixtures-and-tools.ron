@@ -70,6 +70,7 @@
         ("rock_floor", Dmi("@floors", "asteroid", 0)),
         ("floor", Dmi("@floors", "floor", 0)),
         ("titanium_blue", Dmi("@floors", "titanium_blue", 0)),
+        ("titanium_white", Dmi("@floors", "titanium_white", 0)),
         ("plating", Dmi("@floors", "plating", 0)),
         ("wall", Dmi("@walls", "wall-0", 0)),
         // The engine room's deck and the hull it is walled with. The

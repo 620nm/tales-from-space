@@ -141,7 +141,7 @@ end
 -- station is. Lattice, catwalk and the open grid cover are gratings you
 -- see the subfloor through -- paint has nothing to sit on -- and a wall
 -- is not a deck.
-local decal_decks = { "station_base", "floor_tiles", "reinforcement" }
+local decal_decks = { "station_base", "floor_tiles", "titanium_white", "reinforcement" }
 
 type CardinalArt = { n: string, e: string, s: string, w: string }
 type DiagonalArt = { ne: string, se: string, sw: string, nw: string }
@@ -168,9 +168,9 @@ local function trim_decal(id: string, prefix: string, colored: boolean, opacity:
         corner = diagonal_art(prefix, "_corner") }
 end
 
-local function mark_decal(id: string, sprite: string?, facing: CardinalArt?, colored: boolean?)
+local function mark_decal(id: string, sprite: string?, facing: CardinalArt?, colored: boolean?, opacity: number?)
     return { id = id, layer = "decal", form = "mark", colored = colored or false,
-        opacity = decal_paints.mark_opacity, on = decal_decks,
+        opacity = opacity or decal_paints.mark_opacity, on = decal_decks,
         sprite = sprite, facing = facing }
 end
 
@@ -198,6 +198,20 @@ local decals: {any} = {
     -- No crew tool offers this decal: blood on the deck means a
     -- wound, never a dial.
     mark_decal("blood", nil, cardinal_art("blood_splatter", ""), true),
+    -- What a ship's roof is told by from above. The first four are gray masks
+    -- the map colors, and thin enough that the plate's seams show through:
+    -- two wedges, a point and its notch make a chevron of any width.
+    mark_decal("hull_panel", "hull_panel", nil, true, decal_paints.hull_opacity),
+    mark_decal("hull_wedge", nil, cardinal_art("hull_wedge", ""), true, decal_paints.hull_opacity),
+    mark_decal("hull_point", nil, cardinal_art("hull_point", ""), true, decal_paints.hull_opacity),
+    mark_decal("hull_notch", nil, cardinal_art("hull_notch", ""), true, decal_paints.hull_opacity),
+    mark_decal("hull_canopy", nil, cardinal_art("hull_canopy", "")),
+    mark_decal("hull_canopy_port", nil, cardinal_art("hull_canopy_port", "")),
+    mark_decal("hull_canopy_starboard", nil, cardinal_art("hull_canopy_starboard", "")),
+    mark_decal("hull_louver", nil, cardinal_art("hull_louver", "")),
+    mark_decal("hull_drop", nil, cardinal_art("hull_drop", "")),
+    mark_decal("hull_hatch", "hull_hatch", nil),
+    mark_decal("hull_skylight", "hull_skylight", nil),
 }
 
 -- The quadrant family paints halves rather than lines, so three sides of
@@ -254,7 +268,7 @@ local supported = {
     },
 }
 
-local construction_components = { "station_base", "floor_tiles", "titanium_blue", "grid_cover", "reinforcement",
+local construction_components = { "station_base", "floor_tiles", "titanium_blue", "titanium_white", "grid_cover", "reinforcement",
     "lattice", "catwalk", "wall", "titanium_wall", "reinforced_wall", "rock",
     "grille", "window_pane", "reinforced_window_pane", "lead_window_pane", "reinforced_lead_window_pane",
     "glass_floor", "reinforced_glass_floor", "lead_glass_floor", "reinforced_lead_glass_floor" }
@@ -415,6 +429,8 @@ local composition_declaration: { [string]: any } = {
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "titanium_blue", label = "titanium blue floor", layer = "cover", sprite = "titanium_blue", cover = controls(false, "open_floor", "exposed_cover"),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "titanium_white", label = "titanium white floor", layer = "cover", sprite = "titanium_white", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "grid_cover", label = "open grid floor", layer = "cover", sprite = "open_floor", cover = controls(true),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- No open occupant art: the rods stay in place when exposed, so the
@@ -515,6 +531,7 @@ local composition_declaration: { [string]: any } = {
         { id = "plating", label = "Station Base", category = "floors", replace_components = construction_components, components = { { component = "station_base" } } },
         { id = "floor", label = "Tiled Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "floor_tiles" } } },
         { id = "titanium_blue", label = "Titanium Blue Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_blue" } } },
+        { id = "titanium_white", label = "Titanium White Floor", category = "floors", variant_of = "titanium_blue", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_white" } } },
         { id = "floor_exposed", label = "Tiled Floor, Exposed", category = "floors", variant_of = "floor", replace_components = construction_components, components = { { component = "station_base" },
             { component = "floor_tiles", controls = { power = "open", pipe = "open" } } } },
         { id = "grid", label = "Grid Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "grid_cover" } } },

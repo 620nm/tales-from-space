@@ -665,6 +665,7 @@
   "lunatic/tfs:entity.threat_spawn.name": "Threat Spawn",
   "lunatic/tfs:entity.titanium_blue.name": "blue titanium floor",
   "lunatic/tfs:entity.titanium_wall.name": "titanium wall",
+  "lunatic/tfs:entity.titanium_white.name": "white titanium floor",
   "lunatic/tfs:entity.toner_cartridge.name": "Toner cartridge",
   "lunatic/tfs:entity.tool_vendor.name": "YouTool vending machine",
   "lunatic/tfs:entity.toolbelt.name": "toolbelt",

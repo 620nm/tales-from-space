@@ -134,6 +134,21 @@ reload. Power the gangway door from the north. The ship's hatch has its
 own motor driving both halves together. A sealed, breathable concourse
 with windows lets passengers watch with the doors shut.
 
+## Roofs
+
+From above a ship is its ceiling level, plus the engines and tanks no roof
+covers. Each design has a titanium rim, a cockpit canopy at the bow and
+louvers over the engines. The rest names the ship:
+
+| Ship | Told by |
+| --- | --- |
+| Courier | one blue chevron pointing at the bow |
+| Liner | three orange stripes and two rows of round skylights |
+| Tanker | a narrow spine with two oil drops between open tank banks |
+
+The markings are the `hull_*` decals (`content/compositions.luau`), drawn in
+[hull_marks.aseprite](../assets/originals/art/shuttles/hull_marks.aseprite).
+
 ## Design references
 
 The local tgstation maps supply the deck cues. The courier borrows the

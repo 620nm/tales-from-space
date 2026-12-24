@@ -38,4 +38,6 @@ return {
     -- Markings and stripes take the base 255 (decal.dm:54-59).
     trim_opacity = 110,
     mark_opacity = 255,
+    -- Hull livery (TfS): strong, with the plate's seams still showing.
+    hull_opacity = 220,
 }

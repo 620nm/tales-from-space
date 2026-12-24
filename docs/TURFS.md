@@ -21,9 +21,9 @@ variants) live as `cover` and `glazing` components (`glazing_controls` keeps
 subfloor/grille visible while blocking direct access through the pane). Bare
 space, ground, rock floor, ice sheet, and station base have no cover controls.
 
-The shuttle's blue titanium floor (`titanium_blue`) uses the standard opaque
-cover controls. The hull (`titanium_wall`) seals like a wall and joins
-neighboring titanium walls. Both sit on station base. See the
+The shuttle floors (`titanium_blue`, and `titanium_white` for roofs) use the
+standard opaque cover controls. The hull (`titanium_wall`) seals like a wall and joins
+neighboring titanium walls. All three sit on station base. See the
 [BoxStation shuttle](../README.md#boxstation-cargo-shuttle) for placement.
 
 The tiled and reinforced floor presets each ship an `, Exposed` variant that
@@ -93,12 +93,12 @@ independent composition properties.
 ## Decals
 
 `content/compositions.luau` declares twelve crew floor decals (plus the
-script-only `blood` wound splatter) on a `decal` visual layer between the deck
+script-only `blood` wound splatter and the map-only `hull_*` roof livery) on a `decal` visual layer between the deck
 and everything lying on it. A trim decal names no shape: it names one sprite
 per seam piece, and the seam is derived from which neighboring tiles hold the
 same decal in the same color. A mark decal names one sprite per facing, or one
-sprite and no facing at all. Decals paint onto station base, floor tiles and
-reinforcement; gratings and walls are not decks.
+sprite and no facing at all. Decals paint onto station base, floor tiles,
+white titanium and reinforcement; gratings and walls are not decks.
 
 `content/lib/decal_paints.luau` owns the twelve paints and their order. Trim and
 tiling are grayscale art tinted at runtime and drawn at opacity 110; hazard
