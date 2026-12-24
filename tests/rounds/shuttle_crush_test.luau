@@ -21,6 +21,12 @@ local function lay(y: number, from: number, to: number): ()
     end
 end
 
+local function spawn(kind: string, prototype: string, x: number, y: number): number
+    local made: any = t.staff_edit({ Spawn = { kind = kind, prototype = prototype, pos = { x = x, y = y, z = 0 } } })
+    t.run_ticks(2)
+    return assert(tonumber(made.entity), "the spawn names its entity")
+end
+
 local function until_moved(count: number): ()
     for _ = 1, 30 * t.tick_hz() do
         if #t.ledger_rows("region_moved") >= count then
@@ -199,3 +205,57 @@ local column, row = string.match(remains[1], "(%d+),(%d+)")
 local stained = t.decals_at(tonumber(column) or 0, tonumber(row) or 0)[1]
 assert(stained and stained.decal == "blood", "the blood is where the remains are")
 assert(table.find(t.sounds(witness), "gib"), "the death is heard")
+
+-- Three people shut in one locker die one row each. An anchored machine on the
+-- pad is destroyed, and the vessel it held is left beside the ship. Whoever
+-- stands in the notch beside the bow is not under the hull.
+local bystander = bench.world("a", 7, 11, { outdoors = true })
+local crowd = { t.join(), t.join(), t.join() }
+local locker = spawn("structure", "locker", 2, 25)
+lay(25, 3, 7)
+step(bystander, "south", 1)
+bench.use(bystander, 2, 25, "locker")
+local packed: { [string]: boolean } = {}
+for _, player in crowd do
+    step(player, "west", 1)
+    step(player, "south", 2)
+    step(player, "east", 1)
+    packed[tostring(t.body_id(player))] = true
+end
+bench.use(bystander, 2, 25, "locker")
+t.staff_edit({ Move = { target = locker, pos = { x = 6, y = 25, z = 0 } } })
+t.run_ticks(2)
+assert(#t.bodies_at(2, 25) == 0 and assert(t.structure_at(6, 25)).state == "closed", "all three are shut in")
+lay(24, 4, 4)
+lay(21, 4, 4)
+spawn("structure", "chem_heater", 4, 24)
+step(bystander, "east", 1)
+t.give(bystander, "beaker")
+bench.use(bystander, 4, 24, "chem_heater")
+assert(t.hands(bystander).held == nil and #lying("beaker") == 0, "the machine holds the vessel")
+step(bystander, "north", 3)
+step(bystander, "east", 1)
+local spared = t.body_id(bystander)
+local notch_x, notch_y = t.pos(bystander)
+assert(notch_x == 4 and notch_y == 21, string.format("the bystander stands at %d,%d", notch_x, notch_y))
+until_moved(2)
+t.run_seconds(1)
+nothing_refused()
+rows = crushed()
+assert(#rows == 3, "the three in the locker and nobody else, not " .. #rows)
+for _, death in rows do
+    assert(packed[tostring(death.fields.body)], "each row names one of them")
+    packed[tostring(death.fields.body)] = nil
+end
+assert(t.count_items("human_chest") == 3 and outside(lying("human_chest"), 3, 11), "their parts lie beside the ship")
+assert(t.body_id(bystander) == spared and assert(t.body(bystander)).animate, "the bystander lives")
+local after_x, after_y = t.pos(bystander)
+assert(after_x == notch_x and after_y == notch_y, "and is not even pushed")
+assert(#lying("beaker") == 1 and outside(lying("beaker"), 3, 11), "the vessel lies beside the ship")
+assert(#t.ledger_rows("region_displaced") > 0)
+for heater_x = 0, 14 do
+    for heater_y = 20, 34 do
+        local standing = t.structure_at(heater_x, heater_y)
+        assert(not standing or standing.id ~= "chem_heater", "the machine is gone")
+    end
+end
