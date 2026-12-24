@@ -2,13 +2,14 @@
 -- hull's own outline (content/wind_sources.luau). A takeoff also pushes whoever
 -- stands beside the hull. A landing pushes nobody, so whoever is under it stays.
 local berths = require("@lib/shuttles/berths")
+local tile_key = require("@lib/tile_key")
 
 local blast = {}
 blast.LANDING = "landing_blast"
 
 -- One blast to a pad. A mod's keys span every map, so the key names the tile.
 local function pad_key(pad: TileAddress): string
-    return "shuttle_blast:" .. pad.absolute_x .. "," .. pad.absolute_y .. "," .. pad.z
+    return "shuttle_blast:" .. tile_key.of(pad)
 end
 
 local function start(route: berths.Route, flight: berths.Flight, stop: berths.Stop, stage: "takeoff" | "landing"): ()

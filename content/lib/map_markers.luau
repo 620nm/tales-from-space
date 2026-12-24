@@ -2,6 +2,7 @@
 -- tile addresses and mob spawning; this file owns the pack's policy.
 local map_rules = require("@lib/rounds/map_rules")
 local roles = require("@lib/crew/roles")
+local tile_key = require("@lib/tile_key")
 
 local map_markers = {}
 
@@ -96,7 +97,7 @@ function map_markers.take_spawn_refusal(player_key: string): boolean
     return was
 end
 
--- Tiles already given out this round, by absolute address: an unused
+-- Tiles already given out this round, by `tile_key`: an unused
 -- point beats a used one at the same tier, and a tile no body stands on
 -- beats an occupied one, for cohort, late-join and respawn draws alike.
 local used: { [string]: boolean } = {}
@@ -115,10 +116,6 @@ function map_markers.on_round_end(): ()
     table.clear(refused)
 end
 
-local function tile_key(tile: TileAddress): string
-    return tile.absolute_x .. "," .. tile.absolute_y .. "," .. tile.z
-end
-
 -- One weighted draw among same-tier candidates: unused and unoccupied
 -- tiles first, then unoccupied, then any candidate (stacking is the last
 -- resort when every marker is taken). The chosen tile is marked used.
@@ -135,7 +132,7 @@ local function draw(candidates: { Candidate }, stream: string): TileAddress?
         if not candidate.occupied then
             open_total += candidate.weight
             open[#open + 1] = candidate
-            if not used[tile_key(candidate.tile)] then
+            if not used[tile_key.of(candidate.tile)] then
                 fresh_total += candidate.weight
                 fresh[#fresh + 1] = candidate
             end
@@ -161,7 +158,7 @@ local function draw(candidates: { Candidate }, stream: string): TileAddress?
         end
         pick -= candidate.weight
     end
-    used[tile_key(chosen)] = true
+    used[tile_key.of(chosen)] = true
     return chosen
 end
 

@@ -89,19 +89,14 @@ local function step_height_m(at: TileAddress): number
     return block.height_m or tile_geometry.height_m
 end
 
-local function same_tile_coords(a: TileAddress?, x: number, y: number, z: number): boolean
-    return a ~= nil and a.absolute_x == x and a.absolute_y == y and a.z == z
-end
-
 -- Whether `mover` stands on a climbable structure on tile `at`: a body on a
 -- crate or rack is up already and steps across onto a ledge beside it.
 local function on_support(mover: Handle, at: TileAddress): boolean
-    local at_x, at_y, at_z = at.absolute_x, at.absolute_y, at.z
     for _, candidate in sim.query.range(at, 0, {}) do
         if
             candidate.alive
             and candidate.climbable ~= nil
-            and same_tile_coords(candidate.tile, at_x, at_y, at_z)
+            and candidate.tile == at
             and sim.is_supported_by(mover, candidate)
         then
             return true
@@ -126,15 +121,14 @@ local function committing_to(actor: Handle, at: TileAddress): boolean
     if #active_attempts == 0 then
         return false
     end
-    local at_x, at_y, at_z = at.absolute_x, at.absolute_y, at.z
     for _, attempt in active_attempts do
         if attempt.actor == actor and attempt.committing then
             local onto = attempt.target.onto
             local support = attempt.target.support
-            if onto ~= nil and same_tile_coords(onto, at_x, at_y, at_z) then
+            if onto == at then
                 return true
             end
-            if support ~= nil and support.alive and same_tile_coords(support.tile, at_x, at_y, at_z) then
+            if support ~= nil and support.alive and support.tile == at then
                 return true
             end
         end

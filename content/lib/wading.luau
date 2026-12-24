@@ -119,15 +119,10 @@ end
 -- `body` on `at`, or 0 when standing directly on the tile.
 local function support_elevation_m(body: Handle, at: TileAddress): number
     local tallest = 0
-    local at_x, at_y, at_z = at.absolute_x, at.absolute_y, at.z
     for _, candidate in sim.query.range(at, 0, {}) do
         if candidate.alive and candidate.climbable ~= nil then
-            local tile = candidate.tile
             if
-                tile ~= nil
-                and tile.absolute_x == at_x
-                and tile.absolute_y == at_y
-                and tile.z == at_z
+                candidate.tile == at
                 and sim.is_supported_by(body, candidate)
             then
                 local h = sim.entity.height_m(candidate) or 1.0
