@@ -71,6 +71,25 @@ test("placeable lane delegates selection to LUNATIC_ENGINE tools/gate/placeable.
   assert.match(run.stderr, /tools\/gate\/placeable\.sh is missing/);
 });
 
+test("browser discovery handles spaces and quotes in the engine path", async (t) => {
+  const fn = gate.match(/^browser_skip\(\) \{[\s\S]*?^\}/m)?.[0];
+  assert(fn, "tools/check.sh defines browser_skip");
+  const target = join(packRoot, "target");
+  await mkdir(target, { recursive: true });
+  const scratch = await mkdtemp(join(target, "user's checkout "));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  await mkdir(join(scratch, "tools/ui-lab"), { recursive: true });
+  await writeFile(join(scratch, "tools/ui-lab/cdp.mjs"), `
+    import { existsSync } from "node:fs";
+    export const findChrome = async () => existsSync("mod.toml") ? "browser" : null;
+  `);
+  const run = spawnSync("sh", ["-eu", "-c", `${fn}\nENGINE=$(cd "$1" && pwd)\nbrowser_skip`, "sh", scratch], {
+    cwd: packRoot, encoding: "utf8",
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout, "", run.stderr);
+});
+
 test("push-motion requires a GPU and preserves explicit Chrome flags", async (t) => {
   const fn = gate.match(/^push_motion_check\(\) \{[\s\S]*?^\}/m)?.[0];
   assert(fn, "tools/check.sh defines push_motion_check");
@@ -183,6 +202,28 @@ ui_layout_lint_check
     assert.equal(run.status, 0, run.stderr);
     assert.equal(run.stdout, "ordinary\nstaff\nreuse\n", `${name} run lints each audience once before reuse`);
   }
+});
+
+test("join collects each result once under a run directory with spaces", async (t) => {
+  const fns = gate.slice(gate.indexOf("SPAWNED=\n"), gate.indexOf("# spawn_stop --"));
+  assert(fns.includes("join_spawned() {"));
+  const target = join(packRoot, "target");
+  await mkdir(target, { recursive: true });
+  const scratch = await mkdtemp(join(target, "gate run "));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  const script = `
+${fns}
+VERBOSE=0 RUN_DIR=$1 RAN=$1/ran
+report() { echo "$1" >> "$RAN"; }
+spawn report first
+spawn report second
+join_spawned
+spawn report third
+join_spawned
+`;
+  const run = spawnSync("sh", ["-e", "-c", script, "sh", scratch], { cwd: packRoot, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(await readFile(join(scratch, "ran"), "utf8"), "first\nsecond\nthird\n");
 });
 
 test("spawn_stop escalates TERM-ignoring descendants to KILL before returning", { skip: process.platform !== "linux" }, async (t) => {

@@ -365,7 +365,8 @@ fi
 # files of its own (spawn.N/), never its exit status or variables, and
 # writes spawn.N/done once COMMAND returns.
 SPAWNED=
-SPAWN_DIRS=
+# Only numeric ids go in word lists. RUN_DIR can contain spaces.
+SPAWN_IDS=
 SPAWN_PID=
 SPAWN_COUNT=0
 spawn() {
@@ -396,12 +397,13 @@ spawn() {
   ) &
   SPAWN_PID=$!
   SPAWNED="$SPAWNED $SPAWN_PID"
-  SPAWN_DIRS="$SPAWN_DIRS $sp_dir"
+  SPAWN_IDS="$SPAWN_IDS $SPAWN_COUNT"
 }
 # merge_spawned -- every spawned command's bookkeeping, appended to this
 # run's own files in spawn order.
 merge_spawned() {
-  for ms_dir in $SPAWN_DIRS; do
+  for ms_id in $SPAWN_IDS; do
+    ms_dir=$RUN_DIR/spawn.$ms_id
     for ms_pair in "run.log:$RUN_LOG" "failed:$FAILED" "blocked:$BLOCKED" \
       "omitted:$OMITTED" "ran:$RAN" "skipped:$SKIPPED" "kept:${KEPT:-}" \
       "green:${CARRY_GREEN:-}"; do
@@ -410,7 +412,7 @@ merge_spawned() {
       cat "$ms_dir/${ms_pair%%:*}" >> "$ms_to"
     done
   done
-  SPAWN_DIRS=
+  SPAWN_IDS=
 }
 # join_spawned -- wait for every spawned command and merge its files. One
 # that exited without its done marker (killed, or `exit` in a lane
@@ -426,9 +428,10 @@ join_spawned() {
       SPAWNED=$*
     done
   fi
-  js_dirs=$SPAWN_DIRS
+  js_ids=$SPAWN_IDS
   merge_spawned
-  for js_dir in $js_dirs; do
+  for js_id in $js_ids; do
+    js_dir=$RUN_DIR/spawn.$js_id
     [ -f "$js_dir/done" ] && continue
     js_name=spawned-$(cat "$js_dir/label")
     status_line 'FAIL  %-22s %8s  (exited before it finished reporting)\n' "$js_name" -
@@ -1059,7 +1062,13 @@ spec_fixture_check() {
 # ---------------------------------------------------- browser lanes
 
 browser_skip() {
-  node -e "import(require('node:url').pathToFileURL('$ENGINE/tools/ui-lab/cdp.mjs').href).then(async (m) => process.exit(await m.findChrome() ? 0 : 1))" \
+  bs_module=$ENGINE/tools/ui-lab/cdp.mjs
+  if command -v cygpath >/dev/null 2>&1; then bs_module=$(cygpath -am "$bs_module"); fi
+  node --input-type=module -e '
+    import { pathToFileURL } from "node:url";
+    const { findChrome } = await import(pathToFileURL(process.argv[1]));
+    process.exit(await findChrome() ? 0 : 1);
+  ' "$bs_module" \
     || { echo "no Chromium (set CHROME)"; return; }
 }
 
