@@ -11,6 +11,16 @@ local CLOSED = "closed"
 local OPEN = "open"
 local OPEN_EMPTY = "open_empty"
 
+-- The four places, and what a new unit holds in the first two.
+local function slots(suit: string?, helmet: string?): { [string]: { seat: string, stock: string? } }
+    return {
+        suit = { seat = "suit", stock = suit },
+        helmet = { seat = "helmet", stock = helmet },
+        mask = { seat = "mask" },
+        storage = { seat = "storage" },
+    }
+end
+
 local STANDING_OPEN: action_rules.Selector = {
     any = {
         action_rules.fact("target.state", OPEN),
@@ -51,12 +61,7 @@ return {
         mask = { accepts = { tags = { "breathing_mask" } } },
         storage = { accepts = { tags = { "gas_tank" } } },
     },
-    slots = {
-        suit = { seat = "suit" },
-        helmet = { seat = "helmet" },
-        mask = { seat = "mask" },
-        storage = { seat = "storage" },
-    },
+    slots = slots(nil, nil),
     gestures = { "alt_primary" },
     interaction_labels = { alt_primary = { label = "lunatic/tfs:action.close" } },
     actions = {
@@ -102,10 +107,10 @@ return {
     },
     examine = { flavor = "An upright cabinet made to hold a sealed suit and what goes with it." },
     variants = {
-        -- Arrives stocked (fixtures/suit_storage_unit.luau `STOCK`).
         hea = {
             name_label = "lunatic/tfs:entity.suit_storage_unit.hea.name",
             name = "HEA suit storage unit",
+            slots = slots("hea_suit", "hea_helmet"),
         },
     },
 }

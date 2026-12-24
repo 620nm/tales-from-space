@@ -7,6 +7,7 @@ A fixture is evidence for its disclosed state, not for live station rendering.
 | Surface | Required states | Acceptance evidence |
 |---|---|---|
 | HUD controls | empty hands, worn equipment, busy action groups, unavailable body | compact/regular/wide HUD and expanded-action fixtures; hands and action targets remain visible |
+| Worn gear power | one and two pieces, idle, flat, no cell | `hud-gear-power` fixture; charge, draw and a countdown per piece, amber when low |
 | Session status | staff mark, frozen/held/delayed hold, refused and fault lines, client absent | `hud-client-status` fixture; at most three lines, refused in amber, the throw toggle line never drawn, nothing taking pointer input |
 | World loading | files counting, failed and retrying, ready, outside a world | `hud-loading-mid`, `-failed`, `-ready` fixtures; one status line with counts, failure in amber saying it retries by itself (no press), gone when ready or `assets` is null |
 | Chat and inspection | empty, long log, expanded history, pinned/full receipt | separate bounded scrolling; chat input remains visible |

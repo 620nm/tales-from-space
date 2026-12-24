@@ -14,8 +14,12 @@ local physical_profiles = require("@lib/physical_profiles")
 -- engine refuses on any slot this pack has not declared `seals = true`
 -- -- which is the suit slot in content/part_tree.luau.
 --
--- What is deliberately NOT here: tg's slowdown, cold protection,
--- armor and helmet requirement. There is no prototype field for any of
+-- It also keeps nine tenths of the body's heat in and the air's out, which
+-- stands in for tg's SPACE_SUIT_MIN_TEMP_PROTECT and MAX
+-- (_spacesuits.dm:91-94): a wearer holds 37 C in any air the station meets.
+--
+-- What is deliberately NOT here: tg's slowdown, armor and helmet
+-- requirement. There is no prototype field for any of
 -- them, and inventing one to hold a number nothing reads would be a
 -- knob rather than a feature. When those systems land, this file grows
 -- the line they need.
@@ -35,6 +39,8 @@ return {
     pickup_sound = "helmet_pickup",
     drop_sound = "helmet_drop",
     slot = "suit",
+    -- Nine times a bare body's own 3 m2 K/W (lib/medical/body_heat.luau).
+    insulation_m2k_per_w = 27,
     worn_sprite = "worn_eva_suit",
     hint_tags = { "sealed_suit" },
     -- Worn over the top of everything, so the jumpsuit underneath is

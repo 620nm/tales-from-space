@@ -68,6 +68,7 @@ import { bind, column, entry, nodeCount, press, row, screen, some, text, withBin
 import * as S from "./strings";
 import { readoutText } from "./labels";
 import { actionSurface } from "./actions";
+import { gearSurface } from "./documents/gear-power";
 import { isCrewDocument } from "./lobby";
 import { paperBody } from "./documents-paper";
 import { faxBody } from "./documents-fax";
@@ -317,7 +318,7 @@ export function documents(
   return withBindScope(scope, () => {
     const prefix = documentPrefix(scope);
     const nestedRemoteHud = scope.inViewport ? undefined : renderRemoteHud;
-    const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !isCrewDocument(doc));
+    const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !gearSurface(doc) && !isCrewDocument(doc));
     if (scope.inViewport) sweepRemoteDocumentState(prefix);
     retainOpenFileBuffers(open, prefix);
     retainWorkspaces(open, prefix);

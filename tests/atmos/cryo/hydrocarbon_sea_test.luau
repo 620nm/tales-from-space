@@ -173,6 +173,15 @@ assert(math.abs(pocket_k - SURFACE_K) < 0.1, `lowland air stays near {SURFACE_K}
 expect_methane_kpa(11, MID_ROW, BASIN_LEVEL, lowland_methane_kpa)
 expect_methane_kpa(11, MID_ROW, SHORE_LEVEL, upper_methane_kpa)
 
+-- Quiet for a whole fallout interval before anyone warm comes near: a stable
+-- fill alone cannot show whether the sea slept.
+local hz = t.tick_hz()
+local quiet_required = 10 * hz
+for step = 1, quiet_required do
+    t.tick()
+    assert(not sea_processed(), `lower sea processed with nobody there on sample {step}`)
+end
+
 t.set_round_flag("lunatic/tfs:breathing", false)
 local player = t.join()
 t.tick()
@@ -195,14 +204,6 @@ assert(#t.ledger_rows("physical_motion_landed") == 1, "the player lands on the s
 local player_x, player_y = t.pos(player)
 assert(player_x == FIRST_SEA_X and player_y == MID_ROW, "the player reaches the first sea column")
 
--- Watch the same cell through a quiet fallout interval, one stationary
--- stroke, and recovery. A stable fill alone cannot show whether it slept.
-local hz = t.tick_hz()
-local quiet_required = 10 * hz
-for step = 1, quiet_required do
-    t.tick()
-    assert(not sea_processed(), `lower sea processed before the stroke on sample {step}`)
-end
 local before_l = basin_liquid_l()
 local column_before_l = column_liquid_l(STROKE_X, MID_ROW)
 t.click_turf(player, STROKE_X, MID_ROW)
@@ -219,7 +220,6 @@ for _ = 1, 3 * hz do
         woke = processed
         break
     end
-    assert(not processed, "the sea stays asleep until the mop takes liquid")
 end
 local lifted_l = (methane_mol * METHANE_ML_PER_MOL + ethane_mol * ETHANE_ML_PER_MOL) / 1000
 assert(math.abs(lifted_l - 0.25) < 1e-3, `a full mop head lifts a quarter liter, got {lifted_l} L`)
@@ -244,14 +244,4 @@ end
 assert(woke, "the stroke wakes the lower sea")
 
 assert(table.find(t.stored(player, "back"), "mop") ~= nil, "the wet mop is stowed")
-local quiet_ticks = 0
-for _ = 1, 30 * hz do
-    t.tick()
-    quiet_ticks = if sea_processed() then 0 else quiet_ticks + 1
-    if quiet_ticks == quiet_required then
-        break
-    end
-end
-assert(quiet_ticks == quiet_required, "the lower sea sleeps again for a full fallout interval")
-local after_x, after_y = t.pos(player)
-assert(after_x == player_x and after_y == player_y, "the player stays put through recovery")
+-- It stays awake from here: the body standing in it is 200 K warmer.

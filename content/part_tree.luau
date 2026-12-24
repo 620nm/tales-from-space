@@ -14,7 +14,7 @@ return {
     equipment = {
         { id = "id", label = "ID" },
         { id = "uniform", label = "Uniform" },
-        { id = "suit", label = "Suit" },
+        { id = "suit", label = "Suit", insulates = true },
         -- tg ITEM_SLOT_EYES: glasses, and the HUDs that ride them. Roster
         -- order is draw order: GLASSES_LAYER sits over SUIT_LAYER and under
         -- BELT_LAYER (code/__DEFINES/mobs.dm:836-840).

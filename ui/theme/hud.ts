@@ -128,6 +128,14 @@ export const hudRules: UiStyleRule[] = [
   rule("status-dot", { color: teal, fontFamily: "mono", fontSize: 11 }),
   rule("status-key", { color: dim, fontFamily: "mono", fontSize: 11, textTransform: "uppercase" }),
 
+  // Worn gear's cells; the columns are sized in gear-power.ts.
+  rule("gear-power", {
+    gap: 3, paddingTop: 6, paddingBottom: 6, paddingLeft: 8, paddingRight: 8,
+    backgroundColor: alpha(black, 0.55), border: edge(line), borderRadius: 2,
+    fontFamily: "mono", fontSize: 11, color: ink,
+  }),
+  rule("gear-low", { color: amber, accentColor: amber }),
+
   // The storage tray, the one amber-framed surface: a screen whose
   // toolbar is the tray's head and whose body is the grid.
   rule("storage-window", {

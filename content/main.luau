@@ -1,3 +1,4 @@
+local cell_gear = require("@lib/cell_gear")
 local blast = require("@lib/blast")
 local blood_identity = require("@lib/blood_identity")
 local bloodshed = require("@lib/bloodshed")
@@ -15,7 +16,6 @@ local shift = require("@lib/shift")
 local body_gib = require("@lib/staff_actions/body_gib")
 local body_kill = require("@lib/staff_actions/body_kill")
 local body_restore = require("@lib/staff_actions/body_restore")
-local seat_stock = require("@lib/seat_stock")
 local strip = require("@lib/strip")
 
 matter_examine.define()
@@ -165,14 +165,8 @@ sim.handle("matter.liquid_fall.done", { kind = "react" }, liquid_splash.on_lande
 local devil_death_timer = sim.define("timer", devil.DEATH_TIMER, { scope = "entity" })
 devil_death_timer:handle("timer.fire", { kind = "react" }, devil.on_timer_fire)
 
--- Seats what a new holder arrives with (`content/lib/seat_stock.luau`).
-local seat_stock_timer = sim.define("timer", seat_stock.TIMER, {
-    scope = "entity",
-    payload_schema = "serial:int",
-})
-seat_stock_timer:handle("timer.fire", { kind = "react" }, seat_stock.on_timer_fire)
-sim.handle("entity.spawn.done", { kind = "react" }, seat_stock.on_spawned)
-sim.handle("round.bootstrap", { kind = "react" }, seat_stock.reset)
+-- Worn gear with a cell of its own (`content/lib/cell_gear.luau`).
+cell_gear.register()
 
 -- What lights a tile (`content/lib/ignition.luau`): a fire tends and
 -- spreads from the edge that lit it, and a cut power run sparks, whoever

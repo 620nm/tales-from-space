@@ -64,6 +64,15 @@ local TILE_L = 1000.0 * atmos_cell.CELL_VOLUME_M3
 -- Stefan-Boltzmann, W/(m^2 K^4). Not a tg number: tg has no radiation.
 local SIGMA = 5.670374419e-8
 
+-- What bodies have given the air so far, net, as the engine books it.
+local function body_heat_j(): number
+    local given = 0
+    for _, row in t.ledger_rows("body_heat_exchanged") do
+        given -= ui_controls.number(row.heat_j)
+    end
+    return given
+end
+
 local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
@@ -224,9 +233,15 @@ near(assert(t.deck(2, 2)).temperature, T20C, 1e-9, "the deck opens at room tempe
 
 t.run_seconds(120)
 local later = analyzed(p, 2, 2)
-assert(later == opening, "and two minutes of nothing changes nothing: " .. later)
+-- The one body in the room warms it: 10 W at rest
+-- (content/lib/medical/body_heat.luau) into six tiles of air.
+assert(later > opening and later - opening < 0.6, "two minutes of one body's warmth: " .. later)
 assert(room_moles(SEALED) == held_0, "not a mole moved out of the room either")
-assert(deck_energy(SEALED) == deck_0, "and not a joule moved into the deck")
+local body_gave = body_heat_j()
+assert(
+    deck_energy(SEALED) - deck_0 <= body_gave,
+    "and the deck gained no more than the body gave: " .. body_gave .. " J"
+)
 
 t.foul_room(2, 2, "co2", 10.0)
 t.run_seconds(20)
@@ -239,10 +254,10 @@ assert(
     "the room is over-pressured for it: " .. kpa_0 .. " -> " .. assert(t.room_pressure(2, 2))
 )
 assert(
-    fouled == opening,
+    fouled - later < 0.2,
     "AND IT IS NO WARMER: fouling deposits at room temperature, so the "
         .. "scaffolding cannot be mistaken for a heater ("
-        .. opening
+        .. later
         .. " -> "
         .. fouled
         .. ")"
@@ -392,6 +407,8 @@ local energy_0 = pipe_e0 + n_room_0 * molar_energy(T20C) + deck_e0
 -- physics rather than a leak, and `t.space_radiated` is where it is
 -- booked, so the book closes on four columns instead of three.
 local radiated_0 = t.space_radiated()
+-- And a fifth for the crewman, who warms the room he stands in.
+local bodies_0 = body_heat_j()
 assert(hot_k > 800.0, "the run is glowing: " .. hot_k)
 near(pipe_total(5, 1), n_pipe_0, 1e-9, "and heating it moved no moles at all")
 assert(
@@ -457,10 +474,10 @@ local radiated_1 = t.space_radiated() - radiated_0
 assert(radiated_1 > 0.0, "the warmed hull did radiate: " .. radiated_1)
 near(
     air_1 + deck_1 + radiated_1,
-    energy_0,
+    energy_0 + body_heat_j() - bodies_0,
     400.0,
-    "THE BLEND IS THE ENERGY BOOK, and the book has four columns: what "
-        .. "the run gave up is in the air, the deck and the sky between "
+    "THE BLEND IS THE ENERGY BOOK, and the book has five columns: what "
+        .. "the run and the body gave up is in the air, the deck and the sky between "
         .. "them, and no joule was minted on the way in"
 )
 near(

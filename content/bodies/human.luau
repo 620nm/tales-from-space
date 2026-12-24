@@ -1,3 +1,5 @@
+local body_heat = require("@lib/medical/body_heat")
+
 -- The human body plan (docs/BIOLOGY.md §1–§2, §4).
 -- Everything a crewman IS: seven slots a blow can land on, nine sockets
 -- organs fit in, five and a half liters of blood, and the eleven
@@ -28,6 +30,9 @@ local content = {
     occupancy = { "mob" },
     -- Adult human vertical standing/lying heights for liquid submersion
     -- (NOT PORTED, TfS choice).
+    -- The core temperature, what moves it and what past its limits costs
+    -- (lib/medical/body_heat.luau).
+    heat = body_heat.PLAN,
     height_m = 2.0,
     state_heights = { standing = 2.0, lying = 0.5 },
     -- Human-sized bodies use tg's MOB_SIZE_HUMAN (`code/__DEFINES/mobs.dm:62-66`).
@@ -912,6 +917,7 @@ if sim ~= nil then
         { kind = "react", route = "lifecycle" },
         function(ev: MobLifePayload): ()
             blood_harmony.on_life(ev)
+            body_heat.on_life(ev)
             host_illness.on_life(ev)
             airborne.on_life(ev)
             wading.on_life(ev)

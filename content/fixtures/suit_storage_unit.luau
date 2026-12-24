@@ -1,5 +1,4 @@
 local media_drive = require("@lib/media_drive")
-local seat_stock = require("@lib/seat_stock")
 
 -- What a suit storage unit does when it is clicked: open, take the next thing
 -- out, put one back, close (tg suit_storage_unit.dm:350-425; tg asks which
@@ -14,12 +13,6 @@ local suit_pictures: { [string]: string } = { hea_suit = "suit_storage_unit_suit
 local SUIT_PICTURES = table.freeze(suit_pictures)
 local helmet_pictures: { [string]: string } = { hea_helmet = "suit_storage_unit_helmet_hea" }
 local HELMET_PICTURES = table.freeze(helmet_pictures)
-
--- What each variant arrives holding, by seat.
-local stock: { [string]: { [string]: string } } = {
-    ["suit_storage_unit.hea"] = { suit = "hea_suit", helmet = "hea_helmet" },
-}
-local STOCK = table.freeze(stock)
 
 if sim ~= nil then
     local function held_in(unit: Handle, seat: string): Handle?
@@ -80,12 +73,6 @@ if sim ~= nil then
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     behavior:handle("entity.initialize.done", { kind = "react" }, function(ev: EntityInitializeDonePayload)
         local unit = ev.entity
-        for _, seat in TAKE_ORDER do
-            local definition = (STOCK[unit.prototype or ""] or {})[seat]
-            if definition ~= nil then
-                seat_stock.fill(unit, seat, definition)
-            end
-        end
         if unit.state ~= CLOSED then
             sync(unit, true)
         end

@@ -21,7 +21,8 @@ The ids are ours; the declared `capacity_roles` and telemetry `ports` are the
 only native bindings here. Breathing-mask supply and pressure-suit checks live in
 pack Luau (`content/lib/breathing.luau`), mirroring tg's MASKINTERNALS and
 STOPSPRESSUREDAMAGE split (`__DEFINES/obj_flags.dm:80,84`). The EVA suit seals by
-itself; the HEA suit seals only while its own helmet is on the head.
+itself; the HEA suit seals only while its own helmet is on the head. Core temperature is
+`content/lib/medical/body_heat.luau` over the engine's `docs/biology/heat.md`.
 
 ## `content/bodies/human.luau` — the plan
 

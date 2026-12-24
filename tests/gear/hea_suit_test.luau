@@ -58,11 +58,11 @@ local HEAD: SpecItemSite =
 local function cell_line(sheet: SpecExamine?): string
     for _, line in assert(sheet, "a sheet").lines do
         local text = tostring(line)
-        if string.find(text, "headlamps", 1, true) then
+        if string.find(text, "runs off", 1, true) then
             return text
         end
     end
-    error("no headlamp line")
+    error("no cell line")
 end
 
 -- ---- on the deck ----

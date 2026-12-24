@@ -40,6 +40,10 @@ local function near(a: number, b: number, slack: number, what: string)
     assert(math.abs(a - b) < slack, what .. ": " .. a .. " vs " .. b)
 end
 
+-- How even "even" is, in moles on one tile: the crewman is warm, and air
+-- thins by about a part in a thousand around a body. Sums stay exact.
+local EVEN = 0.02
+
 -- Moles of one gas over a tile, and every gas over a tile. A walled
 -- tile has no cell at all, so `t.room_gas` answers nil there and both
 -- read zero -- which is the honest arithmetic, not a guard.
@@ -215,13 +219,13 @@ for _, tile in ipairs(EVERY) do
     near(
         held(tile[1], tile[2], "co2"),
         atmos_cell.cell_moles(1.0),
-        1e-6,
+        EVEN,
         "one mole's worth on every tile, including " .. tile[1] .. "," .. tile[2]
     )
 end
-near(sum_over(WEST, held, "co2"), atmos_cell.cell_moles(6.0), 1e-6, "six moles' worth in the west room")
-near(sum_over(EAST, held, "co2"), atmos_cell.cell_moles(9.0), 1e-6, "nine in the east one")
-near(sum_over(GAP, held, "co2"), atmos_cell.cell_moles(1.0), 1e-6, "and one standing in the doorway")
+near(sum_over(WEST, held, "co2"), atmos_cell.cell_moles(6.0), EVEN, "six moles' worth in the west room")
+near(sum_over(EAST, held, "co2"), atmos_cell.cell_moles(9.0), EVEN, "nine in the east one")
+near(sum_over(GAP, held, "co2"), atmos_cell.cell_moles(1.0), EVEN, "and one standing in the doorway")
 near(sum_over(EVERY, held, "co2"), atmos_cell.cell_moles(16.0), 1e-6, "the sixteen that went in, no more")
 near(sum_over(EVERY, total), air_0 + atmos_cell.cell_moles(16.0), 1e-6, "and the map's whole book with it")
 
@@ -229,7 +233,7 @@ near(sum_over(EVERY, total), air_0 + atmos_cell.cell_moles(16.0), 1e-6, "and the
 -- CONSEQUENCE of the moles being where they are.
 local west_kpa = t.room_pressure(1, 1)
 local east_kpa = t.room_pressure(6, 3)
-near(assert(west_kpa), assert(east_kpa), 0.01, "both rooms settle at one pressure")
+near(assert(west_kpa), assert(east_kpa), 0.05, "both rooms settle at one pressure")
 assert(assert(west_kpa) > 101.5, "which is above where they started: " .. west_kpa)
 
 -- ---------------------------------------------------------------
@@ -322,7 +326,7 @@ t.run_seconds(120)
 -- The fouled side did everything a fouled side does.
 near(sum_over(FOULED, held, "co2"), atmos_cell.cell_moles(12.0), 1e-6, "the fouled room kept all of it")
 for _, tile in ipairs(FOULED) do
-    near(held(tile[1], tile[2], "co2"), atmos_cell.cell_moles(3.0), 1e-6, "spread evenly across its own four tiles")
+    near(held(tile[1], tile[2], "co2"), atmos_cell.cell_moles(3.0), EVEN, "spread evenly across its own four tiles")
 end
 assert(
     assert(t.room_pressure(1, 1)) > 106.0,
@@ -413,7 +417,7 @@ t.run_seconds(60)
 
 -- Shut, it is the wall: exact on the far side, and exact under the leaf.
 near(sum_over(NEAR, held, "co2"), atmos_cell.cell_moles(10.0), 1e-6, "all of it stayed this side")
-near(held(1, 1, "co2"), atmos_cell.cell_moles(5.0), 1e-6, "spread over the two tiles that could reach")
+near(held(1, 1, "co2"), atmos_cell.cell_moles(5.0), EVEN, "spread over the two tiles that could reach")
 assert(sum_over(LEAF, held, "co2") == 0.0, "the tile under the leaf is its own pocket")
 assert(sum_over(FAR, held, "co2") == 0.0, "and the far room heard NOTHING")
 assert(t.room_pressure(4, 1) == far_kpa_0, "its gauge did not move at all")
@@ -436,7 +440,7 @@ for _, room in ipairs({ NEAR, LEAF, FAR }) do
         near(
             held(tile[1], tile[2], "co2"),
             atmos_cell.cell_moles(2.0),
-            1e-6,
+            EVEN,
             "two moles' worth on " .. tile[1] .. "," .. tile[2] .. " once the door is open"
         )
     end
@@ -528,7 +532,7 @@ for _, tile in ipairs(GRILLE_ROW) do
     near(
         held(tile[1], tile[2], "co2"),
         atmos_cell.cell_moles(2.0),
-        1e-6,
+        EVEN,
         "two moles' worth on " .. tile[1] .. "," .. tile[2] .. " through the grille"
     )
 end

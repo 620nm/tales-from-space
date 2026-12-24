@@ -30,6 +30,7 @@ import { documents, sweepRemoteDocumentState } from "./documents";
 import { claimedCameraKeys } from "./documents/camera-monitor";
 import { openRemoteDesktopCamera } from "./documents-desktop";
 import { actionGroups } from "./actions";
+import { gearPower } from "./documents/gear-power";
 import { contactOnView, contactPanel } from "./contact/actions";
 
 /** World art still loading: file counts, or a plain failed-and-retrying
@@ -105,6 +106,7 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
         : { position: "absolute", left: 12, top: 18, bottom: 12, width: "32%", minWidth: 320, maxWidth: 420 },
     }),
     column(scopeId(scope, HUD_CONTROLS_ANCHOR), [
+      ...some(gearPower(view, scope)),
       ...actionGroups(view, scope),
       row(scopeId(scope, "hud-controls"), some(
         wornGroup(view, false, scope),

@@ -169,7 +169,8 @@ local room_before = assert(t.room_gas(3, 2)).plasma or 0.0
 
 t.click(p, 3, 2, assert(t.target_at(p, 3, 2)))
 t.run_seconds(4.5)
-local left = t.structure_at(3, 2)
+-- A bare frame is loose, and the escaping gas may slide it off its tile.
+local left = t.structure_at(3, 2) or t.structure_at(2, 2) or t.structure_at(4, 2)
 assert(
     left and left.id == "stationary_tank_frame",
     "cutting it open leaves the re-platable frame: " .. tostring(left and left.id)
