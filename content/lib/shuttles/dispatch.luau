@@ -10,6 +10,7 @@ local crush = require("@lib/shuttles/crush")
 local doors = require("@lib/shuttles/doors")
 local engines = require("@lib/shuttles/engines")
 local jolt = require("@lib/shuttles/jolt")
+local loose = require("@lib/shuttles/loose")
 local receipts = require("@lib/shuttles/receipts")
 local ship_maps = require("@lib/shuttles/ship_maps")
 local timings = require("@lib/shuttles/timings")
@@ -490,6 +491,7 @@ function dispatch.rescue(ev: TimerFirePayload): ()
 end
 
 function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
+    loose.moved(ev)
     local rescued = receipts.rescued(ev)
     if rescued then
         if ev.result == "done" then

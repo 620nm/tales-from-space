@@ -117,6 +117,31 @@ local function launch(caller: number, moves: number): number
     return waited
 end
 
+-- One person at each end of the cut, and one upstairs who sees neither.
+local function witnesses(): { [string]: number }
+    local spots: { [string]: { x: number, y: number, z: number } } = {
+        ashore = { x = 0, y = ROW, z = 0 },
+        aboard = { x = 6, y = ROW, z = 0 },
+        upstairs = { x = 8, y = 4, z = 2 },
+    }
+    local people: { [string]: number } = {}
+    for where, pos in spots do
+        people[where] = t.join()
+        t.staff_edit({ Move = { target = t.body_id(people[where]), pos = pos } })
+    end
+    return people
+end
+
+local function read(player: number, line: string): number
+    local count = 0
+    for _, message in t.messages(player) do
+        if message == line then
+            count += 1
+        end
+    end
+    return count
+end
+
 local on_time = launch(bench.world("b", 9, 13), 1)
 bench.clean()
 -- `bench.use` has run two ticks before the count starts.
@@ -128,8 +153,14 @@ for _, case in CASES do
     t.run_seconds(4)
     assert(works(), case.name .. ": works at the berth")
 
+    local people: { [string]: number } = if case == CASES[1] then witnesses() else {}
     local late = launch(caller, 1) - on_time
     bench.clean()
+    t.run_seconds(1)
+    for where, player in people do
+        local lines = read(player, "A plug is yanked loose!")
+        assert(lines == (if where == "upstairs" then 0 else 1), string.format("%s: %d lines", where, lines))
+    end
     assert(late == 0, string.format("%s: the ship leaves %d ticks late", case.name, late))
     local rows = t.ledger_rows("region_connections_cut") :: any
     assert(#rows == 1 and #rows[1].cut == 1, case.name .. ": one row names one cut")

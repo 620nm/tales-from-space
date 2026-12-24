@@ -1,0 +1,47 @@
+-- What people read when a launch or a landing pulls a plug or tears a cable.
+-- The engine cuts them and names the things they joined. Each end speaks for
+-- itself a moment later, only to whoever has it in sight.
+local timings = require("@lib/shuttles/timings")
+
+local loose = {}
+loose.TIMER = "lunatic/tfs:shuttle_loose"
+loose.MESSAGES = "lunatic/tfs:lib.shuttle.loose_"
+loose.LINES = table.freeze({ "plug", "cable" })
+local SEEN_TILES = 7
+-- One person may read ten lines at once, and a landing's dead come first.
+local MAX_PLACES = 6
+
+-- One line for each place, however much comes loose there.
+function loose.moved(ev: MapsMoveRegionDonePayload): ()
+    local told: { TileAddress } = {}
+    for _, cut in ev.cut do
+        local line = if cut.kind == "cord" then "plug" else "cable"
+        for _, thing in { cut.entity, cut.other or cut.entity } do
+            local at = thing.tile
+            if not at or table.find(told, at) then
+                continue
+            elseif #told >= MAX_PLACES then
+                return
+            end
+            told[#told + 1] = at
+            sim.timer.schedule({
+                scope = thing,
+                id = loose.TIMER,
+                key = line,
+                delay_seconds = timings.CUE_SECONDS,
+            })
+        end
+    end
+end
+
+-- The line names nothing: a socket or a device can be hidden from someone who
+-- sees its tile.
+function loose.fire(ev: TimerFirePayload): ()
+    local thing = ev.scope_entity
+    local at = if thing then thing.tile else nil
+    if at and ev.key then
+        sim.message.broadcast({ at = at, radius = SEEN_TILES, message = sim.msg(loose.MESSAGES .. ev.key, {}) })
+    end
+end
+
+return table.freeze(loose)

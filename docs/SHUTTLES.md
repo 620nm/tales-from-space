@@ -44,6 +44,7 @@ on the floor, as an airlock without its safeties does in tg
 cabin, whoever was in the gangway back in the hall. The ship leaves on time,
 however often the doors are opened again. A machine plugged in across the hull,
 or a device linked to the ground, comes loose at the launch and never delays it.
+Whoever has either end in sight reads one line (`content/lib/shuttles/loose.luau`).
 A gate without power holds nothing. The ship leaves and lands on time, and
 its doors stay bolted until the power returns. The panel can still send it
 on. During a flight a click at a berth reports progress.

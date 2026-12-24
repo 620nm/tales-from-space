@@ -3,6 +3,7 @@ local controls = require("@lib/shuttles/controls")
 local crush = require("@lib/shuttles/crush")
 local dispatch = require("@lib/shuttles/dispatch")
 local doors = require("@lib/shuttles/doors")
+local loose = require("@lib/shuttles/loose")
 local overboard = require("@lib/shuttles/overboard")
 local ship_maps = require("@lib/shuttles/ship_maps")
 local warning = require("@lib/shuttles/warning")
@@ -18,6 +19,9 @@ if sim ~= nil then
     end
     for _, ship in crush.SHIPS do
         sim.define("message", crush.MESSAGES .. ship, { placeholders = { "name" } })
+    end
+    for _, line in loose.LINES do
+        sim.define("message", loose.MESSAGES .. line, { placeholders = {} })
     end
     sim.define("message", controls.PREFIX .. "gauge", { placeholders = { "volume", "capacity", "delivered" } })
     local pad = {
@@ -66,6 +70,8 @@ if sim ~= nil then
     timer:handle("matter.transfer.done", { kind = "react", issued_by_me = true }, dispatch.transferred)
     local shut_in = sim.define("timer", crush.TIMER, { scope = "entity", keyed = true })
     shut_in:handle("timer.fire", { kind = "react" }, crush.fire)
+    local came_loose = sim.define("timer", loose.TIMER, { scope = "entity", keyed = true })
+    came_loose:handle("timer.fire", { kind = "react" }, loose.fire)
     sim.handle("maps.region.displaced", { kind = "react" }, crush.displaced)
     -- No other file may answer `map.edge`: two answers would leave none.
     sim.handle("map.edge", { kind = "transform", route = "lifecycle" }, overboard.answer)
