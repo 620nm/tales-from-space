@@ -10,4 +10,6 @@ return {
     insolation = 0,
     surface_temperature_k = 293.15,
     beyond = { below = "empty", above = "empty" },
+    -- A ship's own map stands in the same sky (docs/gamemodes/skies.md "Aloft").
+    variants = { aloft = "dead_space" },
 }

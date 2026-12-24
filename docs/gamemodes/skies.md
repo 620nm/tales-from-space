@@ -50,6 +50,7 @@ sky for it as its `aloft` variant, `<id>_aloft`, and its `climb` gives that sky
 to every map laid over the ground, at any height (the engine's
 `docs/gamemodes/environment.md` "Variants"). Ask for it at install with
 `environment = { like = <the ground map>, variant = "aloft" }`.
+A space profile is its own `aloft`, so the call is the same everywhere.
 
 An aloft sky has the ground's gravity, air and temperatures, and lays no ground.
 It is open below, so what goes overboard reaches the edge of its map
