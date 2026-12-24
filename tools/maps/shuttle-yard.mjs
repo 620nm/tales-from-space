@@ -114,7 +114,7 @@ function concourse(z, bow, title) {
     cableRow(z, berth.x - 1, berth.x, bow - 2);
     fill(z, berth.x, sill, berth.x + 1, sill, PLATING);
     place(z, berth.x, sill, "airlock", `"paint": "public_glass", "bolted": true`);
-    place(z, berth.x + 1, sill, "berth_console", "", berth.letter);
+    place(z, berth.x + 1, sill, "berth_console", "", `${z === 0 ? "apron" : "terminal"}_${berth.letter}`);
     place(z, berth.x + 1, sill, "window_reinforced", `"dir": "south"`);
     breathable(z, berth.x, sill);
     breathable(z, berth.x + 1, sill);

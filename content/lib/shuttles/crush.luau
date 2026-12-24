@@ -36,7 +36,7 @@ end
 -- The body lies at `at`, which is inside a wall when the pad is walled to its
 -- edge. Its remains go to the first open tile beside it that is not under the
 -- ship.
-local function resting_place(at: TileAddress, gate: TileAddress, hull: berths.Hull): TileAddress
+local function resting_place(at: TileAddress, pad: berths.Frame, hull: berths.Hull): TileAddress
     local here = sim.tile_state(at)
     if here and here.walkable then
         return at
@@ -44,7 +44,7 @@ local function resting_place(at: TileAddress, gate: TileAddress, hull: berths.Hu
     for dy = -1, 1 do
         for dx = -1, 1 do
             local tile = sim.map_tile(at, at.x + dx, at.y + dy, at.z)
-            local state = if tile and not berths.under(hull, gate, tile) then sim.tile_state(tile) else nil
+            local state = if tile and not berths.under(hull, pad, tile) then sim.tile_state(tile) else nil
             if tile and state and state.walkable then
                 return tile
             end
@@ -54,10 +54,10 @@ local function resting_place(at: TileAddress, gate: TileAddress, hull: berths.Hu
 end
 
 local function kill(body: Handle, at: TileAddress, site: string): ()
-    local route, console = berths.landed(at, site)
+    local route, stop = berths.landed(at, site)
     local flight = if route then berths.flight(route) else nil
-    local gate = if console then berths.gate(console) else nil
-    if not route or not flight or not gate then
+    local pad = if route and flight and stop then berths.pad(route, flight, stop) else nil
+    if not route or not flight or not pad then
         return
     end
     local hull = berths.hull(flight)
@@ -83,7 +83,7 @@ local function kill(body: Handle, at: TileAddress, site: string): ()
     })
     body_ops.gib(body, {
         cause = CAUSE,
-        site = resting_place(at, gate, hull),
+        site = resting_place(at, pad, hull),
         blood = true,
         sound = SOUND,
         parts_only = true,

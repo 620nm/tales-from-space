@@ -11,38 +11,38 @@ local function pad_key(pad: TileAddress): string
     return "shuttle_blast:" .. pad.absolute_x .. "," .. pad.absolute_y .. "," .. pad.z
 end
 
-local function start(console: Handle, flight: berths.Flight, stage: "takeoff" | "landing"): ()
-    local gate = berths.gate(console)
+local function start(route: berths.Route, flight: berths.Flight, stop: berths.Stop, stage: "takeoff" | "landing"): ()
+    local pad = berths.pad(route, flight, stop)
     local hull = berths.hull(flight)
-    local middle = if gate then berths.middle(hull, gate) else nil
-    if gate and middle then
-        sim.wind.start({ key = pad_key(gate), source = stage .. "_" .. hull.blast, tile = middle })
+    local middle = if pad then berths.middle(hull, pad) else nil
+    if pad and middle then
+        local source = stage .. "_" .. hull.blast .. (if pad.aft_x == 0 then "" else "_sideways")
+        sim.wind.start({ key = pad_key(pad.gate), source = source, tile = middle })
     end
 end
 
--- The ship has just left this console's pad.
-function blast.takeoff(console: Handle, flight: berths.Flight): ()
-    start(console, flight, "takeoff")
+-- The ship has just left this berth.
+function blast.takeoff(route: berths.Route, flight: berths.Flight, stop: berths.Stop): ()
+    start(route, flight, stop, "takeoff")
 end
 
 -- Runs at the console a ship is coming down to, and blows until it is down.
 function blast.fire(ev: TimerFirePayload): ()
     local console = ev.scope_entity
-    local tile = if console then console.tile else nil
     local route = if console then berths.route(console) else nil
     local flight = if route then berths.flight(route) else nil
-    if not console or not tile or not route or not flight or flight.target ~= tile.z then
+    if not console or not route or not flight or berths.dock(route, flight.target) ~= console then
         return
     end
-    if berths.level(route, flight) == 1 then
-        start(console, flight, "landing")
+    if berths.stop(route, flight) == "transit" then
+        start(route, flight, flight.target, "landing")
     end
 end
 
-function blast.stop(console: Handle): ()
-    local gate = berths.gate(console)
-    if gate then
-        sim.wind.stop({ key = pad_key(gate) })
+function blast.stop(route: berths.Route, flight: berths.Flight, stop: berths.Stop): ()
+    local pad = berths.pad(route, flight, stop)
+    if pad then
+        sim.wind.stop({ key = pad_key(pad.gate) })
     end
 end
 

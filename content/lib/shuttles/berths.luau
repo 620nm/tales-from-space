@@ -1,16 +1,30 @@
--- The ground console owns the service. A route is local to its map instance.
--- The two dock faces share a north-facing gangway or a pair of transfer flanges.
+-- The apron's console keeps the service, and the ship's panel and the other
+-- console each point at it. So a route holds wherever the ship is. What is
+-- aboard is found by its cell in the ship's own design, and what stands at a
+-- berth from that berth's gate and the way the ship lies there.
 local berths = {}
+
+-- Where a ship can be: at one of its two berths, or on the way.
+export type Stop = "apron" | "transit" | "terminal"
+
+-- A berth's gate on its own map, and how a ship lies there: the quarter turns
+-- clockwise of its bow from north.
+export type Pad = { x: number, y: number, z: number, turns: number }
 
 export type Flight = {
     phase: string,
-    move_from: number?,
-    target: number,
-    -- Where the ship was last known to be, for when its panel is gone.
-    at: number,
+    move_from: Stop?,
+    target: Stop,
+    -- Where the ship was last known to be, for when its berths cannot tell.
+    at: Stop,
     serial: number,
     panel: EntityRef,
     hold: EntityRef?,
+    hatch: EntityRef?,
+    -- The terminal's console.
+    upper: EntityRef?,
+    apron: Pad?,
+    terminal: Pad?,
     -- Which ship this is (HULLS), settled once when the service starts.
     ship: string,
     delivered: number,
@@ -33,10 +47,21 @@ export type Route = {
     placement: string,
 }
 
--- The outline a ship covers, measured from its gate tile southward.
+-- A ship as it lies, or would lie at a berth: the center tile of its bow, and
+-- one step from there toward its stern.
+export type Frame = {
+    read gate: TileAddress,
+    read aft_x: number,
+    read aft_y: number,
+}
+
+-- The outline a ship covers, measured from its gate tile to the stern.
 export type Hull = {
     read half_width: number,
     read length: number,
+    -- The column of the gate and the panel in the ship's design. The gate is on
+    -- its first row, the panel three rows aft and one to port.
+    read bow_x: number,
     read marking: string,
     -- Which of the blasts in content/wind_sources.luau fits this hull.
     read blast: string,
@@ -45,6 +70,9 @@ export type Hull = {
 
 berths.FIELD = "lunatic/tfs:berth_flight"
 berths.TIMER = "lunatic/tfs:berth_wake"
+-- On the panel and the terminal's console: the console that keeps the trip, and
+-- whether the ship is in the air.
+berths.SERVICE = "lunatic/tfs:berth_service"
 local PLACEMENTS: { [string]: string } = { a = "arrivals", b = "departures", c = "tanker" }
 table.freeze(PLACEMENTS)
 -- content/regions/{arrival_courier,oil_tanker,departure_liner}.region
@@ -53,6 +81,7 @@ local WIDE_MARKING = "lunatic/tfs:landing_marking_wide"
 local COURIER: Hull = table.freeze({
     half_width = 3,
     length = 11,
+    bow_x = 3,
     marking = NARROW_MARKING,
     blast = "narrow",
     ship = "courier",
@@ -60,6 +89,7 @@ local COURIER: Hull = table.freeze({
 local TANKER: Hull = table.freeze({
     half_width = 3,
     length = 11,
+    bow_x = 3,
     marking = NARROW_MARKING,
     blast = "narrow",
     ship = "tanker",
@@ -67,102 +97,212 @@ local TANKER: Hull = table.freeze({
 local LINER: Hull = table.freeze({
     half_width = 4,
     length = 13,
+    bow_x = 4,
     marking = WIDE_MARKING,
     blast = "wide",
     ship = "liner",
 })
 local HULLS: { [string]: Hull } = { courier = COURIER, tanker = TANKER, liner = LINER }
 table.freeze(HULLS)
+local PASSENGER: { Hull } = table.freeze({ COURIER, LINER })
+local OIL: { Hull } = table.freeze({ TANKER })
+local PANEL_ACROSS, PANEL_ALONG = -1, 3
+local AFT: { [number]: { x: number, y: number } } = {
+    [0] = { x = 0, y = 1 },
+    { x = -1, y = 0 },
+    { x = 0, y = -1 },
+    { x = 1, y = 0 },
+}
+table.freeze(AFT)
 
 function berths.flight(route: Route): Flight?
     local value: Flight? = sim.field.get(route.ground, berths.FIELD)
     return if value then table.clone(value) else nil
 end
 
--- A moving panel can only operate the service that commissioned it.
-function berths.route(subject: Handle): Route?
-    local at = subject.tile
-    if not at then
-        return nil
+-- "apron_a" names the berth and the service it belongs to.
+local function split(site: string?): (Stop?, string?)
+    if not site then
+        return nil, nil
     end
-    local controls = sim.query.entities({ prototype = "berth_console", instance = at.instance, limit = 12 })
-    if controls.next_cursor ~= nil then
-        return nil
+    local letter = string.sub(site, -1)
+    if not PLACEMENTS[letter] then
+        return nil, nil
+    elseif site == "apron_" .. letter then
+        return "apron", letter
+    elseif site == "terminal_" .. letter then
+        return "terminal", letter
     end
-    local letter = subject.state
-    if subject.prototype == "flight_panel" then
-        letter = nil
-        local panel = subject:ref()
-        for _, control in controls.entities do
-            local flight: Flight? = sim.field.get(control, berths.FIELD)
-            if flight and flight.panel == panel then
-                if letter then
-                    return nil
-                end
-                letter = control.state
-            end
-        end
-    elseif subject.prototype ~= "berth_console" then
-        return nil
-    end
-    if letter == nil then
-        return nil
-    end
-    local service = letter
-    local placement = PLACEMENTS[service]
-    if not placement then
-        return nil
-    end
-    local ground: Handle? = nil
-    local upper: Handle? = nil
-    for _, control in controls.entities do
-        if control.state == service then
-            local tile = control.tile
-            if tile and tile.z == 0 and not ground then
-                ground = control
-            elseif tile and tile.z == 2 and not upper then
-                upper = control
-            else
-                return nil
-            end
-        end
-    end
-    if ground == nil then
-        return nil
-    end
-    return { ground = ground, upper = upper, letter = service, placement = placement }
+    return nil, nil
 end
 
--- The service whose ship came down on `site`, and the console it stands at.
-function berths.landed(at: TileAddress, site: string): (Route?, Handle?)
-    local letter = string.sub(site, -1)
-    local controls = sim.query.entities({ prototype = "berth_console", instance = at.instance, limit = 12 })
-    for _, control in controls.entities do
-        if control.state == letter then
-            local route = berths.route(control)
-            for _, level in { 0, 2 } do
-                if route and berths.destination(route, level) == site then
-                    return route, berths.dock(route, level)
-                end
-            end
-            return nil, nil
+function berths.keeps_trip(console: Handle): boolean
+    return split(console.state) == "apron"
+end
+
+-- A panel or a console can only operate the service that commissioned it.
+function berths.route(subject: Handle): Route?
+    local ground = subject
+    if subject.prototype ~= "berth_console" or not berths.keeps_trip(subject) then
+        local service: { ground: EntityRef, aloft: boolean }? = sim.field.get(subject, berths.SERVICE)
+        local keeper = if service then sim.resolve(service.ground) else nil
+        if not keeper then
+            return nil
         end
+        ground = keeper
+    end
+    local _, letter = split(ground.state)
+    local placement = if letter then PLACEMENTS[letter] else nil
+    if not letter or not placement then
+        return nil
+    end
+    local flight: Flight? = sim.field.get(ground, berths.FIELD)
+    if ground ~= subject then
+        local ref = subject:ref()
+        if not flight or (flight.panel ~= ref and flight.upper ~= ref) then
+            return nil
+        end
+    end
+    return {
+        ground = ground,
+        upper = if flight and flight.upper then sim.resolve(flight.upper) else nil,
+        letter = letter,
+        placement = placement,
+    }
+end
+
+-- Lets the panel and the other console find the trip.
+function berths.link(route: Route, flight: Flight, aloft: boolean): ()
+    local service = { ground = route.ground:ref(), aloft = aloft }
+    local panel = sim.resolve(flight.panel)
+    for _, subject in { panel, route.upper } :: { Handle } do
+        sim.field.set({ entity = subject, key = berths.SERVICE, value = service })
+    end
+end
+
+-- Whether this panel's ship is in the air. The panel knows it by itself.
+function berths.aloft(panel: Handle): boolean
+    local service: { ground: EntityRef, aloft: boolean }? = sim.field.get(panel, berths.SERVICE)
+    return service ~= nil and service.aloft
+end
+
+function berths.set_down(panel: Handle): ()
+    sim.field.patch({ entity = panel, key = berths.SERVICE, fields = { aloft = false } })
+end
+
+-- The one console of a berth on this map. Two would each keep a trip.
+local function console_at(instance: MapInstance, site: string): Handle?
+    local controls = sim.query.entities({ prototype = "berth_console", instance = instance, limit = 12 })
+    local found: Handle? = nil
+    for _, control in controls.entities do
+        if control.state == site then
+            if found then
+                return nil
+            end
+            found = control
+        end
+    end
+    return if controls.next_cursor == nil then found else nil
+end
+
+-- The service whose ship came down on `site`, and which of its berths that is.
+function berths.landed(at: TileAddress, site: string): (Route?, Stop?)
+    local stop = split(site)
+    local console = if stop then console_at(at.instance, site) else nil
+    local route = if console then berths.route(console) else nil
+    if route and stop then
+        return route, stop
     end
     return nil, nil
 end
 
 -- The placement that flies to a site such as "apron_a".
 function berths.placement(site: string): string?
-    return PLACEMENTS[string.sub(site, -1)]
+    local _, letter = split(site)
+    return if letter then PLACEMENTS[letter] else nil
 end
 
-function berths.relative(anchor: Handle, dx: number, dy: number): TileAddress?
-    local at = anchor.tile
-    return if at then sim.map_tile(at, at.x + dx, at.y + dy, at.z) else nil
+function berths.other(stop: Stop): Stop
+    return if stop == "apron" then "terminal" else "apron"
 end
 
-local function fixture(anchor: Handle, dx: number, dy: number, prototype: string): Handle?
-    local tile = berths.relative(anchor, dx, dy)
+function berths.dock(route: Route, stop: Stop): Handle?
+    return if stop == "apron" then route.ground elseif stop == "terminal" then route.upper else nil
+end
+
+function berths.destination(route: Route, stop: Stop): string
+    return stop .. "_" .. route.letter
+end
+
+-- The track in content/regions/motions.ron that flies to `stop`.
+function berths.track(route: Route, stop: Stop): string
+    return route.letter .. (if stop == "apron" then "_down" else "_up")
+end
+
+function berths.hull(flight: Flight): Hull
+    return HULLS[flight.ship] or LINER
+end
+
+-- The tile `across` to starboard and `along` toward the stern from the gate.
+function berths.at(frame: Frame, across: number, along: number): TileAddress?
+    local gate, x, y = frame.gate, frame.aft_x, frame.aft_y
+    return sim.map_tile(gate, gate.x + across * y + along * x, gate.y - across * x + along * y, gate.z)
+end
+
+-- How a ship lies at this berth, whether or not one is there now.
+function berths.pad(route: Route, flight: Flight, stop: Stop): Frame?
+    local pad = if stop == "apron" then flight.apron elseif stop == "terminal" then flight.terminal else nil
+    local at = (berths.dock(route, stop) or route.ground).tile
+    local gate = if pad and at then sim.map_tile(at, pad.x, pad.y, pad.z) else nil
+    if not pad or not gate then
+        return nil
+    end
+    local aft = AFT[pad.turns]
+    return { gate = gate, aft_x = aft.x, aft_y = aft.y }
+end
+
+local function set_pad(flight: Flight, stop: Stop, frame: Frame): ()
+    for turns, aft in AFT do
+        if aft.x == frame.aft_x and aft.y == frame.aft_y then
+            local pad = { x = frame.gate.x, y = frame.gate.y, z = frame.gate.z, turns = turns }
+            if stop == "apron" then
+                flight.apron = pad
+            elseif stop == "terminal" then
+                flight.terminal = pad
+            end
+        end
+    end
+end
+
+local function cell(instance: MapInstance, placement: string, hull: Hull, across: number, along: number): TileAddress?
+    return sim.maps.region_tile({ instance = instance, placement = placement, x = hull.bow_x + across, y = along })
+end
+
+local function frame_of(instance: MapInstance, placement: string, hull: Hull): Frame?
+    local gate, inner = cell(instance, placement, hull, 0, 0), cell(instance, placement, hull, 0, 1)
+    return if gate and inner then { gate = gate, aft_x = inner.x - gate.x, aft_y = inner.y - gate.y } else nil
+end
+
+-- The map the ship is on, by whichever of its own fixtures is left.
+local function aboard(route: Route, flight: Flight): MapInstance?
+    for _, ref in { flight.panel, flight.hold, flight.hatch } :: { EntityRef } do
+        local thing = sim.resolve(ref)
+        local tile = if thing then thing.tile else nil
+        if tile then
+            return tile.instance
+        end
+    end
+    local at = route.ground.tile
+    return if at then at.instance else nil
+end
+
+-- How the ship lies now, wherever it is.
+function berths.deck(route: Route, flight: Flight): Frame?
+    local instance = aboard(route, flight)
+    return if instance then frame_of(instance, route.placement, berths.hull(flight)) else nil
+end
+
+local function fixture(tile: TileAddress?, prototype: string): Handle?
     if tile then
         local matches = sim.query.range(tile, 0, { prototype = prototype })
         if #matches == 1 and matches[1].tile == tile then
@@ -172,133 +312,143 @@ local function fixture(anchor: Handle, dx: number, dy: number, prototype: string
     return nil
 end
 
-function berths.dock(route: Route, level: number): Handle?
-    return if level == 0 then route.ground else route.upper
-end
-
--- The northernmost center tile of the hull docked at this console.
-function berths.gate(console: Handle): TileAddress?
-    return berths.relative(console, -1, 1)
-end
-
--- The same tile of a hull, found from its own panel.
-function berths.bow(panel: Handle): TileAddress?
-    return berths.relative(panel, 1, -3)
-end
-
-function berths.hull(flight: Flight): Hull
-    return HULLS[flight.ship] or LINER
-end
-
--- Two tiles to port of the panel the courier has its side wall and the liner
--- still has cabin. Both are the ship's own tiles, whatever stands beside it.
-local function name(route: Route, panel: Handle): string
-    if route.letter == "c" then
-        return TANKER.ship
-    end
-    local side = berths.relative(panel, -2, 0)
-    return if side and sim.has_component(side, "titanium_wall") then COURIER.ship else LINER.ship
-end
-
 -- A search of `reach` tiles round the middle covers the whole outline.
-function berths.middle(hull: Hull, gate: TileAddress): TileAddress?
-    return sim.map_tile(gate, gate.x, gate.y + hull.length // 2, gate.z)
+function berths.middle(hull: Hull, frame: Frame): TileAddress?
+    return berths.at(frame, 0, hull.length // 2)
 end
 
 function berths.reach(hull: Hull): number
     return hull.half_width + hull.length // 2
 end
 
-function berths.under(hull: Hull, gate: TileAddress, at: TileAddress): boolean
+function berths.under(hull: Hull, frame: Frame, at: TileAddress): boolean
+    local gate, x, y = frame.gate, frame.aft_x, frame.aft_y
     local dx, dy = at.x - gate.x, at.y - gate.y
-    return at.z == gate.z and dx >= -hull.half_width and dx <= hull.half_width and dy >= 0 and dy < hull.length
+    local across, along = dx * y - dy * x, dx * x + dy * y
+    return at.instance == gate.instance
+        and at.z == gate.z
+        and across >= -hull.half_width
+        and across <= hull.half_width
+        and along >= 0
+        and along < hull.length
 end
 
-function berths.tank(route: Route, level: number): Handle?
-    local dock = berths.dock(route, level)
-    return if dock then fixture(dock, -1, 0, "stationary_tank") else nil
+function berths.tank(route: Route, flight: Flight, stop: Stop): Handle?
+    local pad = berths.pad(route, flight, stop)
+    return if pad then fixture(berths.at(pad, 0, -1), "stationary_tank") else nil
 end
 
-local function cabin(control: Handle): Handle?
-    return fixture(control, -2, 4, "flight_panel")
-end
-
-function berths.destination(route: Route, level: number): string
-    return (if level == 0 then "apron_" else "terminal_") .. route.letter
-end
-
--- The track in content/regions/motions.ron that flies to `level`.
-function berths.track(route: Route, level: number): string
-    return route.letter .. (if level == 0 then "_down" else "_up")
-end
-
--- A live export retains the destination on the panel even between docks.
-local function in_transit(route: Route): Handle?
-    local at = route.ground.tile
+-- A console stands to starboard of its gate fixture, a gangway door or a tank,
+-- and outside the hull. Which side that is tells how a ship lies here.
+local function survey(console: Handle): Frame?
+    local at = console.tile
+    local found: Frame? = nil
     if not at then
         return nil
     end
-    local panels = sim.query.entities({ prototype = "flight_panel", instance = at.instance, limit = 12 })
-    if panels.next_cursor ~= nil then
-        return nil
-    end
-    local found: Handle? = nil
-    for _, panel in panels.entities do
-        local tile = panel.tile
-        if tile and tile.z == 1
-            and (panel.state == berths.destination(route, 0) or panel.state == berths.destination(route, 2))
-        then
-            if found then
+    for _, aft in AFT do
+        local beside = sim.map_tile(at, at.x - aft.y, at.y + aft.x, at.z)
+        local door = if beside then sim.door.at(beside) else nil
+        if beside and ((door and door.subject.prototype == "airlock") or fixture(beside, "stationary_tank")) then
+            local gate = sim.map_tile(at, beside.x + aft.x, beside.y + aft.y, at.z)
+            if found or not gate then
                 return nil
             end
-            found = panel
+            found = { gate = gate, aft_x = aft.x, aft_y = aft.y }
         end
     end
     return found
 end
 
--- Read actual placement, including a map saved after a previous trip.
+-- Whether a ship lying like this has the console at its side.
+local function meets(console: Handle?, deck: Frame): boolean
+    local beside = if console then berths.at(deck, 1, -1) else nil
+    return console ~= nil and beside ~= nil and console.tile == beside
+end
+
+-- Which ship flies this service, by where its design has the panel.
+local function find_ship(instance: MapInstance, route: Route): (Hull?, Handle?)
+    for _, hull in if route.letter == "c" then OIL else PASSENGER do
+        local panel = fixture(cell(instance, route.placement, hull, PANEL_ACROSS, PANEL_ALONG), "flight_panel")
+        if panel then
+            return hull, panel
+        end
+    end
+    return nil, nil
+end
+
+-- Reads the actual placement, including a map saved after a previous trip. A
+-- saved ship retains its destination on the panel even between berths.
 function berths.commission(route: Route): Flight?
-    local low = cabin(route.ground)
-    local high = if route.upper then cabin(route.upper) else nil
-    local panel = low or high or in_transit(route)
-    if not panel or (low and high) then
+    local at = route.ground.tile
+    if not at then
         return nil
     end
-    local hold: EntityRef? = nil
-    if route.letter == "c" then
-        local flange = fixture(panel, 1, -3, "shuttle_hold")
-        if not flange then
-            return nil
-        end
-        hold = flange:ref()
+    local ship, panel = find_ship(at.instance, route)
+    local deck = if ship then frame_of(at.instance, route.placement, ship) else nil
+    if not ship or not panel or not deck then
+        return nil
     end
-    local flying = not low and not high
-    local target = if low or (flying and panel.state == berths.destination(route, 0)) then 0 else 2
-    return {
-        phase = if flying then "flying" else "ready",
-        target = target,
-        at = if flying then 1 else target,
+    local hold = if ship == TANKER then fixture(deck.gate, "shuttle_hold") else nil
+    if ship == TANKER and not hold then
+        return nil
+    end
+    local hatch = sim.door.at(deck.gate)
+    local upper = console_at(at.instance, berths.destination(route, "terminal"))
+    local stop: Stop = if meets(route.ground, deck)
+        then "apron"
+        elseif meets(upper, deck) then "terminal"
+        else "transit"
+    local bound, letter = split(panel.state)
+    if stop == "transit" and (not bound or letter ~= route.letter) then
+        return nil
+    end
+    local flight: Flight = {
+        phase = if stop == "transit" then "flying" else "ready",
+        target = if stop == "transit" and bound then bound else stop,
+        at = stop,
         serial = 0,
         panel = panel:ref(),
-        hold = hold,
-        ship = name(route, panel),
+        hold = if hold then hold:ref() else nil,
+        hatch = if hatch then hatch.subject:ref() else nil,
+        upper = if upper then upper:ref() else nil,
+        ship = ship.ship,
         delivered = 0,
         tries = 0,
         grace_seconds = 0,
         swept = false,
     }
+    for _, berth in { "apron", "terminal" } :: { Stop } do
+        local console = if berth == "apron" then route.ground else upper
+        local pad = if berth == stop then deck elseif console then survey(console) else nil
+        if pad then
+            set_pad(flight, berth, pad)
+        end
+    end
+    return flight
 end
 
--- 0 at the surface, 1 in the air, 2 at the upper terminal.
-function berths.level(route: Route, flight: Flight): number
-    local panel = sim.resolve(flight.panel)
-    local tile = if panel then panel.tile else nil
-    local at = route.ground.tile
-    if tile and at and tile.instance == at.instance and tile.z >= 0 and tile.z <= 2 then
-        return tile.z
+-- A ship that has come down shows how its berth lies.
+function berths.learn(route: Route, flight: Flight, stop: Stop): ()
+    local deck = berths.deck(route, flight)
+    if deck then
+        set_pad(flight, stop, deck)
     end
-    return flight.at
+end
+
+-- Where the ship really is, by the tile its bow stands on.
+function berths.stop(route: Route, flight: Flight): Stop
+    local deck = berths.deck(route, flight)
+    if not deck then
+        return flight.at
+    end
+    local apron, terminal = berths.pad(route, flight, "apron"), berths.pad(route, flight, "terminal")
+    if apron and apron.gate == deck.gate then
+        return "apron"
+    elseif terminal and terminal.gate == deck.gate then
+        return "terminal"
+    end
+    return if apron and terminal then "transit" else flight.at
 end
 
 return table.freeze(berths)

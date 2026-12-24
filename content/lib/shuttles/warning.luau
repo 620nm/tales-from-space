@@ -11,18 +11,25 @@ warning.CLEAR_PAD = "lunatic/tfs:lib.shuttle.clear_pad"
 warning.LEDGER_KIND = "lunatic/tfs:landing_warned"
 local SOUND = "landing_warning"
 local HEARD_TILES = 7
+-- The outline is drawn for a north bow, and has a turned copy for the others.
+local MARKS: { [number]: { [number]: string } } = {
+    [0] = { [1] = "", [-1] = "_south" },
+    [-1] = { [0] = "_east" },
+    [1] = { [0] = "_west" },
+}
+table.freeze(MARKS)
 
 -- Tell whoever stands inside the outline. They may be out of sight of the
 -- gate, and a wall does not stop a loudspeaker.
-local function clear_pad(gate: TileAddress, hull: berths.Hull): number
-    local center = berths.middle(hull, gate)
+local function clear_pad(pad: berths.Frame, hull: berths.Hull): number
+    local center = berths.middle(hull, pad)
     if not center then
         return 0
     end
     local told = 0
     for _, body in sim.query.range(center, berths.reach(hull), { kind = "body" }) do
         local at = body.tile
-        if at and berths.under(hull, gate, at) then
+        if at and berths.under(hull, pad, at) then
             sim.message.send({ recipient = body, message = sim.msg(warning.CLEAR_PAD, {}) })
             told += 1
         end
@@ -36,12 +43,12 @@ function warning.fire(ev: TimerFirePayload): ()
     local tile = if console then console.tile else nil
     local route = if console then berths.route(console) else nil
     local flight = if route then berths.flight(route) else nil
-    if not console or not tile or not route or not flight or flight.target ~= tile.z then
+    if not console or not tile or not route or not flight or berths.dock(route, flight.target) ~= console then
         return
     end
-    local gate = berths.gate(console)
+    local pad = berths.pad(route, flight, flight.target)
     local hull = berths.hull(flight)
-    if not gate or berths.level(route, flight) ~= 1 then
+    if not pad or berths.stop(route, flight) ~= "transit" then
         return
     end
     if ev.key == warning.START then
@@ -54,11 +61,11 @@ function warning.fire(ev: TimerFirePayload): ()
         })
         sim.ledger.record({
             kind = warning.LEDGER_KIND,
-            fields = { console = console, placement = route.placement, on_pad = clear_pad(gate, hull) },
+            fields = { console = console, placement = route.placement, on_pad = clear_pad(pad, hull) },
         })
     end
-    sim.visual.emit({ effect = hull.marking, at = gate, duration = timings.MARKING_PULSE_SECONDS })
-    sim.sound.play({ sound = SOUND, at = gate })
+    sim.visual.emit({ effect = hull.marking .. MARKS[pad.aft_x][pad.aft_y], at = pad.gate, duration = timings.MARKING_PULSE_SECONDS })
+    sim.sound.play({ sound = SOUND, at = pad.gate })
     sim.timer.schedule({
         scope = console,
         id = berths.TIMER,

@@ -36,24 +36,50 @@ type Setup = {
     -- cable rows for the ground level, each ending in a comma.
     shore: number?,
     cables: string?,
+    -- The terminal's bow points east, its hall beyond it.
+    terminal_faces_east: boolean?,
 }
 
-local function apron(letter: string, y: number, level: number, setup: Setup): string
-    local blend = if level == 0 then "supply" else "intake"
-    local dock = if letter == "c"
-        then string.format(
-            '(7,%d,"stationary_tank",{"blend":"%s","unlimited":%s}),(7,%d,"window_reinforced",{"dir":"south"}),',
-            y - 1, blend, tostring(if level == 2 then setup.intake_moles == nil else setup.finite_moles == nil), y - 1
-        )
-        else string.format('(7,%d,"airlock",{"paint":"public_glass","bolted":true}),', y - 1)
-    if letter ~= "c" and not (level == 2 and setup.dark_terminal) then
-        dock ..= string.format('(6,%d,"generator"),', y - 2)
+-- A berth: the gate's tile, and whether the ship there points east, not north.
+type Berth = { read x: number, read y: number, read z: number, read east: boolean }
+
+-- Where a tile of a north-facing berth lies at this one, `dx` and `dy` from the gate.
+local function spot(berth: Berth, dx: number, dy: number): (number, number)
+    if berth.east then
+        return berth.x - dy, berth.y + dx
     end
-    local power = if letter == "c" then "" else string.format(
-        'conduits:[(x:6,y:%d,conduit:"power",channel:"l1",kind:"cable",facing:15),'
-            .. '(x:7,y:%d,conduit:"power",channel:"l1",kind:"cable",facing:15),%s],',
-        y - 2, y - 2, if level == 0 then setup.cables or "" else ""
-    )
+    return berth.x + dx, berth.y + dy
+end
+
+local function row(berth: Berth, dx: number, dy: number, rest: string): string
+    local x, y = spot(berth, dx, dy)
+    return string.format("(%d,%d,%s),", x, y, rest)
+end
+
+local function apron(letter: string, berth: Berth, setup: Setup): string
+    local y, level = berth.y, berth.z
+    local blend = if level == 0 then "supply" else "intake"
+    local pane = string.format('"window_reinforced",{"dir":"%s"}', if berth.east then "west" else "south")
+    local dock = if letter == "c"
+        then row(berth, 0, -1, string.format(
+            '"stationary_tank",{"blend":"%s","unlimited":%s}',
+            blend, tostring(if level == 2 then setup.intake_moles == nil else setup.finite_moles == nil)
+        )) .. row(berth, 0, -1, pane)
+        else row(berth, 0, -1, '"airlock",{"paint":"public_glass","bolted":true}')
+    if letter ~= "c" and not (level == 2 and setup.dark_terminal) then
+        dock ..= row(berth, -1, -2, '"generator"')
+    end
+    local power = ""
+    if letter ~= "c" then
+        for dx = -1, 0 do
+            local cable_x, cable_y = spot(berth, dx, -2)
+            power ..= string.format('(x:%d,y:%d,conduit:"power",channel:"l1",kind:"cable",facing:15),', cable_x, cable_y)
+        end
+        if level == 0 then
+            power ..= setup.cables or ""
+        end
+        power = "conduits:[" .. power .. "],"
+    end
     local spawn = if level == 0 then '(8,19,"player_spawn",{"fallback":true}),' else ""
     if setup.outdoors then
         spawn = if level == 0 then string.format('(2,%d,"player_spawn",{"fallback":true}),', y + 2) else ""
@@ -66,52 +92,63 @@ local function apron(letter: string, y: number, level: number, setup: Setup): st
         spawn = string.format('(8,%d,"player_spawn"),', y - 2)
         tools = if level == 0 then 'items:[(8,19,"wirecutters"),(8,18,"cable_coil")],' else 'items:[(8,4,"wirecutters")],'
     end
-    local air: { string } = {}
+    local air = ""
     for dy = 1, 3 do
-        for x = 5, 9 do
-            if dy > 1 or x == 7 or x == 8 then
-                air[#air + 1] = string.format('(%d,%d,"air")', x, y - dy)
+        for dx = -2, 2 do
+            if dy > 1 or dx == 0 or dx == 1 then
+                air ..= row(berth, dx, -dy, '"air"')
             end
         end
     end
+    local site = (if level == 0 then "apron_" else "terminal_") .. letter
     return power .. tools .. string.format(
-        'structures:[%s%s(8,%d,"berth_console","%s"),(8,%d,"window_reinforced",{"dir":"south"})], painted:[%s],',
-        spawn, dock, y - 1, letter, y - 1, table.concat(air, ",")
+        "structures:[%s%s%s%s], painted:[%s],",
+        spawn, dock, row(berth, 1, -1, string.format('"berth_console","%s"', site)), row(berth, 1, -1, pane), air
     )
 end
 
 function bench.world(letter: string, width: number, height: number, options: Setup?): number
     local setup: Setup = options or {}
+    local columns = if setup.terminal_faces_east then 22 else 15
     local levels: { [number]: { string } } = {}
     for z = -1, 3 do
-        levels[z] = table.create(50, "               ")
+        levels[z] = table.create(50, string.rep(" ", columns))
+    end
+    local function plot(z: number, x: number, y: number, glyph: string): ()
+        local line = levels[z][y + 1]
+        levels[z][y + 1] = string.sub(line, 1, x) .. glyph .. string.sub(line, x + 2)
     end
     local sites: { string } = {}
-    local margin = string.rep(" ", (15 - width) // 2)
-    local function site(name: string, y: number, z: number): ()
+    local function site(name: string, berth: Berth): ()
         local volume: { string } = {}
-        for row = y, y + height - 1 do
-            -- The surface pad is the plain ground around it.
-            if z > 0 then
-                levels[z - 1][row + 1] = margin .. string.rep("|", width) .. margin
-            end
-            for layer = z, z + 1 do
-                if z > 0 then
-                    levels[layer][row + 1] = margin .. string.rep("v", width) .. margin
+        for dy = 0, height - 1 do
+            for dx = -(width // 2), width // 2 do
+                local x, y = spot(berth, dx, dy)
+                -- The surface pad is the plain ground around it.
+                if berth.z > 0 then
+                    plot(berth.z - 1, x, y, "|")
                 end
-                for column = X - width // 2, X + width // 2 do
-                    volume[#volume + 1] = string.format("(x:%d,y:%d,z:%d)", column, row, layer)
+                for z = berth.z, berth.z + 1 do
+                    if berth.z > 0 then
+                        plot(z, x, y, "v")
+                    end
+                    volume[#volume + 1] = string.format("(x:%d,y:%d,z:%d)", x, y, z)
                 end
             end
         end
         sites[#sites + 1] = string.format(
-            '"%s_%s":(reference:(x:7,y:%d,z:%d),facing:North,volume:[%s],supports:[(x:7,y:%d,z:%d)])',
-            name, letter, y, z, table.concat(volume, ","), y, z - 1
+            '"%s_%s":(reference:(x:%d,y:%d,z:%d),facing:%s,volume:[%s],supports:[(x:%d,y:%d,z:%d)])',
+            name, letter, berth.x, berth.y, berth.z, if berth.east then "East" else "North",
+            table.concat(volume, ","), berth.x, berth.y, berth.z - 1
         )
     end
-    site("apron", APRON, 0)
-    site("transit", TRANSIT, 1)
-    site("terminal", TERMINAL, 2)
+    local surface: Berth = { x = X, y = APRON, z = 0, east = false }
+    local top: Berth = if setup.terminal_faces_east
+        then { x = 13, y = 12, z = 2, east = true }
+        else { x = X, y = TERMINAL, z = 2, east = false }
+    site("apron", surface)
+    site("transit", { x = X, y = TRANSIT, z = 1, east = false })
+    site("terminal", top)
 
     if setup.shore then
         local row = levels[0][setup.shore + 1]
@@ -122,15 +159,15 @@ function bench.world(letter: string, width: number, height: number, options: Set
     for z = -1, 3 do
         local extras = ""
         if z == 0 or z == 2 then
-            local y = if z == 0 then APRON else TERMINAL
-            levels[z][y - 3] = "    #######    "
-            levels[z][y - 2] = "    #-----#    "
-            levels[z][y - 1] = "    #-----#    "
-            levels[z][y] = "    #||--|#    "
-            for i = y - 3, y do
-                levels[z + 1][i] = "    -------    "
+            local berth = if z == 0 then surface else top
+            for index, line in { "#######", "#-----#", "#-----#", "#||--|#" } do
+                for column = 1, #line do
+                    local x, y = spot(berth, column - 4, index - 5)
+                    plot(z, x, y, string.sub(line, column, column))
+                    plot(z + 1, x, y, "-")
+                end
             end
-            extras = apron(letter, y, z, setup)
+            extras = apron(letter, berth, setup)
         end
         decks[#decks + 1] = '(rows:["' .. table.concat(levels[z], '","') .. '"],' .. extras .. ')'
     end

@@ -1,4 +1,4 @@
--- Trips start at an endpoint. Only a committed move into the middle level
+-- Trips start at an endpoint. Only a committed move into the transit site
 -- starts a flight clock. The second move has independent admission and retries.
 -- A ship waits once for its doors, and in the air there is one outcome: to land.
 local berths = require("@lib/shuttles/berths")
@@ -14,6 +14,7 @@ local warning = require("@lib/shuttles/warning")
 
 type Route = berths.Route
 type Flight = berths.Flight
+type Stop = berths.Stop
 
 local dispatch = {}
 dispatch.TIMER = berths.TIMER
@@ -79,7 +80,7 @@ local function advance(route: Route, flight: Flight, phase: string, delay: numbe
 end
 
 -- The panel shows the destination, and keeps it through a live export.
-local function steer(route: Route, flight: Flight, target: number): ()
+local function steer(route: Route, flight: Flight, target: Stop): ()
     flight.target = target
     local panel = sim.resolve(flight.panel)
     if panel then
@@ -87,15 +88,15 @@ local function steer(route: Route, flight: Flight, target: number): ()
     end
 end
 
-local function depart(route: Route, flight: Flight, level: number, delay: number): ()
-    steer(route, flight, 2 - level)
+local function depart(route: Route, flight: Flight, stop: Stop, delay: number): ()
+    steer(route, flight, berths.other(stop))
     flight.grace_seconds = timings.DOOR_GRACE_SECONDS
     flight.swept = false
     flight.tries = 0
     if advance(route, flight, "boarding", delay, nil) then
         local start = delay - timings.BEGIN_SOUND_SECONDS
         wake(
-            berths.dock(route, level),
+            berths.dock(route, stop),
             flight.serial,
             if start > timings.CUE_SECONDS then start else timings.CUE_SECONDS,
             engines.BEGIN
@@ -109,11 +110,12 @@ local function fly(route: Route, flight: Flight, reason: string?): ()
     local track = sim.maps.track_seconds(berths.track(route, flight.target)) or 0
     local seconds = if track > timings.LANDING_WARNING_SECONDS then track else timings.LANDING_WARNING_SECONDS
     local clock = timings.CUE_SECONDS + seconds
-    flight.at = 1
+    flight.at = "transit"
     flight.tries = 0
     if not advance(route, flight, "flying", clock, reason) then
         return
     end
+    berths.link(route, flight, true)
     local console = berths.dock(route, flight.target)
     wake(console, flight.serial, clock - timings.LANDING_WARNING_SECONDS, warning.START)
     wake(console, flight.serial, clock - timings.LANDING_BLAST_SECONDS, blast.LANDING)
@@ -140,16 +142,15 @@ local function park(route: Route, flight: Flight): ()
 end
 
 -- What is aboard is looked at here, on the ground, never in the air.
-local function docked(route: Route, flight: Flight, level: number): ()
-    flight.at = level
-    flight.target = level
-    local console = berths.dock(route, level)
-    if console then
-        blast.stop(console)
-    end
+local function docked(route: Route, flight: Flight, stop: Stop): ()
+    flight.at = stop
+    flight.target = stop
+    berths.learn(route, flight, stop)
+    berths.link(route, flight, false)
+    blast.stop(route, flight, stop)
     if not flight.hold then
         park(route, flight)
-    elseif level == 2 then
+    elseif stop == "terminal" then
         advance(route, flight, "unloading", timings.STROKE_SECONDS, nil)
     else
         advance(route, flight, "ready", nil, nil)
@@ -161,21 +162,23 @@ local function commission(route: Route): ()
     if not flight then
         return
     end
+    route.upper = if flight.upper then sim.resolve(flight.upper) else nil
+    berths.link(route, flight, flight.phase == "flying")
     local hold = if flight.hold then sim.resolve(flight.hold) else nil
     local empty = hold ~= nil and cargo.empty(hold)
     if flight.phase == "flying" then
         -- A live map export restores authored tank contents. An outbound
         -- deck that reopens empty can return without a delivery.
-        if empty and flight.target == 2 then
-            steer(route, flight, 0)
+        if empty and flight.target == "terminal" then
+            steer(route, flight, "apron")
         end
         fly(route, flight, nil)
-    elseif flight.target == 2 and route.letter ~= "b" then
+    elseif flight.target == "terminal" and route.letter ~= "b" then
         if hold and not empty then
             advance(route, flight, "unloading", timings.STROKE_SECONDS, nil)
         else
-            doors.release(doors.leaves(route, flight, { 2 }))
-            depart(route, flight, 2, timings.FIRST_DEPARTURE_SECONDS[route.letter])
+            doors.release(doors.leaves(route, flight, { "terminal" }))
+            depart(route, flight, "terminal", timings.FIRST_DEPARTURE_SECONDS[route.letter])
         end
     elseif hold then
         advance(route, flight, "ready", nil, nil)
@@ -185,27 +188,23 @@ local function commission(route: Route): ()
 end
 
 function dispatch.initialize(ev: EntityInitializeDonePayload): ()
-    local at = ev.entity.tile
-    if ev.result == "done" and ev.origin == "map" and at and at.z == 0 then
+    if ev.result == "done" and ev.origin == "map" and berths.keeps_trip(ev.entity) then
         wake(ev.entity, 0, 0.5)
     end
 end
 
 -- The ship is in the air already, so its other berth is one more approach away.
 local function divert(route: Route, flight: Flight): ()
-    local console = berths.dock(route, flight.target)
-    if console then
-        blast.stop(console)
-    end
-    steer(route, flight, 2 - flight.target)
+    blast.stop(route, flight, flight.target)
+    steer(route, flight, berths.other(flight.target))
     fly(route, flight, "diverted")
 end
 
 function dispatch.operate(route: Route, flight: Flight, actor: Handle): ()
     local phase = flight.phase
-    local level = berths.level(route, flight)
-    local refused = level == 1 and (phase == "blocked" or phase == "offline")
-    if not refused and (level == 1 or (phase ~= "ready" and phase ~= "stalled" and phase ~= "power")) then
+    local stop = berths.stop(route, flight)
+    local refused = stop == "transit" and (phase == "blocked" or phase == "offline")
+    if not refused and (stop == "transit" or (phase ~= "ready" and phase ~= "stalled" and phase ~= "power")) then
         return
     end
     local mind = actor.mind
@@ -217,25 +216,25 @@ function dispatch.operate(route: Route, flight: Flight, actor: Handle): ()
     if refused then
         divert(route, flight)
     elseif flight.hold then
-        advance(route, flight, if level == 0 then "loading" else "unloading", 0.5, nil)
+        advance(route, flight, if stop == "apron" then "loading" else "unloading", 0.5, nil)
     else
-        depart(route, flight, level, timings.IGNITION_SECONDS)
+        depart(route, flight, stop, timings.IGNITION_SECONDS)
     end
 end
 
-local function transfer(route: Route, flight: Flight, level: number): ()
+local function transfer(route: Route, flight: Flight, stop: Stop): ()
     local hold = if flight.hold then sim.resolve(flight.hold) else nil
     local loading = flight.phase == "loading"
-    if not hold or loading ~= (level == 0) then
+    if not hold or loading ~= (stop == "apron") then
         advance(route, flight, "stalled", nil, nil)
         return
     end
     if (loading and cargo.full(hold)) or (not loading and cargo.empty(hold)) then
-        depart(route, flight, level, timings.IGNITION_SECONDS)
+        depart(route, flight, stop, timings.IGNITION_SECONDS)
         return
     end
     -- An unanswered stroke is asked for again.
-    local tank = berths.tank(route, level)
+    local tank = berths.tank(route, flight, stop)
     if
         tank
         and advance(route, flight, flight.phase, timings.RETRY_SECONDS, nil)
@@ -248,13 +247,13 @@ local function transfer(route: Route, flight: Flight, level: number): ()
 end
 
 -- Asks for one move, up or down. The timer asks again if no answer comes.
-local function move(route: Route, flight: Flight, level: number): ()
+local function move(route: Route, flight: Flight, stop: Stop): ()
     local at = route.ground.tile
     if not at then
         return
     end
-    local landing = level == 1
-    flight.move_from = level
+    local landing = stop == "transit"
+    flight.move_from = stop
     advance(route, flight, flight.phase, timings.RETRY_SECONDS, flight.reason)
     local request = sim.maps.move_region({
         instance = at.instance,
@@ -275,8 +274,8 @@ end
 
 -- At its berth a ship lets the people out between tries. In the air it goes to
 -- the other berth when this one will not have it.
-local function refused(route: Route, flight: Flight, level: number, reason: string): ()
-    if level == 1 then
+local function refused(route: Route, flight: Flight, stop: Stop, reason: string): ()
+    if stop == "transit" then
         flight.tries += 1
         local limit = if PASSING[reason] then timings.PATIENT_LANDING_TRIES else timings.LANDING_TRIES
         if flight.tries >= limit then
@@ -286,9 +285,9 @@ local function refused(route: Route, flight: Flight, level: number, reason: stri
         end
         return
     end
-    doors.release(doors.leaves(route, flight, { level }))
+    doors.release(doors.leaves(route, flight, { stop }))
     if BROKEN[reason] then
-        flight.target = level
+        flight.target = stop
         advance(route, flight, "offline", nil, reason)
     else
         advance(route, flight, "blocked", timings.RETRY_SECONDS, reason)
@@ -297,16 +296,16 @@ end
 
 -- The grace is counted from the first order of this departure. Opening a door
 -- again, or a refused launch, does not start it over.
-local function launch(route: Route, flight: Flight, level: number): ()
+local function launch(route: Route, flight: Flight, stop: Stop): ()
     if flight.swept then
         flight.swept = false
-        move(route, flight, level)
+        move(route, flight, stop)
         return
     end
-    local leaves = doors.leaves(route, flight, { level })
+    local leaves = doors.leaves(route, flight, { stop })
     local wait = doors.secure(leaves)
     if not wait then
-        move(route, flight, level)
+        move(route, flight, stop)
     elseif flight.grace_seconds > 0 then
         flight.grace_seconds -= wait
         advance(route, flight, "hatches", wait, nil)
@@ -337,29 +336,29 @@ function dispatch.fire(ev: TimerFirePayload): ()
     receipts.clear(route.ground)
     local move_from = flight.move_from
     flight.move_from = nil
-    local level = berths.level(route, flight)
-    if move_from and level ~= move_from then
+    local stop = berths.stop(route, flight)
+    if move_from and stop ~= move_from then
         -- An unanswered request moved the ship after all.
-        if level == 1 then
+        if stop == "transit" then
             fly(route, flight, nil)
         else
-            docked(route, flight, level)
+            docked(route, flight, stop)
         end
     elseif move_from then
-        refused(route, flight, level, "unanswered")
-    elseif level == 1 then
-        move(route, flight, level)
+        refused(route, flight, stop, "unanswered")
+    elseif stop == "transit" then
+        move(route, flight, stop)
     elseif flight.phase == "loading" or flight.phase == "unloading" then
-        transfer(route, flight, level)
-    elseif level == flight.target then
+        transfer(route, flight, stop)
+    elseif stop == flight.target then
         park(route, flight)
     else
         local hold = if flight.hold then sim.resolve(flight.hold) else nil
-        local ready = not hold or (if level == 0 then cargo.full(hold) else cargo.empty(hold))
+        local ready = not hold or (if stop == "apron" then cargo.full(hold) else cargo.empty(hold))
         if ready then
-            launch(route, flight, level)
+            launch(route, flight, stop)
         else
-            advance(route, flight, if level == 0 then "loading" else "unloading", timings.STROKE_SECONDS, nil)
+            advance(route, flight, if stop == "apron" then "loading" else "unloading", timings.STROKE_SECONDS, nil)
         end
     end
 end
@@ -370,10 +369,10 @@ function dispatch.doors(ev: TimerFirePayload): ()
     local ground = ev.scope_entity
     local route = if ground then berths.route(ground) else nil
     local flight = if route then berths.flight(route) else nil
-    if not route or not flight or flight.serial ~= ev.payload.serial or berths.level(route, flight) ~= 1 then
+    if not route or not flight or flight.serial ~= ev.payload.serial or berths.stop(route, flight) ~= "transit" then
         return
     end
-    local leaves = doors.leaves(route, flight, { 0, 2 })
+    local leaves = doors.leaves(route, flight, { "apron", "terminal" })
     doors.sweep(leaves)
     local wait = doors.secure(leaves)
     if wait then
@@ -386,13 +385,13 @@ end
 function dispatch.rescue(ev: TimerFirePayload): ()
     local panel = ev.scope_entity
     local at = if panel then panel.tile else nil
-    if not panel or not at or at.z ~= 1 then
+    if not panel or not at or not berths.aloft(panel) then
         return
     end
     local site = panel.state
     local placement = if site then berths.placement(site) else nil
     if site and placement and not berths.route(panel) then
-        sim.maps.move_region({
+        local request = sim.maps.move_region({
             instance = at.instance,
             placement = placement,
             target = { site = site },
@@ -400,11 +399,19 @@ function dispatch.rescue(ev: TimerFirePayload): ()
             built = crush.BUILT,
             connections = "cut",
         })
+        receipts.expect_rescue(panel, request)
     end
     wake(panel, ev.payload.serial, timings.RETRY_SECONDS, dispatch.RESCUE)
 end
 
 function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
+    local rescued = receipts.rescued(ev)
+    if rescued then
+        if ev.result == "done" then
+            berths.set_down(rescued)
+        end
+        return
+    end
     local route, flight = receipts.moved(ev)
     if not route or not flight then
         return
@@ -416,7 +423,7 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
         return
     end
     local panel = sim.resolve(flight.panel)
-    if from == 1 then
+    if from == "transit" then
         docked(route, flight, flight.target)
         wake(panel, flight.serial, timings.CUE_SECONDS, jolt.KEY)
         return
@@ -424,9 +431,7 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
     fly(route, flight, nil)
     wake(panel, flight.serial, timings.CUE_SECONDS, jolt.KEY)
     local origin = berths.dock(route, from)
-    if origin then
-        blast.takeoff(origin, flight)
-    end
+    blast.takeoff(route, flight, from)
     wake(origin, flight.serial, timings.CUE_SECONDS, engines.LAUNCH)
     wake(panel, flight.serial, timings.CUE_SECONDS, engines.LAUNCH)
 end

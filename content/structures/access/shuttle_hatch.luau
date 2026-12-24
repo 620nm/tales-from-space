@@ -9,6 +9,9 @@ return {
     name = "titanium shuttle hatch",
     sprite = "door_titanium",
     fixture = "Door",
+    -- The sleeve reaches aft of the leaf at the bow, whichever way the ship
+    -- points. Both tiles look the same from every side.
+    facings = { "north", "east", "south", "west" },
     footprint = {
         { at = { 0, 0 } },
         { at = { 0, 1 } },

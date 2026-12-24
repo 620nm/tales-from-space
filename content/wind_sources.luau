@@ -72,4 +72,9 @@ return {
     takeoff_wide = takeoff(4, 6),
     landing_narrow = landing(3, 5),
     landing_wide = landing(4, 6),
+    -- The same hulls at a berth that faces east or west.
+    takeoff_narrow_sideways = takeoff(5, 3),
+    takeoff_wide_sideways = takeoff(6, 4),
+    landing_narrow_sideways = landing(5, 3),
+    landing_wide_sideways = landing(6, 4),
 }

@@ -181,6 +181,10 @@ for _, missing in { "flight_panel", "berth_console", "airlock", "upper_console" 
     assert(moves()[2].target_site == "apron_a", missing)
     -- Only without the console that keeps the trip does the panel take over.
     assert(on_time(1) or missing == "berth_console", missing)
+    if missing == "berth_console" then
+        t.run_seconds(2 * timings.RETRY_SECONDS + 1)
+        assert(#t.ledger_rows("region_move_refused") == 0, "and orders no more once it is down")
+    end
 end
 
 -- A berth that will never take the ship is given up after a few tries

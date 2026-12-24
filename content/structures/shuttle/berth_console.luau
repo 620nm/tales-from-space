@@ -1,4 +1,4 @@
--- The placement names the service. Both ends keep the same berth letter.
+-- The state names the site this console serves and, by its letter, the service.
 local ui_label = require("@lib/ui_label")
 
 return {
@@ -9,11 +9,14 @@ return {
     name_label = "lunatic/tfs:entity.berth_console.name",
     name = "berth console",
     sprite = "berth_arrivals",
-    states = { "a", "b", "c" },
+    states = { "apron_a", "terminal_a", "apron_b", "terminal_b", "apron_c", "terminal_c" },
     state_sprites = {
-        a = "berth_arrivals",
-        b = "berth_departures",
-        c = "berth_transfer",
+        apron_a = "berth_arrivals",
+        terminal_a = "berth_arrivals",
+        apron_b = "berth_departures",
+        terminal_b = "berth_departures",
+        apron_c = "berth_transfer",
+        terminal_c = "berth_transfer",
     },
     light = { range = 6, power = 1.0, color = "#FFE1AD" },
     script = "berth_console",

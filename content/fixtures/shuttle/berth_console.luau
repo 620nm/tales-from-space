@@ -17,17 +17,25 @@ if sim ~= nil then
         sim.define("message", crush.MESSAGES .. ship, { placeholders = { "name" } })
     end
     sim.define("message", controls.PREFIX .. "gauge", { placeholders = { "volume", "capacity", "delivered" } })
+    local pad = {
+        kind = "optional",
+        inner = { kind = "record", fields = { x = "int", y = "int", z = "int", turns = "int" } },
+    }
     sim.define("entity_field", berths.FIELD, {
         schema = {
             kind = "record",
             fields = {
                 phase = "str",
-                move_from = "int?",
-                target = "int",
-                at = "int",
+                move_from = "str?",
+                target = "str",
+                at = "str",
                 serial = "int",
                 panel = "entity",
                 hold = "entity?",
+                hatch = "entity?",
+                upper = "entity?",
+                apron = pad,
+                terminal = pad,
                 delivered = "float",
                 ship = "str",
                 reason = "str?",
@@ -38,6 +46,10 @@ if sim ~= nil then
                 sender_name = "str?",
             },
         },
+        replicate = "server",
+    })
+    sim.define("entity_field", berths.SERVICE, {
+        schema = { kind = "record", fields = { ground = "entity", aloft = "bool" } },
         replicate = "server",
     })
     local timer = sim.define("timer", dispatch.TIMER, {

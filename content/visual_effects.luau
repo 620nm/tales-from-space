@@ -66,17 +66,30 @@ sim.define("visual_effect", "lunatic/tfs:shuttle_jolt", {
 })
 
 -- The outline of a ship about to land (`content/lib/shuttles/warning.luau`),
--- centered on an 11 or 13 tile hull that reaches south from its gate.
-sim.define("visual_effect", "lunatic/tfs:landing_marking_narrow", {
-    layers = {
-        { kind = "sprite", visual_layer = "fixture", sprite = "landing_marking_narrow", offset_y = 5, duration = 2 },
-    },
-})
-sim.define("visual_effect", "lunatic/tfs:landing_marking_wide", {
-    layers = {
-        { kind = "sprite", visual_layer = "fixture", sprite = "landing_marking_wide", offset_y = 6, duration = 2 },
-    },
-})
+-- centered on an 11 or 13 tile hull that reaches from its gate to the stern.
+-- The name ends in the way the bow points, unless that is north.
+for _, mark in { { name = "narrow", middle = 5 }, { name = "wide", middle = 6 } } do
+    for _, side in {
+        { name = "", x = 0, y = 1, rotation = 0 },
+        { name = "_east", x = -1, y = 0, rotation = 90 },
+        { name = "_south", x = 0, y = -1, rotation = 180 },
+        { name = "_west", x = 1, y = 0, rotation = 270 },
+    } do
+        sim.define("visual_effect", "lunatic/tfs:landing_marking_" .. mark.name .. side.name, {
+            layers = {
+                {
+                    kind = "sprite",
+                    visual_layer = "fixture",
+                    sprite = "landing_marking_" .. mark.name,
+                    offset_x = side.x * mark.middle,
+                    offset_y = side.y * mark.middle,
+                    rotation = side.rotation,
+                    duration = 2,
+                },
+            },
+        })
+    end
+end
 
 -- Liquid landing from the level above (`content/lib/liquid_splash.luau`):
 -- one turn of the four 100 ms frames, tinted like the puddle it lands in.

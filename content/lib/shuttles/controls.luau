@@ -73,7 +73,7 @@ function controls.timer(ev: TimerFirePayload): ()
     local tile = if console then console.tile else nil
     local route = if console then berths.route(console) else nil
     local flight = if route then berths.flight(route) else nil
-    if not route or not tile or not flight or flight.serial ~= ev.payload.serial or flight.target ~= tile.z then
+    if not route or not tile or not flight or flight.serial ~= ev.payload.serial or berths.dock(route, flight.target) ~= console then
         return
     end
     sim.message.broadcast({ at = tile, radius = 7, message = sim.msg(STATUS .. "landed_" .. route.letter, {}) })
@@ -87,11 +87,11 @@ local function status(flight: berths.Flight): Message
     elseif phase == "flying" and flight.reason == "diverted" then
         phase = "diverted"
     elseif phase == "boarding" and flight.hold then
-        phase = if flight.target == 2 then "loaded" else "returning"
+        phase = if flight.target == "terminal" then "loaded" else "returning"
     elseif phase == "boarding" or phase == "flying" then
-        return sim.msg(STATUS .. phase .. (if flight.target == 0 then "_down" else "_up"), {})
+        return sim.msg(STATUS .. phase .. (if flight.target == "apron" then "_down" else "_up"), {})
     elseif phase == "ready" then
-        phase = if flight.hold then "waiting" elseif flight.target == 0 then "surface" else "terminal"
+        phase = if flight.hold then "waiting" elseif flight.target == "apron" then "surface" else "terminal"
     end
     return sim.msg(STATUS .. phase, {})
 end
@@ -143,7 +143,7 @@ function controls.examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } 
     end
     lines[#lines + 1] = { key = STATUS .. "route", message = sim.msg(STATUS .. route.letter, {}) }
     lines[#lines + 1] = { key = STATUS .. "schedule", message = status(flight) }
-    if flight.phase == "blocked" and flight.at == 1 then
+    if flight.phase == "blocked" and flight.at == "transit" then
         lines[#lines + 1] = { key = STATUS .. "turn_back", message = sim.msg(STATUS .. "turn_back", {}) }
     end
     if flight.hold then

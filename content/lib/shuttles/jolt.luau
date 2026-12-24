@@ -24,10 +24,10 @@ function jolt.fire(ev: TimerFirePayload): ()
     if not panel or not at or not route or not flight then
         return
     end
-    local bow = berths.bow(panel)
+    local deck = berths.deck(route, flight)
     local hull = berths.hull(flight)
-    local center = if bow then berths.middle(hull, bow) else nil
-    if not bow or not center then
+    local center = if deck then berths.middle(hull, deck) else nil
+    if not deck or not center then
         return
     end
     sim.visual.emit({ effect = jolt.EFFECT, at = at })
@@ -41,7 +41,7 @@ function jolt.fire(ev: TimerFirePayload): ()
     end
     for _, body in sim.query.range(center, reach, { kind = "body" }) do
         local tile = body.tile
-        if body.alive and tile and berths.under(hull, bow, tile) and not seats[tile.y * ROW + tile.x] then
+        if body.alive and tile and berths.under(hull, deck, tile) and not seats[tile.y * ROW + tile.x] then
             local snapshot = sim.body.read(body)
             if snapshot and FALLS[snapshot.plan] then
                 body:hold_posture(FLOORED, timings.JOLT_SECONDS)

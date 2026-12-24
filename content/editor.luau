@@ -549,9 +549,10 @@ for _, spec in WINDOOR_SPECS do
 end
 
 add_group("structure", "build", "doors", {
-    entry("shuttle_hatch", { "door", "hatch", "titanium", "shuttle", "public" }, { "name", "open", "access" }, {
+    entry("shuttle_hatch", { "door", "hatch", "titanium", "shuttle", "public" }, { "name", "open", "access", "dir" }, {
         flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
         access_row(""),
+        dir_row(DIR_WORDS, GROUP_APPEARANCE),
     }),
     entry("airlock_wide", { "door", "airlock", "wide", "double", "cargo", "bulkhead", "access" }, { "name", "access", "dir", "bolted" }, {
         flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),

@@ -123,7 +123,8 @@ Under `regions.sites`, reserve three sites per service. Substitute
 | `transit_a` | +1 | In-flight deck between the endpoints |
 | `terminal_a` | +2 | Upper berth |
 
-Each group faces north. Reserve two levels for each hull, with a
+A site may face any of the four ways: the ship and all aboard turn as it
+lands. Reserve two levels for each hull, with a
 support directly below the reference. Use three disjoint footprints,
 including the foundations. Leave the surface approach open overhead
 through +3. The sites need not match: the surface pad is solid ground, the
@@ -139,22 +140,25 @@ Lay the open decks over grille and reinforced glass. A site's own cells take
 no painted matter, so a pad opens bare and the first ten-second batch covers it. Light a hall with wall `light`s on a cable, as in the shuttle
 yard, and open ground with `floodlight` masts.
 
-The reference is the center tile of the northernmost row. The deck
-extends south. Both passenger routes try the 9 × 13 liner first and the
+The reference is the center tile of the bow, and the deck extends aft from
+it. The directions below are for a site that faces north; turn them with any
+other. Both passenger routes try the 9 × 13 liner first and the
 7 × 11 courier second. All three sites must fit. The tanker needs 7 × 11.
 The deck and ceiling are in the individual files under
 [`content/regions/`](../content/regions/). The portable
 [`cargo_box.region`](../designs/cargo_box.region) remains an independent
 editor example.
 
-Place one `berth_console` with the matching lowercase state one tile east
-and one north of each endpoint reference. Place an `airlock` painted
+Place one `berth_console` one tile east and one north of each endpoint
+reference, in the state that names its site, such as `terminal_a`. Place an `airlock` painted
 `public_glass` with `bolted` set one tile north of the reference on
 passenger routes, or a
-`stationary_tank` there for C. The ground console owns the trip. The
-panel is one west and three south of the ship's reference. Its
-destination state lets an exported in-flight deck finish the trip on
-reload. Power the gangway door from the north. The ship's hatch has its
+`stationary_tank` there for C. The console finds which way the berth faces
+from that door or tank. The apron's console owns the trip, and the panel and
+the other console refer to it. The panel, hatch and hold are found by their
+cells in the ship's design (`content/lib/shuttles/berths.luau`): a new
+passenger hull needs a row there. The panel's destination state lets an
+exported in-flight deck finish the trip on reload. Power the gangway door from the north. The ship's hatch has its
 own motor driving both halves together. A sealed, breathable concourse
 with windows lets passengers watch with the doors shut.
 

@@ -21,8 +21,7 @@ local function coupled(hold: Handle, tank: Handle): boolean
         and shore ~= nil
         and ship.instance == shore.instance
         and ship.z == shore.z
-        and ship.x == shore.x
-        and ship.y == shore.y + 1
+        and math.abs(ship.x - shore.x) + math.abs(ship.y - shore.y) == 1
 end
 
 local function intact(read: MatterRead): boolean

@@ -18,15 +18,15 @@ export type Leaf = {
     read behind: TileAddress?,
 }
 
-local function gangway(console: Handle?): Leaf?
-    local tile = if console then berths.relative(console, -1, 0) else nil
+local function gangway(pad: berths.Frame?): Leaf?
+    local tile = if pad then berths.at(pad, 0, -1) else nil
     local door = if tile then sim.door.at(tile) else nil
-    if console and tile and door and door.subject.prototype == "airlock" then
+    if pad and tile and door and door.subject.prototype == "airlock" then
         return {
             door = door,
             cells = { tile },
-            beside = berths.relative(console, -1, -1),
-            behind = berths.relative(console, -1, -2),
+            beside = berths.at(pad, 0, -2),
+            behind = berths.at(pad, 0, -3),
         }
     end
     return nil
@@ -34,32 +34,32 @@ end
 
 -- Both tiles of the hatch are the ship's, and the outer one is as near to the
 -- cabin as to the station: aboard on a tie.
-local function hatch(panel: Handle?): Leaf?
-    if not panel then
+local function hatch(deck: berths.Frame?): Leaf?
+    if not deck then
         return nil
     end
-    local outer, inner = berths.relative(panel, 1, -3), berths.relative(panel, 1, -2)
-    local door = if outer then sim.door.at(outer) else nil
-    if outer and inner and door and door.subject.prototype == "shuttle_hatch" then
+    local outer, inner = deck.gate, berths.at(deck, 0, 1)
+    local door = sim.door.at(outer)
+    if inner and door and door.subject.prototype == "shuttle_hatch" then
         return {
             door = door,
             cells = { outer, inner },
-            beside = berths.relative(panel, 1, -1),
-            behind = berths.relative(panel, 1, 0),
+            beside = berths.at(deck, 0, 2),
+            behind = berths.at(deck, 0, 3),
         }
     end
     return nil
 end
 
--- The hatch and the gangways of `levels`. One that is gone is simply not there.
-function doors.leaves(route: berths.Route, flight: berths.Flight, levels: { number }): { Leaf }
+-- The hatch and the gangways of `stops`. One that is gone is simply not there.
+function doors.leaves(route: berths.Route, flight: berths.Flight, stops: { berths.Stop }): { Leaf }
     local found: { Leaf } = {}
     if flight.hold then
         return found
     end
-    found[1] = hatch(sim.resolve(flight.panel))
-    for _, level in levels do
-        found[#found + 1] = gangway(berths.dock(route, level))
+    found[1] = hatch(berths.deck(route, flight))
+    for _, stop in stops do
+        found[#found + 1] = gangway(berths.pad(route, flight, stop))
     end
     return found
 end
