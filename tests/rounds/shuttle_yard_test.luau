@@ -29,9 +29,7 @@ local function lit(): ()
 end
 lit()
 assert(assert(t.door_at(26, 27)).powered and assert(t.door_at(29, 27)).powered, "the lock has power")
-for _, column in { 11, 21 } do
-    assert(t.target_at(player, column, 29, "berth_console"), `the console at {column} is in view`)
-end
+assert(t.target_at(player, 11, 29, "berth_console"), "the console at A is in view")
 
 local function snow_on(column: number, row: number): boolean
     for _, part in t.seen_matter(player, column, row) do
@@ -42,7 +40,7 @@ local function snow_on(column: number, row: number): boolean
     return false
 end
 assert(snow_on(15, 32), "snow lies between the pads from the start")
-assert(not assert(t.door_at(20, 30)).latches.bolted, "the liner waits at B with its hatch free")
+assert(not assert(t.door_at(23, 35)).latches.bolted, "the liner waits at B with its hatch free")
 
 local function walk(direction: "north" | "south" | "east" | "west", steps: number): ()
     for _ = 1, steps do
@@ -63,8 +61,8 @@ assert(#moves == 2 and moves[2].target_site == "apron_a", "the courier lands on 
 -- The other service answers its console.
 walk("north", 1)
 walk("east", 11)
-walk("south", 1)
-t.click(player, 21, 29, (assert(t.target_at(player, 21, 29, "berth_console"))))
+walk("south", 6)
+t.click(player, 22, 34, (assert(t.target_at(player, 22, 34, "berth_console"))))
 t.run_seconds(8)
 moves = t.ledger_rows("region_moved")
 assert(#moves == 3 and moves[3].placement == "departures", "the liner takes off from pad B")

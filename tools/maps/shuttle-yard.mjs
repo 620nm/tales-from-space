@@ -4,7 +4,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const WIDTH = 32;
+const WIDTH = 42;
 const HEIGHT = 62;
 const LOWEST = -1;
 const TOP = 3;
@@ -28,9 +28,11 @@ const legend = {
 
 // One berth's hull footprint: `x` is the aisle, and the bow touches the
 // concourse. The courier fits A and the liner fits B (docs/SHUTTLES.md).
+// `apron` is the gate tile of a surface pad whose bow points west instead, at a
+// pier that runs south from the concourse. A ship turns as it docks there.
 const BERTHS = [
   { letter: "a", x: 10, width: 7, height: 11, line1: "BERTH A" },
-  { letter: "b", x: 20, width: 9, height: 13, line1: "BERTH B" },
+  { letter: "b", x: 20, width: 9, height: 13, line1: "BERTH B", apron: { x: 23, y: 35 } },
 ];
 // The bow row of each deck. Their rows never overlap, so the approach over
 // the surface pads stays open to the sky.
@@ -40,7 +42,7 @@ const DECKS = [
 ];
 const HALL = { x0: 5, x1: 26 };
 // The snowfield the round opens with around the two surface pads.
-const FIELD = { x0: 1, x1: 30, y0: 24, y1: 45 };
+const FIELD = { x0: 1, x1: 40, y0: 24, y1: 45 };
 
 const levels = new Map();
 for (let z = LOWEST; z <= TOP; z++) {
@@ -64,16 +66,22 @@ const cableColumn = (z, x, y0, y1, channel) => { for (let y = y0; y <= y1; y++) 
 // upper decks hang in open air over a glazed foundation.
 const sites = [];
 const pads = new Set();
+const turned = (berth, z) => z === 0 && berth.apron !== undefined;
 for (const berth of BERTHS) {
-  const x0 = berth.x - (berth.width - 1) / 2;
-  const x1 = x0 + berth.width - 1;
-  for (const { site, y, z } of DECKS) {
+  const half = (berth.width - 1) / 2;
+  for (const { site, y: bow, z } of DECKS) {
     const volume = [];
     const surface = z === 0;
-    if (!surface) fill(z - 1, x0, y, x1, y + berth.height - 1, GLASS);
+    const west = turned(berth, z);
+    const gate = west ? berth.apron : { x: berth.x, y: bow };
+    const x0 = west ? gate.x : gate.x - half;
+    const y = west ? gate.y - half : gate.y;
+    const x1 = west ? gate.x + berth.height - 1 : gate.x + half;
+    const height = west ? berth.width : berth.height;
+    if (!surface) fill(z - 1, x0, y, x1, y + height - 1, GLASS);
     for (const layer of [z, z + 1]) {
-      if (!surface) fill(layer, x0, y, x1, y + berth.height - 1, OPEN);
-      for (let row = y; row < y + berth.height; row++) {
+      if (!surface) fill(layer, x0, y, x1, y + height - 1, OPEN);
+      for (let row = y; row < y + height; row++) {
         const cells = [];
         for (let x = x0; x <= x1; x++) {
           cells.push(`(x: ${x}, y: ${row}, z: ${layer})`);
@@ -82,11 +90,21 @@ for (const berth of BERTHS) {
         volume.push(`${cells.join(", ")},`);
       }
     }
-    sites.push([`${site}_${berth.letter}`, `(x: ${berth.x}, y: ${y}, z: ${z})`, volume, `(x: ${berth.x}, y: ${y}, z: ${z - 1})`]);
+    const reference = (level) => `(x: ${gate.x}, y: ${gate.y}, z: ${level})`;
+    sites.push([`${site}_${berth.letter}`, reference(z), volume, reference(z - 1), west ? "West" : "North"]);
   }
 }
 
 // A lit glass hall north of the two bows, on the ground and at the top.
+// The pier is two tiles wide between glass walls, and opens into the concourse.
+function pier(gate, bow) {
+  const [x0, x1, y1] = [gate.x - 4, gate.x - 1, gate.y + 3];
+  fill(0, x0, bow, x1, y1, GLASS);
+  fill(0, x0 + 1, bow - 1, x1 - 1, y1 - 1, FLOOR);
+  fill(1, x0, bow, x1, y1, PLATING);
+  for (let y = bow - 1; y < y1; y++) for (let x = x0 + 1; x < x1; x++) breathable(0, x, y);
+  place(0, x0 + 1, y1 - 1, "floodlight");
+}
 const breathable = (z, x, y) => at(z).painted.push(`(${x}, ${y}, "hall_air")`);
 function concourse(z, bow, title) {
   const top = bow - 6;
@@ -108,15 +126,22 @@ function concourse(z, bow, title) {
   cableRow(z, 22, HALL.x1 - 1, top + 1, "l2");
   place(z, 16, top + 1, "digital_clock", `"mount": "north"`);
   for (const berth of BERTHS) {
-    const sill = bow - 1;
-    place(z, berth.x - 1, bow - 2, "generator");
-    cableRow(z, berth.x - 1, berth.x, bow - 2);
-    fill(z, berth.x, sill, berth.x + 1, sill, PLATING);
-    place(z, berth.x, sill, "airlock", `"paint": "public_glass", "bolted": true`);
-    place(z, berth.x + 1, sill, "berth_console", "", `${z === 0 ? "apron" : "terminal"}_${berth.letter}`);
-    place(z, berth.x + 1, sill, "window_reinforced", `"dir": "south"`);
-    breathable(z, berth.x, sill);
-    breathable(z, berth.x + 1, sill);
+    const west = turned(berth, z);
+    if (west) pier(berth.apron, bow);
+    // `out` counts from the ship's gate into the hall, `along` to its starboard.
+    const [gx, gy] = west ? [berth.apron.x, berth.apron.y] : [berth.x, bow];
+    const spot = (along, out) => (west ? [gx - out, gy - along] : [gx + along, gy - out]);
+    place(z, ...spot(-1, 2), "generator");
+    cable(z, ...spot(-1, 2));
+    cable(z, ...spot(0, 2));
+    for (const along of [0, 1]) {
+      const [x, y] = spot(along, 1);
+      fill(z, x, y, x, y, PLATING);
+      breathable(z, x, y);
+    }
+    place(z, ...spot(0, 1), "airlock", `"paint": "public_glass", "bolted": true`);
+    place(z, ...spot(1, 1), "berth_console", "", `${z === 0 ? "apron" : "terminal"}_${berth.letter}`);
+    place(z, ...spot(1, 1), "window_reinforced", `"dir": "${west ? "east" : "south"}"`);
     place(z, berth.x, top + 1, "status_display",
       `"mount": "north", "line1": "${berth.line1}", "line2": "${title[berth.letter]}"`);
   }
@@ -148,8 +173,8 @@ place(0, 15, 27, "player_spawn", `"fallback": true`);
 place(0, 15, 28, "player_spawn");
 place(0, 16, 28, "player_spawn");
 
-// One floodlight to each side of the pads and one beyond each stern.
-for (const [x, y] of [[4, 35], [27, 35], ...BERTHS.map((berth) => [berth.x, 44])]) place(0, x, y, "floodlight");
+// Floodlights beside the pads and one beyond each stern.
+for (const [x, y] of [[4, 35], [10, 44], [27, 42], [38, 35]]) place(0, x, y, "floodlight");
 
 // Snow lies on every bare ground tile of the field but the pads. A site's own cells admit
 // no painted matter, so the pads collect theirs from the sky: the first
@@ -176,7 +201,7 @@ const conduits = (keys) => [...new Set(keys)].map((key) => {
 const out = [
   "// Shuttle yard. Generated by tools/maps/shuttle-yard.mjs.",
   "// Play it in Free Build. You start in the ground concourse at (15, 27), facing",
-  "// two pads in the snow: A at (10, 30) and B at (20, 30). The courier leaves the",
+  "// two pads in the snow: A at (10, 30) and B, whose ship points west, at (23, 35). The courier leaves the",
   "// upper terminal for A by itself nine seconds in; the liner waits at B. Work the",
   "// consoles with an empty hand. The lock at (26, 27) leads outside: wear the EVA",
   "// suit and mask from the racks beside it and open the oxygen tank first.",
@@ -213,10 +238,10 @@ const out = [
   "    ],",
   "    regions: (",
   "        sites: {",
-  ...sites.flatMap(([key, reference, volume, support]) => [
+  ...sites.flatMap(([key, reference, volume, support, facing]) => [
     `            "${key}": (`,
     `                reference: ${reference},`,
-    "                facing: North,",
+    `                facing: ${facing},`,
     "                volume: [",
     ...volume.map((row) => `                    ${row}`),
     "                ],",

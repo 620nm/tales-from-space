@@ -4,7 +4,7 @@
 -- `fallout_deposited` rows say fell, and the whole world's books must close.
 local HCN_KG_PER_MOL = 27.025 / 1000 -- content/substances/petrochemicals/hcn.luau
 local CAP_KG = 9 -- where a snowfall stops (content/environments/cryo_hydrocarbon.luau)
-local WIDTH, HEIGHT, LOWEST, HIGHEST = 32, 62, -1, 3
+local WIDTH, HEIGHT, LOWEST, HIGHEST = 42, 62, -1, 3
 local GRAM = 0.001
 -- One batch of snow on one tile, and the liner's heaters and engines, which no
 -- roof covers.
@@ -21,7 +21,7 @@ t.world_file("shuttle_yard.ron", 0, "free_build")
 assert(t.environment().id == "cryo_hydrocarbon")
 local pilot = t.join()
 t.run_seconds(1)
-t.staff_edit({ Move = { target = t.body_id(pilot), pos = { x = 21, y = 28, z = 0 } } })
+t.staff_edit({ Move = { target = t.body_id(pilot), pos = { x = 21, y = 34, z = 0 } } })
 
 local function snow_at(x: number, y: number, z: number): number
     local solid, gas = t.room_solid(x, y, z), t.room_gas(x, y, z)
@@ -89,7 +89,7 @@ local function liner_moves(): number
 end
 
 local function fly(moves: number): ()
-    t.click(pilot, 21, 29, (assert(t.target_at(pilot, 21, 29, "berth_console"))))
+    t.click(pilot, 22, 34, (assert(t.target_at(pilot, 22, 34, "berth_console"))))
     for _ = 1, 40 * t.tick_hz() do
         if liner_moves() == moves then
             return
@@ -114,8 +114,8 @@ local down = weigh()
 check_books(away, down, "the landing")
 -- The hull came down on snow and has none in its cabin.
 local cabin = 0
-for x = 16, 24 do
-    for y = 30, 42 do
+for x = 23, 35 do
+    for y = 31, 39 do
         if t.exposed(x, y) == false and t.room_gas(x, y) then
             cabin += 1
             assert(snow_at(x, y, 0) == 0, `no snow aboard at ({x}, {y})`)
