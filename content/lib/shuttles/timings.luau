@@ -10,6 +10,10 @@ timings.IGNITION_SECONDS = 5.5
 timings.FLIGHT_SECONDS = 10
 -- Notice given at the pad before a landing (SHUTTLE_RIPPLE_TIME, shuttles.dm:49).
 timings.LANDING_WARNING_SECONDS = 10
+-- The pad's outline and tone repeat this often until the ship is down.
+timings.MARKING_PULSE_SECONDS = 2
+-- The soonest a console can answer a move: a timer fires a tick after it is set.
+timings.CUE_SECONDS = 0.05
 -- Between attempts at a refused move. tg waits 2 s (mobile_port.dm:465-466).
 -- Ours matches one turn of the holding sections in motions.ron.
 timings.RETRY_SECONDS = 3

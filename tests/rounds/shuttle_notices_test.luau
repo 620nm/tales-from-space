@@ -1,0 +1,73 @@
+local bench = require("@helpers/shuttle_bench")
+
+-- What people around a berth are told and shown before a landing.
+local timings = t.content_module("shuttles/timings") :: any
+
+local function warned(): { SpecLedgerRow }
+    return t.ledger_rows("lunatic/tfs:landing_warned")
+end
+
+local function said(player: number, words: string): boolean
+    for _, line in t.messages(player) do
+        if string.find(line, words, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function outlines(player: number): number
+    local seen = 0
+    for _, frame in t.received(player) do
+        if (frame :: any).kind == "VisualEmitEvent" then
+            seen += 1
+        end
+    end
+    return seen
+end
+
+local function full_warning(landing: SpecLedgerRow, warning: SpecLedgerRow): boolean
+    return landing.tick - warning.tick == timings.LANDING_WARNING_SECONDS * t.tick_hz()
+end
+
+-- Called to the far terminal, the ship is announced there and not here.
+local player = bench.world("b", 9, 13)
+bench.use(player, 8, 20, "berth_console")
+t.run_seconds(17)
+bench.clean()
+local out = t.ledger_rows("region_moved")
+assert(#out == 2 and #warned() == 1 and full_warning(out[2], warned()[1]), bench.read(player))
+assert(not said(player, "final approach"))
+
+-- Called back, it is announced here, with its outline and tone until touchdown.
+bench.use(player, 8, 20, "berth_console")
+t.received(player)
+t.run_seconds(17)
+bench.clean()
+local back = t.ledger_rows("region_moved")
+assert(#back == 4 and #warned() == 2 and full_warning(back[4], warned()[2]), bench.read(player))
+assert(said(player, "Landing in 10 s."), "the notice says how long is left")
+assert(table.find(t.sounds(player), "twobeep_high"), "the pad sounds its tone")
+assert(outlines(player) == timings.LANDING_WARNING_SECONDS // timings.MARKING_PULSE_SECONDS)
+t.run_seconds(5)
+assert(outlines(player) == 0, "the outline goes once the ship is down")
+
+-- The first scheduled ship tells whoever stands under it. A laid floor makes it
+-- hold, and it keeps marking the pad for that long.
+local stander = bench.world("a", 7, 11, { outdoors = true })
+for x = 3, 5 do
+    if x > 3 then
+        assert(t.set_composition(x, 23, "floor", 0, "open"))
+    end
+    t.move(stander, "east")
+    t.run_seconds(0.5)
+end
+t.run_seconds(9)
+local notice = warned()[1] :: any
+assert(#warned() == 1 and notice.fields.on_pad == "1", "one body stands on the pad")
+assert(said(stander, "Get off the pad"))
+t.run_seconds(12)
+assert(#t.ledger_rows("region_move_refused") > 0 and not t.script_errors()[1])
+t.received(stander)
+t.run_seconds(timings.MARKING_PULSE_SECONDS + 1)
+assert(outlines(stander) > 0 and #warned() == 1, "a holding ship keeps its outline on the pad")

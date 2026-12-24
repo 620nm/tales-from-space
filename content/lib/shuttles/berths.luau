@@ -22,12 +22,23 @@ export type Route = {
     placement: string,
 }
 
+-- The outline a ship covers, measured from its gate tile southward.
+export type Hull = {
+    read half_width: number,
+    read length: number,
+    read marking: string,
+}
+
 type Interlock = "clear" | "switching" | "blocked" | "missing" | "power" | "stay"
 
 berths.FIELD = "lunatic/tfs:berth_flight"
+berths.TIMER = "lunatic/tfs:berth_wake"
 local BOLT_REQUEST = "lunatic/tfs:berth/bolt"
 local PLACEMENTS: { [string]: string } = { a = "arrivals", b = "departures", c = "tanker" }
 table.freeze(PLACEMENTS)
+-- content/regions/{arrival_courier,oil_tanker,departure_liner}.region
+local NARROW: Hull = table.freeze({ half_width = 3, length = 11, marking = "lunatic/tfs:landing_marking_narrow" })
+local WIDE: Hull = table.freeze({ half_width = 4, length = 13, marking = "lunatic/tfs:landing_marking_wide" })
 
 function berths.flight(route: Route): Flight?
     local value: Flight? = sim.field.get(route.ground, berths.FIELD)
@@ -109,6 +120,29 @@ end
 
 function berths.dock(route: Route, level: number): Handle
     return if level == 0 then route.ground else route.upper
+end
+
+-- The northernmost center tile of the hull docked at this console.
+function berths.gate(console: Handle): TileAddress?
+    return relative(console, -1, 1)
+end
+
+-- Only the liner has deck four tiles to port of its center line.
+function berths.hull(route: Route, flight: Flight): Hull?
+    if route.letter == "c" then
+        return NARROW
+    end
+    local panel = sim.resolve(flight.panel)
+    local side = if panel then relative(panel, -3, 0) else nil
+    if not side then
+        return nil
+    end
+    return if sim.has_component(side, "station_base") then WIDE else NARROW
+end
+
+function berths.under(hull: Hull, gate: TileAddress, at: TileAddress): boolean
+    local dx, dy = at.x - gate.x, at.y - gate.y
+    return at.z == gate.z and dx >= -hull.half_width and dx <= hull.half_width and dy >= 0 and dy < hull.length
 end
 
 function berths.tank(route: Route, level: number): Handle?

@@ -79,7 +79,7 @@ bench.clean()
 local emergency = t.ledger_rows("region_moved")
 assert(#emergency == 4 and emergency[2].target_site == "apron_a", bench.read(operator))
 assert(emergency[3].target_site == "transit_a" and emergency[4].target_site == "terminal_a")
-assert(emergency[4].tick - emergency[3].tick == timings.FLIGHT_SECONDS * t.tick_hz())
+assert(emergency[4].tick - emergency[3].tick == (timings.CUE_SECONDS + timings.FLIGHT_SECONDS) * t.tick_hz())
 
 -- If the other gate fails during the stop, release at the repaired gate.
 local below, above = emergency_stop()

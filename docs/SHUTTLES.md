@@ -34,6 +34,10 @@ The deck, its ceiling, the people aboard, their equipment and the cabin
 air travel together. The middle deck is a separate, physical location.
 A blocked destination keeps the deck in transit. The hull hovers over
 the berth while the controller retries every three seconds.
+Ten seconds before a landing the destination console announces the ship,
+and anyone standing under it is told to move. A striped outline of the
+hull and a tone repeat at the pad until the ship is down. Each warning is
+a `landing_warned` row in the ledger.
 Watch from the windows at either end. Each ten-second flight spends
 six seconds over the surface and four at the upper terminal. Every trip
 duration is in `content/lib/shuttles/timings.luau`. The hull

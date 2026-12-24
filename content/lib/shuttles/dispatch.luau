@@ -4,12 +4,13 @@ local berths = require("@lib/shuttles/berths")
 local cargo = require("@lib/shuttles/cargo")
 local receipts = require("@lib/shuttles/receipts")
 local timings = require("@lib/shuttles/timings")
+local warning = require("@lib/shuttles/warning")
 
 type Route = berths.Route
 type Flight = berths.Flight
 
 local dispatch = {}
-dispatch.TIMER = "lunatic/tfs:berth_wake"
+dispatch.TIMER = berths.TIMER
 dispatch.NOTICE = "notice"
 
 local function wake(console: Handle, serial: number, delay: number, key: string?): boolean
@@ -27,7 +28,7 @@ local function save(route: Route, flight: Flight): boolean
 end
 
 local function advance(route: Route, flight: Flight, phase: string, delay: number?, reason: string?): boolean
-    local announce = phase ~= flight.phase and (phase == "flying" or phase == "ready")
+    local announce = phase ~= flight.phase and phase == "ready"
     flight.serial += 1
     flight.phase = phase
     flight.reason = reason
@@ -45,15 +46,32 @@ local function advance(route: Route, flight: Flight, phase: string, delay: numbe
     return true
 end
 
-local function depart(route: Route, flight: Flight, level: number, delay: number): ()
-    flight.target = if level == 0 then 2 else 0
+-- The panel shows the destination, and keeps it through a live export.
+local function aim(route: Route, flight: Flight, target: number): boolean
+    flight.target = target
     local panel = sim.resolve(flight.panel)
-    local destination = berths.destination(route, flight.target)
+    local destination = berths.destination(route, target)
     if not panel or sim.appearance.set_state({ entity = panel, state = destination }) ~= nil then
         advance(route, flight, "offline", nil, nil)
-        return
+        return false
     end
-    advance(route, flight, if flight.turnaround then "turnaround" else "boarding", delay, nil)
+    return true
+end
+
+local function depart(route: Route, flight: Flight, level: number, delay: number): ()
+    if aim(route, flight, if level == 0 then 2 else 0) then
+        advance(route, flight, if flight.turnaround then "turnaround" else "boarding", delay, nil)
+    end
+end
+
+-- Every way into the air passes here, so no ship lands without the full
+-- warning. Both clocks start with the same cue and stay in step.
+local function fly(route: Route, flight: Flight): ()
+    local clock = timings.CUE_SECONDS + timings.FLIGHT_SECONDS
+    if advance(route, flight, "flying", clock, nil) then
+        local console = berths.dock(route, flight.target)
+        wake(console, flight.serial, clock - timings.LANDING_WARNING_SECONDS, warning.START)
+    end
 end
 
 local function interlocked(route: Route, flight: Flight, level: number): boolean
@@ -93,12 +111,14 @@ local function commission(route: Route): ()
         -- A live map export restores authored tank contents. An outbound
         -- deck that reopens empty can return without a delivery.
         if liters == 0 and flight.phase == "flying" then
-            depart(route, flight, 2, timings.RETRY_SECONDS)
+            if aim(route, flight, 0) then
+                fly(route, flight)
+            end
             return
         end
     end
     if flight.phase == "flying" then
-        advance(route, flight, "flying", timings.RETRY_SECONDS, nil)
+        fly(route, flight)
         return
     elseif not flight.hold and not interlocked(route, flight, flight.target) then
         return
@@ -269,6 +289,10 @@ function dispatch.fire(ev: TimerFirePayload): ()
             return
         end
         flight.turnaround = false
+        if level == 1 then
+            fly(route, flight)
+            return
+        end
     end
     if not hold then
         if level == flight.target then
@@ -311,7 +335,7 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
         end
     elseif level == 1 then
         flight.turnaround = false
-        advance(route, flight, "flying", timings.FLIGHT_SECONDS, nil)
+        fly(route, flight)
     elseif not level or level ~= flight.target then
         advance(route, flight, "offline", nil, nil)
     else

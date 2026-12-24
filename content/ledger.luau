@@ -38,6 +38,12 @@ return {
         ["lunatic/tfs:map_boot_failed"] = {
             fields = { stage = "text", source = "text?", reason = "text?" },
         },
+        -- The warning given at a pad before a landing: the receiving console,
+        -- the ship's placement and how many bodies stood under it
+        -- (lib/shuttles/warning.luau).
+        ["lunatic/tfs:landing_warned"] = {
+            fields = { console = "entity", placement = "text", on_pad = "int" },
+        },
         -- A crewman admitted to a job: body, mind, and job id
         -- (lib/crew/admission_record.luau).
         ["lunatic/tfs:joined_job"] = {

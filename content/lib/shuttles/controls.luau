@@ -1,6 +1,7 @@
 local berths = require("@lib/shuttles/berths")
 local cargo = require("@lib/shuttles/cargo")
 local dispatch = require("@lib/shuttles/dispatch")
+local warning = require("@lib/shuttles/warning")
 
 local controls = {}
 local STATUS = "lunatic/tfs:lib.shuttle."
@@ -9,12 +10,15 @@ controls.LABELS = table.freeze({
     "a", "b", "c", "free_hand", "offline", "boarding_up", "boarding_down", "hatches",
     "flying_up", "flying_down", "surface", "terminal", "blocked", "loading", "unloading",
     "waiting", "stalled", "unsafe", "power", "turnaround", "loaded", "returning",
-    "approach_a", "approach_b", "approach_c", "landed_a", "landed_b", "landed_c",
+    "landed_a", "landed_b", "landed_c", "clear_pad",
 })
 
 -- A notice runs at the receiving console. Only nearby viewers see the line.
 function controls.timer(ev: TimerFirePayload): ()
-    if ev.key ~= dispatch.NOTICE then
+    if ev.key == warning.START or ev.key == warning.PULSE then
+        warning.fire(ev)
+        return
+    elseif ev.key ~= dispatch.NOTICE then
         dispatch.fire(ev)
         return
     end
@@ -25,8 +29,7 @@ function controls.timer(ev: TimerFirePayload): ()
     if not route or not tile or not flight or flight.serial ~= ev.payload.serial or flight.target ~= tile.z then
         return
     end
-    local line = if flight.phase == "ready" then "landed_" else "approach_"
-    sim.message.broadcast({ at = tile, radius = 7, message = sim.msg(STATUS .. line .. route.letter, {}) })
+    sim.message.broadcast({ at = tile, radius = 7, message = sim.msg(STATUS .. "landed_" .. route.letter, {}) })
 end
 
 local function status(flight: berths.Flight): Message

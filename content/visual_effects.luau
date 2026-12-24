@@ -57,6 +57,19 @@ sim.define("visual_effect", "lunatic/tfs:crusher_sparks", {
     },
 })
 
+-- The outline of a ship about to land (`content/lib/shuttles/warning.luau`),
+-- centered on an 11 or 13 tile hull that reaches south from its gate.
+sim.define("visual_effect", "lunatic/tfs:landing_marking_narrow", {
+    layers = {
+        { kind = "sprite", visual_layer = "fixture", sprite = "landing_marking_narrow", offset_y = 5, duration = 2 },
+    },
+})
+sim.define("visual_effect", "lunatic/tfs:landing_marking_wide", {
+    layers = {
+        { kind = "sprite", visual_layer = "fixture", sprite = "landing_marking_wide", offset_y = 6, duration = 2 },
+    },
+})
+
 -- Liquid landing from the level above (`content/lib/liquid_splash.luau`):
 -- one turn of the four 100 ms frames, tinted like the puddle it lands in.
 sim.define("visual_effect", "lunatic/tfs:liquid_splash", {

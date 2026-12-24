@@ -122,6 +122,8 @@ return {
     -- The steam turbine's damage alarm: tg plays it at volume 100 with a
     -- range of 30 (turbine.dm:662); tg's falloff distance of 10 has no field.
     engine_alert1 = { asset = "engine_alert1", range = 30, volume = 1 },
+    -- The tone at a pad while a ship comes down on it.
+    landing_warning = { asset = "twobeep_high" },
     -- Violence.
     grenade_arm = { asset = "grenade_arm" },
     punch = { asset = "punch" },
