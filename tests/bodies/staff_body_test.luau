@@ -106,7 +106,7 @@ assert(assert(t.body(patient)).animate, "second restore revives the killed body"
 
 -- The pack's gib (`lib/staff_actions/body_gib.luau` -> `lib/body_ops.luau`)
 -- drops carried gear, severs every seated organ and limb onto the tile via
--- `sim.entity.transfer`, mints the extra `staff_remains`, unseats the Mind,
+-- `sim.entity.transfer`, mints the extra `remains`, unseats the Mind,
 -- and despawns the body. The Mind/session survives without a body, and the
 -- pile is visible at the body's former tile.
 t.give(patient, "wrench")
@@ -140,7 +140,7 @@ local severed_and_gear: { [string]: boolean } = {
     organ_stomach = true,
     organ_appendix = true,
 }
-local expected: { [string]: boolean? } = { staff_remains = true }
+local expected: { [string]: boolean? } = { remains = true }
 for id in pairs(severed_and_gear) do
     expected[id] = true
 end
@@ -156,7 +156,7 @@ for index = spawned_before_gib + 1, #spawned do
     local proto = ui_controls.text(spawned[index].proto)
     audited[proto] = (audited[proto] or 0) + 1
 end
-assert(audited["staff_remains"] == 1, "extra staff_remains was minted and audited")
+assert(audited["remains"] == 1, "extra remains was minted and audited")
 for id in pairs(severed_and_gear) do
     assert(audited[id] == nil, "existing gear and anatomy transferred rather than re-minted: " .. id)
 end
@@ -199,11 +199,12 @@ t.world(SHELL_ARENA, 0)
 local operator = t.join()
 t.run_ticks(3)
 for x, plan in { [2] = "android_shell", [3] = "devil", [4] = "arch_devil" } do
+    local remains = if plan == "android_shell" then "machine_remains" else "remains"
     local shell = assert(t.bodies_at(x, 1)[1], plan .. " stands on its tile")
     assert(shell.plan == plan, "the body's plan is " .. shell.plan)
     assert(t.staff_action(operator, "lunatic/tfs:body_gib", { target = shell.id }).ok, "staff gib " .. plan)
     assert(t.bodies_at(x, 1)[1] == nil, plan .. " is gone")
-    assert(t.item_at(x, 1, "staff_remains") ~= nil, plan .. " leaves remains")
+    assert(t.item_at(x, 1, remains) ~= nil, plan .. " leaves remains")
 end
 assert(t.item_at(2, 1, "android_chest") ~= nil, "the android's parts lie with its remains")
 assert(#t.ledger_rows("script_effect_refused") == 0, "no gib was refused an effect")

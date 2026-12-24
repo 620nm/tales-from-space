@@ -85,6 +85,10 @@
         ("android_part_l_leg", Dmi("@augments", "borg_l_leg", 0)),
         ("android_part_r_leg", Dmi("@augments", "borg_r_leg", 0)),
         ("organ_cybernetic_brain", Dmi("@organs", "brain-c", 0)),
+
+        // What a gib leaves beside the parts and organs above.
+        ("remains", Ase("art/items/materials/remains.aseprite", "flesh")),
+        ("machine_remains", Ase("art/items/materials/remains.aseprite", "machine")),
     ],
     groups: [
         (sheet: "augments", sprites: [

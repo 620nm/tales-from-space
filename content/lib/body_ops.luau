@@ -29,8 +29,11 @@ export type GibOutcome = {
 
 -- What a gib mints beyond the organs and parts seated in the body, which
 -- leave via `sim.entity.transfer`. A plan with no row leaves the default.
-local DEFAULT_REMAINS = { "staff_remains" }
+local DEFAULT_REMAINS = { "remains" }
 local REMAINS_BY_PLAN: { [string]: { string } } = {
+    android = { "machine_remains" },
+    -- The mob of that plan answers by its own id.
+    android_shell = { "machine_remains" },
     -- An observer has no flesh to leave.
     observer = {},
     room_observer = {},
