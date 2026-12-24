@@ -37,6 +37,9 @@ A second click during normal flight reports progress.
 Sit on a jump seat for the ride. Takeoff and landing shake the cabin and
 knock down anyone standing in it.
 
+The engines are heard starting five seconds before a launch, at the launch
+and on arrival, loud by the berth and muffled up to 32 tiles away.
+
 The deck, its ceiling, the people aboard, their equipment and the cabin
 air travel together. The middle deck is a separate, physical location.
 A blocked destination keeps the deck in transit. The hull hovers over

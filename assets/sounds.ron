@@ -263,6 +263,14 @@
     ("twobeep_high", "machines/beep/twobeep_high.ogg"),
     // tg code/modules/power/turbine/turbine.dm:662, the turbine's damage alarm.
     ("engine_alert1", "machines/engine_alert/engine_alert1.ogg"),
+    // tg code/modules/shuttle/mobile_port/mobile_port.dm:660-703: engines
+    // starting, launch and arrival, each with its muffled distance clip.
+    ("shuttle_begin", "runtime/hyperspace/hyperspace_begin.ogg"),
+    ("shuttle_begin_far", "runtime/hyperspace/hyperspace_begin_distance.ogg"),
+    ("shuttle_launch", "runtime/hyperspace/hyperspace_progress.ogg"),
+    ("shuttle_launch_far", "runtime/hyperspace/hyperspace_progress_distance.ogg"),
+    ("shuttle_arrive", "runtime/hyperspace/hyperspace_end.ogg"),
+    ("shuttle_arrive_far", "runtime/hyperspace/hyperspace_end_distance.ogg"),
     // The crusher's ram meeting its bed.
     ("crusher_strike", "effects/clang.ogg"),
 ]

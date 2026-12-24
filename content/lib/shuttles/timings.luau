@@ -14,6 +14,10 @@ timings.LANDING_WARNING_SECONDS = 10
 timings.MARKING_PULSE_SECONDS = 2
 -- A standing rider is floored this long at each end (mobile_port.dm:48-51).
 timings.JOLT_SECONDS = 0.3
+-- The starting clip plays this long before a launch, and the arrival clip this
+-- long before a landing (emergency.dm:211-228, HYPERSPACE_END_TIME).
+timings.BEGIN_SOUND_SECONDS = 5
+timings.ARRIVE_SOUND_SECONDS = 0.5
 -- The soonest a console can answer a move: a timer fires a tick after it is set.
 timings.CUE_SECONDS = 0.05
 -- Between attempts at a refused move. tg waits 2 s (mobile_port.dm:465-466).

@@ -2,6 +2,7 @@
 -- starts a flight clock. The second move has independent admission and retries.
 local berths = require("@lib/shuttles/berths")
 local cargo = require("@lib/shuttles/cargo")
+local engines = require("@lib/shuttles/engines")
 local jolt = require("@lib/shuttles/jolt")
 local receipts = require("@lib/shuttles/receipts")
 local timings = require("@lib/shuttles/timings")
@@ -61,7 +62,16 @@ end
 
 local function depart(route: Route, flight: Flight, level: number, delay: number): ()
     if aim(route, flight, if level == 0 then 2 else 0) then
-        advance(route, flight, if flight.turnaround then "turnaround" else "boarding", delay, nil)
+        local phase = if flight.turnaround then "turnaround" else "boarding"
+        if advance(route, flight, phase, delay, nil) then
+            local start = delay - timings.BEGIN_SOUND_SECONDS
+            wake(
+                berths.dock(route, level),
+                flight.serial,
+                if start > timings.CUE_SECONDS then start else timings.CUE_SECONDS,
+                engines.BEGIN
+            )
+        end
     end
 end
 
@@ -72,6 +82,13 @@ local function fly(route: Route, flight: Flight): ()
     if advance(route, flight, "flying", clock, nil) then
         local console = berths.dock(route, flight.target)
         wake(console, flight.serial, clock - timings.LANDING_WARNING_SECONDS, warning.START)
+        -- The people aboard are on another level and hear their own copy.
+        local arrival = clock - timings.ARRIVE_SOUND_SECONDS
+        wake(console, flight.serial, arrival, engines.ARRIVE)
+        local panel = sim.resolve(flight.panel)
+        if panel then
+            wake(panel, flight.serial, arrival, engines.ARRIVE)
+        end
     end
 end
 
@@ -341,6 +358,10 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
     elseif level == 1 then
         flight.turnaround = false
         fly(route, flight)
+        wake(berths.dock(route, 2 - flight.target), flight.serial, timings.CUE_SECONDS, engines.LAUNCH)
+        if panel then
+            wake(panel, flight.serial, timings.CUE_SECONDS, engines.LAUNCH)
+        end
     elseif not level or level ~= flight.target then
         advance(route, flight, "offline", nil, nil)
     else

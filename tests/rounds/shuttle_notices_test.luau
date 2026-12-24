@@ -30,10 +30,24 @@ local function full_warning(landing: SpecLedgerRow, warning: SpecLedgerRow): boo
     return landing.tick - warning.tick == timings.LANDING_WARNING_SECONDS * t.tick_hz()
 end
 
+-- The shuttle clips a listener heard, in order, without their distant copies.
+local function clips(player: number): string
+    local heard: { string } = {}
+    for _, name in t.sounds(player) do
+        if string.find(name, "shuttle_", 1, true) and not string.find(name, "_far", 1, true) then
+            heard[#heard + 1] = name
+        end
+    end
+    return table.concat(heard, " ")
+end
+
 -- Called to the far terminal, the ship is announced there and not here.
 local player = bench.world("b", 9, 13)
 bench.use(player, 8, 20, "berth_console")
-t.run_seconds(17)
+t.run_seconds(7)
+local departure = clips(player)
+assert(departure == "shuttle_begin shuttle_launch", departure)
+t.run_seconds(10)
 bench.clean()
 local out = t.ledger_rows("region_moved")
 assert(#out == 2 and #warned() == 1 and full_warning(out[2], warned()[1]), bench.read(player))
@@ -47,7 +61,9 @@ bench.clean()
 local back = t.ledger_rows("region_moved")
 assert(#back == 4 and #warned() == 2 and full_warning(back[4], warned()[2]), bench.read(player))
 assert(said(player, "Landing in 10 s."), "the notice says how long is left")
-assert(table.find(t.sounds(player), "twobeep_high"), "the pad sounds its tone")
+local heard = t.sounds(player)
+assert(table.find(heard, "twobeep_high"), "the pad sounds its tone")
+assert(table.find(heard, "shuttle_arrive") and table.find(heard, "shuttle_arrive_far"), "the ship is heard arriving")
 assert(outlines(player) == timings.LANDING_WARNING_SECONDS // timings.MARKING_PULSE_SECONDS)
 t.run_seconds(5)
 assert(outlines(player) == 0, "the outline goes once the ship is down")

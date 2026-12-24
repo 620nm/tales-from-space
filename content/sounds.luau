@@ -122,6 +122,15 @@ return {
     -- The steam turbine's damage alarm: tg plays it at volume 100 with a
     -- range of 30 (turbine.dm:662); tg's falloff distance of 10 has no field.
     engine_alert1 = { asset = "engine_alert1", range = 30, volume = 1 },
+    -- A shuttle's engines (`lib/shuttles/engines.luau`). tg plays the near clip
+    -- within the hull's longer side and the muffled one to 2.5 times that
+    -- (mobile_port.dm:677-678): 13 tiles for the liner, 32 at the engine's cap.
+    shuttle_begin = { asset = "shuttle_begin", range = 13 },
+    shuttle_begin_far = { asset = "shuttle_begin_far", range = 32, volume = 0.6 },
+    shuttle_launch = { asset = "shuttle_launch", range = 13 },
+    shuttle_launch_far = { asset = "shuttle_launch_far", range = 32, volume = 0.6 },
+    shuttle_arrive = { asset = "shuttle_arrive", range = 13 },
+    shuttle_arrive_far = { asset = "shuttle_arrive_far", range = 32, volume = 0.6 },
     -- The tone at a pad while a ship comes down on it.
     landing_warning = { asset = "twobeep_high" },
     -- Violence.
