@@ -11,10 +11,12 @@
 -- per item file, which is what this directory exists to prevent.
 --
 -- EVERY NUMBER IS HERE and nowhere else, so retuning the radio is one
--- edit. Distances are Euclidean over tile coordinates; a signal fades
+-- edit. Distances are Euclidean over the offsets the engine measures from
+-- the speaker, between maps on one chart too; a signal fades
 -- by the fraction of a circle's radius a listener stands at, and past
 -- three quarters of it the words start dropping out.
 type Circle = {
+    -- Where it is centered from the speaker, in tiles east and south.
     x: number,
     y: number,
     radius: number,
@@ -46,6 +48,15 @@ local channel_words: { [string]: string } = radio.channels
 for department, word in channel_words do
     radio.key_for["encryption_key." .. department] = word
 end
+
+-- How far each word goes (the engine's docs/luau-api/speech-radio.md). A
+-- ship in flight is its own map over the station's, and every channel
+-- reaches across.
+local scopes: { [string]: "plane" | "chart" } = {}
+for _, word in channel_words do
+    scopes[word] = "chart"
+end
+radio.scopes = table.freeze(scopes)
 
 local CLEAR_FRACTION = 0.75
 local LOCAL_RADIUS = 10
@@ -221,11 +232,15 @@ function radio.deliver(ev: SpeechRadioPayload): { listeners: { SpeechListenerRow
         end
         band[#band + 1] = { x = x, y = y, radius = radius, text = text, spoken = {} }
     end
-    local ev_at = ev.at
-    circle(ev.channel, ev_at.x, ev_at.y, LOCAL_RADIUS, ev.text)
+    circle(ev.channel, 0, 0, LOCAL_RADIUS, ev.text)
     for _, source in ev.sources do
-        local at = source.at
-        circle(source.channel, at.x, at.y, radius_for(source.peers), source.text)
+        circle(
+            source.channel,
+            source.offset_x,
+            source.offset_y,
+            radius_for(source.peers),
+            source.text
+        )
     end
 
     -- One djb2 per CIRCLE and one garble per distinct fraction of it --
@@ -237,13 +252,13 @@ function radio.deliver(ev: SpeechRadioPayload): { listeners: { SpeechListenerRow
         -- a closet keeps its radio and loses its coordinates
         -- (t.bodies_at's "no tile" case). A signal model has one
         -- honest answer for someone standing nowhere: not heard.
-        local tile = row.who.tile
+        local placed = row.who.tile ~= nil
         -- An unheard row still has to answer with a string, so it keeps
         -- the one it was offered: the row is muted, not rewritten.
         local band = bands[row.channel]
         local heard, text = false, row.text
-        if tile ~= nil and band ~= nil then
-            local reach, f = nearest(band, tile.x, tile.y)
+        if placed and band ~= nil then
+            local reach, f = nearest(band, row.offset_x, row.offset_y)
             if reach ~= nil and f <= 1 then
                 heard = true
                 text = reach.spoken[f]
@@ -258,6 +273,8 @@ function radio.deliver(ev: SpeechRadioPayload): { listeners: { SpeechListenerRow
         answered[index] = {
             who = row.who,
             item = row.item,
+            offset_x = row.offset_x,
+            offset_y = row.offset_y,
             heard = heard,
             text = text,
             channel = row.channel,

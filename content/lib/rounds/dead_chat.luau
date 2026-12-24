@@ -1,5 +1,7 @@
 -- Dead speech is a declared channel in both modes. The engine keeps its
 -- speech rules; this library only decides who receives dead chat.
+local radio = require("@lib/radio")
+
 local dead_chat = {}
 
 local CHANNEL = "Dead"
@@ -12,6 +14,7 @@ dead_chat.line_routing = {
     -- The line grammar: a leading `;` keys the radio, `#` whispers.
     radio_prefix = ";",
     whisper_prefix = "#",
+    radio_scopes = radio.scopes,
 }
 
 local function is_dead_inner(body: Handle): boolean
