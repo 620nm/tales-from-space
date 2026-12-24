@@ -9,7 +9,7 @@ end
 -- One stroke is 250 L. The last 125 L drains a finite tank without creating
 -- oil to complete the load, even after the operator requests another attempt.
 local dry = bench.world("c", 7, 11, { finite_moles = 1500 })
-t.run_seconds(31)
+t.run_seconds(36)
 local partial = docked(dry)
 bench.use(dry, 8, 20, "berth_console")
 t.run_seconds(8)
@@ -25,9 +25,9 @@ assert(#t.ledger_rows("region_moved") == 2 and t.same_target(partial, docked(dry
 -- With room for just 175 L, the refinery credits that partial stroke.
 -- The tanker stays there with the other 825 L through a manual retry.
 local limited = bench.world("c", 7, 11, { intake_moles = 9300 })
-t.run_seconds(31)
+t.run_seconds(36)
 bench.use(limited, 8, 20, "berth_console")
-t.run_seconds(32)
+t.run_seconds(37)
 bench.use(limited, 8, 20, "berth_console")
 t.run_seconds(15)
 bench.clean()
@@ -46,7 +46,7 @@ assert(string.find(bench.read(limited), "Transfer stopped", 1, true), bench.read
 -- Three loads exceed the refinery's physical tank capacity. Its empty draw-off
 -- still leaves exactly one empty tanker on the pad until the next loading order.
 local player = bench.world("c", 7, 11)
-t.run_seconds(32)
+t.run_seconds(37)
 local hull = docked(player)
 local notices = table.concat(t.messages(player), " ")
 assert(string.find(notices, "Oil tanker on final approach", 1, true), notices)
@@ -62,7 +62,7 @@ for cycle = 1, 3 do
     assert(full.moles == 4000 and full.contents.crude_oil.liquid == 4000, bench.read(player))
     assert(string.find(bench.read(player), "Hold full", 1, true), bench.read(player))
     assert(table.find(t.overlays(hull), "shuttle_manifold_full"))
-    t.run_seconds(38)
+    t.run_seconds(48)
     local landed = docked(player)
     assert(t.same_target(hull, landed) and assert(t.vessel(landed)).moles == 0, bench.read(player))
     assert(not table.find(t.overlays(landed), "shuttle_manifold_full"))

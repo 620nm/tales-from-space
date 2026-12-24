@@ -80,7 +80,12 @@ end
 -- Every way into the air passes here, so no ship lands without the full
 -- warning. Both clocks start with the same cue and stay in step.
 local function fly(route: Route, flight: Flight): ()
-    local clock = timings.CUE_SECONDS + timings.FLIGHT_SECONDS
+    local seconds = sim.maps.track_seconds(berths.track(route, flight.target))
+    if not seconds or seconds < timings.LANDING_WARNING_SECONDS then
+        advance(route, flight, "offline", nil, nil)
+        return
+    end
+    local clock = timings.CUE_SECONDS + seconds
     if advance(route, flight, "flying", clock, nil) then
         local console = berths.dock(route, flight.target)
         wake(console, flight.serial, clock - timings.LANDING_WARNING_SECONDS, warning.START)
@@ -230,8 +235,6 @@ local function move(route: Route, flight: Flight, level: number, hold: Handle?):
     -- Only a landing is announced, so only a landing may crush. Whatever is in
     -- the way of a launch still holds the ship at its berth.
     local landing = level == 1
-    local hull = if landing then nil else berths.hull(route, flight)
-    local heading = if level == 0 then "_up" else "_down"
     local request = sim.maps.move_region({
         instance = at.instance,
         placement = route.placement,
@@ -240,8 +243,7 @@ local function move(route: Route, flight: Flight, level: number, hold: Handle?):
         },
         occupants = if landing then crush.OCCUPANTS else "refuse",
         built = if landing then crush.BUILT else "refuse",
-        -- The picture of the climb and the approach (content/regions/motions.ron).
-        track = if hull then hull.ship .. "_" .. route.letter .. heading else nil,
+        track = if landing then nil else berths.track(route, flight.target),
     })
     receipts.expect_move(route, flight, request)
 end
@@ -348,7 +350,9 @@ function dispatch.fire(ev: TimerFirePayload): ()
     end
     local pumping = flight.phase == "loading" or flight.phase == "unloading"
     flight.move_from = if pumping then nil else level
-    local delay = if not pumping and level ~= 1 then timings.FLIGHT_SECONDS else timings.RETRY_SECONDS
+    local launch = not pumping and level ~= 1
+    local flying = if launch then sim.maps.track_seconds(berths.track(route, flight.target)) else nil
+    local delay = flying or timings.RETRY_SECONDS
     if receipts.full() or not advance(route, flight, flight.phase, delay, nil) then
         advance(route, flight, "offline", nil, nil)
         return

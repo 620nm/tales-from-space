@@ -54,7 +54,7 @@ assert(snow_on(10, 31), "the first flurry covers pad A before the courier lands"
 local moves = t.ledger_rows("region_moved")
 assert(#moves == 1 and moves[1].placement == "arrivals" and moves[1].target_site == "transit_a")
 
-t.run_seconds(10)
+t.run_seconds(15)
 moves = t.ledger_rows("region_moved")
 assert(#moves == 2 and moves[2].target_site == "apron_a", "the courier lands on pad A")
 

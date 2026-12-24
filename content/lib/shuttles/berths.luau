@@ -212,6 +212,11 @@ function berths.destination(route: Route, level: number): string
     return (if level == 0 then "apron_" else "terminal_") .. route.letter
 end
 
+-- The track in content/regions/motions.ron that flies to `level`.
+function berths.track(route: Route, level: number): string
+    return route.letter .. (if level == 0 then "_down" else "_up")
+end
+
 -- A live export retains the destination on the panel even between docks.
 local function in_transit(route: Route): Handle?
     local at = route.ground.tile

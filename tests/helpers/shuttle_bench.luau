@@ -1,5 +1,8 @@
 -- A host declares three empty sites of one size, free of any design key.
 local bench = {}
+-- Launch to landing: a takeoff of five seconds and a landing of ten
+-- (content/regions/motions.ron).
+bench.FLIGHT_SECONDS = 15
 local X, APRON, TRANSIT, TERMINAL = 7, 21, 36, 6
 local HOST = [==[(
     name: "Test flight",

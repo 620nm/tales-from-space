@@ -2,14 +2,14 @@ local bench = require("@helpers/shuttle_bench")
 local timings = t.content_module("shuttles/timings") :: any
 
 -- The narrow route admits the courier. An arriving cabin displaces the outside air,
--- banks over the surface in midflight and waits for another request after touchdown.
+-- flies over the surface on its way and waits for another request after touchdown.
 local observer = bench.world("a", 7, 11)
 assert(t.environment().id == "cryo_hydrocarbon")
 bench.use(observer, 7, 20, "airlock")
 t.run_seconds(1)
 local vacant = assert(t.door_at(7, 20))
 assert(vacant.latches.bolted and not vacant.moving and not vacant.open)
-t.run_seconds(12)
+t.run_seconds(17)
 bench.clean()
 local first = t.ledger_rows("region_moved")
 assert(#first == 1 and first[1].from_site == "terminal_a" and first[1].target_site == "transit_a", bench.read(observer))
@@ -34,7 +34,7 @@ t.run_seconds(4)
 bench.clean()
 local descent = t.ledger_rows("region_moved")
 assert(#descent == 2 and descent[2].target_site == "apron_a", bench.read(observer))
-assert(descent[2].tick - descent[1].tick == (timings.CUE_SECONDS + timings.FLIGHT_SECONDS) * t.tick_hz())
+assert(descent[2].tick - descent[1].tick == (timings.CUE_SECONDS + bench.FLIGHT_SECONDS) * t.tick_hz())
 assert(t.door_at(7, 21), "the courier has docked at the gangway")
 assert(not assert(t.door_at(7, 20)).latches.bolted, "the gangway opens only after docking")
 
@@ -63,7 +63,7 @@ local function emergency_stop(): (number, number)
     t.click_conduit(operator, 7, 19, assert(t.conduit_instance(7, 19, "power", "l1", 0)))
     t.run_seconds(2)
     t.drop(operator)
-    t.run_seconds(7)
+    t.run_seconds(12)
     assert(not assert(t.door_at(7, 20)).powered)
     assert(string.find(bench.read(operator), "gangway power", 1, true), bench.read(operator))
     t.received(operator)
@@ -82,12 +82,12 @@ end
 local operator = emergency_stop()
 t.run_seconds(4)
 assert(not t.door_at(7, 21))
-t.run_seconds(9)
+t.run_seconds(14)
 bench.clean()
 local emergency = t.ledger_rows("region_moved")
 assert(#emergency == 4 and emergency[2].target_site == "apron_a", bench.read(operator))
 assert(emergency[3].target_site == "transit_a" and emergency[4].target_site == "terminal_a")
-assert(emergency[4].tick - emergency[3].tick == (timings.CUE_SECONDS + timings.FLIGHT_SECONDS) * t.tick_hz())
+assert(emergency[4].tick - emergency[3].tick == (timings.CUE_SECONDS + bench.FLIGHT_SECONDS) * t.tick_hz())
 
 -- If the other gate fails during the stop, release at the repaired gate.
 local below, above = emergency_stop()
@@ -128,7 +128,7 @@ for row = 20, 24 do
 end
 -- A rider's posture just after the deck has moved for the nth time.
 local function jolted(moves: number): string
-    for _ = 1, 12 * t.tick_hz() do
+    for _ = 1, (bench.FLIGHT_SECONDS + 5) * t.tick_hz() do
         if #t.ledger_rows("region_moved") == moves then
             break
         end

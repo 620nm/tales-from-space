@@ -11,9 +11,6 @@
 (
     sprites: [
         // The exterior follows the center of the flight path through a bank.
-        ("arrival_courier", Anchored(Ase("art/shuttles/arrival_courier.aseprite", "idle"), Center)),
-        ("departure_liner", Anchored(Ase("art/shuttles/departure_liner.aseprite", "idle"), Center)),
-        ("oil_tanker", Anchored(Ase("art/shuttles/oil_tanker.aseprite", "idle"), Center)),
         // Seven by eleven and nine by thirteen tiles, one per hull size.
         ("landing_marking_narrow", Anchored(Ase("art/shuttles/landing_marking_narrow.aseprite", "idle"), Center)),
         ("landing_marking_wide", Anchored(Ase("art/shuttles/landing_marking_wide.aseprite", "idle"), Center)),

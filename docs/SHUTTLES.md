@@ -65,10 +65,12 @@ Their remains, their gear and any loose items end up beside the ship.
 Lockers, machines, floors, walls and cables on the pad are destroyed. Each
 death is a `crushed` row naming the ship, the pad and whoever ordered the
 flight (`content/lib/shuttles/crush.luau`).
-Watch from the windows at either end. Each ten-second flight spends
-six seconds over the surface and four at the upper terminal. Every trip
-duration is in `content/lib/shuttles/timings.luau`. The hull
-banks and changes apparent size as it climbs.
+Watch from the windows at either end. What flies is the ship's own roof,
+tile by tile, so a repair shows in the air. It rises for five seconds and
+leaves over its bow. It comes in from behind and takes ten seconds to
+settle. It looks larger the higher it is. The paths are
+`content/regions/motions.ron`; every other duration of a trip is in
+`content/lib/shuttles/timings.luau`.
 The engines drive loose frost outward from the hull's own outline, on every
 side open to the sky. A takeoff also carries away whoever stands within two
 tiles of the hull. A landing moves nobody: whoever is under it stays there.
@@ -109,7 +111,7 @@ Under `regions.sites`, reserve three sites per service. Substitute
 
 | Site | Reference level | Purpose |
 | --- | --- | --- |
-| `apron_a` | 0 | Surface berth and exterior animation origin |
+| `apron_a` | 0 | Surface berth and anchor of its flight paths |
 | `transit_a` | +1 | In-flight deck between the endpoints |
 | `terminal_a` | +2 | Upper berth |
 
