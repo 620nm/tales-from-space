@@ -57,6 +57,14 @@ sim.define("visual_effect", "lunatic/tfs:crusher_sparks", {
     },
 })
 
+-- A shuttle leaving or setting down, felt from the cabin panel outward
+-- (`content/lib/shuttles/jolt.luau`). tg shakes for its 0.3 s knockdown.
+sim.define("visual_effect", "lunatic/tfs:shuttle_jolt", {
+    layers = {
+        { kind = "shake", strength = 6, duration = 0.3 },
+    },
+})
+
 -- The outline of a ship about to land (`content/lib/shuttles/warning.luau`),
 -- centered on an 11 or 13 tile hull that reaches south from its gate.
 sim.define("visual_effect", "lunatic/tfs:landing_marking_narrow", {

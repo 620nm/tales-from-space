@@ -1,6 +1,7 @@
 local berths = require("@lib/shuttles/berths")
 local cargo = require("@lib/shuttles/cargo")
 local dispatch = require("@lib/shuttles/dispatch")
+local jolt = require("@lib/shuttles/jolt")
 local warning = require("@lib/shuttles/warning")
 
 local controls = {}
@@ -22,6 +23,9 @@ controls.LABELS = table.freeze({
 function controls.timer(ev: TimerFirePayload): ()
     if ev.key == warning.START or ev.key == warning.PULSE then
         warning.fire(ev)
+        return
+    elseif ev.key == jolt.KEY then
+        jolt.fire(ev)
         return
     elseif ev.key ~= dispatch.NOTICE then
         dispatch.fire(ev)

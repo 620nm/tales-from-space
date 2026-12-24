@@ -2,6 +2,7 @@
 -- starts a flight clock. The second move has independent admission and retries.
 local berths = require("@lib/shuttles/berths")
 local cargo = require("@lib/shuttles/cargo")
+local jolt = require("@lib/shuttles/jolt")
 local receipts = require("@lib/shuttles/receipts")
 local timings = require("@lib/shuttles/timings")
 local warning = require("@lib/shuttles/warning")
@@ -327,6 +328,10 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
     end
     flight.move_from = nil
     local level = berths.level(route, flight)
+    local panel = sim.resolve(flight.panel)
+    if panel and ev.result == "done" then
+        wake(panel, flight.serial, timings.CUE_SECONDS, jolt.KEY)
+    end
     if ev.result ~= "done" then
         if not flight.hold and level and level ~= 1 and level ~= flight.target then
             park(route, flight, level, ev.reason)

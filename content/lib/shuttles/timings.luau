@@ -12,6 +12,8 @@ timings.FLIGHT_SECONDS = 10
 timings.LANDING_WARNING_SECONDS = 10
 -- The pad's outline and tone repeat this often until the ship is down.
 timings.MARKING_PULSE_SECONDS = 2
+-- A standing rider is floored this long at each end (mobile_port.dm:48-51).
+timings.JOLT_SECONDS = 0.3
 -- The soonest a console can answer a move: a timer fires a tick after it is set.
 timings.CUE_SECONDS = 0.05
 -- Between attempts at a refused move. tg waits 2 s (mobile_port.dm:465-466).

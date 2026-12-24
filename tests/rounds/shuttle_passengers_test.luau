@@ -118,21 +118,45 @@ for row = 20, 24 do
     end
     step("south", row)
 end
+-- A rider's posture just after the deck has moved for the nth time.
+local function jolted(moves: number): string
+    for _ = 1, 12 * t.tick_hz() do
+        if #t.ledger_rows("region_moved") == moves then
+            break
+        end
+        t.run_ticks(1)
+    end
+    assert(#t.ledger_rows("region_moved") == moves)
+    t.run_ticks(2)
+    local posture = assert(t.body(passenger)).posture
+    -- The hold lasts 0.3 s, but a body gets up on its next life pass.
+    t.run_seconds(2.5)
+    assert(assert(t.body(passenger)).posture == "standing", "the rider is soon up again")
+    return posture
+end
 local panel = assert(t.target_at(passenger, 6, 24, "flight_panel"))
 bench.use(passenger, 6, 24, "flight_panel")
 bench.use(passenger, 6, 24, "flight_panel")
-t.run_seconds(6)
+assert(jolted(1) == "lying", "a standing rider goes down at takeoff")
 bench.clean()
 aboard(39)
 local moves = t.ledger_rows("region_moved")
 assert(#moves == 1 and moves[1].placement == "departures" and moves[1].target_site == "transit_b")
-t.run_seconds(10)
+assert(jolted(2) == "lying", "a standing rider goes down at the landing")
 bench.clean()
 aboard(9)
 assert(t.same_target(panel, assert(t.target_at(passenger, 6, 9, "flight_panel"))))
 bench.use(passenger, 6, 9, "flight_panel")
-t.run_seconds(17)
+for _, direction in { "south", "west", "west" } :: { "south" | "west" } do
+    t.move(passenger, direction)
+    t.run_seconds(0.5)
+end
+assert(jolted(3) == "standing" and jolted(4) == "standing", "a jump seat holds its passenger")
 bench.clean()
+for _, direction in { "east", "east", "north" } :: { "east" | "north" } do
+    t.move(passenger, direction)
+    t.run_seconds(0.5)
+end
 aboard(24)
 assert(t.body_id(passenger) == body)
 assert(t.same_target(panel, assert(t.target_at(passenger, 6, 24, "flight_panel"))))

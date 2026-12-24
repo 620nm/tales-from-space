@@ -34,6 +34,9 @@ locked and takes off again for the powered gate after three seconds.
 If power switches to the local gate during the stop, the doors open there.
 A second click during normal flight reports progress.
 
+Sit on a jump seat for the ride. Takeoff and landing shake the cabin and
+knock down anyone standing in it.
+
 The deck, its ceiling, the people aboard, their equipment and the cabin
 air travel together. The middle deck is a separate, physical location.
 A blocked destination keeps the deck in transit. The hull hovers over

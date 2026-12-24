@@ -127,6 +127,11 @@ function berths.gate(console: Handle): TileAddress?
     return relative(console, -1, 1)
 end
 
+-- The same tile of a hull, found from its own panel.
+function berths.bow(panel: Handle): TileAddress?
+    return relative(panel, 1, -3)
+end
+
 -- Only the liner has deck four tiles to port of its center line.
 function berths.hull(route: Route, flight: Flight): Hull?
     if route.letter == "c" then
@@ -138,6 +143,15 @@ function berths.hull(route: Route, flight: Flight): Hull?
         return nil
     end
     return if sim.has_component(side, "station_base") then WIDE else NARROW
+end
+
+-- A search of `reach` tiles round the middle covers the whole outline.
+function berths.middle(hull: Hull, gate: TileAddress): TileAddress?
+    return sim.map_tile(gate, gate.x, gate.y + hull.length // 2, gate.z)
+end
+
+function berths.reach(hull: Hull): number
+    return hull.half_width + hull.length // 2
 end
 
 function berths.under(hull: Hull, gate: TileAddress, at: TileAddress): boolean

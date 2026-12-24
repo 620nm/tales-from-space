@@ -15,13 +15,12 @@ local HEARD_TILES = 7
 -- Tell whoever stands inside the outline. They may be out of sight of the
 -- gate, and a wall does not stop a loudspeaker.
 local function clear_pad(gate: TileAddress, hull: berths.Hull): number
-    local half_length = hull.length // 2
-    local center = sim.map_tile(gate, gate.x, gate.y + half_length, gate.z)
+    local center = berths.middle(hull, gate)
     if not center then
         return 0
     end
     local told = 0
-    for _, body in sim.query.range(center, hull.half_width + half_length, { kind = "body" }) do
+    for _, body in sim.query.range(center, berths.reach(hull), { kind = "body" }) do
         local at = body.tile
         if at and berths.under(hull, gate, at) then
             sim.message.send({ recipient = body, message = sim.msg(warning.CLEAR_PAD, {}) })
