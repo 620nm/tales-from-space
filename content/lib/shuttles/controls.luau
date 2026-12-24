@@ -6,11 +6,16 @@ local warning = require("@lib/shuttles/warning")
 local controls = {}
 local STATUS = "lunatic/tfs:lib.shuttle."
 controls.PREFIX = STATUS
+-- A landing can kill, so one of these grants must be carried to send a ship.
+-- Scheduled flights ask nobody.
+local LAUNCH_ACCESS: AccessRequirementSpec = {
+    any = { "station.command", "station.engineering", "station.supply" },
+}
 controls.LABELS = table.freeze({
     "a", "b", "c", "free_hand", "offline", "boarding_up", "boarding_down", "hatches",
     "flying_up", "flying_down", "surface", "terminal", "blocked", "loading", "unloading",
     "waiting", "stalled", "unsafe", "power", "turnaround", "loaded", "returning",
-    "landed_a", "landed_b", "landed_c", "clear_pad",
+    "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
 })
 
 -- A notice runs at the receiving console. Only nearby viewers see the line.
@@ -57,13 +62,15 @@ local function gauge(flight: berths.Flight, hold: EntityRef): Message
     })
 end
 
-function controls.use(ev: InteractionUsePayload): boolean
+function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
     if ev.canceled then
         return false
     end
     if ev.implement then
         sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "free_hand", {}) })
         return true
+    elseif not sim.access.check({ actor = ev.actor, requires = LAUNCH_ACCESS }).allowed then
+        return { refused = STATUS .. "access_denied" }
     end
     local route = berths.route(ev.subject)
     local flight = if route then berths.flight(route) else nil

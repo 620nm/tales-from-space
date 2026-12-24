@@ -1112,6 +1112,7 @@
   "lunatic/tfs:lib.firearm.reloaded": "You reload the SMG.",
   "lunatic/tfs:lib.firearm.wrong_caliber": "That round does not fit the magazine.",
   "lunatic/tfs:lib.shuttle.a": "Berth A · Arrivals",
+  "lunatic/tfs:lib.shuttle.access_denied": "Access denied. Flight controls need a command, engineering or supply ID.",
   "lunatic/tfs:lib.shuttle.approach_a": "Berth A · Passenger shuttle on final approach to the blue gate. Landing in {time}. Clear the pad.",
   "lunatic/tfs:lib.shuttle.approach_b": "Berth B · Passenger shuttle on final approach to the orange gate. Landing in {time}. Clear the pad.",
   "lunatic/tfs:lib.shuttle.approach_c": "Berth C · Oil tanker on final approach. Landing in {time}. Clear the pad.",

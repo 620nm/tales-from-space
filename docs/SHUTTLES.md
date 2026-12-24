@@ -3,6 +3,10 @@
 Start the map as a fresh round. A separate editor preview posted into
 an already running round cannot move regions.
 
+Carry a command, engineering or supply ID, worn or in the other hand.
+The consoles and the cabin panel refuse anyone else, but still answer an
+examine. Scheduled flights need nobody (`content/lib/shuttles/controls.luau`).
+
 Approach a berth console with an empty hand. Look for the blue A and
 down arrow, the orange B and up arrow or the gold C and oil drop.
 Examine it to check the route and the ship's current operation. A

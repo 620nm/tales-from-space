@@ -52,6 +52,18 @@ assert(outlines(player) == timings.LANDING_WARNING_SECONDS // timings.MARKING_PU
 t.run_seconds(5)
 assert(outlines(player) == 0, "the outline goes once the ship is down")
 
+-- Without the access nobody can send a ship, but the schedule still runs.
+local visitor = bench.world("b", 9, 13)
+t.unequip(visitor, "id")
+t.run_ticks(2)
+t.drop(visitor)
+t.run_ticks(2)
+bench.use(visitor, 8, 20, "berth_console")
+t.run_seconds(8)
+bench.clean()
+assert(said(visitor, "Access denied. Flight controls need"))
+assert(#t.ledger_rows("region_moved") == 0, bench.read(visitor))
+
 -- The first scheduled ship tells whoever stands under it. A laid floor makes it
 -- hold, and it keeps marking the pad for that long.
 local stander = bench.world("a", 7, 11, { outdoors = true })
