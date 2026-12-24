@@ -32,8 +32,8 @@ const BERTHS = [
   { letter: "a", x: 10, width: 7, height: 11, line1: "BERTH A" },
   { letter: "b", x: 20, width: 9, height: 13, line1: "BERTH B" },
 ];
-// The bow row of each deck. Their columns never overlap, so the approach
-// over the surface pads stays open to the sky.
+// The bow row of each deck. Their rows never overlap, so the approach over
+// the surface pads stays open to the sky.
 const DECKS = [
   { site: "terminal", y: 9, z: 2 },
   { site: "apron", y: 30, z: 0 },
@@ -60,20 +60,26 @@ const cable = (z, x, y, channel = "l1") => at(z).conduits.push([x, y, channel].j
 const cableRow = (z, x0, x1, y, channel) => { for (let x = x0; x <= x1; x++) cable(z, x, y, channel); };
 const cableColumn = (z, x, y0, y1, channel) => { for (let y = y0; y <= y1; y++) cable(z, x, y, channel); };
 
-// Every site rests on a glazed foundation one level down. Snow falling on an
-// open pad settles over glass; a wall there would leave it nothing to lie on.
+// A surface pad is the plain ground of the field: people walk onto it, snow
+// lies on it, and the generated block one level down carries the ship. The two
+// upper decks hang in open air over a glazed foundation.
 const sites = [];
+const pads = new Set();
 for (const berth of BERTHS) {
   const x0 = berth.x - (berth.width - 1) / 2;
   const x1 = x0 + berth.width - 1;
   for (const { site, y, z } of DECKS) {
     const volume = [];
-    fill(z - 1, x0, y, x1, y + berth.height - 1, GLASS);
+    const surface = z === 0;
+    if (!surface) fill(z - 1, x0, y, x1, y + berth.height - 1, GLASS);
     for (const layer of [z, z + 1]) {
-      fill(layer, x0, y, x1, y + berth.height - 1, OPEN);
+      if (!surface) fill(layer, x0, y, x1, y + berth.height - 1, OPEN);
       for (let row = y; row < y + berth.height; row++) {
         const cells = [];
-        for (let x = x0; x <= x1; x++) cells.push(`(x: ${x}, y: ${row}, z: ${layer})`);
+        for (let x = x0; x <= x1; x++) {
+          cells.push(`(x: ${x}, y: ${row}, z: ${layer})`);
+          if (layer === 0) pads.add(`${x},${row}`);
+        }
         volume.push(`${cells.join(", ")},`);
       }
     }
@@ -146,12 +152,12 @@ place(0, 16, 28, "player_spawn");
 // One floodlight to each side of the pads and one beyond each stern.
 for (const [x, y] of [[4, 35], [27, 35], ...BERTHS.map((berth) => [berth.x, 44])]) place(0, x, y, "floodlight");
 
-// Snow lies on every bare ground tile of the field. A site's own cells admit
+// Snow lies on every bare ground tile of the field but the pads. A site's own cells admit
 // no painted matter, so the pads collect theirs from the sky: the first
 // batch falls within ten seconds of the start.
 for (let y = FIELD.y0; y <= FIELD.y1; y++) {
   for (let x = FIELD.x0; x <= FIELD.x1; x++) {
-    if (at(0).rows[y][x] === GROUND) at(0).painted.push(`(${x}, ${y}, "snowfield")`);
+    if (at(0).rows[y][x] === GROUND && !pads.has(`${x},${y}`)) at(0).painted.push(`(${x}, ${y}, "snowfield")`);
   }
 }
 

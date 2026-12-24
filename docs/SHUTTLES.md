@@ -26,6 +26,7 @@ and lets nearby viewers know when boarding or loading can begin.
 You start in the ground hall, facing both pads through its glass wall. The
 courier leaves the upper terminal by itself and lands on A within twenty
 seconds. The liner waits at B for its console or cabin panel.
+The pads are open ground in the snow, and anyone outside can walk across them.
 To stand outside, take an EVA suit and an oxygen tank from the racks at
 the east end, open the tank's valve and use the glass lock beside them.
 Edit `tools/maps/shuttle-yard.mjs` and run it with node to change the map.
@@ -118,15 +119,17 @@ Under `regions.sites`, reserve three sites per service. Substitute
 Each group faces north. Reserve two levels for each hull, with a
 support directly below the reference. Use three disjoint footprints,
 including the foundations. Leave the surface approach open overhead
-through +3. Match the empty ground and support at every site. Keep
+through +3. The sites need not match: the surface pad is solid ground, the
+other two are open. Keep
 fixed wiring, pipes, labels and furnishings outside the movable volume.
 The engine's `docs/mapping/region-library.md` and
 `docs/mapping/region-moves.md` describe admission.
 
-Lay grille and reinforced glass under a pad that should gather snow. A
-solid wall there leaves the flakes no cell to land in. A site's own cells
-take no painted matter, so a pad opens bare and the first ten-second batch
-covers it. Light a hall with wall `light`s on a cable, as in the shuttle
+Leave a surface pad as the plain ground around it, on both of its levels, so
+people can walk onto it. An open cut there refuses every step. The ground one
+level down is its support, and snow lies on it like on the rest of the field.
+Lay the open decks over grille and reinforced glass. A site's own cells take
+no painted matter, so a pad opens bare and the first ten-second batch covers it. Light a hall with wall `light`s on a cable, as in the shuttle
 yard, and open ground with `floodlight` masts.
 
 The reference is the center tile of the northernmost row. The deck
