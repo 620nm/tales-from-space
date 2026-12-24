@@ -1,6 +1,6 @@
 # Elemental sprite tools
 
-Authors, exports and audits the elemental matter and fire sprites: 60 sprites from 57
+Authors, exports and audits the elemental matter and fire sprites: 62 sprites from 59
 `.aseprite` sources under `assets/originals/art/matter/{gasses,liquids,solids}/` and
 `assets/originals/art/fx/fire/`. The art rules are
 [docs/art-reference/elemental-asset-guide.md](../../../docs/art-reference/elemental-asset-guide.md).

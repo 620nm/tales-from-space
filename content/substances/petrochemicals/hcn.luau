@@ -54,7 +54,7 @@ local content = {
     -- Pale blue liquid and frost (HCN's faint cyan-blue cast).
     appearance = {
         liquid = { profile = "puddle", tint = "#9ACCE6" },
-        solid = { profile = "crystalline", tint = "#B8DCF0" },
+        solid = { profile = "snow", tint = "#B8DCF0" },
     },
     -- A thing the station is built to keep away from itself.
     dangerous = true,

@@ -138,6 +138,29 @@ return {
                 } },
             },
         },
+        -- Fallen snow, read as depth: nothing under 25 mL, a thinning cover
+        -- up to 3 L (3 mm), then drifts that stack on it. The top steps sit
+        -- above the 10 L a snowfall stops at, where only wind piles it.
+        {
+            key = "snow",
+            visual_layer = "matter_ground",
+            phase = "solid",
+            full_volume_ml = 1000,
+            alpha = { min = 0.35, max = 1.0 },
+            rungs = {
+                { at_ml = 25, shade = 0.86, shell = { still = "solid_snow_smooth" } },
+                { at_ml = 500, shade = 0.92, shell = { still = "solid_snow_smooth" } },
+                { at_ml = 3000, shade = 0.95, shell = { still = "solid_snow_drift_smooth" } },
+                { at_ml = 12000, shell = { still = "solid_snow_drift_smooth" } },
+                { at_ml = 30000, shell = { still = "solid_snow_drift_smooth" } },
+                -- Packed deep enough to be the ice `crystalline` draws.
+                { at_ml = 400000, alone = true, shell = {
+                    still = "terrain_ice_sheet_smooth",
+                    flats = { "terrain_ice_sheet_smooth_0_4", "terrain_ice_sheet_flat_1",
+                              "terrain_ice_sheet_flat_2", "terrain_ice_sheet_flat_3" },
+                } },
+            },
+        },
         {
             key = "chunks",
             visual_layer = "matter_ground",
