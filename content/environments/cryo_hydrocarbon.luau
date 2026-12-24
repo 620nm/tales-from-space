@@ -37,7 +37,7 @@ local SNOW = {
         particles_per_m2 = 40,
         -- Snow a blast lifts, chosen by eye: streaks that show the swirl round a
         -- ship and fade before they reach the end of its blast.
-        loft = { flakes_per_kg = 120, height_m = 1.5, life_s = 1.6 },
+        loft = { flakes_per_kg = 400, height_m = 1.5, life_s = 1.6 },
     },
 }
 
