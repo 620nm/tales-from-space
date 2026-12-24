@@ -24,9 +24,12 @@ timings.CUE_SECONDS = 0.05
 -- Between attempts at a refused move. tg waits 2 s (mobile_port.dm:465-466).
 -- Ours matches one turn of the hover in motions.ron.
 timings.RETRY_SECONDS = 3
--- How long a launch waits for its doors to shut. Then whoever stands in one is
--- put to the nearer side and the ship leaves.
-timings.DOOR_GRACE_SECONDS = 3
+-- The doors are ordered shut before the launch and looked at after each of these.
+-- A swing takes 0.6 s, so even a door opened again at the first look is shut, and
+-- the ship leaves on its tick whatever the doors do.
+local SEAL_LOOKS: { number } = { 0.75, 0.5, 0.25 }
+timings.SEAL_LOOKS = table.freeze(SEAL_LOOKS)
+timings.SEAL_SECONDS = SEAL_LOOKS[1] + SEAL_LOOKS[2] + SEAL_LOOKS[3]
 -- A door that would not shut is ordered again this often.
 timings.DOOR_RETRY_SECONDS = 1
 -- A refused landing is tried this often before the ship goes to its other

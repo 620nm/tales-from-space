@@ -2,6 +2,7 @@ local berths = require("@lib/shuttles/berths")
 local controls = require("@lib/shuttles/controls")
 local crush = require("@lib/shuttles/crush")
 local dispatch = require("@lib/shuttles/dispatch")
+local doors = require("@lib/shuttles/doors")
 local warning = require("@lib/shuttles/warning")
 
 local content = { id = "berth_console" }
@@ -40,8 +41,8 @@ if sim ~= nil then
                 ship = "str",
                 reason = "str?",
                 tries = "int",
-                grace_seconds = "float",
-                swept = "bool",
+                seal_looks = "int",
+                crushed = { kind = "list", item = "entity", max_len = doors.MAX_CRUSHED },
                 sender = "str?",
                 sender_name = "str?",
             },

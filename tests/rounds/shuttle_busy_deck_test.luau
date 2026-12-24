@@ -27,7 +27,8 @@ while #t.ledger_rows("region_moved") == 0 and on_time < 20 * t.tick_hz() do
     on_time += 1
 end
 bench.clean()
-assert(on_time >= timings.IGNITION_SECONDS * t.tick_hz(), "the engines get their time")
+-- `bench.use` has run two ticks before the count starts.
+assert(on_time + 2 >= timings.IGNITION_SECONDS * t.tick_hz(), "the engines get their time")
 
 -- The liner waits at the surface: its bow is at (7,21) and its panel at (6,24).
 local driver = bench.world("b", 9, 13)

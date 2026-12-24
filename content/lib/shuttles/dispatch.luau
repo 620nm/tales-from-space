@@ -1,6 +1,6 @@
 -- Trips start at an endpoint. Only a committed move into the transit site
 -- starts a flight clock. The second move has independent admission and retries.
--- A ship waits once for its doors, and in the air there is one outcome: to land.
+-- A ship never waits for its doors, and in the air there is one outcome: to land.
 local aboard = require("@lib/shuttles/aboard")
 local berths = require("@lib/shuttles/berths")
 local blast = require("@lib/shuttles/blast")
@@ -91,10 +91,10 @@ end
 
 local function depart(route: Route, flight: Flight, stop: Stop, delay: number): ()
     steer(route, flight, berths.other(stop))
-    flight.grace_seconds = timings.DOOR_GRACE_SECONDS
-    flight.swept = false
+    flight.seal_looks = 0
+    flight.crushed = {}
     flight.tries = 0
-    if advance(route, flight, "boarding", delay, nil) then
+    if advance(route, flight, "boarding", delay - timings.SEAL_SECONDS, nil) then
         local start = delay - timings.BEGIN_SOUND_SECONDS
         wake(
             berths.dock(route, stop),
@@ -299,27 +299,21 @@ local function refused(route: Route, flight: Flight, stop: Stop, reason: string)
     end
 end
 
--- The grace is counted from the first order of this departure. Opening a door
--- again, or a refused launch, does not start it over.
+-- Shuts the doors in the last moments of boarding, on whoever stands in them,
+-- and leaves on time.
 local function launch(route: Route, flight: Flight, stop: Stop): ()
-    if flight.swept then
-        flight.swept = false
+    local look = flight.seal_looks + 1
+    local wait = timings.SEAL_LOOKS[look]
+    if not wait then
+        flight.seal_looks = 0
         move(route, flight, stop)
         return
     end
+    flight.seal_looks = look
     local leaves = doors.leaves(route, flight, { stop })
-    local wait = doors.secure(leaves)
-    if not wait then
-        move(route, flight, stop)
-    elseif flight.grace_seconds > 0 then
-        flight.grace_seconds -= wait
-        advance(route, flight, "hatches", wait, nil)
-    else
-        doors.sweep(leaves)
-        doors.secure(leaves)
-        flight.swept = true
-        advance(route, flight, "hatches", timings.CUE_SECONDS, nil)
-    end
+    doors.sweep(leaves, flight)
+    doors.secure(leaves)
+    advance(route, flight, "hatches", wait, nil)
 end
 
 function dispatch.fire(ev: TimerFirePayload): ()
@@ -378,7 +372,9 @@ function dispatch.doors(ev: TimerFirePayload): ()
         return
     end
     local leaves = doors.leaves(route, flight, { "apron", "terminal" })
-    doors.sweep(leaves)
+    if doors.sweep(leaves, flight) then
+        save(route, flight)
+    end
     local wait = doors.secure(leaves)
     if wait then
         wake(route.ground, flight.serial, wait, dispatch.DOORS)
@@ -413,6 +409,7 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
     local rescued = receipts.rescued(ev)
     if rescued then
         if ev.result == "done" then
+            blast.down(rescued)
             berths.set_down(rescued)
         end
         return

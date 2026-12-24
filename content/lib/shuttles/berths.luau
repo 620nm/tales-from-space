@@ -31,9 +31,9 @@ export type Flight = {
     -- Why the engine last refused a move, and how often in a row.
     reason: string?,
     tries: number,
-    -- What is left of the doors' time to shut. `swept` once it has run out.
-    grace_seconds: number,
-    swept: boolean,
+    -- How many looks at the doors this launch has had, and whom they crushed.
+    seal_looks: number,
+    crushed: { EntityRef },
     -- The account key and name of whoever ordered the trip; neither when it
     -- was scheduled.
     sender: string?,
@@ -412,6 +412,21 @@ local function find_ship(instance: MapInstance, route: Route): (Hull?, Handle?)
     return nil, nil
 end
 
+-- The gate tile of the ship this panel is in, found without its trip.
+function berths.gate_of(panel: Handle): TileAddress?
+    local at = panel.tile
+    local _, letter = split(panel.state)
+    local placement = if letter then PLACEMENTS[letter] else nil
+    if at and placement then
+        for _, hull in if letter == "c" then OIL else PASSENGER do
+            if cell(at.instance, placement, hull, PANEL_ACROSS, PANEL_ALONG) == at then
+                return cell(at.instance, placement, hull, 0, 0)
+            end
+        end
+    end
+    return nil
+end
+
 -- Reads the actual placement, including a map saved after a previous trip. A
 -- saved ship retains its destination on the panel even between berths.
 function berths.commission(route: Route): Flight?
@@ -450,8 +465,8 @@ function berths.commission(route: Route): Flight?
         ship = ship.ship,
         delivered = 0,
         tries = 0,
-        grace_seconds = 0,
-        swept = false,
+        seal_looks = 0,
+        crushed = {},
     }
     for _, berth in { "apron", "terminal" } :: { Stop } do
         local console = if berth == "apron" then route.ground else upper

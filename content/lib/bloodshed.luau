@@ -413,6 +413,11 @@ function bloodshed.shed(target: Handle, brute: number, audible: boolean, animate
         return
     end
     sim.sound.play({ sound = "punch", at = at, seen_subject = target })
+    bloodshed.splatter(target, at, brute)
+end
+
+-- The pool and mark a blow of this much brute leaves on `at`.
+function bloodshed.splatter(target: Handle, at: TileAddress, brute: number): ()
     bloodshed.spill(target, at, brute * SPLATTER_UNITS_PER_BRUTE * U)
 end
 

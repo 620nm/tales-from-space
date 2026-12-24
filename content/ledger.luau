@@ -58,6 +58,17 @@ return {
                 sender_name = "text?",
             },
         },
+        -- Somebody a door closed on: who, which door, and who had it shut. A
+        -- scheduled closing names nobody (lib/door_crush.luau).
+        ["lunatic/tfs:door_crushed"] = {
+            fields = {
+                body = "body",
+                mind = "mind?",
+                door = "text",
+                shut_by = "mind?",
+                shut_by_name = "text?",
+            },
+        },
         -- A crewman admitted to a job: body, mind, and job id
         -- (lib/crew/admission_record.luau).
         ["lunatic/tfs:joined_job"] = {

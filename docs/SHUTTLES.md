@@ -35,14 +35,14 @@ Edit `tools/maps/shuttle-yard.mjs` and run it with node to change the map.
 
 Walk through the glass gangway door and the double titanium hatch. Step
 into the cabin and clear the thresholds. A manual passenger dispatch
-starts the engines and allows 5.5 seconds for boarding. At launch time the
-gangway door and the hatch are ordered shut and bolted. A ship waits for
-them once, for three seconds, however often they are opened again. Then it
-leaves: whoever stands in the hatch is put into the cabin, whoever stands in
-the gangway is put back into the hall, and neither is hurt. A machine
-plugged in across the hull, or a device linked to the ground, comes loose at
-the launch and never delays it. People and things
-in the air above a berth are pushed aside, unharmed.
+starts the engines and allows 5.5 seconds for boarding. In the last
+second and a half the gangway door and the hatch are ordered shut and bolted,
+and they crush whoever stands in them: 20 brute to the chest and ten seconds
+on the floor, as an airlock without its safeties does in tg
+(`content/lib/door_crush.luau`). Whoever was in the hatch ends up in the
+cabin, whoever was in the gangway back in the hall. The ship leaves on time,
+however often the doors are opened again. People and things in the air above a
+berth are pushed aside, unharmed.
 A gate without power holds nothing. The ship leaves and lands on time, and
 its doors stay bolted until the power returns. The panel can still send it
 on. A second click during normal flight reports progress.

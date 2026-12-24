@@ -47,4 +47,13 @@ function blast.stop(route: berths.Route, flight: berths.Flight, stop: berths.Sto
     end
 end
 
+-- The same for a ship whose own panel brought it down: its trip, and with it the
+-- pad, is lost, but it lies on that pad now.
+function blast.down(panel: Handle): ()
+    local gate = berths.gate_of(panel)
+    if gate then
+        sim.wind.stop({ key = pad_key(gate) })
+    end
+end
+
 return table.freeze(blast)

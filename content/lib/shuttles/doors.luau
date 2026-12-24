@@ -1,13 +1,18 @@
 -- The doors between a ship and its berth: the glass gangway door on the station
 -- and the hatch aboard. They are shut and bolted for a flight. They never decide
--- whether a ship flies: dispatch.luau gives them a grace, then leaves.
+-- whether or when a ship flies: dispatch.luau shuts them just before the launch,
+-- on whoever is in the way.
+local door_crush = require("@lib/door_crush")
 local berths = require("@lib/shuttles/berths")
+local crush = require("@lib/shuttles/crush")
 local timings = require("@lib/shuttles/timings")
 
 local doors = {}
 local BOLT_REQUEST = "lunatic/tfs:berth/bolt"
 local CLOSE_REQUEST = "lunatic/tfs:berth/close"
 local PUSHED = "doorway_cleared"
+-- How many the field that remembers them holds (berth_console.luau).
+doors.MAX_CRUSHED = 16
 
 -- `cells` is the doorway. Whoever is in it is put on `beside`, on the side of
 -- the hull they are nearer to, or `behind` that when it is taken.
@@ -88,22 +93,35 @@ function doors.secure(leaves: { Leaf }): number?
     return wait
 end
 
--- Puts whoever and whatever stands in an open doorway beside it, unharmed.
-function doors.sweep(leaves: { Leaf }): ()
+-- Clears every open doorway for a door that is about to be ordered shut. The door
+-- crushes each person once a departure, and they end up beside it. Loose things
+-- are only moved. Answers whether it crushed anybody, for the caller to save.
+function doors.sweep(leaves: { Leaf }, flight: berths.Flight): boolean
+    local crushed = false
     for _, leaf in leaves do
         local beside = leaf.beside
-        if not beside or not (leaf.door.open or leaf.door.moving) then
+        if not beside or not leaf.door.open or leaf.door.moving then
             continue
         end
         for _, cell in leaf.cells do
             for _, thing in sim.query.range(cell, 0) do
                 local body = thing.kind == "body"
-                if thing.tile == cell and thing ~= leaf.door.subject and (body or (thing.kind ~= "item" and not thing.anchored)) then
-                    sim.entity.transfer({ entity = thing, to = beside, fallback_to = leaf.behind, reason = PUSHED })
+                if thing.tile ~= cell or thing == leaf.door.subject or not (body or (thing.kind ~= "item" and not thing.anchored)) then
+                    continue
                 end
+                local ref = thing:ref()
+                if body and #flight.crushed < doors.MAX_CRUSHED and not table.find(flight.crushed, ref) then
+                    local closer = { mind = crush.sender(flight), name = flight.sender_name }
+                    if door_crush.close_on(thing, leaf.door.subject, closer) then
+                        flight.crushed[#flight.crushed + 1] = ref
+                        crushed = true
+                    end
+                end
+                sim.entity.transfer({ entity = thing, to = beside, fallback_to = leaf.behind, reason = PUSHED })
             end
         end
     end
+    return crushed
 end
 
 -- Opens the bolts at a berth. Without power on either side both stay shut, so

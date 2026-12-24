@@ -21,7 +21,8 @@ local CAUSE = "crushed"
 local SOUND = "gib"
 local HEARD_TILES = 7
 
-local function sender(flight: berths.Flight): Mind?
+-- Whoever ordered the trip, if they are still in the round.
+function crush.sender(flight: berths.Flight): Mind?
     if flight.sender then
         for _, mind in sim.query.minds() do
             local player = mind.player
@@ -77,7 +78,7 @@ local function kill(body: Handle, at: TileAddress, site: string): ()
             ship = hull.ship,
             placement = route.placement,
             site = site,
-            sent_by = sender(flight),
+            sent_by = crush.sender(flight),
             sender_name = flight.sender_name,
         },
     })

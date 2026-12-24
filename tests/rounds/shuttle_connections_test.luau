@@ -116,7 +116,8 @@ end
 
 local on_time = launch(bench.world("b", 9, 13), 1)
 bench.clean()
-assert(on_time >= timings.IGNITION_SECONDS * t.tick_hz(), "the engines get their time")
+-- `bench.use` has run two ticks before the count starts.
+assert(on_time + 2 >= timings.IGNITION_SECONDS * t.tick_hz(), "the engines get their time")
 
 for _, case in CASES do
     local caller = bench.world("b", 9, 13, { shore = ROW, ground = case.ground, cables = case.cables })

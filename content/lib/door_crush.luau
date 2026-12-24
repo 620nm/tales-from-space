@@ -1,0 +1,69 @@
+-- What a door does to somebody it closes on when nothing stops it: `crush()`,
+-- tgstation/code/game/machinery/doors/door.dm:660-679. It hurts and floors, and
+-- by itself kills nobody. The caller shuts the door and moves the body.
+-- Not ported: xenos take half as much again (:669), and a mech is hit too
+-- (:677-679); this pack has neither. A wound's bleeding is lib/bloodshed.luau's.
+local bloodshed = require("@lib/bloodshed")
+local knockdown = require("@lib/knockdown")
+
+local door_crush = {}
+door_crush.LEDGER_KIND = "lunatic/tfs:door_crushed"
+door_crush.SEEN = "lunatic/tfs:lib.door_crush.seen"
+door_crush.FELT = "lunatic/tfs:lib.door_crush.felt"
+door_crush.SCREAMS = "lunatic/tfs:lib.door_crush.screams"
+local BRUTE = 20 -- DOOR_CRUSH_DAMAGE, tgstation/code/__DEFINES/mobs.dm:507
+local ZONE = "chest" -- BODY_ZONE_CHEST, door.dm:673
+local DOWN_SECONDS = 10 -- Paralyze(10 SECONDS), door.dm:674
+local SOUND = "scream"
+local SEEN_TILES = 7
+-- tg's `ishuman`: they scream and go down. Borgs and animals are only hurt.
+local HUMANS: { [string]: boolean } = { human = true, android = true }
+table.freeze(HUMANS)
+-- Nothing closes on a ghost.
+local GHOSTS: { [string]: boolean } = { observer = true, room_observer = true }
+table.freeze(GHOSTS)
+
+-- Who shut the door, when somebody did. A scheduled closing names nobody.
+export type Closer = { read mind: Mind?, read name: string? }
+
+local function tell(at: TileAddress, body: Handle, message: Message): ()
+    for _, viewer in sim.query.range(at, SEEN_TILES, { kind = "body" }) do
+        if viewer ~= body then
+            sim.message.send({ recipient = viewer, message = message, seen_at = at })
+        end
+    end
+end
+
+-- Whether there was anybody to crush.
+function door_crush.close_on(body: Handle, door: Handle, closer: Closer): boolean
+    local at = body.tile
+    local read = sim.body.read(body)
+    if not at or not read or GHOSTS[read.plan] then
+        return false
+    end
+    local mind = body.mind
+    local names = { door = door.name or "", name = if mind then mind.name else body.name or "" }
+    tell(at, body, sim.msg(door_crush.SEEN, names))
+    sim.message.send({ recipient = body, message = sim.msg(door_crush.FELT, { door = names.door }) })
+    sim.ledger.record({
+        kind = door_crush.LEDGER_KIND,
+        fields = { body = body, mind = mind, door = names.door, shut_by = closer.mind, shut_by_name = closer.name },
+    })
+    if read.fluid then
+        bloodshed.splatter(body, at, BRUTE)
+    end
+    local parts = sim.parts(body)
+    sim.damage.apply({
+        target = body,
+        amounts = { brute = BRUTE },
+        part = if parts and parts[ZONE] then ZONE else nil,
+    })
+    if HUMANS[read.plan] and read.animate then
+        tell(at, body, sim.msg(door_crush.SCREAMS, { name = names.name }))
+        sim.sound.play({ sound = SOUND, at = at })
+        knockdown.floor(body, DOWN_SECONDS)
+    end
+    return true
+end
+
+return table.freeze(door_crush)

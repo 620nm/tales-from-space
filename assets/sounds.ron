@@ -253,6 +253,9 @@
     ("punch", "items/weapons/punch1.ogg"),
     // A body coming apart (code/game/objects/effects/spawners/gibspawner.dm:5).
     ("gib", "effects/blob/blobattack.ogg"),
+    // tg picks among eleven by sex (code/modules/mob/living/emote.dm:448-465).
+    // One id backed by the first clip, as with every other random tg key here.
+    ("scream", "mobs/humanoids/human/scream/malescream_1.ogg"),
     // The C-20r's voice: tg's SMG fire and rack clips
     // (code/modules/projectiles/guns/ballistic/automatic.dm:9-11) and
     // its pickup/drop handling (:14-15). The shot rides the ranged

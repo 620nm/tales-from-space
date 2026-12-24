@@ -106,50 +106,6 @@ local function place(player: number, x: number, y: number, z: number?): ()
     t.run_ticks(2)
 end
 
--- Standing in the doors holds a launch for the grace and no longer. Whoever is
--- in the hatch goes along, whoever is in the gangway stays, and nobody is hurt.
--- A third keeps opening the gangway, which does not start the grace over.
-local caller = bench.world("b", 9, 13)
-local aboard_by_force, left_behind = t.join(), t.join()
-place(caller, 8, 19)
-bench.use(caller, 7, 20, "airlock")
-t.run_seconds(0.75)
-place(caller, 7, 20)
-bench.use(caller, 7, 21, "shuttle_hatch")
-t.run_seconds(0.75)
-place(aboard_by_force, 7, 21)
-place(caller, 8, 19)
-place(left_behind, 7, 20)
-assert(assert(t.door_at(7, 20)).open and assert(t.door_at(7, 21)).open, "both doors stand open")
-local dropped: any = t.staff_edit({
-    Spawn = { kind = "structure", prototype = "crate", pos = { x = 7, y = 22, z = 0 } },
-})
-bench.use(caller, 8, 20, "berth_console")
-local held = 0
-while #moves() == 0 and held < 20 * t.tick_hz() do
-    if held % 10 == 0 and not assert(t.door_at(7, 20)).open then
-        t.click(caller, 7, 20, assert(t.target_at(caller, 7, 20, "airlock")))
-    end
-    t.run_ticks(1)
-    held += 1
-end
-bench.clean()
-local latest = timings.IGNITION_SECONDS + timings.DOOR_GRACE_SECONDS + 2 * timings.DOOR_RETRY_SECONDS
-assert(held <= latest * t.tick_hz(), `the ship left after {held / t.tick_hz()} s`)
-assert(held > (timings.IGNITION_SECONDS + 1) * t.tick_hz(), "but gave them time")
-local rider_x, rider_y = t.pos(aboard_by_force)
-assert(rider_x == 7 and rider_y == 38, `whoever stood in the hatch is in the cabin, not at {rider_x},{rider_y}`)
-local crate_at: any = t.inspect(assert(tonumber(dropped.entity)), "Position") :: any
-assert(crate_at.x == 7 and crate_at.y >= 38, `the crate is out of the hatch too, not at {crate_at.x},{crate_at.y}`)
-local left_x, left_y = t.pos(left_behind)
-assert(left_x == 7 and left_y == 19, `whoever stood in the gangway is in the hall, not at {left_x},{left_y}`)
-t.run_seconds(3)
-local gangway = assert(t.door_at(7, 20))
-assert(not gangway.open and gangway.latches.bolted, "the gangway is shut behind the ship")
-assert(assert(t.body(aboard_by_force)).animate and assert(t.body(left_behind)).animate)
-until_moved(2, 20)
-assert(on_time(1))
-
 -- What meets a ship on its way up is pushed aside, unharmed.
 local climber = bench.world("b", 9, 13)
 local perched = t.join()
@@ -174,7 +130,8 @@ for _, missing in { "flight_panel", "berth_console", "airlock", "upper_console" 
         flight_panel = assert(t.target_at(pilot, 6, 9, "flight_panel")),
     }
     until_moved(1, 12)
-    t.run_seconds(1)
+    -- The console goes last of all, with the engines already at the pad.
+    t.run_seconds(if missing == "berth_console" then bench.FLIGHT_SECONDS - timings.LANDING_BLAST_SECONDS + 2 else 1)
     assert(t.destroy(gone[missing]) == nil, missing)
     local latest_landing = bench.FLIGHT_SECONDS + timings.RETRY_SECONDS + 1
     until_moved(2, latest_landing)
@@ -184,6 +141,8 @@ for _, missing in { "flight_panel", "berth_console", "airlock", "upper_console" 
     if missing == "berth_console" then
         t.run_seconds(2 * timings.RETRY_SECONDS + 1)
         assert(#t.ledger_rows("region_move_refused") == 0, "and orders no more once it is down")
+        local ended = t.ledger_rows("wind_source_ended") :: any
+        assert(#ended > 0 and ended[#ended].reason ~= "finished", "and its engines stop with it")
     end
 end
 
