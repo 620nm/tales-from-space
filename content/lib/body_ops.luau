@@ -4,6 +4,7 @@
 -- `sim.access.account`; a `staff.action` handler has already passed the
 -- dispatcher's grant check (`content/access/tfs_staff.luau`).
 local bloodshed = require("@lib/bloodshed")
+local death_view = require("@lib/rounds/death_view")
 
 local body_ops = {}
 
@@ -125,7 +126,9 @@ function body_ops.gib(body: Handle, opts: GibOptions): GibOutcome
         sim.sound.play({ sound = opts.sound, at = site })
     end
 
-    if body.mind ~= nil then
+    local mind = body.mind
+    if mind ~= nil then
+        death_view.leave(mind, site)
         sim.control.unseat({ body = body })
     end
     sim.entity.despawn({ entity = body, contents = "release" })

@@ -81,6 +81,7 @@ export const lobbyRules: UiStyleRule[] = [
   rule("lobby-stage", {
     width: "100%", height: "100%", alignItems: "center", pointerEvents: "none",
   }),
+  rule("lobby-stage-top", { alignItems: "start", paddingTop: 44 }),
   rule("lobby-stage-lead", {
     width: 0, minWidth: "35%", flexGrow: 1, pointerEvents: "none",
   }),

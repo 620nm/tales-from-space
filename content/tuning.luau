@@ -154,12 +154,13 @@ return {
     -- pour once every second and a half on each tile it lands on.
     liquid_fall = { min_ml = 50, interval_secs = 1.5 },
 
-    -- How far a viewpoint with no arm -- the round camera -- keeps an
-    -- object window: interactive within 1 tile, updating but inert
-    -- within 2, open within 5, closed past that. tg's tgui distance
+    -- How far a viewpoint with no arm keeps an object window: updating but
+    -- inert within 2, open within 5, closed past that. tg's tgui distance
     -- bands (`shared_living_ui_distance`, code/modules/tgui/states.dm:110-121).
+    -- Its first band, interactive within 1, is left out: the only such viewer is
+    -- someone dead (`content/lib/rounds/death_view.luau`), who works nothing.
     bodiless_window = {
-        interactive_within = 1,
+        interactive_within = 0,
         updating_within = 2,
         open_within = 5,
     },

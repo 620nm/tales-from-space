@@ -1,6 +1,7 @@
 local admission_record = require("@lib/crew/admission_record")
 local brace = require("@lib/brace")
 local dead_chat = require("@lib/rounds/dead_chat")
+local death_view = require("@lib/rounds/death_view")
 local join_board = require("@lib/crew/join_board")
 local level_crossing = require("@lib/level_crossing")
 local map_boot = require("@lib/map_boot")
@@ -82,6 +83,7 @@ if sim ~= nil then
     -- Staff with Control step out into an observer and back.
     observe.install(behavior)
     dead_chat.install(behavior)
+    death_view.install(behavior)
     respawn.install(behavior, "inanimate")
     join_board.install(behavior)
     -- A playtester drops in as an assistant under a generated name:

@@ -109,6 +109,16 @@ for _, row in rows do
     assert(row.fields.sent_by == nil and row.fields.sender_name == nil)
 end
 assert(#lying("human_chest") == 3 and outside(lying("human_chest"), 3, 11), "the dead lie outside the hull")
+-- No body is left to look from, yet they see what killed them, from beside it.
+for index, player in { first, second } do
+    local hull = 0
+    for y = 21, 31 do
+        for _, row in t.seen_composition(player, 4, y) do
+            hull += if row.kind == "component" then 1 else 0
+        end
+    end
+    assert(hull > 0, `victim {index} sees the ship's side`)
+end
 
 -- The courier comes down on a locker with someone shut inside, and on whoever
 -- dragged it there.

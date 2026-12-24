@@ -120,12 +120,12 @@ export function joinOnView(view: GameplayView): Command | undefined {
   return scriptAction(crew.doc, "join", pendingJoin.role);
 }
 
-function lobbyStage(card: UiNode): UiNode {
+function lobbyStage(card: UiNode, cls: string[] = []): UiNode {
   return row("lobby-stage", [
     panel("lobby-lead", [], { cls: ["lobby-stage-lead"] }),
     { ...card, class: [...(card.class ?? []), "lobby-stage-card"] },
     panel("lobby-trail", [], { cls: ["lobby-stage-trail"] }),
-  ], { cls: ["lobby-stage"] });
+  ], { cls: ["lobby-stage", ...cls] });
 }
 
 export function crewPanels(view: GameplayView): UiNode[] {
@@ -213,6 +213,7 @@ export function crewPanels(view: GameplayView): UiNode[] {
     !hasOwnedBody && !state.remote?.active && !camerasFromView(view).length
     && (state.round?.phase === "playing" || state.round?.phase === "ending")
   ) {
+    // At the top edge: whoever died without a body looks on from the middle.
     out.push(lobbyStage(
       Pane(
         "lobby-waiting",
@@ -222,6 +223,7 @@ export function crewPanels(view: GameplayView): UiNode[] {
         ],
         { cls: ["centered"], style: { width: 320 } },
       ),
+      ["lobby-stage-top"],
     ));
   }
   const body = state.bodyStatus;

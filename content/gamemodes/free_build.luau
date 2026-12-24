@@ -1,5 +1,6 @@
 local brace = require("@lib/brace")
 local dead_chat = require("@lib/rounds/dead_chat")
+local death_view = require("@lib/rounds/death_view")
 local level_crossing = require("@lib/level_crossing")
 local map_boot = require("@lib/map_boot")
 local map_markers = require("@lib/map_markers")
@@ -80,6 +81,7 @@ if sim ~= nil then
     -- Staff with Control step out into an observer and back.
     observe.install(behavior)
     dead_chat.install(behavior)
+    death_view.install(behavior)
     respawn.install(behavior, "uncontrollable")
     -- A playtester drops in jobless: the mode's kit above issues
     -- the engineer kit, which is the gear, not the job.
