@@ -1,4 +1,5 @@
 local berths = require("@lib/shuttles/berths")
+local blast = require("@lib/shuttles/blast")
 local cargo = require("@lib/shuttles/cargo")
 local dispatch = require("@lib/shuttles/dispatch")
 local engines = require("@lib/shuttles/engines")
@@ -27,6 +28,9 @@ function controls.timer(ev: TimerFirePayload): ()
         return
     elseif engines.owns(ev.key) then
         engines.fire(ev)
+        return
+    elseif ev.key == blast.LANDING then
+        blast.fire(ev)
         return
     elseif ev.key == jolt.KEY then
         jolt.fire(ev)

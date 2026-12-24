@@ -31,6 +31,8 @@ export type Hull = {
     read half_width: number,
     read length: number,
     read marking: string,
+    -- Which of the blasts in content/wind_sources.luau fits this hull.
+    read blast: string,
     read ship: string,
 }
 
@@ -44,9 +46,27 @@ table.freeze(PLACEMENTS)
 -- content/regions/{arrival_courier,oil_tanker,departure_liner}.region
 local NARROW_MARKING = "lunatic/tfs:landing_marking_narrow"
 local WIDE_MARKING = "lunatic/tfs:landing_marking_wide"
-local COURIER: Hull = table.freeze({ half_width = 3, length = 11, marking = NARROW_MARKING, ship = "courier" })
-local TANKER: Hull = table.freeze({ half_width = 3, length = 11, marking = NARROW_MARKING, ship = "tanker" })
-local LINER: Hull = table.freeze({ half_width = 4, length = 13, marking = WIDE_MARKING, ship = "liner" })
+local COURIER: Hull = table.freeze({
+    half_width = 3,
+    length = 11,
+    marking = NARROW_MARKING,
+    blast = "narrow",
+    ship = "courier",
+})
+local TANKER: Hull = table.freeze({
+    half_width = 3,
+    length = 11,
+    marking = NARROW_MARKING,
+    blast = "narrow",
+    ship = "tanker",
+})
+local LINER: Hull = table.freeze({
+    half_width = 4,
+    length = 13,
+    marking = WIDE_MARKING,
+    blast = "wide",
+    ship = "liner",
+})
 
 function berths.flight(route: Route): Flight?
     local value: Flight? = sim.field.get(route.ground, berths.FIELD)

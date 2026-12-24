@@ -69,7 +69,11 @@ Watch from the windows at either end. Each ten-second flight spends
 six seconds over the surface and four at the upper terminal. Every trip
 duration is in `content/lib/shuttles/timings.luau`. The hull
 banks and changes apparent size as it climbs.
-The air pushes loose frost on exposed ground into a swirl. A sealed
+The engines drive loose frost outward from the hull's own outline, on every
+side open to the sky. A takeoff also carries away whoever stands within two
+tiles of the hull. A landing moves nobody: whoever is under it stays there.
+The numbers are in `content/wind_sources.luau`; `lib/shuttles/blast.luau`
+starts the blast at a takeoff and six seconds before a landing. A sealed
 concourse shelters its occupants. The cold world's HCN snow accumulates
 in ten-second batches (`content/environments/cryo_hydrocarbon.luau`).
 

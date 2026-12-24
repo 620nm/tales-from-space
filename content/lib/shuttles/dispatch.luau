@@ -1,6 +1,7 @@
 -- Trips start at an endpoint. Only a committed move into the middle level
 -- starts a flight clock. The second move has independent admission and retries.
 local berths = require("@lib/shuttles/berths")
+local blast = require("@lib/shuttles/blast")
 local cargo = require("@lib/shuttles/cargo")
 local crush = require("@lib/shuttles/crush")
 local engines = require("@lib/shuttles/engines")
@@ -83,6 +84,7 @@ local function fly(route: Route, flight: Flight): ()
     if advance(route, flight, "flying", clock, nil) then
         local console = berths.dock(route, flight.target)
         wake(console, flight.serial, clock - timings.LANDING_WARNING_SECONDS, warning.START)
+        wake(console, flight.serial, clock - timings.LANDING_BLAST_SECONDS, blast.LANDING)
         -- The people aboard are on another level and hear their own copy.
         local arrival = clock - timings.ARRIVE_SOUND_SECONDS
         wake(console, flight.serial, arrival, engines.ARRIVE)
@@ -275,6 +277,7 @@ local function park(route: Route, flight: Flight, level: number, reason: string?
 end
 
 local function docked(route: Route, flight: Flight, level: number): ()
+    blast.landed(berths.dock(route, level))
     if not flight.hold then
         park(route, flight, level, nil)
     elseif level == 2 then
@@ -371,7 +374,9 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
     elseif level == 1 then
         flight.turnaround = false
         fly(route, flight)
-        wake(berths.dock(route, 2 - flight.target), flight.serial, timings.CUE_SECONDS, engines.LAUNCH)
+        local origin = berths.dock(route, 2 - flight.target)
+        blast.takeoff(origin, route, flight)
+        wake(origin, flight.serial, timings.CUE_SECONDS, engines.LAUNCH)
         if panel then
             wake(panel, flight.serial, timings.CUE_SECONDS, engines.LAUNCH)
         end

@@ -13,16 +13,21 @@ t.run_seconds(12)
 bench.clean()
 local first = t.ledger_rows("region_moved")
 assert(#first == 1 and first[1].from_site == "terminal_a" and first[1].target_site == "transit_a", bench.read(observer))
-local blowing = false
+-- The approach drives snow outward along both long sides of the hull, and the
+-- air under and beside it stays too slow to move anyone.
+local west_kg, east_kg = 0, 0
 for _ = 1, 8 do
     t.run_seconds(0.5)
-    local _, east = t.wind(9, 21)
-    local _, west = t.wind(5, 21)
-    if east * west < 0 and math.min(math.abs(east), math.abs(west)) > 0.05 then
-        blowing = true
+    local kg, east = t.loft(3, 26)
+    west_kg += if east < 0 then kg else 0
+    kg, east = t.loft(11, 26)
+    east_kg += if east > 0 then kg else 0
+    for x = 3, 11 do
+        local along, across = t.wind(x, 26)
+        assert(along * along + across * across < 0.01, `the landing pushes the air at {x}`)
     end
 end
-assert(blowing, "the approach drives the two sides of the snowfield in opposite directions")
+assert(west_kg > 0 and east_kg > 0, `snow blows off both long sides: {west_kg} and {east_kg} kg/m2`)
 -- A tile laid on the landing site after launch does not hold the ship up.
 assert(t.set_composition(7, 21, "floor", 0, "open"))
 t.run_seconds(4)

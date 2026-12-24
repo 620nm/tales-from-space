@@ -21,18 +21,6 @@ local function lay(y: number, from: number, to: number): ()
     end
 end
 
--- Walls round a row of tiles on the pad. They keep the engines from blowing
--- people away, and go down with whatever else is built there.
-local function shelter(y: number, from: number, to: number): ()
-    for x = from - 1, to + 1 do
-        for row = y - 1, y + 1 do
-            if row ~= y or x < from or x > to then
-                assert(t.set_composition(x, row, "wall", 0, "open"))
-            end
-        end
-    end
-end
-
 local function until_moved(count: number): ()
     for _ = 1, 30 * t.tick_hz() do
         if #t.ledger_rows("region_moved") >= count then
@@ -76,7 +64,8 @@ local function nothing_refused(): ()
     end
 end
 
--- A scheduled courier comes down on three people at once. One of them is only
+-- A scheduled courier comes down on three people at once, out on the bare pad:
+-- its engines leave them where they stand. One of them is only
 -- watching from outside the body, and the watcher is nobody's victim.
 local first = bench.world("a", 7, 11, { outdoors = true })
 local second, third = t.join(), t.join()
@@ -90,7 +79,6 @@ for index, player in { first, second, third } do
     assert(x == 7 - index and y == 23, string.format("%d stands at %d,%d", index, x, y))
     victims[tostring(t.body_id(player))] = true
 end
-shelter(23, 4, 6)
 ui_controls.press(third, "/action/0")
 t.run_ticks(4)
 assert(assert(t.body(third)).plan == "room_observer")
@@ -128,7 +116,6 @@ lay(24, 3, 6)
 t.pull(hauler, 2, 25, assert(t.target_at(hauler, 2, 25, "locker")))
 step(hauler, "east", 4)
 assert(assert(t.structure_at(5, 24)).id == "locker", "the locker stands on the pad")
-shelter(24, 5, 6)
 local dead: { [string]: boolean } = {
     [tostring(t.body_id(hauler))] = true,
     [tostring(t.body_id(shut_in))] = true,
@@ -165,7 +152,6 @@ lay(23, 3, 5)
 step(newcomer, "east", 3)
 local newcomer_x, newcomer_y = t.pos(newcomer)
 assert(newcomer_x == 5 and newcomer_y == 23)
-shelter(23, 5, 5)
 t.messages(caller)
 until_moved(4)
 t.run_seconds(1)

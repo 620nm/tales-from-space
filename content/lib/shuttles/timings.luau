@@ -10,6 +10,9 @@ timings.IGNITION_SECONDS = 5.5
 timings.FLIGHT_SECONDS = 10
 -- Notice given at the pad before a landing (SHUTTLE_RIPPLE_TIME, shuttles.dm:49).
 timings.LANDING_WARNING_SECONDS = 10
+-- The engines reach the ground this long before a landing, and grow to full
+-- strength over the same time (content/wind_sources.luau).
+timings.LANDING_BLAST_SECONDS = 6
 -- The pad's outline and tone repeat this often until the ship is down.
 timings.MARKING_PULSE_SECONDS = 2
 -- A standing rider is floored this long at each end (mobile_port.dm:48-51).
