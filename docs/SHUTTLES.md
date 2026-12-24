@@ -39,7 +39,9 @@ starts the engines and allows 5.5 seconds for boarding. At launch time the
 gangway door and the hatch are ordered shut and bolted. A ship waits for
 them once, for three seconds, however often they are opened again. Then it
 leaves: whoever stands in the hatch is put into the cabin, whoever stands in
-the gangway is put back into the hall, and neither is hurt. People and things
+the gangway is put back into the hall, and neither is hurt. A machine
+plugged in across the hull, or a device linked to the ground, comes loose at
+the launch and never delays it. People and things
 in the air above a berth are pushed aside, unharmed.
 A gate without power holds nothing. The ship leaves and lands on time, and
 its doors stay bolted until the power returns. The panel can still send it
