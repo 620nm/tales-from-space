@@ -1,6 +1,8 @@
 -- A free side applies only inside an authorized hand interaction.
 -- Each side is an indicator latch `free_<dir>`, also its placement flag.
 -- tg code/game/machinery/doors/door.dm:331-368 and windowdoor.dm:51-61,89-93,113-141,463-466.
+local quarter_turns = require("@lib/quarter_turns")
+
 local sides = {}
 
 local HAND = "lunatic/tfs:windoor_hand"
@@ -109,6 +111,22 @@ end
 -- `entity.initialize.done`: settle the placed leaf.
 function sides.initialize(ev: EntityInitializeDonePayload): ()
     settle(ev.entity)
+end
+
+-- The leaf's deck has turned: the same physical side stays free. The engine has
+-- turned the leaf already, so every side set here is on its axis.
+function sides.turn(leaf: Handle, quarters: number): ()
+    local door = sim.door.state(leaf)
+    if door == nil or quarters == 0 then
+        return
+    end
+    for _, dir in DIRS do
+        local side = quarter_turns.compass(dir, quarters)
+        local free = door.latches[LATCH .. dir] == true
+        if free ~= (door.latches[LATCH .. side] == true) then
+            sim.latch.set({ subject = leaf, latch = LATCH .. side, on = free, request_id = REQUEST })
+        end
+    end
 end
 
 -- `latch.changed`: any change to a free side, whoever made it, relights the

@@ -104,3 +104,21 @@ local warned = t.ledger_rows("lunatic/tfs:landing_warned")
 assert(#warned == 1 and (warned[1] :: any).fields.on_pad == "2", "two people are told to clear the pad")
 assert(#t.ledger_rows("lunatic/tfs:crushed") == 2, "and are crushed at the stern of the turned ship")
 assert(t.body_id(clear) == clear_body and assert(t.body(clear)).animate)
+
+-- The liner goes up to the turned berth and comes back at its own panel's call.
+local pilot = bench.world("b", 9, 13, { terminal_faces_east = true })
+bench.use(pilot, 8, 20, "berth_console")
+until_moved(2, 8 + bench.FLIGHT_SECONDS)
+t.run_seconds(3)
+place(pilot, 9, 12, 2)
+bench.use(pilot, 10, 11, "flight_panel")
+until_moved(4, 8 + bench.FLIGHT_SECONDS)
+
+-- The tanker starts there, and pumps its load out through the turned dock.
+local loader = bench.world("c", 7, 11, { terminal_faces_east = true })
+until_moved(2, 21 + bench.FLIGHT_SECONDS)
+t.run_seconds(3)
+bench.use(loader, 8, 20, "berth_console")
+until_moved(4, 16 + bench.FLIGHT_SECONDS)
+until_moved(6, 16 + bench.FLIGHT_SECONDS)
+assert(string.find(bench.read(loader), "Delivered to the refinery 1000 L", 1, true), bench.read(loader))

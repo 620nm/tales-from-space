@@ -6,6 +6,7 @@
 -- this pack's own design, not a tg rule. A plane is the same sheet in a
 -- different appearance state, so it keeps its writing.
 local ignition = require("@lib/ignition")
+local quarter_turns = require("@lib/quarter_turns")
 local residue_kinds = require("@lib/residue_kinds")
 local tile_key = require("@lib/tile_key")
 
@@ -199,6 +200,19 @@ local function forget(item: Handle): ()
     end
 end
 paper_plane.forget = forget
+
+-- The deck under the plane has moved: its heading turns along, and the holes it
+-- surfed are other tiles now, so it may ride each once more.
+function paper_plane.carry(item: Handle, quarters: number): ()
+    local fields = sim.field.read(item, HEADING_FIELDS)
+    local x, y = fields[paper_plane.HEADING_X_VAR], fields[paper_plane.HEADING_Y_VAR]
+    if type(x) == "number" and type(y) == "number" then
+        set_heading(item, quarter_turns.step(x, y, quarters))
+    end
+    if sim.field.has(item, paper_plane.SURFED_VAR) then
+        sim.field.clear({ entity = item, key = paper_plane.SURFED_VAR })
+    end
+end
 
 -- Alight: the flame picture, then ash on the tile it burns out over.
 local function ignite(item: Handle, at: TileAddress): ()

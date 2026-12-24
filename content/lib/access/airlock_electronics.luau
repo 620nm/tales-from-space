@@ -2,6 +2,8 @@
 -- passes on and the sides anyone may open it from. They ride the board, the
 -- assembly holding it and the finished leaf, so a board pried back out
 -- carries what went in. tg code/game/machinery/doors/airlock_electronics.dm:1-122.
+local quarter_turns = require("@lib/quarter_turns")
+
 local airlock_electronics = {}
 
 -- `free` is the free sides in SIDES order, comma separated ("" for none).
@@ -144,6 +146,20 @@ function airlock_electronics.toggle_side(free: string, dir: string): string
         return airlock_electronics.free_of(free, keep)
     end
     return airlock_electronics.free_of(free .. "," .. dir)
+end
+
+-- A board built into a frame or a leaf turns with it. A loose board does not:
+-- its sides are a setting, named by the compass.
+function airlock_electronics.turn(entity: Handle, quarters: number): ()
+    local free = airlock_electronics.free_of(text(entity, airlock_electronics.FREE))
+    if free == "" or quarters == 0 then
+        return
+    end
+    local turned: { string } = {}
+    for _, dir in string.split(free, ",") do
+        turned[#turned + 1] = quarter_turns.compass(dir, quarters)
+    end
+    put(entity, airlock_electronics.FREE, airlock_electronics.free_of(table.concat(turned, ",")))
 end
 
 -- Only the sides on a leaf's axis count once it faces `facing`.
