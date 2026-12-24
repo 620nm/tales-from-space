@@ -235,7 +235,9 @@ local function move(route: Route, flight: Flight, level: number, hold: Handle?):
     local request = sim.maps.move_region({
         instance = at.instance,
         placement = route.placement,
-        target_site = if level ~= 1 then "transit_" .. route.letter else berths.destination(route, flight.target),
+        target = {
+            site = if level ~= 1 then "transit_" .. route.letter else berths.destination(route, flight.target),
+        },
         occupants = if landing then crush.OCCUPANTS else "refuse",
         built = if landing then crush.BUILT else "refuse",
         -- The picture of the climb and the approach (content/regions/motions.ron).
