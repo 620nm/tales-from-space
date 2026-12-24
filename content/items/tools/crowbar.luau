@@ -68,6 +68,14 @@ if sim ~= nil then
         return false
     end
 
+    -- The side of its tile a face door stands on.
+    local function face_of(door: Handle): CardinalDirection?
+        local facing = door.facing
+        return if facing == "north" or facing == "east" or facing == "south" or facing == "west"
+            then facing
+            else nil
+    end
+
     local function pry_door(ev: InteractionUsePayload): UseResult
         local actor, tool, at = ev.actor, ev.subject, ev.at
         local claim = ev.claim
@@ -75,14 +83,7 @@ if sim ~= nil then
         if door == nil then
             return { replaced = false }
         end
-        local facing = door.facing
-        local face: CardinalDirection? = if facing == "north"
-            or facing == "east"
-            or facing == "south"
-            or facing == "west"
-            then facing
-            else nil
-        if not pryable(door, at, face) then
+        if not pryable(door, at, face_of(door)) then
             return { replaced = false }
         end
 
@@ -94,7 +95,9 @@ if sim ~= nil then
         sim.spawn_task(actor, function()
             -- The wait guards the held tool and reach, and pins the clicked leaf.
             if sim.do_after(actor, 2.5, { target_stationary = true }) == "ok" then
-                if sim.custody.holder(tool) ~= actor or not pryable(door, at, face) then
+                -- A ship may have carried the leaf elsewhere and turned it.
+                local now = door.tile
+                if sim.custody.holder(tool) ~= actor or now == nil or not pryable(door, now, face_of(door)) then
                     return
                 end
                 local refused = sim.door.open({

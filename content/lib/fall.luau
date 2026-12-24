@@ -133,8 +133,8 @@ end
 
 -- Rolls `body` away from the foot of `flight`, a step at a time (:353).
 local function roll(body: Handle, flight: Handle): ()
-    local away = REVERSE[flight.facing or ""]
-    if away == nil then
+    local direction = REVERSE[flight.facing or ""]
+    if direction == nil then
         return
     end
     sim.spawn_task(body, function()
@@ -146,7 +146,9 @@ local function roll(body: Handle, flight: Handle): ()
             if not body.alive then
                 return
             end
-            sim.entity.step({ entity = body, direction = away })
+            -- The stairs may have turned with a ship meanwhile.
+            direction = if flight.alive then REVERSE[flight.facing or ""] or direction else direction
+            sim.entity.step({ entity = body, direction = direction })
         end
     end)
 end
