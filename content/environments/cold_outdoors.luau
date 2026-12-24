@@ -14,4 +14,8 @@ return {
     ground = { surface = "sheet_ice", deep = "basalt_ground", rock = "basalt_ground" },
     beyond = { below = "closed", above = "empty" },
     sides_open_from = 0,
+    -- A ship's own map takes this sky over this world, from the ground up
+    -- (docs/gamemodes/skies.md "Aloft").
+    variants = { aloft = "cold_outdoors_aloft" },
+    climb = { { variant = "aloft" } },
 }

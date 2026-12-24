@@ -85,7 +85,7 @@ tiles of the hull. A landing moves nobody: whoever is under it stays there.
 The numbers are in `content/wind_sources.luau`; `lib/shuttles/blast.luau`
 starts the blast at a takeoff and six seconds before a landing. A sealed
 concourse shelters its occupants. The cold world's HCN snow accumulates
-in ten-second batches (`content/environments/cryo_hydrocarbon.luau`).
+in ten-second batches (`content/lib/cryo_sky.luau`).
 
 ## Tanker operations
 

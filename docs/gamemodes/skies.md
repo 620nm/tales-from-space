@@ -42,3 +42,23 @@ keeps the authored composition and air temperature. Without a fixed blend,
 and `cryo_low_air` at level −1 and below. Outdoor initial air and unlimited
 ambient exchange use the chosen or authored recipe. Painted initial air remains
 a tile-specific choice.
+
+## Aloft
+
+A ship over a planet flies on a map of its own. Each ground profile names the
+sky for it as its `aloft` variant, `<id>_aloft`, and its `climb` gives that sky
+to every map laid over the ground, at any height (the engine's
+`docs/gamemodes/environment.md` "Variants"). Ask for it at install with
+`environment = { like = <the ground map>, variant = "aloft" }`.
+
+An aloft sky has the ground's gravity, air and temperatures, and lays no ground.
+It is open below, so what goes overboard reaches the edge of its map
+(`map.edge`, boundary `below`), and its sides are open on every level. It stays
+`terrestrial`: a `space` profile would give weight only to what stands on a
+deck, and what goes overboard would hang there. No mode rolls one.
+
+The picture behind it is `space_backdrop`, stars on every world, until there is
+one with clouds. The profile cannot move it: whoever flies the ship calls
+`sim.maps.set_drift`. A ship's map needs more blank tiles round the hull than
+the seven a crewman sees (`[view] radius` in `mod.toml`), or the crew see its
+edge.
