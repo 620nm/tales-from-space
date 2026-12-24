@@ -21,7 +21,6 @@ type PendingLay = {
     actor: Handle,
     body: Handle,
     onto: Handle,
-    dest: TileAddress,
 }
 
 local next_lay_serial = 0
@@ -36,6 +35,15 @@ local function same_tile(left: TileAddress?, right: TileAddress?): boolean
         and left.x == right.x
         and left.y == right.y
         and left.z == right.z
+end
+
+-- How far apart two tiles lie, the same after their floor has moved or turned.
+local function apart(left: TileAddress, right: TileAddress): number?
+    if left.instance ~= right.instance or left.z ~= right.z then
+        return nil
+    end
+    local dx, dy = left.x - right.x, left.y - right.y
+    return dx * dx + dy * dy
 end
 
 local function adjacent(left: Handle, right: Handle): boolean
@@ -174,6 +182,7 @@ local function begin_lay(ev: InteractionDragPayload): boolean
     end
 
     local already_there = same_tile(body_tile, dest)
+    local reach = apart(body_tile, dest)
     if not already_there and lay_blocked(dest, body) then
         sim.message.send({
             recipient = actor,
@@ -205,17 +214,18 @@ local function begin_lay(ev: InteractionDragPayload): boolean
             if not lay_actor_ready(actor) or not is_colliding_body(body) or onto.alive ~= true then
                 return
             end
+            -- Where the surface is now: a deck may have taken them all elsewhere.
             local live_onto_tile = onto.tile
             local live_body_tile = body.tile
             if
                 live_onto_tile == nil
                 or live_body_tile == nil
-                or not same_tile(live_onto_tile, dest)
+                or apart(live_body_tile, live_onto_tile) ~= reach
             then
                 return
             end
-            local on_dest = same_tile(live_body_tile, dest)
-            if not on_dest and lay_blocked(dest, body) then
+            local on_dest = same_tile(live_body_tile, live_onto_tile)
+            if not on_dest and lay_blocked(live_onto_tile, body) then
                 return
             end
             if on_dest then
@@ -224,7 +234,7 @@ local function begin_lay(ev: InteractionDragPayload): boolean
             end
             local request: RequestId? = nil
             local issued = pcall(function()
-                request = sim.entity.transfer({ entity = body, to = dest })
+                request = sim.entity.transfer({ entity = body, to = live_onto_tile })
             end)
             if not issued or request == nil then
                 return
@@ -234,7 +244,6 @@ local function begin_lay(ev: InteractionDragPayload): boolean
                 actor = actor,
                 body = body,
                 onto = onto,
-                dest = dest,
             }
         end)
     end)
@@ -374,7 +383,7 @@ function body_drag.on_transfer_done(ev: EntityTransferDonePayload): ()
     if body.alive ~= true or onto.alive ~= true then
         return
     end
-    if not same_tile(onto.tile, matched.dest) or not same_tile(body.tile, matched.dest) then
+    if not same_tile(onto.tile, body.tile) then
         return
     end
     finish_lay(matched.actor, body, onto)

@@ -95,7 +95,6 @@ end
 type PendingVend = {
     machine: Handle,
     slot: number,
-    tile: TileAddress,
     shelf: shelves.ShelfConfig,
     infinite: boolean,
 }
@@ -149,7 +148,6 @@ function vending.attach(behavior: Definition): ()
                 pending_vends[token] = {
                     machine = machine,
                     slot = i,
-                    tile = tile,
                     shelf = shelf,
                     infinite = infinite,
                 }
@@ -198,7 +196,10 @@ function vending.attach(behavior: Definition): ()
                     value = sim.tick() + sim.ticks(shelf.vend_secs),
                 })
             end
-            sim.sound.play({ sound = "vend", at = pending.tile })
+            local at = machine.tile
+            if at ~= nil then
+                sim.sound.play({ sound = "vend", at = at })
+            end
             ui.update_all({
                 owner = machine,
                 view = build_view(shelf, stock),

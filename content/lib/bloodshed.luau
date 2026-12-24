@@ -54,12 +54,12 @@ type PendingForensics = {
     blood_type: number?,
 }
 
--- Recent blast epicenters, oldest first, each `{ tick, x, y }`. A
+-- Recent blast epicenters, oldest first, each `{ tick, at }`. A
 -- wound within the window of the newest sprays away from it; the
 -- bound is memory hygiene, the window the correlation.
 local EPICENTER_WINDOW_TICKS = 1
 local EPICENTER_KEEP = 8
-local epicenters: { { tick: number, x: number, y: number } } = {}
+local epicenters: { { tick: number, at: TileAddress } } = {}
 local suppressed: { [string]: number } = {}
 local deck_forensics: { [number]: DeckBloodForensics } = {}
 local pending_forensics: { PendingForensics } = {}
@@ -85,10 +85,10 @@ end
 function bloodshed.note_blast(at: TileAddress): ()
     local tick = sim.tick()
     local last = epicenters[#epicenters]
-    if last ~= nil and last.tick == tick and last.x == at.x and last.y == at.y then
+    if last ~= nil and last.tick == tick and last.at.instance == at.instance and last.at.x == at.x and last.at.y == at.y then
         return
     end
-    epicenters[#epicenters + 1] = { tick = tick, x = at.x, y = at.y }
+    epicenters[#epicenters + 1] = { tick = tick, at = at }
     while #epicenters > EPICENTER_KEEP do
         table.remove(epicenters, 1)
     end
@@ -102,14 +102,6 @@ local function sign(n: number): number
     else
         return 0
     end
-end
-
-local function same_tile(a: TileAddress, b: TileAddress): boolean
-    return a.x == b.x
-        and a.y == b.y
-        and a.z == b.z
-        and a.absolute_x == b.absolute_x
-        and a.absolute_y == b.absolute_y
 end
 
 local function blood_decal_at(at: TileAddress): DecalInfo?
@@ -173,7 +165,7 @@ end
 
 local function find_pending(at: TileAddress): PendingForensics?
     for _, entry in pending_forensics do
-        if same_tile(entry.at, at) then
+        if entry.at == at then
             return entry
         end
     end
@@ -251,6 +243,13 @@ function bloodshed.flush_pending(): ()
     end
 end
 
+-- A mark still waiting for its decal goes along with the floor it is on.
+function bloodshed.carry(moved: (at: TileAddress) -> TileAddress?): ()
+    for _, pending in pending_forensics do
+        pending.at = moved(pending.at) or pending.at
+    end
+end
+
 function bloodshed.on_forensics_timer(_ev: TimerFirePayload): ()
     forensics_timer_armed = false
     bloodshed.flush_pending()
@@ -286,13 +285,16 @@ local function spray_facing(victim_at: TileAddress): string?
         if now - e.tick > EPICENTER_WINDOW_TICKS then
             break
         end
-        local dx = sign(victim_at.x - e.x)
+        if e.at.instance ~= victim_at.instance then
+            continue
+        end
+        local dx = sign(victim_at.x - e.at.x)
         if dx > 0 then
             return "e"
         elseif dx < 0 then
             return "w"
         end
-        local dy = sign(victim_at.y - e.y)
+        local dy = sign(victim_at.y - e.at.y)
         if dy > 0 then
             return "s"
         elseif dy < 0 then

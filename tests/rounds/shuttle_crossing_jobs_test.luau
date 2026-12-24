@@ -1,12 +1,12 @@
--- PENDING, P123.149: runs once a ship flies on a map of its own. Rename it to
--- `_test.luau` then. A sale, a wound's blood and a closed chamber that begin
--- before the launch all finish aboard.
+-- What begins aboard before the launch is finished aboard, on another map: a
+-- sale, a wound's blood, a shut chamber and a patient on the way to a table.
 local bench = require("@helpers/shuttle_bench")
 local ui_controls = require("@helpers/ui_controls")
 local FORENSICS = "lunatic/tfs:deck_blood_forensics"
 
-local buyer = bench.world("b", 9, 13)
+local buyer = bench.world("b", 9, 13, { own_map = true })
 local caller, attacker, victim = t.join(), t.join(), t.join()
+local medic, patient = t.join(), t.join()
 bench.stand(caller, 8, 19)
 
 -- Power aboard: a cable over bare plating, a generator and an outlet.
@@ -38,12 +38,16 @@ t.run_ticks(2)
 bench.stand(attacker, 5, 26)
 bench.stand(victim, 6, 26)
 t.give(attacker, "toolbox")
+local table_id = bench.aboard("structure", "optable", 6, 28)
+bench.stand(medic, 5, 28)
+bench.stand(patient, 5, 27)
 
 bench.use(caller, 8, 20, "berth_console")
 bench.last_call()
 -- The chamber's lamp, the mark's record and the sale all wait for a later tick.
 t.click(buyer, 7, 28, assert(t.target_at(buyer, 7, 28, "cadaver_chamber")))
 t.click(attacker, 6, 26, t.body_target(attacker, victim))
+t.drag(medic, 5, 27, t.body_target(medic, patient), 6, 28, assert(t.target_at(medic, 6, 28, "optable")))
 local sold = t.count_items("cola")
 for _ = 1, 2 * t.tick_hz() do
     if t.ledger_rows("region_moved")[1] then
@@ -54,6 +58,11 @@ for _ = 1, 2 * t.tick_hz() do
 end
 bench.crossing(1)
 t.run_seconds(3)
+
+local patient_x, patient_y = t.pos(patient)
+local table_at: any = t.inspect(table_id, "Position")
+assert(patient_x == table_at.x and patient_y == table_at.y, "the patient is laid on the table")
+assert(assert(t.body(patient)).posture == "lying")
 
 assert(t.count_items("cola") > sold, "the machine sells up to the launch")
 local stocked = t.count_items("cola")
