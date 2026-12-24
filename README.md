@@ -15,6 +15,7 @@ This standalone repository is loaded by the lunatic engine through
 | `content/`       | The mod itself: the three optional fixed-name entrypoints (`audiences.luau` for delivery rosters, `visual_effects.luau` for visual effects, then `main.luau` for other top-level declarations), `capabilities.luau`, `part_tree.luau`, `lib/` (shared tables the rosters read), pack rosters (`access/`, `blends/`, `bodies/`, `columns/`, `environments/`, `fixtures/`, `gamemodes/`, `items/`, `kits/`, `machines/`, `reactions/`, `rosters/`, `structures/`, `substances/`) whose `.luau` files return prototype data and register behavior through explicit `Definition:handle` calls, plus `editor.luau` editor declarations and `tuning.luau` feel knobs. |
 | `ui/`           | Restricted TypeScript/TSX gameplay presentation and semantic bindings, delivered separately from client wasm. |
 | `designs/`       | Portable editor regions for embedding in a host map. |
+| `content/regions/` | [Pack-selected shuttles](docs/SHUTTLES.md), flight paths and berth choices. |
 | `maps/`          | Shipped RON maps include `cargo_box.ron`, `closet_cut_test.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
 | `reference/`     | ID catalog and raw preset file bodies; guest programs in `scripts/` are standalone Luau sources, separate from trusted content. |
 | `assets/`        | Sprite, sound and whole-picture source manifests plus the tracked `tg-revision` (verified by `cargo run -p xtask -- bake-atlas`) and `lunatic-revision` (verified by `engine-revision`). |
@@ -75,6 +76,13 @@ while `space_station` first opens preparation (name, ranked jobs, ready,
 countdown). A minimal playable map needs a sealed, floored room and one
 `player_spawn`; `tests/rounds/editor_playtest_test.luau` pins that contract
 for both modes.
+
+### Passenger and tanker routes
+
+On a map with the three berths, watch A for the inbound courier and
+board B for a flight to the upper terminal. Use C with an empty hand
+to fill and dispatch the oil tanker. [Shuttles](docs/SHUTTLES.md)
+describes the controls, cargo cycle and sites a map needs.
 
 ### BoxStation cargo shuttle
 

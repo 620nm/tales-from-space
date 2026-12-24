@@ -1,0 +1,114 @@
+# Passenger flights and crude oil
+
+Start the map as a fresh round. A separate editor preview posted into
+an already running round cannot move regions.
+
+Approach a berth console with an empty hand. Look for the blue A and
+down arrow, the orange B and up arrow or the gold C and oil drop.
+Examine it to check the route and the ship's current operation. A
+passenger can also use the flight panel just inside the cabin, left
+of the center aisle. The destination console announces incoming ships
+and lets nearby viewers know when boarding or loading can begin.
+
+| Berth | Initial service | Using the controls |
+| --- | --- | --- |
+| A · Arrivals | A courier leaves the upper terminal after 9 seconds. | Call the ship from the other end or dispatch the docked ship. |
+| B · Departures | A larger liner waits at the surface. | Use the same controls from either terminal or aboard. |
+| C · Crude oil | An empty tanker takes off after 19 seconds. | Start loading. The loaded trip, discharge and empty return are automatic. |
+
+## Riding a shuttle
+
+Walk through the glass gangway door and the double titanium hatch. Step
+into the cabin and clear the thresholds. A manual passenger dispatch
+allows five seconds for boarding. A moving or open hatch holds the ship.
+The empty gangway stays bolted. The controller checks the power and
+locks on both gangways and the cabin before launch, then releases the
+docked pair after landing. A refused launch releases the boarding doors
+for a retry. If the destination loses power in flight, use a panel to
+turn back. A second click during normal flight reports progress.
+
+The deck, its ceiling, the people aboard, their equipment and the cabin
+air travel together. The middle deck is a separate, physical location.
+A blocked destination keeps the deck in transit. The hull hovers over
+the berth while the controller retries every three seconds.
+Watch from the windows at either end. Each nine-second flight spends
+six seconds over the surface and three at the upper terminal. The hull
+banks and changes apparent size as it climbs.
+The air pushes loose frost on exposed ground into a swirl. A sealed
+concourse shelters its occupants. The cold world's HCN snow accumulates
+in ten-second batches (`content/environments/cryo_hydrocarbon.luau`).
+
+## Tanker operations
+
+The tanker has a bolted 1,000 L hold at the bow. The jacket banks flank
+the central passage. A fixed transfer arm meets the bow at each dock.
+The loader draws up to 250 L of liquid [crude oil](PETROCHEMISTRY.md)
+per stroke. Each gold bar on the manifold marks 250 L aboard. Examine
+the console for the exact contents and delivered total.
+A partial load stays aboard. If the supply runs out, loading can resume
+once the source has more oil. Use the console again to retry.
+
+The tanker leaves only with a full, sealed, uncontaminated load. At the
+refinery, each successful discharge credits the actual delivered volume.
+The return flight requires an empty hold and receipts for the entire load.
+The next load waits for a new order. A permanent supplier and refinery
+can use `unlimited` stationary tanks with explicit `total` blends.
+An empty blend makes the refinery draw off delivered cargo each
+atmosphere pass. A finite supplier or receiver can run dry or fill up.
+
+A live map export retains the deck location and the vessel's authored
+starting blend. The next round starts a new delivery tally. At the
+refinery, the controller drains the load it finds aboard. A tanker
+that reopens empty in transit returns to the surface without credit.
+
+## Mapping a route
+
+The pack chooses designs from [the manifest](../content/regions/manifest.ron).
+Keep `regions.designs` and `regions.placements` out of the host source.
+Under `regions.sites`, reserve three sites per service. Substitute
+`a`, `b` or `c` for the final letter.
+
+| Site | Reference level | Purpose |
+| --- | --- | --- |
+| `apron_a` | 0 | Surface berth and exterior animation origin |
+| `transit_a` | +1 | In-flight deck between the endpoints |
+| `terminal_a` | +2 | Upper berth |
+
+Each group faces north. Reserve two levels for each hull, with a
+support directly below the reference. Use three disjoint footprints,
+including the foundations. Leave the surface approach open overhead
+through +3. Match the empty ground and support at every site. Keep
+fixed wiring, pipes, labels and furnishings outside the movable volume.
+The engine's `docs/mapping/region-library.md` and
+`docs/mapping/region-moves.md` describe admission.
+
+The reference is the center tile of the northernmost row. The deck
+extends south. Both passenger routes try the 9 × 13 liner first and the
+7 × 11 courier second. All three sites must fit. The tanker needs 7 × 11.
+The deck and ceiling are in the individual files under
+[`content/regions/`](../content/regions/). The portable
+[`cargo_box.region`](../designs/cargo_box.region) remains an independent
+editor example.
+
+Place one `berth_console` with the matching lowercase state one tile east
+and one north of each endpoint reference. Place an `airlock` painted
+`public_glass` with `bolted` set one tile north of the reference on
+passenger routes, or a
+`stationary_tank` there for C. The ground console owns the trip. The
+panel is one west and three south of the ship's reference. Its
+destination state lets an exported in-flight deck finish the trip on
+reload. Power the gangway door from the north. The ship's hatch has its
+own motor driving both halves together. A sealed, breathable concourse
+with windows lets passengers watch with the doors shut.
+
+## Design references
+
+The local tgstation maps supply the deck cues. The courier borrows the
+clipped bow, paired doors and passenger rows from
+`_maps/shuttles/arrival/arrival_box.dmm:2-31,57-97,138-272`. The liner
+takes the larger windowed cabin, open aisle and engine bank from
+`_maps/shuttles/emergency/emergency_box.dmm:2-45,349-612`. The tanker
+uses the service hull proportions and machinery layout of
+`_maps/shuttles/cargo/cargo_box.dmm:2-90,92-189` with a dedicated manifold
+and parallel tank banks. The editable hulls, control panels, jump seat
+and pressure jacket are in [the original art](../assets/originals/art/shuttles/).

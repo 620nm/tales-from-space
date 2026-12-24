@@ -549,6 +549,10 @@ for _, spec in WINDOOR_SPECS do
 end
 
 add_group("structure", "build", "doors", {
+    entry("shuttle_hatch", { "door", "hatch", "titanium", "shuttle", "public" }, { "name", "open", "access" }, {
+        flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
+        access_row(""),
+    }),
     entry("airlock_wide", { "door", "airlock", "wide", "double", "cargo", "bulkhead", "access" }, { "name", "access", "dir", "bolted" }, {
         flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
         flag_row("bolted", PROP_BOLTED, GROUP_ACCESS, false),
@@ -603,6 +607,11 @@ for _, spec in DIRECTIONAL_WINDOW_SPECS do
     })
 end
 add_group("structure", "build", "frames", {
+    entry("berth_console", { "shuttle", "dock", "berth", "console" }, { "name", "state" }, nil),
+    entry("flight_panel", { "shuttle", "flight", "panel" }, { "name" }, nil),
+    entry("shuttle_seat", { "shuttle", "seat", "passenger" }, { "name" }, nil),
+    entry("shuttle_tank", { "shuttle", "tank", "jacket" }, { "name" }, nil),
+    entry("shuttle_hold", { "shuttle", "oil", "hold", "manifold" }, { "name" }, nil),
     entry("shuttle_heater", { "shuttle", "cargo", "engine", "heater" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
     entry("shuttle_engine", { "shuttle", "cargo", "propulsion", "engine" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
     entry("shuttle_burst_left", { "shuttle", "cargo", "left", "burst", "engine" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),

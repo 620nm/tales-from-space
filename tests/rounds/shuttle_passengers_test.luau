@@ -1,0 +1,107 @@
+local bench = require("@helpers/shuttle_bench")
+
+-- The narrow route admits the courier. An arriving cabin displaces the outside air,
+-- banks over the surface in midflight and waits for another request after touchdown.
+local observer = bench.world("a", 7, 11)
+assert(t.environment().id == "cryo_hydrocarbon")
+bench.use(observer, 7, 20, "airlock")
+t.run_seconds(1)
+local vacant = assert(t.door_at(7, 20))
+assert(vacant.latches.bolted and not vacant.moving and not vacant.open)
+t.run_seconds(12)
+bench.clean()
+local first = t.ledger_rows("region_moved")
+assert(#first == 1 and first[1].from_site == "terminal_a" and first[1].target_site == "transit_a", bench.read(observer))
+local blowing = false
+for _ = 1, 8 do
+    t.run_seconds(0.5)
+    local _, east = t.wind(9, 21)
+    local _, west = t.wind(5, 21)
+    if east * west < 0 and math.min(math.abs(east), math.abs(west)) > 0.05 then
+        blowing = true
+    end
+end
+assert(blowing, "the approach drives the two sides of the snowfield in opposite directions")
+-- Someone lays a tile on the landing site after launch. The controller waits
+-- in transit and retries once the site is clear, without moving the obstruction.
+assert(t.set_composition(7, 21, "floor", 0, "open"))
+t.run_seconds(2)
+assert(#t.ledger_rows("region_moved") == 1 and #t.ledger_rows("region_move_refused") == 1, bench.read(observer))
+assert(not t.door_at(7, 21) and not t.script_errors()[1])
+assert(t.set_composition(7, 21, "bare", 0, "open"))
+t.run_seconds(4)
+assert(#t.ledger_rows("region_move_refused") == 1 and not t.script_errors()[1])
+local descent = t.ledger_rows("region_moved")
+assert(#descent == 2 and descent[2].target_site == "apron_a", bench.read(observer))
+assert(t.door_at(7, 21), "the courier has docked at the gangway")
+assert(not assert(t.door_at(7, 20)).latches.bolted, "the gangway opens only after docking")
+
+-- A bolted door at the destination still needs a working motor to receive passengers.
+local waiting = bench.world("b", 9, 13, { dark_terminal = true })
+bench.use(waiting, 8, 20, "berth_console")
+t.run_seconds(7)
+bench.clean()
+assert(#t.ledger_rows("region_moved") == 0, bench.read(waiting))
+assert(not assert(t.door_at(7, 20)).latches.bolted)
+assert(not assert(t.door_at(7, 21)).latches.bolted)
+assert(string.find(bench.read(waiting), "gangway power", 1, true), bench.read(waiting))
+
+-- A wider route starts on the planet. Take a passenger through both pressure
+-- doors, use the panel aboard, then take the same cabin back.
+local passenger = bench.world("b", 9, 13)
+local body = t.body_id(passenger)
+local function aboard(y: number): ()
+    local x, row = t.pos(passenger)
+    assert(x == 7 and row == y, string.format("expected (7,%d), got (%d,%d)", y, x, row))
+end
+local function step(direction: "west" | "south" | "north", y: number): ()
+    t.move(passenger, direction)
+    t.run_seconds(0.5)
+    aboard(y)
+end
+step("west", 19)
+for row = 20, 24 do
+    if row == 20 or row == 21 then
+        bench.use(passenger, 7, row, if row == 20 then "airlock" else "shuttle_hatch")
+        t.run_seconds(0.75)
+    end
+    step("south", row)
+end
+local panel = assert(t.target_at(passenger, 6, 24, "flight_panel"))
+bench.use(passenger, 6, 24, "flight_panel")
+bench.use(passenger, 6, 24, "flight_panel")
+t.run_seconds(6)
+bench.clean()
+aboard(39)
+local moves = t.ledger_rows("region_moved")
+assert(#moves == 1 and moves[1].placement == "departures" and moves[1].target_site == "transit_b")
+t.run_seconds(9)
+bench.clean()
+aboard(9)
+assert(t.same_target(panel, assert(t.target_at(passenger, 6, 9, "flight_panel"))))
+bench.use(passenger, 6, 9, "flight_panel")
+t.run_seconds(15)
+bench.clean()
+aboard(24)
+assert(t.body_id(passenger) == body)
+assert(t.same_target(panel, assert(t.target_at(passenger, 6, 24, "flight_panel"))))
+local flights = t.ledger_rows("region_moved")
+assert(#flights == 4 and flights[2].target_site == "terminal_b" and flights[4].target_site == "apron_b")
+
+-- The inner half of the relocated hatch answers a passenger leaving the
+-- cabin. The station's gangway still has its own power after both moves.
+step("north", 23)
+bench.use(passenger, 7, 22, "shuttle_hatch")
+t.run_seconds(0.75)
+step("north", 22)
+step("north", 21)
+bench.use(passenger, 7, 20, "airlock")
+t.run_seconds(0.75)
+step("north", 20)
+step("north", 19)
+t.run_seconds(4)
+bench.clean()
+for y = 20, 22 do
+    local door = assert(t.door_at(7, y))
+    assert(door.powered and not door.open and not door.latches.bolted)
+end

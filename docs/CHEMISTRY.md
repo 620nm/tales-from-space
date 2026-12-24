@@ -29,7 +29,7 @@ This pack's figures:
 
 | what | figure | where it applies |
 |---|---|---|
-| `cv` | `100.0` J/(mol·K), written explicitly | fictional and mixture-shaped leftovers: `phenol`, `diethylamine`, `ash`, `naphtha`, `lube`, `thermite`, `space_cleaner`, `salglu`, `blood`, `toxin`, `tholin` |
+| `cv` | `100.0` J/(mol·K), written explicitly | mixtures and fictional substances including `phenol`, `diethylamine`, `ash`, `naphtha`, `crude_oil`, `lube`, `thermite`, `space_cleaner`, `salglu`, `blood`, `toxin`, `tholin` |
 | `cv` | Dulong–Petit, `3R ≈ 24.9` | elements without a measured figure: `radium`, `lithium` |
 | `cv` | measured, cited in the file | everything with real physics: `water` 75.3 liquid, `chlorine` 33.9, `hydrogen` 20.5, `iodine`/`ammonia`/`co2`/`uf6`/`methane`/`ethane`/`hcn` per phase; `o2`/`n2` keep tg's gas 20 beside cited condensed figures |
 | `molar_mass` | a plausible round number | same set as the flat `cv`, but `tholin` |

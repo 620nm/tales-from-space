@@ -1,0 +1,12 @@
+// Berths advertise space, not ships. Both passenger services try the large cabin first.
+// tg code/controllers/subsystem/mapping.dm:568-581 and shuttle.dm:203-206.
+(
+    placements: [
+        (placement: "arrivals", site: "terminal_a", sites: ["transit_a", "apron_a"],
+         candidates: ["departure_liner", "arrival_courier"]),
+        (placement: "departures", site: "apron_b", sites: ["transit_b", "terminal_b"],
+         candidates: ["departure_liner", "arrival_courier"]),
+        (placement: "tanker", site: "terminal_c", sites: ["transit_c", "apron_c"],
+         candidates: ["oil_tanker"]),
+    ],
+)

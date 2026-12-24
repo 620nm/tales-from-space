@@ -1,0 +1,95 @@
+local berths = require("@lib/shuttles/berths")
+local cargo = require("@lib/shuttles/cargo")
+local dispatch = require("@lib/shuttles/dispatch")
+
+local controls = {}
+local STATUS = "lunatic/tfs:lib.shuttle."
+controls.PREFIX = STATUS
+controls.LABELS = table.freeze({
+    "a", "b", "c", "free_hand", "offline", "boarding_up", "boarding_down", "hatches",
+    "flying_up", "flying_down", "surface", "terminal", "blocked", "loading", "unloading",
+    "waiting", "stalled", "unsafe", "power", "loaded", "returning",
+    "approach_a", "approach_b", "approach_c", "landed_a", "landed_b", "landed_c",
+})
+
+-- A notice runs at the receiving console. Only nearby viewers see the line.
+function controls.timer(ev: TimerFirePayload): ()
+    if ev.key ~= dispatch.NOTICE then
+        dispatch.fire(ev)
+        return
+    end
+    local console = ev.scope_entity
+    local tile = if console then console.tile else nil
+    local route = if console then berths.route(console) else nil
+    local flight = if route then berths.flight(route) else nil
+    if not route or not tile or not flight or flight.serial ~= ev.payload.serial or flight.target ~= tile.z then
+        return
+    end
+    local line = if flight.phase == "ready" then "landed_" else "approach_"
+    sim.message.broadcast({ at = tile, radius = 7, message = sim.msg(STATUS .. line .. route.letter, {}) })
+end
+
+local function status(flight: berths.Flight): Message
+    local phase = flight.phase
+    if phase == "boarding" and flight.hold then
+        phase = if flight.target == 2 then "loaded" else "returning"
+    elseif phase == "boarding" or phase == "flying" then
+        return sim.msg(STATUS .. phase .. (if flight.target == 0 then "_down" else "_up"), {})
+    elseif phase == "ready" then
+        phase = if flight.hold then "waiting" elseif flight.target == 0 then "surface" else "terminal"
+    end
+    return sim.msg(STATUS .. phase, {})
+end
+
+local function gauge(flight: berths.Flight, hold: EntityRef): Message
+    local vessel = sim.resolve(hold)
+    local liters = if vessel then cargo.liters(vessel) else nil
+    if not liters then
+        return sim.msg(STATUS .. "unsafe", {})
+    end
+    return sim.msg(STATUS .. "gauge", {
+        volume = sim.qty(liters, "l"),
+        capacity = sim.qty(cargo.CAPACITY_L, "l"),
+        delivered = sim.qty(flight.delivered, "l"),
+    })
+end
+
+function controls.use(ev: InteractionUsePayload): boolean
+    if ev.canceled then
+        return false
+    end
+    if ev.implement then
+        sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "free_hand", {}) })
+        return true
+    end
+    local route = berths.route(ev.subject)
+    local flight = if route then berths.flight(route) else nil
+    if not route or not flight then
+        sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "offline", {}) })
+        return true
+    end
+    dispatch.operate(route, flight)
+    sim.message.send({ recipient = ev.actor, message = status(flight) })
+    if flight.hold then
+        sim.message.send({ recipient = ev.actor, message = gauge(flight, flight.hold) })
+    end
+    return true
+end
+
+function controls.examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
+    local lines = table.clone(ev.lines)
+    local route = if ev.subject then berths.route(ev.subject) else nil
+    local flight = if route then berths.flight(route) else nil
+    if not route or not flight then
+        lines[#lines + 1] = { key = STATUS .. "offline", message = sim.msg(STATUS .. "offline", {}) }
+        return { lines = lines }
+    end
+    lines[#lines + 1] = { key = STATUS .. "route", message = sim.msg(STATUS .. route.letter, {}) }
+    lines[#lines + 1] = { key = STATUS .. "schedule", message = status(flight) }
+    if flight.hold then
+        lines[#lines + 1] = { key = STATUS .. "gauge", message = gauge(flight, flight.hold) }
+    end
+    return { lines = lines }
+end
+
+return table.freeze(controls)

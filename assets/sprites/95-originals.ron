@@ -10,6 +10,21 @@
 // filesystem. Two files claiming one sprite name is a bake error.
 (
     sprites: [
+        // The exterior follows the center of the flight path through a bank.
+        ("arrival_courier", Anchored(Ase("art/shuttles/arrival_courier.aseprite", "idle"), Center)),
+        ("departure_liner", Anchored(Ase("art/shuttles/departure_liner.aseprite", "idle"), Center)),
+        ("oil_tanker", Anchored(Ase("art/shuttles/oil_tanker.aseprite", "idle"), Center)),
+        ("berth_arrivals", Ase("art/shuttles/berth_arrivals.aseprite", "idle")),
+        ("berth_departures", Ase("art/shuttles/berth_departures.aseprite", "idle")),
+        ("berth_transfer", Ase("art/shuttles/berth_transfer.aseprite", "idle")),
+        ("shuttle_seat", Ase("art/shuttles/shuttle_seat.aseprite", "idle")),
+        ("shuttle_tank", Ase("art/shuttles/shuttle_tank.aseprite", "idle")),
+        ("shuttle_manifold_empty", Ase("art/shuttles/shuttle_manifold.aseprite", "empty")),
+        ("shuttle_manifold_quarter", Ase("art/shuttles/shuttle_manifold.aseprite", "quarter")),
+        ("shuttle_manifold_half", Ase("art/shuttles/shuttle_manifold.aseprite", "half")),
+        ("shuttle_manifold_three_quarters", Ase("art/shuttles/shuttle_manifold.aseprite", "three_quarters")),
+        ("shuttle_manifold_full", Ase("art/shuttles/shuttle_manifold.aseprite", "full")),
+
         // A bar of soap: the same drawing three ways, which is exactly
         // what makes it a proof — one still from a plain PNG, one still
         // from an Aseprite tag, and one animation from a tagged range.

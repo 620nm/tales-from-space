@@ -6,6 +6,12 @@ the unmodeled liquid phase keeps fuel, solvent and feedstock in a beaker.
 The registry's rounded carbon dioxide mass leaves a small bookkeeping
 rounding error in the gas synthesis step.
 
+The tanker carries `crude_oil` as a separate bulk blend. For gameplay, this
+cryo grade stays liquid at all temperatures and uses the pack's mixture
+heat capacity of 100 J/(mol·K). At 200.0 g/mol and 0.80 g/mL, each
+bookkeeping mole occupies 0.25 L. The [tanker](SHUTTLES.md) holds
+4,000 mol in its 1,000 L manifold.
+
 ## The recipe ladder
 
 Every recipe is reachable from the dispenser shelf plus bottles or gas
