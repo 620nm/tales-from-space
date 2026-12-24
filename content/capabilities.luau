@@ -58,7 +58,7 @@ return {
     -- Light crosses levels one tile of distance per level: tg's falloff takes the z
     -- offset unscaled beside x and y (tgstation/code/modules/lighting/lighting_source.dm:277).
     levels = {
-        view = { depth = 3, tint = 0.9, scale = 0.965, offset = { x = 0, y = 0 } },
+        view = { depth = 3, tint = 0.9, scale = 0.94, offset = { x = 0, y = 0 } },
         light = { level_distance = 1 },
         -- A ship overhead (docs/SHUTTLES.md): higher than five levels it is only
         -- its shadow, which reaches the pad before the hull shows. The hull is cut
