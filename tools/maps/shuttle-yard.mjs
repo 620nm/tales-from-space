@@ -92,8 +92,6 @@ function concourse(z, bow, title) {
   fill(z, HALL.x1, top + 2, HALL.x1, bow - 3, GLASS);
   fill(z + 1, HALL.x0, top, HALL.x1, bow - 1, PLATING);
   for (let y = top + 1; y <= bow - 2; y++) for (let x = HALL.x0 + 1; x < HALL.x1; x++) breathable(z, x, y);
-  // Not wall lights: one on a deck's level can refuse the move as an
-  // `external_dependency` (docs/SHUTTLES.md, "Mapping a route").
   for (const x of [7, 15, 23]) place(z, x, top + 1, "floodlight");
   place(z, 16, top + 1, "digital_clock", `"mount": "north"`);
   for (const berth of BERTHS) {
