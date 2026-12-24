@@ -230,19 +230,23 @@ local function move(route: Route, flight: Flight, level: number, hold: Handle?):
     -- Only a landing is announced, so only a landing may crush. Whatever is in
     -- the way of a launch still holds the ship at its berth.
     local landing = level == 1
+    local hull = if landing then nil else berths.hull(route, flight)
+    local heading = if level == 0 then "_up" else "_down"
     local request = sim.maps.move_region({
         instance = at.instance,
         placement = route.placement,
         target_site = if level ~= 1 then "transit_" .. route.letter else berths.destination(route, flight.target),
         occupants = if landing then crush.OCCUPANTS else "refuse",
         built = if landing then crush.BUILT else "refuse",
+        -- The picture of the climb and the approach (content/regions/motions.ron).
+        track = if hull then hull.ship .. "_" .. route.letter .. heading else nil,
     })
     receipts.expect_move(route, flight, request)
 end
 
 local function refused(route: Route, flight: Flight, reason: string?): ()
     if reason == "stale_instance" or reason == "not_owner" or reason == "unknown_placement"
-        or reason == "unknown_site" or reason == "bounds" or reason == "facing" or reason == "volume"
+        or reason == "unknown_site" or reason == "unknown_track" or reason == "bounds" or reason == "facing" or reason == "volume"
     then
         advance(route, flight, "offline", nil, reason)
     else

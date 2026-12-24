@@ -2,6 +2,7 @@
 // Allow six seconds over the apron and four over the upper terminal: ten in
 // all, FLIGHT_SECONDS in content/lib/shuttles/timings.luau.
 // The transfer between columns takes place out of sight, at zero opacity.
+// content/lib/shuttles/dispatch.luau names a track by ship, berth and direction.
 (
     paths: [
         (key: "arrival_courier", frames: [
@@ -139,61 +140,61 @@
         ]),
     ],
     tracks: [
-        (placement: "arrivals", design: "arrival_courier", from: "apron_a", to: "transit_a",
+        (key: "courier_a_up",
          sprite: "arrival_courier", visual_layer: "effects", repeat_last: true, sections: [
              (anchor: "apron_a", path: "arrival_courier", duration_s: 6.0, reverse: false),
              (anchor: "terminal_a", path: "high_arrival_courier", duration_s: 4.0, reverse: true),
              (anchor: "terminal_a", path: "hold_arrival_courier", duration_s: 3.0, reverse: false),
          ]),
-        (placement: "arrivals", design: "arrival_courier", from: "terminal_a", to: "transit_a",
+        (key: "courier_a_down",
          sprite: "arrival_courier", visual_layer: "effects", repeat_last: true, sections: [
              (anchor: "terminal_a", path: "high_arrival_courier", duration_s: 4.0, reverse: false),
              (anchor: "apron_a", path: "arrival_courier", duration_s: 6.0, reverse: true),
              (anchor: "apron_a", path: "hold_arrival_courier", duration_s: 3.0, reverse: false),
          ]),
-        (placement: "arrivals", design: "departure_liner", from: "apron_a", to: "transit_a",
+        (key: "liner_a_up",
          sprite: "departure_liner", visual_layer: "effects", repeat_last: true, sections: [
              (anchor: "apron_a", path: "departure_liner", duration_s: 6.0, reverse: false),
              (anchor: "terminal_a", path: "high_departure_liner", duration_s: 4.0, reverse: true),
              (anchor: "terminal_a", path: "hold_departure_liner", duration_s: 3.0, reverse: false),
          ]),
-        (placement: "arrivals", design: "departure_liner", from: "terminal_a", to: "transit_a",
+        (key: "liner_a_down",
          sprite: "departure_liner", visual_layer: "effects", repeat_last: true, sections: [
              (anchor: "terminal_a", path: "high_departure_liner", duration_s: 4.0, reverse: false),
              (anchor: "apron_a", path: "departure_liner", duration_s: 6.0, reverse: true),
              (anchor: "apron_a", path: "hold_departure_liner", duration_s: 3.0, reverse: false),
          ]),
-        (placement: "departures", design: "departure_liner", from: "apron_b", to: "transit_b",
+        (key: "liner_b_up",
          sprite: "departure_liner", visual_layer: "effects", repeat_last: true, sections: [
              (anchor: "apron_b", path: "departure_liner", duration_s: 6.0, reverse: false),
              (anchor: "terminal_b", path: "high_departure_liner", duration_s: 4.0, reverse: true),
              (anchor: "terminal_b", path: "hold_departure_liner", duration_s: 3.0, reverse: false),
          ]),
-        (placement: "departures", design: "departure_liner", from: "terminal_b", to: "transit_b",
+        (key: "liner_b_down",
          sprite: "departure_liner", visual_layer: "effects", repeat_last: true, sections: [
              (anchor: "terminal_b", path: "high_departure_liner", duration_s: 4.0, reverse: false),
              (anchor: "apron_b", path: "departure_liner", duration_s: 6.0, reverse: true),
              (anchor: "apron_b", path: "hold_departure_liner", duration_s: 3.0, reverse: false),
          ]),
-        (placement: "departures", design: "arrival_courier", from: "apron_b", to: "transit_b",
+        (key: "courier_b_up",
          sprite: "arrival_courier", visual_layer: "effects", repeat_last: true, sections: [
              (anchor: "apron_b", path: "arrival_courier", duration_s: 6.0, reverse: false),
              (anchor: "terminal_b", path: "high_arrival_courier", duration_s: 4.0, reverse: true),
              (anchor: "terminal_b", path: "hold_arrival_courier", duration_s: 3.0, reverse: false),
          ]),
-        (placement: "departures", design: "arrival_courier", from: "terminal_b", to: "transit_b",
+        (key: "courier_b_down",
          sprite: "arrival_courier", visual_layer: "effects", repeat_last: true, sections: [
              (anchor: "terminal_b", path: "high_arrival_courier", duration_s: 4.0, reverse: false),
              (anchor: "apron_b", path: "arrival_courier", duration_s: 6.0, reverse: true),
              (anchor: "apron_b", path: "hold_arrival_courier", duration_s: 3.0, reverse: false),
          ]),
-        (placement: "tanker", design: "oil_tanker", from: "apron_c", to: "transit_c",
+        (key: "tanker_c_up",
          sprite: "oil_tanker", visual_layer: "effects", repeat_last: true, sections: [
              (anchor: "apron_c", path: "oil_tanker", duration_s: 6.0, reverse: false),
              (anchor: "terminal_c", path: "high_oil_tanker", duration_s: 4.0, reverse: true),
              (anchor: "terminal_c", path: "hold_oil_tanker", duration_s: 3.0, reverse: false),
          ]),
-        (placement: "tanker", design: "oil_tanker", from: "terminal_c", to: "transit_c",
+        (key: "tanker_c_down",
          sprite: "oil_tanker", visual_layer: "effects", repeat_last: true, sections: [
              (anchor: "terminal_c", path: "high_oil_tanker", duration_s: 4.0, reverse: false),
              (anchor: "apron_c", path: "oil_tanker", duration_s: 6.0, reverse: true),
