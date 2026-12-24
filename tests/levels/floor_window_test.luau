@@ -95,7 +95,7 @@ local wx, wy = t.pos(window_body)
 assert(wx == 5 and wy == 1, "the window room's body spawns at (5, 1), got (" .. wx .. ", " .. wy .. ")")
 
 -- 1. Sight down: through the hole and each window, not through solid floor.
--- Each body checks the floor it stands on: the level below draws 0.965 smaller
+-- Each body checks the floor it stands on: the level below draws 0.94 smaller
 -- about the eye (content/capabilities.luau), so a hole also shows a sliver of
 -- the tile beyond it, never the one under the eye.
 assert(#t.seen_composition(hole_body, 2, 1, BASEMENT) > 0, "the basement shows through the hole")

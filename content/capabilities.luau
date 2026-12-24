@@ -53,8 +53,9 @@ return {
     -- below (MAX_EXPECTED_Z_DEPTH, tgstation/code/__DEFINES/layers.dm:393, counts
     -- plane offsets below the top, tgstation/code/controllers/subsystem/mapping.dm:795-819),
     -- each 0.9 darker (tgstation/code/_onclick/hud/rendering/render_plate.dm:47) and
-    -- 0.965 smaller (tgstation/code/_onclick/hud/rendering/plane_master_group.dm:181),
-    -- straight down.
+    -- 0.94 smaller, straight down. tg uses 0.965
+    -- (tgstation/code/_onclick/hud/rendering/plane_master_group.dm:181); a ship
+    -- coming down reads too weakly with it.
     -- Light crosses levels one tile of distance per level: tg's falloff takes the z
     -- offset unscaled beside x and y (tgstation/code/modules/lighting/lighting_source.dm:277).
     levels = {
