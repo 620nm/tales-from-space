@@ -30,7 +30,15 @@ local SNOW = {
     cap_m = 0.01,
     extinction_per_m = 0.41,
     -- Pale blue HCN frost flakes; 2 cm, falling at 1 m/s.
-    look = { tint = "#A8D4EA", particle_m = 0.02, fall_m_s = 1.0, particles_per_m2 = 40 },
+    look = {
+        tint = "#A8D4EA",
+        particle_m = 0.02,
+        fall_m_s = 1.0,
+        particles_per_m2 = 40,
+        -- Snow a blast lifts, chosen by eye: streaks that show the swirl round a
+        -- ship and fade before they reach the end of its blast.
+        loft = { flakes_per_kg = 120, height_m = 1.5, life_s = 1.6 },
+    },
 }
 
 return {

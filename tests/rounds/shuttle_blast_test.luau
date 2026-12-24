@@ -41,17 +41,20 @@ for index, tiles in TILES_OFF do
     assert(x == SIDE + tiles, `nobody has moved before the launch: {tiles} tiles off stands at {x}`)
 end
 
-local west_kg, east_kg, south_kg = 0, 0, 0
+local west_kg, east_kg, south_kg, flakes = 0, 0, 0, 0
 for _ = 1, 6 do
     t.run_seconds(0.5)
     local kg, east = t.loft(15, ROW)
     west_kg += if east < 0 then kg else 0
-    kg, east = t.loft(25, ROW)
+    local _, drawn
+    kg, east, _, drawn = t.loft(25, ROW)
+    flakes += drawn
     east_kg += if east > 0 then kg else 0
     local south, _, north = t.loft(20, 43)
     south_kg += if north < 0 then south else 0
 end
 assert(west_kg > 0 and east_kg > 0 and south_kg > 0, `outward snow: {west_kg}, {east_kg}, {south_kg} kg/m2`)
+assert(flakes > 0, "and whoever stands there is shown it")
 
 t.run_seconds(3)
 for index, tiles in TILES_OFF do

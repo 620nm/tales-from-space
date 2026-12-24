@@ -3,13 +3,15 @@
 -- hull's own: 7 by 11 tiles or 9 by 13. `content/lib/shuttles/blast.luau`
 -- starts and stops them.
 --
--- Grains fly four tiles a step at most, which 8 m/s already reaches; the rest of
--- the speed carries snow past the middle of the reach. A quarter of the loose
--- snow lifts each half second, so a covered pad is bare after about five.
+-- Grains fly four tiles a step at most, which 8 m/s already reaches. A quarter
+-- of the loose snow lifts each half second, so a covered pad is bare after about
+-- five. The swirl moves nobody and settles nothing: it bends the flakes' flight
+-- round the hull. It is faster than the jet so that they curl instead of
+-- streaming straight off.
 local timings = require("@lib/shuttles/timings")
 
-local JET_M_S = 10
-local SWIRL_M_S = 2
+local JET_M_S = 8
+local SWIRL_M_S = 14
 local REACH_TILES = 6
 local LIFT = 0.25
 
