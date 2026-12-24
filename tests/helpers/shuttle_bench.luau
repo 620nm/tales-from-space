@@ -87,9 +87,14 @@ function bench.world(letter: string, width: number, height: number, options: Set
     local function site(name: string, y: number, z: number): ()
         local volume: { string } = {}
         for row = y, y + height - 1 do
-            levels[z - 1][row + 1] = margin .. string.rep("|", width) .. margin
+            -- The surface pad is the plain ground around it.
+            if z > 0 then
+                levels[z - 1][row + 1] = margin .. string.rep("|", width) .. margin
+            end
             for layer = z, z + 1 do
-                levels[layer][row + 1] = margin .. string.rep("v", width) .. margin
+                if z > 0 then
+                    levels[layer][row + 1] = margin .. string.rep("v", width) .. margin
+                end
                 for column = X - width // 2, X + width // 2 do
                     volume[#volume + 1] = string.format("(x:%d,y:%d,z:%d)", column, row, layer)
                 end

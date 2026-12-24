@@ -15,12 +15,6 @@ local function step(player: number, direction: Direction, count: number): ()
     end
 end
 
-local function lay(y: number, from: number, to: number): ()
-    for x = from, to do
-        assert(t.set_composition(x, y, "floor", 0, "open"))
-    end
-end
-
 local function spawn(kind: string, prototype: string, x: number, y: number): number
     local made: any = t.staff_edit({ Spawn = { kind = kind, prototype = prototype, pos = { x = x, y = y, z = 0 } } })
     t.run_ticks(2)
@@ -50,11 +44,24 @@ local function lying(id: string): { string }
     return found
 end
 
+-- The courier's clipped corners. A pad is open ground, so things pushed off the
+-- deck can come to rest in them, beside the hull.
+local CORNERS = {
+    ["4,21"] = true,
+    ["5,21"] = true,
+    ["4,22"] = true,
+    ["9,21"] = true,
+    ["10,21"] = true,
+    ["10,22"] = true,
+    ["4,31"] = true,
+    ["10,31"] = true,
+}
+
 local function outside(tiles: { string }, half_width: number, length: number): boolean
     for _, tile in tiles do
         local x, y = string.match(tile, "(%d+),(%d+)")
         local column, row = tonumber(x) or 7, tonumber(y) or 21
-        if math.abs(column - 7) <= half_width and row >= 21 and row < 21 + length then
+        if math.abs(column - 7) <= half_width and row >= 21 and row < 21 + length and not CORNERS[tile] then
             return false
         end
     end
@@ -75,7 +82,6 @@ end
 -- watching from outside the body, and the watcher is nobody's victim.
 local first = bench.world("a", 7, 11, { outdoors = true })
 local second, third = t.join(), t.join()
-lay(23, 4, 6)
 step(first, "east", 4)
 step(second, "east", 3)
 step(third, "east", 2)
@@ -118,7 +124,6 @@ t.drop(shut_in)
 t.run_ticks(2)
 bench.use(hauler, 2, 25, "locker")
 assert(assert(t.structure_at(2, 25)).state == "closed")
-lay(24, 3, 6)
 t.pull(hauler, 2, 25, assert(t.target_at(hauler, 2, 25, "locker")))
 step(hauler, "east", 4)
 assert(assert(t.structure_at(5, 24)).id == "locker", "the locker stands on the pad")
@@ -154,7 +159,6 @@ t.run_seconds(1)
 bench.use(caller, 8, 20, "berth_console")
 t.run_seconds(6)
 local newcomer = t.join()
-lay(23, 3, 5)
 step(newcomer, "east", 3)
 local newcomer_x, newcomer_y = t.pos(newcomer)
 assert(newcomer_x == 5 and newcomer_y == 23)
@@ -173,7 +177,6 @@ assert(rows[1].fields.sender_name == sender, "the row names who sent the ship")
 -- nothing can lie. Its remains go to an open tile beside that, with the blood.
 local walled = bench.world("a", 7, 11, { outdoors = true })
 local witness = t.join()
-lay(23, 4, 5)
 step(walled, "east", 3)
 for y = 20, 32 do
     for _, x in { 3, 11 } do
@@ -183,9 +186,9 @@ end
 for x = 3, 11 do
     assert(t.set_composition(x, 32, "wall", 0))
 end
--- The clipped corners of the hull are open ground too.
-for _, tile in { { 4, 21 }, { 5, 21 }, { 4, 22 }, { 9, 21 }, { 10, 21 }, { 10, 22 }, { 4, 31 }, { 10, 31 } } do
-    assert(t.set_composition(tile[1], tile[2], "wall", 0, "open"))
+for corner in CORNERS do
+    local x, y = string.match(corner, "(%d+),(%d+)")
+    assert(t.set_composition(tonumber(x) or 0, tonumber(y) or 0, "wall", 0))
 end
 until_moved(1)
 t.sounds(witness)
@@ -212,7 +215,6 @@ assert(table.find(t.sounds(witness), "gib"), "the death is heard")
 local bystander = bench.world("a", 7, 11, { outdoors = true })
 local crowd = { t.join(), t.join(), t.join() }
 local locker = spawn("structure", "locker", 2, 25)
-lay(25, 3, 7)
 step(bystander, "south", 1)
 bench.use(bystander, 2, 25, "locker")
 local packed: { [string]: boolean } = {}
@@ -226,8 +228,6 @@ bench.use(bystander, 2, 25, "locker")
 t.staff_edit({ Move = { target = locker, pos = { x = 6, y = 25, z = 0 } } })
 t.run_ticks(2)
 assert(#t.bodies_at(2, 25) == 0 and assert(t.structure_at(6, 25)).state == "closed", "all three are shut in")
-lay(24, 4, 4)
-lay(21, 4, 4)
 spawn("structure", "chem_heater", 4, 24)
 step(bystander, "east", 1)
 t.give(bystander, "beaker")
@@ -259,3 +259,35 @@ for heater_x = 0, 14 do
         assert(not standing or standing.id ~= "chem_heater", "the machine is gone")
     end
 end
+
+-- In the shuttle yard two people walk from the snowfield onto pad A, over
+-- nothing but the map's own ground. The one who stays dies as the courier
+-- touches down. The one who heeds the warning walks off again and lives.
+t.world_file("shuttle_yard.ron", 0, "free_build")
+local stays, leaves = t.join(), t.join()
+t.run_seconds(1)
+for player, lane in { [stays] = 35, [leaves] = 38 } do
+    t.staff_edit({ Move = { target = t.body_id(player), pos = { x = 15, y = lane, z = 0 } } })
+end
+t.run_ticks(2)
+step(stays, "west", 5)
+step(leaves, "west", 4)
+local pad_x, pad_y = t.pos(stays)
+assert(pad_x == 10 and pad_y == 35, string.format("the first walks to the middle of the pad, not %d,%d", pad_x, pad_y))
+pad_x, pad_y = t.pos(leaves)
+assert(pad_x == 11 and pad_y == 38, string.format("the second walks onto it too, not %d,%d", pad_x, pad_y))
+local dies, lives = t.body_id(stays), t.body_id(leaves)
+until_moved(1)
+t.run_seconds(3)
+step(leaves, "east", 4)
+until_moved(2)
+local touchdown = t.ledger_rows("region_moved")[2]
+assert(touchdown.target_site == "apron_a" and not pcall(t.body, stays), "whoever stays is dead as the ship is down")
+t.run_seconds(1)
+nothing_refused()
+rows = crushed()
+assert(#rows == 1 and rows[1].tick == touchdown.tick, "one death, at the touchdown, not " .. #rows)
+assert(tostring(rows[1].fields.body) == tostring(dies) and rows[1].fields.ship == "courier")
+assert(t.body_id(leaves) == lives and assert(t.body(leaves)).animate, "whoever walked off lives")
+pad_x, pad_y = t.pos(leaves)
+assert(pad_x == 15 and pad_y == 38, string.format("and is left where they stood, not %d,%d", pad_x, pad_y))
