@@ -80,8 +80,7 @@ bench.clean()
 assert(said(visitor, "Access denied. Flight controls need"))
 assert(#t.ledger_rows("region_moved") == 0, bench.read(visitor))
 
--- The first scheduled ship tells whoever stands under it. A laid floor makes it
--- hold, and it keeps marking the pad for that long.
+-- The first scheduled ship tells whoever stands under it, floor or no floor.
 local stander = bench.world("a", 7, 11, { outdoors = true })
 for x = 3, 5 do
     if x > 3 then
@@ -94,8 +93,3 @@ t.run_seconds(9)
 local notice = warned()[1] :: any
 assert(#warned() == 1 and notice.fields.on_pad == "1", "one body stands on the pad")
 assert(said(stander, "Get off the pad"))
-t.run_seconds(12)
-assert(#t.ledger_rows("region_move_refused") > 0 and not t.script_errors()[1])
-t.received(stander)
-t.run_seconds(timings.MARKING_PULSE_SECONDS + 1)
-assert(outlines(stander) > 0 and #warned() == 1, "a holding ship keeps its outline on the pad")

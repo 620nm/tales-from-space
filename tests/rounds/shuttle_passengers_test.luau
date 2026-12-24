@@ -23,17 +23,13 @@ for _ = 1, 8 do
     end
 end
 assert(blowing, "the approach drives the two sides of the snowfield in opposite directions")
--- Someone lays a tile on the landing site after launch. The controller waits
--- in transit and retries once the site is clear, without moving the obstruction.
+-- A tile laid on the landing site after launch does not hold the ship up.
 assert(t.set_composition(7, 21, "floor", 0, "open"))
-t.run_seconds(3)
-assert(#t.ledger_rows("region_moved") == 1 and #t.ledger_rows("region_move_refused") == 1, bench.read(observer))
-assert(not t.door_at(7, 21) and not t.script_errors()[1])
-assert(t.set_composition(7, 21, "bare", 0, "open"))
 t.run_seconds(4)
-assert(#t.ledger_rows("region_move_refused") == 1 and not t.script_errors()[1])
+bench.clean()
 local descent = t.ledger_rows("region_moved")
 assert(#descent == 2 and descent[2].target_site == "apron_a", bench.read(observer))
+assert(descent[2].tick - descent[1].tick == (timings.CUE_SECONDS + timings.FLIGHT_SECONDS) * t.tick_hz())
 assert(t.door_at(7, 21), "the courier has docked at the gangway")
 assert(not assert(t.door_at(7, 20)).latches.bolted, "the gangway opens only after docking")
 
@@ -65,6 +61,13 @@ local function emergency_stop(): (number, number)
     t.run_seconds(7)
     assert(not assert(t.door_at(7, 20)).powered)
     assert(string.find(bench.read(operator), "gangway power", 1, true), bench.read(operator))
+    t.received(operator)
+    t.run_seconds(timings.MARKING_PULSE_SECONDS)
+    local marked = false
+    for _, frame in t.received(operator) do
+        marked = marked or (frame :: any).kind == "VisualEmitEvent"
+    end
+    assert(marked, "a holding ship keeps its outline on the pad")
     bench.use(operator, 8, 20, "berth_console")
     t.run_seconds(0.5)
     assert(assert(t.door_at(7, 20)).latches.bolted and assert(t.door_at(7, 21)).latches.bolted)

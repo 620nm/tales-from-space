@@ -2,6 +2,7 @@
 -- starts a flight clock. The second move has independent admission and retries.
 local berths = require("@lib/shuttles/berths")
 local cargo = require("@lib/shuttles/cargo")
+local crush = require("@lib/shuttles/crush")
 local engines = require("@lib/shuttles/engines")
 local jolt = require("@lib/shuttles/jolt")
 local receipts = require("@lib/shuttles/receipts")
@@ -224,10 +225,15 @@ local function move(route: Route, flight: Flight, level: number, hold: Handle?):
     if not at then
         return
     end
+    -- Only a landing is announced, so only a landing may crush. Whatever is in
+    -- the way of a launch still holds the ship at its berth.
+    local landing = level == 1
     local request = sim.maps.move_region({
         instance = at.instance,
         placement = route.placement,
         target_site = if level ~= 1 then "transit_" .. route.letter else berths.destination(route, flight.target),
+        occupants = if landing then crush.OCCUPANTS else "refuse",
+        built = if landing then crush.BUILT else "refuse",
     })
     receipts.expect_move(route, flight, request)
 end
