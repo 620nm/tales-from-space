@@ -970,7 +970,6 @@
   "lunatic/tfs:iv_drip.detached": "The IV drip needle is removed from you.",
   "lunatic/tfs:iv_drip.full": "The IV bag is full.",
   "lunatic/tfs:iv_drip.low_blood": "The patient has too little blood for an IV.",
-  "lunatic/tfs:iv_drip.reconnect": "The IV drip moved with you. Reconnect the line to resume treatment.",
   "lunatic/tfs:iv_drip.rip_room": "The IV drip needle rips free from its patient.",
   "lunatic/tfs:iv_drip.ripped": "The IV drip needle is ripped out of you, leaving a bleeding wound.",
   "lunatic/tfs:lib.air_alarm.access_denied": "Access denied.",

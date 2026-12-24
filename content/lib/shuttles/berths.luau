@@ -205,6 +205,20 @@ local function console_at(instance: MapInstance, site: string): Handle?
     return if controls.next_cursor == nil then found else nil
 end
 
+-- The map that has the berth `site`, for a panel whose own trip is lost: the
+-- one with a console of that service, else the round's join map.
+function berths.home(site: string): MapInstance?
+    local _, letter = split(site)
+    for _, console in sim.query.entities({ prototype = "berth_console", limit = 32 }).entities do
+        local _, served = split(console.state)
+        local tile = console.tile
+        if tile and served and served == letter then
+            return tile.instance
+        end
+    end
+    return sim.join_instance()
+end
+
 -- The service whose ship came down on `site`, and which of its berths that is.
 function berths.landed(at: TileAddress, site: string): (Route?, Stop?)
     local stop = split(site)
@@ -284,7 +298,7 @@ local function frame_of(instance: MapInstance, placement: string, hull: Hull): F
 end
 
 -- The map the ship is on, by whichever of its own fixtures is left.
-local function aboard(route: Route, flight: Flight): MapInstance?
+function berths.aboard(route: Route, flight: Flight): MapInstance?
     for _, ref in { flight.panel, flight.hold, flight.hatch } :: { EntityRef } do
         local thing = sim.resolve(ref)
         local tile = if thing then thing.tile else nil
@@ -298,7 +312,7 @@ end
 
 -- How the ship lies now, wherever it is.
 function berths.deck(route: Route, flight: Flight): Frame?
-    local instance = aboard(route, flight)
+    local instance = berths.aboard(route, flight)
     return if instance then frame_of(instance, route.placement, berths.hull(flight)) else nil
 end
 
@@ -321,16 +335,37 @@ function berths.reach(hull: Hull): number
     return hull.half_width + hull.length // 2
 end
 
-function berths.under(hull: Hull, frame: Frame, at: TileAddress): boolean
+-- How far a tile is to starboard of the gate and toward the stern, or nil when
+-- it is outside the outline or on another map. Any level counts.
+local function within(hull: Hull, frame: Frame, at: TileAddress): (number?, number?)
     local gate, x, y = frame.gate, frame.aft_x, frame.aft_y
     local dx, dy = at.x - gate.x, at.y - gate.y
     local across, along = dx * y - dy * x, dx * x + dy * y
-    return at.instance == gate.instance
-        and at.z == gate.z
-        and across >= -hull.half_width
-        and across <= hull.half_width
-        and along >= 0
-        and along < hull.length
+    if
+        at.instance ~= gate.instance
+        or across < -hull.half_width
+        or across > hull.half_width
+        or along < 0
+        or along >= hull.length
+    then
+        return nil, nil
+    end
+    return across, along
+end
+
+function berths.under(hull: Hull, frame: Frame, at: TileAddress): boolean
+    return at.z == frame.gate.z and within(hull, frame, at) ~= nil
+end
+
+-- Where a tile of the ship is after a move, or nil for a tile that stayed.
+function berths.carry(hull: Hull, from: Frame, to: Frame, at: TileAddress): TileAddress?
+    local up = at.z - from.gate.z
+    local across, along = within(hull, from, at)
+    if not across or not along or up < 0 or up > 1 then
+        return nil
+    end
+    local floor = berths.at(to, across, along)
+    return if floor and up == 1 then sim.map_tile(floor, floor.x, floor.y, floor.z + 1) else floor
 end
 
 function berths.tank(route: Route, flight: Flight, stop: Stop): Handle?

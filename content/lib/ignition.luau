@@ -229,8 +229,8 @@ type Tending = {
     anchored: boolean,
 }
 
--- Cells whose tending task is running, by "x:y:z" of the plane-absolute
--- tile; planes share those, so a key holds a row per plane.
+-- Cells whose tending task is running, by "x:y:z" on their own map; maps share
+-- those, so a key holds a row per map.
 local tending: { [string]: { Tending } } = {}
 
 local CARDINALS = {
@@ -284,7 +284,7 @@ end
 ignition.tile_beside = tile_beside
 
 local function cell_key(at: TileAddress): string
-    return at.absolute_x .. ":" .. at.absolute_y .. ":" .. at.z
+    return at.x .. ":" .. at.y .. ":" .. at.z
 end
 
 local function tending_row(key: string, at: TileAddress): Tending?
@@ -349,7 +349,6 @@ local function ensure_tending(at: TileAddress, anchored: boolean): Tending
         end
         stop_tending(held)
     end
-    local instance = at.instance
     local row: Tending = {
         at = at,
         key = key,
@@ -367,15 +366,17 @@ local function ensure_tending(at: TileAddress, anchored: boolean): Tending
     sim.spawn_task("round", function()
         while true do
             sim.sleep(SPREAD_SECONDS)
-            local rows = tending[key]
+            local rows = tending[row.key]
             if rows == nil or table.find(rows, row) == nil then
                 return
             end
-            if not instance.alive then
+            -- The cell may have moved with its deck (`ignition.carry`).
+            local cell = row.at
+            if not cell.instance.alive then
                 stop_tending(row)
                 return
             end
-            local reading = sim.matter_read(at.matter)
+            local reading = sim.matter_read(cell.matter)
             if reading == nil then
                 stop_tending(row)
                 return
@@ -383,13 +384,13 @@ local function ensure_tending(at: TileAddress, anchored: boolean): Tending
             local current_tick = sim.tick()
             local quiet = not row.lit and current_tick - row.latched >= spread_ticks * QUIET_SPREADS
             if quiet or not burnable(reading, "tending") then
-                clear_latch(at, reading)
+                clear_latch(cell, reading)
                 stop_tending(row)
                 return
             end
             row.visited = current_tick
             if row.lit then
-                spread(at)
+                spread(cell)
             end
         end
     end)
@@ -416,6 +417,31 @@ expose = function(at: TileAddress, heat_k: number): boolean
     return true
 end
 ignition.expose = expose
+
+-- Fires on a floor that has moved burn on where `moved` says their cells are
+-- now; it answers nil for a cell that stayed.
+function ignition.carry(moved: (at: TileAddress) -> TileAddress?): ()
+    local rows: { Tending } = {}
+    for _, bucket in tending do
+        for _, row in bucket do
+            rows[#rows + 1] = row
+        end
+    end
+    for _, row in rows do
+        local to = moved(row.at)
+        if to ~= nil then
+            stop_tending(row)
+            row.at = to
+            row.key = cell_key(to)
+            local bucket = tending[row.key]
+            if bucket == nil then
+                tending[row.key] = { row }
+            else
+                bucket[#bucket + 1] = row
+            end
+        end
+    end
+end
 
 function ignition.spark(at: TileAddress): ()
     sim.visual.emit({ effect = IGNITION_EFFECT, at = at })

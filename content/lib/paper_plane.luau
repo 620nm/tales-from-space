@@ -7,6 +7,7 @@
 -- different appearance state, so it keeps its writing.
 local ignition = require("@lib/ignition")
 local residue_kinds = require("@lib/residue_kinds")
+local tile_key = require("@lib/tile_key")
 
 local paper_plane = {}
 
@@ -27,7 +28,7 @@ paper_plane.ONFIRE_STATE = "onfire"
 -- Entity fields holding the heading a plane surfed off with (0, 0 = none).
 paper_plane.HEADING_X_VAR = "lunatic/tfs:plane_heading_x"
 paper_plane.HEADING_Y_VAR = "lunatic/tfs:plane_heading_y"
--- Entity field listing the holes ("x:y:z", plane-absolute) this plane has
+-- Entity field listing the holes (`tile_key`) this plane has
 -- surfed since it last rested from a throw, drop or support loss.
 paper_plane.SURFED_VAR = "lunatic/tfs:plane_surfed"
 
@@ -135,16 +136,12 @@ local function updraft(at: TileAddress, landing: TileAddress?): Updraft?
 end
 paper_plane.updraft = updraft
 
-local function hole_key(at: TileAddress): string
-    return at.absolute_x .. ":" .. at.absolute_y .. ":" .. at.z
-end
-
 local function has_surfed(item: Handle, at: TileAddress): boolean
     local surfed = sim.field.get(item, paper_plane.SURFED_VAR)
     if type(surfed) ~= "table" then
         return false
     end
-    local key = hole_key(at)
+    local key = tile_key.of(at)
     for _, held in surfed do
         if held == key then
             return true
@@ -164,7 +161,7 @@ local function mark_surfed(item: Handle, at: TileAddress, cause: MotionCause): (
             end
         end
     end
-    surfed[#surfed + 1] = hole_key(at)
+    surfed[#surfed + 1] = tile_key.of(at)
     sim.field.set({ entity = item, key = paper_plane.SURFED_VAR, value = surfed })
 end
 

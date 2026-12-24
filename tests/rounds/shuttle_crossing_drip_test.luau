@@ -1,11 +1,10 @@
--- PENDING, P123.148: runs once a ship flies on a map of its own. Rename it to
--- `_test.luau` then. A drip and a fire aboard both go on through a launch that
--- takes them to another map.
+-- A drip and a fire aboard both go on through a launch that takes them to
+-- another map.
 local bench = require("@helpers/shuttle_bench")
 local ignition_room = require("@helpers/ignition_room")
 local iv_drip = require("@helpers/iv_drip")
 
-local caller = bench.world("b", 9, 13)
+local caller = bench.world("b", 9, 13, { own_map = true })
 local nurse, patient = t.join(), t.join()
 local stand = bench.aboard("structure", "iv_drip", 6, 27)
 bench.aboard("item", "blood_pack.o_minus", 7, 28)
@@ -31,7 +30,7 @@ assert(#t.script_errors() == 0)
 
 -- Spirit vapor along the aisle, lit at one end just before the launch. The
 -- fire takes two seconds a tile, so it is still spreading when the ship leaves.
-local arsonist = bench.world("b", 9, 13)
+local arsonist = bench.world("b", 9, 13, { own_map = true })
 local dispatcher = t.join()
 bench.stand(dispatcher, 8, 19)
 bench.stand(arsonist, 4, 29)
@@ -46,9 +45,12 @@ t.run_ticks(1)
 ignition_room.touch(arsonist, 5, 29)
 assert(#ignition_room.latch_edges(true) >= 1, "the vapor is lit")
 local launch = bench.crossing(2)
-t.run_seconds(4)
+-- Through the flight, the landing and a while after.
+t.run_seconds(bench.FLIGHT_SECONDS + 20)
+assert(#t.ledger_rows("region_moved") == 2, "the ship is down again")
 local caught = 0
 for _, row in ignition_room.latch_edges(true) do
     caught += if row.seq > launch.seq then 1 else 0
 end
 assert(caught >= 1, "the fire goes on spreading in flight")
+assert(#ignition_room.latch_edges(false) == 0, "and nothing goes out for having moved")

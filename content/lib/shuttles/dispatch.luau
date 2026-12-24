@@ -1,6 +1,7 @@
 -- Trips start at an endpoint. Only a committed move into the transit site
 -- starts a flight clock. The second move has independent admission and retries.
 -- A ship waits once for its doors, and in the air there is one outcome: to land.
+local aboard = require("@lib/shuttles/aboard")
 local berths = require("@lib/shuttles/berths")
 local blast = require("@lib/shuttles/blast")
 local cargo = require("@lib/shuttles/cargo")
@@ -9,6 +10,7 @@ local doors = require("@lib/shuttles/doors")
 local engines = require("@lib/shuttles/engines")
 local jolt = require("@lib/shuttles/jolt")
 local receipts = require("@lib/shuttles/receipts")
+local ship_maps = require("@lib/shuttles/ship_maps")
 local timings = require("@lib/shuttles/timings")
 local warning = require("@lib/shuttles/warning")
 
@@ -249,16 +251,19 @@ end
 -- Asks for one move, up or down. The timer asks again if no answer comes.
 local function move(route: Route, flight: Flight, stop: Stop): ()
     local at = route.ground.tile
-    if not at then
+    local instance = berths.aboard(route, flight)
+    if not at or not instance then
         return
     end
     local landing = stop == "transit"
+    local map = if landing then at.instance else ship_maps.of(route.letter) or at.instance
     flight.move_from = stop
     advance(route, flight, flight.phase, timings.RETRY_SECONDS, flight.reason)
     local request = sim.maps.move_region({
-        instance = at.instance,
+        instance = instance,
         placement = route.placement,
         target = {
+            map = map,
             site = if landing then berths.destination(route, flight.target) else "transit_" .. route.letter,
         },
         -- A launch pushes aside what is in its way too, but kills nobody
@@ -267,9 +272,10 @@ local function move(route: Route, flight: Flight, stop: Stop): ()
         built = crush.BUILT,
         -- Nothing plugged in or linked across the hull holds it at either end.
         connections = "cut",
-        track = if landing then nil else berths.track(route, flight.target),
+        -- A track is drawn between two sites of one map.
+        track = if landing or map ~= instance then nil else berths.track(route, flight.target),
     })
-    receipts.expect_move(route, flight, request)
+    receipts.expect_move(route, flight, request, berths.deck(route, flight))
 end
 
 -- At its berth a ship lets the people out between tries. In the air it goes to
@@ -394,7 +400,7 @@ function dispatch.rescue(ev: TimerFirePayload): ()
         local request = sim.maps.move_region({
             instance = at.instance,
             placement = placement,
-            target = { site = site },
+            target = { map = berths.home(site), site = site },
             occupants = crush.OCCUPANTS,
             built = crush.BUILT,
             connections = "cut",
@@ -412,7 +418,7 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
         end
         return
     end
-    local route, flight = receipts.moved(ev)
+    local route, flight, lay = receipts.moved(ev)
     if not route or not flight then
         return
     end
@@ -421,6 +427,10 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
     if ev.result ~= "done" then
         refused(route, flight, from, ev.reason or "unanswered")
         return
+    end
+    local deck = berths.deck(route, flight)
+    if lay and deck then
+        aboard.carry(berths.hull(flight), lay, deck)
     end
     local panel = sim.resolve(flight.panel)
     if from == "transit" then

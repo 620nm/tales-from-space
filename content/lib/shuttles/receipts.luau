@@ -10,6 +10,8 @@ type Attempt = {
     -- The console that keeps the trip, or the panel that took it over.
     ground: EntityRef,
     rescue: boolean?,
+    -- How the ship lay when it was asked to move.
+    lay: berths.Frame?,
     serial: number,
     request: RequestId?,
     tank: EntityRef?,
@@ -36,8 +38,8 @@ local function expect(entry: Attempt): ()
     attempts[#attempts + 1] = entry
 end
 
-function receipts.expect_move(route: Route, flight: Flight, request: RequestId): ()
-    expect({ ground = route.ground:ref(), serial = flight.serial, request = request })
+function receipts.expect_move(route: Route, flight: Flight, request: RequestId, lay: berths.Frame?): ()
+    expect({ ground = route.ground:ref(), serial = flight.serial, request = request, lay = lay })
 end
 
 function receipts.expect_stroke(route: Route, flight: Flight, tank: Handle): ()
@@ -69,15 +71,16 @@ local function resume(entry: Attempt): (Route?, Flight?)
     return nil, nil
 end
 
-function receipts.moved(ev: MapsMoveRegionDonePayload): (Route?, Flight?)
+function receipts.moved(ev: MapsMoveRegionDonePayload): (Route?, Flight?, berths.Frame?)
     for index, entry in attempts do
         if entry.request ~= ev.request then
             continue
         end
         table.remove(attempts, index)
-        return resume(entry)
+        local route, flight = resume(entry)
+        return route, flight, entry.lay
     end
-    return nil, nil
+    return nil, nil, nil
 end
 
 function receipts.transferred(ev: MatterTransferDonePayload): (Route?, Flight?, number?)

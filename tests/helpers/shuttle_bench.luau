@@ -24,6 +24,14 @@ local HOST = [==[(
     regions: (sites: {%s}),
 )]==]
 
+local SKY = [==[(
+    name: "Test sky",
+    environment: (kind: Exact(space)),
+    legend: { ' ': (composition: (substrate: Open, components: [])) },
+    levels: [(rows: [%s]), (rows: [%s])],
+    regions: (sites: { "transit_%s": (reference: (x:7,y:%d,z:0), facing: North, volume: [%s], supports: []) }),
+)]==]
+
 type Setup = {
     finite_moles: number?,
     intake_moles: number?,
@@ -38,6 +46,9 @@ type Setup = {
     cables: string?,
     -- The terminal's bow points east, its hall beyond it.
     terminal_faces_east: boolean?,
+    -- Beside the bench, a map for the ship to fly on. It lies there on the very
+    -- coordinates it has at the apron, on another plane.
+    own_map: boolean?,
 }
 
 -- A berth: the gate's tile, and whether the ship there points east, not north.
@@ -107,6 +118,22 @@ local function apron(letter: string, berth: Berth, setup: Setup): string
     )
 end
 
+local function beside(letter: string, width: number, height: number): SpecWorldSecondMap
+    local rows = string.rep('"               ",', 50)
+    local volume: { string } = {}
+    for z = 0, 1 do
+        for y = APRON, APRON + height - 1 do
+            for x = X - width // 2, X + width // 2 do
+                volume[#volume + 1] = string.format("(x:%d,y:%d,z:%d)", x, y, z)
+            end
+        end
+    end
+    return {
+        source = string.format(SKY, rows, rows, letter, APRON, table.concat(volume, ",")),
+        key = "lunatic/tfs:ship_" .. letter,
+    }
+end
+
 function bench.world(letter: string, width: number, height: number, options: Setup?): number
     local setup: Setup = options or {}
     local columns = if setup.terminal_faces_east then 22 else 15
@@ -173,7 +200,8 @@ function bench.world(letter: string, width: number, height: number, options: Set
     end
     local intake = if setup.intake_moles then string.format('rows: [("crude_oil", %d.0)], ', setup.intake_moles) else ""
     local source = string.format(HOST, setup.finite_moles or 8000, intake, table.concat(decks, ","), table.concat(sites, ","))
-    t.world(source, 0, "free_build")
+    local sky: SpecWorldSecondMap? = if setup.own_map then beside(letter, width, height) else nil
+    t.world(source, 0, "free_build", { second_map = sky })
     local player = t.join()
     t.run_seconds(1)
     return player

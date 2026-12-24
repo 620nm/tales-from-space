@@ -55,6 +55,8 @@ and on arrival, loud by the berth and muffled up to 32 tiles away.
 
 The deck, its ceiling, the people aboard, their equipment and the cabin
 air travel together. The middle deck is a separate, physical location.
+A ship flies on a map of its own when one is live under the name
+`lunatic/tfs:ship_a`, `_b` or `_c` and has its `transit` site.
 In the air there is one outcome, to land: on time, whatever stands or is
 built on the pad, and whatever has broken aboard or at the gate. Should the
 engine itself refuse the landing, the hull hovers and tries again every three

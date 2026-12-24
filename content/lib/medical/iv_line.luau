@@ -19,7 +19,6 @@ type AttachAttempt = {
     actor_key: string,
     patient: Handle,
     vessel: Handle,
-    instance: MapInstance,
     task: Task?,
 }
 
@@ -29,7 +28,6 @@ type ActiveLine = {
     drip: Handle,
     patient: Handle,
     vessel: Handle,
-    instance: MapInstance,
     endpoint_keys: { string },
     flow_task: Task?,
 }
@@ -66,7 +64,6 @@ local MESSAGE_KEYS = {
     "lunatic/tfs:iv_drip.detach_room",
     "lunatic/tfs:iv_drip.ripped",
     "lunatic/tfs:iv_drip.rip_room",
-    "lunatic/tfs:iv_drip.reconnect",
     "lunatic/tfs:iv_drip.full",
     "lunatic/tfs:iv_drip.low_blood",
     "lunatic/tfs:iv_drip.beeps",
@@ -149,10 +146,6 @@ end
 
 local function body_exists(handle: Handle): boolean
     return sim.body.read(handle) ~= nil
-end
-
-local function instance_alive(instance: MapInstance): boolean
-    return instance.alive == true
 end
 
 local function same_plane(left: TileAddress, right: TileAddress): boolean
@@ -395,7 +388,6 @@ local function valid_attach(attempt: AttachAttempt): boolean
         or not alive(attempt.vessel)
         or not body_exists(attempt.patient)
         or not docked_is(attempt.drip, attempt.vessel)
-        or not instance_alive(attempt.instance)
     then
         return false
     end
@@ -404,8 +396,6 @@ local function valid_attach(attempt: AttachAttempt): boolean
     if
         stand_tile == nil
         or patient_tile == nil
-        or stand_tile.instance ~= attempt.instance
-        or patient_tile.instance ~= attempt.instance
         or not adjacent(stand_tile, patient_tile)
     then
         return false
@@ -468,7 +458,6 @@ local function commit_attempt(record: Lifecycle, attempt: AttachAttempt): ()
         drip = attempt.drip,
         patient = attempt.patient,
         vessel = attempt.vessel,
-        instance = attempt.instance,
         endpoint_keys = {},
         flow_task = nil,
     }
@@ -574,7 +563,6 @@ function iv_line.connect(args: { drip: Handle, actor: Handle, patient: Handle, v
     if
         stand_tile == nil
         or patient_tile == nil
-        or not instance_alive(stand_tile.instance)
         or not adjacent(stand_tile, patient_tile)
         or not actor_can_attach(actor, drip, patient)
     then
@@ -612,7 +600,6 @@ function iv_line.connect(args: { drip: Handle, actor: Handle, patient: Handle, v
         actor_key = opaque_key(actor),
         patient = patient,
         vessel = vessel,
-        instance = stand_tile.instance,
         task = nil,
     }
     record.pending = attempt
@@ -726,17 +713,6 @@ function iv_line.on_location_changed(ev: { entity: Handle }): ()
                 retire_all(record, nil, nil)
             elseif line_is_separated(line) then
                 rip_line(record, line, moved_at)
-            else
-                local stand_tile = own_tile(line.drip)
-                local patient_tile = own_tile(line.patient)
-                if
-                    stand_tile ~= nil
-                    and patient_tile ~= nil
-                    and (stand_tile.instance ~= line.instance or patient_tile.instance ~= line.instance)
-                then
-                    retire_all(record, nil, nil)
-                    broadcast_settled_event(stand_tile, "lunatic/tfs:iv_drip.reconnect")
-                end
             end
         end
     end
@@ -755,7 +731,6 @@ function iv_line.on_second(_ev: unknown): ()
                 not alive(line.drip)
                 or not alive(line.patient)
                 or not alive(line.vessel)
-                or not instance_alive(line.instance)
             then
                 if stale == nil then
                     stale = {}
@@ -768,7 +743,6 @@ function iv_line.on_second(_ev: unknown): ()
                 or not alive(attempt.actor)
                 or not alive(attempt.patient)
                 or not alive(attempt.vessel)
-                or not instance_alive(attempt.instance)
             then
                 retire_attempt(record, attempt, nil)
             end
