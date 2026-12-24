@@ -7,9 +7,26 @@ t.run_seconds(1)
 
 local x, y = t.pos(player)
 assert(y == 28 and (x == 15 or x == 16), `the round starts in the ground concourse, at ({x}, {y})`)
-for _, column in { 7, 15, 23 } do
-    assert(assert(t.light_at(column, 25)).lit, `the hall floodlight at {column} burns`)
+-- Someone in the upper hall sees its lights. A light running on its own cell
+-- reaches a tile and a half; on the mains it reaches six.
+local upstairs = t.join()
+t.staff_edit({ Move = { target = t.body_id(upstairs), pos = { x = 15, y = 6, z = 2 } } })
+t.run_seconds(1)
+local function lit(): ()
+    local bright: { [number]: boolean } = {}
+    for _, source in t.light_sources(upstairs) do
+        if source[2] == 4 and source[3] == 6 then
+            bright[tonumber(source[1]) or 0] = true
+        end
+    end
+    for _, column in { 7, 15, 23 } do
+        assert(assert(t.light_at(column, 25)).lit, `the ground light at {column} burns`)
+        assert(assert(t.store_at(column, 25)).fed, `and it is on the mains`)
+        assert(bright[column], `the upper light at {column} is on the mains too`)
+    end
 end
+lit()
+assert(assert(t.door_at(26, 27)).powered and assert(t.door_at(29, 27)).powered, "the lock has power")
 for _, column in { 11, 21 } do
     assert(t.target_at(player, column, 29, "berth_console"), `the console at {column} is in view`)
 end
@@ -51,4 +68,5 @@ moves = t.ledger_rows("region_moved")
 assert(#moves == 3 and moves[3].placement == "departures", "the liner takes off from pad B")
 assert(#t.ledger_rows("region_move_refused") == 0, "with nothing in either ship's way")
 assert(t.door_at(10, 30), "its hatch stands at the gangway")
+lit()
 assert(#t.script_errors() == 0, "no handler failed")

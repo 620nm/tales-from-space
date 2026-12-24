@@ -124,7 +124,8 @@ The engine's `docs/mapping/region-library.md` and
 Lay grille and reinforced glass under a pad that should gather snow. A
 solid wall there leaves the flakes no cell to land in. A site's own cells
 take no painted matter, so a pad opens bare and the first ten-second batch
-covers it. Light the berth's levels with `floodlight` structures.
+covers it. Light a hall with wall `light`s on a cable, as in the shuttle
+yard, and open ground with `floodlight` masts.
 
 The reference is the center tile of the northernmost row. The deck
 extends south. Both passenger routes try the 9 × 13 liner first and the

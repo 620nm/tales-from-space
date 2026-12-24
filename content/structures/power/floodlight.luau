@@ -1,5 +1,5 @@
 -- A mast lamp with its own cell: light for a yard no lighting line reaches.
--- It joins no network, so a deck can dock beside it (docs/SHUTTLES.md).
+-- It joins no network (docs/SHUTTLES.md).
 --
 -- tg's `/obj/machinery/power/floodlight` (code/modules/power/floodlight.dm:136-150)
 -- draws from a wire node and has three brightness steps. NOT PORTED: the

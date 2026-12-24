@@ -56,9 +56,9 @@ const fill = (z, x0, y0, x1, y1, glyph) => {
 };
 const place = (z, x, y, id, props = "", state = "") =>
   at(z).structures.push(`(${x}, ${y}, "${id}"${state ? `, "${state}"` : ""}${props ? `, { ${props} }` : ""})`);
-const cable = (z, x, y) => at(z).conduits.push([x, y].join());
-const cableRow = (z, x0, x1, y) => { for (let x = x0; x <= x1; x++) cable(z, x, y); };
-const cableColumn = (z, x, y0, y1) => { for (let y = y0; y <= y1; y++) cable(z, x, y); };
+const cable = (z, x, y, channel = "l1") => at(z).conduits.push([x, y, channel].join());
+const cableRow = (z, x0, x1, y, channel) => { for (let x = x0; x <= x1; x++) cable(z, x, y, channel); };
+const cableColumn = (z, x, y0, y1, channel) => { for (let y = y0; y <= y1; y++) cable(z, x, y, channel); };
 
 // Every site rests on a glazed foundation one level down. Snow falling on an
 // open pad settles over glass; a wall there would leave it nothing to lie on.
@@ -92,7 +92,15 @@ function concourse(z, bow, title) {
   fill(z, HALL.x1, top + 2, HALL.x1, bow - 3, GLASS);
   fill(z + 1, HALL.x0, top, HALL.x1, bow - 1, PLATING);
   for (let y = top + 1; y <= bow - 2; y++) for (let x = HALL.x0 + 1; x < HALL.x1; x++) breathable(z, x, y);
-  for (const x of [7, 15, 23]) place(z, x, top + 1, "floodlight");
+  // The wall lights plug into two floor outlets on a circuit of their own. A
+  // power box feeds it, and draws on the generator in the east corner over a
+  // second cable layer.
+  for (const x of [7, 15, 23]) place(z, x, top + 1, "light", `"mount": "north"`);
+  place(z, HALL.x1 - 1, top + 1, "generator");
+  for (const x of [11, 19]) place(z, x, top + 1, "utility_outlet_port");
+  place(z, 22, top + 1, "apc", `"mount": "north"`);
+  cableRow(z, 7, 23, top + 1);
+  cableRow(z, 22, HALL.x1 - 1, top + 1, "l2");
   place(z, 16, top + 1, "digital_clock", `"mount": "north"`);
   for (const berth of BERTHS) {
     const sill = bow - 1;
@@ -122,9 +130,9 @@ place(0, LOCK.inner, LOCK.y, "airlock.glass");
 place(0, LOCK.outer, LOCK.y, "airlock.glass");
 at(0).cycle.push(`(${LOCK.inner}, ${LOCK.y}, East)`, `(${LOCK.outer}, ${LOCK.y}, West)`);
 for (let x = LOCK.inner; x <= LOCK.outer; x++) breathable(0, x, LOCK.y);
-place(0, LOCK.inner - 1, 25, "generator");
-cableColumn(0, LOCK.inner - 1, 25, LOCK.y);
-cableRow(0, LOCK.inner, LOCK.outer, LOCK.y);
+// The generator that feeds the hall's lights feeds the lock too.
+cableColumn(0, LOCK.inner - 1, 25, LOCK.y, "l2");
+cableRow(0, LOCK.inner, LOCK.outer, LOCK.y, "l2");
 place(0, LOCK.inner - 1, 26, "status_display", `"mount": "east", "line1": "OUTSIDE 94 K", "line2": "SUIT, MASK, OXYGEN"`);
 place(0, LOCK.inner - 1, 28, "hazard_diamond", `"mount": "east", "blend": "snowfield"`);
 for (const x of [21, 22, 24]) {
@@ -156,8 +164,8 @@ const wrap = (entries, indent, per) => {
 const block = (name, entries, per) =>
   entries.length === 0 ? [] : [`            ${name}: [`, ...wrap(entries, "                ", per), "            ],"];
 const conduits = (keys) => [...new Set(keys)].map((key) => {
-  const [x, y] = key.split(",");
-  return `(x: ${x}, y: ${y}, conduit: "power", channel: "l1", kind: "cable", facing: 15)`;
+  const [x, y, channel] = key.split(",");
+  return `(x: ${x}, y: ${y}, conduit: "power", channel: "${channel}", kind: "cable", facing: 15)`;
 });
 
 const out = [
