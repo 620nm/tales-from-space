@@ -21,7 +21,15 @@ local HOST = [==[(
     regions: (sites: {%s}),
 )]==]
 
-type Setup = { finite_moles: number?, intake_moles: number?, dark_terminal: boolean?, electricians: boolean?, outdoors: boolean? }
+type Setup = {
+    finite_moles: number?,
+    intake_moles: number?,
+    dark_terminal: boolean?,
+    electricians: boolean?,
+    outdoors: boolean?,
+    -- More structure rows for the ground level, each ending in a comma.
+    ground: string?,
+}
 
 local function apron(letter: string, y: number, level: number, setup: Setup): string
     local blend = if level == 0 then "supply" else "intake"
@@ -42,6 +50,9 @@ local function apron(letter: string, y: number, level: number, setup: Setup): st
     local spawn = if level == 0 then '(8,19,"player_spawn",{"fallback":true}),' else ""
     if setup.outdoors then
         spawn = if level == 0 then string.format('(2,%d,"player_spawn",{"fallback":true}),', y + 2) else ""
+    end
+    if level == 0 and setup.ground then
+        spawn ..= setup.ground
     end
     local tools = ""
     if setup.electricians then

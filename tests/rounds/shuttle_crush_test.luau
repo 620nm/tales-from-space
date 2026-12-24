@@ -1,0 +1,215 @@
+local bench = require("@helpers/shuttle_bench")
+local ui_controls = require("@helpers/ui_controls")
+
+-- What a landing does to whoever and whatever is still on the pad.
+type Direction = "north" | "south" | "east" | "west"
+
+local function crushed(): { any }
+    return t.ledger_rows("lunatic/tfs:crushed") :: any
+end
+
+local function step(player: number, direction: Direction, count: number): ()
+    for _ = 1, count do
+        t.move(player, direction)
+        t.run_seconds(0.4)
+    end
+end
+
+local function lay(y: number, from: number, to: number): ()
+    for x = from, to do
+        assert(t.set_composition(x, y, "floor", 0, "open"))
+    end
+end
+
+-- Walls round a row of tiles on the pad. They keep the engines from blowing
+-- people away, and go down with whatever else is built there.
+local function shelter(y: number, from: number, to: number): ()
+    for x = from - 1, to + 1 do
+        for row = y - 1, y + 1 do
+            if row ~= y or x < from or x > to then
+                assert(t.set_composition(x, row, "wall", 0, "open"))
+            end
+        end
+    end
+end
+
+local function until_moved(count: number): ()
+    for _ = 1, 30 * t.tick_hz() do
+        if #t.ledger_rows("region_moved") >= count then
+            break
+        end
+        t.run_ticks(1)
+    end
+    assert(#t.ledger_rows("region_moved") == count)
+end
+
+-- Every tile on the ground level that has this item, as "x,y".
+local function lying(id: string): { string }
+    local found: { string } = {}
+    for y = 0, 49 do
+        for x = 0, 14 do
+            if table.find(t.items_at(x, y, 0), id) then
+                found[#found + 1] = x .. "," .. y
+            end
+        end
+    end
+    return found
+end
+
+local function outside(tiles: { string }, half_width: number, length: number): boolean
+    for _, tile in tiles do
+        local x, y = string.match(tile, "(%d+),(%d+)")
+        local column, row = tonumber(x) or 7, tonumber(y) or 21
+        if math.abs(column - 7) <= half_width and row >= 21 and row < 21 + length then
+            return false
+        end
+    end
+    return #tiles > 0
+end
+
+-- A death that ran out of its event's budget shows here too, as
+-- `reentry_breadth_exceeded`. Breathing alone issues `matter.transfer`.
+local function nothing_refused(): ()
+    bench.clean()
+    for _, row in t.ledger_rows("script_effect_refused") :: any do
+        assert(row.effect == "matter.transfer", tostring(row.effect) .. " " .. tostring(row.why))
+    end
+end
+
+-- A scheduled courier comes down on three people at once. One of them is only
+-- watching from outside the body, and the watcher is nobody's victim.
+local first = bench.world("a", 7, 11, { outdoors = true })
+local second, third = t.join(), t.join()
+lay(23, 4, 6)
+step(first, "east", 4)
+step(second, "east", 3)
+step(third, "east", 2)
+local victims: { [string]: boolean } = {}
+for index, player in { first, second, third } do
+    local x, y = t.pos(player)
+    assert(x == 7 - index and y == 23, string.format("%d stands at %d,%d", index, x, y))
+    victims[tostring(t.body_id(player))] = true
+end
+shelter(23, 4, 6)
+ui_controls.press(third, "/action/0")
+t.run_ticks(4)
+assert(assert(t.body(third)).plan == "room_observer")
+until_moved(2)
+local landing = t.ledger_rows("region_moved")[2]
+assert(not pcall(t.body, first) and not pcall(t.body, second), "the dead have no body the tick the ship is down")
+assert(assert(t.body(third)).plan == "room_observer", "the watcher over the pad is untouched")
+t.run_seconds(1)
+nothing_refused()
+local rows = crushed()
+assert(#rows == 3, "three bodies give three rows, not " .. #rows)
+for _, row in rows do
+    assert(row.tick == landing.tick and victims[tostring(row.fields.body)], "each row names one victim")
+    victims[tostring(row.fields.body)] = nil
+    assert(row.fields.ship == "courier" and row.fields.placement == "arrivals" and row.fields.site == "apron_a")
+    assert(row.fields.sent_by == nil and row.fields.sender_name == nil)
+end
+assert(#lying("human_chest") == 3 and outside(lying("human_chest"), 3, 11), "the dead lie outside the hull")
+
+-- The courier comes down on a locker with someone shut inside, and on whoever
+-- dragged it there.
+local hauler = bench.world("a", 7, 11, { outdoors = true, ground = '(2,25,"locker"),' })
+local shut_in = t.join()
+t.give(shut_in, "wrench")
+step(hauler, "south", 1)
+bench.use(hauler, 2, 25, "locker")
+step(shut_in, "west", 1)
+step(shut_in, "south", 2)
+step(shut_in, "east", 1)
+t.drop(shut_in)
+t.run_ticks(2)
+bench.use(hauler, 2, 25, "locker")
+assert(assert(t.structure_at(2, 25)).state == "closed")
+lay(24, 3, 6)
+t.pull(hauler, 2, 25, assert(t.target_at(hauler, 2, 25, "locker")))
+step(hauler, "east", 4)
+assert(assert(t.structure_at(5, 24)).id == "locker", "the locker stands on the pad")
+shelter(24, 5, 6)
+local dead: { [string]: boolean } = {
+    [tostring(t.body_id(hauler))] = true,
+    [tostring(t.body_id(shut_in))] = true,
+}
+until_moved(2)
+t.run_seconds(1)
+nothing_refused()
+rows = crushed()
+assert(#rows == 2, "the hauler and the person inside, not " .. #rows)
+for _, row in rows do
+    assert(dead[tostring(row.fields.body)], "the row names a victim")
+    dead[tostring(row.fields.body)] = nil
+end
+assert(#lying("wrench") == 1 and outside(lying("wrench"), 3, 11), "the wrench lies beside the ship")
+for y = 20, 34 do
+    for x = 0, 14 do
+        local standing = t.structure_at(x, y)
+        assert(not standing or standing.id ~= "locker", "the locker is wrecked")
+    end
+end
+
+-- Joiners take the two spawns in turn: the second one starts in the hall. That
+-- caller sends the liner up and calls it down on a newcomer.
+bench.world("b", 9, 13, { outdoors = true, ground = '(8,19,"player_spawn",{"fallback":true}),' })
+local caller = t.join()
+t.run_ticks(3)
+bench.use(caller, 8, 20, "berth_console")
+until_moved(2)
+t.run_seconds(1)
+bench.use(caller, 8, 20, "berth_console")
+t.run_seconds(6)
+local newcomer = t.join()
+lay(23, 3, 5)
+step(newcomer, "east", 3)
+local newcomer_x, newcomer_y = t.pos(newcomer)
+assert(newcomer_x == 5 and newcomer_y == 23)
+shelter(23, 5, 5)
+t.messages(caller)
+until_moved(4)
+t.run_seconds(1)
+nothing_refused()
+rows = crushed()
+assert(#rows == 1, "only the newcomer, not " .. #rows)
+assert(rows[1].fields.ship == "liner" and rows[1].fields.site == "apron_b")
+local sender = (assert(t.bodies_at(8, 19)[1]) :: any).name
+assert(rows[1].fields.mind ~= nil and rows[1].fields.sent_by ~= nil)
+assert(rows[1].fields.sender_name == sender, "the row names who sent the ship")
+
+-- A pad walled to its edge leaves the body only the console's own tile, where
+-- nothing can lie. Its remains go to an open tile beside that, with the blood.
+local walled = bench.world("a", 7, 11, { outdoors = true })
+local witness = t.join()
+lay(23, 4, 5)
+step(walled, "east", 3)
+for y = 20, 32 do
+    for _, x in { 3, 11 } do
+        assert(t.set_composition(x, y, "wall", 0))
+    end
+end
+for x = 3, 11 do
+    assert(t.set_composition(x, 32, "wall", 0))
+end
+-- The clipped corners of the hull are open ground too.
+for _, tile in { { 4, 21 }, { 5, 21 }, { 4, 22 }, { 9, 21 }, { 10, 21 }, { 10, 22 }, { 4, 31 }, { 10, 31 } } do
+    assert(t.set_composition(tile[1], tile[2], "wall", 0, "open"))
+end
+until_moved(1)
+t.sounds(witness)
+until_moved(2)
+t.run_seconds(1)
+nothing_refused()
+assert(#crushed() == 1)
+local pushed: any = nil
+for _, row in t.ledger_rows("region_displaced") :: any do
+    for _, one in row.displaced do
+        pushed = pushed or one
+    end
+end
+local remains = lying("human_chest")
+assert(pushed.crowded and #remains == 1 and remains[1] ~= pushed.to[1] .. "," .. pushed.to[2], remains[1])
+local column, row = string.match(remains[1], "(%d+),(%d+)")
+local stained = t.decals_at(tonumber(column) or 0, tonumber(row) or 0)[1]
+assert(stained and stained.decal == "blood", "the blood is where the remains are")
+assert(table.find(t.sounds(witness), "gib"), "the death is heard")
