@@ -162,7 +162,7 @@ function turbineView(docId, overrides = {}) {
           document: "script",
           status: 2,
           actions: [
-            { id: "toggle_power", max_bytes: 0 },
+            { id: "power", max_bytes: 3 },
             { id: "regulate", max_bytes: 16 },
             { id: "select", max_bytes: 32 },
             { id: "disconnect_client", max_bytes: 32 },

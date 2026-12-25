@@ -196,3 +196,11 @@ assert(
     end, 5),
     "the switch stops the rotor"
 )
+
+-- A press crosses the rotor's own halt on the line: the "off" its button
+-- offered leaves a stopped rotor stopped, and a late "on" a turning one turning.
+local console = t.content_module("power/turbine_console") :: any
+assert(console.power_op("off", false) == nil, "a stop that crosses a halt starts nothing")
+assert(console.power_op("on", true) == nil, "a start that crosses a start stops nothing")
+assert(console.power_op("off", true) == "stop", "off stops a turning rotor")
+assert(console.power_op("on", false) == "start", "on starts a still one")

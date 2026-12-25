@@ -6,7 +6,7 @@
 import type { ListRow, UiNode } from "@lunatic/ui";
 import { Gauge, LabeledList, Section } from "@lunatic/ui";
 import type { DocumentIdentity, TurbineState } from "./document-model";
-import { documentAction, scriptAction } from "./document-action";
+import { scriptAction } from "./document-action";
 import { rangeDial } from "./documents/range-dial";
 import {
   defaultAuditActionLabel,
@@ -125,9 +125,8 @@ function turbineControlBody(
     Section(`${id}/turbine`, S.tfs("ui.turbine.status"), [
       row(`${id}/power`, [
         text(`${id}/power/state`, S.tfs(running ? "ui.turbine.running" : "ui.turbine.stopped"), ["grow", "list-label"]),
-        // No input: `toggle_power` is declared with no value (limit 0), and the
-        // engine drops an act carrying one, so the press sends `{}`.
-        press(`${id}/toggle_power`, S.tfs(running ? "ui.turbine.stop" : "ui.turbine.start"), documentAction(doc, "toggle_power", {}), {
+        // The press says which it offered: the rotor may halt by itself meanwhile.
+        press(`${id}/toggle_power`, S.tfs(running ? "ui.turbine.stop" : "ui.turbine.start"), scriptAction(doc, "power", running ? "off" : "on"), {
           variant: running ? "selected" : "primary", disabled: !active,
         }),
       ], { cls: ["list-row"] }),

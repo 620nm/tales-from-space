@@ -27,7 +27,7 @@ local REMOTE_CHANNEL = "app.turbine_control"
 local PRESENTATION = "power/turbine"
 local UI_UPDATE_TOKEN = "turbine_console_ui"
 local ACTIONS: { [string]: number } = {
-    toggle_power = 0,
+    power = 3,
     regulate = 16,
     select = 32,
     disconnect_client = 32,
@@ -766,6 +766,18 @@ function turbine_console.use(ev: InteractionUsePayload): boolean | { replaced: b
     return true
 end
 
+-- What a power press asks of the rotor: `on` or `off`, whichever its button
+-- offered. Nothing when the rotor already stands so, which it may have come to
+-- by itself while the press was on its way.
+function turbine_console.power_op(wanted: string?, active: boolean): ("start" | "stop")?
+    if wanted == "on" and not active then
+        return "start"
+    elseif wanted == "off" and active then
+        return "stop"
+    end
+    return nil
+end
+
 -- `interaction.act` on either the embedded console (`turbine`) or a remote
 -- laptop app (`app.turbine_control`).
 function turbine_console.act(ev: InteractionActPayload): boolean | { replaced: boolean }
@@ -829,13 +841,16 @@ function turbine_console.act(ev: InteractionActPayload): boolean | { replaced: b
         refresh(console)
         return true
     end
-    if ev.action == "toggle_power" then
+    if ev.action == "power" then
         local status = snap.status
         if status == nil or snap.status_mac ~= selected(console) then
             request(console, "connect", { actor = actor })
             return true
         end
-        request(console, if status.active then "stop" else "start", { actor = actor })
+        local op = turbine_console.power_op(ev.value, status.active)
+        if op ~= nil then
+            request(console, op, { actor = actor })
+        end
     elseif ev.action == "regulate" then
         local fraction = tonumber(ev.value)
         if fraction ~= nil and fraction == fraction and math.abs(fraction) ~= math.huge then
