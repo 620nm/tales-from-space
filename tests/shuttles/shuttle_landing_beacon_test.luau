@@ -147,4 +147,4 @@ for _ = 1, 60 * t.tick_hz() do
 end
 crushed = spot.rows("lunatic/tfs:crushed")
 assert(#crushed == 2 and crushed[2].fields.placement == "arrivals" and crushed[2].fields.site == "apron_a", "the courier's own dead")
-assert(#t.script_errors() == 0, "no handler failed")
+bench.clean()

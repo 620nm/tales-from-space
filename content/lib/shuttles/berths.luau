@@ -36,10 +36,8 @@ export type Flight = {
     home: Stop?,
     -- How far a landing at a spot has got: over the tile, a beacon on it, down.
     descent: ("ease" | "lay" | "down")?,
-    -- Whether the people under this landing have been told, and whether it was
-    -- asked for again with what may be cleared away.
+    -- Whether the people under this landing have been told.
     warned: boolean,
-    clearing: boolean,
     -- The landing blast is blowing (blast.luau).
     blowing: boolean?,
     -- Which ship this is (HULLS), settled once when the service starts.
@@ -741,7 +739,6 @@ function berths.commission(route: Route): Flight?
         seal_looks = 0,
         crushed = {},
         warned = false,
-        clearing = false,
     }
     for _, berth in { "apron", "terminal" } :: { Stop } do
         local console = if berth == "apron" then route.ground else upper

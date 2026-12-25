@@ -115,6 +115,20 @@ for index, case in cases do
     bench.smooth()
 end
 
+-- What people have laid in the open is told before anybody is warned.
+for _, preset in { "floor", "wall" } do
+    local _, hand = spot.aloft()
+    spot.fly_to(hand, spot.Y - 1)
+    assert(t.set_composition(3, 44, preset, 0))
+    spot.fly_to(hand, spot.Y + 1)
+    local found, where = spot.below(hand)
+    assert(found == "built" and where == "port", `{preset}: {found} {where}`)
+    spot.land(hand)
+    spot.heard(hand, "walls or floors below")
+    t.run_seconds(4)
+    assert(warnings() == 0 and #spot.rows("region_move_refused") == 0, "and nothing is ordered")
+end
+
 -- What may go, goes, whoever is still at the panel or whatever is left of it.
 local onlooker, fourth = spot.aloft()
 bench.aboard("structure", "locker", 8, 40)

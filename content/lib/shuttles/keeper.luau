@@ -41,7 +41,6 @@ type Landing = {
     home_pad: berths.Pad,
     spot: boolean,
     warned: boolean,
-    clearing: boolean,
     tries: number,
     sender: string?,
     sender_name: string?,
@@ -96,7 +95,6 @@ function keeper.keep(route: berths.Route, flight: berths.Flight, warned: boolean
         home_pad = plain(home_pad),
         spot = stop == "spot",
         warned = warned,
-        clearing = false,
         tries = 0,
         sender = flight.sender,
         sender_name = flight.sender_name,
@@ -167,7 +165,7 @@ local function order(landing: Landing, sky: MapInstance, base: MapInstance): ()
         })
     end
     local request = if landing.spot and pad
-        then landing_move.to_spot(sky, landing.placement, pad.gate, landing.pad.turns, landing.clearing)
+        then landing_move.to_spot(sky, landing.placement, pad.gate, landing.pad.turns)
         else landing_move.to_site(sky, landing.placement, base, landing.site)
     local lay = berths.lies(sky, landing.placement, landing.ship)
     asked[landing.letter] = { request = request, landing = landing, lay = lay }
@@ -231,7 +229,6 @@ function keeper.send_home(panel: Handle, actor: Handle): boolean
         home_pad = plain(lies),
         spot = false,
         warned = false,
-        clearing = false,
         tries = 0,
         sender = if mind and mind.player then mind.player.key else nil,
         sender_name = if mind then mind.name else nil,
@@ -351,12 +348,6 @@ function keeper.moved(ev: MapsMoveRegionDonePayload): ()
     elseif berths.PASSING[reason] and landing.tries < PASSING_TRIES then
         landing.tries += 1
         arm(landing, PASSING_SECONDS)
-    elseif landing.spot and not landing.clearing and not landing_move.in_the_way(ev.blockers) then
-        landing.clearing = true
-        local sky, base = aloft(landing)
-        if sky and base then
-            order(landing, sky, base)
-        end
     else
         landing.tries = 0
         if landing.spot then

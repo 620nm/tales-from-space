@@ -79,7 +79,7 @@ end
 -- The panel shows the berth it is bound for, and keeps it through a live export.
 local function steer(route: Route, flight: Flight, target: Stop): ()
     flight.target = target
-    flight.warned, flight.clearing = false, false
+    flight.warned = false
     local panel = sim.resolve(flight.panel)
     if panel then
         sim.appearance.set_state({ entity = panel, state = berths.destination(route, target) })
@@ -201,7 +201,7 @@ function dispatch.bind(route: Route, flight: Flight, pad: berths.Pad, actor: Han
     flight.target = "spot"
     flight.descent = "ease"
     flight.tries = 0
-    flight.warned, flight.clearing = false, false
+    flight.warned = false
     hang(route, flight, nil)
 end
 
@@ -220,7 +220,7 @@ local function forget_spot(route: Route, flight: Flight): ()
     if flight.target == "spot" then
         blast.stop(route, flight, "spot")
         flight.target = flight.home or "apron"
-        flight.warned, flight.clearing = false, false
+        flight.warned = false
         leave_spot(route, flight)
     end
 end
@@ -413,7 +413,7 @@ local function move(route: Route, flight: Flight, stop: Stop): ()
     flight.move_from = stop
     advance(route, flight, flight.phase, timings.RETRY_SECONDS, flight.reason)
     local request = if spot
-        then landing_move.to_spot(instance, route.placement, spot.gate, berths.turns(spot), flight.clearing)
+        then landing_move.to_spot(instance, route.placement, spot.gate, berths.turns(spot))
         elseif landing or not sky then landing_move.to_site(instance, route.placement, at.instance, berths.destination(route, flight.target))
         else landing_move.to_site(instance, route.placement, sky, ship_maps.SITE, berths.ends(route.letter, at.instance))
     receipts.expect_move(route, flight, request, berths.deck(route, flight))
@@ -426,13 +426,7 @@ local function spot_refused(route: Route, flight: Flight, ev: MapsMoveRegionDone
         advance(route, flight, flight.phase, SPOT_RETRY_SECONDS, reason)
         return
     end
-    local why = landing_move.in_the_way(ev.blockers)
-    if not why and not flight.clearing then
-        flight.clearing = true
-        move(route, flight, "transit")
-        return
-    end
-    dispatch.break_off(route, flight, why or "other")
+    dispatch.break_off(route, flight, landing_move.in_the_way(ev.blockers))
 end
 
 -- At its berth a ship lets the people out between tries, and never gives up. In

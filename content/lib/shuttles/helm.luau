@@ -23,8 +23,8 @@ helm.LABELS = table.freeze({
     "taken_up", "at_helm", "taken", "not_now", "beyond",
     "off_power", "off_left", "off_body", "off_screen", "off_released", "off_landed",
     "stopped_ship", "stopped_wall",
-    "landing", "land_moving", "land_edge", "land_roof", "land_rough", "land_void", "land_ship", "land_pad",
-    "broke_beacon", "broke_built", "broke_ground", "broke_ship", "broke_other",
+    "landing", "land_moving", "land_edge", "land_roof", "land_rough", "land_void", "land_ship", "land_pad", "land_built", "land_cables", "land_other",
+    "broke_beacon", "broke_built", "broke_cables", "broke_ground", "broke_ship", "broke_other",
 })
 
 -- How a ship handles, in tiles and levels a second, chosen by eye.
@@ -68,7 +68,7 @@ local SIDES = table.freeze({ DIRECTIONS.north, DIRECTIONS.east, DIRECTIONS.south
 local PICTURE_TILES = 12
 
 -- Why the ship stopped or the hands came off, in the words of the panel.
-export type Reason = "ship" | "wall" | "edge" | "power" | "left" | "body" | "screen" | "released" | "landed" | "built" | "ground" | "other"
+export type Reason = "ship" | "wall" | "edge" | "power" | "left" | "body" | "screen" | "released" | "landed" | "built" | "cables" | "ground" | "other"
 -- A tile for the gate to come to rest on, and the quarter turns the ship lies at.
 export type Spot = { at: TileAddress, turns: number }
 

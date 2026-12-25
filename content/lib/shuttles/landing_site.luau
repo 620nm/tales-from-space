@@ -1,13 +1,14 @@
--- Whether a ship in the air could set down under itself, as far as a script can
--- see it. The landing asks the engine again and has the last word
--- (dispatch.luau). This is the one place that answers beforehand.
+-- Whether a ship in the air could set down under itself, before anybody is warned
+-- of it. The landing itself is judged again when it comes (dispatch.luau).
 local berths = require("@lib/shuttles/berths")
+local landing_move = require("@lib/shuttles/landing_move")
 
 local landing_site = {}
 
 -- Why not, in the words of the panel: outside the charted ground, a roof or a
--- deck below, no level ground, no ground at all, another ship, a berth.
-export type Fault = "edge" | "roof" | "rough" | "void" | "ship" | "pad"
+-- deck below, no level ground, no ground at all, another ship, a berth, or a floor
+-- or a wall, cables or pipes that people have laid in the open.
+export type Fault = "edge" | "roof" | "rough" | "void" | "ship" | "pad" | "built" | "cables" | "other"
 -- Where along the hull that is, as the pilot faces.
 export type Side = "bow" | "stern" | "port" | "starboard" | "middle"
 
@@ -106,7 +107,7 @@ function landing_site.look(route: berths.Route, flight: berths.Flight): (berths.
         local below = sim.map_tile(top, top.x, top.y, top.z - 1)
         if not below or not sim.ground.block(below) then
             return if blocked and sim.ground.block(top) then "rough" else "roof"
-        elseif blocked or (level and level ~= top.z) then
+        elseif (blocked and sim.ground.block(top)) or (level and level ~= top.z) then
             return "rough"
         end
         level = top.z
@@ -118,7 +119,9 @@ function landing_site.look(route: berths.Route, flight: berths.Flight): (berths.
         for across = -hull.half_width, hull.half_width do
             local found = fault_at(across, along)
             if found then
-                fault = fault or found
+                if not fault then
+                    fault = found
+                end
                 bad += 1
                 sum_across += across
                 sum_along += along
@@ -128,7 +131,24 @@ function landing_site.look(route: berths.Route, flight: berths.Flight): (berths.
     if fault then
         return nil, fault, side_of(hull, sum_across / bad, sum_along / bad)
     end
-    return if level then { x = gate_x, y = gate_y, z = level, turns = turns } else nil, nil, nil
+    local at = if level then sim.map_tile(corner, gate_x, gate_y, level) else nil
+    if not at or not level then
+        return nil, "void", nil
+    end
+    -- The rest the engine knows better: it is asked for the very landing.
+    local answer = landing_move.try_spot(deck.gate.instance, route.placement, at, turns)
+    if answer.reason and not berths.PASSING[answer.reason] then
+        for _, blocker in answer.blockers do
+            local dx, dy = blocker.at.x - gate_x, blocker.at.y - gate_y
+            bad += 1
+            sum_across += dx * aft_y - dy * aft_x
+            sum_along += dx * aft_x + dy * aft_y
+        end
+        local why = landing_move.in_the_way(answer.blockers)
+        local found: Fault = if why == "ground" then "rough" else why
+        return nil, found, if bad > 0 then side_of(hull, sum_across / bad, sum_along / bad) else nil
+    end
+    return { x = gate_x, y = gate_y, z = level, turns = turns }, nil, nil
 end
 
 return table.freeze(landing_site)

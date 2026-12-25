@@ -29,7 +29,7 @@ controls.LABELS = table.freeze({
     "no_sky", "no_aloft", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back",
     "diverted", "helm", "steer", "stopped_ship", "stopped_wall", "stopped_edge", "stopped_power",
     "resting", "landing", "landed_spot", "unkept", "homeward", "in_way_a", "in_way_b", "in_way_c",
-    "stopped_built", "stopped_ground", "stopped_other", "hull_open", "hull_leaves",
+    "stopped_built", "stopped_cables", "stopped_ground", "stopped_other", "hull_open", "hull_leaves",
 })
 
 -- Why the engine refuses a move, in the words of whoever reads a console.

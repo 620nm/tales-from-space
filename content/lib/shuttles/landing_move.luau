@@ -3,8 +3,6 @@
 local crush = require("@lib/shuttles/crush")
 
 local landing_move = {}
--- How many things in the way the engine names (docs/luau-api/maps-move-region.md).
-local BLOCKERS_TOLD = 16
 
 -- A launch pushes aside what is in its way too, but kills nobody (crush.luau): it
 -- is not announced to whoever is up there. Nothing plugged in or linked across the
@@ -24,24 +22,32 @@ function landing_move.to_site(instance: MapInstance, placement: string, map: Map
     })
 end
 
--- At a spot only what may be cleared goes. The first order clears nothing that is
--- built, and its answer says what is there; the second one is `clearing`.
-function landing_move.to_spot(instance: MapInstance, placement: string, at: TileAddress, turns: number, clearing: boolean): RequestId
-    return sim.maps.move_region({
+-- At a spot people, loose things and furniture go. Floors, walls, cables and pipes
+-- that people have laid stay, and so do the map's own ground and other ships.
+local function spot_request(instance: MapInstance, placement: string, at: TileAddress, turns: number): MapsMoveRegionRequest
+    return {
         instance = instance,
         placement = placement,
         target = { at = at, turns = turns },
         occupants = crush.OCCUPANTS,
-        built = if clearing then crush.BUILT else "refuse",
+        built = "structures",
         connections = "cut",
         chart = "follow",
-    })
+    }
 end
 
--- What keeps a ship from a spot. The station's walls and floors stay, and so do the
--- map's own ground and other ships. A full list may hide one of them. Nil when all
--- of it may be cleared.
-function landing_move.in_the_way(blockers: { RegionMoveBlocker }): string?
+function landing_move.to_spot(instance: MapInstance, placement: string, at: TileAddress, turns: number): RequestId
+    return sim.maps.move_region(spot_request(instance, placement, at, turns))
+end
+
+-- What the same order would be answered now.
+function landing_move.try_spot(instance: MapInstance, placement: string, at: TileAddress, turns: number): MapsRegionCheck
+    return sim.maps.check_region(spot_request(instance, placement, at, turns))
+end
+
+-- What keeps a ship from a spot. The engine names ground and other ships alone when
+-- there are any.
+function landing_move.in_the_way(blockers: { RegionMoveBlocker }): "ship" | "ground" | "built" | "cables" | "other"
     local kinds: { [string]: boolean } = {}
     for _, blocker in blockers do
         kinds[blocker.class] = true
@@ -50,10 +56,10 @@ function landing_move.in_the_way(blockers: { RegionMoveBlocker }): string?
         return "ship"
     elseif kinds.ground then
         return "ground"
-    elseif kinds.turf or #blockers >= BLOCKERS_TOLD then
+    elseif kinds.turf then
         return "built"
     end
-    return if #blockers == 0 then "other" else nil
+    return if kinds.conduit or kinds.connection then "cables" else "other"
 end
 
 return table.freeze(landing_move)

@@ -19,7 +19,7 @@ set_down.TEND = "spot_beacon"
 local LAY_TRIES = 3
 local LAY_SECONDS = 0.5
 -- What the panel goes on showing after a refusal.
-local REFUSALS: { [string]: helm.Reason } = { built = "built", ground = "ground", ship = "ship", other = "other" }
+local REFUSALS: { [string]: helm.Reason } = { built = "built", cables = "cables", ground = "ground", ship = "ship", other = "other" }
 table.freeze(REFUSALS)
 
 local function say(body: Handle, word: string): ()
@@ -58,8 +58,9 @@ function set_down.act(ev: InteractionActPayload): boolean | { replaced: boolean 
     end
     local pad, fault, side = landing_site.look(route, flight)
     if not pad then
-        say(ev.actor, "land_" .. (fault or "edge"))
-        helm.told_site(panel, fault or "edge", side)
+        local found: landing_site.Fault = if fault then fault else "edge"
+        say(ev.actor, "land_" .. found)
+        helm.told_site(panel, found, side)
         return true
     end
     local home = route.ground.tile

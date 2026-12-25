@@ -8,9 +8,9 @@ import { bind } from "../view";
 import * as S from "../strings";
 
 const ACTIONS = ["climb", "level", "descend", "stop", "land", "release"] as const;
-const REASONS = ["ship", "wall", "edge", "power", "built", "ground", "other"];
+const REASONS = ["ship", "wall", "edge", "power", "built", "cables", "ground", "other"];
 
-const SITES = ["free", "edge", "roof", "rough", "void", "ship", "pad"];
+const SITES = ["free", "edge", "roof", "rough", "void", "ship", "pad", "built", "cables", "other"];
 const SIDES = ["bow", "stern", "port", "starboard", "middle"];
 
 export function helmBody(

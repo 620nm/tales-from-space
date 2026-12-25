@@ -52,7 +52,6 @@ if sim ~= nil then
                 home = "str?",
                 descent = "str?",
                 warned = "bool",
-                clearing = "bool",
                 blowing = "bool?",
                 delivered = "float",
                 ship = "str",
