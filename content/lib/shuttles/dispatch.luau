@@ -231,7 +231,7 @@ function dispatch.break_off(route: Route, flight: Flight, reason: string?): ()
 end
 
 -- Unlocks a ship that has come to rest. While the gate has no power its doors
--- stay bolted, and they open when it returns.
+-- stay bolted until it returns.
 local function park(route: Route, flight: Flight): ()
     local result = doors.release(doors.leaves(route, flight, { flight.target }))
     if result == "clear" then
