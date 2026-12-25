@@ -176,7 +176,7 @@
   "lunatic/tfs:editor.prop.west_l3": "West line 3",
   "lunatic/tfs:editor.prop.whole_air": "Whole air",
   "lunatic/tfs:editor.reflection_chamber.engaged": "Starts engaged",
-  "lunatic/tfs:editor.reflection_chamber.inverted": "Reverse flow (east to west)",
+  "lunatic/tfs:editor.reflection_chamber.inverted": "Reverse flow",
   "lunatic/tfs:editor.section.build": "Build",
   "lunatic/tfs:editor.section.decor": "Decor",
   "lunatic/tfs:editor.section.equipment": "Equipment",

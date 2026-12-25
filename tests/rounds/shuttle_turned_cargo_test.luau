@@ -64,6 +64,12 @@ there_and_back(function(level: number)
     local kpa = assert(t.device_port_pressure(evaporator, 1), `the outlet pipe is off on level {level}`)
     filled = if filled == 0 then kpa else filled
     assert(kpa > 1 and math.abs(kpa - filled) < 0.05 * filled, `{kpa} kPa in the outlet pipe, not {filled}`)
+    -- And more goes through: what is put into the jar comes out in the pipe.
+    assert(t.charge(evaporator, "n2", 500), "gas for the jar")
+    t.run_seconds(1)
+    local more = assert(t.device_port_pressure(evaporator, 1))
+    assert(more > kpa * 1.05, `the jar no longer empties into the pipe on level {level}: {kpa} to {more} kPa`)
+    filled = more
     -- On its own cell a lamp reaches a tile and a half; on the mains, six.
     local x, y = 4, 30
     if level > 0 then
