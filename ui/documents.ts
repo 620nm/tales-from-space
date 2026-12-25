@@ -29,6 +29,7 @@ import type {
   PyrolyzerState,
   ScrubberState,
   StatusDisplayState,
+  HelmState,
   StripState,
   SurgeryChoicesState,
   TurbineState,
@@ -77,6 +78,7 @@ import { turbineParts } from "./documents-turbine";
 import { scrubberBody } from "./documents-scrubber";
 import { dialsBody } from "./documents/dials";
 import { statusDisplayBody } from "./documents/status-display";
+import { helmBody } from "./documents/helm";
 import { powerBody } from "./documents/power";
 import { operatingComputerBody } from "./medical/operating-computer";
 import { surgeryChoicesBody } from "./medical/surgery";
@@ -104,6 +106,7 @@ const WIDTH: Record<string, number> = {
   scrubber: 460,
   dials: 520,
   status_display: 420,
+  helm: 480,
   power: 460,
   operating_computer: 460,
   surgery_choices: 460,
@@ -157,6 +160,10 @@ function dialsScript(data: Json | undefined): DialsState | undefined {
 function statusDisplayScript(data: Json | undefined): StatusDisplayState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "status_display" ? data as unknown as StatusDisplayState : undefined;
+}
+function helmScript(data: Json | undefined): HelmState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "helm" ? data as unknown as HelmState : undefined;
 }
 function operatingComputerScript(data: Json | undefined): OperatingComputerState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
@@ -352,6 +359,7 @@ export function documents(
       const scrubber = scrubberScript(state.data);
       const dials = dialsScript(state.data);
       const statusDisplay = statusDisplayScript(state.data);
+      const helm = helmScript(state.data);
       const power = powerScript(state.data);
       const operatingComputer = operatingComputerScript(state.data);
       const surgeryChoices = surgeryChoicesScript(state.data);
@@ -402,6 +410,9 @@ export function documents(
       } else if (statusDisplay) {
         width = WIDTH.status_display;
         body = statusDisplayBody(id, doc, statusDisplay, active);
+      } else if (helm) {
+        width = WIDTH.helm;
+        body = helmBody(id, doc, helm, active);
       } else if (operatingComputer) {
         width = WIDTH.operating_computer;
         body = operatingComputerBody(id, doc, operatingComputer, (state as Partial<ScriptState>).live, active);
@@ -507,7 +518,7 @@ export function documents(
     const plainScript = script.document === "script"
       && !shelfScript(script.data) && !buildScript(script.data)
       && !writingScript(script.data) && !turbineScript(script.data) && !cameraMonitorScript(script.data) && !scrubberScript(script.data)
-      && !dialsScript(script.data) && !statusDisplayScript(script.data)
+      && !dialsScript(script.data) && !statusDisplayScript(script.data) && !helmScript(script.data)
       && !powerScript(script.data) && !pipePanelScript(script.data)
       && !vesselScript(script.data) && !dockScript(script.data) && !pyrolyzerScript(script.data) && !analyzerScript(script.data)
       && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)

@@ -35,7 +35,8 @@ function blast.fire(ev: TimerFirePayload): ()
     if not console or not route or not flight or berths.dock(route, flight.target) ~= console then
         return
     end
-    if berths.stop(route, flight) == "transit" then
+    -- One steered by hand is not coming down.
+    if berths.stop(route, flight) == "transit" and flight.phase ~= "helm" then
         start(route, flight, flight.target, "landing")
     end
 end

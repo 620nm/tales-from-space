@@ -48,7 +48,8 @@ function warning.fire(ev: TimerFirePayload): ()
     end
     local pad = berths.pad(route, flight, flight.target)
     local hull = berths.hull(flight)
-    if not pad or berths.stop(route, flight) ~= "transit" then
+    -- One steered by hand is not coming down.
+    if not pad or berths.stop(route, flight) ~= "transit" or flight.phase == "helm" then
         return
     end
     if ev.key == warning.START then

@@ -2,7 +2,8 @@ local bench = require("@helpers/shuttle_bench")
 
 -- Nothing plugged in or linked across a ship's hull holds it past its time. It
 -- comes loose at the launch, and works again once the ship is back.
-local ROW = 26
+-- Too far aft for the cabin panel to plug in ashore.
+local ROW = 29
 local timings = t.content_module("shuttles/timings") :: any
 
 type Case = {
@@ -52,6 +53,8 @@ local CASES: { Case } = {
         cables = cable(1, "l1") .. cable(2, "l1"),
         connect = function(): () -> boolean
             breach()
+            -- The ship's own socket would do as well, so it is taken out.
+            assert(t.destroy(assert(t.outlet_at(6, 24)).target) == nil)
             return plugged_in(spawn("machine", "photocopier", 5))
         end,
     },

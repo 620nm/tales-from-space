@@ -534,6 +534,16 @@ export interface StatusDisplayState {
   line1?: string;
   line2?: string;
 }
+/** The helm of a ship somebody steers (content/lib/shuttles/helm.luau). */
+export interface HelmState {
+  kind: "helm";
+  /** The outside picture, drawn in the panel itself. */
+  camera?: string;
+  steering?: boolean;
+  speed?: number;
+  climbing?: number;
+  reason?: string;
+}
 /** One pack-declared button or bounded text input attached to a native module
  *  panel (`content/lib/native_panel.luau`). */
 export interface ModuleScriptAction {

@@ -44,6 +44,8 @@
             ],
             structures: [
                 (3, 0, "shuttle_hold"),
+                (2, 2, "generator"),
+                (2, 3, "utility_outlet_port"),
                 (2, 3, "flight_panel"),
                 (1, 4, "shuttle_tank"),
                 (5, 4, "shuttle_tank"),
@@ -63,6 +65,10 @@
                 (3, 10, "shuttle_engine", { "dir": "south" }),
                 (4, 10, "shuttle_engine", { "dir": "south" }),
                 (5, 10, "shuttle_burst_right", { "dir": "south" }),
+            ],
+            conduits: [
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
         (

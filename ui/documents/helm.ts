@@ -1,0 +1,51 @@
+// The helm of a ship (content/lib/shuttles/helm.luau). The direction comes from
+// the movement keys; the panel has what they cannot say: up, down and stop.
+import type { UiNode } from "@lunatic/ui";
+import { Choice, ChoiceGrid, LabeledList, Section, Viewport } from "@lunatic/ui";
+import type { DocumentIdentity, HelmState } from "../document-model";
+import { documentAction } from "../document-action";
+import { bind } from "../view";
+import * as S from "../strings";
+
+const ACTIONS = ["climb", "level", "descend", "stop", "release"] as const;
+const REASONS = ["ship", "wall", "edge", "power"];
+
+export function helmBody(
+  id: string,
+  doc: DocumentIdentity,
+  state: HelmState,
+  active: boolean,
+): UiNode[] {
+  const climbing = state.climbing ?? 0;
+  const chosen = { climb: climbing > 0, level: false, descend: climbing < 0, stop: false, release: false };
+  const status = state.reason && REASONS.includes(state.reason)
+    ? S.tfs(`ui.helm.stopped_${state.reason}`)
+    : S.tfs(state.speed ? "ui.helm.under_way" : "ui.helm.hovering");
+  const outside = state.camera
+    ? [Viewport({
+      id: `${id}/outside`,
+      camera: state.camera,
+      fit: true,
+      label: S.tfs("ui.helm.outside"),
+      style: { width: "100%", height: 270 },
+    })]
+    : [];
+  return [
+    ...outside,
+    Section(`${id}/state`, S.tfs("ui.helm.heading"), [
+      LabeledList(`${id}/readings`, [
+        { label: S.tfs("ui.helm.status"), value: status },
+        { label: S.tfs("ui.helm.speed"), value: `${(state.speed ?? 0).toFixed(1)} m/s` },
+      ]),
+      ChoiceGrid(`${id}/act/grid`, ACTIONS.map((action) => {
+        const key = `${id}/act/${action}`;
+        return Choice(key, {
+          label: S.tfs(`ui.helm.${action}`),
+          selected: chosen[action],
+          event: bind(key, documentAction(doc, action, {})),
+          disabled: !active || !state.steering,
+        });
+      }), {}),
+    ]),
+  ];
+}

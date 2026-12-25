@@ -26,6 +26,8 @@ dispatch.DOORS = "doors"
 dispatch.RESCUE = "rescue"
 dispatch.SKY = "sky"
 dispatch.APPROACH = "approach"
+-- The phase of a ship somebody steers (helm.luau). Its trip waits meanwhile.
+dispatch.HELM = "helm"
 -- The map, not anything a player did: no later try can go better.
 local BROKEN: { [string]: boolean } = {
     stale_instance = true,
@@ -220,6 +222,32 @@ local function divert(route: Route, flight: Flight): ()
     blast.stop(route, flight, flight.target)
     steer(route, flight, berths.other(flight.target))
     fly(route, flight, "diverted")
+end
+
+-- Lends a ship on its way to somebody at its helm. The clocks of the trip lapse
+-- by their serial, and it keeps its destination.
+function dispatch.borrow(route: Route, flight: Flight, actor: Handle): boolean
+    if berths.stop(route, flight) ~= "transit" or flight.phase ~= "flying" then
+        return false
+    end
+    local mind = actor.mind
+    local player = if mind then mind.player else nil
+    if mind then
+        flight.sender = if player then player.key else nil
+        flight.sender_name = mind.name
+    end
+    blast.stop(route, flight, flight.target)
+    if not advance(route, flight, dispatch.HELM, nil, nil) then
+        return false
+    end
+    -- The hatch is kept shut however long they steer.
+    wake(route.ground, flight.serial, timings.CUE_SECONDS, dispatch.DOORS)
+    return true
+end
+
+-- Takes the trip up again from wherever the ship is, with the full warning.
+function dispatch.give_back(route: Route, flight: Flight): ()
+    fly(route, flight, nil)
 end
 
 function dispatch.operate(route: Route, flight: Flight, actor: Handle): ()

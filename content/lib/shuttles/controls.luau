@@ -3,6 +3,7 @@ local blast = require("@lib/shuttles/blast")
 local cargo = require("@lib/shuttles/cargo")
 local dispatch = require("@lib/shuttles/dispatch")
 local engines = require("@lib/shuttles/engines")
+local helm = require("@lib/shuttles/helm")
 local jolt = require("@lib/shuttles/jolt")
 local warning = require("@lib/shuttles/warning")
 
@@ -20,7 +21,7 @@ controls.LABELS = table.freeze({
     "waiting", "stalled", "unsafe", "power", "loaded", "returning",
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
     "no_sky", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back",
-    "diverted",
+    "diverted", "helm", "steer", "stopped_ship", "stopped_wall", "stopped_edge", "stopped_power",
 })
 
 -- Why the engine refuses a move, in the words of whoever reads a console.
@@ -60,6 +61,9 @@ function controls.timer(ev: TimerFirePayload): ()
         return
     elseif ev.key == jolt.KEY then
         jolt.fire(ev)
+        return
+    elseif ev.key == helm.WATCH then
+        helm.watch(ev)
         return
     elseif ev.key == dispatch.DOORS then
         dispatch.doors(ev)
@@ -133,6 +137,12 @@ function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
         sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "offline", {}) })
         return true
     end
+    -- In flight the cabin panel is the helm. A refused landing comes first: there
+    -- a press sends the ship to its other berth.
+    if ev.subject.prototype == helm.PROTOTYPE and (flight.phase == "flying" or flight.phase == dispatch.HELM) then
+        helm.take(ev.subject, route, flight, ev.actor)
+        return true
+    end
     dispatch.operate(route, flight, ev.actor)
     sim.message.send({ recipient = ev.actor, message = status(flight) })
     if flight.hold then
@@ -151,6 +161,15 @@ function controls.examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } 
     end
     lines[#lines + 1] = { key = STATUS .. "route", message = sim.msg(STATUS .. route.letter, {}) }
     lines[#lines + 1] = { key = STATUS .. "schedule", message = status(flight) }
+    local panel = sim.resolve(flight.panel)
+    local steered = if panel and flight.phase == dispatch.HELM then helm.read(panel) else nil
+    local why = if steered and steered.reason then "stopped_" .. steered.reason else nil
+    if why and table.find(controls.LABELS, why) then
+        lines[#lines + 1] = { key = STATUS .. "stopped", message = sim.msg(STATUS .. why, {}) }
+    end
+    if flight.phase == "flying" then
+        lines[#lines + 1] = { key = STATUS .. "steer", message = sim.msg(STATUS .. "steer", {}) }
+    end
     if flight.phase == "blocked" and flight.at == "transit" then
         lines[#lines + 1] = { key = STATUS .. "turn_back", message = sim.msg(STATUS .. "turn_back", {}) }
     end

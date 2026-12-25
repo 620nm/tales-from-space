@@ -1,9 +1,39 @@
 local controls = require("@lib/shuttles/controls")
-local content = { id = "flight_panel" }
+local helm = require("@lib/shuttles/helm")
+local content = { id = helm.PROTOTYPE }
 
 if sim ~= nil then
+    for _, name in helm.LABELS do
+        sim.define("message", helm.MESSAGES .. name, { placeholders = {} })
+    end
+    sim.define("entity_field", helm.FIELD, {
+        schema = {
+            kind = "record",
+            fields = {
+                pilot = "entity?",
+                want_x = "int",
+                want_y = "int",
+                want_height = "int",
+                x = "float",
+                y = "float",
+                height = "float",
+                from_x = "float?",
+                from_y = "float?",
+                drive_seconds = "float",
+                reason = "str?",
+                idle_seconds = "float",
+            },
+        },
+        replicate = "server",
+    })
+    local timer = sim.define("timer", helm.TIMER, { scope = "entity" })
+    timer:handle("timer.fire", { kind = "react" }, helm.fire)
+    timer:handle("camera.move.done", { kind = "react", issued_by_me = true }, helm.looked)
+    sim.handle("chart.drive.ended", { kind = "react" }, helm.drive_ended)
     local behavior = sim.define("behavior", "lunatic/tfs:flight_panel", { prototype = content.id })
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, controls.use)
+    behavior:handle("interaction.act", { kind = "replace", route = "act" }, helm.act)
+    behavior:handle("control.direction", { kind = "react", route = "lifecycle" }, helm.direction)
     behavior:handle("examine.lines", { kind = "transform" }, controls.examine)
 end
 

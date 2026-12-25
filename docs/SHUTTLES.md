@@ -3,9 +3,8 @@
 Start the map as a fresh round. A separate editor preview posted into
 an already running round cannot move regions.
 
-Carry a command, engineering or supply ID, worn or in the other hand.
-The consoles and the cabin panel refuse anyone else, but still answer an
-examine. Scheduled flights need nobody (`content/lib/shuttles/controls.luau`).
+Carry a command, engineering or supply ID, worn or in the other hand. The
+controls refuse anyone else, but answer an examine (`content/lib/shuttles/controls.luau`).
 
 Approach a berth console with an empty hand. Look for the blue A and
 down arrow, the orange B and up arrow or the gold C and oil drop.
@@ -23,9 +22,8 @@ and lets nearby viewers know when boarding or loading can begin.
 ## The shuttle yard
 
 [shuttle_yard.ron](../maps/shuttle_yard.ron) is ready to play in Free Build.
-You start in the ground hall, facing both pads through its glass wall. The
-courier leaves the upper terminal by itself and lands on A within twenty
-seconds. The liner waits at B for its console or cabin panel.
+You start in the ground hall, facing both pads. The courier lands on A by
+itself within thirty seconds. The liner waits at B for its console or panel.
 B lies the other way round: its ship points south, at a room at the end of the
 pier. The liner turns as it docks there, and the view of whoever is aboard with it.
 The pads are open ground in the snow, and anyone outside can walk across them.
@@ -48,13 +46,22 @@ however often the doors are opened again. A machine plugged in across the hull,
 or a device linked to the ground, comes loose at the launch and never delays it.
 A gate without power holds nothing. The ship leaves and lands on time, and
 its doors stay bolted until the power returns. The panel can still send it
-on. A second click during normal flight reports progress.
+on. During a flight a click at a berth reports progress.
 
 Sit on a jump seat for the ride. Takeoff and landing shake the cabin and
 knock down anyone standing in it.
 
-The engines are heard starting five seconds before a launch, at the launch
-and on arrival, loud by the berth and muffled up to 32 tiles away.
+Use the cabin panel in flight to take the helm. The movement keys fly the
+ship as seen from the cabin, and the panel has climb, descend, hold height,
+stop and let go. The ship gains speed under a held key, keeps some way on
+after it, never turns by itself, and shows what is below it outside. It stops at another
+ship, a wall or the edge of the map; panel and consoles say why. Stepping
+away, falling, leaving the round, closing the panel or losing its power
+takes the hands off. The trip waits as long as somebody steers. Ten
+seconds after the ship comes to rest with nobody at the helm it flies on
+to its berth, with the whole warning (`content/lib/shuttles/helm.luau`).
+
+The engines are heard five seconds before a launch, at it and on arrival, up to 32 tiles away.
 
 The deck, its ceiling, the people aboard, their equipment and the cabin
 air travel together. In flight they are on a map of their own, laid over the
@@ -110,8 +117,8 @@ An empty blend makes the refinery draw off delivered cargo each
 atmosphere pass. A finite supplier or receiver can run dry or fill up.
 
 A live map export retains the berth and the vessel's authored starting blend.
-A ship in flight is on another map, so an export of the berths' map lacks it. The next round starts a new delivery tally. At the
-refinery, the controller drains the load it finds aboard.
+A ship in flight is on another map, so the export lacks it. The next round starts
+a new tally, and the refinery drains the load it finds aboard.
 
 ## Mapping a route
 
@@ -188,12 +195,8 @@ The markings are the `hull_*` decals (`content/compositions.luau`), drawn in
 
 ## Design references
 
-The local tgstation maps supply the deck cues. The courier borrows the
-clipped bow, paired doors and passenger rows from
-`_maps/shuttles/arrival/arrival_box.dmm:2-31,57-97,138-272`. The liner
-takes the larger windowed cabin, open aisle and engine bank from
-`_maps/shuttles/emergency/emergency_box.dmm:2-45,349-612`. The tanker
-uses the service hull proportions and machinery layout of
-`_maps/shuttles/cargo/cargo_box.dmm:2-90,92-189` with a dedicated manifold
-and parallel tank banks. The editable hulls, control panels, jump seat
-and pressure jacket are in [the original art](../assets/originals/art/shuttles/).
+The deck cues are from tgstation, under `_maps/shuttles/`: the courier's bow,
+doors and rows (`arrival/arrival_box.dmm:2-31,57-97,138-272`), the liner's cabin
+and engine bank (`emergency/emergency_box.dmm:2-45,349-612`), the tanker's hull
+and machinery (`cargo/cargo_box.dmm:2-90,92-189`). Our hulls, panels, seat
+and jacket are in [the original art](../assets/originals/art/shuttles/).

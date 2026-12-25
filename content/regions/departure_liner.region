@@ -51,7 +51,8 @@
             structures: [
                 (4, 0, "shuttle_hatch", { "bolted": true }),
                 (1, 3, "table"),
-                (2, 3, "table"),
+                (2, 3, "generator"),
+                (3, 3, "utility_outlet_port"),
                 (3, 3, "flight_panel"),
                 (6, 3, "rack"),
                 (7, 3, "rack"),
@@ -82,9 +83,13 @@
             ],
             items: [
                 (1, 3, "surgical_kit"),
-                (2, 3, "health_analyzer"),
+                (1, 3, "health_analyzer"),
                 (6, 3, "crowbar"),
                 (7, 3, "fire_extinguisher"),
+            ],
+            conduits: [
+                (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
         (

@@ -1,4 +1,5 @@
 -- The cabin light travels with the panel and needs no connection to the pad.
+-- The ship's own generator feeds the panel.
 local ui_label = require("@lib/ui_label")
 
 return {
@@ -19,6 +20,10 @@ return {
         terminal_c = "berth_transfer",
     },
     light = { range = 12, power = 1.0, color = "#D4EDFF" },
+    -- Only the helm needs power. A trip goes on without it.
+    energy_network = "power",
+    load_class = "equipment",
+    corded = true,
     script = "flight_panel",
     actions = {
         {
