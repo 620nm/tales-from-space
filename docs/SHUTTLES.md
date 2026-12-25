@@ -72,7 +72,7 @@ its deck and also shut in a locker. Ten seconds before:
 - the berth's console announces the ship to everyone near it;
 - everybody under the outline is told to move, also one level up, where the roof
   comes down;
-- a striped outline of the hull, the word DANGER and a tone appear at the pad,
+- a striped outline of the hull and the word DANGER appear at the pad,
   and stay until the ship is down. The outline pulses, so nobody takes it for
   paint. The seconds below the word count down to the landing.
 

@@ -132,8 +132,6 @@ return {
     shuttle_launch_far = { asset = "shuttle_launch_far", range = 32, beyond = 13, volume = 0.6 },
     shuttle_arrive = { asset = "shuttle_arrive", range = 13 },
     shuttle_arrive_far = { asset = "shuttle_arrive_far", range = 32, beyond = 13, volume = 0.6 },
-    -- The tone at a pad while a ship comes down on it.
-    landing_warning = { asset = "twobeep_high" },
     -- Violence.
     grenade_arm = { asset = "grenade_arm" },
     punch = { asset = "punch" },

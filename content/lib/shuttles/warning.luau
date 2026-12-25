@@ -10,7 +10,6 @@ warning.PULSE = "marking"
 warning.MESSAGES = "lunatic/tfs:lib.shuttle.approach_"
 warning.CLEAR_PAD = "lunatic/tfs:lib.shuttle.clear_pad"
 warning.LEDGER_KIND = "lunatic/tfs:landing_warned"
-local SOUND = "landing_warning"
 local HEARD_TILES = 7
 -- How long the time outlasts the pulse that sent it, so that the next one leaves
 -- no gap, and the moment itself, should the ship come late. The landing ends it.
@@ -92,17 +91,13 @@ function warning.record(console: Handle?, placement: string, site: string, pad: 
     })
 end
 
--- The two parts that are heard, for a place whose console is lost. They run at the
--- beacon that is laid there instead (keeper.luau).
+-- What is heard, for a place whose console is lost. It runs at the beacon that is
+-- laid there instead (keeper.luau).
 function warning.call(at: TileAddress, letter: string): ()
     call(at, letter)
 end
 
-function warning.tone(at: TileAddress): ()
-    sim.sound.play({ sound = SOUND, at = at })
-end
-
--- The outline and the tone repeat until the ship has left the air.
+-- The outline repeats until the ship has left the air.
 function warning.fire(ev: TimerFirePayload): ()
     local console = ev.scope_entity
     local tile = if console then console.tile else nil
@@ -126,7 +121,6 @@ function warning.fire(ev: TimerFirePayload): ()
     -- The trip's own timer says when.
     local left = sim.timer.remaining({ scope = route.ground, id = berths.TIMER, key = "trip" })
     warning.mark(pad, hull, timings.MARKING_PULSE_SECONDS, left)
-    sim.sound.play({ sound = SOUND, at = pad.gate })
     sim.timer.schedule({
         scope = console,
         id = berths.TIMER,

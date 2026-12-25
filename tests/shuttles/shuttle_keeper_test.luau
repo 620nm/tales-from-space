@@ -95,9 +95,9 @@ for _, losses in { { "console" }, { "panel" }, { "console", "panel" } } :: { { L
 end
 
 -- Lost before the ten seconds or in them, the console takes nothing away either.
--- People are warned in full: as many outlines, counts and tones as with it, and a
+-- People are warned in full: as many outlines and counts as with it, and a
 -- blast. The ship comes on the same tick as ever.
-type Warned = { outlines: number, counts: number, tones: number, blasts: number, air: number }
+type Warned = { outlines: number, counts: number, blasts: number, air: number }
 local whole: Warned? = nil
 for _, lost in { "never", "before", "during" } do
     local caller = bench.world("b", 9, 13)
@@ -132,7 +132,6 @@ for _, lost in { "never", "before", "during" } do
     local got: Warned = {
         outlines = 0,
         counts = 0,
-        tones = 0,
         blasts = #spot.rows("wind_source_started") - blown,
         air = home.tick - up.tick,
     }
@@ -146,9 +145,6 @@ for _, lost in { "never", "before", "during" } do
             end
         end
     end
-    for _, name in t.sounds(victim) do
-        got.tones += if name == "twobeep_high" then 1 else 0
-    end
     hit(lost, home, warned, "apron_b")
     -- A blast that never began cannot be stopped, and that is all that is refused.
     for _, row in t.ledger_rows("script_effect_refused") :: any do
@@ -158,7 +154,7 @@ for _, lost in { "never", "before", "during" } do
     whole = all
     assert(got.air == all.air, `{lost}: {got.air} ticks in the air, not {all.air}`)
     assert(got.outlines >= all.outlines and got.counts >= all.counts, `{lost}: {got.outlines} outlines, {got.counts} counts`)
-    assert(got.tones >= all.tones - 1 and got.blasts == all.blasts, `{lost}: {got.tones} tones, {got.blasts} blasts`)
+    assert(got.blasts == all.blasts, `{lost}: {got.blasts} blasts`)
 end
 
 -- A ship that lies in the open without its console is no wreck: its panel sends it

@@ -223,7 +223,6 @@ function keeper.speak(ev: TimerFirePayload): ()
             local hull = berths.hull_of(landing.ship, landing.grown)
             speak_after(beacon, timings.MARKING_PULSE_SECONDS)
             warning.mark(pad, hull, timings.MARKING_PULSE_SECONDS, left)
-            warning.tone(at)
             -- A console lost later than this has started the blast itself.
             if left <= timings.LANDING_BLAST_SECONDS and left > timings.LANDING_BLAST_SECONDS - timings.MARKING_PULSE_SECONDS then
                 blast.land(pad, hull)

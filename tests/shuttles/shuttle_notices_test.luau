@@ -73,7 +73,7 @@ local out = t.ledger_rows("region_moved")
 assert(#out == 2 and #warned() == 1 and full_warning(out[2], warned()[1]), bench.read(player))
 assert(not said(player, "final approach"))
 
--- Called back, it is announced here, with its outline and tone until touchdown.
+-- Called back, it is announced here, with its outline until touchdown.
 bench.use(player, 8, 20, "berth_console")
 t.received(player)
 local back = t.ledger_rows("region_moved")
@@ -92,7 +92,7 @@ bench.clean()
 assert(#back == 4 and #warned() == 2 and full_warning(back[4], warned()[2]), bench.read(player))
 assert(said(player, "Landing in 10 s."), "the notice says how long is left")
 local heard = t.sounds(player)
-assert(table.find(heard, "twobeep_high"), "the pad sounds its tone")
+assert(not table.find(heard, "twobeep_high"), "the pad does not beep")
 assert(table.find(heard, "shuttle_arrive") and not table.find(heard, "shuttle_arrive_far"), "the ship is heard arriving")
 assert(outlines == timings.LANDING_WARNING_SECONDS // timings.MARKING_PULSE_SECONDS)
 assert(#left == outlines, "the countdown stands wherever the outline does")
