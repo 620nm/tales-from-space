@@ -79,7 +79,7 @@ assert(#pair.rows("lunatic/tfs:crushed") == 0 and #pair.rows("lunatic/tfs:overbo
 -- With its wall open it goes home as well, with whoever is aboard.
 pair.call(caller, "b")
 t.run_seconds(timings.IGNITION_SECONDS + 1)
-assert(pair.moves("b")[#pair.moves("b")].target_site == "flight_liner", "the liner leaves")
+assert(pair.moves("b")[#pair.moves("b")].target_site == "flight", "the liner leaves")
 for _, player in { stays, edge, leaves } do
     assert(where(player) ~= "11,54" and select(2, t.pos(player)) < 30, `aboard, not at {where(player)}`)
 end

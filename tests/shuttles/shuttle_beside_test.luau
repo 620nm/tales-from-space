@@ -76,7 +76,7 @@ t.click(caller, 11, 29, assert(t.target_at(caller, 11, 29, "berth_console")))
 t.click(other, 29, 44, assert(t.target_at(other, 29, 44, "berth_console")))
 t.run_seconds(timings.IGNITION_SECONDS + 0.5)
 local first, second = pair.moves("a")[flown + 2], pair.moves("b")[#pair.moves("b")]
-assert(first and second.target_site == "flight_liner" and first.tick == second.tick, "both leave in one tick")
+assert(first and second.target_site == "flight" and first.tick == second.tick, "both leave in one tick")
 assert(first.tick - called <= (timings.IGNITION_SECONDS + 0.1) * t.tick_hz(), `after {first.tick - called} ticks`)
 local parted: { [string]: number } = {}
 for _, row in pair.rows("region_connections_cut") do
