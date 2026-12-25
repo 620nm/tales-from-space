@@ -178,7 +178,8 @@ for _, ordered in { false, true } do
         bench.use(stranded, 8, 20, "berth_console")
         assert(string.find(bench.read(stranded), "on its way to the other one", 1, true), bench.read(stranded))
     end
-    until_moved(2, (timings.LANDING_TRIES - 1) * timings.RETRY_SECONDS + bench.FLIGHT_SECONDS)
+    -- It climbs from the berth that refused it, and crosses to the other's approach.
+    until_moved(2, (timings.LANDING_TRIES - 1) * timings.RETRY_SECONDS + bench.FLIGHT_SECONDS + 3)
     assert(moves()[2].target_site == "apron_b")
     assert(#t.ledger_rows("region_move_refused") == (if ordered then 1 else timings.LANDING_TRIES))
 end

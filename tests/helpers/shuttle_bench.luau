@@ -200,7 +200,55 @@ function bench.world(letter: string, width: number, height: number, options: Set
     return player
 end
 
+-- No picture of a ship jumps: no order flies it faster than TOP_SPEED tiles a
+-- second on average, and none sets it down elsewhere than it was. One step is
+-- let off for each launch: between the two legs of a timetable's flight, eight
+-- levels up. With `strict` not even that one is, for the ship named, since tick `from`.
+local TOP_SPEED = 16
+local HIDDEN_LEVELS = 8
+function bench.smooth(strict: number?, from: number?): ()
+    local steps: { [number]: number } = {}
+    for _, row in t.ledger_rows("region_moved") :: any do
+        if row.target_site == "flight" then
+            steps[row.arrival.instance] = (steps[row.arrival.instance] or 0) + 1
+        end
+    end
+    local function middle(pose: any): (number, number)
+        local x, y = 14.5, 16
+        for _ = 1, (pose.heading / 90 + 0.5) // 1 do
+            x, y = -y, x
+        end
+        return pose.x + x, pose.y + y
+    end
+    local function apart(a: any, b: any): number
+        local ax, ay = middle(a)
+        local bx, by = middle(b)
+        return math.max(math.abs(ax - bx), math.abs(ay - by), math.abs(a.height - b.height))
+    end
+    for _, row in t.ledger_rows("chart_guest_placed") :: any do
+        -- Half a tile of the hull's middle is not known here, on either side.
+        if row.tick >= (from or 0) and (not strict or strict == row.guest) and row.from and row.from.base == row.base and apart(row.from.pose, row.pose) > 1.5 then
+            local hidden = row.from.pose.height >= HIDDEN_LEVELS and row.pose.height >= HIDDEN_LEVELS
+            local left = steps[row.guest] or 0
+            assert(
+                hidden and left > 0 and strict ~= row.guest,
+                `a jump of {apart(row.from.pose, row.pose)} tiles at tick {row.tick}, from {row.from.pose.height} levels up`
+            )
+            steps[row.guest] = left - 1
+        end
+    end
+    for _, row in t.ledger_rows("chart_drive_ended") :: any do
+        assert(row.ending ~= "removed", `it lands at tick {row.tick} while its picture is still {row.at.pose.height} levels up`)
+    end
+    for _, row in t.ledger_rows("chart_drive_started") :: any do
+        local seconds = (row.arrives_tick - row.tick) / t.tick_hz()
+        local speed = apart(row.from.pose, row.to) / seconds
+        assert(row.tick < (from or 0) or speed <= TOP_SPEED, `{speed} tiles a second at tick {row.tick}`)
+    end
+end
+
 function bench.clean(): ()
+    bench.smooth()
     local fault = t.script_errors()[1]
     assert(not fault, if fault then fault.file .. " " .. fault.why else "")
     local refusal = t.ledger_rows("region_move_refused")[1]

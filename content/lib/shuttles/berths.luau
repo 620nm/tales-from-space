@@ -40,6 +40,8 @@ export type Flight = {
     tries: number,
     -- How many looks at the doors this launch has had, and whom they crushed.
     seal_looks: number,
+    -- How long the ship crosses to the start of its landing, once it has climbed.
+    cross_seconds: number?,
     crushed: { EntityRef },
     -- The account key and name of whoever ordered the trip; neither when it
     -- was scheduled.

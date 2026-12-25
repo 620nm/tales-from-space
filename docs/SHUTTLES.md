@@ -60,7 +60,8 @@ ship, a wall or the edge of the map; panel and consoles say why. Stepping
 away, falling, leaving the round, closing the panel or losing its power
 takes the hands off. The trip waits as long as somebody steers. Ten
 seconds after the ship comes to rest with nobody at the helm it flies on
-to its berth, with the whole warning (`content/lib/shuttles/helm.luau`).
+to its berth: straight up, across to where its landing begins, and down with
+the whole warning (`content/lib/shuttles/helm.luau`, `course.luau`).
 
 The engines are heard five seconds before a launch, at it and on arrival, up to 32 tiles away.
 

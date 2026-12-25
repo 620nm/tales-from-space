@@ -51,6 +51,7 @@ if sim ~= nil then
                 reason = "str?",
                 tries = "int",
                 seal_looks = "int",
+                cross_seconds = "float?",
                 crushed = { kind = "list", item = "entity", max_len = doors.MAX_CRUSHED },
                 sender = "str?",
                 sender_name = "str?",

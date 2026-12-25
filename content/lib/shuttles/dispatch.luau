@@ -27,6 +27,8 @@ dispatch.DOORS = "doors"
 dispatch.RESCUE = "rescue"
 dispatch.SKY = "sky"
 dispatch.APPROACH = "approach"
+-- A ship on its way home from elsewhere has climbed, and crosses.
+dispatch.CROSS = "cross"
 -- The phase of a ship somebody steers (helm.luau). Its trip waits meanwhile.
 dispatch.HELM = "helm"
 -- Refusals that end by themselves. `occupied` and `limit` are not:
@@ -100,20 +102,34 @@ local function depart(route: Route, flight: Flight, stop: Stop, delay: number): 
 end
 
 -- Every way into the air passes here, so no ship lands without the full
--- warning. Both clocks start with the same cue and stay in step.
-local function fly(route: Route, flight: Flight, reason: string?): ()
-    local clock = timings.CUE_SECONDS + timings.TAKEOFF_SECONDS + timings.LANDING_SECONDS
+-- warning. Both clocks start with the same cue and stay in step. A ship in the
+-- air already (`home`) flies to the start of its landing first, however far that
+-- is, and the landing's clock begins there.
+local function fly(route: Route, flight: Flight, reason: string?, home: boolean): ()
+    local hull = berths.hull(flight)
+    local lies = if home then berths.deck(route, flight) else nil
+    local pad = if home then berths.pad(route, flight, flight.target) else nil
+    local climb: number?, cross: number? = nil, nil
+    if lies and pad then
+        climb, cross = course.home_seconds(hull, lies, pad)
+    end
+    local way = if climb and cross then climb + cross + 2 * timings.CUE_SECONDS else timings.TAKEOFF_SECONDS
+    local clock = timings.CUE_SECONDS + way + timings.LANDING_SECONDS
     flight.at = "transit"
     flight.tries = 0
+    flight.cross_seconds = cross
     if not advance(route, flight, "flying", clock, reason) then
         return
     end
     berths.link(route, flight, true)
     local sky = berths.aboard(route, flight)
-    if sky then
+    if lies and pad and climb and cross then
+        course.climb(lies, pad, climb)
+        wake(route.ground, flight.serial, climb + timings.CUE_SECONDS, dispatch.CROSS)
+    elseif sky then
         course.takeoff(sky)
     end
-    wake(route.ground, flight.serial, timings.TAKEOFF_SECONDS, dispatch.APPROACH)
+    wake(route.ground, flight.serial, way, dispatch.APPROACH)
     local console = berths.voice(route, flight, flight.target)
     wake(console, flight.serial, clock - timings.LANDING_WARNING_SECONDS, warning.START)
     wake(console, flight.serial, clock - timings.LANDING_BLAST_SECONDS, blast.LANDING)
@@ -208,7 +224,7 @@ end
 local function divert(route: Route, flight: Flight): ()
     blast.stop(route, flight, flight.target)
     steer(route, flight, berths.onward(flight, flight.target))
-    fly(route, flight, "diverted")
+    fly(route, flight, "diverted", true)
 end
 
 -- Lends a ship on its way to somebody at its helm. The clocks of the trip lapse
@@ -235,7 +251,7 @@ end
 
 -- Takes the trip up again from wherever the ship is, with the full warning.
 function dispatch.give_back(route: Route, flight: Flight): ()
-    fly(route, flight, nil)
+    fly(route, flight, nil, true)
 end
 
 function dispatch.operate(route: Route, flight: Flight, actor: Handle): ()
@@ -343,6 +359,19 @@ local function refused(route: Route, flight: Flight, stop: Stop, reason: string)
     advance(route, flight, "blocked", timings.RETRY_SECONDS, reason)
 end
 
+function dispatch.cross(ev: TimerFirePayload): ()
+    local ground = ev.scope_entity
+    local route = if ground then berths.route(ground) else nil
+    local flight = if route then berths.flight(route) else nil
+    if not route or not flight or flight.serial ~= ev.payload.serial then
+        return
+    end
+    local lies, pad = berths.deck(route, flight), berths.pad(route, flight, flight.target)
+    if lies and pad and berths.stop(route, flight) == "transit" then
+        course.cross(berths.hull(flight), lies, pad, flight.cross_seconds or 0)
+    end
+end
+
 -- The second leg of a flight. The berth may have changed since the first.
 function dispatch.approach(ev: TimerFirePayload): ()
     local ground = ev.scope_entity
@@ -404,7 +433,7 @@ function dispatch.fire(ev: TimerFirePayload): ()
     if move_from and stop ~= move_from then
         -- An unanswered request moved the ship after all.
         if stop == "transit" then
-            fly(route, flight, nil)
+            fly(route, flight, nil, false)
         else
             docked(route, flight, stop)
         end
@@ -501,7 +530,7 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
         wake(panel, flight.serial, timings.CUE_SECONDS, jolt.KEY)
         return
     end
-    fly(route, flight, nil)
+    fly(route, flight, nil, false)
     wake(panel, flight.serial, timings.CUE_SECONDS, jolt.KEY)
     local origin = berths.voice(route, flight, from)
     blast.takeoff(route, flight, from)
