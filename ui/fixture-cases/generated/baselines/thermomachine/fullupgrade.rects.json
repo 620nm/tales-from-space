@@ -128,7 +128,7 @@
     "lunatic/tfs/chat-tabs": {
       "x": 20,
       "y": 743,
-      "w": 243.203125,
+      "w": 309.40625,
       "h": 29
     },
     "lunatic/tfs/chat-tabs/all": {
@@ -147,6 +147,12 @@
       "x": 165.796875,
       "y": 743,
       "w": 37.796875,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/players": {
+      "x": 265.203125,
+      "y": 743,
+      "w": 64.203125,
       "h": 28
     },
     "lunatic/tfs/chat-tabs/radio": {

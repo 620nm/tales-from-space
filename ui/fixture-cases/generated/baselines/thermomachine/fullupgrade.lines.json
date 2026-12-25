@@ -67,6 +67,17 @@
         "need": null
       }
     ],
+    "lunatic/tfs/chat-tabs/players": [
+      {
+        "start": 0,
+        "x": 274.203125,
+        "y": 750.3125,
+        "w": 46.203125,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
     "lunatic/tfs/chat-tabs/radio": [
       {
         "start": 0,
