@@ -197,3 +197,16 @@ test("exhausting write SEND_CAP while held rearms on delivery resume or record u
   });
   assert.equal(draftOnView(clearedFault)?.kind, "package_record_write");
 });
+
+test("whoever lost their body is not told to wait for the crew manifest", () => {
+  const waits = (vitals) => {
+    const view = lobbyView();
+    view.state.round.phase = "playing";
+    view.state.identity = { you: null, name: "" };
+    view.documents = {};
+    Object.assign(view.state, vitals);
+    return JSON.stringify(ui.render(view)).includes('"lobby-waiting"');
+  };
+  assert.equal(waits({}), true, "no body yet");
+  assert.equal(waits({ vitals: { values: [{ slot: 0, value: 0 }] } }), false, "readings outlive the body");
+});

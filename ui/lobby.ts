@@ -120,12 +120,12 @@ export function joinOnView(view: GameplayView): Command | undefined {
   return scriptAction(crew.doc, "join", pendingJoin.role);
 }
 
-function lobbyStage(card: UiNode, cls: string[] = []): UiNode {
+function lobbyStage(card: UiNode): UiNode {
   return row("lobby-stage", [
     panel("lobby-lead", [], { cls: ["lobby-stage-lead"] }),
     { ...card, class: [...(card.class ?? []), "lobby-stage-card"] },
     panel("lobby-trail", [], { cls: ["lobby-stage-trail"] }),
-  ], { cls: ["lobby-stage", ...cls] });
+  ], { cls: ["lobby-stage"] });
 }
 
 export function crewPanels(view: GameplayView): UiNode[] {
@@ -135,6 +135,9 @@ export function crewPanels(view: GameplayView): UiNode[] {
   const out: UiNode[] = [];
   const hasOwnedBody = state.identity?.you != null;
   const crew = !hasOwnedBody ? crewScreenOf(view) : null;
+  // Only a body has readings, and the last ones stay until the next greeting:
+  // whoever has some without a body lost it and looks on.
+  const lostBody = !hasOwnedBody && state.vitals != null;
   const latejoinPrep = state.round?.phase === "playing" && !hasOwnedBody && state.preparation?.can_edit
     ? state.preparation
     : undefined;
@@ -210,10 +213,9 @@ export function crewPanels(view: GameplayView): UiNode[] {
       }, { cls: ["pane", "lobby-board"], fit: true, style: { width: 380, maxHeight: "76%" } }),
     ));
   } else if (
-    !hasOwnedBody && !state.remote?.active && !camerasFromView(view).length
+    !hasOwnedBody && !lostBody && !state.remote?.active && !camerasFromView(view).length
     && (state.round?.phase === "playing" || state.round?.phase === "ending")
   ) {
-    // At the top edge: whoever died without a body looks on from the middle.
     out.push(lobbyStage(
       Pane(
         "lobby-waiting",
@@ -223,7 +225,6 @@ export function crewPanels(view: GameplayView): UiNode[] {
         ],
         { cls: ["centered"], style: { width: 320 } },
       ),
-      ["lobby-stage-top"],
     ));
   }
   const body = state.bodyStatus;

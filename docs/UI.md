@@ -129,7 +129,8 @@ text. Role labels and fallback id come from the pack's `crew` participant
 document (`content/lib/crew/join_board.luau`), which also drives late join once
 `playing` begins (`{ kind: "document", act: "join", payload: { value: role } }`,
 re-pressing once if a live count refresh advances the document generation); a
-bodiless playing session with no `crew` document sees a keyed waiting card.
+bodiless playing session with no `crew` document sees a keyed waiting card,
+unless it has a lost body's last `vitals`: then it looks on undisturbed.
 The package keeps the accepted draft (`version: 2`, migrating v1 `{ ranked_jobs,
 fallback }` records on restore) in its own device record and offers it back only
 while the server draft is untouched (revision 0), once per round with bounded
