@@ -104,8 +104,8 @@ with the bow up as in the cabin.
 The ship stops short of another ship, a wall or a roof, and at the edge of the
 map. The panel and the consoles say which.
 
-You also lose the helm when you step away, fall over, leave the round, close the
-panel, or when the power fails. Somebody else can take it then. Ten seconds after
+You also lose the helm when somebody moves you away, when you fall over or leave
+the round, when you close the panel and when the power fails. Somebody else can take it then. Ten seconds after
 the ship has come to rest with nobody at the helm it flies on to its berth:
 straight up, across, and down with the full warning
 (`content/lib/shuttles/helm.luau`).

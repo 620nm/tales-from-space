@@ -131,7 +131,7 @@ local function part(how: string, words: string, act: () -> ()): ()
     heard(pilot, words)
     assert(#rows("direction_released") > 0, how)
 end
-part("leaving", "step away", function()
+part("leaving", "moved away", function()
     t.staff_edit({ Move = { target = t.body_id(pilot), pos = { x = px, y = py + 3, z = 0 } } })
 end)
 local quiet = moves()
