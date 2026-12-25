@@ -12,11 +12,28 @@ local STEPS: { { read across: number, read along: number } } = {
 }
 table.freeze(STEPS)
 
--- A wall, a pane or a shut door. A girder or an open door lets the air through.
+-- Panes and walls half taken apart (content/structures/construction/). They stand
+-- on the tile as things and hold the air until they are out.
+local FRAMES: { [string]: boolean } = {
+    window_pane_unsealed = true,
+    lead_window_pane_unsealed = true,
+    reinforced_window_frame = true,
+    reinforced_lead_window_frame = true,
+    reinforced_wall_frame = true,
+}
+table.freeze(FRAMES)
+
+-- A wall, a pane or a shut door. A girder, an open door or the grille of a broken
+-- window lets the air through.
 local function sealed(at: TileAddress): boolean
-    local solidity = sim.solid_at(at, "walk")
+    local solidity = sim.solid_at(at, "gas")
     if solidity and solidity.blocking then
         return true
+    end
+    for _, thing in if solidity then solidity.dense else {} do
+        if FRAMES[thing.prototype] then
+            return true
+        end
     end
     local door = sim.door.at(at)
     return door ~= nil and not door.open
@@ -25,6 +42,12 @@ end
 local function covered(at: TileAddress): boolean
     local state = sim.tile_state(at)
     return state ~= nil and (state.walkable or state.occupied)
+end
+
+-- A grille stands on its floor, though nobody can walk there.
+local function floored(at: TileAddress): boolean
+    local solidity = sim.solid_at(at, "walk")
+    return covered(at) or (solidity ~= nil and solidity.blocking)
 end
 
 -- The last tiles aboard before the air gets out, none while the hull holds. It
@@ -48,7 +71,7 @@ function holes.find(instance: MapInstance, placement: string): { TileAddress }
             continue
         end
         local roof = berths.cell(instance, placement, here.across, here.along, 1)
-        if not roof or not (covered(roof) or sealed(roof)) or not covered(at) then
+        if not roof or not (covered(roof) or sealed(roof)) or not floored(at) then
             found[#found + 1] = at
             continue
         end

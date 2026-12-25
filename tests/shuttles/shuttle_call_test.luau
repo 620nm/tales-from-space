@@ -48,7 +48,17 @@ bench.stand(inner, 1, 31)
 for _, player in { rider, beside, inner } do
     t.messages(player)
 end
-assert(not string.find(bench.read(caller), NOTE, 1, true), "the hull is whole")
+local function opened(): boolean
+    t.run_ticks(2)
+    return string.find(bench.read(caller), NOTE, 1, true) ~= nil
+end
+assert(not opened(), "the hull is whole")
+-- A pane broken out of its grille: between two rooms of the cabin it is no hole, in
+-- the hull it is one, until a pane stands in it again, screwed down or not.
+assert(t.set_composition(5, 27, "grille", 0) and not opened(), "a pane inside the cabin")
+assert(t.set_composition(3, 25, "grille", 0) and opened(), "a window in the hull")
+bench.aboard("structure", "window_pane_unsealed", 3, 25)
+assert(not opened(), "a loose pane holds the air")
 bench.use(caller, 8, 20, "berth_console")
 local launch = until_moves("departures", 1, 7)
 local aboard, near = t.messages(rider), t.messages(beside)
