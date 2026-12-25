@@ -43,6 +43,9 @@ timings.LANDING_TRIES = 3
 timings.PATIENT_LANDING_TRIES = 10
 -- How often a ship without a map to fly on looks for one.
 timings.SKY_SECONDS = 0.5
+-- A ship that is down gives up the map it flew on this much later: the engine
+-- looks through the whole world for what is on it, and the landing tick is full.
+timings.SHED_SECONDS = 0.25
 -- A gangway or hatch bolt answers within this time.
 timings.BOLT_SECONDS = 0.25
 -- One pump stroke of the tanker.

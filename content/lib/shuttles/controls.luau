@@ -112,6 +112,8 @@ function controls.timer(ev: TimerFirePayload): ()
     elseif ev.key == dispatch.APPROACH then
         dispatch.approach(ev)
         return
+    elseif ev.key == dispatch.SHED then
+        dispatch.shed(ev)
     elseif ev.key == dispatch.SKY then
         dispatch.sky(ev)
         return

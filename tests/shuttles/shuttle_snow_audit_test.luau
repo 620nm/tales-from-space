@@ -15,6 +15,7 @@ local MOST_WATTS = 100
 type Books = { time_s: number, snow_kg: number, deepest_kg: number, fallen_kg: number, totals: SpecMatterTotals }
 
 local ui_controls = require("@helpers/ui_controls")
+local timings = t.content_module("shuttles/timings") :: any
 
 t.world_file("shuttle_yard.ron", 0, "free_build")
 assert(t.environment().id == "cryo_hydrocarbon")
@@ -110,6 +111,8 @@ local function fly(moves: number): ()
     t.click(pilot, 29, 44, (assert(t.target_at(pilot, 29, 44, "berth_console"))))
     for _ = 1, 40 * t.tick_hz() do
         if liner_moves() == moves then
+            -- A landed ship's old map goes a moment later, with the snow on it.
+            t.run_seconds(timings.SHED_SECONDS)
             t.run_ticks(2)
             return
         end

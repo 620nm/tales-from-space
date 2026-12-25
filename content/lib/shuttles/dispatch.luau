@@ -29,6 +29,7 @@ dispatch.DOORS = "doors"
 -- People are warned of the landing from here on: it comes, whatever is broken.
 dispatch.COMMIT = "commit"
 dispatch.SKY = "sky"
+dispatch.SHED = "shed"
 -- People aboard hear that it leaves or lands, and before a launch those beside it.
 dispatch.CALL = "call"
 dispatch.APPROACH = "approach"
@@ -288,8 +289,7 @@ local function docked(route: Route, flight: Flight, stop: Stop): ()
     berths.learn(route, flight, stop)
     berths.link(route, flight)
     blast.stop(route, flight, stop)
-    ship_maps.retire(route.letter)
-    wake(route.ground, 0, timings.SKY_SECONDS, dispatch.SKY)
+    wake(route.ground, 0, timings.SHED_SECONDS, dispatch.SHED)
     if stop ~= "spot" then
         leave_spot(route, flight)
     end
@@ -299,6 +299,16 @@ local function docked(route: Route, flight: Flight, stop: Stop): ()
         advance(route, flight, "unloading", timings.STROKE_SECONDS, nil)
     else
         advance(route, flight, "ready", nil, nil)
+    end
+end
+
+-- The map the ship came down from goes, and the next one is asked for.
+function dispatch.shed(ev: TimerFirePayload): ()
+    local route = if ev.scope_entity then berths.route(ev.scope_entity) else nil
+    local flight = if route then berths.flight(route) else nil
+    if route and flight and flight.at ~= "transit" then
+        ship_maps.retire(route.letter)
+        wake(route.ground, 0, timings.SKY_SECONDS, dispatch.SKY)
     end
 end
 
