@@ -565,6 +565,8 @@ export interface HelmState {
   blocked?: HelmArea[];
   /** The level of the map below on which the ship would stand. */
   ground_level?: number;
+  /** Changes every second, for the outline to pulse with. */
+  beat?: boolean;
   /** It stops, and then sets down. */
   waits?: boolean;
 }

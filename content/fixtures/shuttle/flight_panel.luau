@@ -41,6 +41,7 @@ if sim ~= nil then
                 deck = areas,
                 blocked = areas,
                 ground_level = "int?",
+                beat = "bool?",
                 idle_seconds = "float",
             },
         },

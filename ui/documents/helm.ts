@@ -18,7 +18,8 @@ const MARKS = 32;
 const EDGE = 0.125;
 
 /** The ship as it would stand on the ground: a tint, a line round it, and in red
- *  what is in the way. Gray while nobody has looked at the ground. */
+ *  what is in the way. Gray while nobody has looked at the ground. It pulses, so
+ *  that nobody takes it for paint. */
 function outline(state: HelmState): ViewportMark[] {
   // An empty list of a script arrives as an empty record.
   const deck = Array.isArray(state.deck) ? state.deck : [];
@@ -27,10 +28,11 @@ function outline(state: HelmState): ViewportMark[] {
   const whole = state.site !== undefined && !free && blocked.length === 0;
   const color = free ? teal : state.site === undefined ? ink : danger;
   const level = state.ground_level ?? 0;
-  const tints = deck.map((area) => ({ ...area, level, color: whole ? danger : color === danger ? ink : color, opacity: whole ? 0.35 : 0.15, fill: true }));
-  const red = blocked.map((area) => ({ ...area, level, color: danger, opacity: 0.55, fill: true }));
+  const glow = state.beat ? 1 : 0.6;
+  const tints = deck.map((area) => ({ ...area, level, color: whole ? danger : color === danger ? ink : color, opacity: (whole ? 0.35 : 0.15) * glow, fill: true }));
+  const red = blocked.map((area) => ({ ...area, level, color: danger, opacity: 0.55 * glow, fill: true }));
   const line = (x: number, y: number, width: number, height: number): ViewportMark =>
-    ({ x, y, width, height, level, color, opacity: 0.9, fill: true });
+    ({ x, y, width, height, level, color, opacity: state.beat ? 0.95 : 0.45, fill: true });
   const lines: ViewportMark[] = [];
   deck.forEach((area, i) => {
     const above = deck[i - 1];

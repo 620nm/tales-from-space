@@ -109,6 +109,9 @@ export type Helm = {
     deck: { landing_site.Area }?,
     blocked: { landing_site.Area }?,
     ground_level: number?,
+    -- Changes every second. The outline pulses with it, as the stripes on the ground
+    -- do: a steady one looks like paint.
+    beat: boolean?,
 }
 
 function helm.read(panel: Handle): Helm?
@@ -151,6 +154,7 @@ function helm.view(state: Helm?): { [string]: any }
         deck = state.deck,
         blocked = state.blocked,
         ground_level = state.ground_level,
+        beat = state.beat,
     }
 end
 
@@ -447,7 +451,9 @@ function helm.step(panel: Handle): ()
         end
     end
     local level = round_to(pose.height, 0.5)
-    local news = level ~= state.level
+    local beat = sim.tick() // sim.ticks(1) % 2 == 0
+    local news = level ~= state.level or beat ~= state.beat
+    state.beat = beat
     state.level = level
     if state.down_tick then
         local left = math.max((state.down_tick - sim.tick()) / sim.ticks(1), 0)

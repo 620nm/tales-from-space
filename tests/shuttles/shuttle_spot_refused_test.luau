@@ -25,6 +25,14 @@ local _, pilot = spot.aloft()
 local view = spot.panel(pilot)
 assert(#view.deck <= 8 and #view.blocked == 0 and view.ground_level == 0, `{#view.deck} areas`)
 assert(tiles(view.deck) > 90 and tiles(view.deck) < 117, `{tiles(view.deck)} tiles`)
+local beats, last = 0, view.beat
+for _ = 1, 4 * t.tick_hz() do
+    t.run_ticks(1)
+    local beat = spot.panel(pilot).beat
+    beats += if beat ~= last then 1 else 0
+    last = beat
+end
+assert(beats == 4, `the outline pulses, {beats} changes in four seconds`)
 assert(spot.below(pilot) == "free", tostring((spot.below(pilot))))
 t.hold_direction(pilot, "north")
 t.run_seconds(0.5)
