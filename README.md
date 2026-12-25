@@ -77,14 +77,14 @@ countdown). A minimal playable map needs a sealed, floored room and one
 `player_spawn`; `tests/rounds/editor_playtest_test.luau` pins that contract
 for both modes.
 
-### Passenger and tanker routes
+### Shuttles
 
 Open [shuttle_yard.ron](maps/shuttle_yard.ron) in Free Build to watch and
 ride passenger services A and B from a lit hall beside two snowy pads.
-On a map with the three berths, watch A for the inbound courier and
-board B for a flight to the upper terminal. Use C with an empty hand
-to fill and dispatch the oil tanker. [Shuttles](docs/SHUTTLES.md)
-describes the controls, cargo cycle and sites a map needs.
+Watch A for the inbound courier and board B for a flight to the upper
+terminal. [Shuttles](docs/SHUTTLES.md) is for whoever rides, steers or stands
+under one, and has the oil tanker of service C. [Shuttle
+routes](docs/SHUTTLE-ROUTES.md) is for whoever gives a map its berths.
 
 ### BoxStation cargo shuttle
 

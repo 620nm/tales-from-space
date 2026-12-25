@@ -1,162 +1,179 @@
-# Passenger flights and crude oil
+# Shuttles
 
-Start the map as a fresh round. A separate editor preview posted into
-an already running round cannot move regions.
-
-Carry a command, engineering or supply ID, worn or in the other hand. The
-controls refuse anyone else, but answer an examine (`content/lib/shuttles/controls.luau`).
-
-Approach a berth console with an empty hand. Look for the blue A and
-down arrow, the orange B and up arrow or the gold C and oil drop.
-Examine it to check the route and the ship's current operation. A
-passenger can also use the flight panel just inside the cabin, left
-of the center aisle. The destination console announces incoming ships
-and lets nearby viewers know when boarding or loading can begin.
-
-| Berth | Initial service | Using the controls |
-| --- | --- | --- |
-| A · Arrivals | A courier leaves the upper terminal after 9 seconds. | Call the ship from the other end or dispatch the docked ship. |
-| B · Departures | A larger liner waits at the surface. | Use the same controls from either terminal or aboard. |
-| C · Crude oil | An empty tanker takes off after 19 seconds. | Start loading. The loaded trip, discharge and empty return are automatic. |
-
-## The shuttle yard
-
-[shuttle_yard.ron](../maps/shuttle_yard.ron) is ready to play in Free Build.
-You start in the ground hall, facing both pads. The courier lands on A by
-itself within thirty seconds. The liner waits at B for its console or panel.
-B lies the other way round: its ship points south, at a room at the end of the
-pier. The liner turns as it docks there, and the view of whoever is aboard with it.
-The pads are open ground in the snow, and anyone outside can walk across them.
-To stand outside, take an EVA suit and an oxygen tank from the racks at
-the east end, open the tank's valve and use the glass lock beside them.
-Edit `tools/maps/shuttle-yard.mjs` and run it with node to change the map. It
-refuses pads whose ships could meet in the air (`tools/maps/flight-lanes.mjs`).
-
-## Riding a shuttle
-
-Walk through the glass gangway door and the double titanium hatch. Step
-into the cabin and clear the thresholds. A manual passenger dispatch
-starts the engines and allows 5.5 seconds for boarding. In the last
-second and a half the gangway door and the hatch are ordered shut and bolted,
-and they crush whoever stands in them: 20 brute to the chest and ten seconds
-on the floor, as an airlock without its safeties does in tg
-(`content/lib/door_crush.luau`). Whoever was in the hatch ends up in the
-cabin, whoever was in the gangway back in the hall. The ship leaves on time,
-however often the doors are opened again. A machine plugged in across the hull,
-or a device linked to the ground, comes loose at the launch and never delays it.
-Whoever has either end in sight reads one line (`content/lib/shuttles/loose.luau`).
-A gate without power holds nothing. The ship leaves and lands on time, and
-its doors stay bolted until the power returns. The panel can still send it
-on. During a flight a click at a berth reports progress.
-
-In flight a hole in the hull can be bridged with rods, and what is built onto
-the ship stays with it, on the way down and on every later trip. It can fill the
-rectangle its berths have room for. A build past that is refused, and says so.
-
-Sit on a jump seat for the ride. Takeoff and landing shake the cabin and
-knock down anyone standing in it.
-
-Use the cabin panel in flight to take the helm. The movement keys fly the
-ship as seen from the cabin, and the panel has climb, descend, hold height,
-stop and let go. The ship gains speed under a held key, keeps some way on
-after it and never turns by itself. The panel shows the ship and the ground
-from above, bow up as in the cabin. It stops at another ship, a wall or the
-edge of the map; panel and consoles say why. A pilot climbs to 6 levels
-at most: from the top of a map of four levels a ship higher up is no longer
-drawn whole (`exterior.fade` in `content/capabilities.luau`), and the pilot
-would lose sight of it (`HIGHEST` in `helm.luau`). Stepping
-away, falling, leaving the round, closing the panel or losing its power
-takes the hands off. The trip waits as long as somebody steers. Ten
-seconds after the ship comes to rest with nobody at the helm it flies on
-to its berth: straight up, across to where its landing begins, and down with
-the whole warning (`content/lib/shuttles/helm.luau`, `course.luau`).
-
-"Set down" lands a ship at rest right where it hovers, on level open ground,
-never on a roof and never on a landing pad, its own included. The ground gets the warning, the crush and the blast of a
-pad; a beacon nobody can see or take speaks for the place. People, loose
-things and furniture make way. Walls, floors, the map's own ground and other
-ships do not: if one is there when the ten seconds are over, the ship climbs
-back up, says why, and its pilot has the helm again. Nothing else on the ground
-stops it, and it needs no pilot any more. Down, it opens its hatch and stays, off any timetable, until its
-panel sends it home or a berth's console calls it there. The consoles tell how
-far off it lies (`lib/shuttles/set_down.luau`, `landing_site.luau`).
-
-The engines are heard five seconds before a launch, at it and on arrival, up to 32 tiles away.
-
-Nothing plugged in, linked or piped across the hull holds a ship: it comes
-loose at the launch, and a pipe that waits at a berth joins the one it meets.
-A refused launch is tried again every three seconds, without end.
-
-The deck, its ceiling, the people aboard, their equipment and the cabin
-air travel together. In flight they are on a map of their own, laid over the
-map of the berths, where people outside see the ship and its shadow pass.
-In the air there is one outcome, to land: on time, whatever stands or is
-built on the pad, and whatever has broken aboard or at the gate. Should the
-engine itself refuse the landing, the hull hovers and tries again every three
-seconds. After three refusals that cannot pass by themselves, or ten that
-can, it flies to its other berth. The controls say why and send it there at
-once (`content/lib/shuttles/dispatch.luau`; the numbers are in `timings.luau`).
-Ten seconds before a landing the destination console announces the ship,
-and anyone under it, one level up too, is told to move. A striped outline of the
-hull and a tone repeat at the pad until the ship is down. Inside it stand
-DANGER and the seconds left, in tenths; after a refused landing they count to
-the next try. Each warning is
-a `landing_warned` row in the ledger.
-
-Whatever leaves a ship in the air, and its tow, lands on the highest thing below
-or the nearest free tile, inside the map's edge. A body takes tg's harm for the
-height: `(levels * 5) ^ 1.5` brute, five seconds down a level. In space it drifts
-off from the station. Without room, people go to the ship's terminal and loose
-things are gone. Each is an `overboard` row (`lib/shuttles/overboard.luau`).
-
-Whoever is still under the hull is crushed, people shut in a locker included.
-Their remains, their gear and any loose items end up beside the ship.
-Lockers, machines, floors, walls and cables on the pad are destroyed. Each
-death is a `crushed` row naming the ship, the pad and whoever ordered the
-flight (`content/lib/shuttles/crush.luau`).
-Watch from the windows at either end. What flies is the ship's own roof,
-tile by tile, so a repair shows in the air. It rises for five seconds and
-leaves over its bow. It comes in from behind and takes ten seconds to
-settle. It looks larger the higher it is. The paths are
-`content/regions/motions.ron`, `course.luau` flies them, and every duration of
-a trip is in `content/lib/shuttles/timings.luau`.
-The engines drive loose frost outward from the hull's own outline, on every
-side open to the sky. A takeoff also carries away whoever stands within two
-tiles of the hull. A landing moves nobody: whoever is under it stays there.
-The numbers are in `content/wind_sources.luau`; `lib/shuttles/blast.luau`
-starts the blast at a takeoff and six seconds before a landing. A sealed
-concourse shelters its occupants. The cold world's HCN snow accumulates
-in ten-second batches (`content/lib/cryo_sky.luau`).
-
-## Tanker operations
-
-The tanker has a bolted 1,000 L hold at the bow. The jacket banks flank
-the central passage. A fixed transfer arm meets the bow at each dock.
-The loader draws up to 250 L of liquid [crude oil](PETROCHEMISTRY.md)
-per stroke. Each gold bar on the manifold marks 250 L aboard. Examine
-the console for the exact contents and delivered total.
-A partial load stays aboard. If the supply runs out, loading can resume
-once the source has more oil. Use the console again to retry.
-
-The tanker leaves the surface only with a full, sealed, uncontaminated load,
-and the refinery only once its hold is empty. The hold is looked at on the
-ground, before a launch and after a landing, never in the air: a load that
-leaks or spoils in flight still lands, and the transfer stops there. Each
-discharge credits the delivered volume. The next load waits for a new order.
-A permanent supplier and refinery
-can use `unlimited` stationary tanks with explicit `total` blends.
-An empty blend makes the refinery draw off delivered cargo each
-atmosphere pass. A finite supplier or receiver can run dry or fill up.
-
-A live map export retains the berth and the vessel's authored starting blend.
-A ship in flight is on another map, so the file lacks it and says so in its first
-lines. A round on such a file gives the service a fresh ship at its first berth.
-The next round starts a new tally, and the refinery drains the load it finds aboard.
-
-## Mapping a route
-
-Pads, terminals, ship designs, flight paths and roofs are for mappers:
+Three services fly between the ground and an upper terminal. A ship is real all
+the way: you can walk about in it, steer it, build onto it, fall out of it, and
+be killed under it. To put berths on a map, read
 [shuttle routes](SHUTTLE-ROUTES.md).
+
+| Service | Console | What it does by itself |
+| --- | --- | --- |
+| A · Arrivals | blue A, down arrow | Starts at the upper terminal, comes down once after 9 seconds, then waits for orders. |
+| B · Departures | orange B, up arrow | Waits on the ground for orders. |
+| C · Crude oil | gold C, oil drop | Its empty tanker comes down once after 19 seconds, then waits for a [loading order](#the-oil-tanker). |
+
+A and B carry passengers, in a large liner where both berths have room for it and
+in a small courier where they do not.
+
+Try A and B in [shuttle_yard.ron](../maps/shuttle_yard.ron) in Free Build. You
+start in the ground hall. The courier lands on pad A within half a minute, and
+the liner waits at pad B, at the end of the pier. To go outside, take a suit and
+an oxygen tank from the racks at the east end of the hall, wear a mask, open the
+tank's valve, and use the glass lock beside them.
+
+## Calling and sending a ship
+
+A console stands at each berth, and a panel hangs in the cabin, to the left of
+the aisle just inside the hatch. Click either with an **empty hand** while you
+carry a command, engineering or supply ID, worn or in the other hand
+(`content/lib/shuttles/controls.luau`). An ID in a backpack does not count.
+
+A click sends a waiting ship to its other berth, so the console at the far end
+calls it. While the ship is busy, a click at a console only says what it is
+doing. Anybody may examine a console or the panel for the same report, without
+an ID.
+
+## Riding
+
+1. Go through the glass gangway door and the titanium hatch, and clear both.
+   From the order you have 5.5 seconds. The engines start up at once.
+2. In the last second and a half both doors shut, **on whoever stands in them**:
+   20 brute to the chest and ten seconds on the floor. You end up on the side you
+   were nearer to. The ship leaves on time, however often a door is opened again.
+3. Sit on a jump seat. A takeoff and a landing knock down everybody who stands.
+4. The flight takes 15 seconds. The view turns with the cabin if the other
+   berth faces another way.
+5. The doors unlock after the landing. While the gate has no power they stay
+   locked until it returns, but the panel can still send the ship on.
+
+What nobody can do is hold a ship. Whatever joins it to the ground comes loose at
+the launch: plugs, wires, device links, cables and pipes. Whoever sees either
+end reads a line. A machine runs again once a socket is in reach, a device
+rejoins a box in reach, and pipes that meet after a landing join. What was built
+across the edge of the hull is torn down. Whoever stands in a hole in the deck
+stays on the ground (`content/lib/shuttles/loose.luau`).
+
+Should a launch be refused all the same, the doors unlock and the ship tries again
+every few seconds. The console says why.
+
+## Under a landing ship
+
+**Whoever is under the hull when it comes down is dead**, also under a hole in
+its deck and also shut in a locker. Ten seconds before:
+
+- the berth's console announces the ship to everyone near it;
+- everybody under the outline is told to move, also one level up, where the roof
+  comes down;
+- a striped outline of the hull with the word DANGER and a tone appear at the
+  pad, and stay until the ship is down. The seconds below the word count down to
+  the landing, and after a refused one to the next try.
+
+In the open you see the ship's shadow first and the hull once it is low.
+
+A landing stops for nothing on the pad. Lockers, machines, floors, walls and
+cables there are destroyed. Remains, gear and loose items end up beside the hull.
+The ledger keeps a `landing_warned` row for each warning and a `crushed` row for
+each death, with the ship, the place and whoever ordered the flight
+(`content/lib/shuttles/crush.luau`).
+
+The engines blow loose snow away on every open side, from six seconds before a
+landing and at a takeoff. A takeoff also pushes away whoever stands within two
+tiles of the hull. A landing pushes nobody out from under it.
+
+If a berth cannot take the ship, because there are more things on it than a
+landing can push aside, the ship hovers and tries again. After three tries it
+flies to its other berth, or after ten if the reason may pass by itself. A click
+at a console or at the panel sends it there at once.
+
+## Steering
+
+Click the cabin panel in flight to take the helm. It needs power, which the
+ship's own generator gives. The panel shows the ship and the ground from above,
+with the bow up as in the cabin.
+
+| To | Do |
+| --- | --- |
+| Fly | Hold a movement key. The ship gains speed, up to 6 tiles a second, and drifts on for a moment after you let go. It never turns. |
+| Change height | **Climb**, **Descend** and **Hold height**. You can fly between levels 1 and 6 of the map. |
+| Stop | **Stop** |
+| Land where you are | **Set down**, see below |
+| Hand over | **Let go** |
+
+The ship stops short of another ship, a wall or a roof, and at the edge of the
+map. The panel and the consoles say which.
+
+You also lose the helm when you step away, fall over, leave the round, close the
+panel, or when the power fails. Somebody else can take it then. Ten seconds after
+the ship has come to rest with nobody at the helm it flies on to its berth:
+straight up, across, and down with the full warning
+(`content/lib/shuttles/helm.luau`).
+
+## Setting down in the open
+
+1. Bring the ship to rest over level, open ground. It cannot set down on a
+   roof, on another ship, on any landing pad, its own included, or partly beyond
+   the edge of the map.
+2. Press **Set down**. The ship slides onto the nearest whole tile, and the
+   ground gets the same ten seconds of warning and the same landing as a pad.
+3. People, loose things and furniture below are crushed or cleared away, bolted
+   down or not. Walls and floors that people have laid, the map's own ground and
+   other ships are not. If one of them is in the way at the end, the ship climbs
+   back up, says why, and the pilot has the helm again.
+
+Nothing else on the ground stops the landing once the warning runs. It needs no pilot either.
+
+The ship unlocks its hatch and stays there until somebody sends it on. The panel
+sends it to the berth it was bound for, and a console calls it to its own berth.
+The consoles tell how far it lies from the ground berth, and which way
+(`content/lib/shuttles/set_down.luau`).
+
+## Falling out
+
+Whoever goes over the edge in flight, and what they tow, lands on the highest
+thing below or on the nearest free tile. The fall hurts by its height:
+`(levels × 5) ^ 1.5` brute, and five seconds on the floor for each level. That
+is 11 brute from one level and 89 from four.
+
+In space you drift off from the outside of the station instead. Where there is
+no room below, people are set down at the ship's upper terminal as soon as there
+is room there, and loose things may be gone. Each fall is an `overboard` row (`content/lib/shuttles/overboard.luau`).
+
+## Building onto a ship
+
+What you build onto a ship **in flight** belongs to it from then on. Rods bridge
+the open air, as they close a hole in the hull. A ship can fill its own rectangle:
+7 × 11 tiles for the courier and the tanker, 9 × 13 for the liner, on two levels.
+You are told when a build would go past that, and keep your material.
+
+What is built beside a ship on the ground stays on the ground. If it is under the
+hull at the next landing, it is destroyed.
+
+What flies is the ship itself, so a repair or a hole in its roof shows from outside.
+
+## The oil tanker
+
+The tanker carries 1,000 L of [crude oil](PETROCHEMISTRY.md) in a bolted hold at
+its bow, where a transfer arm meets it at each berth.
+
+1. Click the gold console on the ground. The pump moves up to 250 L a stroke,
+   and each gold bar on the hold stands for 250 L.
+2. The full tanker leaves by itself, unloads at the refinery, and comes back
+   empty. Then it waits for the next order.
+
+Examine a console for what is aboard and how much has been delivered. If the
+supply runs dry or the refinery is full, the transfer stops and the oil stays
+aboard. Click again once there is oil or room.
+
+The tanker leaves the ground only with a full, sealed and pure load, and the
+refinery only when it is empty. A load that leaks or spoils in flight still
+lands, and is not pumped. Set down in the open, the tanker neither loads nor
+unloads, and leaves whatever it holds.
+
+## Saving a round
+
+A map saved while a ship is in flight lacks that ship, and says so in its first
+lines. Loading the file gives the service a new ship at the berth where it
+starts. The count of delivered oil starts again at zero, and a tanker that lies
+loaded at the refinery unloads there.
 
 ## Design references
 
