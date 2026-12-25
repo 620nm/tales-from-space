@@ -39,11 +39,11 @@ local function full_warning(landing: SpecLedgerRow, warning: SpecLedgerRow): boo
     return landing.tick - warning.tick == timings.LANDING_WARNING_SECONDS * t.tick_hz()
 end
 
--- The shuttle clips a listener heard, in order, without their distant copies.
+-- The shuttle clips a listener heard, in order.
 local function clips(player: number): string
     local heard: { string } = {}
     for _, name in t.sounds(player) do
-        if string.find(name, "shuttle_", 1, true) and not string.find(name, "_far", 1, true) then
+        if string.find(name, "shuttle_", 1, true) then
             heard[#heard + 1] = name
         end
     end
@@ -51,11 +51,17 @@ local function clips(player: number): string
 end
 
 -- Called to the far terminal, the ship is announced there and not here.
+-- Fifteen tiles away it is heard as well, muffled. Nobody hears both.
 local player = bench.world("b", 9, 13)
+local distant = t.join()
+t.staff_edit({ Move = { target = t.body_id(distant), pos = { x = 8, y = 5, z = 0 } } })
+t.run_ticks(2)
 bench.use(player, 8, 20, "berth_console")
+t.sounds(distant)
 t.run_seconds(7)
-local departure = clips(player)
+local departure, muffled = clips(player), clips(distant)
 assert(departure == "shuttle_begin shuttle_launch", departure)
+assert(muffled == "shuttle_begin_far shuttle_launch_far", muffled)
 t.run_seconds(15)
 bench.clean()
 local out = t.ledger_rows("region_moved")
@@ -72,7 +78,7 @@ assert(#back == 4 and #warned() == 2 and full_warning(back[4], warned()[2]), ben
 assert(said(player, "Landing in 10 s."), "the notice says how long is left")
 local heard = t.sounds(player)
 assert(table.find(heard, "twobeep_high"), "the pad sounds its tone")
-assert(table.find(heard, "shuttle_arrive") and table.find(heard, "shuttle_arrive_far"), "the ship is heard arriving")
+assert(table.find(heard, "shuttle_arrive") and not table.find(heard, "shuttle_arrive_far"), "the ship is heard arriving")
 local outlines, left = markings(player)
 assert(outlines == timings.LANDING_WARNING_SECONDS // timings.MARKING_PULSE_SECONDS)
 assert(#left == outlines, "the countdown stands wherever the outline does")

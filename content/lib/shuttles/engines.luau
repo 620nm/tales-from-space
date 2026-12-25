@@ -1,6 +1,7 @@
 -- What a trip sounds like: engines starting, the launch, the arrival.
 -- tgstation/code/modules/shuttle/mobile_port/mobile_port.dm:660-703. Each
--- moment has a loud clip for the berth and a muffled one that carries on.
+-- moment has a loud clip for the berth and a muffled one for whoever is past
+-- its reach (`beyond` in sounds.luau).
 local berths = require("@lib/shuttles/berths")
 
 local engines = {}
