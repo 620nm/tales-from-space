@@ -67,21 +67,32 @@ for _, losses in cases do
 end
 
 -- The same at a berth, for a ship nobody steers.
-local caller = bench.world("b", 9, 13)
-bench.use(caller, 8, 20, "berth_console")
-spot.until_rows("region_moved", 2, 40)
-t.run_seconds(3)
-bench.use(caller, 8, 20, "berth_console")
-local before = #spot.rows("lunatic/tfs:landing_warned")
-spot.until_rows("region_moved", 3, 10)
-local victim = t.join()
-bench.stand(victim, 7, 27)
-local warned = spot.until_rows("lunatic/tfs:landing_warned", before + 1, 12)
-t.run_seconds(2)
-lose("console", caller, 0, nil)
-local home = spot.until_rows("region_moved", 4, 12)
-assert(home.target_site == "apron_b", tostring(home.target_site))
-hit("a berth", home, warned, "apron_b")
+for _, losses in { { "console" }, { "panel" }, { "console", "panel" } } :: { { Loss } } do
+    local name = "a berth without " .. table.concat(losses, " and ")
+    local caller = bench.world("b", 9, 13)
+    local rider = t.join()
+    bench.stand(rider, 7, 25)
+    bench.use(caller, 8, 20, "berth_console")
+    spot.until_rows("region_moved", 2, 40)
+    t.run_seconds(3)
+    bench.use(caller, 8, 20, "berth_console")
+    local before = #spot.rows("lunatic/tfs:landing_warned")
+    spot.until_rows("region_moved", 3, 10)
+    t.run_seconds(1)
+    local panel = panel_of(rider)
+    local victim = t.join()
+    bench.stand(victim, 7, 27)
+    local warned = spot.until_rows("lunatic/tfs:landing_warned", before + 1, 12)
+    t.run_seconds(2)
+    for _, loss in losses do
+        lose(loss, caller, rider, panel)
+    end
+    local home = spot.until_rows("region_moved", 4, 12)
+    assert(home.target_site == "apron_b", tostring(home.target_site))
+    hit(name, home, warned, "apron_b")
+    t.run_seconds(3)
+    assert(not assert(t.door_at(7, 21)).latches.bolted, name .. ": whoever is aboard can leave")
+end
 
 -- With everything gone and a wall across the spot, the ship goes to its berth. It
 -- pushes people aside there: nobody has warned them.
