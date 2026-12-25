@@ -247,10 +247,7 @@ function helm.let_go(panel: Handle, reason: Reason): ()
     save(panel, state)
     if pilot then
         sim.control.redirect({ body = pilot })
-        local player = if pilot.mind then pilot.mind.player else nil
-        if player then
-            sim.camera.close({ participant = player, key = CAMERA })
-        end
+        -- The outside picture goes with the panel it hangs on.
         ui.close_all({ owner = panel, viewer = pilot, channel = helm.CHANNEL })
         tell(pilot, "off_" .. reason)
     end

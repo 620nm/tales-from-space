@@ -148,10 +148,17 @@ part("leaving", "moved away", function()
     t.run_ticks(2)
     t.move(rider, "south")
 end)
+-- The outside picture is gone with the helm. On its way home the ship leaps to the
+-- timetable's course at a height where nobody aboard may see the ground.
+t.received(pilot)
 local quiet = moves()
 t.run_seconds(helm.IDLE_SECONDS - 2)
 assert(moves() == quiet and #rows("lunatic/tfs:landing_warned") == 0, "it hangs for a while")
 until_moved(2, 5 + timings.TAKEOFF_SECONDS + timings.LANDING_SECONDS)
+for _, frame in t.received(pilot) :: any do
+    assert(frame.kind ~= "Camera", "no picture on the way home")
+end
+assert(#rows("session_camera_closed") == 1 and #rows("session_camera_refused") == 0, "and nobody asks for it again")
 local landing = rows("region_moved")[2]
 assert(landing.target_site == "terminal_b")
 assert(landing.tick - rows("lunatic/tfs:landing_warned")[1].tick == timings.LANDING_WARNING_SECONDS * t.tick_hz())
