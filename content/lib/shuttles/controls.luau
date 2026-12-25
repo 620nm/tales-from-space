@@ -85,7 +85,7 @@ function controls.timer(ev: TimerFirePayload): ()
     local tile = if console then console.tile else nil
     local route = if console then berths.route(console) else nil
     local flight = if route then berths.flight(route) else nil
-    if not route or not tile or not flight or flight.serial ~= ev.payload.serial or berths.dock(route, flight.target) ~= console then
+    if not route or not tile or not flight or flight.serial ~= ev.payload.serial or berths.voice(route, flight, flight.target) ~= console then
         return
     end
     sim.message.broadcast({ at = tile, radius = 7, message = sim.msg(STATUS .. "landed_" .. route.letter, {}) })

@@ -6,11 +6,12 @@ local ship_maps = require("@lib/shuttles/ship_maps")
 
 local berths = {}
 
--- Where a ship can be: at one of its two berths, or on the way.
-export type Stop = "apron" | "transit" | "terminal"
+-- Where a ship can be: at one of its two berths, at a spot somebody chose on
+-- the map of its berths, or on the way.
+export type Stop = "apron" | "transit" | "terminal" | "spot"
 
--- A berth's gate on its own map, and how a ship lies there: the quarter turns
--- clockwise of its bow from north.
+-- The gate tile of a ship at rest on the map of its berths, and how it lies
+-- there: the quarter turns clockwise of its bow from north.
 export type Pad = { x: number, y: number, z: number, turns: number }
 
 export type Flight = {
@@ -27,6 +28,12 @@ export type Flight = {
     upper: EntityRef?,
     apron: Pad?,
     terminal: Pad?,
+    -- The spot it is bound for or rests at, and what speaks for it there: a spot
+    -- has no console.
+    spot: Pad?,
+    beacon: EntityRef?,
+    -- The berth it goes to from a spot, or when the spot will not have it.
+    home: Stop?,
     -- Which ship this is (HULLS), settled once when the service starts.
     ship: string,
     delivered: number,
@@ -161,7 +168,7 @@ function berths.route(subject: Handle): Route?
     local flight: Flight? = sim.field.get(ground, berths.FIELD)
     if ground ~= subject then
         local ref = subject:ref()
-        if not flight or (flight.panel ~= ref and flight.upper ~= ref) then
+        if not flight or (flight.panel ~= ref and flight.upper ~= ref and flight.beacon ~= ref) then
             return nil
         end
     end
@@ -221,7 +228,7 @@ function berths.home(site: string): MapInstance?
     return sim.join_instance()
 end
 
--- The service whose ship came down on `site`, and which of its berths that is.
+-- The service whose berth `site` is, and which of its two.
 function berths.landed(at: TileAddress, site: string): (Route?, Stop?)
     local stop = split(site)
     local console = if stop then console_at(at.instance, site) else nil
@@ -238,12 +245,25 @@ function berths.placement(site: string): string?
     return if letter then PLACEMENTS[letter] else nil
 end
 
-function berths.other(stop: Stop): Stop
+-- Where a ship at `stop` goes next.
+function berths.onward(flight: Flight, stop: Stop): Stop
+    if stop == "spot" then
+        return flight.home or "apron"
+    end
     return if stop == "apron" then "terminal" else "apron"
 end
 
 function berths.dock(route: Route, stop: Stop): Handle?
     return if stop == "apron" then route.ground elseif stop == "terminal" then route.upper else nil
+end
+
+-- What speaks for a stop, on its own ground: the berth's console, or the beacon
+-- of a spot. A script reaches only the tiles round the thing it runs on.
+function berths.voice(route: Route, flight: Flight, stop: Stop): Handle?
+    if stop == "spot" then
+        return if flight.beacon then sim.resolve(flight.beacon) else nil
+    end
+    return berths.dock(route, stop)
 end
 
 function berths.destination(route: Route, stop: Stop): string
@@ -270,9 +290,12 @@ function berths.at(frame: Frame, across: number, along: number): TileAddress?
     return sim.map_tile(gate, gate.x + across * y + along * x, gate.y - across * x + along * y, gate.z)
 end
 
--- How a ship lies at this berth, whether or not one is there now.
+-- How a ship lies at this stop, whether or not one is there now.
 function berths.pad(route: Route, flight: Flight, stop: Stop): Frame?
-    local pad = if stop == "apron" then flight.apron elseif stop == "terminal" then flight.terminal else nil
+    local pad = if stop == "apron" then flight.apron
+        elseif stop == "terminal" then flight.terminal
+        elseif stop == "spot" then flight.spot
+        else nil
     local at = (berths.dock(route, stop) or route.ground).tile
     local gate = if pad and at then sim.map_tile(at, pad.x, pad.y, pad.z) else nil
     if not pad or not gate then
@@ -288,6 +311,8 @@ local function set_pad(flight: Flight, stop: Stop, frame: Frame): ()
         flight.apron = pad
     elseif stop == "terminal" then
         flight.terminal = pad
+    elseif stop == "spot" then
+        flight.spot = pad
     end
 end
 
@@ -375,6 +400,39 @@ function berths.carry(hull: Hull, from: Frame, to: Frame, at: TileAddress): Tile
     end
     local floor = berths.at(to, across, along)
     return if floor and up == 1 then sim.map_tile(floor, floor.x, floor.y, floor.z + 1) else floor
+end
+
+-- Every service whose trip is kept on this map.
+local function kept_on(instance: MapInstance): { Route }
+    local found: { Route } = {}
+    for _, console in sim.query.entities({ prototype = "berth_console", instance = instance, limit = 12 }).entities do
+        found[#found + 1] = if berths.keeps_trip(console) then berths.route(console) else nil
+    end
+    return found
+end
+
+function berths.serving(instance: MapInstance, placement: string): Route?
+    for _, route in kept_on(instance) do
+        if route.placement == placement then
+            return route
+        end
+    end
+    return nil
+end
+
+-- The trip whose ship is coming down on this tile. What it pushes away is told
+-- just before or just after the trip hears that it is down. What a launch meets
+-- is on the ship's own map, which has no console.
+function berths.struck(at: TileAddress): (Route?, Flight?)
+    for _, route in kept_on(at.instance) do
+        local flight = berths.flight(route)
+        local pad = if flight then berths.pad(route, flight, flight.target) else nil
+        local landing = flight ~= nil and (flight.move_from == "transit" or flight.at == flight.target)
+        if flight and pad and landing and berths.carry(berths.hull(flight), pad, pad, at) then
+            return route, flight
+        end
+    end
+    return nil, nil
 end
 
 function berths.tank(route: Route, flight: Flight, stop: Stop): Handle?
@@ -500,10 +558,13 @@ function berths.stop(route: Route, flight: Flight): Stop
         return flight.at
     end
     local apron, terminal = berths.pad(route, flight, "apron"), berths.pad(route, flight, "terminal")
+    local spot = berths.pad(route, flight, "spot")
     if apron and apron.gate == deck.gate then
         return "apron"
     elseif terminal and terminal.gate == deck.gate then
         return "terminal"
+    elseif spot and spot.gate == deck.gate then
+        return "spot"
     end
     return if apron and terminal then "transit" else flight.at
 end

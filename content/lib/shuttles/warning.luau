@@ -1,5 +1,5 @@
--- What a landing pad says and shows before a ship comes down on it.
--- Each step runs at the receiving console, whose own tile is in reach.
+-- What the ground says and shows before a ship comes down on it, at a berth or
+-- anywhere else. Each step runs at whatever speaks for the place (berths.voice).
 local berths = require("@lib/shuttles/berths")
 local timings = require("@lib/shuttles/timings")
 
@@ -43,7 +43,7 @@ function warning.fire(ev: TimerFirePayload): ()
     local tile = if console then console.tile else nil
     local route = if console then berths.route(console) else nil
     local flight = if route then berths.flight(route) else nil
-    if not console or not tile or not route or not flight or berths.dock(route, flight.target) ~= console then
+    if not console or not tile or not route or not flight or berths.voice(route, flight, flight.target) ~= console then
         return
     end
     local pad = berths.pad(route, flight, flight.target)

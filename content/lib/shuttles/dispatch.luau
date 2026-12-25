@@ -81,7 +81,7 @@ local function advance(route: Route, flight: Flight, phase: string, delay: numbe
         return false
     end
     if announce then
-        wake(berths.dock(route, flight.target), flight.serial, 0.1, dispatch.NOTICE)
+        wake(berths.voice(route, flight, flight.target), flight.serial, 0.1, dispatch.NOTICE)
     end
     return true
 end
@@ -96,14 +96,14 @@ local function steer(route: Route, flight: Flight, target: Stop): ()
 end
 
 local function depart(route: Route, flight: Flight, stop: Stop, delay: number): ()
-    steer(route, flight, berths.other(stop))
+    steer(route, flight, berths.onward(flight, stop))
     flight.seal_looks = 0
     flight.crushed = {}
     flight.tries = 0
     if advance(route, flight, "boarding", delay - timings.SEAL_SECONDS, nil) then
         local start = delay - timings.BEGIN_SOUND_SECONDS
         wake(
-            berths.dock(route, stop),
+            berths.voice(route, flight, stop),
             flight.serial,
             if start > timings.CUE_SECONDS then start else timings.CUE_SECONDS,
             engines.BEGIN
@@ -126,7 +126,7 @@ local function fly(route: Route, flight: Flight, reason: string?): ()
         course.takeoff(sky)
     end
     wake(route.ground, flight.serial, timings.TAKEOFF_SECONDS, dispatch.APPROACH)
-    local console = berths.dock(route, flight.target)
+    local console = berths.voice(route, flight, flight.target)
     wake(console, flight.serial, clock - timings.LANDING_WARNING_SECONDS, warning.START)
     wake(console, flight.serial, clock - timings.LANDING_BLAST_SECONDS, blast.LANDING)
     -- The people aboard are on another map and hear their own copy.
@@ -221,7 +221,7 @@ end
 -- The ship is in the air already, so its other berth is one more approach away.
 local function divert(route: Route, flight: Flight): ()
     blast.stop(route, flight, flight.target)
-    steer(route, flight, berths.other(flight.target))
+    steer(route, flight, berths.onward(flight, flight.target))
     fly(route, flight, "diverted")
 end
 
@@ -527,7 +527,7 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
     end
     fly(route, flight, nil)
     wake(panel, flight.serial, timings.CUE_SECONDS, jolt.KEY)
-    local origin = berths.dock(route, from)
+    local origin = berths.voice(route, flight, from)
     blast.takeoff(route, flight, from)
     wake(origin, flight.serial, timings.CUE_SECONDS, engines.LAUNCH)
     wake(panel, flight.serial, timings.CUE_SECONDS, engines.LAUNCH)

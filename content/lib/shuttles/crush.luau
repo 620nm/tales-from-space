@@ -54,11 +54,9 @@ local function resting_place(at: TileAddress, pad: berths.Frame, hull: berths.Hu
     return at
 end
 
-local function kill(body: Handle, at: TileAddress, site: string): ()
-    local route, stop = berths.landed(at, site)
-    local flight = if route then berths.flight(route) else nil
-    local pad = if route and flight and stop then berths.pad(route, flight, stop) else nil
-    if not route or not flight or not pad then
+local function kill(body: Handle, at: TileAddress, route: berths.Route, flight: berths.Flight): ()
+    local pad = berths.pad(route, flight, flight.target)
+    if not pad then
         return
     end
     local hull = berths.hull(flight)
@@ -77,7 +75,7 @@ local function kill(body: Handle, at: TileAddress, site: string): ()
             mind = mind,
             ship = hull.ship,
             placement = route.placement,
-            site = site,
+            site = berths.destination(route, flight.target),
             sent_by = crush.sender(flight),
             sender_name = flight.sender_name,
         },
@@ -94,13 +92,13 @@ end
 -- A locker nobody bolted down is pushed aside whole. It is wrecked where it
 -- lies, and what it held is left there. Each person inside dies a moment later
 -- in an event of their own: one event cannot carry the remains of several.
-local function wreck(thing: Handle, site: string): ()
+local function wreck(thing: Handle, route: berths.Route): ()
     for _, held in thing.contents or {} do
         if sim.body.read(held) then
             sim.timer.schedule({
                 scope = held,
                 id = crush.TIMER,
-                key = site,
+                key = route.placement,
                 delay_seconds = timings.CUE_SECONDS,
             })
         end
@@ -108,25 +106,31 @@ local function wreck(thing: Handle, site: string): ()
     sim.entity.despawn({ entity = thing, contents = "release" })
 end
 
--- One event for each thing pushed off the pad. A thing that only stood in the
+-- One event for each thing pushed out from under a hull. A thing that only stood in the
 -- clearance beside the hull is not covered, and unharmed.
 function crush.displaced(ev: MapsRegionDisplacedPayload): ()
     -- Only a landing is announced, so only a landing kills. What a launch
     -- meets on its way up is pushed aside.
-    if not ev.covered or not berths.landed(ev.at, ev.site) then
+    local route, flight = nil, nil
+    if ev.covered then
+        route, flight = berths.struck(ev.from)
+    end
+    if not route or not flight then
         return
     elseif sim.body.read(ev.entity) then
-        kill(ev.entity, ev.at, ev.site)
+        kill(ev.entity, ev.at, route, flight)
     elseif ev.entity.kind ~= "item" then
-        wreck(ev.entity, ev.site)
+        wreck(ev.entity, route)
     end
 end
 
 function crush.fire(ev: TimerFirePayload): ()
     local body = ev.scope_entity
     local at = if body then body.site else nil
-    if body and at and ev.key then
-        kill(body, at, ev.key)
+    local route = if at and ev.key then berths.serving(at.instance, ev.key) else nil
+    local flight = if route then berths.flight(route) else nil
+    if body and at and route and flight then
+        kill(body, at, route, flight)
     end
 end
 
