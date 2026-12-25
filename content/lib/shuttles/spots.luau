@@ -53,34 +53,53 @@ function spots.way_off(at: TileAddress, away: string): Way?
     return found
 end
 
--- The nearest free tile round a column, among the rings `from` to `to`. Every
--- column has its own height, so beside a wall's top this is the roof next to
--- it. With `away` it is a weightless edge with a way off. Keep it to some 100
--- columns: four rings without room took 50 ms in a test build, a whole tick.
-function spots.nearest(map: TileAddress, column: Column, from: number, to: number, away: string?): TileAddress?
+-- Where the step of this number lies on a walk that winds outward from (0, 0):
+-- ring after ring, each of `8 * ring` steps.
+local function winding(step: number): (number, number)
+    if step == 0 then
+        return 0, 0
+    end
+    local ring = 1
+    while (2 * ring + 1) * (2 * ring + 1) <= step do
+        ring += 1
+    end
+    local side = 2 * ring
+    local along = step - (side - 1) * (side - 1)
+    local turn, far = along // side, along % side - ring
+    if turn == 0 then
+        return far, -ring
+    elseif turn == 1 then
+        return ring, far
+    elseif turn == 2 then
+        return -far, ring
+    end
+    return -ring, -far
+end
+
+-- The nearest free tile round a column, among `count` columns from step `from`
+-- of the walk outward. Every column has its own height, so beside a wall's top
+-- this is the roof next to it. With `away` it is a weightless edge with a way
+-- off. A handler is ended after 50 ms, and 81 columns without room took as long
+-- in an unoptimized build.
+function spots.nearest(map: TileAddress, column: Column, from: number, count: number, away: string?): TileAddress?
     local extent = sim.map_extent(map)
     if not extent then
         return nil
     end
     local lowest = column.bottom or extent.lowest
     local top = math.clamp(column.top // 1, extent.lowest, extent.lowest + extent.depth - 1)
-    for ring = from, to do
-        for dy = -ring, ring do
-            -- Only the rim of the square: the inside is already looked at.
-            local step = if math.abs(dy) == ring then 1 else 2 * ring
-            for dx = -ring, ring, math.max(step, 1) do
-                local tile = ground(map, column.x + dx, column.y + dy, top, lowest)
-                local state = if tile then sim.tile_state(tile) else nil
-                if
-                    tile
-                    and state
-                    and state.walkable
-                    and not state.occupied
-                    and (not away or (state.gravity <= 0 and spots.way_off(tile, away)))
-                then
-                    return tile
-                end
-            end
+    for step = from, from + count - 1 do
+        local dx, dy = winding(step)
+        local tile = ground(map, column.x + dx, column.y + dy, top, lowest)
+        local state = if tile then sim.tile_state(tile) else nil
+        if
+            tile
+            and state
+            and state.walkable
+            and not state.occupied
+            and (not away or (state.gravity <= 0 and spots.way_off(tile, away)))
+        then
+            return tile
         end
     end
     return nil

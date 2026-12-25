@@ -46,11 +46,11 @@ overboard.SCHEMA = {
 local CUE_SECONDS = 0.05
 -- An order and its answer take less.
 local ANSWER_TICKS = 2
--- Room is looked for up to NEAR_TILES round the tile under the ship, then as
--- far round the terminal. Every second round after that looks at one ring
--- farther out, up to FAR_TILES, and the others near by again.
-local NEAR_TILES = 4
-local FAR_TILES = 14
+-- Room is looked for on the 49 tiles nearest to the one under the ship, then to
+-- the terminal. Every second round looks at the next 49 farther out, up to 14
+-- tiles away, and the others near by again.
+local LOOK_TILES = 49
+local LOOKS_FAR = 16
 -- A tile every 0.2 s (`not_clinging_move_delay`, shuttle_cling.dm:28), as the
 -- impulse that gives it to the 80 kg of a body and the 1 kg of a loose item.
 -- Whatever has more mass goes slower, and what has none is only set outside.
@@ -190,14 +190,10 @@ local function record(thing: Handle, drop: Drop, fate: Fate, at: TileAddress, le
     })
 end
 
--- The rings that a try looks at.
-local function rings(tries: number): (number, number)
+-- The first step outward that a try looks at.
+local function first_look(tries: number): number
     local round = tries // 2
-    if round % 2 == 0 then
-        return 0, NEAR_TILES
-    end
-    local ring = NEAR_TILES + 1 + (round // 2) % (FAR_TILES - NEAR_TILES)
-    return ring, ring
+    return if round % 2 == 0 then 0 else LOOK_TILES * (1 + (round // 2) % LOOKS_FAR)
 end
 
 -- A free tile by the terminal's console, or the other one if that is lost.
@@ -209,14 +205,14 @@ local function at_terminal(drop: Drop): TileAddress?
     if not at then
         return nil
     end
-    local from, to = rings(drop.tries)
-    return spots.nearest(at, { x = at.x, y = at.y, top = at.z, bottom = at.z }, from, to)
+    local from = first_look(drop.tries)
+    return spots.nearest(at, { x = at.x, y = at.y, top = at.z, bottom = at.z }, from, LOOK_TILES)
 end
 
 local function below(drop: Drop): TileAddress?
     local map = if drop.map then sim.map_tile(drop.map, 0, 0, 0) else home(drop.service)
-    local from, to = rings(drop.tries)
-    return if map then spots.nearest(map, drop, from, to) else nil
+    local from = first_look(drop.tries)
+    return if map then spots.nearest(map, drop, from, LOOK_TILES) else nil
 end
 
 local function outside(drop: Drop): TileAddress?
@@ -225,9 +221,9 @@ local function outside(drop: Drop): TileAddress?
     if not map or not extent then
         return nil
     end
-    local from, to = rings(drop.tries)
+    local from = first_look(drop.tries)
     local column = { x = drop.x, y = drop.y, top = extent.lowest + extent.depth - 1 }
-    return spots.nearest(map, column, from, to, drop.away)
+    return spots.nearest(map, column, from, LOOK_TILES, drop.away)
 end
 
 -- What holds a loose thing that has nowhere to go falls by itself.
