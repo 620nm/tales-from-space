@@ -63,12 +63,13 @@ return {
         view = { depth = 3, tint = 0.9, scale = 0.94, offset = { x = 0, y = 0 }, pixels = 32 },
         light = { level_distance = 1 },
         -- A ship overhead (docs/SHUTTLES.md): higher than five levels it is only
-        -- its shadow, which reaches the pad before the hull shows. The hull is cut
-        -- away within two tiles of the viewer's body, so whoever stands under it
-        -- can see where to run. Seen from below, people inside never show.
+        -- its shadow, which reaches the pad before the hull shows. A round hole
+        -- with a dithered rim, clear two tiles past the viewer's own, is cut in the
+        -- hull, so whoever stands under it can see where to run. Seen from below,
+        -- people inside never show.
         exterior = {
             footprint_above = 5,
-            cutaway = 2,
+            cutaway = { reach = 2, rim = 0.75 },
             -- Three quarters of the light and more, lamplight included: on a lit
             -- pad less than that is easy to miss.
             shadow = { low = 0.8, high = 0.75, fade = 6 },
