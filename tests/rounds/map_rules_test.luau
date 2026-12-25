@@ -63,3 +63,22 @@ rows = rules.fallback_spawn_rows(payload({ spawn(0, { fallback = true }) }), key
 assert(rows == nil, "a fallback spawn accepts the map")
 rows = rules.fallback_spawn_rows(payload({ spawn(0, { fallback = true, jobs = "engineering" }) }), keyed)
 assert(rows == nil, "a category-filtered fallback spawn accepts the map")
+
+-- A berth console wants its berth to itself, and its gate on the next tile.
+local function at(index: number, id: string, x: number, y: number, state: string?, level: number?): any
+    return {
+        reference = { level_index = level or 0, kind = "structure", index = index },
+        at = { x = x, y = y },
+        id = id,
+        state = state,
+        properties = {},
+    }
+end
+local door = at(0, "airlock", 5, 5)
+assert(#rules.berth_rows(payload({ door, at(1, "berth_console", 6, 5, "apron_a") }), keyed) == 0, "a gate beside it will do")
+assert(#rules.berth_rows(payload({ at(1, "berth_console", 5, 6, "apron_c"), at(2, "stationary_tank", 5, 5) }), keyed) == 0)
+rows = rules.berth_rows(payload({ door, at(1, "berth_console", 6, 5, "apron_a"), at(2, "berth_console", 4, 5, "apron_a") }), keyed)
+assert(#rows == 1 and rows[1].message == rules.SAME_BERTH and rows[1].placement.index == 2, "the second one is named")
+rows = rules.berth_rows(payload({ door, at(1, "berth_console", 7, 5, "apron_a"), at(2, "berth_console", 6, 5, "terminal_a", 1) }), keyed)
+assert(#rows == 2 and rows[1].message == rules.NO_GATE and rows[2].message == rules.NO_GATE, "nor is a door on another level beside it")
+assert(rows[1].severity == "warning", "the map plays without its ships")

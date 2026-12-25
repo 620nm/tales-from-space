@@ -64,6 +64,8 @@ the pure `content/lib/rounds/map_rules.luau`. A map must carry a `player_spawn` 
 `fallback = true` and a usable `weight` (the runtime rule: absent is 1).
 Without one, the map is refused with `lib.map_markers.no_fallback_spawn`; when
 every fallback marker is weighted `0`, each is named at its `weight` instead.
+A [shuttle](SHUTTLE-ROUTES.md) `berth_console` that shares its state with another,
+or has no gate door or tank beside it, gets a warning, and the map still loads.
 
 The check runs on a server: Validate in an editor connected to one, a
 playtest, and a server boot on the map (desktop Playtest shows the refusal in

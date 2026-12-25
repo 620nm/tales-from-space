@@ -10,6 +10,9 @@ map_rules.MAX_WEIGHT = 1000000
 local REFUSED: MapValidationSeverity = "error"
 map_rules.NO_FALLBACK_SPAWN = "lunatic/tfs:lib.map_markers.no_fallback_spawn"
 map_rules.UNWEIGHTED_FALLBACK = "lunatic/tfs:lib.map_markers.unweighted_fallback"
+local DOUBTED: MapValidationSeverity = "warning"
+map_rules.SAME_BERTH = "lunatic/tfs:lib.map_markers.same_berth"
+map_rules.NO_GATE = "lunatic/tfs:lib.map_markers.no_gate"
 
 local function trim(value: string): string
     return assert(value:match("^%s*(.-)%s*$"))
@@ -117,6 +120,40 @@ function map_rules.fallback_spawn_rows(
     end
     for _, row in unweighted do
         rows[#rows + 1] = row
+    end
+    return rows
+end
+
+-- What puts a shuttle's controls offline: two consoles for one berth, or one
+-- with no gate door or tank on the tile beside it (docs/SHUTTLE-ROUTES.md). A
+-- warning each: the rest of the map plays.
+function map_rules.berth_rows(ev: MapValidatePayload, message: (string) -> Message): { MapValidationDiagnostic }
+    local gates: { [string]: true } = {}
+    local function key(placed: MapValidationPlacement, dx: number, dy: number): string
+        return `{placed.reference.level_index}:{placed.at.x + dx}:{placed.at.y + dy}`
+    end
+    for _, placed in ev.placements do
+        if placed.id == "airlock" or placed.id == "stationary_tank" then
+            gates[key(placed, 0, 0)] = true
+        end
+    end
+    local rows: { MapValidationDiagnostic } = {}
+    local seen: { [string]: true } = {}
+    for _, placed in ev.placements do
+        if placed.id ~= "berth_console" then
+            continue
+        end
+        local wrong: string? = nil
+        local berth = placed.state or ""
+        if seen[berth] then
+            wrong = map_rules.SAME_BERTH
+        elseif not (gates[key(placed, 1, 0)] or gates[key(placed, -1, 0)] or gates[key(placed, 0, 1)] or gates[key(placed, 0, -1)]) then
+            wrong = map_rules.NO_GATE
+        end
+        seen[berth] = true
+        if wrong then
+            rows[#rows + 1] = { severity = DOUBTED, message = message(wrong), placement = placed.reference }
+        end
     end
     return rows
 end

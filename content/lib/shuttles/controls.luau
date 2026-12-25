@@ -6,6 +6,7 @@ local engines = require("@lib/shuttles/engines")
 local helm = require("@lib/shuttles/helm")
 local jolt = require("@lib/shuttles/jolt")
 local set_down = require("@lib/shuttles/set_down")
+local ship_maps = require("@lib/shuttles/ship_maps")
 local warning = require("@lib/shuttles/warning")
 
 local controls = {}
@@ -21,7 +22,7 @@ controls.LABELS = table.freeze({
     "flying_up", "flying_down", "surface", "terminal", "blocked", "loading", "unloading",
     "waiting", "stalled", "unsafe", "power", "loaded", "returning",
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
-    "no_sky", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back",
+    "no_sky", "no_aloft", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back",
     "diverted", "helm", "steer", "stopped_ship", "stopped_wall", "stopped_edge", "stopped_power",
     "resting", "landing", "landed_spot", "in_way_a", "in_way_b", "in_way_c",
     "stopped_built", "stopped_ground", "stopped_other",
@@ -117,13 +118,15 @@ function controls.timer(ev: TimerFirePayload): ()
     sim.message.broadcast({ at = tile, radius = 7, message = sim.msg(STATUS .. "landed_" .. place, {}) })
 end
 
-local function status(flight: berths.Flight): Message
+local function status(route: berths.Route, flight: berths.Flight): Message
     local phase = flight.phase
     if phase == "blocked" then
         local why = if flight.reason then WHY[flight.reason] else nil
         phase = if why then "blocked_" .. why else phase
     elseif phase == "flying" and flight.reason == "diverted" then
         phase = "diverted"
+    elseif phase == "no_sky" and ship_maps.skyless(route.letter) then
+        phase = "no_aloft"
     elseif phase == dispatch.HELM and flight.target == "spot" then
         phase = "landing"
     elseif phase == "boarding" and flight.hold then
@@ -175,7 +178,7 @@ function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
     end
     local berth: berths.Stop? = if ev.subject == route.ground then "apron" elseif ev.subject == route.upper then "terminal" else nil
     dispatch.operate(route, flight, ev.actor, berth)
-    sim.message.send({ recipient = ev.actor, message = status(flight) })
+    sim.message.send({ recipient = ev.actor, message = status(route, flight) })
     local other = berths.squatter(route)
     if other then
         sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "in_way_" .. other, {}) })
@@ -195,7 +198,7 @@ function controls.examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } 
         return { lines = lines }
     end
     lines[#lines + 1] = { key = STATUS .. "route", message = sim.msg(STATUS .. route.letter, {}) }
-    lines[#lines + 1] = { key = STATUS .. "schedule", message = status(flight) }
+    lines[#lines + 1] = { key = STATUS .. "schedule", message = status(route, flight) }
     local other = berths.squatter(route)
     if other then
         lines[#lines + 1] = { key = STATUS .. "in_way", message = sim.msg(STATUS .. "in_way_" .. other, {}) }

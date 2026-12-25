@@ -15,10 +15,22 @@ local ALOFT = "aloft"
 -- An install that has not answered by then is asked for again.
 local ANSWER_SECONDS = 10
 
-type Install = { request: RequestId, asked_tick: number }
+type Install = { request: RequestId, asked_tick: number, letter: string }
 
 -- The engine settles one install at a time.
 local pending: Install? = nil
+
+-- The services whose world has no sky aloft for a ship, and when that was told.
+local skyless: { [string]: number } = {}
+
+local function lately(tick: number?): boolean
+    return tick ~= nil and sim.tick() - tick < sim.ticks(ANSWER_SECONDS)
+end
+
+-- Whether this world has no sky to fly in, as far as the last answer says.
+function ship_maps.skyless(letter: string): boolean
+    return skyless[letter] ~= nil
+end
 
 function ship_maps.site(ship: string): string
     return SITES .. ship
@@ -37,8 +49,7 @@ end
 -- Asks for the flight map of a service whose berths are on the map of `at`.
 -- Safe to ask again: it does nothing while any install is under way.
 function ship_maps.install(letter: string, at: TileAddress): ()
-    local waiting = pending
-    if corner(letter) or (waiting and sim.tick() - waiting.asked_tick < sim.ticks(ANSWER_SECONDS)) then
+    if corner(letter) or lately(if pending then pending.asked_tick else nil) or lately(skyless[letter]) then
         return
     end
     local request = sim.maps.instantiate({
@@ -46,7 +57,7 @@ function ship_maps.install(letter: string, at: TileAddress): ()
         logical = ship_maps.PREFIX .. letter,
         environment = { like = at, variant = ALOFT },
     })
-    pending = { request = request, asked_tick = sim.tick() }
+    pending = { request = request, asked_tick = sim.tick(), letter = letter }
 end
 
 -- Gives up a flight map its ship has left, with the snow and litter that stayed on
@@ -63,6 +74,7 @@ function ship_maps.answered(ev: MapsInstantiateDonePayload): ()
         return
     end
     pending = nil
+    skyless[asked.letter] = if ev.reason == "environment" then sim.tick() else nil
     if ev.result == "done" then
         sim.ledger.record({
             kind = ship_maps.READY_KIND,

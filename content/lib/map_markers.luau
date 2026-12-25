@@ -282,14 +282,17 @@ function map_markers.spawn_threat(definition: unknown): boolean
     return true
 end
 
--- The mode's map rule (`map_rules.fallback_spawn_rows`), its words keyed
--- through `sim.msg`; nil rows leave the answer unchanged.
+-- The mode's map rules (`map_rules`), their words keyed through `sim.msg`,
+-- after whatever an earlier rule has answered.
 function map_markers.validate_map(ev: MapValidatePayload): { diagnostics: { MapValidationDiagnostic }? }
-    return {
-        diagnostics = map_rules.fallback_spawn_rows(ev, function(key: string): Message
-            return sim.msg(key, {})
-        end),
-    }
+    local function message(key: string): Message
+        return sim.msg(key, {})
+    end
+    local rows = map_rules.fallback_spawn_rows(ev, message) or table.clone(ev.diagnostics)
+    for _, row in map_rules.berth_rows(ev, message) do
+        rows[#rows + 1] = row
+    end
+    return { diagnostics = rows }
 end
 
 return map_markers
