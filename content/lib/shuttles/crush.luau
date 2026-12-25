@@ -21,12 +21,67 @@ local CAUSE = "crushed"
 local SOUND = "gib"
 local HEARD_TILES = 7
 
+-- A landing that kills: how the ship comes to lie, and whom its rows name.
+export type Blow = {
+    read pad: berths.Frame,
+    read hull: berths.Hull,
+    read placement: string,
+    read site: string,
+    read sender: string?,
+    read sender_name: string?,
+}
+
+-- The landings of ships whose console is gone (keeper.luau), by placement, each
+-- with the last tick it may still hit someone.
+local expected: { [string]: { blow: Blow, last_tick: number } } = {}
+
+-- What a hull does right now is told just before or just after its move is, and
+-- people out of a locker die a moment later.
+function crush.expect(blow: Blow): ()
+    expected[blow.placement] = { blow = blow, last_tick = sim.tick() + sim.ticks(timings.CUE_SECONDS) + 2 }
+end
+
+local function due(placement: string): Blow?
+    local entry = expected[placement]
+    return if entry and sim.tick() <= entry.last_tick then entry.blow else nil
+end
+
+local function blow_of(route: berths.Route?, flight: berths.Flight?): Blow?
+    local pad = if route and flight then berths.pad(route, flight, flight.target) else nil
+    if not route or not flight or not pad then
+        return nil
+    end
+    return {
+        pad = pad,
+        hull = berths.hull(flight),
+        placement = route.placement,
+        site = berths.destination(route, flight.target),
+        sender = flight.sender,
+        sender_name = flight.sender_name,
+    }
+end
+
+-- The landing that covers this tile now.
+local function hitting(at: TileAddress): Blow?
+    local kept = blow_of(berths.struck(at))
+    if kept then
+        return kept
+    end
+    for placement in expected do
+        local blow = due(placement)
+        if blow and berths.carry(blow.hull, blow.pad, blow.pad, at) then
+            return blow
+        end
+    end
+    return nil
+end
+
 -- Whoever ordered the trip, if they are still in the round.
-function crush.sender(flight: berths.Flight): Mind?
-    if flight.sender then
+function crush.sender(order: { read sender: string? }): Mind?
+    if order.sender then
         for _, mind in sim.query.minds() do
             local player = mind.player
-            if player and player.key == flight.sender then
+            if player and player.key == order.sender then
                 return mind
             end
         end
@@ -54,12 +109,8 @@ local function resting_place(at: TileAddress, pad: berths.Frame, hull: berths.Hu
     return at
 end
 
-local function kill(body: Handle, at: TileAddress, route: berths.Route, flight: berths.Flight): ()
-    local pad = berths.pad(route, flight, flight.target)
-    if not pad then
-        return
-    end
-    local hull = berths.hull(flight)
+local function kill(body: Handle, at: TileAddress, blow: Blow): ()
+    local hull = blow.hull
     local mind = body.mind
     sim.message.broadcast({
         at = at,
@@ -74,15 +125,15 @@ local function kill(body: Handle, at: TileAddress, route: berths.Route, flight: 
             body = body,
             mind = mind,
             ship = hull.ship,
-            placement = route.placement,
-            site = berths.destination(route, flight.target),
-            sent_by = crush.sender(flight),
-            sender_name = flight.sender_name,
+            placement = blow.placement,
+            site = blow.site,
+            sent_by = crush.sender(blow),
+            sender_name = blow.sender_name,
         },
     })
     body_ops.gib(body, {
         cause = CAUSE,
-        site = resting_place(at, pad, hull),
+        site = resting_place(at, blow.pad, hull),
         blood = true,
         sound = SOUND,
         parts_only = true,
@@ -92,13 +143,13 @@ end
 -- A locker nobody bolted down is pushed aside whole. It is wrecked where it
 -- lies, and what it held is left there. Each person inside dies a moment later
 -- in an event of their own: one event cannot carry the remains of several.
-local function wreck(thing: Handle, route: berths.Route): ()
+local function wreck(thing: Handle, blow: Blow): ()
     for _, held in thing.contents or {} do
         if sim.body.read(held) then
             sim.timer.schedule({
                 scope = held,
                 id = crush.TIMER,
-                key = route.placement,
+                key = blow.placement,
                 delay_seconds = timings.CUE_SECONDS,
             })
         end
@@ -111,26 +162,26 @@ end
 function crush.displaced(ev: MapsRegionDisplacedPayload): ()
     -- Only a landing is announced, so only a landing kills. What a launch
     -- meets on its way up is pushed aside.
-    local route, flight = nil, nil
-    if ev.covered then
-        route, flight = berths.struck(ev.from)
-    end
-    if not route or not flight then
+    local blow = if ev.covered then hitting(ev.from) else nil
+    if not blow then
         return
     elseif sim.body.read(ev.entity) then
-        kill(ev.entity, ev.at, route, flight)
+        kill(ev.entity, ev.at, blow)
     elseif ev.entity.kind ~= "item" then
-        wreck(ev.entity, route)
+        wreck(ev.entity, blow)
     end
 end
 
 function crush.fire(ev: TimerFirePayload): ()
-    local body = ev.scope_entity
+    local body, placement = ev.scope_entity, ev.key
     local at = if body then body.site else nil
-    local route = if at and ev.key then berths.serving(at.instance, ev.key) else nil
-    local flight = if route then berths.flight(route) else nil
-    if body and at and route and flight then
-        kill(body, at, route, flight)
+    if not body or not at or not placement then
+        return
+    end
+    local route = berths.serving(at.instance, placement)
+    local blow = blow_of(route, if route then berths.flight(route) else nil) or due(placement)
+    if blow then
+        kill(body, at, blow)
     end
 end
 

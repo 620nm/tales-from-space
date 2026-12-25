@@ -2,6 +2,8 @@
 -- console each point at it. So a route holds wherever the ship is. What is
 -- aboard is found by its cell in the ship's own design, and what stands at a
 -- berth from that berth's gate and the way the ship lies there.
+local ship_maps = require("@lib/shuttles/ship_maps")
+
 local berths = {}
 
 -- Where a ship can be: at one of its two berths, at a spot somebody chose on
@@ -90,9 +92,22 @@ export type Taken = { read letter: string, read ship: boolean, read ground: Grou
 
 berths.FIELD = "lunatic/tfs:berth_flight"
 berths.TIMER = "lunatic/tfs:berth_wake"
--- On the panel and the terminal's console: the console that keeps the trip, and
--- whether the ship is in the air.
+-- On the panel, the terminal's console and a beacon: the console that keeps the
+-- trip.
 berths.SERVICE = "lunatic/tfs:berth_service"
+-- The body that speaks for a spot in the open (set_down.luau).
+berths.BEACON = "landing_beacon"
+-- Refusals of a move that end by themselves. `occupied` and `limit` are not:
+-- people, loose things and buildings make way (crush.luau), so what is left stays.
+local PASSING: { [string]: boolean } = {
+    not_ready = true,
+    stale_placement = true,
+    stale_plan = true,
+    reserved = true,
+    active_work = true,
+    command_depth = true,
+}
+berths.PASSING = table.freeze(PASSING)
 local PLACEMENTS: { [string]: string } = { a = "arrivals", b = "departures", c = "tanker" }
 table.freeze(PLACEMENTS)
 -- content/regions/{arrival_courier,oil_tanker,departure_liner}.region
@@ -169,7 +184,7 @@ end
 function berths.route(subject: Handle): Route?
     local ground = subject
     if subject.prototype ~= "berth_console" or not berths.keeps_trip(subject) then
-        local service: { ground: EntityRef, aloft: boolean }? = sim.field.get(subject, berths.SERVICE)
+        local service: { ground: EntityRef }? = sim.field.get(subject, berths.SERVICE)
         local keeper = if service then sim.resolve(service.ground) else nil
         if not keeper then
             return nil
@@ -197,22 +212,12 @@ function berths.route(subject: Handle): Route?
 end
 
 -- Lets the panel and the other console find the trip.
-function berths.link(route: Route, flight: Flight, aloft: boolean): ()
-    local service = { ground = route.ground:ref(), aloft = aloft }
+function berths.link(route: Route, flight: Flight): ()
+    local service = { ground = route.ground:ref() }
     local panel = sim.resolve(flight.panel)
     for _, subject in { panel, route.upper } :: { Handle } do
         sim.field.set({ entity = subject, key = berths.SERVICE, value = service })
     end
-end
-
--- Whether this panel's ship is in the air. The panel knows it by itself.
-function berths.aloft(panel: Handle): boolean
-    local service: { ground: EntityRef, aloft: boolean }? = sim.field.get(panel, berths.SERVICE)
-    return service ~= nil and service.aloft
-end
-
-function berths.set_down(panel: Handle): ()
-    sim.field.patch({ entity = panel, key = berths.SERVICE, fields = { aloft = false } })
 end
 
 -- The one console of a berth on this map. Two would each keep a trip.
@@ -286,8 +291,17 @@ function berths.destination(route: Route, stop: Stop): string
     return stop .. "_" .. route.letter
 end
 
+function berths.hull_of(ship: string): Hull
+    return HULLS[ship] or LINER
+end
+
 function berths.hull(flight: Flight): Hull
-    return HULLS[flight.ship] or LINER
+    return berths.hull_of(flight.ship)
+end
+
+function berths.frame(gate: TileAddress, turns: number): Frame
+    local aft = AFT[turns]
+    return { gate = gate, aft_x = aft.x, aft_y = aft.y }
 end
 
 -- The quarter turns clockwise from north that a bow makes.
@@ -317,8 +331,7 @@ function berths.pad(route: Route, flight: Flight, stop: Stop): Frame?
     if not pad or not gate then
         return nil
     end
-    local aft = AFT[pad.turns]
-    return { gate = gate, aft_x = aft.x, aft_y = aft.y }
+    return berths.frame(gate, pad.turns)
 end
 
 local function set_pad(flight: Flight, stop: Stop, frame: Frame): ()
@@ -341,7 +354,13 @@ local function frame_of(instance: MapInstance, placement: string, hull: Hull): F
     return if gate and inner then { gate = gate, aft_x = inner.x - gate.x, aft_y = inner.y - gate.y } else nil
 end
 
--- The map the ship is on, by whichever of its own fixtures is left.
+-- How the ship of a service lies on this map, or nil when it is not there.
+function berths.lies(instance: MapInstance, placement: string, ship: string): Frame?
+    return frame_of(instance, placement, berths.hull_of(ship))
+end
+
+-- The map the ship is on, by whichever of its own fixtures is left, or in the air
+-- by its flight map.
 function berths.aboard(route: Route, flight: Flight): MapInstance?
     for _, ref in { flight.panel, flight.hold, flight.hatch } :: { EntityRef } do
         local thing = sim.resolve(ref)
@@ -351,7 +370,8 @@ function berths.aboard(route: Route, flight: Flight): MapInstance?
         end
     end
     local at = route.ground.tile
-    return if at then at.instance else nil
+    local sky = if flight.at == "transit" then ship_maps.of(route.letter) else nil
+    return sky or (if at then at.instance else nil)
 end
 
 -- How the ship lies now, wherever it is.
@@ -556,21 +576,6 @@ local function find_ship(instance: MapInstance, route: Route): (Hull?, Handle?)
         end
     end
     return nil, nil
-end
-
--- The gate tile of the ship this panel is in, found without its trip.
-function berths.gate_of(panel: Handle): TileAddress?
-    local at = panel.tile
-    local _, letter = split(panel.state)
-    local placement = if letter then PLACEMENTS[letter] else nil
-    if at and placement then
-        for _, hull in if letter == "c" then OIL else PASSENGER do
-            if cell(at.instance, placement, hull, PANEL_ACROSS, PANEL_ALONG) == at then
-                return cell(at.instance, placement, hull, 0, 0)
-            end
-        end
-    end
-    return nil
 end
 
 -- Reads the actual placement, including a map saved after a previous trip.

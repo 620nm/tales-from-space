@@ -7,9 +7,7 @@ local receipts = {}
 type Route = berths.Route
 type Flight = berths.Flight
 type Attempt = {
-    -- The console that keeps the trip, or the panel that took it over.
     ground: EntityRef,
-    rescue: boolean?,
     -- How the ship lay when it was asked to move.
     lay: berths.Frame?,
     serial: number,
@@ -44,21 +42,6 @@ end
 
 function receipts.expect_stroke(route: Route, flight: Flight, tank: Handle): ()
     expect({ ground = route.ground:ref(), serial = flight.serial, tank = tank:ref() })
-end
-
-function receipts.expect_rescue(panel: Handle, request: RequestId): ()
-    expect({ ground = panel:ref(), serial = 0, request = request, rescue = true })
-end
-
--- The panel whose own order this answers.
-function receipts.rescued(ev: MapsMoveRegionDonePayload): Handle?
-    for index, entry in attempts do
-        if entry.rescue and entry.request == ev.request then
-            table.remove(attempts, index)
-            return sim.resolve(entry.ground)
-        end
-    end
-    return nil
 end
 
 local function resume(entry: Attempt): (Route?, Flight?)

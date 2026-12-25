@@ -69,6 +69,14 @@ function doors.leaves(route: berths.Route, flight: berths.Flight, stops: { berth
     return found
 end
 
+-- The hatch and the gangway of a ship that lies like this.
+function doors.at(deck: berths.Frame): { Leaf }
+    local found: { Leaf } = {}
+    found[1] = hatch(deck)
+    found[#found + 1] = gangway(deck)
+    return found
+end
+
 local function bolt(door: DoorState, on: boolean): ()
     sim.latch.set({ subject = door.subject, request_id = BOLT_REQUEST, latch = "bolted", on = on })
 end

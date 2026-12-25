@@ -12,7 +12,6 @@ local warning = require("@lib/shuttles/warning")
 
 local set_down = {}
 set_down.ACTION = "land"
-set_down.BEACON = "landing_beacon"
 -- Runs at the console that keeps the trip: lays the beacon, and looks after it.
 set_down.TEND = "spot_beacon"
 -- How often a beacon is laid before the ship gives the spot up.
@@ -29,7 +28,7 @@ end
 local function lay(route: berths.Route, flight: berths.Flight): ()
     local pad = berths.pad(route, flight, "spot")
     if pad then
-        sim.body.spawn({ plan = set_down.BEACON, at = pad.gate, token = route.placement })
+        sim.body.spawn({ plan = berths.BEACON, at = pad.gate, token = route.placement })
     end
 end
 
@@ -156,7 +155,7 @@ function set_down.laid(ev: EntitySpawnDonePayload): ()
         return
     end
     flight.beacon = beacon:ref()
-    sim.field.set({ entity = beacon, key = berths.SERVICE, value = { ground = route.ground:ref(), aloft = false } })
+    sim.field.set({ entity = beacon, key = berths.SERVICE, value = { ground = route.ground:ref() } })
     if flight.descent == "lay" then
         local clock = timings.CUE_SECONDS + timings.LANDING_SECONDS
         local panel = sim.resolve(flight.panel)

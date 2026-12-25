@@ -90,8 +90,8 @@ function controls.timer(ev: TimerFirePayload): ()
     elseif ev.key == dispatch.DOORS then
         dispatch.doors(ev)
         return
-    elseif ev.key == dispatch.RESCUE then
-        dispatch.rescue(ev)
+    elseif ev.key == dispatch.COMMIT then
+        dispatch.commit(ev)
         return
     elseif ev.key == dispatch.CROSS then
         dispatch.cross(ev)

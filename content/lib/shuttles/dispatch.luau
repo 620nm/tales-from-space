@@ -6,10 +6,11 @@ local berths = require("@lib/shuttles/berths")
 local blast = require("@lib/shuttles/blast")
 local cargo = require("@lib/shuttles/cargo")
 local course = require("@lib/shuttles/course")
-local crush = require("@lib/shuttles/crush")
 local doors = require("@lib/shuttles/doors")
 local engines = require("@lib/shuttles/engines")
 local jolt = require("@lib/shuttles/jolt")
+local keeper = require("@lib/shuttles/keeper")
+local landing_move = require("@lib/shuttles/landing_move")
 local loose = require("@lib/shuttles/loose")
 local receipts = require("@lib/shuttles/receipts")
 local ship_maps = require("@lib/shuttles/ship_maps")
@@ -24,7 +25,8 @@ local dispatch = {}
 dispatch.TIMER = berths.TIMER
 dispatch.NOTICE = "notice"
 dispatch.DOORS = "doors"
-dispatch.RESCUE = "rescue"
+-- People are warned of the landing from here on: it comes, whatever is broken.
+dispatch.COMMIT = "commit"
 dispatch.SKY = "sky"
 dispatch.APPROACH = "approach"
 -- A ship on its way home from elsewhere has climbed, and crosses.
@@ -33,24 +35,10 @@ dispatch.CROSS = "cross"
 dispatch.HELM = "helm"
 -- A spot refused the ship: the helm is given back, and the crew hear why.
 dispatch.BROKE = "broke"
--- Refusals that end by themselves. `occupied` and `limit` are not:
--- people, loose things and buildings make way (crush.luau), so what is left stays.
-local PASSING: { [string]: boolean } = {
-    not_ready = true,
-    stale_placement = true,
-    stale_plan = true,
-    reserved = true,
-    active_work = true,
-    command_depth = true,
-}
-table.freeze(PASSING)
 -- A spot is tried again only for what passes in a moment: nobody holds a ship
 -- over it.
 local SPOT_TRIES = 4
 local SPOT_RETRY_SECONDS = 0.25
--- How many things in the way the engine names (docs/luau-api/maps-move-region.md).
-local BLOCKERS_TOLD = 16
-
 local function wake(scope: Handle?, serial: number, delay: number, key: string?): boolean
     return scope ~= nil and sim.timer.schedule({
         scope = scope,
@@ -126,7 +114,20 @@ local function announce(route: Route, flight: Flight, clock: number): ()
     wake(route.ground, flight.serial, 2 * timings.CUE_SECONDS, dispatch.DOORS)
     local panel = sim.resolve(flight.panel)
     wake(panel, flight.serial, arrival, engines.ARRIVE)
-    wake(panel, flight.serial, clock + timings.RETRY_SECONDS, dispatch.RESCUE)
+    if flight.target == "spot" then
+        keeper.keep(route, flight, true, clock)
+    else
+        keeper.keep(route, flight, false, clock + timings.RETRY_SECONDS)
+        wake(route.ground, flight.serial, clock - timings.LANDING_WARNING_SECONDS, dispatch.COMMIT)
+    end
+end
+
+function dispatch.commit(ev: TimerFirePayload): ()
+    local route = if ev.scope_entity then berths.route(ev.scope_entity) else nil
+    local flight = if route then berths.flight(route) else nil
+    if route and flight and flight.serial == ev.payload.serial then
+        keeper.keep(route, flight, true, timings.LANDING_WARNING_SECONDS)
+    end
 end
 
 -- Every way into the air passes here, so no ship lands without the full
@@ -150,7 +151,7 @@ local function fly(route: Route, flight: Flight, reason: string?, home: boolean)
     if not advance(route, flight, "flying", clock, reason) then
         return
     end
-    berths.link(route, flight, true)
+    berths.link(route, flight)
     local sky = berths.aboard(route, flight)
     if lies and pad and climb and cross then
         course.climb(lies, pad, climb)
@@ -187,6 +188,7 @@ local function hang(route: Route, flight: Flight, reason: string?): boolean
         return false
     end
     wake(route.ground, flight.serial, timings.CUE_SECONDS, dispatch.DOORS)
+    keeper.keep(route, flight, false, timings.RETRY_SECONDS)
     return true
 end
 
@@ -258,7 +260,7 @@ local function docked(route: Route, flight: Flight, stop: Stop): ()
     flight.at = stop
     flight.target = stop
     berths.learn(route, flight, stop)
-    berths.link(route, flight, false)
+    berths.link(route, flight)
     blast.stop(route, flight, stop)
     ship_maps.retire(route.letter)
     wake(route.ground, 0, timings.SKY_SECONDS, dispatch.SKY)
@@ -288,7 +290,7 @@ local function commission(route: Route): ()
         return
     end
     route.upper = if flight.upper then sim.resolve(flight.upper) else nil
-    berths.link(route, flight, false)
+    berths.link(route, flight)
     local hold = if flight.hold then sim.resolve(flight.hold) else nil
     local empty = hold ~= nil and cargo.empty(hold)
     if flight.target == "terminal" and route.letter ~= "b" then
@@ -398,58 +400,24 @@ local function move(route: Route, flight: Flight, stop: Stop): ()
         advance(route, flight, "no_sky", timings.SKY_SECONDS, nil)
         return
     end
-    -- At a spot only what may be cleared goes: the first order clears nothing
-    -- that is built, and its answer says what is there (`cleared`).
     local spot = if landing and flight.target == "spot" then berths.pad(route, flight, "spot") else nil
     flight.move_from = stop
     advance(route, flight, flight.phase, timings.RETRY_SECONDS, flight.reason)
-    local request = sim.maps.move_region({
-        instance = instance,
-        placement = route.placement,
-        target = if spot
-            then { at = spot.gate, turns = berths.turns(spot) }
-            else {
-                map = if landing then at.instance else sky,
-                site = if landing then berths.destination(route, flight.target) else ship_maps.site(flight.ship),
-            },
-        -- A launch pushes aside what is in its way too, but kills nobody
-        -- (crush.luau): it is not announced to whoever is up there.
-        occupants = crush.OCCUPANTS,
-        built = if spot and not flight.clearing then "refuse" else crush.BUILT,
-        -- Nothing plugged in or linked across the hull holds it at either end.
-        connections = "cut",
-        -- The ship is over the berth it left, or no longer over the one it is on,
-        -- in the tick it moves.
-        chart = "follow",
-    })
+    local request = if spot
+        then landing_move.to_spot(instance, route.placement, spot.gate, berths.turns(spot), flight.clearing)
+        elseif landing or not sky then landing_move.to_site(instance, route.placement, at.instance, berths.destination(route, flight.target))
+        else landing_move.to_site(instance, route.placement, sky, ship_maps.site(flight.ship))
     receipts.expect_move(route, flight, request, berths.deck(route, flight))
-end
-
--- What kept a ship from a spot. The station's walls and floors stay, and so do the
--- map's own ground and other ships. A full list may hide one of them.
-local function in_the_way(blockers: { RegionMoveBlocker }): string?
-    local kinds: { [string]: boolean } = {}
-    for _, blocker in blockers do
-        kinds[blocker.class] = true
-    end
-    if kinds.region then
-        return "ship"
-    elseif kinds.ground then
-        return "ground"
-    elseif kinds.turf or #blockers >= BLOCKERS_TOLD then
-        return "built"
-    end
-    return if #blockers == 0 then "other" else nil
 end
 
 local function spot_refused(route: Route, flight: Flight, ev: MapsMoveRegionDonePayload): ()
     local reason: string = if ev.reason then ev.reason else "unanswered"
-    if PASSING[reason] and flight.tries < SPOT_TRIES then
+    if berths.PASSING[reason] and flight.tries < SPOT_TRIES then
         flight.tries += 1
         advance(route, flight, flight.phase, SPOT_RETRY_SECONDS, reason)
         return
     end
-    local why = in_the_way(ev.blockers)
+    local why = landing_move.in_the_way(ev.blockers)
     if not why and not flight.clearing then
         flight.clearing = true
         move(route, flight, "transit")
@@ -467,7 +435,7 @@ local function refused(route: Route, flight: Flight, stop: Stop, reason: string)
         if lies and pad then
             course.hover(lies, pad)
         end
-        local limit = if PASSING[reason] then timings.PATIENT_LANDING_TRIES else timings.LANDING_TRIES
+        local limit = if berths.PASSING[reason] then timings.PATIENT_LANDING_TRIES else timings.LANDING_TRIES
         if flight.tries >= limit then
             divert(route, flight)
         else
@@ -597,41 +565,8 @@ function dispatch.doors(ev: TimerFirePayload): ()
     end
 end
 
--- The trip is kept at the ground console. Should that be gone, the ship's own
--- panel still knows its destination, and brings it down.
-function dispatch.rescue(ev: TimerFirePayload): ()
-    local panel = ev.scope_entity
-    local at = if panel then panel.tile else nil
-    if not panel or not at or not berths.aloft(panel) then
-        return
-    end
-    local site = panel.state
-    local placement = if site then berths.placement(site) else nil
-    if site and placement and not berths.route(panel) then
-        local request = sim.maps.move_region({
-            instance = at.instance,
-            placement = placement,
-            target = { map = berths.home(site), site = site },
-            occupants = crush.OCCUPANTS,
-            built = crush.BUILT,
-            connections = "cut",
-            chart = "follow",
-        })
-        receipts.expect_rescue(panel, request)
-    end
-    wake(panel, ev.payload.serial, timings.RETRY_SECONDS, dispatch.RESCUE)
-end
-
 function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
     loose.moved(ev)
-    local rescued = receipts.rescued(ev)
-    if rescued then
-        if ev.result == "done" then
-            blast.down(rescued)
-            berths.set_down(rescued)
-        end
-        return
-    end
     local route, flight, lay = receipts.moved(ev)
     if not route or not flight then
         return

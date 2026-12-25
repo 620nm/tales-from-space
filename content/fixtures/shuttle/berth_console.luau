@@ -3,6 +3,7 @@ local controls = require("@lib/shuttles/controls")
 local crush = require("@lib/shuttles/crush")
 local dispatch = require("@lib/shuttles/dispatch")
 local doors = require("@lib/shuttles/doors")
+local keeper = require("@lib/shuttles/keeper")
 local loose = require("@lib/shuttles/loose")
 local overboard = require("@lib/shuttles/overboard")
 local ship_maps = require("@lib/shuttles/ship_maps")
@@ -66,7 +67,7 @@ if sim ~= nil then
         replicate = "server",
     })
     sim.define("entity_field", berths.SERVICE, {
-        schema = { kind = "record", fields = { ground = "entity", aloft = "bool" } },
+        schema = { kind = "record", fields = { ground = "entity" } },
         replicate = "server",
     })
     local timer = sim.define("timer", dispatch.TIMER, {
@@ -78,6 +79,9 @@ if sim ~= nil then
     timer:handle("maps.move_region.done", { kind = "react" }, dispatch.moved)
     timer:handle("maps.instantiate.done", { kind = "react" }, ship_maps.answered)
     timer:handle("matter.transfer.done", { kind = "react", issued_by_me = true }, dispatch.transferred)
+    local kept = sim.define("timer", keeper.TIMER, { scope = "round", keyed = true })
+    kept:handle("timer.fire", { kind = "react" }, keeper.fire)
+    kept:handle("maps.move_region.done", { kind = "react" }, keeper.moved)
     local shut_in = sim.define("timer", crush.TIMER, { scope = "entity", keyed = true })
     shut_in:handle("timer.fire", { kind = "react" }, crush.fire)
     local came_loose = sim.define("timer", loose.TIMER, { scope = "entity", keyed = true })
