@@ -1177,6 +1177,7 @@
   "lunatic/tfs:lib.shuttle.boarding_down": "Inbound flight scheduled. Keep the surface berth clear.",
   "lunatic/tfs:lib.shuttle.boarding_up": "Clear the hatches. The next flight is bound for the upper terminal.",
   "lunatic/tfs:lib.shuttle.c": "Berth C · Crude oil terminal",
+  "lunatic/tfs:lib.shuttle.landing_countdown": "DANGER\n{time}s",
   "lunatic/tfs:lib.shuttle.clear_pad": "A ship is coming down right on top of you. Get off the pad!",
   "lunatic/tfs:lib.shuttle.crushed_courier": "The courier slams into {name}!",
   "lunatic/tfs:lib.shuttle.crushed_liner": "The liner slams into {name}!",

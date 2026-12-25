@@ -43,6 +43,18 @@ local function clear_pad(speaker: Handle, pad: berths.Frame, hull: berths.Hull):
     return told
 end
 
+-- The outline, and in it the word and the seconds to the next try at landing.
+-- The trip's own timer says when, so a refused landing shows the retry and a
+-- ship sent elsewhere shows nothing once this pulse has run out.
+local function mark(ground: Handle, pad: berths.Frame, hull: berths.Hull): ()
+    local side = MARKS[pad.aft_x][pad.aft_y]
+    sim.visual.emit({ effect = hull.marking .. side, at = pad.gate, duration = timings.MARKING_PULSE_SECONDS })
+    local left = sim.timer.remaining({ scope = ground, id = berths.TIMER, key = "trip" })
+    if left then
+        sim.visual.emit({ effect = hull.countdown .. side, at = pad.gate, countdown = left })
+    end
+end
+
 -- The outline and the tone repeat until the ship has left the air.
 function warning.fire(ev: TimerFirePayload): ()
     local console = ev.scope_entity
@@ -77,7 +89,7 @@ function warning.fire(ev: TimerFirePayload): ()
         })
         sim.field.patch({ entity = route.ground, key = berths.FIELD, fields = { warned = true } })
     end
-    sim.visual.emit({ effect = hull.marking .. MARKS[pad.aft_x][pad.aft_y], at = pad.gate, duration = timings.MARKING_PULSE_SECONDS })
+    mark(route.ground, pad, hull)
     sim.sound.play({ sound = SOUND, at = pad.gate })
     sim.timer.schedule({
         scope = console,

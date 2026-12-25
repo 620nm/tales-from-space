@@ -78,6 +78,7 @@ export type Hull = {
     -- its first row, the panel three rows aft and one to port.
     read bow_x: number,
     read marking: string,
+    read countdown: string,
     -- Which of the blasts in content/wind_sources.luau fits this hull.
     read blast: string,
     read ship: string,
@@ -97,11 +98,14 @@ table.freeze(PLACEMENTS)
 -- content/regions/{arrival_courier,oil_tanker,departure_liner}.region
 local NARROW_MARKING = "lunatic/tfs:landing_marking_narrow"
 local WIDE_MARKING = "lunatic/tfs:landing_marking_wide"
+local NARROW_COUNTDOWN = "lunatic/tfs:landing_countdown_narrow"
+local WIDE_COUNTDOWN = "lunatic/tfs:landing_countdown_wide"
 local COURIER: Hull = table.freeze({
     half_width = 3,
     length = 11,
     bow_x = 3,
     marking = NARROW_MARKING,
+    countdown = NARROW_COUNTDOWN,
     blast = "narrow",
     ship = "courier",
 })
@@ -110,6 +114,7 @@ local TANKER: Hull = table.freeze({
     length = 11,
     bow_x = 3,
     marking = NARROW_MARKING,
+    countdown = NARROW_COUNTDOWN,
     blast = "narrow",
     ship = "tanker",
 })
@@ -118,6 +123,7 @@ local LINER: Hull = table.freeze({
     length = 13,
     bow_x = 4,
     marking = WIDE_MARKING,
+    countdown = WIDE_COUNTDOWN,
     blast = "wide",
     ship = "liner",
 })

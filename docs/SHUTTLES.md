@@ -98,7 +98,9 @@ can, it flies to its other berth. The controls say why and send it there at
 once (`content/lib/shuttles/dispatch.luau`; the numbers are in `timings.luau`).
 Ten seconds before a landing the destination console announces the ship,
 and anyone under it, one level up too, is told to move. A striped outline of the
-hull and a tone repeat at the pad until the ship is down. Each warning is
+hull and a tone repeat at the pad until the ship is down. Inside it stand
+DANGER and the seconds left, in tenths; after a refused landing they count to
+the next try. Each warning is
 a `landing_warned` row in the ledger.
 
 Whatever leaves a ship in the air, and its tow, lands on the highest thing below

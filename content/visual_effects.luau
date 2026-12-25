@@ -88,6 +88,25 @@ for _, mark in { { name = "narrow", middle = 5 }, { name = "wide", middle = 6 } 
                 },
             },
         })
+        -- In the middle of the outline, upright whichever way it is turned. It
+        -- outlasts a pulse of the warning, so the next one leaves no gap.
+        sim.define("visual_effect", "lunatic/tfs:landing_countdown_" .. mark.name .. side.name, {
+            layers = {
+                {
+                    kind = "text",
+                    visual_layer = "fixture",
+                    message = "lunatic/tfs:lib.shuttle.landing_countdown",
+                    color = "#FFD23C",
+                    edge = "#1A1210",
+                    scale = 4,
+                    offset_x = side.x * mark.middle,
+                    offset_y = side.y * mark.middle,
+                    step = 0.1,
+                    decimals = 1,
+                    duration = 2.3,
+                },
+            },
+        })
     end
 end
 

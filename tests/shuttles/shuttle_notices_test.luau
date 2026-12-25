@@ -16,14 +16,23 @@ local function said(player: number, words: string): boolean
     return false
 end
 
-local function outlines(player: number): number
-    local seen = 0
+-- The outlines a viewer was sent, and the seconds each text beside them gave.
+local function markings(player: number): (number, { number })
+    local outlines, left = 0, {}
     for _, frame in t.received(player) do
         if (frame :: any).kind == "VisualEmitEvent" then
-            seen += 1
+            local event = (frame :: any).value
+            local text = event.layers[1].Text
+            if text then
+                assert(event.texts[1] == "DANGER\n\u{FFFC}s", event.texts[1])
+                assert(text.countdown.step_ms == 100 and text.countdown.decimals == 1)
+                left[#left + 1] = text.countdown.left_ms / 1000
+            else
+                outlines += 1
+            end
         end
     end
-    return seen
+    return outlines, left
 end
 
 local function full_warning(landing: SpecLedgerRow, warning: SpecLedgerRow): boolean
@@ -64,9 +73,16 @@ assert(said(player, "Landing in 10 s."), "the notice says how long is left")
 local heard = t.sounds(player)
 assert(table.find(heard, "twobeep_high"), "the pad sounds its tone")
 assert(table.find(heard, "shuttle_arrive") and table.find(heard, "shuttle_arrive_far"), "the ship is heard arriving")
-assert(outlines(player) == timings.LANDING_WARNING_SECONDS // timings.MARKING_PULSE_SECONDS)
+local outlines, left = markings(player)
+assert(outlines == timings.LANDING_WARNING_SECONDS // timings.MARKING_PULSE_SECONDS)
+assert(#left == outlines, "the countdown stands wherever the outline does")
+for index, seconds in left do
+    local due = timings.LANDING_WARNING_SECONDS - (index - 1) * timings.MARKING_PULSE_SECONDS
+    assert(math.abs(seconds - due) <= 1 / t.tick_hz(), `{seconds} s shown with {due} s to go`)
+end
 t.run_seconds(5)
-assert(outlines(player) == 0, "the outline goes once the ship is down")
+outlines, left = markings(player)
+assert(outlines == 0 and #left == 0, "the outline goes once the ship is down")
 
 -- Without the access nobody can send a ship, but the schedule still runs.
 local visitor = bench.world("b", 9, 13)
