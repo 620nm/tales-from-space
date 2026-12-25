@@ -47,11 +47,8 @@ function yard.stand(player: number, x: number, y: number): ()
     t.run_ticks(2)
 end
 
--- Someone at the console of pad A, and the pilot over the spot.
-function yard.aloft(): (number, number)
-    t.world_file("shuttle_yard.ron", 0, "free_build")
-    local caller, pilot = t.join(), t.join()
-    t.run_seconds(1)
+-- Flies the liner from berth B until it is over the spot, with the caller at pad A.
+function yard.fly_out(caller: number, pilot: number): ()
     yard.stand(pilot, 30, 39)
     yard.stand(caller, 29, 45)
     local moved = #spot.rows("region_moved")
@@ -70,11 +67,20 @@ function yard.aloft(): (number, number)
                 ui_controls.press(pilot, "/act/climb")
                 t.run_seconds(9)
                 yard.fly_to(pilot, yard.X, yard.Y)
-                return caller, pilot
+                return
             end
         end
     end
     error(`no panel near {x},{y}`)
+end
+
+-- Someone at the console of pad A, and the pilot over the spot.
+function yard.aloft(): (number, number)
+    t.world_file("shuttle_yard.ron", 0, "free_build")
+    local caller, pilot = t.join(), t.join()
+    t.run_seconds(1)
+    yard.fly_out(caller, pilot)
+    return caller, pilot
 end
 
 return table.freeze(yard)
