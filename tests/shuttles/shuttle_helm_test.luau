@@ -63,7 +63,7 @@ local console = assert(t.target_at(caller, 8, 20, "berth_console"))
 -- High over every roof there is room to fly.
 ui_controls.press(pilot, "/act/climb")
 t.run_seconds(12)
-assert(math.abs(ended().height - 8) < 0.05, `it stops at the top, not at {ended().height}`)
+assert(math.abs(ended().height - 6) < 0.05, `it stops at the top, not at {ended().height}`)
 t.hold_direction(pilot, "south")
 t.run_seconds(1.5)
 t.hold_direction(pilot)

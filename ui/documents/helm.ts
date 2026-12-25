@@ -20,7 +20,7 @@ export function helmBody(
   const chosen = { climb: climbing > 0, level: false, descend: climbing < 0, stop: false, release: false };
   const status = state.reason && REASONS.includes(state.reason)
     ? S.tfs(`ui.helm.stopped_${state.reason}`)
-    : S.tfs(state.speed ? "ui.helm.under_way" : "ui.helm.hovering");
+    : state.setting_down ? S.tfs("ui.helm.setting_down") : S.tfs(state.speed ? "ui.helm.under_way" : "ui.helm.hovering");
   const outside = state.camera
     ? [Viewport({
       id: `${id}/outside`,
@@ -43,7 +43,7 @@ export function helmBody(
           label: S.tfs(`ui.helm.${action}`),
           selected: chosen[action],
           event: bind(key, documentAction(doc, action, {})),
-          disabled: !active || !state.steering,
+          disabled: !active || !state.steering || (state.setting_down === true && action !== "release"),
         });
       }), {}),
     ]),

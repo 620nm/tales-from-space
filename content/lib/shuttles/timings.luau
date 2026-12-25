@@ -7,6 +7,8 @@ local timings = {}
 -- landing lasts at least as long as its warning.
 timings.TAKEOFF_SECONDS = 5
 timings.LANDING_SECONDS = 10
+-- A steered ship that sets down slides the last part of a tile in this time.
+timings.EASE_SECONDS = 1.5
 -- Engines start this long before a scheduled launch (mobile_port.dm:28).
 timings.IGNITION_SECONDS = 5.5
 -- Notice given at the pad before a landing (SHUTTLE_RIPPLE_TIME, shuttles.dm:49).

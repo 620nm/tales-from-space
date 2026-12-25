@@ -537,6 +537,8 @@ export interface StatusDisplayState {
 /** The helm of a ship somebody steers (content/lib/shuttles/helm.luau). */
 export interface HelmState {
   kind: "helm";
+  /** On its way down to a tile: the keys and the height wait. */
+  setting_down?: boolean;
   /** The outside picture, drawn in the panel itself. */
   camera?: string;
   steering?: boolean;
