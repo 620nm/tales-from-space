@@ -3,7 +3,10 @@
 -- before and after: what the ground, the roofs and the decks gained must be what
 -- `fallout_deposited` rows say fell, and the whole world's books must close.
 local HCN_KG_PER_MOL = 27.025 / 1000 -- content/substances/petrochemicals/hcn.luau
-local CAP_KG = 9 -- where a snowfall stops (content/environments/cryo_hydrocarbon.luau)
+-- Where a snowfall stops, how much a blast may pile up, and the share of that
+-- for each tile in under a roof (content/lib/cryo_sky.luau).
+local CAP_KG, DRIFT_KG, SHELTER_SHARE = 9, 45, 0.5
+local START_KG = 4.5 -- what the ground starts with: 5 L a tile
 local WIDTH, HEIGHT, LOWEST, HIGHEST = 42, 62, -1, 3
 local GRAM = 0.001
 -- One resting body gives off about 50 W; nothing else here makes heat.
@@ -106,6 +109,14 @@ local function fly(moves: number): ()
     error(`the liner made {liner_moves()} of {moves} moves`)
 end
 
+-- A pavilion beside the pad: a roof from x 37 to the map's edge, y 32 to 42,
+-- open on the other three sides.
+for x = 37, 41 do
+    for y = 32, 42 do
+        assert(t.set_composition(x, y, "plating", 1))
+    end
+end
+
 -- Deep enough snow for the blast to matter, and the courier's own landing.
 t.run_seconds(28)
 local start = weigh()
@@ -122,6 +133,21 @@ local ready = weigh()
 fly(4)
 local down = weigh()
 check_books(ready, down, "the second flight")
+
+-- The blast blows in under the pavilion, less with each tile from its edge. Four
+-- tiles in the ground already holds more than may drift there and gains nothing.
+assert(down.deepest_kg < DRIFT_KG + GRAM, `a drift stops at {DRIFT_KG} kg: {down.deepest_kg}`)
+for x = 37, 41 do
+    for y = 32, 42 do
+        local steps_in = math.min(x - 36, y - 31, 43 - y)
+        local most_kg = math.max(DRIFT_KG * math.pow(SHELTER_SHARE, steps_in), START_KG)
+        local kg = snow_at(x, y, 0)
+        assert(kg < most_kg + GRAM, `({x}, {y}) is {steps_in} in and holds {kg} of {most_kg} kg`)
+    end
+end
+local inside_kg = snow_at(38, 37, 0)
+assert(inside_kg > START_KG + 0.1, `some blew in: {inside_kg} kg`)
+
 t.run_seconds(1)
 -- The hull came down on snow and has none in its cabin.
 local cabin = 0

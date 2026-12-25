@@ -17,12 +17,15 @@
 --
 -- The snow falls 0.01 kg/m2/s (a chosen figure: 4 cm of solid frost an
 -- hour at 0.9 g/mL) in 10 s batches, 0.1 kg a tile each, until a tile holds
--- 1 cm of condensed matter (cap_m): 9 kg, 90 batches, 15 minutes.
+-- 1 cm of condensed matter (cap_m): 9 kg, 90 batches, 15 minutes. A ship's
+-- blast piles it up to five times that, 45 kg a tile, and half as deep for each
+-- tile in under a roof: 22, 11, 6 (chosen by eye).
 local SNOW = {
     blend = "hcn_snow",
     kg_per_m2_s = 0.01,
     interval_s = 10,
     cap_m = 0.01,
+    drift = { depth_m = 0.05, shelter_share = 0.5 },
     extinction_per_m = 0.41,
     -- Pale blue HCN frost flakes; 2 cm, falling at 1 m/s.
     look = {
