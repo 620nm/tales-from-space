@@ -281,13 +281,16 @@ test("windoor_side_lights_keep_each_oriented_alpha_ramp", { skip }, () => {
 // grayscale config looks like and what no drawn sprite does.
 test("no_sprite_is_a_bare_color_mask", { skip }, () => {
   // Deliberately flat: a synthetic fill quad, the void, the ghost
-  // silhouette, and the wind streak -- white with its whole shape in the
-  // ALPHA, because the gas overlay multiplies it by the gas color.
-  const FLAT_BY_DESIGN = ["white", "space", "ghost", "wind_streak"];
+  // silhouette, the wind streak -- white with its whole shape in the
+  // ALPHA, because the gas overlay multiplies it by the gas color -- and
+  // the plain plate of a ship's roof, which its seams and marks break up.
+  const FLAT_BY_DESIGN = ["white", "space", "ghost", "wind_streak", "hull_panel"];
   // Name prefixes whose whole family is flat: decal paint the renderer
-  // multiplies by its record's color, and the white side lights with
-  // their per-facing placed copies.
-  const FLAT_FAMILIES = ["decal_", "windoor_unrestricted_"];
+  // multiplies by its record's color, the white side lights with
+  // their per-facing placed copies, and a roof plate cut or stepped at the hull's edge.
+  const FLAT_FAMILIES = [
+    "decal_", "windoor_unrestricted_", "hull_wedge_", "hull_point_", "hull_notch_", "hull_drop_",
+  ];
   const { atlas } = bake();
   for (const name of atlas.index.keys()) {
     if (FLAT_BY_DESIGN.includes(name) || FLAT_FAMILIES.some((p) => name.startsWith(p))) continue;
