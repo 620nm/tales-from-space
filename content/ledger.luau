@@ -58,6 +58,23 @@ return {
                 sender_name = "text?",
             },
         },
+        -- Whoever or whatever left a ship in the air: which ship and service, the
+        -- tile it came to rest on, the levels it fell, and its fate: `fell`,
+        -- `adrift` in space, set down at the `terminal`, or `gone`, a loose thing
+        -- with no room anywhere (lib/shuttles/overboard.luau).
+        ["lunatic/tfs:overboard"] = {
+            fields = {
+                who = "entity",
+                mind = "mind?",
+                ship = "text?",
+                placement = "text",
+                fate = "text",
+                x = "int",
+                y = "int",
+                z = "int",
+                levels = "real",
+            },
+        },
         -- Somebody a door closed on: who, which door, and who had it shut. A
         -- scheduled closing names nobody (lib/door_crush.luau).
         ["lunatic/tfs:door_crushed"] = {

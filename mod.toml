@@ -49,6 +49,7 @@ native_edges = [
     "throw.land",
     "motion.land",
     "motion.fall",
+    "motion.map_edge",
     "matter.rupture",
     "matter.ignition",
     "matter.extinguished",

@@ -15,6 +15,7 @@
 -- An item that carries on while it drops answers a nonzero `glide_x` /
 -- `glide_y` from `glide_for`; a thing that stays aloft answers before it.
 local fall_limits = require("@lib/fall_limits")
+local knockdown = require("@lib/knockdown")
 local paper_plane = require("@lib/paper_plane")
 
 local fall = {}
@@ -206,6 +207,53 @@ local function caught_by_flight(ev: MotionLandDonePayload): boolean
     return true
 end
 
+-- "[src] crashes into [turf]!" for everyone near (`onZImpact`,
+-- tgstation/code/game/atoms_movable.dm:354-358).
+local function crash(at: TileAddress, name: string): ()
+    sim.message.broadcast({
+        at = at,
+        radius = LANDING_MESSAGE_RADIUS,
+        message = sim.msg("lunatic/tfs:lib.fall.landed", { item = name }),
+    })
+end
+
+-- What a fall of `levels` does to a body, `/mob/living/proc/ZImpactDamage`
+-- (tgstation/code/modules/mob/living/living.dm): `(levels * 5) ** 1.5` brute, half
+-- to each leg of whoever stands and all over whoever lies, and five seconds on
+-- the floor for each level.
+local STRIKE_BRUTE_BASE = 5
+local STRIKE_KNOCKDOWN_SECONDS = 5
+local LEGS: { string } = table.freeze({ "l_leg", "r_leg" })
+
+-- A body or a thing hits the ground after `levels`, with fractions. Only for a
+-- drop the engine did not fly itself (`lib/shuttles/overboard.luau`): a fall
+-- down a shaft still hurts nobody.
+function fall.strike(thing: Handle, at: TileAddress, levels: number): ()
+    local mind = thing.mind
+    crash(at, if mind then mind.name else thing.name or thing.prototype or "?")
+    local body = sim.body.read(thing)
+    if not body or levels <= 0 then
+        return
+    end
+    local reach = levels * STRIKE_BRUTE_BASE
+    local brute = reach * math.sqrt(reach)
+    local parts = if body.posture == "standing" then sim.parts(thing) else nil
+    local legs: { string } = {}
+    for _, zone in LEGS do
+        local part = if parts then parts[zone] else nil
+        if part and part.present then
+            legs[#legs + 1] = zone
+        end
+    end
+    for _, zone in legs do
+        sim.damage.apply({ target = thing, amounts = { brute = brute / #LEGS }, part = zone })
+    end
+    if #legs == 0 then
+        sim.damage.apply({ target = thing, amounts = { brute = brute } })
+    end
+    knockdown.floor(thing, levels * STRIKE_KNOCKDOWN_SECONDS)
+end
+
 -- An item that fell lands: "[src] crashes into [turf]!" for everyone near
 -- (tgstation/code/game/atoms_movable.dm:354-358, `onZImpact`, called per
 -- faller at tgstation/code/game/turfs/turf.dm:383), unless a flight caught
@@ -217,11 +265,7 @@ function fall.on_land(ev: MotionLandDonePayload): ()
     if ev.result ~= "done" or caught_by_flight(ev) or ev.actor.kind ~= "item" then
         return
     end
-    sim.message.broadcast({
-        at = ev.at,
-        radius = LANDING_MESSAGE_RADIUS,
-        message = sim.msg("lunatic/tfs:lib.fall.landed", { item = ev.actor.name or ev.actor.prototype or "?" }),
-    })
+    crash(ev.at, ev.actor.name or ev.actor.prototype or "?")
 end
 
 return fall

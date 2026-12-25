@@ -8,7 +8,7 @@ local X, APRON, TERMINAL = 7, 21, 6
 local SKY_X, SKY_Y = 14, 10
 local HOST = [==[(
     name: "Test flight",
-    environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(94.0)),
+    environment: (%s),
     legend: {
         ' ': (composition: (components: [])),
         'v': (composition: (substrate: Open, components: [])),
@@ -31,6 +31,10 @@ type Setup = {
     intake_moles: number?,
     dark_terminal: boolean?,
     electricians: boolean?,
+    -- The berths stand in open space, without weight.
+    space: boolean?,
+    -- Wall to the very top all round both berths, so that only they have ground.
+    pit: boolean?,
     outdoors: boolean?,
     -- More structure rows for the ground level, each ending in a comma.
     ground: string?,
@@ -126,12 +130,13 @@ function bench.world(letter: string, width: number, height: number, options: Set
         for dy = 0, height - 1 do
             for dx = -(width // 2), width // 2 do
                 local x, y = spot(berth, dx, dy)
-                -- The surface pad is the plain ground around it.
-                if berth.z > 0 then
+                -- The surface pad is the plain ground around it, if there is any.
+                local open = berth.z > 0 or setup.space
+                if open then
                     plot(berth.z - 1, x, y, "|")
                 end
                 for z = berth.z, berth.z + 1 do
-                    if berth.z > 0 then
+                    if open then
                         plot(z, x, y, "v")
                     end
                     volume[#volume + 1] = string.format("(x:%d,y:%d,z:%d)", x, y, z)
@@ -156,6 +161,18 @@ function bench.world(letter: string, width: number, height: number, options: Set
         levels[0][setup.shore + 1] = "---" .. string.sub(row, 4)
     end
 
+    if setup.pit then
+        local west, east = X - width // 2, X + width // 2
+        for z = 0, 3 do
+            for line = 1, #levels[z] do
+                local middle = if line <= APRON + height
+                    then string.sub(levels[z][line], west + 1, east + 1)
+                    else string.rep("#", width)
+                levels[z][line] = string.rep("#", west) .. middle .. string.rep("#", columns - east - 1)
+            end
+        end
+    end
+
     local decks: { string } = {}
     for z = -1, 3 do
         local extras = ""
@@ -173,7 +190,10 @@ function bench.world(letter: string, width: number, height: number, options: Set
         decks[#decks + 1] = '(rows:["' .. table.concat(levels[z], '","') .. '"],' .. extras .. ')'
     end
     local intake = if setup.intake_moles then string.format('rows: [("crude_oil", %d.0)], ', setup.intake_moles) else ""
-    local source = string.format(HOST, setup.finite_moles or 8000, intake, table.concat(decks, ","), table.concat(sites, ","))
+    local around = if setup.space
+        then "kind: Exact(space), gravity_m_s2: Exact(0.0)"
+        else "kind: Exact(terrestrial), surface_temperature_k: Exact(94.0)"
+    local source = string.format(HOST, around, setup.finite_moles or 8000, intake, table.concat(decks, ","), table.concat(sites, ","))
     t.world(source, 0, "free_build")
     local player = t.join()
     t.run_seconds(1)

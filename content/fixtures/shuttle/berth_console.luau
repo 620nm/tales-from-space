@@ -3,6 +3,7 @@ local controls = require("@lib/shuttles/controls")
 local crush = require("@lib/shuttles/crush")
 local dispatch = require("@lib/shuttles/dispatch")
 local doors = require("@lib/shuttles/doors")
+local overboard = require("@lib/shuttles/overboard")
 local ship_maps = require("@lib/shuttles/ship_maps")
 local warning = require("@lib/shuttles/warning")
 
@@ -66,6 +67,22 @@ if sim ~= nil then
     local shut_in = sim.define("timer", crush.TIMER, { scope = "entity", keyed = true })
     shut_in:handle("timer.fire", { kind = "react" }, crush.fire)
     sim.handle("maps.region.displaced", { kind = "react" }, crush.displaced)
+    -- No other file may answer `map.edge`: two answers would leave none.
+    sim.handle("map.edge", { kind = "transform", route = "lifecycle" }, overboard.answer)
+    sim.handle("map.edge.done", { kind = "react", route = "land" }, overboard.gone)
+    local falling = sim.define("timer", overboard.TIMER, { scope = "entity" })
+    sim.define("tag", overboard.TAG, {})
+    local unlanded = sim.define("sweep", overboard.SWEEP, {
+        tag = overboard.TAG,
+        period_seconds = overboard.SWEEP_SECONDS,
+        page_size = overboard.SWEEP_PAGE_SIZE,
+        max_pages_per_tick = overboard.SWEEP_PAGES,
+    })
+    sim.define("entity_field", overboard.FIELD, { schema = overboard.SCHEMA, replicate = "server" })
+    falling:handle("timer.fire", { kind = "react" }, overboard.fire)
+    falling:handle("entity.transfer.done", { kind = "react" }, overboard.arrived)
+    unlanded:handle("sweep.page", { kind = "react" }, overboard.page)
+    unlanded:handle("entity.transfer.done", { kind = "react" }, overboard.arrived)
     local behavior = sim.define("behavior", "lunatic/tfs:berth_console", { prototype = content.id })
     behavior:handle("entity.initialize.done", { kind = "react" }, dispatch.initialize)
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, controls.use)

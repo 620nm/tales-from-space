@@ -77,6 +77,12 @@ and anyone standing under it is told to move. A striped outline of the
 hull and a tone repeat at the pad until the ship is down. Each warning is
 a `landing_warned` row in the ledger.
 
+Whatever leaves a ship in the air, and its tow, lands on the highest thing below
+or the nearest free tile, inside the map's edge. A body takes tg's harm for the
+height: `(levels * 5) ^ 1.5` brute, five seconds down a level. In space it drifts
+off from the station. Without room, people go to the ship's terminal and loose
+things are gone. Each is an `overboard` row (`lib/shuttles/overboard.luau`).
+
 Whoever is still under the hull is crushed, people shut in a locker included.
 Their remains, their gear and any loose items end up beside the ship.
 Lockers, machines, floors, walls and cables on the pad are destroyed. Each
