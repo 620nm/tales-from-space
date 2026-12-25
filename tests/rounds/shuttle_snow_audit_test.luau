@@ -11,6 +11,8 @@ local MOST_WATTS = 100
 
 type Books = { time_s: number, snow_kg: number, deepest_kg: number, fallen_kg: number, totals: SpecMatterTotals }
 
+local ui_controls = require("@helpers/ui_controls")
+
 t.world_file("shuttle_yard.ron", 0, "free_build")
 assert(t.environment().id == "cryo_hydrocarbon")
 local pilot = t.join()
@@ -20,7 +22,8 @@ t.staff_edit({ Move = { target = t.body_id(pilot), pos = { x = 21, y = 28, z = 0
 local function snow_at(x: number, y: number, z: number): number
     local solid, gas = t.room_solid(x, y, z), t.room_gas(x, y, z)
     for key in solid or {} do
-        assert(key == "hcn", `{key} lies on ({x}, {y}, {z}), and only snow should`)
+        -- Breath freezes too.
+        assert(key == "hcn" or key == "co2", `{key} lies on ({x}, {y}, {z})`)
     end
     local moles = (if solid then solid.hcn or 0 else 0) + (if gas then gas.hcn or 0 else 0)
     return moles * HCN_KG_PER_MOL
@@ -110,4 +113,34 @@ for x = 16, 24 do
     end
 end
 assert(cabin > 20, `the cabin was looked at: {cabin} tiles`)
+
+-- A wall a player builds on a snowy roof takes that snow off the map, and a row
+-- says how much. Natural ground takes no wall.
+t.staff_edit({ Move = { target = t.body_id(pilot), pos = { x = 12, y = 24, z = 1 } } })
+t.give(pilot, "metal")
+t.run_ticks(2)
+ui_controls.build(pilot, "metal", "girder", 12, 25)
+t.run_seconds(4.5)
+assert(t.ledger_has("StructureStep", "girder", "built"), "the girder rose")
+t.click(pilot, 12, 25, (assert(t.target_at(pilot, 12, 25))))
+t.run_seconds(3)
+local buried, open_books = 0, weigh()
+for _ = 1, 2 * t.tick_hz() do
+    if t.room_gas(12, 25, 1) == nil then
+        break
+    end
+    buried = snow_at(12, 25, 1)
+    t.run_ticks(1)
+end
+assert(buried > 0.05 and t.room_gas(12, 25, 1) == nil, `the wall closed on {buried} kg of snow`)
+local walled = weigh()
+local rowed = 0
+for _, row in t.ledger_rows("turf_retired") do
+    for _, matter in (row.impounded or {}) :: { { substance: string, moles: number } } do
+        rowed += if matter.substance == "hcn" then matter.moles * HCN_KG_PER_MOL else 0
+    end
+end
+assert(math.abs(rowed - buried) < GRAM, `the row names {rowed} kg of the {buried} under the wall`)
+local fell, kept = walled.fallen_kg - open_books.fallen_kg, walled.snow_kg - open_books.snow_kg
+assert(math.abs(fell - rowed - kept) < GRAM, `{fell} kg fell, {rowed} went under the wall, the map gained {kept}`)
 assert(#t.ledger_rows("region_move_refused") == 0 and #t.script_errors() == 0)
