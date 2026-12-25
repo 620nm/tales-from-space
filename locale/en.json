@@ -664,6 +664,7 @@
   "lunatic/tfs:entity.thermomachine.fullupgrade.name": "temperature control unit (upgraded)",
   "lunatic/tfs:entity.thermomachine.name": "temperature control unit",
   "lunatic/tfs:entity.threat_spawn.name": "Threat Spawn",
+  "lunatic/tfs:entity.titanium.name": "titanium sheets",
   "lunatic/tfs:entity.titanium_blue.name": "blue titanium floor",
   "lunatic/tfs:entity.titanium_wall.name": "titanium wall",
   "lunatic/tfs:entity.titanium_white.name": "white titanium floor",

@@ -39,6 +39,7 @@
         // rather than metal's three-high pile, which is simply the
         // icon_state each entry names for itself.
         ("plasteel", Dmi("@stack_objects", "sheet-plasteel", 0)),
+        ("titanium", Dmi("@stack_objects", "sheet-titanium", 0)),
         ("grille", Dmi("@structures", "grille", 0)),
         ("window", Dmi("@window", "window-0", 0)),
         ("rwindow", Dmi("@reinforced_window", "reinforced_window-0", 0)),

@@ -274,3 +274,26 @@ local pile = assert(
     "the sheets are back on the deck"
 )
 assert(pile.title == "metal sheets (2)", "exactly what it cost, got " .. pile.title)
+
+-- Titanium closes a girder into a ship's hull, and a torch takes the hull apart
+-- into the girder and the same two sheets.
+t.swap_hands(p) -- the sheets
+ui_controls.build(p, "metal", "girder", 2, 2)
+t.run_seconds(4.5)
+assert(t.structure_at(2, 2), "a second girder stands")
+t.drop(p)
+t.give(p, "titanium")
+t.run_ticks(2)
+local titanium = sheets_held(p)
+t.click(p, 2, 2, assert(t.target_at(p, 2, 2, "girder")))
+t.run_seconds(4.5)
+assert(composition.matches(2, 2, { "station_base", "floor_tiles", "titanium_wall" }), composition.describe(2, 2))
+assert(titanium - sheets_held(p) == 2, "two sheets of titanium went into it")
+t.swap_hands(p) -- the torch, still lit
+t.click_component(p, 2, 2, assert(t.component_instance(2, 2, "titanium_wall")))
+t.run_seconds(9.5)
+assert(t.component_instance(2, 2, "titanium_wall"), "ten seconds, as any wall")
+t.run_seconds(1)
+assert(assert(t.structure_at(2, 2)).id == "girder", "the girder stays")
+local plating = assert(t.examine(p, 2, 2, assert(t.target_at(p, 2, 2, "titanium"))))
+assert(plating.title == "titanium sheets (2)", plating.title)

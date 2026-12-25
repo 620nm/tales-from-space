@@ -69,6 +69,17 @@ return {
             start = "You start plating the girder into a wall.",
             done = "The wall stands.",
         },
+        -- The same plating step in titanium closes a shuttle's hull again
+        -- (tg girders.dm, a mineral sheet's `walltype`).
+        {
+            sound = "smash",
+            at = "anchored",
+            with = { titanium = 2 },
+            secs = 4.0,
+            into = "add_component:titanium_wall",
+            start = "You start plating the girder with titanium.",
+            done = "The hull is closed.",
+        },
         -- One sheet of plasteel makes it the reinforced frame instead,
         -- five seconds (tg girders.dm:59-61, `try_construction_step(...,
         -- 5 SECONDS, req_state = GIRDER_NORMAL, amount = 1)` followed by

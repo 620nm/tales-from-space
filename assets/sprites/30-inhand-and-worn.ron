@@ -107,6 +107,8 @@
         (sheet: "sheets_r", sprites: [Directions("held_metal_r", "sheet-metal")]),
         (sheet: "sheets_l", sprites: [Directions("held_plasteel_l", "sheet-plasteel")]),
         (sheet: "sheets_r", sprites: [Directions("held_plasteel_r", "sheet-plasteel")]),
+        (sheet: "sheets_l", sprites: [Directions("held_titanium_l", "sheet-titanium")]),
+        (sheet: "sheets_r", sprites: [Directions("held_titanium_r", "sheet-titanium")]),
         (sheet: "tiles_l", sprites: [Directions("held_floor_tile_l", "tile")]),
         (sheet: "tiles_r", sprites: [Directions("held_floor_tile_r", "tile")]),
         (sheet: "tiles_l", sprites: [Directions("held_glass_tile_l", "tile-glass")]),
