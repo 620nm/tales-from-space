@@ -12,8 +12,11 @@ export type OnDeck = (at: TileAddress) -> boolean
 -- Tells which tiles are on its deck now, or nil in a round without such a ship.
 function arrivals.deck(): OnDeck?
     local home = berths.home(HOME)
-    local route = if home then berths.serving(home, PLACEMENT) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route: berths.Route? = nil
+    local flight: berths.Flight? = nil
+    if home then
+        route, flight = berths.serving(home, PLACEMENT)
+    end
     local frame = if route and flight then berths.deck(route, flight) else nil
     if not flight or not frame then
         return nil

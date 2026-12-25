@@ -171,8 +171,8 @@ function keeper.pulse(ev: TimerFirePayload): ()
         return
     end
     pulse_after(letter, timings.MARKING_PULSE_SECONDS)
-    local route = berths.serving(base, landing.placement)
-    if route and berths.flight(route) then
+    local route, flight = berths.serving(base, landing.placement)
+    if route and flight then
         return
     end
     -- One that the lost console had laid at a spot has nothing more to say.
@@ -391,8 +391,11 @@ function keeper.fire(ev: TimerFirePayload): ()
     end
     local sky, over = aloft(landing)
     local base = over or berths.home(landing.home)
-    local route = if base then berths.serving(base, landing.placement) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route: berths.Route? = nil
+    local flight: berths.Flight? = nil
+    if base then
+        route, flight = berths.serving(base, landing.placement)
+    end
     if not sky or not base then
         -- It is down. Without a console nobody but the keeper lets the people out,
         -- and the answer that says so can be lost.

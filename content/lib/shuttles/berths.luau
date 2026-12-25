@@ -167,11 +167,6 @@ local AFT: { [number]: { x: number, y: number } } = {
 }
 table.freeze(AFT)
 
-function berths.flight(route: Route): Flight?
-    local value: Flight? = sim.field.get(route.ground, berths.FIELD)
-    return if value then table.clone(value) else nil
-end
-
 -- "apron_a" names the berth and the service it belongs to.
 local function split(site: string?): (Stop?, string?)
     if not site then
@@ -288,14 +283,14 @@ function berths.home(site: string): MapInstance?
 end
 
 -- The service whose berth `site` is, and which of its two.
-function berths.landed(at: TileAddress, site: string): (Route?, Stop?)
+function berths.landed(at: TileAddress, site: string): (Route?, Flight?, Stop?)
     local stop = split(site)
     local console = if stop then console_at(at.instance, site) else nil
-    local route = if console then berths.route(console) else nil
+    local route, flight = read_trip(console)
     if route and stop then
-        return route, stop
+        return route, flight, stop
     end
-    return nil, nil
+    return nil, nil, nil
 end
 
 -- The placement that flies to a site such as "apron_a".
@@ -530,30 +525,28 @@ function berths.carry(hull: Hull, from: Frame, to: Frame, at: TileAddress): Tile
     return if floor and up == 1 then sim.map_tile(floor, floor.x, floor.y, floor.z + 1) else floor
 end
 
--- Every service whose trip is kept on this map.
-local function kept_on(instance: MapInstance): { Route }
-    local found: { Route } = {}
-    for _, console in sim.query.entities({ prototype = "berth_console", instance = instance, limit = 12 }).entities do
-        found[#found + 1] = if berths.keeps_trip(console) then berths.route(console) else nil
-    end
-    return found
+-- The kept trip candidates on this map, in query order.
+local function kept_on(instance: MapInstance): { Handle }
+    return sim.query.entities({ prototype = "berth_console", instance = instance, limit = 12 }).entities
 end
 
-function berths.serving(instance: MapInstance, placement: string): Route?
-    for _, route in kept_on(instance) do
-        if route.placement == placement then
-            return route
+function berths.serving(instance: MapInstance, placement: string): (Route?, Flight?)
+    for _, console in kept_on(instance) do
+        if berths.keeps_trip(console) then
+            local route, flight = read_trip(console)
+            if route and route.placement == placement then
+                return route, flight
+            end
         end
     end
-    return nil
+    return nil, nil
 end
 
 -- The trip of the ship that is coming down on the map of `at`. What it pushes
 -- away is told just before or just after the trip hears that it is down. What a
 -- launch meets is on the ship's own map, which has no console.
 function berths.landing(at: TileAddress, placement: string): (Route?, Flight?)
-    local route = berths.serving(at.instance, placement)
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.serving(at.instance, placement)
     if flight and (flight.move_from == "transit" or flight.at == flight.target) then
         return route, flight
     end
@@ -618,17 +611,29 @@ end
 -- is there, and every ship that lies somewhere, by the letter of its service.
 function berths.taken(instance: MapInstance): { Taken }
     local found: { Taken } = {}
-    for _, route in kept_on(instance) do
-        local flight = berths.flight(route)
-        local pads = if flight
-            then { berths.pad(route, flight, "apron"), berths.pad(route, flight, "terminal") } :: { Frame }
-            else { survey(route.ground) } :: { Frame }
-        for _, pad in pads do
-            found[#found + 1] = { letter = route.letter, ship = false, ground = berths.ground_of(largest(route.letter), pad) }
-        end
-        local lies = if flight and flight.at ~= "transit" then berths.pad(route, flight, flight.at) else nil
-        if flight and lies then
-            found[#found + 1] = { letter = route.letter, ship = true, ground = berths.ground_of(berths.hull(flight), lies) }
+    for _, console in kept_on(instance) do
+        if berths.keeps_trip(console) then
+            local route, flight = read_trip(console)
+            if route then
+                local pads = if flight
+                    then { berths.pad(route, flight, "apron"), berths.pad(route, flight, "terminal") } :: { Frame }
+                    else { survey(route.ground) } :: { Frame }
+                for _, pad in pads do
+                    found[#found + 1] = {
+                        letter = route.letter,
+                        ship = false,
+                        ground = berths.ground_of(largest(route.letter), pad),
+                    }
+                end
+                local lies = if flight and flight.at ~= "transit" then berths.pad(route, flight, flight.at) else nil
+                if flight and lies then
+                    found[#found + 1] = {
+                        letter = route.letter,
+                        ship = true,
+                        ground = berths.ground_of(berths.hull(flight), lies),
+                    }
+                end
+            end
         end
     end
     return found

@@ -179,8 +179,8 @@ function crush.fire(ev: TimerFirePayload): ()
     if not body or not at or not placement then
         return
     end
-    local route = berths.serving(at.instance, placement)
-    local blow = blow_of(route, if route then berths.flight(route) else nil) or due(placement)
+    local route, flight = berths.serving(at.instance, placement)
+    local blow = blow_of(route, flight) or due(placement)
     if blow then
         kill(body, at, blow)
     end

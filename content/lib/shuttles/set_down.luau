@@ -172,19 +172,27 @@ function set_down.broke(ev: TimerFirePayload): ()
     dispatch.wake(panel, flight.serial, timings.CUE_SECONDS, dispatch.BROKE)
 end
 
+local function beacon_trip(ev: EntitySpawnDonePayload): (berths.Route?, berths.Flight?)
+    local at = ev.at
+    if at and type(ev.token) == "string" then
+        return berths.serving(at.instance, ev.token)
+    end
+    return nil, nil
+end
+
 -- A beacon lies. The first one starts the ten seconds; a later one takes over
 -- where the lost one stopped.
 function set_down.laid(ev: EntitySpawnDonePayload): ()
-    local beacon, at = ev.entity, ev.at
-    local route = if at and type(ev.token) == "string" then berths.serving(at.instance, ev.token) else nil
-    local flight = if route then berths.flight(route) else nil
-    local pad = if route and flight then berths.pad(route, flight, "spot") else nil
+    local beacon = ev.entity
+    local route, current = beacon_trip(ev)
+    local pad = if route and current then berths.pad(route, current, "spot") else nil
     if not beacon or (type(ev.token) == "string" and keeper.laid(beacon, ev.token)) then
         return
-    elseif not route or not flight or not pad or flight.target ~= "spot" or berths.voice(route, flight, "spot") then
+    elseif not route or not current or not pad or current.target ~= "spot" or berths.voice(route, current, "spot") then
         sim.entity.despawn({ entity = beacon })
         return
     end
+    local flight = table.clone(current)
     flight.beacon = beacon:ref()
     sim.field.set({ entity = beacon, key = berths.SERVICE, value = { ground = route.ground:ref(), away = false } })
     if flight.descent == "lay" then

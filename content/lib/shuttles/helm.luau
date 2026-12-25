@@ -246,8 +246,7 @@ end
 
 -- The timetable takes a ship past the edge of the map, where a pilot would look
 -- out at nothing and could only fly back.
-local function beyond(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead): boolean
-    local _, extent = map_extent(pose)
+local function beyond(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead, extent: MapExtent?): boolean
     local x, y = over_ground(hull, deck, pose, extent)
     return x ~= nil and y ~= nil and (
         pose.x < x.low - NEAR or pose.x > x.high + NEAR or pose.y < y.low - NEAR or pose.y > y.high + NEAR
@@ -649,8 +648,10 @@ function helm.take(panel: Handle, route: berths.Route, flight: berths.Flight, ac
     local deck = berths.deck(route, flight)
     local pose = if deck then sim.chart.pose({ guest = deck.gate.instance }) else nil
     local over: TileAddress? = nil
+    local ground: TileAddress? = nil
+    local extent: MapExtent? = nil
     if deck and pose then
-        local ground, extent = map_extent(pose)
+        ground, extent = map_extent(pose)
         over = outside(berths.hull(flight), deck, pose, ground, extent, 0, 0)
     end
     if state and state.pilot then
@@ -662,7 +663,7 @@ function helm.take(panel: Handle, route: berths.Route, flight: berths.Flight, ac
     elseif not mind or not player or not deck or not pose or not over then
         tell(actor, "not_now")
         return
-    elseif flight.phase ~= dispatch.HELM and beyond(berths.hull(flight), deck, pose) then
+    elseif flight.phase ~= dispatch.HELM and beyond(berths.hull(flight), deck, pose, extent) then
         tell(actor, "beyond")
         return
     elseif flight.phase ~= dispatch.HELM and not dispatch.borrow(route, flight, actor) then

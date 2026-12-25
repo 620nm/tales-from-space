@@ -549,11 +549,10 @@ end
 
 function dispatch.fire(ev: TimerFirePayload): ()
     local ground = ev.scope_entity
-    local route = if ground then berths.route(ground) else nil
+    local route, flight = berths.editable_trip(ground)
     if not route or route.ground ~= ground then
         return
     end
-    local flight = berths.flight(route)
     if not flight then
         if ev.payload.serial == 0 then
             commission(route)

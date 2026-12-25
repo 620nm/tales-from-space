@@ -116,8 +116,7 @@ local function over_home(at: TileAddress, corner: TileAddress, service: string):
         end
         return (pose.x + x) // 1, (pose.y + y) // 1, pose.height + at.z, turns
     end
-    local route = berths.landed(corner, "apron_" .. service)
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.landed(corner, "apron_" .. service)
     local pad = if route and flight then berths.pad(route, flight, "apron") else nil
     local gate = if pad then pad.gate else corner
     return gate.x, gate.y, gate.z + at.z, 0
@@ -172,8 +171,11 @@ end
 
 local function record(thing: Handle, drop: Drop, fate: Fate, at: TileAddress, levels: number): ()
     local corner = home(drop.service)
-    local route = if corner then berths.landed(corner, "apron_" .. drop.service) else nil
-    local flight = if route then berths.flight(route) else nil
+    local flight: berths.Flight? = nil
+    if corner then
+        local _, current = berths.landed(corner, "apron_" .. drop.service)
+        flight = current
+    end
     sim.ledger.record({
         kind = overboard.LEDGER_KIND,
         fields = {
