@@ -29,6 +29,7 @@ import { pollContinuation } from "./files";
 import { documents, sweepRemoteDocumentState } from "./documents";
 import { claimedCameraKeys } from "./documents/camera-monitor";
 import { openRemoteDesktopCamera } from "./documents-desktop";
+import { openRemoteCockpitCamera } from "./documents-cockpit";
 import { actionGroups } from "./actions";
 import { gearPower } from "./documents/gear-power";
 import { contactOnView, contactPanel } from "./contact/actions";
@@ -130,7 +131,7 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
 
 function liveRemoteContext(view: GameplayView): { remoteView: GameplayView; scope: HudScope } | null {
   if (view.state.round?.phase === "preparing" && !view.state.staff_view) return null;
-  const camera = openRemoteDesktopCamera(view);
+  const camera = openRemoteDesktopCamera(view) ?? openRemoteCockpitCamera(view);
   const remote = view.state?.remote;
   if (!camera || !remote || remote.active !== true || remote.camera !== camera) return null;
   return {

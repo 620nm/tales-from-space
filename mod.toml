@@ -41,6 +41,7 @@ native_edges = [
     "lifecycle.participant_mind_needed",
     "lifecycle.participant_join",
     "lifecycle.player_join",
+    "lifecycle.player_rejoin",
     "lifecycle.participant_line",
     "ui.action",
     "attack.swing",

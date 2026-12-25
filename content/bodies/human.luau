@@ -117,7 +117,10 @@ local content = {
     doll_sprite = "target_doll",
     -- The one timed posture hold: `body:hold_posture("knockdown", s)`
     -- floors the body, one call clamped to a minute.
-    postures = { knockdown = { floors = true, max_seconds = 60 } },
+    postures = {
+        knockdown = { floors = true, stops_remote = true, max_seconds = 60 },
+        stun = { floors = false, incapacitates = true, max_seconds = 60 },
+    },
     pool_coeff = { brute = 1, burn = 1, oxy = 1, tox = 1 }, -- pool_coeff, basic.dm:51
 
     -- Hit weights are tg's own walk over the parts a body actually
@@ -759,6 +762,7 @@ if sim ~= nil then
     local actor_access = require("@lib/access/actor_access")
     local body_drag = require("@lib/body_drag")
     local strip = require("@lib/strip")
+    local piloting = require("@lib/remote/piloting")
     local climbing = require("@lib/climbing")
     local wading = require("@lib/wading")
     local fall = require("@lib/fall")
@@ -834,6 +838,9 @@ if sim ~= nil then
         { kind = "replace", route = "attack" },
         function(ev: AttackSwingPayload)
             local implement: Handle? = if ev.implement ~= ev.actor then ev.implement else nil
+            if piloting.on_attack_swing(ev.actor, ev.target, implement) then
+                return true
+            end
             if surgery.on_attack_swing(ev.actor, ev.target, implement) then
                 return true
             end

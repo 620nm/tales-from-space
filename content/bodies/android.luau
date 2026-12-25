@@ -49,7 +49,10 @@ local content = {
     },
     default_zone = "chest",
     doll_sprite = "target_doll",
-    postures = { knockdown = { floors = true, max_seconds = 60 } },
+    postures = {
+        knockdown = { floors = true, stops_remote = true, max_seconds = 60 },
+        stun = { floors = false, incapacitates = true, max_seconds = 60 },
+    },
     -- TRAIT_NOBREATH and TRAIT_TOXIMMUNE (android.dm:9,23); TRAIT_NOFIRE,
     -- TRAIT_RESISTHEAT, and TRAIT_RESISTCOLD (android.dm:12,19-20) handle
     -- environmental resistance separately from direct burn damage (`burn = 1`).
@@ -232,6 +235,7 @@ if sim ~= nil then
     local actor_access = require("@lib/access/actor_access")
     local android_app = require("@lib/remote/android_app")
     local android_shell = require("@lib/remote/android_shell")
+    local piloting = require("@lib/remote/piloting")
     local body_drag = require("@lib/body_drag")
     local climbing = require("@lib/climbing")
     local connected_clients = require("@lib/connected_clients")
@@ -294,6 +298,10 @@ if sim ~= nil then
     end
 
     local function on_attack_swing(ev: AttackSwingPayload): boolean
+        local implement: Handle? = if ev.implement ~= ev.actor then ev.implement else nil
+        if piloting.on_attack_swing(ev.actor, ev.target, implement) then
+            return true
+        end
         sim.message.send({
             recipient = ev.actor,
             message = sim.msg("lunatic/tfs:bodies.android.poke", {

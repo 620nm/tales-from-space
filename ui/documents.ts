@@ -49,6 +49,7 @@ import {
   programmingWallpaper,
   type RemoteHudRenderer,
 } from "./documents-desktop";
+import { cockpitPane, isCockpit } from "./documents-cockpit";
 import {
   filePanes,
   guard,
@@ -451,6 +452,7 @@ export function documents(
         width = WIDTH.copier;
         body = copierBody(id, doc, writing, active);
       } else if (isDesktop(state.data)) return desktopPane(id, doc, state, active, undefined, view, nestedRemoteHud);
+      else if (isCockpit(state.data)) return cockpitPane(id, doc, state, active, view, nestedRemoteHud);
       else body = scriptRows(id, doc, state, active);
     } else {
       // Anything a provider does not name is read as a module document,
