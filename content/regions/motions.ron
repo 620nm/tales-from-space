@@ -26,6 +26,4 @@
             (time: 1.00, dx: 0.0, dy: 0.0, height: 0.0),
         ]),
     ],
-    // Nothing here flies between two sites of one map.
-    tracks: [],
 )
